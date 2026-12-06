@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(AutoMindAI VERSION 0.10.0 LANGUAGES CXX)
+project(AutoMindAI VERSION 0.11.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,6 +17,7 @@ add_library(automind_core
     src/core/application.cpp
     src/core/config.cpp
     src/core/assistant_profile.cpp
+    src/ai/conversation_engine.cpp
     src/diagnostics/obd2.cpp
     src/diagnostics/elm327.cpp
     src/diagnostics/serial_channel.cpp
@@ -102,6 +103,11 @@ if(BUILD_TESTING)
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/throwing_destroy_plugins"
     )
     automindai_enable_warnings(throwing_destroy_test_plugin)
+
+    add_executable(ai_core_tests tests/ai_core_tests.cpp)
+    target_link_libraries(ai_core_tests PRIVATE automind_core)
+    automindai_enable_warnings(ai_core_tests)
+    add_test(NAME ai_core_tests COMMAND ai_core_tests)
 
     add_executable(core_tests tests/core_tests.cpp)
     target_link_libraries(core_tests PRIVATE automind_core)
