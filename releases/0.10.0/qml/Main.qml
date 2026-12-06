@@ -1,0 +1,309 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Window
+
+ApplicationWindow {
+    id: window
+    width: 1280
+    height: 820
+    minimumWidth: 980
+    minimumHeight: 680
+    visible: true
+    title: "AutoMindAI"
+    color: "#10151d"
+
+    property bool editingProfile: profileController.firstRun
+    property string page: "dashboard"
+
+    Component.onCompleted: {
+        if (profileController.firstRun) page = "assistant"
+    }
+
+    palette.window: "#10151d"
+    palette.windowText: "#edf2f7"
+    palette.base: "#1b2430"
+    palette.text: "#edf2f7"
+    palette.button: "#273445"
+    palette.buttonText: "#edf2f7"
+    palette.highlight: "#4f8cff"
+
+    Rectangle { anchors.fill: parent; color: "#10151d" }
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        Rectangle {
+            Layout.preferredWidth: 236
+            Layout.fillHeight: true
+            color: "#151d28"
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 20
+                spacing: 18
+                RowLayout {
+                    spacing: 10
+                    Rectangle { width: 38; height: 38; radius: 11; color: "#3979e8"
+                        Text { anchors.centerIn: parent; text: "A"; font.pixelSize: 22; font.bold: true; color: "white" }
+                    }
+                    Column {
+                        Text { text: "AutoMindAI"; color: "#f4f7fb"; font.pixelSize: 17; font.bold: true }
+                        Text { text: "AUTOMOTIVE INTELLIGENCE"; color: "#77879a"; font.pixelSize: 8; font.letterSpacing: 1.2 }
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#293544" }
+                Text { text: "РАБОЧЕЕ ПРОСТРАНСТВО"; color: "#718096"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1.1 }
+                NavButton { label: "Обзор"; symbol: "▦"; selected: page === "dashboard"; onClicked: page = "dashboard" }
+                NavButton { label: "Диагностика"; symbol: "⌁"; selected: page === "diagnostics"; onClicked: page = "diagnostics" }
+                NavButton { label: "ECU / Прошивки"; symbol: "▤"; selected: page === "ecu"; onClicked: page = "ecu" }
+                NavButton { label: "База знаний"; symbol: "▧"; selected: page === "knowledge"; onClicked: page = "knowledge" }
+                Item { Layout.fillHeight: true }
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#293544" }
+                NavButton { label: "Ассистент и голос"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
+                NavButton { label: "Настройки"; symbol: "⚙"; selected: page === "settings"; onClicked: page = "settings" }
+                Text { text: "CORE 0.8.1 · PREVIEW"; color: "#65758a"; font.pixelSize: 9 }
+            }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 30
+                spacing: 22
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    ColumnLayout {
+                        spacing: 3
+                        Text { text: page === "assistant" ? (profileController.firstRun ? "Настройка ассистента" : "Ваш ассистент") : pageTitle(); color: "#f2f5f9"; font.pixelSize: 27; font.bold: true }
+                        Text { text: page === "assistant" ? "Внешность, язык и стиль общения можно изменить позже" : "Единая среда автомобильной диагностики"; color: "#8795a7"; font.pixelSize: 12 }
+                    }
+                    Item { Layout.fillWidth: true }
+                    Rectangle { radius: 9; color: "#1c2b27"; border.color: "#28513e"; width: 112; height: 32
+                        Row { anchors.centerIn: parent; spacing: 7
+                            Rectangle { width: 7; height: 7; radius: 4; color: "#4bd18b"; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: "ЯДРО ГОТОВО"; color: "#8de0b4"; font.pixelSize: 9; font.bold: true }
+                        }
+                    }
+                }
+
+                StackLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    currentIndex: page === "assistant" ? 0 : page === "dashboard" ? 1 : 2
+
+                    // Assistant profile / first-run setup
+                    Flickable {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        contentWidth: width
+                        contentHeight: assistantColumn.implicitHeight
+                        ColumnLayout {
+                            id: assistantColumn
+                            width: parent.width
+                            spacing: 18
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 320
+                                radius: 16
+                                color: "#192331"
+                                border.color: "#2a394b"
+                                ColumnLayout {
+                                    anchors.fill: parent; anchors.margins: 22; spacing: 16
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            spacing: 4
+                                            Text { text: "1. Выберите внешний вид"; color: "#f1f5fa"; font.pixelSize: 17; font.bold: true }
+                                            Text { text: "Предварительный выбор аватара. Реалистичная 3D-модель подключается отдельным модулем."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        ComboBox { model: ["Реалистичный 3D", "Стилизованный 3D", "2D", "Минималистичный"]; currentIndex: styleIndex(); onActivated: profileController.avatarStyle = ["realistic-3d", "stylized-3d", "2d", "minimal"][currentIndex] }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 14
+                                        AvatarChoice { Layout.fillWidth: true; gender: "female"; label: "Женский"; selected: profileController.avatarGender === "female"; onClicked: { profileController.avatarGender = "female"; profileController.voiceId = "ru-RU-female-1" } }
+                                        AvatarChoice { Layout.fillWidth: true; gender: "male"; label: "Мужской"; selected: profileController.avatarGender === "male"; onClicked: { profileController.avatarGender = "male"; profileController.voiceId = "ru-RU-male-1" } }
+                                        AvatarChoice { Layout.fillWidth: true; gender: "neutral"; label: "Нейтральный"; selected: profileController.avatarGender === "neutral"; onClicked: profileController.avatarGender = "neutral" }
+                                    }
+                                }
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true; Layout.preferredHeight: 330; radius: 16; color: "#192331"; border.color: "#2a394b"
+                                GridLayout {
+                                    anchors.fill: parent; anchors.margins: 22; columns: 2; columnSpacing: 22; rowSpacing: 16
+                                    Text { text: "2. Параметры ассистента"; color: "#f1f5fa"; font.pixelSize: 17; font.bold: true; Layout.columnSpan: 2 }
+                                    FieldLabel { text: "Имя ассистента" }
+                                    TextField { Layout.fillWidth: true; text: profileController.assistantName; onTextEdited: profileController.assistantName = text; placeholderText: "AutoMind" }
+                                    FieldLabel { text: "Язык интерфейса и речи" }
+                                    ComboBox { Layout.fillWidth: true; model: ["Русский", "English", "Latviešu", "Deutsch"]; currentIndex: languageIndex(); onActivated: profileController.language = ["ru-RU", "en-US", "lv-LV", "de-DE"][currentIndex] }
+                                    FieldLabel { text: "Манера общения" }
+                                    ComboBox { Layout.fillWidth: true; model: ["Техническая", "Краткая", "Подробная", "Дружелюбная"]; currentIndex: communicationIndex(); onActivated: profileController.communicationStyle = ["technical", "concise", "detailed", "friendly"][currentIndex] }
+                                    FieldLabel { text: "Стиль голоса" }
+                                    ComboBox { Layout.fillWidth: true; model: ["Спокойный", "Нейтральный", "Энергичный", "Мягкий"]; currentIndex: voiceStyleIndex(); onActivated: profileController.voiceStyle = ["calm", "neutral", "energetic", "soft"][currentIndex] }
+                                    FieldLabel { text: "Голосовой режим" }
+                                    Switch { checked: profileController.speechEnabled; onToggled: profileController.speechEnabled = checked; text: checked ? "Включён" : "Выключен" }
+                                    FieldLabel { text: "Голосовой профиль" }
+                                    ComboBox { Layout.fillWidth: true; model: ["Женский · Русский", "Мужской · Русский"]; currentIndex: profileController.voiceId.indexOf("-male-") >= 0 ? 1 : 0; onActivated: profileController.voiceId = currentIndex === 0 ? "ru-RU-female-1" : "ru-RU-male-1" }
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Item { Layout.fillWidth: true }
+                                Button { text: "Сохранить настройки"; highlighted: true; onClicked: { if (profileController.saveProfile()) { page = "dashboard"; editingProfile = false } } }
+                            }
+                            Text { visible: profileController.lastError.length > 0; text: profileController.lastError; color: "#ff8b8b"; wrapMode: Text.WordWrap }
+                        }
+                    }
+
+                    // Dashboard
+                    Flickable {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+                        contentWidth: width
+                        contentHeight: dashColumn.implicitHeight
+                        ColumnLayout {
+                            id: dashColumn; width: parent.width; spacing: 18
+                            Rectangle { Layout.fillWidth: true; radius: 16; color: "#192331"; border.color: "#2a394b"; height: 190
+                                RowLayout { anchors.fill: parent; anchors.margins: 24; spacing: 22
+                                    AvatarPreview { Layout.preferredWidth: 112; Layout.preferredHeight: 132; gender: profileController.avatarGender }
+                                    ColumnLayout { Layout.fillWidth: true; spacing: 7
+                                        Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
+                                        Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
+                                        Text { text: "Профиль сохранён. Голосовой движок и 3D-анимация будут подключены в следующих этапах."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Button { text: "Изменить ассистента"; onClicked: page = "assistant" }
+                                    }
+                                }
+                            }
+                            GridLayout { Layout.fillWidth: true; columns: 2; rowSpacing: 14; columnSpacing: 14
+                                FeatureCard { title: "Диагностика"; subtitle: "Подключение автомобиля и чтение блоков"; status: "МОДУЛЬ В РАЗРАБОТКЕ" }
+                                FeatureCard { title: "ECU / Прошивки"; subtitle: "Flash, EEPROM, анализ калибровок"; status: "МОДУЛЬ В РАЗРАБОТКЕ" }
+                                FeatureCard { title: "База знаний"; subtitle: "Документация, схемы, протоколы"; status: "МОДУЛЬ В РАЗРАБОТКЕ" }
+                                FeatureCard { title: "Обучение ИИ"; subtitle: "Проверяемое пополнение базы знаний"; status: "МОДУЛЬ В РАЗРАБОТКЕ" }
+                            }
+                        }
+                    }
+
+                    // Placeholder for other pages
+                    Rectangle {
+                        Layout.fillWidth: true; Layout.fillHeight: true
+                        radius: 16; color: "#192331"; border.color: "#2a394b"
+                        ColumnLayout { anchors.centerIn: parent; spacing: 10
+                            Text { text: pageTitle(); color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
+                            Text { text: "Этот раздел будет подключён к общему ядру в следующих версиях."; color: "#91a0b2"; font.pixelSize: 12 }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    function pageTitle() {
+        if (page === "diagnostics") return "Диагностика"
+        if (page === "ecu") return "ECU / Прошивки"
+        if (page === "knowledge") return "База знаний"
+        if (page === "settings") return "Настройки"
+        return "Обзор"
+    }
+    function styleIndex() { return ["realistic-3d", "stylized-3d", "2d", "minimal"].indexOf(profileController.avatarStyle) }
+    function languageIndex() { return ["ru-RU", "en-US", "lv-LV", "de-DE"].indexOf(profileController.language) }
+    function communicationIndex() { return ["technical", "concise", "detailed", "friendly"].indexOf(profileController.communicationStyle) }
+    function voiceStyleIndex() { return ["calm", "neutral", "energetic", "soft"].indexOf(profileController.voiceStyle) }
+
+
+component NavButton: Button {
+    property string label: ""
+    property string symbol: ""
+    property bool selected: false
+    Layout.fillWidth: true
+    implicitHeight: 42
+    flat: true
+    highlighted: selected
+    contentItem: RowLayout {
+        spacing: 12
+        Text { text: symbol; color: selected ? "#ffffff" : "#8fa0b4"; font.pixelSize: 17; Layout.leftMargin: 8 }
+        Text { text: label; color: selected ? "#ffffff" : "#a9b5c4"; font.pixelSize: 12; Layout.fillWidth: true }
+    }
+    background: Rectangle { radius: 8; color: selected ? "#2e5eaa" : (parent.hovered ? "#202c3a" : "transparent") }
+}
+
+component FieldLabel: Label {
+    color: "#aab7c6"; font.pixelSize: 12; Layout.alignment: Qt.AlignVCenter
+}
+
+component AvatarChoice: Rectangle {
+    property string gender: "female"
+    property string label: ""
+    property bool selected: false
+    signal clicked()
+    Layout.fillWidth: true
+    Layout.preferredWidth: 170
+    Layout.preferredHeight: 160
+    implicitWidth: 170
+    implicitHeight: 160
+    radius: 12
+    color: selected ? "#20395b" : "#202b39"
+    border.width: selected ? 2 : 1
+    border.color: selected ? "#5795ff" : "#344458"
+    ColumnLayout {
+        anchors.centerIn: parent; spacing: 7
+        AvatarPreview { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 66; Layout.preferredHeight: 82; gender: parent.parent.gender }
+        Text { text: parent.parent.label; color: "#e8eef5"; font.pixelSize: 11; Layout.alignment: Qt.AlignHCenter }
+        Text { text: parent.parent.selected ? "ВЫБРАН" : "ВЫБРАТЬ"; color: parent.parent.selected ? "#83b4ff" : "#8090a4"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
+    }
+    MouseArea { anchors.fill: parent; onClicked: parent.clicked() }
+}
+
+component AvatarPreview: Item {
+    property string gender: "female"
+    implicitWidth: 66
+    implicitHeight: 82
+
+    Rectangle {
+        anchors.fill: parent
+        radius: width * 0.22
+        color: "#24364d"
+        border.color: "#405a79"
+    }
+    Rectangle {
+        width: parent.width * 0.70
+        height: parent.height * 0.40
+        radius: width * 0.40
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height * 0.62
+        color: gender === "male" ? "#526b88" : gender === "female" ? "#755b83" : "#5e7180"
+    }
+    Rectangle {
+        width: parent.width * 0.46
+        height: parent.height * 0.46
+        radius: width / 2
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height * 0.13
+        color: gender === "male" ? "#c89e80" : gender === "female" ? "#d8ad92" : "#c6a58e"
+        border.color: "#f0cbb0"
+        Rectangle { width: parent.width * 0.13; height: parent.height * 0.07; radius: 3; color: "#344050"; x: parent.width * 0.22; y: parent.height * 0.43 }
+        Rectangle { width: parent.width * 0.13; height: parent.height * 0.07; radius: 3; color: "#344050"; x: parent.width * 0.65; y: parent.height * 0.43 }
+    }
+}
+
+component FeatureCard: Rectangle {
+    property string title: ""
+    property string subtitle: ""
+    property string status: ""
+    Layout.fillWidth: true; Layout.preferredWidth: 240; Layout.preferredHeight: 140
+    implicitWidth: 240; implicitHeight: 140
+    radius: 14; color: "#192331"; border.color: "#2a394b"
+    ColumnLayout { anchors.fill: parent; anchors.margins: 18; spacing: 8
+        Text { text: title; color: "#f0f4f9"; font.pixelSize: 15; font.bold: true }
+        Text { text: subtitle; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+        Text { text: status; color: "#d3a65c"; font.pixelSize: 8; font.bold: true }
+    }
+}
+}

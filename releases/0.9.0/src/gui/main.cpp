@@ -1,0 +1,36 @@
+#include "profile_controller.hpp"
+
+#include <QGuiApplication>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QDir>
+#include <QFileInfo>
+
+#include <filesystem>
+
+static std::filesystem::path executablePath(const QString& argv0) {
+    Q_UNUSED(argv0)
+    return std::filesystem::path(QCoreApplication::applicationFilePath().toStdString());
+}
+
+int main(int argc, char* argv[]) {
+    QGuiApplication app(argc, argv);
+    QCoreApplication::setApplicationName(QStringLiteral("AutoMindAI"));
+    QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
+
+    const auto executable = executablePath(QString::fromLocal8Bit(argv[0]));
+    std::filesystem::path configPath = executable.parent_path() / "config" / "default.ini";
+    for (int i = 1; i < argc; ++i) {
+        if (QString::fromLocal8Bit(argv[i]) == QStringLiteral("--config") && i + 1 < argc) {
+            configPath = std::filesystem::path(QString::fromLocal8Bit(argv[++i]).toStdString());
+            break;
+        }
+    }
+
+    ProfileController profile(configPath);
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
+    engine.load(QUrl(QStringLiteral("qrc:/qt/qml/AutoMindAI/Main.qml")));
+    if (engine.rootObjects().isEmpty()) return 1;
+    return app.exec();
+}
