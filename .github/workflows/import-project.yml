@@ -3,9 +3,9 @@ name: Import and integrate AutoMindAI 0.26.1
 
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches:
-      - codex/automindai-fix
+      - main
 
 permissions:
   contents: write
@@ -331,6 +331,7 @@ jobs:
           echo "AutoMindAI 0.26.1" > releases/0.26.1/VERSION.txt
 
       - name: Commit and push
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
