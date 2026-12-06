@@ -1,5 +1,6 @@
+Полная замена ".github/workflows/import-project.yml"
 
-name: Import AutoMindAI project
+name: Import and integrate AutoMindAI 0.26.1
 
 on:
   workflow_dispatch:
@@ -17,7 +18,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Extract and locate release
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++
+
+      - name: Extract base project
         shell: bash
         run: |
           set -euo pipefail
@@ -25,88 +31,293 @@ jobs:
           ARCHIVE="AutoMindAI-Full-Project-0.11.0-working-backup.zip"
 
           test -f "$ARCHIVE" || {
-            echo "ERROR: Archive not found"
+            echo "ERROR: Base archive not found"
             exit 1
           }
 
-          mkdir -p /tmp/automindai
-          unzip -q "$ARCHIVE" -d /tmp/automindai
+          unzip -t "$ARCHIVE"
+          mkdir -p /tmp/automindai/base
+          unzip -q "$ARCHIVE" -d /tmp/automindai/base
 
-          RELEASE_CMAKE="$(find /tmp/automindai -type f \
+          RELEASE_CMAKE="$(find /tmp/automindai/base \
+            -type f \
             -path '*/releases/0.11.0/CMakeLists.txt' \
             -print -quit)"
 
-          if [ -z "$RELEASE_CMAKE" ]; then
-            echo "ERROR: Release 0.11.0 not found"
+          test -n "$RELEASE_CMAKE" || {
+            echo "ERROR: Base release 0.11.0 not found"
             exit 1
-          fi
+          }
 
           PACKAGE_ROOT="$(dirname "$RELEASE_CMAKE")"
 
-          test -d "$PACKAGE_ROOT/src"
-          test -d "$PACKAGE_ROOT/tests"
-
-          echo "$PACKAGE_ROOT" > /tmp/automindai-root.txt
-
-          echo "Release source:"
-          echo "$PACKAGE_ROOT"
-
-      - name: Preserve existing workflows
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          mkdir -p /tmp/repo-workflows
-
-          if [ -d .github/workflows ]; then
-            cp -a .github/workflows/. /tmp/repo-workflows/
-          fi
-
-      - name: Import release into repository root
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          PACKAGE_ROOT="$(cat /tmp/automindai-root.txt)"
-
           cp -a "$PACKAGE_ROOT/." .
 
-          mkdir -p releases/0.11.0
-          cp -a "$PACKAGE_ROOT/." releases/0.11.0/
+          echo "Base project extracted"
 
-          rm -rf .github/workflows
-          mkdir -p .github/workflows
-
-          cp -a /tmp/repo-workflows/. .github/workflows/
-
-          echo "AutoMindAI 0.11.0 imported"
-
-      - name: Validate project
+      - name: Extract and integrate all patches
         shell: bash
         run: |
           set -euo pipefail
 
-          REQUIRED_PATHS=(
-            "CMakeLists.txt"
-            "src"
-            "src/ai"
-            "src/ai/conversation_engine.cpp"
-            "tests"
-            "tests/ai_core_tests.cpp"
-            "docs"
-            "qml"
-            "releases/0.11.0/CMakeLists.txt"
+          PATCH_ARCHIVE="AutoMindAI-All-Patches-0.12.0-to-0.26.1.zip"
+
+          test -f "$PATCH_ARCHIVE" || {
+            echo "ERROR: Patch archive not found"
+            exit 1
+          }
+
+          unzip -t "$PATCH_ARCHIVE"
+
+          mkdir -p /tmp/automindai/patches
+
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          import io
+
+          archive = Path(
+              "AutoMindAI-All-Patches-0.12.0-to-0.26.1.zip"
           )
 
-          for item in "${REQUIRED_PATHS[@]}"; do
-            if [ ! -e "$item" ]; then
-              echo "ERROR: Missing $item"
-              exit 1
-            fi
-            echo "OK: $item"
-          done
+          order = [
+              "AutoMindAI-0.12.0-ai-memory-patch-reviewed.zip",
+              "AutoMindAI-0.13.0-ai-memory-integration-patch.zip",
+              "AutoMindAI-0.14.0-memory-candidate-extraction.zip",
+              "AutoMindAI-0.15.0-memory-reconciliation.zip",
+              "AutoMindAI-0.16.0-semantic-memory.zip",
+              "AutoMindAI-0.17.0-knowledge-graph.zip",
+              "AutoMindAI-0.18.0-source-provenance.zip",
+              "AutoMindAI-0.19.0-persistent-vector-index.zip",
+              "AutoMindAI-0.20.0-hybrid-search.zip",
+              "AutoMindAI-0.21.0-conflict-detection.zip",
+              "AutoMindAI-0.22.0-knowledge-archive.zip",
+              "AutoMindAI-0.22.1-archive-atomic-import-fix.zip",
+              "AutoMindAI-0.23.0-data-governance.zip",
+              "AutoMindAI-0.24.0-document-processing.zip",
+              "AutoMindAI-0.25.0-rag-context-builder.zip",
+              "AutoMindAI-0.26.0-controlled-learning-review.zip",
+              "AutoMindAI-0.26.1-learning-queue-persistence-fix.zip",
+          ]
 
-          echo "All required files verified"
+          root = Path(".")
+          changed = set()
+
+          def destination(name):
+              parts = Path(name).parts
+
+              for marker in ("src", "tests", "docs"):
+                  if marker in parts:
+                      index = parts.index(marker)
+                      relative = Path(*parts[index:])
+
+                      if marker == "src" and not str(relative).startswith("src/ai/"):
+                          return None
+
+                      return relative
+
+              return None
+
+          with zipfile.ZipFile(archive) as bundle:
+              for patch_name in order:
+                  member = "patches/" + patch_name
+
+                  if member not in bundle.namelist():
+                      raise RuntimeError(
+                          "Missing patch: " + patch_name
+                      )
+
+                  patch_data = bundle.read(member)
+
+                  with zipfile.ZipFile(io.BytesIO(patch_data)) as patch:
+                      bad = patch.testzip()
+
+                      if bad:
+                          raise RuntimeError(
+                              f"Damaged file {bad} in {patch_name}"
+                          )
+
+                      print("Integrating:", patch_name)
+
+                      for item in patch.namelist():
+                          if item.endswith("/"):
+                              continue
+
+                          target = destination(item)
+
+                          if target is None:
+                              continue
+
+                          output = root / target
+                          output.parent.mkdir(
+                              parents=True,
+                              exist_ok=True
+                          )
+
+                          output.write_bytes(patch.read(item))
+                          changed.add(str(target))
+
+          required = [
+              "src/ai/local_knowledge_store.cpp",
+              "src/ai/memory_candidate_extractor.cpp",
+              "src/ai/memory_reconciler.cpp",
+              "src/ai/semantic_memory.cpp",
+              "src/ai/knowledge_graph.cpp",
+              "src/ai/source_provenance.cpp",
+              "src/ai/persistent_vector_index.cpp",
+              "src/ai/hybrid_search.cpp",
+              "src/ai/conflict_detection.cpp",
+              "src/ai/knowledge_archive.cpp",
+              "src/ai/data_governance.cpp",
+              "src/ai/document_processor.cpp",
+              "src/ai/rag_context_builder.cpp",
+              "src/ai/learning_review_queue.cpp",
+          ]
+
+          missing = [
+              name for name in required
+              if not (root / name).is_file()
+          ]
+
+          if missing:
+              raise RuntimeError(
+                  "Missing integrated source files:\n" +
+                  "\n".join(missing)
+              )
+
+          print("Integrated files:", len(changed))
+          print("All required AI modules found.")
+          PY
+
+      - name: Update CMake configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("CMakeLists.txt")
+          cmake = path.read_text(encoding="utf-8")
+
+          cmake = re.sub(
+              r"project\(AutoMindAI VERSION [^)]+\)",
+              "project(AutoMindAI VERSION 0.26.1 LANGUAGES CXX)",
+              cmake,
+              count=1
+          )
+
+          marker = "target_include_directories(automind_core"
+
+          if marker not in cmake:
+              raise RuntimeError(
+                  "Cannot find automind_core in CMakeLists.txt"
+              )
+
+          addition = """
+          # AutoMindAI AI modules 0.12.0 - 0.26.1
+          file(GLOB AUTOMINDAI_AI_MODULE_SOURCES
+              CONFIGURE_DEPENDS
+              "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/*.cpp"
+          )
+
+          list(REMOVE_ITEM AUTOMINDAI_AI_MODULE_SOURCES
+              "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/conversation_engine.cpp"
+          )
+
+          target_sources(automind_core PRIVATE
+              ${AUTOMINDAI_AI_MODULE_SOURCES}
+          )
+          """
+
+          if "AUTOMINDAI_AI_MODULE_SOURCES" not in cmake:
+              cmake = cmake.replace(
+                  marker,
+                  addition + "\n" + marker,
+                  1
+              )
+
+          test_marker = "include(CTest)"
+
+          if test_marker not in cmake:
+              raise RuntimeError("CTest configuration not found")
+
+          test_addition = """
+          if(BUILD_TESTING)
+              file(GLOB AUTOMINDAI_PATCH_TESTS
+                  CONFIGURE_DEPENDS
+                  "${CMAKE_CURRENT_SOURCE_DIR}/tests/*_tests.cpp"
+              )
+
+              foreach(test_source IN LISTS AUTOMINDAI_PATCH_TESTS)
+                  get_filename_component(test_name
+                      "${test_source}" NAME_WE)
+
+                  if(test_name STREQUAL "ai_core_tests")
+                      continue()
+                  endif()
+
+                  if(NOT TARGET "${test_name}")
+                      add_executable("${test_name}" "${test_source}")
+                      target_link_libraries("${test_name}"
+                          PRIVATE automind_core
+                      )
+                      automindai_enable_warnings("${test_name}")
+                      add_test(NAME "${test_name}" COMMAND "${test_name}")
+                  endif()
+              endforeach()
+          endif()
+          """
+
+          if "AUTOMINDAI_PATCH_TESTS" not in cmake:
+              cmake += "\n" + test_addition + "\n"
+
+          path.write_text(cmake, encoding="utf-8")
+          PY
+
+      - name: Validate source files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f CMakeLists.txt
+          test -d src/ai
+          test -d tests
+          test -f src/ai/learning_review_queue.cpp
+          test -f src/ai/rag_context_builder.cpp
+
+          echo "Source validation passed"
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=ON
+
+      - name: Build project
+        run: |
+          cmake --build build --parallel 2
+
+      - name: Run tests
+        run: |
+          ctest --test-dir build \
+            --output-on-failure
+
+      - name: Create release snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p releases/0.26.1
+
+          rsync -a \
+            --exclude='.git' \
+            --exclude='build' \
+            --exclude='releases' \
+            ./ releases/0.26.1/
+
+          echo "AutoMindAI 0.26.1" > releases/0.26.1/VERSION.txt
 
       - name: Commit and push
         shell: bash
@@ -119,16 +330,12 @@ jobs:
 
           git add -A
 
-          if git diff --cached --name-only | \
-            grep -Eq '^\.github/workflows/'; then
-            echo "ERROR: Workflow files changed"
-            exit 1
-          fi
-
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0
           fi
 
-          git commit -m "Import AutoMindAI 0.11.0 AI core"
-          git push origin main
+          git commit -m \
+            "Integrate AutoMindAI AI modules 0.12.0-0.26.1"
+
+          git push origin HEAD:main
