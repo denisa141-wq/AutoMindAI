@@ -1,0 +1,54 @@
+name: Import AutoMindAI project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="AutoMindAI-Full-Project-0.10.0-final.zip"
+          test -f "$ARCHIVE"
+
+          mkdir -p /tmp/automindai
+          unzip -q "$ARCHIVE" -d /tmp/automindai
+
+          RELEASE_CMAKE="$(find /tmp/automindai -type f -path '*/releases/0.10.0/CMakeLists.txt' -print -quit)"
+
+          if [ -z "$RELEASE_CMAKE" ]; then
+            echo "ERROR: release 0.10.0 not found"
+            exit 1
+          fi
+
+          PACKAGE_ROOT="${RELEASE_CMAKE%/releases/0.10.0/CMakeLists.txt}"
+
+          cp -a "$PACKAGE_ROOT/." .
+          cp -a "$PACKAGE_ROOT/releases/0.10.0/." .
+
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+
+          git commit -m "Import complete AutoMindAI 0.10.0 project"
+          git push
+          
