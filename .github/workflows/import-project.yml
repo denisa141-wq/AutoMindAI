@@ -3,6 +3,9 @@ name: Import and integrate AutoMindAI 0.26.1
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - codex/automindai-fix
 
 permissions:
   contents: write
@@ -15,6 +18,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.ref }}
           fetch-depth: 0
 
       - name: Install build tools
@@ -188,6 +192,14 @@ jobs:
           print("All required AI modules found.")
           PY
 
+      - name: Diagnostic source inspection
+        shell: bash
+        run: |
+          echo '--- local_knowledge_store.hpp ---'
+          find src/ai -iname '*local_knowledge_store*' -type f -maxdepth 2 -print -exec sed -n '1,260p' {} \\\;
+          echo '--- knowledge_archive.cpp ---'
+          sed -n '130,215p' src/ai/knowledge_archive.cpp
+
       - name: Update CMake configuration
         shell: bash
         run: |
@@ -337,4 +349,4 @@ jobs:
           git commit -m \
             "Integrate AutoMindAI AI modules 0.12.0-0.26.1"
 
-          git push origin HEAD:main
+          git push origin "HEAD:${GITHUB_REF_NAME}"
