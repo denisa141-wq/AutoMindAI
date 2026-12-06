@@ -267,6 +267,13 @@ jobs:
           done
           echo '--- knowledge_archive.cpp ---'
           sed -n '130,215p' src/ai/knowledge_archive.cpp
+          echo '--- governance and learning tests ---'
+          for f in tests/*governance* tests/*learning* src/ai/*governance* src/ai/*learning*; do
+            if [ -f "$f" ]; then
+              echo "--- $f ---"
+              sed -n '1,320p' "$f"
+            fi
+          done
 
       - name: Update CMake configuration
         shell: bash
