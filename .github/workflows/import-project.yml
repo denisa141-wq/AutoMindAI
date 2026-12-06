@@ -3,6 +3,9 @@ name: Import and integrate AutoMindAI 0.26.1
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - codex/automindai-fix
   pull_request:
     branches:
       - main
