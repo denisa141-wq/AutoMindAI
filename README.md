@@ -1,8 +1,8 @@
 # AutoMindAI
 
-AutoMindAI is a modular automotive diagnostics and ECU engineering platform under active development.
+AutoMindAI is being developed as a universal AI platform first. Automotive diagnostics and ECU engineering will be added later as a separate specialization.
 
-## Current milestone: 0.10.0 — ELM327 serial transport and command client
+## Current milestone: 0.11.0 — provider-neutral AI conversation core
 
 This milestone adds a cross-platform serial byte channel and an ELM327 command client. It supports USB serial adapters and Bluetooth Classic SPP adapters exposed by the operating system as a COM/tty serial port, initializes the adapter, sends Mode 01/03 requests, applies command timeouts and bounded retries, and decodes responses through the existing parser. A transport failure puts the command stream into a fail-closed desynchronized state; create a new client after reopening the serial port before issuing further commands. The Qt Quick desktop UI remains an optional target.
 
@@ -34,4 +34,4 @@ When Qt 6 is detected, CMake also creates `automindai_gui`. Without Qt, the port
 - Voice/TTS/STT, rendered 3D avatars, and lip synchronization are not connected. Profile preferences are persisted only.
 - Native plugins execute in-process and are not sandboxed. Load only trusted, reviewed plugins.
 
-See `docs/ARCHITECTURE.md`, `docs/ASSISTANT_PROFILE.md`, `docs/DESKTOP_UI.md`, and `docs/OBD2_FOUNDATION.md`.
+See `docs/AI_CORE.md`, `docs/ARCHITECTURE.md`, `docs/ASSISTANT_PROFILE.md`, `docs/DESKTOP_UI.md`, and `docs/OBD2_FOUNDATION.md`.
