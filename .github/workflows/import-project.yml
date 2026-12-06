@@ -196,7 +196,10 @@ jobs:
         shell: bash
         run: |
           echo '--- local_knowledge_store.hpp ---'
-          find src/ai -iname '*local_knowledge_store*' -type f -maxdepth 2 -print -exec sed -n '1,260p' {} \\\;
+          for f in src/ai/local_knowledge_store.*; do
+            echo "--- $f ---"
+            sed -n '1,280p' "$f"
+          done
           echo '--- knowledge_archive.cpp ---'
           sed -n '130,215p' src/ai/knowledge_archive.cpp
 
