@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(AutoMindAI VERSION 0.11.0 LANGUAGES CXX)
+project(AutoMindAI VERSION 0.26.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,6 +27,21 @@ add_library(automind_core
     src/plugins/dynamic_library.cpp
     src/plugins/plugin_loader.cpp
 )
+
+# AutoMindAI AI modules 0.12.0 - 0.26.1
+file(GLOB AUTOMINDAI_AI_MODULE_SOURCES
+    CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/*.cpp"
+)
+
+list(REMOVE_ITEM AUTOMINDAI_AI_MODULE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/conversation_engine.cpp"
+)
+
+target_sources(automind_core PRIVATE
+    ${AUTOMINDAI_AI_MODULE_SOURCES}
+)
+
 target_include_directories(automind_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(automind_core PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
 target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS})
@@ -145,3 +160,37 @@ if(BUILD_TESTING)
         "-DEXPECT=modules.autoload must be true/false or 1/0"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/expect_cli_failure.cmake")
 endif()
+
+
+if(BUILD_TESTING)
+    file(GLOB AUTOMINDAI_PATCH_TESTS
+        CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/*_tests.cpp"
+    )
+
+    foreach(test_source IN LISTS AUTOMINDAI_PATCH_TESTS)
+        get_filename_component(test_name
+            "${test_source}" NAME_WE)
+
+        if(test_name STREQUAL "ai_core_tests")
+            continue()
+        endif()
+
+        if(NOT TARGET "${test_name}")
+            add_executable("${test_name}" "${test_source}")
+            target_link_libraries("${test_name}"
+                PRIVATE automind_core
+            )
+            automindai_enable_warnings("${test_name}")
+            add_test(NAME "${test_name}" COMMAND "${test_name}")
+        endif()
+
+        # Keep assert() active in Release: current tests perform setup inside assert expressions.
+        if(MSVC)
+            target_compile_options("${test_name}" PRIVATE /UNDEBUG)
+        else()
+            target_compile_options("${test_name}" PRIVATE -UNDEBUG)
+        endif()
+    endforeach()
+endif()
+

@@ -1,0 +1,7 @@
+#include "ai/persistent_vector_index.hpp"
+#include <cmath>
+#include <filesystem>
+#include <iostream>
+#include <stdexcept>
+namespace {void require(bool v,const char* m){if(!v)throw std::runtime_error(m);}void run(){const auto p=std::filesystem::temp_directory_path()/"automindai_vector_index_test.bin";std::error_code ec;std::filesystem::remove(p,ec);automind::ai::PersistentVectorIndex index(p);require(index.upsert({"r1","embed-v1",{1.0F,0.0F}}).success,"insert r1");require(index.upsert({"r2","embed-v1",{0.0F,1.0F}}).success,"insert r2");require(!index.upsert({"r3","embed-v1",{1.0F}}).success,"reject dimension mismatch");require(!index.upsert({"r3","embed-v1",{NAN,0.0F}}).success,"reject NaN");auto hits=index.search("embed-v1",{0.9F,0.1F},2);require(hits.size()==2,"search returns results");require(hits[0].record_id=="r1"&&hits[0].similarity>0.9,"cosine ranking");require(index.search("other-model",{0.9F,0.1F}).empty(),"provider isolation");automind::ai::PersistentVectorIndex loaded(p);require(loaded.load().success,"load persisted index");require(loaded.size()==2&&loaded.dimensions()==2,"persisted dimensions");require(loaded.erase("r1").success&&loaded.size()==1,"erase vector");std::filesystem::remove(p,ec);}}
+int main(){try{run();std::cout<<"persistent_vector_index_tests: all checks passed\n";return 0;}catch(const std::exception& e){std::cerr<<"persistent_vector_index_tests: "<<e.what()<<'\n';return 1;}}
