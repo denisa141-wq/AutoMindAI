@@ -1,25 +1,60 @@
 #pragma once
+
+#include "ai/local_knowledge_store.hpp"
 #include "ai/model_provider.hpp"
+
+#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
+
 namespace automind::ai {
-struct ConversationSettings { std::string system_prompt; std::size_t max_history_messages{40}; GenerationOptions generation; };
-struct ConversationResult { bool success{false}; std::string answer; std::string error; };
+
+struct ConversationSettings {
+    std::string system_prompt;
+    std::size_t max_history_messages{40};
+    std::size_t max_memory_hits{5};
+    std::size_t max_knowledge_hits{5};
+    std::size_t max_retrieved_context_bytes{16U * 1024U};
+    bool include_confirmed_memory{true};
+    GenerationOptions generation;
+};
+
+struct ConversationResult {
+    bool success{false};
+    std::string answer;
+    std::string error;
+};
+
 class ConversationEngine final {
 public:
- explicit ConversationEngine(std::shared_ptr<IModelProvider> provider,ConversationSettings settings={});
- ConversationResult send(std::string user_text);
- void reset();
- std::vector<ChatMessage> history() const;
- std::string provider_id() const;
+    explicit ConversationEngine(
+        std::shared_ptr<IModelProvider> provider,
+        ConversationSettings settings = {},
+        std::shared_ptr<LocalKnowledgeStore> memory_store = {},
+        std::shared_ptr<LocalKnowledgeStore> knowledge_store = {});
+
+    ConversationResult send(std::string user_text);
+    void reset();
+    std::vector<ChatMessage> history() const;
+    std::string provider_id() const;
+
+    // Persisting a personal fact requires an explicit consent argument.
+    StoreResult remember(KnowledgeRecord record, bool user_consented);
+    StoreResult forget(const std::string& id);
+    StoreResult add_knowledge(KnowledgeRecord record);
+
 private:
- std::vector<ChatMessage> build_context_locked() const;
- void trim_history_locked();
- std::shared_ptr<IModelProvider> provider_;
- ConversationSettings settings_;
- mutable std::mutex mutex_;
- std::vector<ChatMessage> history_;
+    std::vector<ChatMessage> build_context_locked(const std::string& query) const;
+    void trim_history_locked();
+
+    std::shared_ptr<IModelProvider> provider_;
+    ConversationSettings settings_;
+    std::shared_ptr<LocalKnowledgeStore> memory_store_;
+    std::shared_ptr<LocalKnowledgeStore> knowledge_store_;
+    mutable std::mutex mutex_;
+    std::vector<ChatMessage> history_;
 };
+
 } // namespace automind::ai

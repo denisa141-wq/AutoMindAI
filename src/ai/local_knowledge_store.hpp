@@ -1,0 +1,58 @@
+#pragma once
+
+#include <cstddef>
+#include <filesystem>
+#include <mutex>
+#include <string>
+#include <vector>
+
+namespace automind::ai {
+
+enum class RecordKind { Memory, Knowledge };
+
+struct KnowledgeRecord {
+    std::string id;
+    RecordKind kind{RecordKind::Knowledge};
+    std::string title;
+    std::string content;
+    std::vector<std::string> tags;
+    std::string source;
+    std::string created_utc;
+};
+
+struct SearchHit {
+    KnowledgeRecord record;
+    double score{0.0};
+};
+
+struct StoreResult {
+    bool success{false};
+    std::string error;
+};
+
+class LocalKnowledgeStore final {
+public:
+    explicit LocalKnowledgeStore(std::filesystem::path file_path);
+
+    StoreResult load();
+    StoreResult save() const;
+    StoreResult upsert(KnowledgeRecord record);
+    StoreResult upsert_many(std::vector<KnowledgeRecord> records);
+    StoreResult erase(const std::string& id);
+    std::vector<SearchHit> search(const std::string& query,
+                                  std::size_t limit = 10) const;
+    std::vector<KnowledgeRecord> records() const;
+    std::size_t size() const;
+    const std::filesystem::path& path() const noexcept;
+
+private:
+    static bool valid_record(const KnowledgeRecord& record, std::string& error);
+    static std::vector<std::string> tokenize(const std::string& text);
+    StoreResult save_locked() const;
+
+    std::filesystem::path file_path_;
+    mutable std::mutex mutex_;
+    std::vector<KnowledgeRecord> records_;
+};
+
+} // namespace automind::ai
