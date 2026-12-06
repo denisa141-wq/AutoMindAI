@@ -347,6 +347,13 @@ jobs:
                       automindai_enable_warnings("${test_name}")
                       add_test(NAME "${test_name}" COMMAND "${test_name}")
                   endif()
+
+                  # Keep assert() active in Release: current tests perform setup inside assert expressions.
+                  if(MSVC)
+                      target_compile_options("${test_name}" PRIVATE /UNDEBUG)
+                  else()
+                      target_compile_options("${test_name}" PRIVATE -UNDEBUG)
+                  endif()
               endforeach()
           endif()
           """
