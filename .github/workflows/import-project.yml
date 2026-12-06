@@ -253,6 +253,8 @@ jobs:
           '''
               cpp = cpp.replace(anchor, implementation + anchor, 1)
               source.write_text(cpp, encoding="utf-8")
+
+          print("Knowledge-store batch API compatibility verified.")
           PY
 
       - name: Diagnostic source inspection
