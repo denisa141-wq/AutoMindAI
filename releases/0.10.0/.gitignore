@@ -1,0 +1,12 @@
+/build*/
+/CMakeFiles/
+/CMakeCache.txt
+/Testing/
+/.vs/
+/x64/
+/Debug/
+/Release/
+*.user
+*.suo
+*.pdb
+*.ilk

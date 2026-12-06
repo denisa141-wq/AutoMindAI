@@ -1,0 +1,31 @@
+AutoMindAI 0.5.1 verification report
+
+Environment
+- OS: Linux x86_64 (container environment)
+- Compiler: GNU C++ 14.2.0
+- CMake: 3.31.6
+- C++ standard: C++20
+
+Build and tests
+- Debug: configured and built with -Werror; CTest 5/5 passed.
+- Release: configured and built with -Werror; CTest 5/5 passed.
+- AddressSanitizer + UndefinedBehaviorSanitizer: build completed with -Werror; CTest 5/5 passed; leak detection enabled.
+- Manual SIGINT test: process exited with code 0; shutdown log emitted exactly once.
+- CLI version reports 0.5.1.
+- Valid default configuration accepted; modules.autoload=maybe rejected with exit code 1.
+- Relative plugin directory resolution exercised by the core integration test, using a path relative to the configuration file.
+
+Changes in 0.5.1
+- Shared semantic configuration validation is used by startup and --check-config.
+- Relative modules.directory paths resolve from the selected configuration file's directory.
+- Application performs lifecycle cleanup through its destructor (RAII); shutdown is idempotent and no longer logs twice.
+- Signal watcher uses std::thread rather than std::jthread for broader standard-library / Android NDK compatibility.
+- Plugin destroy callbacks are contained during cleanup so exceptions do not escape cleanup paths.
+- Build version is required from CMake; stale fallback version macros were removed.
+- GitHub Actions workflow added for Linux and Windows Debug/Release builds and tests; Windows artifact packaging is configured; CMake requests the static MSVC runtime.
+
+Not verified / not implemented
+- GitHub Actions has not been run from this local environment; Windows/MSVC is not locally tested.
+- Android NDK / JNI / Gradle APK build is not implemented or tested.
+- Qt GUI, voice assistant, AI learning, vehicle communication, OBD-II hardware, CAN, ISO-TP and J2534 are not part of this 0.5.1 source package.
+- Native plugins execute in-process with application permissions; they are not sandboxed.
