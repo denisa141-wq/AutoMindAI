@@ -1,3 +1,5 @@
+
+          
 name: Import AutoMindAI project
 
 on:
@@ -20,7 +22,11 @@ jobs:
           set -euo pipefail
 
           ARCHIVE="AutoMindAI-Full-Project-0.10.0-final.zip"
-          test -f "$ARCHIVE"
+
+          if [ ! -f "$ARCHIVE" ]; then
+            echo "ERROR: Project archive not found: $ARCHIVE"
+            exit 1
+          fi
 
           mkdir -p /tmp/automindai
           unzip -q "$ARCHIVE" -d /tmp/automindai
@@ -37,8 +43,19 @@ jobs:
           cp -a "$PACKAGE_ROOT/." .
           cp -a "$PACKAGE_ROOT/releases/0.10.0/." .
 
+          mkdir -p docs/ci
+
+          if [ -f .github/workflows/qt-build.yml ]; then
+            cp -f .github/workflows/qt-build.yml docs/ci/qt-build.yml
+          fi
+
+          rm -f .github/workflows/qt-build.yml
+
       - name: Commit extracted project
+        shell: bash
         run: |
+          set -euo pipefail
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -51,4 +68,4 @@ jobs:
 
           git commit -m "Import complete AutoMindAI 0.10.0 project"
           git push
-          
+
