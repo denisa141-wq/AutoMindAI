@@ -192,6 +192,69 @@ jobs:
           print("All required AI modules found.")
           PY
 
+      - name: Apply knowledge-store batch API compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          header = Path("src/ai/local_knowledge_store.hpp")
+          source = Path("src/ai/local_knowledge_store.cpp")
+
+          h = header.read_text(encoding="utf-8")
+          declaration = "    StoreResult upsert(KnowledgeRecord record);"
+          batch_declaration = "    StoreResult upsert_many(std::vector<KnowledgeRecord> records);"
+          if batch_declaration not in h:
+              if declaration not in h:
+                  raise RuntimeError("Cannot find LocalKnowledgeStore::upsert declaration")
+              h = h.replace(declaration, declaration + "\\n" + batch_declaration, 1)
+              header.write_text(h, encoding="utf-8")
+
+          cpp = source.read_text(encoding="utf-8")
+          if "LocalKnowledgeStore::upsert_many(" not in cpp:
+              anchor = "StoreResult LocalKnowledgeStore::erase(const std::string& id) {"
+              if anchor not in cpp:
+                  raise RuntimeError("Cannot find insertion point for upsert_many")
+              implementation = r'''StoreResult LocalKnowledgeStore::upsert_many(std::vector<KnowledgeRecord> records) {
+              std::unordered_set<std::string> batch_ids;
+              batch_ids.reserve(records.size());
+              for (const auto& record : records) {
+                  std::string error;
+                  if (!valid_record(record, error)) return {false, std::move(error)};
+                  if (!batch_ids.insert(record.id).second)
+                      return {false, "Batch contains duplicate record identifiers"};
+              }
+
+              if (records.empty()) return {true, {}};
+
+              std::lock_guard lock(mutex_);
+              auto candidate = records_;
+              for (auto& record : records) {
+                  const auto it = std::find_if(candidate.begin(), candidate.end(),
+                      [&](const KnowledgeRecord& item) { return item.id == record.id; });
+                  if (it == candidate.end()) {
+                      if (candidate.size() >= kMaxRecords)
+                          return {false, "Knowledge store record limit reached"};
+                      candidate.push_back(std::move(record));
+                  } else {
+                      *it = std::move(record);
+                  }
+              }
+
+              auto previous = std::move(records_);
+              records_ = std::move(candidate);
+              auto result = save_locked();
+              if (!result.success) records_ = std::move(previous);
+              return result;
+          }
+
+          '''
+              cpp = cpp.replace(anchor, implementation + anchor, 1)
+              source.write_text(cpp, encoding="utf-8")
+          PY
+
       - name: Diagnostic source inspection
         shell: bash
         run: |
