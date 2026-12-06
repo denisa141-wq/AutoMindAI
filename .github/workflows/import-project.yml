@@ -1,5 +1,4 @@
 
-          
 name: Import AutoMindAI project
 
 on:
@@ -15,57 +14,123 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Extract project archive
+      - name: Check and extract project archive
         shell: bash
         run: |
           set -euo pipefail
 
-          ARCHIVE="AutoMindAI-Full-Project-0.10.0-final.zip"
+          ARCHIVE="AutoMindAI-Full-Project-0.11.0-working-backup.zip"
 
           if [ ! -f "$ARCHIVE" ]; then
-            echo "ERROR: Project archive not found: $ARCHIVE"
+            echo "ERROR: Archive not found: $ARCHIVE"
             exit 1
           fi
 
           mkdir -p /tmp/automindai
           unzip -q "$ARCHIVE" -d /tmp/automindai
 
-          RELEASE_CMAKE="$(find /tmp/automindai -type f -path '*/releases/0.10.0/CMakeLists.txt' -print -quit)"
+          RELEASE_CMAKE="$(find /tmp/automindai -type f \
+            -path '*/releases/0.11.0/CMakeLists.txt' \
+            -print -quit)"
 
           if [ -z "$RELEASE_CMAKE" ]; then
-            echo "ERROR: release 0.10.0 not found"
+            echo "ERROR: Release 0.11.0 not found in archive"
             exit 1
           fi
 
-          PACKAGE_ROOT="${RELEASE_CMAKE%/releases/0.10.0/CMakeLists.txt}"
+          PACKAGE_ROOT="${RELEASE_CMAKE%/releases/0.11.0/CMakeLists.txt}"
+
+          if [ ! -d "$PACKAGE_ROOT/src" ] || \
+             [ ! -d "$PACKAGE_ROOT/tests" ]; then
+            echo "ERROR: Required project directories are missing"
+            exit 1
+          fi
+
+          echo "Project root: $PACKAGE_ROOT"
+
+      - name: Import project files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="AutoMindAI-Full-Project-0.11.0-working-backup.zip"
+
+          RELEASE_CMAKE="$(find /tmp/automindai -type f \
+            -path '*/releases/0.11.0/CMakeLists.txt' \
+            -print -quit)"
+
+          PACKAGE_ROOT="${RELEASE_CMAKE%/releases/0.11.0/CMakeLists.txt}"
+
+          mkdir -p .github/workflows
+          cp .github/workflows/import-project.yml \
+            /tmp/import-project.yml
 
           cp -a "$PACKAGE_ROOT/." .
-          cp -a "$PACKAGE_ROOT/releases/0.10.0/." .
+
+          cp -a "$PACKAGE_ROOT/releases/0.11.0/." .
 
           mkdir -p docs/ci
 
-          if [ -f .github/workflows/qt-build.yml ]; then
-            cp -f .github/workflows/qt-build.yml docs/ci/qt-build.yml
+          if [ -d .github/workflows ]; then
+            find .github/workflows -maxdepth 1 -type f \
+              \( -name '*.yml' -o -name '*.yaml' \) \
+              ! -name 'import-project.yml' \
+              -exec cp -f {} docs/ci/ \; \
+              -delete
           fi
 
-          rm -f .github/workflows/qt-build.yml
+          cp -f /tmp/import-project.yml \
+            .github/workflows/import-project.yml
 
-      - name: Commit extracted project
+          echo "Project files imported"
+
+      - name: Validate project structure
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          REQUIRED_PATHS=(
+            "CMakeLists.txt"
+            "src"
+            "tests"
+            "docs"
+            "qml"
+            "releases/0.11.0"
+            "releases/0.11.0/CMakeLists.txt"
+          )
+
+          for item in "${REQUIRED_PATHS[@]}"; do
+            if [ ! -e "$item" ]; then
+              echo "ERROR: Missing required path: $item"
+              exit 1
+            fi
+            echo "OK: $item"
+          done
+
+      - name: Commit and push project
         shell: bash
         run: |
           set -euo pipefail
 
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add -A
+
+          if git diff --cached --name-only | \
+            grep -Eq '^\.github/workflows/'; then
+            echo "ERROR: Workflow files cannot be changed by this token"
+            exit 1
+          fi
 
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0
           fi
 
-          git commit -m "Import complete AutoMindAI 0.10.0 project"
-          git push
-
+          git commit -m "Import AutoMindAI 0.11.0 AI core"
+          git push origin main
