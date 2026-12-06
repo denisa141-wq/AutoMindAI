@@ -1,0 +1,5 @@
+AutoMindAI full project archive 0.10.0
+
+Current release: releases/0.10.0
+Standalone current release: archives/AutoMindAI-0.10.0-final.zip
+Previous releases and legacy snapshots preserved from 0.9.0 archive.
