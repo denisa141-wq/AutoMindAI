@@ -209,7 +209,7 @@ jobs:
           if batch_declaration not in h:
               if declaration not in h:
                   raise RuntimeError("Cannot find LocalKnowledgeStore::upsert declaration")
-              h = h.replace(declaration, declaration + "\\n" + batch_declaration, 1)
+              h = h.replace(declaration, declaration + "\n" + batch_declaration, 1)
               header.write_text(h, encoding="utf-8")
 
           cpp = source.read_text(encoding="utf-8")
