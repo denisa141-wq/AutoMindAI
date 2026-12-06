@@ -17,17 +17,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check and extract archive
+      - name: Extract and locate release
         shell: bash
         run: |
           set -euo pipefail
 
           ARCHIVE="AutoMindAI-Full-Project-0.11.0-working-backup.zip"
 
-          if [ ! -f "$ARCHIVE" ]; then
+          test -f "$ARCHIVE" || {
             echo "ERROR: Archive not found"
             exit 1
-          fi
+          }
 
           mkdir -p /tmp/automindai
           unzip -q "$ARCHIVE" -d /tmp/automindai
@@ -41,13 +41,15 @@ jobs:
             exit 1
           fi
 
-          PACKAGE_ROOT="${RELEASE_CMAKE%/releases/0.11.0/CMakeLists.txt}"
+          PACKAGE_ROOT="$(dirname "$RELEASE_CMAKE")"
 
           test -d "$PACKAGE_ROOT/src"
           test -d "$PACKAGE_ROOT/tests"
 
           echo "$PACKAGE_ROOT" > /tmp/automindai-root.txt
-          echo "Archive verified"
+
+          echo "Release source:"
+          echo "$PACKAGE_ROOT"
 
       - name: Preserve existing workflows
         shell: bash
@@ -60,7 +62,7 @@ jobs:
             cp -a .github/workflows/. /tmp/repo-workflows/
           fi
 
-      - name: Import project
+      - name: Import release into repository root
         shell: bash
         run: |
           set -euo pipefail
@@ -69,14 +71,15 @@ jobs:
 
           cp -a "$PACKAGE_ROOT/." .
 
-          cp -a "$PACKAGE_ROOT/releases/0.11.0/." .
+          mkdir -p releases/0.11.0
+          cp -a "$PACKAGE_ROOT/." releases/0.11.0/
 
           rm -rf .github/workflows
           mkdir -p .github/workflows
 
           cp -a /tmp/repo-workflows/. .github/workflows/
 
-          echo "Project imported"
+          echo "AutoMindAI 0.11.0 imported"
 
       - name: Validate project
         shell: bash
@@ -86,10 +89,12 @@ jobs:
           REQUIRED_PATHS=(
             "CMakeLists.txt"
             "src"
+            "src/ai"
+            "src/ai/conversation_engine.cpp"
             "tests"
+            "tests/ai_core_tests.cpp"
             "docs"
             "qml"
-            "releases/0.11.0"
             "releases/0.11.0/CMakeLists.txt"
           )
 
@@ -100,6 +105,8 @@ jobs:
             fi
             echo "OK: $item"
           done
+
+          echo "All required files verified"
 
       - name: Commit and push
         shell: bash
