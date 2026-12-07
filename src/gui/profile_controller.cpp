@@ -152,8 +152,11 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
     }
 
     constexpr qint64 maximumModelBytes = 512LL * 1024LL * 1024LL;
-    if (source.size() == 0 || source.size() > maximumModelBytes) {
-        setError(QStringLiteral("Размер модели должен быть больше нуля и не превышать 512 МБ."));
+    // Some Android document providers report an unknown size (0 or -1)
+    // even when the stream contains data. Enforce the upper bound while
+    // copying and reject an empty stream after the copy instead.
+    if (source.size() > maximumModelBytes) {
+        setError(QStringLiteral("Размер модели не должен превышать 512 МБ."));
         return false;
     }
 
