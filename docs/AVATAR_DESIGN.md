@@ -91,3 +91,17 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - Qt documents Android content-URI access through its Android file engine and the native document picker; actual behavior still requires a device test on supported Android versions.
 - RuntimeLoader does not sandbox or validate asset contents. Only trusted local model files should be selected.
 - No automated end-to-end 3D rendering test or production rigged character is included.
+
+
+## Recent integration correction
+
+- The dashboard now activates the Qt Quick 3D preview for both `realistic-3d` and `stylized-3d` profile styles, including when no external GLB has been selected; the built-in geometric preview is therefore available for the default 3D style.
+- The procedural preview now receives the avatar bridge's bounded `lipSyncLevel` and changes mouth opening from that value. This is only an animation input hook: no microphone capture, speech synthesis, audio playback, phoneme extraction or automatic speech-level feed is implemented yet.
+
+## Optional 20-frame portrait animation
+
+- The dashboard can use `assets/assistant_portrait_speaking_20.png` as a 20-frame, 5-column by 4-row sprite sheet.
+- Each frame is 264 × 320 pixels; the full sheet is 1320 × 1280 pixels.
+- When the asset exists at CMake configure time, it is added to the Qt QML resources and the dashboard uses 20 frames at 10 FPS.
+- If the asset is absent, CMake omits it and the dashboard safely retains the existing four-frame sprite.
+- The 20-frame image is a visual speech animation only. It is not synchronized to phonemes or actual TTS audio.

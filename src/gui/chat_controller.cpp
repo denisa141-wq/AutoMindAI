@@ -100,6 +100,30 @@ QVariantList ChatController::messages() const { return messages_; }
 QString ChatController::status() const { return status_; }
 bool ChatController::busy() const { return busy_; }
 bool ChatController::configured() const { return configured_; }
+QString ChatController::interactionMode() const {
+    if (!engine_) return QStringLiteral("diagnostics");
+    const auto modeId = automind::ai::InteractionModeRouter::id(engine_->interaction_mode());
+    return QString::fromLatin1(modeId.data(), static_cast<qsizetype>(modeId.size()));
+}
+bool ChatController::automaticMode() const {
+    return !engine_ || engine_->automatic_interaction_mode();
+}
+
+void ChatController::setInteractionMode(const QString& mode) {
+    if (!engine_ || busy_) return;
+    if (mode == QStringLiteral("auto")) {
+        engine_->use_automatic_interaction_mode();
+    } else if (mode == QStringLiteral("diagnostics")) {
+        engine_->set_interaction_mode(automind::ai::InteractionMode::Diagnostics);
+    } else if (mode == QStringLiteral("programming")) {
+        engine_->set_interaction_mode(automind::ai::InteractionMode::Programming);
+    } else if (mode == QStringLiteral("social")) {
+        engine_->set_interaction_mode(automind::ai::InteractionMode::Social);
+    } else {
+        return;
+    }
+    emit interactionModeChanged();
+}
 
 bool ChatController::loadHistory() {
     if (historyPath_.isEmpty()) return false;
@@ -235,6 +259,7 @@ void ChatController::sendMessage(const QString& message) {
                 guard->restoreEngineHistory();
                 guard->setStatus(QStringLiteral("Запрос завершился ошибкой."));
             }
+            emit guard->interactionModeChanged();
             emit guard->messagesChanged();
         }, Qt::QueuedConnection);
     });

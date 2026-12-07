@@ -41,6 +41,11 @@ int main(int argc, char* argv[]) {
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
+#ifdef AUTOMINDAI_HAS_AVATAR_20_FRAME
+    engine.rootContext()->setContextProperty(QStringLiteral("avatarTwentyFrameAvailable"), true);
+#else
+    engine.rootContext()->setContextProperty(QStringLiteral("avatarTwentyFrameAvailable"), false);
+#endif
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/AutoMindAI/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
     return app.exec();
