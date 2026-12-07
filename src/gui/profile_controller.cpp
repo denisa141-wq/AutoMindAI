@@ -4,6 +4,7 @@
 #include <QTextStream>
 #include <QFile>
 #include <QFileInfo>
+#include <QStandardPaths>
 #include <QDir>
 #include <QRegularExpression>
 #include <QMap>
@@ -117,6 +118,92 @@ bool ProfileController::validate(QString* reason) const {
     if (voiceId_.isEmpty() || voiceId_.size() > 64) {
         *reason = QStringLiteral("Некорректный идентификатор голоса."); return false;
     }
+    return true;
+}
+
+bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
+    if (sourceUrl.isEmpty()) {
+        setError(QStringLiteral("Файл 3D-модели не выбран."));
+        return false;
+    }
+
+    const QString fileName = sourceUrl.fileName();
+    const QString suffix = QFileInfo(fileName).suffix().toLower();
+    if (!oneOf(suffix, {"glb", "gltf"})) {
+        setError(QStringLiteral("Поддерживаются только файлы .glb и .gltf."));
+        return false;
+    }
+
+    // Android's native document picker can return content:// URLs. Qt's Android
+    // file engine can read these while the picker-granted permission is active.
+    // Copy the selected document into app-private storage so RuntimeLoader can
+    // reopen it on later launches without depending on a transient URI grant.
+    const QString sourceName = sourceUrl.isLocalFile()
+        ? sourceUrl.toLocalFile()
+        : sourceUrl.toString(QUrl::FullyEncoded);
+    QFile source(sourceName);
+    if (!source.open(QIODevice::ReadOnly)) {
+        setError(QStringLiteral("Не удалось открыть выбранную модель: ") + source.errorString());
+        return false;
+    }
+
+    constexpr qint64 maximumModelBytes = 512LL * 1024LL * 1024LL;
+    if (source.size() <= 0 || source.size() > maximumModelBytes) {
+        setError(QStringLiteral("Размер модели должен быть больше нуля и не превышать 512 МБ."));
+        return false;
+    }
+
+    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (appData.isEmpty()) {
+        setError(QStringLiteral("Не удалось определить приватный каталог приложения."));
+        return false;
+    }
+    const QString modelDirectory = QDir(appData).filePath(QStringLiteral("avatar_models"));
+    if (!QDir().mkpath(modelDirectory)) {
+        setError(QStringLiteral("Не удалось создать каталог для 3D-модели."));
+        return false;
+    }
+
+    const QString destinationPath = QDir(modelDirectory).filePath(
+        QStringLiteral("assistant_avatar.") + suffix);
+    QSaveFile destination(destinationPath);
+    if (!destination.open(QIODevice::WriteOnly)) {
+        setError(QStringLiteral("Не удалось создать локальную копию модели: ") + destination.errorString());
+        return false;
+    }
+
+    QByteArray buffer;
+    buffer.resize(1024 * 1024);
+    qint64 totalWritten = 0;
+    while (!source.atEnd()) {
+        const qint64 bytesRead = source.read(buffer.data(), buffer.size());
+        if (bytesRead <= 0) {
+            destination.cancelWriting();
+            setError(QStringLiteral("Ошибка чтения выбранной модели: ") + source.errorString());
+            return false;
+        }
+        const qint64 bytesWritten = destination.write(buffer.constData(), bytesRead);
+        if (bytesWritten != bytesRead) {
+            destination.cancelWriting();
+            setError(QStringLiteral("Ошибка копирования модели: ") + destination.errorString());
+            return false;
+        }
+        totalWritten += bytesWritten;
+        if (totalWritten > maximumModelBytes) {
+            destination.cancelWriting();
+            setError(QStringLiteral("Модель превышает допустимый размер 512 МБ."));
+            return false;
+        }
+    }
+
+    if (!destination.commit()) {
+        setError(QStringLiteral("Не удалось завершить копирование модели: ") + destination.errorString());
+        return false;
+    }
+
+    avatarModelUrl_ = QUrl::fromLocalFile(destinationPath);
+    setError({});
+    emit profileChanged();
     return true;
 }
 
