@@ -19,6 +19,7 @@ add_library(automind_core
     src/core/assistant_profile.cpp
     src/ai/conversation_engine.cpp
     src/diagnostics/obd2.cpp
+    src/diagnostics/isotp.cpp
     src/diagnostics/elm327.cpp
     src/diagnostics/serial_channel.cpp
     src/diagnostics/elm327_client.cpp
