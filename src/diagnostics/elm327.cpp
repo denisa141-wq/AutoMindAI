@@ -42,6 +42,17 @@ bool is_hex(std::string_view value) {
     });
 }
 
+bool valid_can_header(std::string_view token) {
+    if ((token.size() != 3U && token.size() != 8U) || !is_hex(token)) return false;
+    std::uint32_t identifier = 0U;
+    for (const char ch : token) {
+        identifier <<= 4U;
+        if (ch >= '0' && ch <= '9') identifier |= static_cast<std::uint32_t>(ch - '0');
+        else identifier |= static_cast<std::uint32_t>(ch - 'A' + 10);
+    }
+    return token.size() == 3U ? identifier <= 0x7FFU : identifier <= 0x1FFFFFFFU;
+}
+
 bool parse_byte(std::string_view token, std::uint8_t& value) {
     if (token.size() != 2U || !is_hex(token)) return false;
     unsigned parsed = 0;
@@ -88,6 +99,9 @@ common::Result<Elm327Frame> parse_line(std::string line) {
     std::size_t first_byte = 0;
     if ((tokens.front().size() == 3U || tokens.front().size() == 8U) &&
         is_hex(tokens.front()) && tokens.size() > 1U) {
+        if (!valid_can_header(tokens.front()))
+            return common::Result<Elm327Frame>::failure(
+                parse_error("CAN response header is outside the 11-bit/29-bit identifier range"));
         frame.header = tokens.front();
         first_byte = 1U;
     }
