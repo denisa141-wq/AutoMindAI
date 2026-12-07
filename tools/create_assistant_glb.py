@@ -60,14 +60,15 @@ if _skin_shader:
     rough.inputs["To Max"].default_value = 0.58
     links.new(noise.outputs["Fac"], rough.inputs["Value"])
     links.new(rough.outputs["Result"], _skin_shader.inputs["Roughness"])
-HAIR = material("Pearl white hair", (0.82, 0.87, 0.94), 0.29, 0.04)
+HAIR = material("Deep chestnut brown hair", (0.105, 0.043, 0.022), 0.32, 0.02)
 EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.19)
-IRIS = material("Clear blue iris", (0.055, 0.34, 0.62), 0.17, 0.05)
+IRIS = material("Warm hazel brown iris", (0.12, 0.055, 0.025), 0.17, 0.02)
 PUPIL = material("Pupil", (0.008, 0.014, 0.025), 0.18)
 LIPS = material("Soft rose lips", (0.48, 0.16, 0.20), 0.48)
 MOUTH_INNER = material("Natural mouth interior", (0.075, 0.018, 0.025), 0.88)
-CLOTH = material("Pale blue assistant uniform", (0.68, 0.79, 0.88), 0.82)
-DARK = material("Uniform trim", (0.24, 0.40, 0.55), 0.6)
+CLOTH = material("Matte graphite black jacket", (0.018, 0.027, 0.042), 0.78)
+DARK = material("Jacket dark trim", (0.045, 0.065, 0.085), 0.62)
+BLUE_TRIM = material("Electric blue illuminated trim", (0.015, 0.24, 0.72), 0.28, 0.18)
 
 def uv_sphere(name, loc, scale, mat, segments=40, rings=28):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)
@@ -315,7 +316,24 @@ panel = uv_sphere("UniformFrontPanel", (0, -0.277, 0.88), (0.25, 0.035, 0.48), D
 skin_to(panel, "Root")
 panel_inset = uv_sphere("UniformPanelInset", (0, -0.305, 0.88), (0.215, 0.018, 0.43), CLOTH)
 skin_to(panel_inset, "Root")
-emblem = uv_sphere("AssistantEmblem", (0, -0.326, 1.12), (0.055, 0.018, 0.055), IRIS)
+# Electric-blue jacket piping follows the front opening and shoulder seams.
+for side, sign in (("L", -1), ("R", 1)):
+    seam = capsule(
+        "BlueJacketSeam." + side,
+        (sign * 0.20, -0.315, 1.31),
+        (sign * 0.43, -0.205, 1.38),
+        0.012, BLUE_TRIM, vertices=16
+    )
+    skin_to(seam, "Root")
+    shoulder = capsule(
+        "BlueShoulderAccent." + side,
+        (sign * 0.42, -0.19, 1.39),
+        (sign * 0.61, -0.16, 1.22),
+        0.010, BLUE_TRIM, vertices=16
+    )
+    skin_to(shoulder, "Root")
+
+emblem = uv_sphere("AssistantEmblem", (0, -0.326, 1.12), (0.055, 0.018, 0.055), BLUE_TRIM)
 skin_to(emblem, "Root")
 
 for side, sign in (("L", -1), ("R", 1)):
