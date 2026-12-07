@@ -47,6 +47,8 @@ bool rejected(const std::string& response) {
            normalized.find("UNABLE TO CONNECT") != std::string::npos ||
            normalized.find("CAN ERROR") != std::string::npos ||
            normalized.find("BUS INIT: ERROR") != std::string::npos ||
+           normalized.find("BUS INIT ERROR") != std::string::npos ||
+           normalized.find("STOPPED") != std::string::npos ||
            normalized.find("BUFFER FULL") != std::string::npos;
 }
 
