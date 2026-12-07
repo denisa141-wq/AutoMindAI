@@ -11,7 +11,7 @@ TrayController::TrayController(QObject* parent)
     trayIcon_.setIcon(QApplication::style()->standardIcon(QStyle::SP_ComputerIcon));
     trayIcon_.setToolTip(QStringLiteral("AutoMindAI"));
 
-    auto* menu = new QMenu;
+    auto* menu = new QMenu(this);
     auto* restoreAction = menu->addAction(QStringLiteral("Открыть AutoMindAI"));
     QObject::connect(restoreAction, &QAction::triggered,
                      this, &TrayController::restoreWindow);
