@@ -34,19 +34,7 @@ def material(name, color, roughness=0.65, metallic=0.0):
     return m
 
 SKIN = material("Porcelain warm skin", (0.72, 0.49, 0.39), 0.48)
-# Fine procedural skin relief: restrained pores and soft micro-roughness.
-_skin_nodes = SKIN.node_tree.nodes
-_skin_links = SKIN.node_tree.links
-_skin_bsdf = _skin_nodes.get("Principled BSDF")
-_skin_noise = _skin_nodes.new("ShaderNodeTexNoise")
-_skin_noise.inputs["Scale"].default_value = 185.0
-_skin_noise.inputs["Detail"].default_value = 2.2
-_skin_noise.inputs["Roughness"].default_value = 0.72
-_skin_bump = _skin_nodes.new("ShaderNodeBump")
-_skin_bump.inputs["Strength"].default_value = 0.12
-_skin_bump.inputs["Distance"].default_value = 0.012
-_skin_links.new(_skin_noise.outputs["Fac"], _skin_bump.inputs["Height"])
-_skin_links.new(_skin_bump.outputs["Normal"], _skin_bsdf.inputs["Normal"])
+# One controlled skin microtexture network; avoid competing normal links.
 _skin_shader = SKIN.node_tree.nodes.get("Principled BSDF")
 if _skin_shader and "Subsurface Weight" in _skin_shader.inputs:
     _skin_shader.inputs["Subsurface Weight"].default_value = 0.075
