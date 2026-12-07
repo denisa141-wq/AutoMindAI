@@ -26,6 +26,7 @@ ApplicationWindow {
     property bool editingProfile: profileController.firstRun
     property string page: "dashboard"
     property bool agentPanelExpanded: true
+    property bool agentPanelVisible: true
 
     Component.onCompleted: {
         if (profileController.firstRun) page = "assistant"
@@ -99,9 +100,17 @@ ApplicationWindow {
                         Text { anchors.centerIn: parent; text: "ИНТЕРФЕЙС ЗАПУЩЕН"; color: "#c2cad5"; font.pixelSize: 9; font.bold: true }
                     }
                     Button {
-                        text: agentPanelExpanded ? "Свернуть агента" : "Показать агента"
-                        onClicked: agentPanelExpanded = !agentPanelExpanded
-                        highlighted: agentPanelExpanded
+                        text: !agentPanelVisible ? "Открыть агента" :
+                              agentPanelExpanded ? "Свернуть агента" : "Развернуть агента"
+                        onClicked: {
+                            if (!agentPanelVisible) {
+                                agentPanelVisible = true
+                                agentPanelExpanded = true
+                            } else {
+                                agentPanelExpanded = !agentPanelExpanded
+                            }
+                        }
+                        highlighted: agentPanelVisible && agentPanelExpanded
                     }
                 }
 
@@ -451,8 +460,11 @@ ApplicationWindow {
         Rectangle {
             id: agentDock
             Layout.fillHeight: true
-            Layout.preferredWidth: window.agentPanelExpanded ? 304 : 58
-            Layout.minimumWidth: window.agentPanelExpanded ? 280 : 58
+            Layout.preferredWidth: !window.agentPanelVisible ? 0 :
+                                  window.agentPanelExpanded ? 304 : 58
+            Layout.minimumWidth: !window.agentPanelVisible ? 0 :
+                                 window.agentPanelExpanded ? 280 : 58
+            visible: window.agentPanelVisible
             color: "#151d28"
             border.color: "#293544"
 
@@ -474,7 +486,15 @@ ApplicationWindow {
                     }
                     ToolButton {
                         text: "›"
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Свернуть панель"
                         onClicked: window.agentPanelExpanded = false
+                    }
+                    ToolButton {
+                        text: "×"
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Закрыть панель. Агент продолжит работу в фоне."
+                        onClicked: window.agentPanelVisible = false
                     }
                 }
 
