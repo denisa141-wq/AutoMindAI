@@ -340,6 +340,11 @@ GenerationResult OpenAICompatibleProvider::generate(
     if (response.body.size() > max_response_bytes) {
         return {false, {}, "AI API response exceeds the 4 MiB safety limit"};
     }
+    if (response.status_code == 0) {
+        return {false, {}, response.transport_error.empty()
+            ? "AI API transport failed before receiving an HTTP response"
+            : response.transport_error};
+    }
     if (response.status_code < 200 || response.status_code >= 300) {
         auto message = json_error_message(response.body);
         if (message.empty()) message = "HTTP request failed";
