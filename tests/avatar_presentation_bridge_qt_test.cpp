@@ -47,6 +47,17 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
     CHECK(bridge.emotion() == QStringLiteral("crying"));
     CHECK(!bridge.setEmotion(QStringLiteral("surprised-unknown")));
 
+    bridge.setEmotionFromText(QStringLiteral("Отлично, проверка успешно завершена!"));
+    CHECK(bridge.emotion() == QStringLiteral("happy"));
+    bridge.setEmotionFromText(QStringLiteral("Спасибо за подробное описание."));
+    CHECK(bridge.emotion() == QStringLiteral("smile"));
+    bridge.setEmotionFromText(QStringLiteral("К сожалению, обнаружена серьёзная проблема."));
+    CHECK(bridge.emotion() == QStringLiteral("sad"));
+    bridge.setEmotionFromText(QStringLiteral("Внимание: обнаружена ошибка датчика."));
+    CHECK(bridge.emotion() == QStringLiteral("frown"));
+    bridge.setEmotionFromText(QStringLiteral("Давление наддува составляет 1,6 бар."));
+    CHECK(bridge.emotion() == QStringLiteral("neutral"));
+
     CHECK(bridge.setWindStrength(0.35F));
     CHECK(std::abs(bridge.windStrength() - 0.35F) < 0.0001F);
     CHECK(!bridge.setWindStrength(-0.1F));
