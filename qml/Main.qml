@@ -62,7 +62,7 @@ ApplicationWindow {
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#293544" }
                 NavButton { label: "Ассистент и голос"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
                 NavButton { label: "Настройки"; symbol: "⚙"; selected: page === "settings"; onClicked: page = "settings" }
-                Text { text: "CORE 0.8.1 · PREVIEW"; color: "#65758a"; font.pixelSize: 9 }
+                Text { text: "AUTOMINDAI 0.26.1 · PREVIEW"; color: "#65758a"; font.pixelSize: 9 }
             }
         }
 
@@ -83,10 +83,10 @@ ApplicationWindow {
                         Text { text: page === "assistant" ? "Внешность, язык и стиль общения можно изменить позже" : "Единая среда автомобильной диагностики"; color: "#8795a7"; font.pixelSize: 12 }
                     }
                     Item { Layout.fillWidth: true }
-                    Rectangle { radius: 9; color: "#1c2b27"; border.color: "#28513e"; width: 112; height: 32
+                    Rectangle { radius: 9; color: "#292a2b"; border.color: "#55515a"; width: 132; height: 32
                         Row { anchors.centerIn: parent; spacing: 7
-                            Rectangle { width: 7; height: 7; radius: 4; color: "#4bd18b"; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: "ЯДРО ГОТОВО"; color: "#8de0b4"; font.pixelSize: 9; font.bold: true }
+                            Rectangle { width: 7; height: 7; radius: 4; color: "#d3a65c"; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: "ПРЕДПРОСМОТР"; color: "#d8c49d"; font.pixelSize: 9; font.bold: true }
                         }
                     }
                 }
