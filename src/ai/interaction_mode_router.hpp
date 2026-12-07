@@ -15,6 +15,7 @@ class InteractionModeRouter final {
 public:
     InteractionMode update(std::string_view user_text);
     [[nodiscard]] InteractionMode current() const noexcept;
+    void set_current(InteractionMode mode) noexcept;
     [[nodiscard]] static std::string_view id(InteractionMode mode) noexcept;
     [[nodiscard]] static std::string_view system_instruction(InteractionMode mode) noexcept;
 
