@@ -29,6 +29,10 @@ common::Result<std::optional<std::vector<std::uint8_t>>> IsoTpReassembler::feed(
         return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
             state_error("ISO-TP consecutive-frame timeout"));
     }
+    if ((!frame.extended_identifier && frame.identifier > 0x7FFU) ||
+        (frame.extended_identifier && frame.identifier > 0x1FFFFFFFU))
+        return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
+            protocol_error("CAN identifier is outside the selected 11-bit/29-bit range"));
     if (frame.data.empty() || frame.data.size() > 8U)
         return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
             protocol_error("Classic CAN ISO-TP frame must contain 1 to 8 bytes"));
@@ -98,6 +102,12 @@ common::Result<std::optional<std::vector<std::uint8_t>>> IsoTpReassembler::feed(
         if (frame.data.size() < 3U)
             return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
                 protocol_error("ISO-TP flow-control frame is too short"));
+        const auto flow_status = static_cast<std::uint8_t>(frame.data[0] & 0x0FU);
+        if (flow_status > 2U)
+            return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
+                protocol_error("ISO-TP flow-control frame contains a reserved flow status"));
+        // Flow-control frames are transport control, not diagnostic payload.
+        // This class is receive-only and does not schedule outgoing frames.
         return common::Result<std::optional<std::vector<std::uint8_t>>>::success(std::nullopt);
     }
 
