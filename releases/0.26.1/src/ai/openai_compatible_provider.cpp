@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
+#include <variant>
 
 namespace automind::ai {
 namespace {
@@ -114,17 +115,154 @@ bool read_json_string(const std::string& json, std::size_t quote,
     return false;
 }
 
-std::string find_string_field(const std::string& json, const std::string& key,
-                              std::size_t start = 0) {
-    const std::string token = "\"" + key + "\"";
-    const auto key_pos = json.find(token, start);
-    if (key_pos == std::string::npos) return {};
-    const auto colon = json.find(':', key_pos + token.size());
-    if (colon == std::string::npos) return {};
-    const auto quote = json.find('"', colon + 1);
-    if (quote == std::string::npos) return {};
-    std::string value;
-    return read_json_string(json, quote, value) ? value : std::string{};
+struct JsonValue {
+    using Array = std::vector<JsonValue>;
+    using Object = std::vector<std::pair<std::string, JsonValue>>;
+    std::variant<std::nullptr_t, bool, double, std::string, Array, Object> value;
+};
+
+class JsonParser {
+public:
+    explicit JsonParser(const std::string& input) : input_(input) {}
+    bool parse(JsonValue& output) {
+        skip_ws();
+        if (!parse_value(output, 0)) return false;
+        skip_ws();
+        return position_ == input_.size();
+    }
+private:
+    void skip_ws() {
+        while (position_ < input_.size() &&
+               (input_[position_] == ' ' || input_[position_] == '\t' ||
+                input_[position_] == '\r' || input_[position_] == '\n')) ++position_;
+    }
+    bool consume(char ch) {
+        skip_ws();
+        if (position_ >= input_.size() || input_[position_] != ch) return false;
+        ++position_;
+        return true;
+    }
+    bool parse_string(std::string& out) {
+        if (position_ >= input_.size() || input_[position_] != '"') return false;
+        return read_json_string(input_, position_++, out, &position_);
+    }
+    bool parse_value(JsonValue& out, unsigned depth) {
+        if (depth > 64 || position_ >= input_.size()) return false;
+        skip_ws();
+        if (position_ >= input_.size()) return false;
+        const char ch = input_[position_];
+        if (ch == '"') {
+            std::string value;
+            if (!parse_string(value)) return false;
+            out.value = std::move(value);
+            return true;
+        }
+        if (ch == '{') {
+            ++position_;
+            JsonValue::Object object;
+            skip_ws();
+            if (consume('}')) { out.value = std::move(object); return true; }
+            for (;;) {
+                skip_ws();
+                std::string key;
+                if (!parse_string(key) || !consume(':')) return false;
+                JsonValue value;
+                if (!parse_value(value, depth + 1)) return false;
+                object.emplace_back(std::move(key), std::move(value));
+                skip_ws();
+                if (consume('}')) break;
+                if (!consume(',')) return false;
+            }
+            out.value = std::move(object);
+            return true;
+        }
+        if (ch == '[') {
+            ++position_;
+            JsonValue::Array array;
+            skip_ws();
+            if (consume(']')) { out.value = std::move(array); return true; }
+            for (;;) {
+                JsonValue value;
+                if (!parse_value(value, depth + 1)) return false;
+                array.push_back(std::move(value));
+                skip_ws();
+                if (consume(']')) break;
+                if (!consume(',')) return false;
+            }
+            out.value = std::move(array);
+            return true;
+        }
+        if (input_.compare(position_, 4, "true") == 0) {
+            position_ += 4; out.value = true; return true;
+        }
+        if (input_.compare(position_, 5, "false") == 0) {
+            position_ += 5; out.value = false; return true;
+        }
+        if (input_.compare(position_, 4, "null") == 0) {
+            position_ += 4; out.value = nullptr; return true;
+        }
+        const auto begin = position_;
+        if (input_[position_] == '-') ++position_;
+        if (position_ >= input_.size()) return false;
+        if (input_[position_] == '0') ++position_;
+        else {
+            if (input_[position_] < '1' || input_[position_] > '9') return false;
+            while (position_ < input_.size() && input_[position_] >= '0' && input_[position_] <= '9') ++position_;
+        }
+        if (position_ < input_.size() && input_[position_] == '.') {
+            ++position_;
+            const auto digits = position_;
+            while (position_ < input_.size() && input_[position_] >= '0' && input_[position_] <= '9') ++position_;
+            if (digits == position_) return false;
+        }
+        if (position_ < input_.size() && (input_[position_] == 'e' || input_[position_] == 'E')) {
+            ++position_;
+            if (position_ < input_.size() && (input_[position_] == '+' || input_[position_] == '-')) ++position_;
+            const auto digits = position_;
+            while (position_ < input_.size() && input_[position_] >= '0' && input_[position_] <= '9') ++position_;
+            if (digits == position_) return false;
+        }
+        try { out.value = std::stod(input_.substr(begin, position_ - begin)); }
+        catch (...) { return false; }
+        return true;
+    }
+    const std::string& input_;
+    std::size_t position_{0};
+};
+
+const JsonValue* object_field(const JsonValue& value, const std::string& key) {
+    const auto* object = std::get_if<JsonValue::Object>(&value.value);
+    if (!object) return nullptr;
+    for (const auto& entry : *object) if (entry.first == key) return &entry.second;
+    return nullptr;
+}
+
+std::string json_error_message(const std::string& body) {
+    JsonValue root;
+    if (!JsonParser(body).parse(root)) return {};
+    const auto* error = object_field(root, "error");
+    if (!error) return {};
+    const auto* message = object_field(*error, "message");
+    if (!message) return {};
+    const auto* text = std::get_if<std::string>(&message->value);
+    return text ? *text : std::string{};
+}
+
+bool extract_chat_content(const std::string& body, std::string& content) {
+    JsonValue root;
+    if (!JsonParser(body).parse(root)) return false;
+    const auto* choices_value = object_field(root, "choices");
+    if (!choices_value) return false;
+    const auto* choices = std::get_if<JsonValue::Array>(&choices_value->value);
+    if (!choices || choices->empty()) return false;
+    const auto* message = object_field(choices->front(), "message");
+    if (!message) return false;
+    const auto* content_value = object_field(*message, "content");
+    if (!content_value) return false;
+    const auto* text = std::get_if<std::string>(&content_value->value);
+    if (!text || text->empty()) return false;
+    content = *text;
+    return true;
 }
 
 std::string make_endpoint(std::string base_url) {
@@ -198,29 +336,21 @@ GenerationResult OpenAICompatibleProvider::generate(
     request.body = make_request_body(settings_.model, messages, options);
 
     const auto response = transport_->post(request);
+    constexpr std::size_t max_response_bytes = 4U * 1024U * 1024U;
+    if (response.body.size() > max_response_bytes) {
+        return {false, {}, "AI API response exceeds the 4 MiB safety limit"};
+    }
     if (response.status_code < 200 || response.status_code >= 300) {
-        auto message = find_string_field(response.body, "message");
+        auto message = json_error_message(response.body);
         if (message.empty()) message = "HTTP request failed";
         return {false, {}, "AI API error (HTTP " +
             std::to_string(response.status_code) + "): " + message};
     }
 
-    const auto choices = response.body.find("\"choices\"");
-    const auto message = choices == std::string::npos
-        ? std::string::npos : response.body.find("\"message\"", choices);
-    const auto content = message == std::string::npos
-        ? std::string::npos : response.body.find("\"content\"", message);
-    if (content == std::string::npos) {
-        return {false, {}, "AI API response does not contain choices[0].message.content"};
-    }
-    const auto colon = response.body.find(':', content);
-    const auto quote = colon == std::string::npos
-        ? std::string::npos : response.body.find('"', colon + 1);
     std::string answer;
-    if (quote == std::string::npos || !read_json_string(response.body, quote, answer)) {
-        return {false, {}, "AI API returned an invalid message content field"};
+    if (!extract_chat_content(response.body, answer)) {
+        return {false, {}, "AI API returned an invalid or unsupported chat completion JSON response"};
     }
-    if (answer.empty()) return {false, {}, "AI API returned an empty response"};
     return {true, std::move(answer), {}};
 }
 
