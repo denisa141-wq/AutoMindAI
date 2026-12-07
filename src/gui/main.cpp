@@ -31,7 +31,10 @@ int main(int argc, char* argv[]) {
 
     ProfileController profile(configPath);
     ChatController chat(QString::fromStdString(configPath.string()));
-    AvatarPresentationBridge avatar(&profile, &chat);
+    AvatarPresentationBridge avatar(&profile);
+    QObject::connect(&chat, &ChatController::busyChanged, &avatar,
+        [&avatar, &chat]() { avatar.setThinking(chat.busy()); });
+    avatar.setThinking(chat.busy());
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
