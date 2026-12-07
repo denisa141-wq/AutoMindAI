@@ -10,7 +10,7 @@ ApplicationWindow {
         title: "Выберите 3D-модель ассистента"
         fileMode: FileDialog.OpenFile
         nameFilters: ["3D-модели glTF (*.glb *.gltf)"]
-        onAccepted: profileController.avatarModelUrl = selectedFile
+        onAccepted: profileController.importAvatarModel(selectedFile)
     }
 
 
