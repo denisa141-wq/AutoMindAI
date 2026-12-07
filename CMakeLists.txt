@@ -36,7 +36,7 @@ file(GLOB AUTOMINDAI_AI_MODULE_SOURCES
 
 list(REMOVE_ITEM AUTOMINDAI_AI_MODULE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/conversation_engine.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/qt_http_transport.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/qt_http_transport.cc"
 )
 
 target_sources(automind_core PRIVATE
@@ -62,7 +62,7 @@ add_custom_command(TARGET automindai POST_BUILD
 # on systems where Qt 6 is not installed.
 find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Network Qml Quick QuickControls2)
 if(Qt6_FOUND)
-    add_library(automind_qt_transport src/ai/qt_http_transport.cpp)
+    add_library(automind_qt_transport src/ai/qt_http_transport.cc)
     target_include_directories(automind_qt_transport PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(automind_qt_transport PUBLIC automind_core Qt6::Core Qt6::Network)
     automindai_enable_warnings(automind_qt_transport)
