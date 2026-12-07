@@ -64,6 +64,7 @@ find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Qml Quick QuickControls2)
 set(AUTOMINDAI_QT_GUI_FOUND ${Qt6_FOUND})
 find_package(Qt6 6.2 QUIET COMPONENTS Network)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
+find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 
 # Keep the HTTPS adapter as an optional Qt-backed library. The AI provider
 # interface and its tests remain usable without Qt or a network stack.
@@ -80,7 +81,7 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait.jpg)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait_speaking.jpg)
     set(AUTOMINDAI_QML_FILES ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml)
-    if(TARGET Qt6::Quick3D)
+    if(TARGET Qt6::Quick3D AND TARGET Qt6::Quick3DAssetUtils)
         set_source_files_properties(qml/Avatar3D.qml PROPERTIES QT_RESOURCE_ALIAS Avatar3D.qml)
         list(APPEND AUTOMINDAI_QML_FILES ${CMAKE_CURRENT_SOURCE_DIR}/qml/Avatar3D.qml)
     endif()
@@ -108,6 +109,10 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         target_link_libraries(automindai_gui PRIVATE Qt6::Quick3D)
         target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QUICK3D=1)
     endif()
+    if(TARGET Qt6::Quick3DAssetUtils)
+        target_link_libraries(automindai_gui PRIVATE Qt6::Quick3DAssetUtils)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QUICK3D_ASSETUTILS=1)
+    endif()
     automindai_enable_warnings(automindai_gui)
     add_custom_command(TARGET automindai_gui POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/config"
@@ -119,6 +124,21 @@ else()
 endif()
 
 include(CTest)
+
+if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
+    add_executable(profile_controller_qt_test
+        tests/profile_controller_qt_test.cpp
+        src/gui/profile_controller.cpp
+        src/gui/profile_controller.hpp
+    )
+    set_target_properties(profile_controller_qt_test PROPERTIES AUTOMOC ON)
+    target_include_directories(profile_controller_qt_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
+    )
+    target_link_libraries(profile_controller_qt_test PRIVATE Qt6::Core)
+    automindai_enable_warnings(profile_controller_qt_test)
+    add_test(NAME profile_controller_qt_test COMMAND profile_controller_qt_test)
+endif()
 
 if(BUILD_TESTING AND Qt6Network_FOUND)
     add_executable(chat_controller_qt_test
