@@ -7,9 +7,6 @@
 #include <QNetworkRequest>
 #include <QTimer>
 #include <QUrl>
-#include <QSslConfiguration>
-
-#include <algorithm>
 #include <limits>
 
 namespace automind::ai {
@@ -97,7 +94,6 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
     }
 
     const auto network_error = reply->error();
-    const QString network_error_text = reply->errorString();
     const QVariant status_attribute =
         reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
     const long status = status_attribute.isValid()
@@ -107,7 +103,6 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
     if (response_too_large) return failure("HTTPS response exceeds the 4 MiB safety limit");
     if (timed_out) return failure("HTTPS request timed out");
     if (network_error != QNetworkReply::NoError) {
-        Q_UNUSED(network_error_text)
         return failure("HTTPS request failed (network or TLS error)");
     }
 
