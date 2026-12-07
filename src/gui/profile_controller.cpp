@@ -161,9 +161,22 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
     // Since this importer copies one document, accepting external URIs would
     // create a model that appears imported but cannot be rendered afterwards.
     if (suffix == QStringLiteral("gltf")) {
-        const QByteArray jsonData = source.read(maximumModelBytes + 1);
-        if (jsonData.isEmpty() || jsonData.size() > maximumModelBytes || !source.atEnd()) {
-            setError(QStringLiteral("Не удалось прочитать JSON-файл GLTF или превышен лимит 512 МБ."));
+        // Parse through a second handle. Some Android document providers expose
+        // content URIs as non-seekable streams, so the copy handle must remain
+        // untouched until the sequential copy below.
+        constexpr qint64 maximumGltfJsonBytes = 64LL * 1024LL * 1024LL;
+        QFile jsonSource(sourceName);
+        if (!jsonSource.open(QIODevice::ReadOnly)) {
+            setError(QStringLiteral("Не удалось повторно открыть GLTF для проверки: ") + jsonSource.errorString());
+            return false;
+        }
+        if (jsonSource.size() > maximumGltfJsonBytes) {
+            setError(QStringLiteral("JSON-файл GLTF превышает лимит 64 МБ. Используйте GLB для крупных моделей."));
+            return false;
+        }
+        const QByteArray jsonData = jsonSource.read(maximumGltfJsonBytes + 1);
+        if (jsonData.isEmpty() || jsonData.size() > maximumGltfJsonBytes || !jsonSource.atEnd()) {
+            setError(QStringLiteral("Не удалось прочитать JSON-файл GLTF или превышен лимит 64 МБ."));
             return false;
         }
         QJsonParseError parseError;
@@ -184,10 +197,6 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
                     return false;
                 }
             }
-        }
-        if (!source.seek(0)) {
-            setError(QStringLiteral("Не удалось перемотать файл GLTF после проверки."));
-            return false;
         }
     }
 
