@@ -72,13 +72,15 @@ if(Qt6Network_FOUND)
     automindai_enable_warnings(automind_qt_transport)
 endif()
 
-if(AUTOMINDAI_QT_GUI_FOUND)
+if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set(CMAKE_AUTOMOC ON)
     set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
     qt_add_executable(automindai_gui
         src/gui/main.cpp
         src/gui/profile_controller.cpp
         src/gui/profile_controller.hpp
+        src/gui/chat_controller.cpp
+        src/gui/chat_controller.hpp
     )
     qt_add_qml_module(automindai_gui
         URI AutoMindAI
@@ -89,6 +91,7 @@ if(AUTOMINDAI_QT_GUI_FOUND)
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
+        Qt6::Network automind_qt_transport
     )
     automindai_enable_warnings(automindai_gui)
     add_custom_command(TARGET automindai_gui POST_BUILD
@@ -97,7 +100,7 @@ if(AUTOMINDAI_QT_GUI_FOUND)
             "${CMAKE_CURRENT_SOURCE_DIR}/config/default.ini"
             "$<TARGET_FILE_DIR:automindai_gui>/config/default.ini")
 else()
-    message(STATUS "Qt 6.2+ not found: desktop GUI target is disabled; core/CLI remain available")
+    message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
 
 configure_file(config/default.ini config/default.ini COPYONLY)
