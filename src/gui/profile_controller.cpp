@@ -14,6 +14,7 @@
 #include <QMap>
 #include <QSet>
 #include <QStringList>
+#include <QtEndian>
 
 #include <array>
 
@@ -160,6 +161,30 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
         return false;
     }
 
+    // GLB is a binary container, not just a filename extension. Validate its
+    // version and declared total length before accepting it for RuntimeLoader.
+    quint32 expectedGlbBytes = 0;
+    if (suffix == QStringLiteral("glb")) {
+        QFile headerSource(sourceName);
+        if (!headerSource.open(QIODevice::ReadOnly)) {
+            setError(QStringLiteral("Не удалось повторно открыть GLB для проверки: ") + headerSource.errorString());
+            return false;
+        }
+        const QByteArray header = headerSource.read(12);
+        if (header.size() != 12 || header.left(4) != QByteArray("glTF", 4)) {
+            setError(QStringLiteral("Файл GLB не содержит корректный заголовок glTF."));
+            return false;
+        }
+        const auto* headerBytes = reinterpret_cast<const uchar*>(header.constData());
+        const quint32 version = qFromLittleEndian<quint32>(headerBytes + 4);
+        expectedGlbBytes = qFromLittleEndian<quint32>(headerBytes + 8);
+        if (version != 2 || expectedGlbBytes < 20 ||
+            (source.size() > 0 && source.size() != expectedGlbBytes)) {
+            setError(QStringLiteral("Некорректная версия GLB или длина файла не совпадает с заголовком."));
+            return false;
+        }
+    }
+
     // A standalone .gltf file may reference sibling .bin files or textures.
     // Since this importer copies one document, accepting external URIs would
     // create a model that appears imported but cannot be rendered afterwards.
@@ -249,6 +274,12 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
     if (totalWritten == 0) {
         destination.cancelWriting();
         setError(QStringLiteral("Выбранный файл пуст."));
+        return false;
+    }
+
+    if (expectedGlbBytes != 0 && totalWritten != expectedGlbBytes) {
+        destination.cancelWriting();
+        setError(QStringLiteral("Фактическая длина GLB не совпадает с заголовком."));
         return false;
     }
 
