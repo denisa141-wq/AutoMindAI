@@ -178,6 +178,18 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
+        if (!rejectsGltf(QStringLiteral("buffer-without-uri.gltf"),
+                         R"({"asset":{"version":"2.0"},"buffers":[{"byteLength":4}]})") ||
+            !rejectsGltf(QStringLiteral("buffer-without-length.gltf"),
+                         R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AA=="}]})") ||
+            !rejectsGltf(QStringLiteral("image-without-resource.gltf"),
+                         R"({"asset":{"version":"2.0"},"images":[{}]})") ||
+            !rejectsGltf(QStringLiteral("image-invalid-buffer-view.gltf"),
+                         R"({"asset":{"version":"2.0"},"images":[{"bufferView":"0","mimeType":"image/png"}]})")) {
+            std::cerr << "GLTF resources with missing or invalid required fields were accepted\\n";
+            return 1;
+        }
+
         const QString malformedGltfPath = directory.filePath(QStringLiteral("malformed.gltf"));
         QFile malformedGltf(malformedGltfPath);
         if (!malformedGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
@@ -197,7 +209,7 @@ int main(int argc, char* argv[]) {
             std::cerr << "Could not create embedded GLTF fixture\\n";
             return 1;
         }
-        embeddedGltf.write(R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AA=="}]})");
+        embeddedGltf.write(R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AA==","byteLength":1}]})");
         embeddedGltf.close();
         if (!reloaded.importAvatarModel(QUrl::fromLocalFile(embeddedGltfPath))) {
             std::cerr << "GLTF with embedded data URI was rejected: "
