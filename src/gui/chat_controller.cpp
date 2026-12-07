@@ -101,8 +101,9 @@ QString ChatController::status() const { return status_; }
 bool ChatController::busy() const { return busy_; }
 bool ChatController::configured() const { return configured_; }
 QString ChatController::interactionMode() const {
-    return engine_ ? QString::fromStdString(automind::ai::InteractionModeRouter::id(engine_->interaction_mode()))
-                   : QStringLiteral("diagnostics");
+    if (!engine_) return QStringLiteral("diagnostics");
+    const auto modeId = automind::ai::InteractionModeRouter::id(engine_->interaction_mode());
+    return QString::fromLatin1(modeId.data(), static_cast<qsizetype>(modeId.size()));
 }
 bool ChatController::automaticMode() const {
     return !engine_ || engine_->automatic_interaction_mode();
