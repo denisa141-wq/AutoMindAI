@@ -15,9 +15,9 @@ The desktop shell uses three regions:
 
 1. Left navigation for overview, diagnostics, ECU/firmware, knowledge, assistant, chat and settings.
 2. Central workspace for the selected application page.
-3. Right AI-agent dock. It is expanded by default and can be collapsed to a narrow launcher or expanded again. The dock contains the avatar presentation, current assistant activity/status, a quick command field and a link to the full chat.
+3. Right AI-agent dock. It is expanded by default and can be collapsed to a narrow launcher, hidden completely, or shown again from the main-window header. Hiding the dock only hides its UI and releases the dock's visual layout space; it does not cancel an in-flight chat request, stop the chat worker thread, or clear conversation history. The dock contains the avatar presentation, current assistant activity/status, a quick command field and a link to the full chat.
 
-The dock submits messages through the same `ChatController` and `ConversationEngine` as the full chat screen. It is not a second AI engine and does not create a separate conversation history. The dock can be collapsed to give the central workspace more room.
+The dock submits messages through the same `ChatController` and `ConversationEngine` as the full chat screen. It is not a second AI engine and does not create a separate conversation history. The chat worker runs independently of the dock's visibility, so closing the dock does not interrupt an already submitted request. The dock can be collapsed or hidden to give the central workspace more room.
 
 ## First launch and profile
 
