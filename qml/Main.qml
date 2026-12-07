@@ -286,7 +286,7 @@ ApplicationWindow {
                                             color: "#91a0b2"
                                             font.pixelSize: 10
                                             wrapMode: Text.WordWrap
-                                            visible: profileController.avatarStyle === "stylized-3d"
+                                            visible: profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
                                         }
                                         Button { text: "Изменить ассистента"; onClicked: page = "assistant" }
                                     }
