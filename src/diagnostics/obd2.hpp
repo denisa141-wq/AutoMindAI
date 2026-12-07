@@ -35,6 +35,17 @@ struct LiveParameter {
     MeasurementUnit unit{MeasurementUnit::Percent};
 };
 
+struct SupportedPidRange {
+    std::uint8_t first_pid{};
+    std::vector<std::uint8_t> supported_pids;
+    bool next_range_available{false};
+};
+
+// Decodes the four-byte Mode 01 supported-PID bitmap for a 0x20-aligned
+// range base (0x00, 0x20, ... 0xE0). The bit order follows SAE J1979.
+common::Result<SupportedPidRange> decode_mode01_supported_pid_range(
+    std::uint8_t range_base_pid, const std::vector<std::uint8_t>& data);
+
 // Decodes selected standard OBD-II Mode 01 PIDs. Unsupported PIDs and
 // incorrect payload lengths return a structured error; no guessed values.
 common::Result<LiveParameter> decode_mode01_pid(
