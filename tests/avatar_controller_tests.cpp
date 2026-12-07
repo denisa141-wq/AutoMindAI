@@ -5,6 +5,7 @@
 
 using automind::avatar::Activity;
 using automind::avatar::AvatarController;
+using automind::avatar::Emotion;
 using automind::avatar::RenderMode;
 
 namespace {
@@ -13,7 +14,7 @@ int failures = 0;
 void check(bool condition, const char* expression, int line) {
     if (!condition) {
         ++failures;
-        std::cerr << "FAIL line " << line << ": " << expression << '\n';
+        std::cerr << "FAIL line " << line << ": " << expression << '\\n';
     }
 }
 
@@ -24,6 +25,8 @@ void default_state_is_safe() {
     CHECK(avatar.state().enabled);
     CHECK(avatar.state().voice_enabled);
     CHECK(avatar.state().render_mode == RenderMode::ThreeD);
+    CHECK(avatar.state().emotion == Emotion::Neutral);
+    CHECK(avatar.state().wind_strength == 0.0F);
     CHECK(!avatar.should_render_3d());
     CHECK(avatar.lip_sync_level() == 0.0F);
 }
@@ -68,6 +71,23 @@ void disabling_voice_or_avatar_silences_lip_sync() {
     avatar.set_enabled(false);
     CHECK(avatar.lip_sync_level() == 0.0F);
     CHECK(avatar.state().activity == Activity::Idle);
+    CHECK(avatar.state().emotion == Emotion::Neutral);
+    CHECK(avatar.state().wind_strength == 0.0F);
+}
+
+void emotion_and_wind_state_are_bounded() {
+    AvatarController avatar;
+    avatar.set_emotion(Emotion::Smile);
+    CHECK(avatar.state().emotion == Emotion::Smile);
+    avatar.set_emotion(Emotion::Crying);
+    CHECK(avatar.state().emotion == Emotion::Crying);
+    CHECK(avatar.set_wind_strength(0.0F));
+    CHECK(avatar.set_wind_strength(0.5F));
+    CHECK(avatar.set_wind_strength(1.0F));
+    CHECK(std::abs(avatar.state().wind_strength - 1.0F) < 0.0001F);
+    CHECK(!avatar.set_wind_strength(-0.01F));
+    CHECK(!avatar.set_wind_strength(1.01F));
+    CHECK(!avatar.set_wind_strength(std::nanf("")));
 }
 
 void asset_uri_is_bounded() {
@@ -83,11 +103,12 @@ int main() {
     lip_sync_is_gated_by_speaking_state();
     invalid_audio_levels_are_rejected();
     disabling_voice_or_avatar_silences_lip_sync();
+    emotion_and_wind_state_are_bounded();
     asset_uri_is_bounded();
     if (failures != 0) {
-        std::cerr << failures << " avatar tests failed\n";
+        std::cerr << failures << " avatar tests failed\\n";
         return 1;
     }
-    std::cout << "All avatar controller tests passed\n";
+    std::cout << "All avatar controller tests passed\\n";
     return 0;
 }
