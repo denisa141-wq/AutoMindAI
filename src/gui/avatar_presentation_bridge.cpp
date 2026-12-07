@@ -3,6 +3,7 @@
 #include "profile_controller.hpp"
 
 using automind::avatar::Activity;
+using automind::avatar::Emotion;
 
 AvatarPresentationBridge::AvatarPresentationBridge(ProfileController* profile,
                                                    QObject* parent)
@@ -36,6 +37,18 @@ QString AvatarPresentationBridge::activityText() const {
     return QStringLiteral("Ожидает");
 }
 
+QString AvatarPresentationBridge::emotion() const {
+    switch (controller_.state().emotion) {
+    case Emotion::Neutral: return QStringLiteral("neutral");
+    case Emotion::Smile: return QStringLiteral("smile");
+    case Emotion::Frown: return QStringLiteral("frown");
+    case Emotion::Sad: return QStringLiteral("sad");
+    case Emotion::Happy: return QStringLiteral("happy");
+    case Emotion::Crying: return QStringLiteral("crying");
+    }
+    return QStringLiteral("neutral");
+}
+
 bool AvatarPresentationBridge::enabled() const {
     return controller_.state().enabled;
 }
@@ -48,12 +61,35 @@ float AvatarPresentationBridge::lipSyncLevel() const {
     return controller_.lip_sync_level();
 }
 
+float AvatarPresentationBridge::windStrength() const {
+    return controller_.state().wind_strength;
+}
+
 void AvatarPresentationBridge::setThinking(bool active) {
     setActivity(active ? Activity::Thinking : Activity::Idle);
 }
 
 void AvatarPresentationBridge::setSpeaking(bool active) {
     setActivity(active ? Activity::Speaking : Activity::Idle);
+}
+
+bool AvatarPresentationBridge::setEmotion(const QString& value) {
+    const QString key = value.trimmed().toLower();
+    if (key == QStringLiteral("neutral")) controller_.set_emotion(Emotion::Neutral);
+    else if (key == QStringLiteral("smile")) controller_.set_emotion(Emotion::Smile);
+    else if (key == QStringLiteral("frown")) controller_.set_emotion(Emotion::Frown);
+    else if (key == QStringLiteral("sad")) controller_.set_emotion(Emotion::Sad);
+    else if (key == QStringLiteral("happy")) controller_.set_emotion(Emotion::Happy);
+    else if (key == QStringLiteral("crying")) controller_.set_emotion(Emotion::Crying);
+    else return false;
+    emit stateChanged();
+    return true;
+}
+
+bool AvatarPresentationBridge::setWindStrength(float strength) {
+    const bool accepted = controller_.set_wind_strength(strength);
+    if (accepted) emit stateChanged();
+    return accepted;
 }
 
 bool AvatarPresentationBridge::setSpeechLevel(float level) {
