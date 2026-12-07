@@ -24,24 +24,24 @@ public:
     explicit FakeChannel(std::vector<std::string> replies)
         : replies_(replies.begin(), replies.end()) {}
 
-    common::Result<void> write_all(std::string_view bytes) override {
+    automind::common::Result<void> write_all(std::string_view bytes) override {
         writes.emplace_back(bytes);
         if (replies_.empty()) {
-            return common::Result<void>::failure(
-                common::Error::make(common::ErrorCode::Io, "No scripted response"));
+            return automind::common::Result<void>::failure(
+                automind::common::Error::make(automind::automind::common::ErrorCode::Io, "No scripted response"));
         }
         active_ = replies_.front();
         replies_.pop_front();
         offset_ = 0;
-        return common::Result<void>::success();
+        return automind::common::Result<void>::success();
     }
 
-    common::Result<std::size_t> read_some(std::span<char> buffer,
+    automind::common::Result<std::size_t> read_some(std::span<char> buffer,
                                           std::chrono::milliseconds) override {
         const auto count = std::min(buffer.size(), active_.size() - offset_);
         std::copy_n(active_.data() + offset_, count, buffer.data());
         offset_ += count;
-        return common::Result<std::size_t>::success(count);
+        return automind::common::Result<std::size_t>::success(count);
     }
 
     void close() noexcept override { closed = true; }
