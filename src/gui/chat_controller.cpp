@@ -216,8 +216,10 @@ void ChatController::sendMessage(const QString& message) {
             if (result.success) {
                 QVariantMap assistantItem;
                 assistantItem.insert(QStringLiteral("role"), QStringLiteral("AutoMindAI"));
-                assistantItem.insert(QStringLiteral("content"), QString::fromStdString(result.answer));
+                const QString answer = QString::fromStdString(result.answer);
+                assistantItem.insert(QStringLiteral("content"), answer);
                 guard->messages_.append(assistantItem);
+                emit guard->assistantResponseReceived(answer);
                 while (guard->messages_.size() > kMaxHistoryMessages)
                     guard->messages_.removeAt(0);
                 if (!guard->saveHistory())
