@@ -284,11 +284,13 @@ ApplicationWindow {
                                             AnimatedSprite {
                                                 id: portraitThinkingAnimation
                                                 anchors.fill: parent
-                                                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
-                                                frameWidth: 80
-                                                frameHeight: 73
-                                                frameCount: 4
-                                                frameRate: 3
+                                                source: avatarTwentyFrameAvailable
+                                                       ? "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking_20.png"
+                                                       : "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
+                                                frameWidth: avatarTwentyFrameAvailable ? 264 : 80
+                                                frameHeight: avatarTwentyFrameAvailable ? 320 : 73
+                                                frameCount: avatarTwentyFrameAvailable ? 20 : 4
+                                                frameRate: avatarTwentyFrameAvailable ? 10 : 3
                                                 loops: Animation.Infinite
                                                 running: avatar3dLoader.status !== Loader.Ready &&
                                                          profileController.avatarGender === "female" && chatController.busy
