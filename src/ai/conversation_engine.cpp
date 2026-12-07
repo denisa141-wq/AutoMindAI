@@ -54,6 +54,7 @@ ConversationResult ConversationEngine::send(std::string user_text) {
     }
 
     std::lock_guard lock(mutex_);
+    const auto selected_mode = mode_router_.update(user_text);
     auto candidate_history = history_;
     candidate_history.push_back({MessageRole::User, std::move(user_text)});
     while (candidate_history.size() > settings_.max_history_messages) {
@@ -97,6 +98,8 @@ std::vector<ChatMessage> ConversationEngine::build_context_locked(
     const std::string& query) const {
     std::vector<ChatMessage> context;
     std::string system = settings_.system_prompt;
+    system += "\\n\\n";
+    system += InteractionModeRouter::system_instruction(mode_router_.current());
     std::ostringstream retrieved;
     std::size_t remaining = settings_.max_retrieved_context_bytes;
 
@@ -151,6 +154,11 @@ StoreResult ConversationEngine::restore_history(std::vector<ChatMessage> history
 
 std::string ConversationEngine::provider_id() const {
     return provider_ ? std::string(provider_->id()) : std::string{};
+}
+
+InteractionMode ConversationEngine::interaction_mode() const {
+    std::lock_guard lock(mutex_);
+    return mode_router_.current();
 }
 
 StoreResult ConversationEngine::remember(KnowledgeRecord record, bool user_consented) {
