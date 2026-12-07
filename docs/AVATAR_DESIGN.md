@@ -57,3 +57,11 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - The procedural preview remains visible when no model is configured or while the runtime loader has not completed successfully.
 - The runtime loader must only be given trusted local application assets. Qt documents that it does not sandbox or validate asset contents.
 - A production character still requires a supplied, tested GLB with a suitable rig and facial morph targets or a compatible skeleton. This change only adds the runtime loading path; it does not create that character or implement facial animation.
+
+
+## Avatar model profile setting
+
+- The assistant profile now stores an optional local model URL in `assistant.avatar_model_url`.
+- The profile UI accepts a local `file://` URL and passes it to the optional 3D scene; empty value keeps the procedural fallback.
+- Only local `.glb` and `.gltf` URLs are accepted by profile validation. The configured file must be a trusted asset: Qt RuntimeLoader does not sandbox or validate model contents.
+- A dedicated native file picker and automated end-to-end rendering test are not included in this change.
