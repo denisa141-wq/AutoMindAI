@@ -60,6 +60,16 @@ void expires_incomplete_message() {
     CHECK(!rx.in_progress());
 }
 
+void validates_can_identifier_and_flow_status() {
+    IsoTpReassembler rx;
+    CanFrame invalid_standard{0x800U, false, {0x01, 0xAA}};
+    CHECK(!rx.feed(invalid_standard));
+    CanFrame invalid_extended{0x20000000U, true, {0x01, 0xAA}};
+    CHECK(!rx.feed(invalid_extended));
+    CHECK(!rx.feed(frame({0x33, 0x00, 0x00})));
+    CHECK(rx.feed(frame({0x30, 0x00, 0x00})));
+}
+
 void rejects_malformed_frames() {
     IsoTpReassembler rx;
     CHECK(!rx.feed(frame({0x08, 1, 2, 3, 4, 5, 6, 7})));
@@ -76,6 +86,7 @@ int main() {
     rejects_bad_sequence_and_resets();
     expires_incomplete_message();
     rejects_malformed_frames();
+    validates_can_identifier_and_flow_status();
     if (failures != 0) {
         std::cerr << failures << " ISO-TP tests failed\\n";
         return 1;
