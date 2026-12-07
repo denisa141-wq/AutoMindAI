@@ -158,6 +158,26 @@ def validate_document(document: dict[str, Any], manifest: dict[str, Any]) -> lis
             if name not in available_targets:
                 errors.append(f"Missing required morph target: {name}")
 
+    animations = document.get("animations", [])
+    if not isinstance(animations, list) or not animations:
+        errors.append("GLB must contain at least one facial animation clip")
+    else:
+        has_morph_weights = False
+        for animation in animations:
+            if not isinstance(animation, dict):
+                continue
+            for channel in animation.get("channels", []):
+                if not isinstance(channel, dict):
+                    continue
+                target = channel.get("target", {})
+                if isinstance(target, dict) and target.get("path") == "weights":
+                    has_morph_weights = True
+                    break
+            if has_morph_weights:
+                break
+        if not has_morph_weights:
+            errors.append("GLB animations must include at least one morph-weight channel")
+
     return errors
 
 
