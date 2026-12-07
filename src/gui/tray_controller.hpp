@@ -11,7 +11,8 @@ class TrayController final : public QObject {
     Q_PROPERTY(bool available READ available CONSTANT)
 
 public:
-    explicit TrayController(QWindow* window, QObject* parent = nullptr);
+    explicit TrayController(QObject* parent = nullptr);
+    void attachWindow(QWindow* window);
 
     bool available() const;
     Q_INVOKABLE void hideToTray();
