@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the assistant GLB with Qt 6.8 Balsam and verify morph bindings.
-
-This is an integration check for the exact Qt Quick 3D asset pipeline used by
-the desktop application. It does not claim that facial deformations look
-artistically correct; it verifies that Balsam exports controllable morphs.
-"""
+"""Convert the assistant GLB with Qt 6.8 Balsam and verify morph bindings."""
 from __future__ import annotations
 
 import argparse
@@ -15,9 +10,9 @@ from pathlib import Path
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--balsam", required=True, help="Path to the Qt 6.8 balsam executable")
-    parser.add_argument("--input", required=True, type=Path, help="Input assistant GLB")
-    parser.add_argument("--output", required=True, type=Path, help="Clean output directory")
+    parser.add_argument("--balsam", required=True)
+    parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--expected-morphs", type=int, default=12)
     args = parser.parse_args()
 
@@ -49,9 +44,9 @@ def main() -> int:
     if not mesh_files:
         raise SystemExit("Balsam produced no Qt Quick 3D mesh files")
 
-    qml_text = "\\n".join(path.read_text(encoding="utf-8") for path in qml_files)
-    morph_declarations = len(re.findall(r"\\bMorphTarget\\s*\\{", qml_text))
-    model_bindings = len(re.findall(r"\\bmorphTargets\\s*:", qml_text))
+    qml_text = "\n".join(path.read_text(encoding="utf-8") for path in qml_files)
+    morph_declarations = len(re.findall(r"\bMorphTarget\s*\{", qml_text))
+    model_bindings = len(re.findall(r"\bmorphTargets\s*:", qml_text))
     print(f"Generated QML components: {len(qml_files)}")
     print(f"Generated mesh files: {len(mesh_files)}")
     print(f"MorphTarget declarations: {morph_declarations}")
