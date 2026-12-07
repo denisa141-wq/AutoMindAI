@@ -359,25 +359,7 @@ for side, sign in (("L", -1), ("R", 1)):
     arm = capsule("Arm." + side, (sign*0.50, 0, 1.12), (sign*0.67, -0.01, 0.62), 0.105, SKIN)
     skin_to(arm, "Root")
 
-# Export all visible meshes with armature skin and facial shape keys.
-bpy.ops.object.select_all(action="DESELECT")
-rig.select_set(True)
-for obj in bpy.context.scene.objects:
-    if obj.type == "MESH":
-        obj.select_set(True)
-bpy.context.view_layer.objects.active = rig
-bpy.ops.export_scene.gltf(
-    filepath=str(OUT),
-    export_format="GLB",
-    use_selection=True,
-    export_skins=True,
-    export_morph=True,
-    export_morph_normal=False,
-    export_animations=True,
-    export_apply=False,
-)
-print(f"Exported AutoMindAI assistant GLB: {OUT}")
-
+# GLB export is deliberately performed after animation keyframes are authored.
 
 # Studio render and a short facial-expression loop for visual review.
 from mathutils import Vector
@@ -431,5 +413,26 @@ for frame in range(1, 25):
         head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
     scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
     bpy.ops.render.render(write_still=True)
+
 print(f"Rendered avatar preview frames: {preview_dir}")
+
+# Export after keyframing so the GLB contains real facial morph animation tracks.
+scene.frame_set(1)
+bpy.ops.object.select_all(action="DESELECT")
+rig.select_set(True)
+for obj in bpy.context.scene.objects:
+    if obj.type == "MESH":
+        obj.select_set(True)
+bpy.context.view_layer.objects.active = rig
+bpy.ops.export_scene.gltf(
+    filepath=str(OUT),
+    export_format="GLB",
+    use_selection=True,
+    export_skins=True,
+    export_morph=True,
+    export_morph_normal=False,
+    export_animations=True,
+    export_apply=False,
+)
+print(f"Exported animated AutoMindAI assistant GLB: {OUT}")
 
