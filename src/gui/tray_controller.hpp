@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QPointer>
+#include <QMenu>
 #include <QSystemTrayIcon>
 
 class QWindow;
@@ -20,5 +21,6 @@ public:
 
 private:
     QPointer<QWindow> window_;
+    QMenu trayMenu_;
     QSystemTrayIcon trayIcon_;
 };
