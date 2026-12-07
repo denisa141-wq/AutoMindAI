@@ -16,9 +16,7 @@ std::string lowercase_utf8(std::string_view input) {
             const auto next = static_cast<unsigned char>(value[i + 1]);
             if (next >= 0x90 && next <= 0x9F) value[i + 1] = static_cast<char>(next + 0x20);
             else if (next == 0x81) { value[i] = static_cast<char>(0xD1); value[i + 1] = static_cast<char>(0x91); }
-        } else if (i + 1 < value.size() && c == 0xD0) {
-            const auto next = static_cast<unsigned char>(value[i + 1]);
-            if (next >= 0xA0 && next <= 0xAF) {
+            else if (next >= 0xA0 && next <= 0xAF) {
                 value[i] = static_cast<char>(0xD1);
                 value[i + 1] = static_cast<char>(next + 0x20);
             }
