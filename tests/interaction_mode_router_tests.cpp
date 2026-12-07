@@ -7,8 +7,7 @@ using namespace automind::ai;
 namespace {
 int failures = 0;
 void check(bool value, const char* expression, int line) {
-    if (!value) { ++failures; std::cerr << "FAIL line " << line << ": " << expression << '
-'; }
+    if (!value) { ++failures; std::cerr << "FAIL line " << line << ": " << expression << '\\n'; }
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
 
