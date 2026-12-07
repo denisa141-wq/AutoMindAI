@@ -326,7 +326,7 @@ for side, sign in (("L", -1), ("R", 1)):
 
 # Studio render and a short facial-expression loop for visual review.
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(bpy.types, "BLENDER_EEVEE_NEXT") else "BLENDER_EEVEE"
+scene.render.engine = "BLENDER_EEVEE_NEXT"
 scene.render.resolution_x = 512
 scene.render.resolution_y = 512
 scene.render.resolution_percentage = 100
