@@ -359,8 +359,23 @@ ApplicationWindow {
                             anchors.margins: 22
                             spacing: 12
                             visible: page === "chat"
-                            Text { text: "Диалог с AutoMindAI"; color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Диалог с AutoMindAI"; color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
+                                Item { Layout.fillWidth: true }
+                                Label { text: "Режим"; color: "#91a0b2"; font.pixelSize: 11 }
+                                ComboBox {
+                                    id: interactionModeBox
+                                    model: ["Авто", "Диагностика", "Программирование", "Общение"]
+                                    currentIndex: chatController.automaticMode ? 0 : chatController.interactionMode === "diagnostics" ? 1 : chatController.interactionMode === "programming" ? 2 : 3
+                                    enabled: !chatController.busy && chatController.configured
+                                    onActivated: function(index) {
+                                        chatController.setInteractionMode(["auto", "diagnostics", "programming", "social"][index])
+                                    }
+                                }
+                            }
                             Text { Layout.fillWidth: true; text: chatController.status; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                            Text { text: chatController.automaticMode ? "Режим определяется автоматически по сообщению" : "Ручной режим: " + interactionModeBox.currentText; color: "#7f9fc8"; font.pixelSize: 10 }
                             ListView {
                                 id: chatList
                                 Layout.fillWidth: true
