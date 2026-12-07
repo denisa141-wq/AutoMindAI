@@ -21,6 +21,7 @@ int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("AutoMindAI"));
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
+    app.setQuitOnLastWindowClosed(false);
 
     const auto executable = executablePath(QString::fromLocal8Bit(argv[0]));
     std::filesystem::path configPath = executable.parent_path() / "config" / "default.ini";
@@ -40,6 +41,8 @@ int main(int argc, char* argv[]) {
         [&avatar](const QString& response) { avatar.setEmotionFromText(response); });
     avatar.setThinking(chat.busy());
     QQmlApplicationEngine engine;
+    TrayController trayController(&app);
+    engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
@@ -51,7 +54,6 @@ int main(int argc, char* argv[]) {
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/AutoMindAI/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
     auto* mainWindow = qobject_cast<QWindow*>(engine.rootObjects().constFirst());
-    TrayController trayController(mainWindow, &app);
-    engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
+    trayController.attachWindow(mainWindow);
     return app.exec();
 }
