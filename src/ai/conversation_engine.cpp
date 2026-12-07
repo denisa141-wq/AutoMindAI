@@ -62,7 +62,6 @@ ConversationResult ConversationEngine::send(std::string user_text) {
 
     const std::string query = candidate_history.back().content;
     auto context = build_context_locked(query);
-    // Replace the context's history with the candidate, including the new user turn.
     if (!context.empty() && context.front().role == MessageRole::System) {
         context.erase(context.begin() + 1, context.end());
         context.insert(context.end(), candidate_history.begin(), candidate_history.end());
@@ -131,6 +130,23 @@ void ConversationEngine::reset() {
 std::vector<ChatMessage> ConversationEngine::history() const {
     std::lock_guard lock(mutex_);
     return history_;
+}
+
+StoreResult ConversationEngine::restore_history(std::vector<ChatMessage> history) {
+    if (history.size() > settings_.max_history_messages) {
+        return {false, "Restored conversation exceeds the configured message limit"};
+    }
+    for (const auto& message : history) {
+        if (message.role == MessageRole::System) {
+            return {false, "Stored conversation must not contain system messages"};
+        }
+        if (message.content.empty() || message.content.size() > kMaxMessageBytes) {
+            return {false, "Stored conversation contains an invalid message"};
+        }
+    }
+    std::lock_guard lock(mutex_);
+    history_ = std::move(history);
+    return {true, {}};
 }
 
 std::string ConversationEngine::provider_id() const {

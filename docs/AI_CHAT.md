@@ -27,7 +27,7 @@ export AUTOMINDAI_API_KEY="YOUR_API_KEY"
 ./automindai_gui
 ```
 
-The application loads local memory and knowledge stores from its configured data directory when available. Chat history currently exists only for the lifetime of the running application; durable conversation-history storage is not yet implemented.
+The application loads local memory and knowledge stores from its configured data directory when available. Chat history is saved as JSON in the user's writable Qt application-data directory (`AppDataLocation/data/chat_history.json`). It is restored on the next launch and limited to the latest 40 user/assistant messages. The file is stored locally in readable (unencrypted) form; protect the operating-system account and device accordingly. Clearing chat removes the saved history file.
 
 ## Scope and limitations
 
