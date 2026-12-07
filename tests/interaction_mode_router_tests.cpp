@@ -17,7 +17,7 @@ void starts_in_diagnostics() {
 }
 void switches_to_social_and_stays_there() {
     InteractionModeRouter router;
-    CHECK(router.update("Привет, как дела?") == InteractionMode::Social);
+    CHECK(router.update("Привет, как дела?") == InteractionMode::Social);\n    CHECK(router.update("ПРИВЕТ, КАК ДЕЛА?") == InteractionMode::Social);
     CHECK(router.update("Расскажи что-нибудь смешное") == InteractionMode::Social);
 }
 void switches_to_programming() {
