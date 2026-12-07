@@ -14,7 +14,7 @@ int failures = 0;
 void check(bool value, const char* expression, int line) {
     if (!value) {
         ++failures;
-        std::cerr << "FAIL line " << line << ": " << expression << '\\n';
+        std::cerr << "FAIL line " << line << ": " << expression << '\n';
     }
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
@@ -57,7 +57,7 @@ private:
 
 void retries_stopped_response_after_prompt() {
     auto channel = std::make_shared<FakeChannel>(
-        std::vector<std::string>{"STOPPED\\r>", "410C1AF8\\r>"});
+        std::vector<std::string>{"STOPPED\r>", "410C1AF8\r>"});
     Elm327Settings settings;
     settings.retries = 1;
     Elm327Client client(channel, settings);
@@ -69,7 +69,7 @@ void retries_stopped_response_after_prompt() {
 
 void retries_bus_init_error_without_desynchronizing() {
     auto channel = std::make_shared<FakeChannel>(
-        std::vector<std::string>{"BUS INIT ERROR\\r>", "OK\\r>"});
+        std::vector<std::string>{"BUS INIT ERROR\r>", "OK\r>"});
     Elm327Settings settings;
     settings.retries = 1;
     Elm327Client client(channel, settings);
@@ -80,7 +80,7 @@ void retries_bus_init_error_without_desynchronizing() {
 }
 
 void transport_timeout_does_not_retry() {
-    auto channel = std::make_shared<FakeChannel>(std::vector<std::string>{});
+    auto channel = std::make_shared<FakeChannel>(std::vector<std::string>{""});
     Elm327Settings settings;
     settings.retries = 2;
     settings.command_timeout = std::chrono::milliseconds(10);
@@ -99,9 +99,9 @@ int main() {
     retries_bus_init_error_without_desynchronizing();
     transport_timeout_does_not_retry();
     if (failures != 0) {
-        std::cerr << failures << " ELM327 client tests failed\\n";
+        std::cerr << failures << " ELM327 client tests failed\n";
         return 1;
     }
-    std::cout << "All ELM327 client tests passed\\n";
+    std::cout << "All ELM327 client tests passed\n";
     return 0;
 }
