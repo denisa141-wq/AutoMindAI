@@ -6,8 +6,8 @@
 #include <QStyle>
 #include <QWindow>
 
-TrayController::TrayController(QWindow* window, QObject* parent)
-    : QObject(parent), window_(window) {
+TrayController::TrayController(QObject* parent)
+    : QObject(parent) {
     trayIcon_.setIcon(QApplication::style()->standardIcon(QStyle::SP_ComputerIcon));
     trayIcon_.setToolTip(QStringLiteral("AutoMindAI"));
 
@@ -32,6 +32,10 @@ TrayController::TrayController(QWindow* window, QObject* parent)
     if (QSystemTrayIcon::isSystemTrayAvailable()) {
         trayIcon_.show();
     }
+}
+
+void TrayController::attachWindow(QWindow* window) {
+    window_ = window;
 }
 
 bool TrayController::available() const {
