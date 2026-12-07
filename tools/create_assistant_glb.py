@@ -106,6 +106,18 @@ def skin_to(obj, bone_name):
     vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
     return obj
 
+
+def add_eye_blink_morphs(obj, side):
+    """Add both contract names to each eye mesh; only its matching side deforms."""
+    bpy.context.view_layer.objects.active = obj
+    obj.shape_key_add(name="Basis")
+    for morph_name in ("eyeBlinkLeft", "eyeBlinkRight"):
+        key = obj.shape_key_add(name=morph_name)
+        if morph_name.endswith(side):
+            for index, vertex in enumerate(obj.data.vertices):
+                # Compress the eyeball vertically into a narrow closed-eye slit.
+                key.data[index].co.z = vertex.co.z * 0.12
+
 # Torso and neck.
 torso = uv_sphere("Uniform torso", (0, 0.02, 0.83), (0.55, 0.30, 0.73), CLOTH)
 skin_to(torso, "Root")
@@ -130,17 +142,16 @@ for name in targets:
     for i, v in enumerate(head.data.vertices):
         x, y, z = v.co
         # Coordinates are local to the head sphere; face points toward -Y.
-        if name == "eyeBlinkLeft" and -0.36 < x < -0.08 and 0.02 < z < 0.25 and y < -0.25:
+        side_match = (x < 0) if name.endswith("Left") else (x > 0)
+        if name.startswith("eyeBlink") and side_match and 0.02 < z < 0.25 and y < -0.25:
             key.data[i].co.z -= 0.035
-        elif name == "eyeBlinkRight" and 0.08 < x < 0.36 and 0.02 < z < 0.25 and y < -0.25:
-            key.data[i].co.z -= 0.035
-        elif name.startswith("browDown") and abs(x) > 0.08 and 0.25 < z < 0.43 and y < -0.22:
+        elif name.startswith("browDown") and side_match and abs(x) > 0.08 and 0.25 < z < 0.43 and y < -0.22:
             key.data[i].co.z -= 0.025
-        elif name.startswith("browInnerUp") and abs(x) < 0.20 and 0.25 < z < 0.43 and y < -0.22:
+        elif name.startswith("browInnerUp") and side_match and abs(x) < 0.20 and 0.25 < z < 0.43 and y < -0.22:
             key.data[i].co.z += 0.035
-        elif name.startswith("mouthSmile") and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
+        elif name.startswith("mouthSmile") and side_match and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
             key.data[i].co.z += 0.035
-        elif name.startswith("mouthFrown") and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
+        elif name.startswith("mouthFrown") and side_match and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
             key.data[i].co.z -= 0.035
         elif name == "jawOpen" and -0.22 < x < 0.22 and -0.40 < z < -0.16 and y < -0.20:
             key.data[i].co.z -= 0.075
@@ -151,10 +162,13 @@ for name in targets:
 for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     eye = uv_sphere("EyeWhite." + side, (x, -0.355, 2.035), (0.105, 0.055, 0.067), EYE_WHITE)
     skin_to(eye, eye_bone)
+    add_eye_blink_morphs(eye, side)
     iris = uv_sphere("BlueIris." + side, (x, -0.407, 2.035), (0.047, 0.022, 0.049), IRIS)
     skin_to(iris, eye_bone)
+    add_eye_blink_morphs(iris, side)
     pupil = uv_sphere("Pupil." + side, (x, -0.426, 2.035), (0.021, 0.012, 0.029), PUPIL)
     skin_to(pupil, eye_bone)
+    add_eye_blink_morphs(pupil, side)
     brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.018, HAIR)
     skin_to(brow, "Head")
 
