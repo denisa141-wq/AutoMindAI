@@ -103,6 +103,8 @@ else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
 
+include(CTest)
+
 if(BUILD_TESTING AND Qt6Network_FOUND)
     add_executable(chat_controller_qt_test
         tests/chat_controller_qt_test.cpp
@@ -123,7 +125,6 @@ endif()
 
 configure_file(config/default.ini config/default.ini COPYONLY)
 
-include(CTest)
 if(BUILD_TESTING)
     add_library(test_plugin MODULE tests/plugins/test_plugin.cpp)
     target_include_directories(test_plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
