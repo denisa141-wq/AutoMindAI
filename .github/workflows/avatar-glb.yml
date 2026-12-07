@@ -1,4 +1,5 @@
 name: AutoMindAI avatar GLB validation
+# Force validation after reducing preview to 24 frames.
 # Manual queue-retry trigger; validation steps are unchanged.
 
 on:
