@@ -1,7 +1,7 @@
 #include "ai/interaction_mode_router.hpp"
 
 #include <algorithm>
-#include <cctype>
+#include <initializer_list>
 #include <string>
 
 namespace automind::ai {
