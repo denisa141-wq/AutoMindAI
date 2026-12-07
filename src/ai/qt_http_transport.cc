@@ -102,7 +102,11 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
 
     if (response_too_large) return failure("HTTPS response exceeds the 4 MiB safety limit");
     if (timed_out) return failure("HTTPS request timed out");
-    if (network_error != QNetworkReply::NoError) {
+    // Qt reports HTTP 4xx/5xx responses through QNetworkReply::error()
+    // as well as providing the HTTP status and response body. Preserve those
+    // responses so the provider can surface the server's structured error.
+    // A missing HTTP status still indicates a transport/TLS failure.
+    if (network_error != QNetworkReply::NoError && status == 0L) {
         return failure("HTTPS request failed (network or TLS error)");
     }
 

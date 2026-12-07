@@ -1,5 +1,8 @@
-AutoMindAI 0.10.0 verification report
+AutoMindAI — test report and verification scope
 
+IMPORTANT: The detailed test results below are a historical 0.10.0 report. They are not evidence that the 0.26.1 source tree or a physical vehicle has been verified.
+
+Historical 0.10.0 verification
 Environment
 - OS: Linux x86_64
 - Compiler: GNU C++ 14.2.0
@@ -11,22 +14,23 @@ Build and tests
 - Debug: configure/build passed with -Werror; CTest 10/10 passed.
 - Release: configure/build passed with -Werror; CTest 10/10 passed.
 - AddressSanitizer + UndefinedBehaviorSanitizer: configure/build passed with -Werror; CTest 10/10 passed.
-- ASAN_OPTIONS=detect_leaks=1; UBSAN_OPTIONS=print_stacktrace=1.
-- Added fake-channel integration coverage for ELM327 reset/configuration sequence, Mode 01 RPM read, Mode 03 DTC read, pre-initialization rejection, invalid command rejection, bounded retry count, negative timeout rejection, transport timeout handling, fail-closed desynchronization, and channel close.
-- Rebuilt all three configurations after the final transport hardening changes; Debug, Release, and ASan/UBSan each passed CTest 10/10.
+- Fake-channel tests covered ELM327 reset/configuration, Mode 01 RPM, Mode 03 DTC, initialization guards, invalid commands, retry bounds, timeouts, desynchronization and close behavior.
 
-New in 0.10.0
-- Native serial-port byte channel: Windows COM and POSIX tty implementation, 8-N-1, common baud rates.
-- ELM327 command client with prompt framing, bounded response size, bounded timeouts, and a hard maximum of three retries for adapter-level negative replies. Transport failures poison the current command stream and block further commands until a fresh channel/client is created, preventing late-response misassociation.
-- Adapter initialization: ATZ, ATE0, ATL0, ATS1, ATH1, ATSP0, ATAT1.
-- Mode 01 PID reads and Mode 03 DTC reads routed through the existing response parser and OBD-II decoder.
-- Bluetooth Classic SPP can be used when the OS exposes a virtual COM/tty serial port.
+Current 0.26.1 verification
+- Use the GitHub Actions checks attached to the exact commit under review.
+- The canonical source workflow builds the repository root in Linux Debug and runs CTest.
+- The Qt workflow builds the repository root with Qt 6.8.3 on Ubuntu and Windows and runs CTest; Linux additionally runs an offscreen Qt Quick startup smoke test.
+- The optional Qt HTTPS adapter is included in the Qt-enabled CMake build when Qt Network is available.
+- Record exact commit SHA, job conclusions and CTest totals here only after the corresponding workflow completes.
 
-Not verified / not implemented
-- Physical ELM327 adapter and vehicle communication; tests use a deterministic fake byte channel.
-- Windows/MSVC compilation and GitHub Actions execution.
-- Qt GUI compilation/runtime; Qt 6 is unavailable in this environment.
-- Bluetooth LE GATT and Wi-Fi transports.
-- ISO-TP multi-frame reassembly, K-line, J2534, and raw CAN hardware interfaces.
-- Manufacturer-specific diagnostic sessions, DTC databases, ECU programming, Flash/EEPROM writing, immobilizer operations.
-- TTS/STT, rendered 3D avatar, lip synchronization, and AI learning engine.
+Not verified by automated CI
+- Physical ELM327 adapter and vehicle communication.
+- Compatibility with all ELM327 clones and vehicle protocols.
+- OEM diagnostic sessions, manufacturer-specific DTC/live-data definitions, actuator tests, coding or adaptations.
+- ISO-TP multi-frame transport, K-line, J2534 or raw CAN hardware.
+- ECU Flash/EEPROM read/write, programming, immobilizer operations or recovery.
+- End-user AI chat wiring, production credential storage and connected-provider operation.
+- TTS/STT, rendered 3D avatar and lip synchronization.
+
+Safety note
+No ECU write/programming operation is implemented or validated. Do not use this build to modify ECU memory or calibrations.
