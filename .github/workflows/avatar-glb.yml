@@ -25,10 +25,13 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          echo "Updating Ubuntu package indexes..."
-          timeout 8m sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 update -qq
+          echo "Checking runner package indexes..."
+          if ! apt-cache show blender >/dev/null 2>&1; then
+            echo "Blender package metadata is unavailable; refreshing indexes once."
+            timeout 5m sudo apt-get -o Acquire::Retries=2 -o DPkg::Lock::Timeout=60 update -qq
+          fi
           echo "Installing Blender and required Python/rendering libraries..."
-          timeout 15m sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 install -y --no-install-recommends blender python3-pil python3-numpy libegl1
+          timeout 15m sudo apt-get -o Acquire::Retries=2 -o DPkg::Lock::Timeout=60 install -y --no-install-recommends blender python3-pil python3-numpy libegl1
           echo "Checking EGL, Blender, Pillow, and NumPy..."
           ldconfig -p | grep -F 'libEGL.so.1'
           blender --version | head -n 2
