@@ -27,7 +27,8 @@ images[0].save(
     append_images=images[1:],
     duration=100,
     loop=0,
-    optimize=True,
+    disposal=2,
+    optimize=False,
 )
 with Image.open(out) as preview:
     frame_count = sum(1 for _ in ImageSequence.Iterator(preview))
