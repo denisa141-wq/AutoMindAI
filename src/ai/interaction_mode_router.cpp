@@ -67,6 +67,8 @@ InteractionMode InteractionModeRouter::update(std::string_view user_text) {
 
 InteractionMode InteractionModeRouter::current() const noexcept { return current_; }
 
+void InteractionModeRouter::set_current(InteractionMode mode) noexcept { current_ = mode; }
+
 std::string_view InteractionModeRouter::id(InteractionMode mode) noexcept {
     switch (mode) {
     case InteractionMode::Diagnostics: return "diagnostics";
