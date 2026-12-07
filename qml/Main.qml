@@ -60,7 +60,8 @@ ApplicationWindow {
                 NavButton { label: "База знаний"; symbol: "▧"; selected: page === "knowledge"; onClicked: page = "knowledge" }
                 Item { Layout.fillHeight: true }
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#293544" }
-                NavButton { label: "Ассистент и голос"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
+                NavButton { label: "AI-ассистент"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
+                NavButton { label: "AI чат"; symbol: "✉"; selected: page === "chat"; onClicked: page = "chat" }
                 NavButton { label: "Настройки"; symbol: "⚙"; selected: page === "settings"; onClicked: page = "settings" }
                 Text { text: "CORE 0.8.1 · PREVIEW"; color: "#65758a"; font.pixelSize: 9 }
             }
@@ -192,7 +193,62 @@ ApplicationWindow {
                     Rectangle {
                         Layout.fillWidth: true; Layout.fillHeight: true
                         radius: 16; color: "#192331"; border.color: "#2a394b"
-                        ColumnLayout { anchors.centerIn: parent; spacing: 10
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 22
+                            spacing: 12
+                            visible: page === "chat"
+                            Text { text: "Диалог с AutoMindAI"; color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
+                            Text { Layout.fillWidth: true; text: chatController.status; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                            ListView {
+                                id: chatList
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                spacing: 10
+                                model: chatController.messages
+                                delegate: Rectangle {
+                                    width: chatList.width
+                                    implicitHeight: messageColumn.implicitHeight + 22
+                                    radius: 10
+                                    color: modelData.role === "Ошибка" ? "#3a252b" : modelData.role === "Вы" ? "#20395b" : "#202d3b"
+                                    ColumnLayout {
+                                        id: messageColumn
+                                        anchors.fill: parent
+                                        anchors.margins: 11
+                                        spacing: 5
+                                        Text { text: modelData.role; color: "#8fb8f5"; font.pixelSize: 10; font.bold: true }
+                                        Text { Layout.fillWidth: true; text: modelData.content; color: "#e5ebf3"; font.pixelSize: 12; wrapMode: Text.Wrap }
+                                    }
+                                }
+                                onCountChanged: Qt.callLater(function() { positionViewAtEnd() })
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                TextArea {
+                                    id: chatInput
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 76
+                                    placeholderText: "Опиши неисправность, симптомы или задай технический вопрос…"
+                                    wrapMode: TextArea.Wrap
+                                    enabled: !chatController.busy
+                                }
+                                Button {
+                                    text: chatController.busy ? "Отправка…" : "Отправить"
+                                    highlighted: true
+                                    enabled: !chatController.busy && chatInput.text.trim().length > 0
+                                    onClicked: {
+                                        chatController.sendMessage(chatInput.text)
+                                        chatInput.clear()
+                                    }
+                                }
+                                Button { text: "Очистить"; enabled: !chatController.busy; onClicked: chatController.clearHistory() }
+                            }
+                        }
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: 10
+                            visible: page !== "chat"
                             Text { text: pageTitle(); color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
                             Text { text: "Этот раздел будет подключён к общему ядру в следующих версиях."; color: "#91a0b2"; font.pixelSize: 12 }
                         }
