@@ -1,22 +1,14 @@
 #include "avatar_presentation_bridge.hpp"
 
-#include "chat_controller.hpp"
 #include "profile_controller.hpp"
-
-#include <utility>
 
 using automind::avatar::Activity;
 
 AvatarPresentationBridge::AvatarPresentationBridge(ProfileController* profile,
-                                                   ChatController* chat,
                                                    QObject* parent)
-    : QObject(parent), profile_(profile), chat_(chat) {
+    : QObject(parent), profile_(profile) {
     if (profile_) {
         connect(profile_, &ProfileController::profileChanged,
-                this, &AvatarPresentationBridge::synchronize);
-    }
-    if (chat_) {
-        connect(chat_, &ChatController::busyChanged,
                 this, &AvatarPresentationBridge::synchronize);
     }
     synchronize();
@@ -56,10 +48,23 @@ float AvatarPresentationBridge::lipSyncLevel() const {
     return controller_.lip_sync_level();
 }
 
+void AvatarPresentationBridge::setThinking(bool active) {
+    setActivity(active ? Activity::Thinking : Activity::Idle);
+}
+
+void AvatarPresentationBridge::setSpeaking(bool active) {
+    setActivity(active ? Activity::Speaking : Activity::Idle);
+}
+
 bool AvatarPresentationBridge::setSpeechLevel(float level) {
     const bool accepted = controller_.set_speech_level(level);
     if (accepted) emit stateChanged();
     return accepted;
+}
+
+void AvatarPresentationBridge::setActivity(Activity activity) {
+    controller_.set_activity(activity);
+    emit stateChanged();
 }
 
 void AvatarPresentationBridge::synchronize() {
@@ -74,11 +79,5 @@ void AvatarPresentationBridge::synchronize() {
     } else {
         controller_.set_asset_uri({});
     }
-
-    // A pending chat request is a thinking state, not speaking. Lip movement
-    // remains zero until a real audio playback source supplies amplitude data.
-    controller_.set_activity(chat_ && chat_->busy()
-        ? Activity::Thinking : Activity::Idle);
-    controller_.set_speech_level(0.0F);
     emit stateChanged();
 }
