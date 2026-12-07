@@ -24,7 +24,7 @@ IsoTpReassembler::IsoTpReassembler(IsoTpSettings settings)
 
 common::Result<std::optional<std::vector<std::uint8_t>>> IsoTpReassembler::feed(
     const CanFrame& frame, std::chrono::steady_clock::time_point now) {
-    if (active_ && now > deadline_) {
+    if (active_ && now >= deadline_) {
         reset();
         return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
             state_error("ISO-TP consecutive-frame timeout"));
@@ -75,6 +75,11 @@ common::Result<std::optional<std::vector<std::uint8_t>>> IsoTpReassembler::feed(
     }
 
     if (type == 2U) {
+        if (frame.data.size() < 2U) {
+            reset();
+            return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
+                protocol_error("ISO-TP consecutive frame must contain at least one payload byte"));
+        }
         if (!active_)
             return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
                 state_error("ISO-TP consecutive frame received without an active first frame"));
