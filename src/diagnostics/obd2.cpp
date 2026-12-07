@@ -62,6 +62,32 @@ common::Result<std::vector<DiagnosticTroubleCode>> decode_dtc_payload(
     return common::Result<std::vector<DiagnosticTroubleCode>>::success(std::move(result));
 }
 
+common::Result<std::vector<std::uint8_t>> decode_supported_mode01_pids(
+    std::uint8_t base_pid, const std::vector<std::uint8_t>& data) {
+    if ((base_pid % 0x20U) != 0U || base_pid > 0xE0U) {
+        return common::Result<std::vector<std::uint8_t>>::failure(
+            invalid("Supported Mode 01 PID base must be 0x00, 0x20, ..., 0xE0"));
+    }
+    if (data.size() != 4U) {
+        return common::Result<std::vector<std::uint8_t>>::failure(
+            invalid("Supported Mode 01 PID bitmap must contain exactly four bytes"));
+    }
+
+    std::vector<std::uint8_t> supported;
+    supported.reserve(32U);
+    for (unsigned bit = 0U; bit < 32U; ++bit) {
+        const auto mask = static_cast<std::uint8_t>(0x80U >> (bit % 8U));
+        if ((data[bit / 8U] & mask) == 0U) continue;
+        const unsigned pid = static_cast<unsigned>(base_pid) + bit + 1U;
+        if (pid > 0xFFU) {
+            return common::Result<std::vector<std::uint8_t>>::failure(
+                invalid("Supported PID bitmap advertises an out-of-range PID"));
+        }
+        supported.push_back(static_cast<std::uint8_t>(pid));
+    }
+    return common::Result<std::vector<std::uint8_t>>::success(std::move(supported));
+}
+
 common::Result<LiveParameter> decode_mode01_pid(
     std::uint8_t pid, const std::vector<std::uint8_t>& data) {
     std::size_t expected = 1U;
