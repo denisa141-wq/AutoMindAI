@@ -94,7 +94,7 @@ jobs:
           host: linux
           target: desktop
           arch: linux_gcc_64
-          modules: 'qtquick3d,qtshadertools'
+          modules: 'qtquick3d qtshadertools'
           cache: true
 
       - name: Convert assistant GLB with Balsam and validate morph bindings
