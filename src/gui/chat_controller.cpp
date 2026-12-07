@@ -243,7 +243,6 @@ void ChatController::sendMessage(const QString& message) {
                 const QString answer = QString::fromStdString(result.answer);
                 assistantItem.insert(QStringLiteral("content"), answer);
                 guard->messages_.append(assistantItem);
-                emit guard->interactionModeChanged();
                 emit guard->assistantResponseReceived(answer);
                 while (guard->messages_.size() > kMaxHistoryMessages)
                     guard->messages_.removeAt(0);
@@ -260,6 +259,7 @@ void ChatController::sendMessage(const QString& message) {
                 guard->restoreEngineHistory();
                 guard->setStatus(QStringLiteral("Запрос завершился ошибкой."));
             }
+            emit guard->interactionModeChanged();
             emit guard->messagesChanged();
         }, Qt::QueuedConnection);
     });
