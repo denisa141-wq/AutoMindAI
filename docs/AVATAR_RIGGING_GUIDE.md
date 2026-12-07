@@ -1,0 +1,50 @@
+# AutoMindAI avatar rigging guide
+
+This guide is the production asset contract for the first animated assistant character. The reference portrait is a visual target only; it is not itself a rigged model.
+
+## Required facial morph targets
+
+Create these glTF morph targets on the face mesh. Names are case-sensitive and must be exported in `mesh.extras.targetNames`.
+
+| Morph target | Purpose |
+| --- | --- |
+| `eyeBlinkLeft`, `eyeBlinkRight` | Independent eyelid closure |
+| `browDownLeft`, `browDownRight` | Frown / concern |
+| `browInnerUpLeft`, `browInnerUpRight` | Sad expression |
+| `mouthSmileLeft`, `mouthSmileRight` | Smile / happiness |
+| `mouthFrownLeft`, `mouthFrownRight` | Sad mouth |
+| `jawOpen` | Open mouth / future speech |
+| `mouthPucker` | Lip pursing / future visemes |
+
+The first runtime adapter will combine these weights rather than relying on one baked expression per emotion. Keep neutral at weight 0 and clamp each target to 0..1.
+
+## Required skin joints
+
+These exact joint names must exist in the glTF node list and be referenced by at least one `skin.joints` array:
+
+- `Neck` and `Head` for head pose.
+- `Eye.L` and `Eye.R` for eye direction.
+- `Hair.Front.01` and `Hair.Front.02` for front locks.
+- `Hair.Side.L.01` and `Hair.Side.R.01` for side locks.
+
+Hair meshes must have valid skin weights for the hair joints. Use additional child joints for longer strands if needed; the adapter can later support more than one segment per lock.
+
+## Blender export checklist
+
+1. Keep the character mesh, armature, face shape keys and hair weights in one Blender scene.
+2. Apply object scale and rotation before binding the mesh to the armature.
+3. Ensure every required joint has a unique exact name and is included in the exported skin.
+4. Create all required face shape keys on the face mesh. Avoid duplicate names.
+5. Give hair locks enough geometry segments to bend; weight them to the named hair joints with smooth transitions.
+6. Export glTF 2.0 as binary `.glb`, with skinning and shape keys enabled.
+7. Keep texture images embedded or use valid relative paths. Do not rely on temporary absolute paths.
+8. Run `python tools/validate_avatar_glb.py path/to/assistant.glb`.
+9. Open the exported GLB in a viewer and visually test blinking, every expression, head movement and hair deformation.
+
+## Validation limits
+
+The validator checks file structure, morph target names/counts and skin joint membership. It does not evaluate mesh topology, vertex weights, facial quality, bone orientation, animation range, texture appearance or frame rate. A successful validation is necessary but not sufficient for accepting the asset.
+
+## Runtime integration status
+
+The app currently targets Qt 6.8.3. Qt Quick 3D's documented `RuntimeLoader.queryAll()` API is introduced in Qt 6.12, so the existing 6.8 runtime loader cannot yet be used with that newer query-based discovery path. The next adapter must either use a compatible pre-converted/static scene representation or deliberately raise the Qt baseline after testing Windows and Android. Do not silently depend on a 6.12-only API while claiming 6.8 support.

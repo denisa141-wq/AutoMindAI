@@ -67,6 +67,18 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - A production character still requires a supplied, tested GLB with a suitable rig and facial morph targets or a compatible skeleton. The built-in geometric preview now demonstrates emotion poses and wind-driven hair-lock movement. These controls do not yet animate morph targets or bones inside imported GLB files; that requires a model with documented morph-target and bone names plus a rig-specific adapter.
 
 
+## Rigged GLB contract and validation
+
+- Added `assets/avatar_rig_manifest.json` as the canonical naming contract for the first production character.
+- Added `docs/AVATAR_RIGGING_GUIDE.md` with the exact Blender bone/shape-key names and glTF export checklist.
+- The contract requires facial morph targets for bilateral blinking, brow movement, smiling, frowning, jaw opening and lip pursing.
+- The contract requires named head, neck, eye and secondary hair joints that are actually referenced by a glTF skin.
+- Added `tools/validate_avatar_glb.py` to inspect both binary GLB and JSON glTF files, validate the glTF 2.0 header/document, check target-name counts against primitive morph targets, and verify that required joints are used by a skin.
+- Added Python regression tests and registered them with CTest when a Python 3 interpreter is available.
+- Validation is structural only: it does not render the model or prove that deformations look correct.
+- The current Qt 6.8 RuntimeLoader path does not expose the newer runtime node-query API documented for Qt 6.12. The rig manifest therefore establishes a stable asset contract first; runtime discovery/control of imported GLB nodes remains a separate adapter task and must not be claimed as implemented yet.
+- No production rigged GLB has been supplied or added. The original portrait remains a visual reference, not a 3D asset.
+
 ## Avatar model profile setting
 
 - The assistant profile stores an optional local model URL in `assistant.avatar_model_url`.
