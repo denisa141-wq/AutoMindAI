@@ -109,6 +109,7 @@ if(BUILD_TESTING AND Qt6Network_FOUND)
         src/gui/chat_controller.cpp
         src/gui/chat_controller.hpp
     )
+    set_target_properties(chat_controller_qt_test PROPERTIES AUTOMOC ON)
     target_include_directories(chat_controller_qt_test PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
