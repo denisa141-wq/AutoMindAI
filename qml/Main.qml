@@ -465,12 +465,169 @@ ApplicationWindow {
                                 Button { text: "Очистить"; enabled: !chatController.busy; onClicked: chatController.clearHistory() }
                             }
                         }
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: 10
+                        Flickable {
+                            anchors.fill: parent
+                            anchors.margins: 22
+                            clip: true
+                            contentWidth: width
+                            contentHeight: sectionContent.implicitHeight
                             visible: page !== "chat"
-                            Text { text: pageTitle(); color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
-                            Text { text: "Этот раздел будет подключён к общему ядру в следующих версиях."; color: "#91a0b2"; font.pixelSize: 12 }
+                            ColumnLayout {
+                                id: sectionContent
+                                width: parent.width
+                                spacing: 18
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    ColumnLayout {
+                                        spacing: 4
+                                        Text { text: pageTitle(); color: "#f1f5fa"; font.pixelSize: 23; font.bold: true }
+                                        Text {
+                                            text: page === "diagnostics" ? "Рабочее место диагностики электронных систем автомобиля"
+                                                : page === "ecu" ? "Анализ блоков управления, Flash и EEPROM"
+                                                : page === "knowledge" ? "Техническая документация и накопленные материалы"
+                                                : "Параметры приложения и персонализация"
+                                            color: "#91a0b2"; font.pixelSize: 11
+                                        }
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Rectangle {
+                                        radius: 9; color: "#142b2e"; border.color: "#28585b"
+                                        width: 116; height: 30
+                                        RowLayout {
+                                            anchors.centerIn: parent; spacing: 7
+                                            Rectangle { width: 6; height: 6; radius: 3; color: "#d3a65c" }
+                                            Text { text: "ЭТАП РАЗРАБОТКИ"; color: "#b8d5d4"; font.pixelSize: 8; font.bold: true }
+                                        }
+                                    }
+                                }
+
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: width > 720 ? 2 : 1
+                                    columnSpacing: 14
+                                    rowSpacing: 14
+                                    visible: page === "diagnostics"
+                                    FeatureCard {
+                                        title: "Подключение автомобиля"
+                                        subtitle: "Подготовка рабочего места для диагностического адаптера и связи с электронными блоками."
+                                        status: "ИНТЕГРАЦИЯ ОБОРУДОВАНИЯ — В РАЗРАБОТКЕ"
+                                    }
+                                    FeatureCard {
+                                        title: "Идентификация блоков"
+                                        subtitle: "Предусмотрено место для маркировки ECU, аппаратных и программных номеров."
+                                        status: "ЧТЕНИЕ ДАННЫХ ЕЩЁ НЕ ПОДКЛЮЧЕНО"
+                                    }
+                                    FeatureCard {
+                                        title: "Параметры и ошибки"
+                                        subtitle: "Будущая рабочая область для DTC, текущих параметров и стоп-кадров."
+                                        status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
+                                    }
+                                    FeatureCard {
+                                        title: "Отчёт диагностики"
+                                        subtitle: "Планируется сводка измерений, найденных неисправностей и рекомендаций."
+                                        status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
+                                    }
+                                }
+
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: width > 720 ? 2 : 1
+                                    columnSpacing: 14
+                                    rowSpacing: 14
+                                    visible: page === "ecu"
+                                    FeatureCard {
+                                        title: "Flash"
+                                        subtitle: "Рабочая область для чтения, сравнения и анализа файлов прошивок."
+                                        status: "ОБРАБОТЧИКИ ФАЙЛОВ В РАЗРАБОТКЕ"
+                                    }
+                                    FeatureCard {
+                                        title: "EEPROM"
+                                        subtitle: "Поддержка семейств микросхем и просмотр дампов будет добавлена отдельно."
+                                        status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
+                                    }
+                                    FeatureCard {
+                                        title: "WinOLS / карты"
+                                        subtitle: "Предусмотрено место для карт калибровок, описаний и сравнения областей."
+                                        status: "ИНТЕГРАЦИЯ НЕ ПОДКЛЮЧЕНА"
+                                    }
+                                    FeatureCard {
+                                        title: "DAMOS / A2L"
+                                        subtitle: "Будущие инструменты создания и проверки описаний измеряемых величин."
+                                        status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
+                                    }
+                                }
+
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: width > 720 ? 2 : 1
+                                    columnSpacing: 14
+                                    rowSpacing: 14
+                                    visible: page === "knowledge"
+                                    FeatureCard {
+                                        title: "Техническая документация"
+                                        subtitle: "Раздел для руководств, электрических схем и технических бюллетеней."
+                                        status: "ИНТЕРФЕЙС РАЗДЕЛА"
+                                    }
+                                    FeatureCard {
+                                        title: "Локальная база знаний"
+                                        subtitle: "Материалы и заметки для контекста ответов ИИ-ассистента."
+                                        status: "ХРАНЕНИЕ В ЯДРЕ ЕСТЬ · УПРАВЛЕНИЕ В РАЗРАБОТКЕ"
+                                    }
+                                    FeatureCard {
+                                        title: "Файлы и проекты"
+                                        subtitle: "Будущий каталог диагностических сессий, дампов и связанных документов."
+                                        status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
+                                    }
+                                    FeatureCard {
+                                        title: "Проверка материалов"
+                                        subtitle: "Планируется проверка источников, версий и целостности добавленных файлов."
+                                        status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 14
+                                    visible: page === "settings"
+                                    FeatureCard {
+                                        title: "Профиль ИИ-ассистента"
+                                        subtitle: "Имя, внешний вид, язык, манера общения и голосовой профиль."
+                                        status: "НАСТРОЙКИ ДОСТУПНЫ"
+                                        Layout.preferredHeight: 118
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Button {
+                                            text: "Изменить профиль ассистента"
+                                            highlighted: true
+                                            onClicked: page = "assistant"
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                    }
+                                    FeatureCard {
+                                        title: "Подключение ИИ"
+                                        subtitle: chatController.configured
+                                            ? "Провайдер ИИ настроен. Диалог доступен в разделе AI чат."
+                                            : "Для работы диалога требуется настроить API-ключ в окружении приложения."
+                                        status: chatController.configured ? "ПОДКЛЮЧЕНО" : "ТРЕБУЕТСЯ НАСТРОЙКА"
+                                        Layout.preferredHeight: 118
+                                    }
+                                    FeatureCard {
+                                        title: "Фоновая работа"
+                                        subtitle: "AutoMindAI может оставаться запущенным в системном трее. Полный выход доступен из меню значка."
+                                        status: trayController.available ? "СИСТЕМНЫЙ ТРЕЙ ДОСТУПЕН" : "СИСТЕМНЫЙ ТРЕЙ НЕДОСТУПЕН"
+                                        Layout.preferredHeight: 118
+                                    }
+                                }
+
+                                Text {
+                                    visible: page === "diagnostics" || page === "ecu" || page === "knowledge"
+                                    Layout.fillWidth: true
+                                    text: "Важно: этот экран пока показывает структуру будущего модуля. Он не выполняет подключение к автомобилю, чтение или запись ECU и не изменяет файлы."
+                                    color: "#d3a65c"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                }
+                            }
                         }
                     }
                 }
