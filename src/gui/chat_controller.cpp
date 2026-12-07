@@ -5,8 +5,15 @@
 #include "ai/openai_compatible_provider.hpp"
 #include "ai/qt_http_transport.hpp"
 
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMetaObject>
 #include <QProcessEnvironment>
+#include <QSaveFile>
 #include <QSettings>
 #include <QThread>
 #include <QVariantMap>
@@ -14,9 +21,25 @@
 
 #include <filesystem>
 #include <utility>
+#include <vector>
+
+namespace {
+constexpr qsizetype kMaxHistoryFileBytes = 8 * 1024 * 1024;
+constexpr int kMaxHistoryMessages = 40;
+constexpr int kMaxMessageCharacters = 1024 * 1024;
+
+QString roleName(automind::ai::MessageRole role) {
+    return role == automind::ai::MessageRole::User
+        ? QStringLiteral("user") : QStringLiteral("assistant");
+}
+} // namespace
 
 ChatController::ChatController(QString configPath, QObject* parent)
     : QObject(parent) {
+    const auto configDirectory = QFileInfo(configPath).absolutePath();
+    historyPath_ = QDir(configDirectory).filePath(QStringLiteral("data/chat_history.json"));
+    const bool historyLoaded = loadHistory();
+
     QSettings settings(configPath, QSettings::IniFormat);
     automind::ai::OpenAICompatibleSettings providerSettings;
     providerSettings.base_url = settings.value(
@@ -30,6 +53,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
 
     if (providerSettings.api_key.empty()) {
         setStatus(QStringLiteral("AI не настроен: задай переменную окружения AUTOMINDAI_API_KEY. Ключ не хранится в файле настроек."));
+        if (!historyLoaded) setStatus(status_ + QStringLiteral(" Не удалось прочитать сохранённую историю."));
         return;
     }
 
@@ -58,9 +82,11 @@ ChatController::ChatController(QString configPath, QObject* parent)
     engine_ = std::make_shared<automind::ai::ConversationEngine>(
         std::move(provider), std::move(conversationSettings), memory, knowledge);
     configured_ = true;
+    restoreEngineHistory();
     setStatus(QStringLiteral("Подключённая модель: ") +
         QString::fromStdString(engine_->provider_id()) +
-        QStringLiteral(". История диалога хранится в памяти до закрытия приложения."));
+        QStringLiteral(". История диалога сохраняется локально."));
+    if (!historyLoaded) setStatus(status_ + QStringLiteral(" Предыдущий файл истории повреждён или недоступен."));
 }
 
 ChatController::~ChatController() {
@@ -75,6 +101,90 @@ QString ChatController::status() const { return status_; }
 bool ChatController::busy() const { return busy_; }
 bool ChatController::configured() const { return configured_; }
 
+bool ChatController::loadHistory() {
+    QFile file(historyPath_);
+    if (!file.exists()) return true;
+    if (file.size() < 0 || file.size() > kMaxHistoryFileBytes ||
+        !file.open(QIODevice::ReadOnly)) return false;
+
+    QJsonParseError parseError;
+    const auto document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) return false;
+    const auto root = document.object();
+    if (root.value(QStringLiteral("version")).toInt(-1) != 1 ||
+        !root.value(QStringLiteral("messages")).isArray()) return false;
+
+    const auto array = root.value(QStringLiteral("messages")).toArray();
+    if (array.size() > kMaxHistoryMessages) return false;
+    QVariantList loaded;
+    for (const auto& value : array) {
+        if (!value.isObject()) return false;
+        const auto item = value.toObject();
+        const auto role = item.value(QStringLiteral("role")).toString();
+        const auto content = item.value(QStringLiteral("content")).toString();
+        if ((role != QStringLiteral("user") && role != QStringLiteral("assistant")) ||
+            content.isEmpty() || content.size() > kMaxMessageCharacters) return false;
+        QVariantMap message;
+        message.insert(QStringLiteral("role"),
+            role == QStringLiteral("user") ? QStringLiteral("Вы") : QStringLiteral("AutoMindAI"));
+        message.insert(QStringLiteral("content"), content);
+        loaded.append(message);
+    }
+    messages_ = std::move(loaded);
+    emit messagesChanged();
+    return true;
+}
+
+bool ChatController::saveHistory() const {
+    QJsonArray array;
+    for (const auto& value : messages_) {
+        const auto item = value.toMap();
+        const auto role = item.value(QStringLiteral("role")).toString();
+        if (role != QStringLiteral("Вы") && role != QStringLiteral("AutoMindAI")) continue;
+        const auto content = item.value(QStringLiteral("content")).toString();
+        if (content.isEmpty() || content.size() > kMaxMessageCharacters) return false;
+        QJsonObject stored;
+        stored.insert(QStringLiteral("role"),
+            role == QStringLiteral("Вы") ? QStringLiteral("user") : QStringLiteral("assistant"));
+        stored.insert(QStringLiteral("content"), content);
+        array.append(stored);
+    }
+    while (array.size() > kMaxHistoryMessages) array.removeFirst();
+
+    const QFileInfo info(historyPath_);
+    if (!QDir().mkpath(info.absolutePath())) return false;
+    QJsonObject root;
+    root.insert(QStringLiteral("version"), 1);
+    root.insert(QStringLiteral("messages"), array);
+    const auto bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
+    if (bytes.size() > kMaxHistoryFileBytes) return false;
+
+    QSaveFile file(historyPath_);
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    if (file.write(bytes) != bytes.size()) {
+        file.cancelWriting();
+        return false;
+    }
+    return file.commit();
+}
+
+void ChatController::restoreEngineHistory() {
+    if (!engine_) return;
+    std::vector<automind::ai::ChatMessage> restored;
+    restored.reserve(static_cast<std::size_t>(messages_.size()));
+    for (const auto& value : messages_) {
+        const auto item = value.toMap();
+        const auto role = item.value(QStringLiteral("role")).toString();
+        if (role == QStringLiteral("Ошибка")) continue;
+        const auto messageRole = role == QStringLiteral("Вы")
+            ? automind::ai::MessageRole::User : automind::ai::MessageRole::Assistant;
+        restored.push_back({messageRole,
+            item.value(QStringLiteral("content")).toString().toStdString()});
+    }
+    const auto result = engine_->restore_history(std::move(restored));
+    if (!result.success) setStatus(QString::fromStdString(result.error));
+}
+
 void ChatController::sendMessage(const QString& message) {
     const QString trimmed = message.trimmed();
     if (trimmed.isEmpty() || busy_) return;
@@ -87,7 +197,10 @@ void ChatController::sendMessage(const QString& message) {
     userItem.insert(QStringLiteral("role"), QStringLiteral("Вы"));
     userItem.insert(QStringLiteral("content"), trimmed);
     messages_.append(userItem);
+    while (messages_.size() > kMaxHistoryMessages) messages_.removeFirst();
     emit messagesChanged();
+    if (!saveHistory()) setStatus(QStringLiteral("Не удалось сохранить историю чата на диск."));
+
     setBusy(true);
     setStatus(QStringLiteral("Ожидание ответа модели…"));
 
@@ -103,7 +216,12 @@ void ChatController::sendMessage(const QString& message) {
                 assistantItem.insert(QStringLiteral("role"), QStringLiteral("AutoMindAI"));
                 assistantItem.insert(QStringLiteral("content"), QString::fromStdString(result.answer));
                 guard->messages_.append(assistantItem);
-                guard->setStatus(QStringLiteral("Ответ получен."));
+                while (guard->messages_.size() > kMaxHistoryMessages)
+                    guard->messages_.removeFirst();
+                if (!guard->saveHistory())
+                    guard->setStatus(QStringLiteral("Ответ получен, но историю не удалось сохранить."));
+                else
+                    guard->setStatus(QStringLiteral("Ответ получен и сохранён."));
             } else {
                 QVariantMap errorItem;
                 errorItem.insert(QStringLiteral("role"), QStringLiteral("Ошибка"));
@@ -114,9 +232,6 @@ void ChatController::sendMessage(const QString& message) {
             emit guard->messagesChanged();
         }, Qt::QueuedConnection);
     });
-    // Keep the controller busy until the worker has actually exited. This
-    // prevents a second request from replacing the only tracked QThread while
-    // the previous worker is still completing its shutdown.
     connect(thread_, &QThread::finished, this, [this]() {
         thread_.clear();
         setBusy(false);
@@ -126,10 +241,11 @@ void ChatController::sendMessage(const QString& message) {
 }
 
 void ChatController::clearHistory() {
-    if (busy_ || !engine_) return;
-    engine_->reset();
+    if (busy_) return;
+    if (engine_) engine_->reset();
     messages_.clear();
     emit messagesChanged();
+    QFile::remove(historyPath_);
     setStatus(QStringLiteral("История диалога очищена."));
 }
 
