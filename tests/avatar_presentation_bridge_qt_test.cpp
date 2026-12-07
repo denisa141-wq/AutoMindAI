@@ -12,7 +12,7 @@ int failures = 0;
 void check(bool condition, const char* expression, int line) {
     if (!condition) {
         ++failures;
-        std::cerr << "FAIL line " << line << ": " << expression << '\\n';
+        std::cerr << "FAIL line " << line << ": " << expression << '\n';
     }
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
@@ -68,9 +68,9 @@ int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
     bridge_reflects_profile_activity_emotions_and_wind();
     if (failures != 0) {
-        std::cerr << failures << " avatar bridge tests failed\\n";
+        std::cerr << failures << " avatar bridge tests failed\n";
         return 1;
     }
-    std::cout << "All avatar bridge tests passed\\n";
+    std::cout << "All avatar bridge tests passed\n";
     return 0;
 }
