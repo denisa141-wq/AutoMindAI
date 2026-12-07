@@ -17,6 +17,7 @@
 #include <QtEndian>
 
 #include <array>
+#include <cmath>
 
 namespace {
 QString readValue(const QMap<QString, QString>& values, const QString& key,
@@ -251,8 +252,9 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
                 if (section == QStringLiteral("buffers")) {
                     const QJsonValue byteLength = resource.value(QStringLiteral("byteLength"));
                     if (!hasUri || !byteLength.isDouble() ||
+                        !std::isfinite(byteLength.toDouble()) ||
                         byteLength.toDouble() < 1 ||
-                        byteLength.toDouble() != static_cast<double>(static_cast<qint64>(byteLength.toDouble()))) {
+                        std::floor(byteLength.toDouble()) != byteLength.toDouble()) {
                         setError(QStringLiteral("Каждый buffer в отдельном GLTF должен иметь встроенный data: URI и положительный byteLength."));
                         return false;
                     }
@@ -265,8 +267,9 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
                     if (hasBufferView) {
                         const QJsonValue bufferView = resource.value(QStringLiteral("bufferView"));
                         const QJsonValue mimeType = resource.value(QStringLiteral("mimeType"));
-                        if (!bufferView.isDouble() || bufferView.toDouble() < 0 ||
-                            bufferView.toDouble() != static_cast<double>(static_cast<qint64>(bufferView.toDouble())) ||
+                        if (!bufferView.isDouble() || !std::isfinite(bufferView.toDouble()) ||
+                            bufferView.toDouble() < 0 ||
+                            std::floor(bufferView.toDouble()) != bufferView.toDouble() ||
                             !mimeType.isString() || !mimeType.toString().startsWith(QStringLiteral("image/"))) {
                             setError(QStringLiteral("Изображение GLTF с bufferView должно иметь корректные bufferView и mimeType."));
                             return false;
