@@ -60,6 +60,17 @@ add_custom_command(TARGET automindai POST_BUILD
 # The desktop UI is optional so the portable core and its tests remain buildable
 # on systems where Qt 6 is not installed.
 find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Qml Quick QuickControls2)
+find_package(Qt6 6.2 QUIET COMPONENTS Network)
+
+# Keep the HTTPS adapter as an optional Qt-backed library. The AI provider
+# interface and its tests remain usable without Qt or a network stack.
+if(Qt6Network_FOUND)
+    add_library(automind_qt_transport src/ai/qt_http_transport.cc)
+    target_include_directories(automind_qt_transport PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_qt_transport PUBLIC automind_core Qt6::Core Qt6::Network)
+    automindai_enable_warnings(automind_qt_transport)
+endif()
+
 if(Qt6_FOUND)
     set(CMAKE_AUTOMOC ON)
     set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
