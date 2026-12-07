@@ -2,6 +2,8 @@
 
 #include "profile_controller.hpp"
 
+#include <QStringList>
+
 using automind::avatar::Activity;
 using automind::avatar::Emotion;
 
@@ -84,6 +86,43 @@ bool AvatarPresentationBridge::setEmotion(const QString& value) {
     else return false;
     emit stateChanged();
     return true;
+}
+
+void AvatarPresentationBridge::setEmotionFromText(const QString& response) {
+    const QString text = response.toLower();
+
+    const auto containsAny = [&text](const QStringList& terms) {
+        for (const QString& term : terms) {
+            if (text.contains(term)) return true;
+        }
+        return false;
+    };
+
+    Emotion detected = Emotion::Neutral;
+    if (containsAny({QStringLiteral("к сожалению"), QStringLiteral("сожалею"),
+                     QStringLiteral("мне жаль"), QStringLiteral("сочувств"),
+                     QStringLiteral("i'm sorry"), QStringLiteral("unfortunately"),
+                     QStringLiteral("my condolences")})) {
+        detected = Emotion::Sad;
+    } else if (containsAny({QStringLiteral("внимание"), QStringLiteral("опасно"),
+                            QStringLiteral("предупреждение"), QStringLiteral("ошибка"),
+                            QStringLiteral("не удалось"), QStringLiteral("критическ"),
+                            QStringLiteral("warning"), QStringLiteral("danger"),
+                            QStringLiteral("error"), QStringLiteral("failed")})) {
+        detected = Emotion::Frown;
+    } else if (containsAny({QStringLiteral("отлично"), QStringLiteral("прекрасно"),
+                            QStringLiteral("успешно"), QStringLiteral("поздравляю"),
+                            QStringLiteral("рад сообщить"), QStringLiteral("great"),
+                            QStringLiteral("excellent"), QStringLiteral("successfully")})) {
+        detected = Emotion::Happy;
+    } else if (containsAny({QStringLiteral("спасибо"), QStringLiteral("пожалуйста"),
+                            QStringLiteral("рад помочь"), QStringLiteral("thank you"),
+                            QStringLiteral("you're welcome")})) {
+        detected = Emotion::Smile;
+    }
+
+    controller_.set_emotion(detected);
+    emit stateChanged();
 }
 
 bool AvatarPresentationBridge::setWindStrength(float strength) {
