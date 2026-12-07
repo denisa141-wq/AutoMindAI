@@ -126,6 +126,9 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         target_link_libraries(automindai_gui PRIVATE Qt6::Quick3DAssetUtils)
         target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QUICK3D_ASSETUTILS=1)
     endif()
+    if(AUTOMINDAI_AVATAR_20_FRAME_AVAILABLE)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_AVATAR_20_FRAME=1)
+    endif()
     automindai_enable_warnings(automindai_gui)
     add_custom_command(TARGET automindai_gui POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/config"
