@@ -158,25 +158,7 @@ if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
     add_test(NAME avatar_presentation_bridge_qt_test COMMAND avatar_presentation_bridge_qt_test)
 endif()
 
-if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
-    add_executable(avatar_presentation_bridge_qt_test
-        tests/avatar_presentation_bridge_qt_test.cpp
-        src/gui/avatar_presentation_bridge.cpp
-        src/gui/avatar_presentation_bridge.hpp
-        src/gui/profile_controller.cpp
-        src/gui/profile_controller.hpp
-    )
-    set_target_properties(avatar_presentation_bridge_qt_test PROPERTIES AUTOMOC ON)
-    target_include_directories(avatar_presentation_bridge_qt_test PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
-    )
-    target_link_libraries(avatar_presentation_bridge_qt_test PRIVATE
-        Qt6::Core automind_core
-    )
-    automindai_enable_warnings(avatar_presentation_bridge_qt_test)
-    add_test(NAME avatar_presentation_bridge_qt_test COMMAND avatar_presentation_bridge_qt_test)
-endif()
+
 
 if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
     add_executable(profile_controller_qt_test
