@@ -61,12 +61,11 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 
 ## Avatar model profile setting
 
-- The assistant profile now stores an optional local model URL in `assistant.avatar_model_url`.
-- The profile UI accepts a local `file://` URL and passes it to the optional 3D scene; empty value keeps the procedural fallback.
-- Only local `.glb` and `.gltf` URLs are accepted by profile validation. The configured file must be a trusted asset: Qt RuntimeLoader does not sandbox or validate model contents.
-- A dedicated native file picker and automated end-to-end rendering test are not included in this change.
-
-- The profile now provides a Qt Quick Dialogs file picker filtered to GLB/GLTF files, instead of requiring a manually typed URL.
-- Profile validation verifies that the selected local model file exists, is a regular file, and is readable before saving.
-- Qt documents the FileDialog API as available since Qt 6.2, with native dialogs on Android, iOS, Windows, macOS and GTK-based Linux; other platforms use Qt Quick fallback dialogs.
-- Added a Qt Core regression test for avatar model URL persistence, rejection of missing files and unsupported extensions, and clearing the optional model setting.
+- The assistant profile stores an optional local model URL in `assistant.avatar_model_url`.
+- The profile UI provides a Qt Quick Dialogs file picker filtered to `.glb` and `.gltf` files; manual URL entry is not required.
+- Profile validation accepts only local `file://` URLs with supported extensions and verifies that the selected file exists, is a regular file, and is readable.
+- Clearing the model selection keeps the procedural preview as the fallback.
+- Regression tests cover URL persistence, missing-file rejection, unsupported extensions, and clearing the optional model setting.
+- Android `content://` document-provider URLs are not supported by the current local-file validator. Android file-picker integration therefore still requires device-level verification.
+- RuntimeLoader does not sandbox or validate asset contents. Only trusted local model files should be selected.
+- No automated end-to-end 3D rendering test or production rigged character is included.
