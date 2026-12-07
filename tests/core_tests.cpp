@@ -478,6 +478,25 @@ void test_obd2_mode01_pid_decoder() {
 }
 
 
+void test_obd2_supported_pid_ranges() {
+    using namespace automind::diagnostics;
+    auto first = decode_mode01_supported_pid_range(0x00, {0x18, 0x18, 0x00, 0x01});
+    CHECK(first);
+    if (first) {
+        CHECK(first.value().first_pid == 0x01);
+        CHECK(first.value().supported_pids == std::vector<std::uint8_t>({0x04, 0x05, 0x0C, 0x0D, 0x20}));
+        CHECK(first.value().next_range_available);
+    }
+    auto second = decode_mode01_supported_pid_range(0x20, {0xC0, 0x00, 0x00, 0x00});
+    CHECK(second);
+    if (second) {
+        CHECK(second.value().supported_pids == std::vector<std::uint8_t>({0x21, 0x22}));
+        CHECK(!second.value().next_range_available);
+    }
+    CHECK(!decode_mode01_supported_pid_range(0x01, {0, 0, 0, 0}));
+    CHECK(!decode_mode01_supported_pid_range(0x00, {0, 0, 0}));
+}
+
 void test_elm327_response_parser() {
     using namespace automind::diagnostics;
 
@@ -525,6 +544,13 @@ void test_elm327_service_decoders() {
         CHECK(!decode_elm327_mode01_response(0x05, rpm_frames.value()));
     }
 
+    auto supported_frames = parse_elm327_response("41 00 18 18 00 01\r\n");
+    CHECK(supported_frames);
+    if (supported_frames) {
+        auto supported = decode_elm327_supported_pid_response(0x00, supported_frames.value());
+        CHECK(supported);
+        if (supported) CHECK(supported.value().next_range_available);
+    }
     auto dtc_frames = parse_elm327_response("43 03 01 52 34 00 00\r\n");
     CHECK(dtc_frames);
     if (dtc_frames) {
@@ -550,6 +576,8 @@ public:
             pending.clear();
         } else if (command == "ATZ") pending = "ELM327 v1.5\r>";
         else if (command.rfind("AT", 0) == 0) pending = "OK\r>";
+        else if (command == "0100") pending = "41 00 18 18 00 01\r>";
+        else if (command == "0120") pending = "41 20 C0 00 00 00\r>";
         else if (command == "010C") pending = "7E8 04 41 0C 1A F8\r>";
         else if (command == "03") pending = "43 03 01 52 34 00 00\r>";
         else pending = "NO DATA\r>";
@@ -583,6 +611,11 @@ void test_elm327_client_command_flow() {
     CHECK(rpm);
     if (rpm) CHECK(rpm.value().value == 1726.0);
     CHECK(!client.read_pid(0x0D)); // adapter reports NO DATA for this fake PID
+    auto supported = client.read_supported_pids();
+    CHECK(supported);
+    if (supported) {
+        CHECK(supported.value() == std::vector<std::uint8_t>({0x04, 0x05, 0x0C, 0x0D, 0x20, 0x21, 0x22}));
+    }
     auto dtcs = client.read_dtcs();
     CHECK(dtcs);
     if (dtcs) CHECK(dtcs.value().size() == 2U);
@@ -661,6 +694,7 @@ int main() {
     test_assistant_profile_validation();
     test_obd2_dtc_decoder();
     test_obd2_mode01_pid_decoder();
+    test_obd2_supported_pid_ranges();
     test_elm327_response_parser();
     test_elm327_service_decoders();
     test_elm327_client_command_flow();

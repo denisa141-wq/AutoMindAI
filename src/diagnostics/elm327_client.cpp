@@ -222,6 +222,43 @@ common::Result<LiveParameter> Elm327Client::read_pid(std::uint8_t pid) {
     return decode_elm327_mode01_response(pid, frames.value());
 }
 
+common::Result<std::vector<std::uint8_t>> Elm327Client::read_supported_pids() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!initialized_) {
+        return common::Result<std::vector<std::uint8_t>>::failure(
+            state_error("ELM327 adapter is not initialized"));
+    }
+
+    std::vector<std::uint8_t> supported;
+    std::uint8_t range_base = 0x00U;
+    for (unsigned int range_count = 0; range_count < 8U; ++range_count) {
+        constexpr char hex[] = "0123456789ABCDEF";
+        const std::string command_text = std::string("01") +
+            hex[(range_base >> 4U) & 0x0FU] + hex[range_base & 0x0FU];
+        const auto response = transact_with_retry(command_text, settings_.command_timeout);
+        if (!response) {
+            return common::Result<std::vector<std::uint8_t>>::failure(response.error());
+        }
+        const auto frames = parse_elm327_response(response.value());
+        if (!frames) {
+            return common::Result<std::vector<std::uint8_t>>::failure(frames.error());
+        }
+        const auto decoded = decode_elm327_supported_pid_response(range_base, frames.value());
+        if (!decoded) {
+            return common::Result<std::vector<std::uint8_t>>::failure(decoded.error());
+        }
+        supported.insert(supported.end(),
+                         decoded.value().supported_pids.begin(),
+                         decoded.value().supported_pids.end());
+        if (!decoded.value().next_range_available) {
+            return common::Result<std::vector<std::uint8_t>>::success(std::move(supported));
+        }
+        range_base = static_cast<std::uint8_t>(range_base + 0x20U);
+    }
+    return common::Result<std::vector<std::uint8_t>>::failure(
+        invalid_error("Supported-PID discovery exceeded the eight standard ranges"));
+}
+
 common::Result<std::vector<DiagnosticTroubleCode>> Elm327Client::read_dtcs() {
     std::lock_guard<std::mutex> lock(mutex_);
     if (!initialized_) {

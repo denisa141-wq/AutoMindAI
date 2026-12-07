@@ -29,6 +29,10 @@ common::Result<std::vector<Elm327Frame>> parse_elm327_response(
 common::Result<LiveParameter> decode_elm327_mode01_response(
     std::uint8_t requested_pid, const std::vector<Elm327Frame>& frames);
 
+// Extracts and decodes a positive Mode 01 supported-PID bitmap (41 <base> <4 bytes>).
+common::Result<SupportedPidRange> decode_elm327_supported_pid_response(
+    std::uint8_t range_base_pid, const std::vector<Elm327Frame>& frames);
+
 // Extracts and decodes a positive Mode 03 response (43 <DTC bytes...>).
 common::Result<std::vector<DiagnosticTroubleCode>> decode_elm327_dtc_response(
     const std::vector<Elm327Frame>& frames);
