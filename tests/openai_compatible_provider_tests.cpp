@@ -84,6 +84,40 @@ void rejects_malformed_success_response() {
     OpenAICompatibleProvider provider(transport, settings);
     CHECK(!provider.generate({{MessageRole::User, "Hi"}}, {}).success);
 }
+
+void parses_nested_json_without_matching_decoy_text() {
+    auto transport = std::make_shared<FakeTransport>();
+    transport->response = {200,
+        R"({"metadata":{"note":"choices message content are not response fields"},"choices":[{"index":0,"message":{"role":"assistant","content":"Line 1\nLine 2: \"quoted\""}}]})"};
+    OpenAICompatibleSettings settings;
+    settings.api_key = "key";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
+    CHECK(result.success);
+    CHECK(result.content == "Line 1\nLine 2: \"quoted\"");
+}
+
+void rejects_invalid_json_and_non_string_content() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.api_key = "key";
+    OpenAICompatibleProvider provider(transport, settings);
+    transport->response = {200, R"({"choices":[{"message":{"content":"ok"}}]} trailing)"};
+    CHECK(!provider.generate({{MessageRole::User, "Hi"}}, {}).success);
+    transport->response = {200, R"({"choices":[{"message":{"content":null}}]})"};
+    CHECK(!provider.generate({{MessageRole::User, "Hi"}}, {}).success);
+}
+
+void rejects_oversized_response() {
+    auto transport = std::make_shared<FakeTransport>();
+    transport->response = {200, std::string(4U * 1024U * 1024U + 1U, ' ')};
+    OpenAICompatibleSettings settings;
+    settings.api_key = "key";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
+    CHECK(!result.success);
+    CHECK(result.error.find("4 MiB") != std::string::npos);
+}
 }
 
 int main() {
@@ -92,6 +126,9 @@ int main() {
     missing_key_does_not_send();
     reports_api_errors_without_exposing_key();
     rejects_malformed_success_response();
+    parses_nested_json_without_matching_decoy_text();
+    rejects_invalid_json_and_non_string_content();
+    rejects_oversized_response();
     if (failures) { std::cerr << failures << " provider tests failed\n"; return 1; }
     std::cout << "All OpenAI-compatible provider tests passed\n";
     return 0;
