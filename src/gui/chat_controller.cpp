@@ -28,10 +28,6 @@ constexpr qsizetype kMaxHistoryFileBytes = 8 * 1024 * 1024;
 constexpr int kMaxHistoryMessages = 40;
 constexpr int kMaxMessageCharacters = 1024 * 1024;
 
-QString roleName(automind::ai::MessageRole role) {
-    return role == automind::ai::MessageRole::User
-        ? QStringLiteral("user") : QStringLiteral("assistant");
-}
 } // namespace
 
 ChatController::ChatController(QString configPath, QObject* parent)
@@ -149,7 +145,7 @@ bool ChatController::saveHistory() const {
         stored.insert(QStringLiteral("content"), content);
         array.append(stored);
     }
-    while (array.size() > kMaxHistoryMessages) array.removeFirst();
+    while (array.size() > kMaxHistoryMessages) array.removeAt(0);
 
     const QFileInfo info(historyPath_);
     if (!QDir().mkpath(info.absolutePath())) return false;
@@ -197,7 +193,7 @@ void ChatController::sendMessage(const QString& message) {
     userItem.insert(QStringLiteral("role"), QStringLiteral("Вы"));
     userItem.insert(QStringLiteral("content"), trimmed);
     messages_.append(userItem);
-    while (messages_.size() > kMaxHistoryMessages) messages_.removeFirst();
+    while (messages_.size() > kMaxHistoryMessages) messages_.removeAt(0);
     emit messagesChanged();
     if (!saveHistory()) setStatus(QStringLiteral("Не удалось сохранить историю чата на диск."));
 
@@ -217,7 +213,7 @@ void ChatController::sendMessage(const QString& message) {
                 assistantItem.insert(QStringLiteral("content"), QString::fromStdString(result.answer));
                 guard->messages_.append(assistantItem);
                 while (guard->messages_.size() > kMaxHistoryMessages)
-                    guard->messages_.removeFirst();
+                    guard->messages_.removeAt(0);
                 if (!guard->saveHistory())
                     guard->setStatus(QStringLiteral("Ответ получен, но историю не удалось сохранить."));
                 else
