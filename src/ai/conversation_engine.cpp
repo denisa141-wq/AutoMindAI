@@ -54,7 +54,7 @@ ConversationResult ConversationEngine::send(std::string user_text) {
     }
 
     std::lock_guard lock(mutex_);
-    const auto selected_mode = mode_router_.update(user_text);
+    mode_router_.update(user_text);
     auto candidate_history = history_;
     candidate_history.push_back({MessageRole::User, std::move(user_text)});
     while (candidate_history.size() > settings_.max_history_messages) {
