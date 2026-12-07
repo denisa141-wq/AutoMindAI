@@ -14,6 +14,7 @@ The current tree contains:
 - ELM327 response parsing and a serial byte-channel client for Windows COM and POSIX TTY devices.
 - Provider-neutral conversation orchestration, an OpenAI-compatible chat-completions provider, local memory/knowledge storage, retrieval and controlled-learning components.
 - An optional Qt HTTPS transport adapter for desktop builds when Qt Network is installed.
+- A platform-neutral avatar presentation controller with render modes, activity states, asset URI handling and guarded lip-sync level input.
 
 ## Build
 
@@ -46,7 +47,7 @@ Vehicle support currently stops at the documented OBD-II/ELM327 foundation. The 
 
 The AI chat requires explicit provider configuration and an API credential. Set `AUTOMINDAI_API_KEY` in the process environment; do not commit secrets. Provider URL and model are configured in `config/default.ini`. Local memory storage does not itself imply automatic learning or model-weight training. See [AI chat setup](docs/AI_CHAT.md).
 
-Voice input/output, 3D avatar rendering and lip synchronization are not implemented. The first avatar's visual direction and integration requirements are documented in [AVATAR_DESIGN.md](docs/AVATAR_DESIGN.md). The supplied portrait is a 2D reference, not a rigged 3D asset. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
+Voice input/output, 3D rendering and actual lip-sync generation are not implemented. The avatar presentation-state controller and its unit tests are present, but no renderer or audio pipeline is connected yet. The first avatar's visual direction and integration requirements are documented in [AVATAR_DESIGN.md](docs/AVATAR_DESIGN.md). The supplied portrait is a 2D reference, not a rigged 3D asset. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
 
 ## Safety
 
