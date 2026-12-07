@@ -49,3 +49,10 @@ if (initialized) {
 ```
 
 The serial device name and baud rate are platform/adapter dependent. Do not assume 38400 baud for all clones; select the rate specified by the adapter. The current milestone is verified with a fake byte channel only, not a physical vehicle.
+
+
+## Supported Mode 01 PID discovery (0.28.0)
+
+The diagnostics layer decodes the four-byte supported-PID bitmap returned by Mode 01 requests (PID 00, 20, 40, 60, 80, A0, C0 and E0). The ELM327 client can walk the advertised ranges, stopping when the ECU does not advertise another range. Discovery is bounded to the eight standard ranges and reports malformed or missing responses as errors.
+
+The current API reports PIDs advertised by the first responding ECU frame. It does not merge capabilities across multiple ECUs, infer unsupported manufacturer-specific PIDs, or guarantee that a PID will return live data on every request. PID support must still be checked per vehicle and ECU. The implementation is verified with deterministic fake-channel tests only; physical adapter and vehicle testing remains outstanding.

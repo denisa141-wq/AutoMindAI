@@ -62,6 +62,34 @@ common::Result<std::vector<DiagnosticTroubleCode>> decode_dtc_payload(
     return common::Result<std::vector<DiagnosticTroubleCode>>::success(std::move(result));
 }
 
+common::Result<SupportedPidRange> decode_mode01_supported_pid_range(
+    std::uint8_t range_base_pid, const std::vector<std::uint8_t>& data) {
+    if (range_base_pid > 0xE0U || (range_base_pid % 0x20U) != 0U) {
+        return common::Result<SupportedPidRange>::failure(
+            invalid("Supported-PID range base must be 0x00..0xE0 in 0x20 increments"));
+    }
+    if (data.size() != 4U) {
+        return common::Result<SupportedPidRange>::failure(
+            invalid("Supported-PID bitmap must contain exactly four bytes"));
+    }
+
+    SupportedPidRange range;
+    range.first_pid = static_cast<std::uint8_t>(range_base_pid + 1U);
+    for (unsigned int bit_index = 0; bit_index < 32U; ++bit_index) {
+        const unsigned int byte_index = bit_index / 8U;
+        const unsigned int bit_in_byte = 7U - (bit_index % 8U);
+        if ((data[byte_index] & (1U << bit_in_byte)) == 0U) continue;
+        const auto pid = static_cast<std::uint8_t>(
+            static_cast<unsigned int>(range_base_pid) + bit_index + 1U);
+        range.supported_pids.push_back(pid);
+    }
+    // The least-significant bit advertises PID base+0x20, which is the
+    // continuation marker for the next supported-PID bitmap.
+    range.next_range_available = range_base_pid < 0xE0U &&
+        (data[3] & 0x01U) != 0U;
+    return common::Result<SupportedPidRange>::success(std::move(range));
+}
+
 common::Result<LiveParameter> decode_mode01_pid(
     std::uint8_t pid, const std::vector<std::uint8_t>& data) {
     std::size_t expected = 1U;
