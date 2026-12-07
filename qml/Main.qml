@@ -10,7 +10,7 @@ ApplicationWindow {
         title: "Выберите 3D-модель ассистента"
         fileMode: FileDialog.OpenFile
         nameFilters: ["3D-модели glTF (*.glb *.gltf)"]
-        onAccepted: profileController.avatarModelUrl = selectedFile
+        onAccepted: profileController.importAvatarModel(selectedFile)
     }
 
 
@@ -225,7 +225,7 @@ ApplicationWindow {
                                             Loader {
                                                 id: avatar3dLoader
                                                 anchors.fill: parent
-                                                active: profileController.avatarStyle === "stylized-3d"
+                                                active: profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
                                                 source: active ? "Avatar3D.qml" : ""
                                             }
                                             Binding {
@@ -286,7 +286,7 @@ ApplicationWindow {
                                             color: "#91a0b2"
                                             font.pixelSize: 10
                                             wrapMode: Text.WordWrap
-                                            visible: profileController.avatarStyle === "stylized-3d"
+                                            visible: profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
                                         }
                                         Button { text: "Изменить ассистента"; onClicked: page = "assistant" }
                                     }
