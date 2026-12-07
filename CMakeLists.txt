@@ -127,6 +127,17 @@ endif()
 
 include(CTest)
 
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(
+        NAME avatar_glb_contract_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_validate_avatar_glb.py
+    )
+    set_tests_properties(avatar_glb_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+endif()
+
 if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
     add_executable(avatar_presentation_bridge_qt_test
         tests/avatar_presentation_bridge_qt_test.cpp
