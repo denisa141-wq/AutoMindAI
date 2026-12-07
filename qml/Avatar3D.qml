@@ -9,6 +9,15 @@ Item {
     property url modelSource: ""
     property real modelScale: 100.0
     property real modelYOffset: -85.0
+    readonly property string modelLoadStatus: {
+        if (root.modelSource.toString().length === 0)
+            return "Модель не выбрана — используется встроенный макет"
+        if (runtimeModel.status === RuntimeLoader.Loading)
+            return "Загрузка 3D-модели…"
+        if (runtimeModel.status === RuntimeLoader.Success)
+            return "3D-модель загружена"
+        return "Не удалось загрузить модель — используется встроенный макет"
+    }
 
     View3D {
         anchors.fill: parent
