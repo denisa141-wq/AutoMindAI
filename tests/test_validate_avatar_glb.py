@@ -65,7 +65,7 @@ class AvatarGlbValidationTests(unittest.TestCase):
     def setUp(self):
         self.manifest = {
             "schema_version": 1,
-            "required_morph_targets": MORPHS,
+            "required_morph_targets": list(MORPHS),
             "required_joints": JOINTS,
         }
 
