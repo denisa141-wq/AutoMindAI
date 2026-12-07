@@ -192,6 +192,13 @@ ApplicationWindow {
                                                 }
                                             }
                                         }
+                                        Connections {
+                                            target: profileController
+                                            function onProfileChanged() {
+                                                if (avatar3dLoader.item)
+                                                    avatar3dLoader.item.gender = profileController.avatarGender
+                                            }
+                                        }
                                     }
                                     ColumnLayout { Layout.fillWidth: true; spacing: 7
                                         Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
