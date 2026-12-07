@@ -279,4 +279,28 @@ Item {
             running: root.windStrength > 0.01 && proceduralFallback.visible
         }
     }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 8
+        radius: 6
+        color: "#d91b2633"
+        border.color: root.modelFailed ? "#b85b5b" : "#52677e"
+        visible: root.modelSource.toString().length > 0 &&
+                 (runtimeModel.status === RuntimeLoader.Loading || root.modelFailed)
+        height: messageText.implicitHeight + 14
+        Text {
+            id: messageText
+            anchors.fill: parent
+            anchors.margins: 7
+            color: "#f0d7d7"
+            font.pixelSize: 10
+            wrapMode: Text.Wrap
+            text: runtimeModel.status === RuntimeLoader.Loading
+                  ? "Загрузка 3D-модели…"
+                  : "Ошибка загрузки 3D-модели: " + root.modelLoadError
+        }
+    }
 }
