@@ -19,6 +19,8 @@ public:
     common::Result<void> initialize();
     common::Result<std::string> command(const std::string& command, std::chrono::milliseconds timeout = std::chrono::milliseconds::zero());
     common::Result<LiveParameter> read_pid(std::uint8_t pid);
+    // Discovers standard Mode 01 PIDs advertised by the first responding ECU.
+    common::Result<std::vector<std::uint8_t>> read_supported_pids();
     common::Result<std::vector<DiagnosticTroubleCode>> read_dtcs();
     void close() noexcept;
 private:
