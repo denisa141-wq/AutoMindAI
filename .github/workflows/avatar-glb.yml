@@ -107,10 +107,7 @@ jobs:
             find "$QT_ROOT_DIR" -iname '*balsam*' -print | head -n 30
             exit 1
           fi
-          python3 tools/validate_balsam_avatar.py \\
-            --balsam "$BALSAM" \\
-            --input assets/automindai_assistant_female.glb \\
-            --output build/balsam_avatar
+          python3 tools/validate_balsam_avatar.py --balsam "$BALSAM" --input assets/automindai_assistant_female.glb --output build/balsam_avatar
 
       - name: Create preview GIF
         timeout-minutes: 5
