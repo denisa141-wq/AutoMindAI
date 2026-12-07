@@ -118,6 +118,29 @@ def add_eye_blink_morphs(obj, side):
                 # Compress the eyeball vertically into a narrow closed-eye slit.
                 key.data[index].co.z = vertex.co.z * 0.12
 
+
+def add_lip_morphs(obj, lower=False):
+    """Keep the separate lip meshes synchronized with the face's speech poses."""
+    bpy.context.view_layer.objects.active = obj
+    obj.shape_key_add(name="Basis")
+    names = (
+        "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft",
+        "mouthFrownRight", "jawOpen", "mouthPucker"
+    )
+    for name in names:
+        key = obj.shape_key_add(name=name)
+        for index, vertex in enumerate(obj.data.vertices):
+            x, y, z = vertex.co
+            side = -1.0 if name.endswith("Left") else 1.0
+            if name.startswith("mouthSmile") and x * side > 0:
+                key.data[index].co.z += abs(x) * 0.22
+            elif name.startswith("mouthFrown") and x * side > 0:
+                key.data[index].co.z -= abs(x) * 0.22
+            elif name == "jawOpen" and lower:
+                key.data[index].co.z -= 0.22
+            elif name == "mouthPucker":
+                key.data[index].co.y -= 0.18
+
 # Torso and neck.
 torso = uv_sphere("Uniform torso", (0, 0.02, 0.83), (0.55, 0.30, 0.73), CLOTH)
 skin_to(torso, "Root")
@@ -177,8 +200,17 @@ nose = uv_sphere("Nose", (0, -0.405, 1.94), (0.065, 0.075, 0.095), SKIN)
 skin_to(nose, "Head")
 upper_lip = uv_sphere("UpperLip", (0, -0.391, 1.835), (0.115, 0.027, 0.026), LIPS)
 skin_to(upper_lip, "Head")
+add_lip_morphs(upper_lip)
 lower_lip = uv_sphere("LowerLip", (0, -0.394, 1.795), (0.105, 0.026, 0.028), LIPS)
 skin_to(lower_lip, "Head")
+add_lip_morphs(lower_lip, lower=True)
+
+# Subtle ears and inner-ear detail improve the side silhouette.
+for side, sign in (("L", -1), ("R", 1)):
+    ear = uv_sphere("Ear." + side, (sign*0.445, -0.005, 1.98), (0.105, 0.105, 0.17), SKIN)
+    skin_to(ear, "Head")
+    inner_ear = uv_sphere("EarInner." + side, (sign*0.505, -0.083, 1.985), (0.043, 0.035, 0.095), LIPS)
+    skin_to(inner_ear, "Head")
 
 # Pearl-white hair cap and long, individually weighted side locks.
 cap = uv_sphere("HairCap", (0, 0.055, 2.26), (0.49, 0.43, 0.42), HAIR)
@@ -193,6 +225,23 @@ for side, sign, bn in (("L", -1, "Hair.Side.L.01"), ("R", 1, "Hair.Side.R.01")):
     skin_to(lock, bn)
     tip = uv_sphere("HairTip." + side, (sign*0.45, 0.035, 1.27), (0.13, 0.17, 0.20), HAIR)
     skin_to(tip, bn)
+    # Narrow raised strands add readable layered detail to the pearl hair.
+    for strand_index in range(2):
+        strand = capsule(
+            "HairStrand." + side + "." + str(strand_index + 1),
+            (sign*(0.39 + strand_index*0.055), -0.105, 2.12),
+            (sign*(0.46 + strand_index*0.055), -0.105, 1.55 - strand_index*0.10),
+            0.018, EYE_WHITE, vertices=16
+        )
+        skin_to(strand, bn)
+
+# Uniform front panel, seams and a small chest emblem.
+panel = uv_sphere("UniformFrontPanel", (0, -0.277, 0.88), (0.25, 0.035, 0.48), DARK)
+skin_to(panel, "Root")
+panel_inset = uv_sphere("UniformPanelInset", (0, -0.305, 0.88), (0.215, 0.018, 0.43), CLOTH)
+skin_to(panel_inset, "Root")
+emblem = uv_sphere("AssistantEmblem", (0, -0.326, 1.12), (0.055, 0.018, 0.055), IRIS)
+skin_to(emblem, "Root")
 
 # Simple shoulder-length sleeves and upper arms.
 for side, sign in (("L", -1), ("R", 1)):
