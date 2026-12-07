@@ -77,6 +77,11 @@ endif()
 if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set(CMAKE_AUTOMOC ON)
     set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
+    set(AUTOMINDAI_QML_FILES ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml)
+    if(TARGET Qt6::Quick3D)
+        set_source_files_properties(qml/Avatar3D.qml PROPERTIES QT_RESOURCE_ALIAS Avatar3D.qml)
+        list(APPEND AUTOMINDAI_QML_FILES ${CMAKE_CURRENT_SOURCE_DIR}/qml/Avatar3D.qml)
+    endif()
     qt_add_executable(automindai_gui
         src/gui/main.cpp
         src/gui/profile_controller.cpp
@@ -88,12 +93,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         URI AutoMindAI
         VERSION 1.0
         RESOURCE_PREFIX /qt/qml
-        QML_FILES ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml
+        QML_FILES ${AUTOMINDAI_QML_FILES}
     )
-    if(TARGET Qt6::Quick3D)
-        target_sources(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/qml/Avatar3D.qml)
-        set_source_files_properties(qml/Avatar3D.qml PROPERTIES QT_RESOURCE_ALIAS Avatar3D.qml)
-    endif()
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
