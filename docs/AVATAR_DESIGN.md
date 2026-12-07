@@ -41,6 +41,7 @@ The supplied image is the design reference. A portrait derived from it is includ
 - Implemented: Qt/QML presentation bridge exposing avatar activity and voice-enabled state to the desktop UI.
 - Implemented: chat request activity is represented as `Thinking`; it is not reported as speech.
 - Implemented: Qt regression coverage for activity transitions, voice-gated lip-sync state, emotion selection and wind-strength validation.
+- Implemented: automatic response-tone mapping for assistant replies. Strong positive wording selects happy, gratitude selects smile, empathetic/apology wording selects sad, warnings select frown, and ordinary technical replies return to neutral. Crying remains a manual-only expression to avoid inappropriate tear animation from text classification.
 - Implemented: procedural preview facial poses for neutral, smile, frown, sad, happy and crying states, including eye narrowing, eyebrow angles and visible tears.
 - Implemented: a dashboard emotion selector and wind-strength slider; the procedural preview uses these to animate its hair-lock geometry.
 - Implemented: static photo-derived portrait asset in `assets/assistant_portrait.jpg`, displayed in the female avatar selector and dashboard.
