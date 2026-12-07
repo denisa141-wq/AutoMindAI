@@ -38,6 +38,8 @@ public:
     ConversationResult send(std::string user_text);
     void reset();
     std::vector<ChatMessage> history() const;
+    // Restore only user/assistant turns; system prompts are always rebuilt locally.
+    StoreResult restore_history(std::vector<ChatMessage> history);
     std::string provider_id() const;
 
     // Persisting a personal fact requires an explicit consent argument.
