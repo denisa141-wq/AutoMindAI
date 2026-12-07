@@ -28,7 +28,7 @@ public:
         writes.emplace_back(bytes);
         if (replies_.empty()) {
             return automind::common::Result<void>::failure(
-                automind::common::Error::make(automind::automind::common::ErrorCode::Io, "No scripted response"));
+                automind::common::Error::make(automind::common::ErrorCode::Io, "No scripted response"));
         }
         active_ = replies_.front();
         replies_.pop_front();
