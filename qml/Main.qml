@@ -225,7 +225,7 @@ ApplicationWindow {
                                             Loader {
                                                 id: avatar3dLoader
                                                 anchors.fill: parent
-                                                active: profileController.avatarStyle === "stylized-3d"
+                                                active: profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
                                                 source: active ? "Avatar3D.qml" : ""
                                             }
                                             Binding {
