@@ -14,6 +14,7 @@ function(automindai_enable_warnings target)
 endfunction()
 
 add_library(automind_core
+    src/avatar/avatar_controller.cpp
     src/core/application.cpp
     src/core/config.cpp
     src/core/assistant_profile.cpp
@@ -152,6 +153,11 @@ if(BUILD_TESTING)
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/throwing_destroy_plugins"
     )
     automindai_enable_warnings(throwing_destroy_test_plugin)
+
+    add_executable(avatar_controller_tests tests/avatar_controller_tests.cpp)
+    target_link_libraries(avatar_controller_tests PRIVATE automind_core)
+    automindai_enable_warnings(avatar_controller_tests)
+    add_test(NAME avatar_controller_tests COMMAND avatar_controller_tests)
 
     add_executable(ai_core_tests tests/ai_core_tests.cpp)
     target_link_libraries(ai_core_tests PRIVATE automind_core)
