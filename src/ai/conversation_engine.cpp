@@ -98,7 +98,7 @@ std::vector<ChatMessage> ConversationEngine::build_context_locked(
     const std::string& query) const {
     std::vector<ChatMessage> context;
     std::string system = settings_.system_prompt;
-    system += "\\n\\n";
+    system += "\n\n";
     system += InteractionModeRouter::system_instruction(mode_router_.current());
     std::ostringstream retrieved;
     std::size_t remaining = settings_.max_retrieved_context_bytes;
