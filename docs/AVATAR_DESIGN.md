@@ -48,3 +48,25 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - Added `assets/assistant_portrait_speaking.jpg`, a four-frame horizontal sprite strip derived from the supplied portrait.
 - The dashboard uses Qt Quick `AnimatedSprite` while `chatController.busy` is true and returns to the static portrait while idle.
 - This is a lightweight visual reaction preview, not audio-driven lip synchronization, phoneme alignment, or a rigged 3D character. The animation should be replaced or driven by the speech pipeline when voice output is implemented.
+
+
+## Runtime 3D asset loading
+
+- The optional Qt Quick 3D preview can load glTF 2.0 assets in `.gltf` or binary `.glb` form through Qt Quick 3D AssetUtils `RuntimeLoader`.
+- The model URL, scale and vertical offset are exposed as properties on `Avatar3D.qml`; the current profile UI does not yet select or persist a model path.
+- The procedural preview remains visible when no model is configured or while the runtime loader has not completed successfully.
+- The runtime loader must only be given trusted local application assets. Qt documents that it does not sandbox or validate asset contents.
+- A production character still requires a supplied, tested GLB with a suitable rig and facial morph targets or a compatible skeleton. This change only adds the runtime loading path; it does not create that character or implement facial animation.
+
+
+## Avatar model profile setting
+
+- The assistant profile now stores an optional local model URL in `assistant.avatar_model_url`.
+- The profile UI accepts a local `file://` URL and passes it to the optional 3D scene; empty value keeps the procedural fallback.
+- Only local `.glb` and `.gltf` URLs are accepted by profile validation. The configured file must be a trusted asset: Qt RuntimeLoader does not sandbox or validate model contents.
+- A dedicated native file picker and automated end-to-end rendering test are not included in this change.
+
+- The profile now provides a Qt Quick Dialogs file picker filtered to GLB/GLTF files, instead of requiring a manually typed URL.
+- Profile validation verifies that the selected local model file exists, is a regular file, and is readable before saving.
+- Qt documents the FileDialog API as available since Qt 6.2, with native dialogs on Android, iOS, Windows, macOS and GTK-based Linux; other platforms use Qt Quick fallback dialogs.
+- Added a Qt Core regression test for avatar model URL persistence, rejection of missing files and unsupported extensions, and clearing the optional model setting.

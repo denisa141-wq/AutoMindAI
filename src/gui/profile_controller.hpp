@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QUrl>
 #include <QVariantList>
 
 #include <filesystem>
@@ -12,6 +13,7 @@ class ProfileController final : public QObject {
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY profileChanged)
     Q_PROPERTY(QString avatarGender READ avatarGender WRITE setAvatarGender NOTIFY profileChanged)
     Q_PROPERTY(QString avatarStyle READ avatarStyle WRITE setAvatarStyle NOTIFY profileChanged)
+    Q_PROPERTY(QUrl avatarModelUrl READ avatarModelUrl WRITE setAvatarModelUrl NOTIFY profileChanged)
     Q_PROPERTY(QString voiceId READ voiceId WRITE setVoiceId NOTIFY profileChanged)
     Q_PROPERTY(QString voiceStyle READ voiceStyle WRITE setVoiceStyle NOTIFY profileChanged)
     Q_PROPERTY(QString communicationStyle READ communicationStyle WRITE setCommunicationStyle NOTIFY profileChanged)
@@ -27,6 +29,7 @@ public:
     QString language() const; void setLanguage(const QString& value);
     QString avatarGender() const; void setAvatarGender(const QString& value);
     QString avatarStyle() const; void setAvatarStyle(const QString& value);
+    QUrl avatarModelUrl() const; void setAvatarModelUrl(const QUrl& value);
     QString voiceId() const; void setVoiceId(const QString& value);
     QString voiceStyle() const; void setVoiceStyle(const QString& value);
     QString communicationStyle() const; void setCommunicationStyle(const QString& value);
@@ -53,6 +56,7 @@ private:
     QString language_{QStringLiteral("ru-RU")};
     QString avatarGender_{QStringLiteral("female")};
     QString avatarStyle_{QStringLiteral("realistic-3d")};
+    QUrl avatarModelUrl_;
     QString voiceId_{QStringLiteral("ru-RU-female-1")};
     QString voiceStyle_{QStringLiteral("calm")};
     QString communicationStyle_{QStringLiteral("technical")};
