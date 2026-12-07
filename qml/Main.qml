@@ -118,10 +118,10 @@ ApplicationWindow {
                                         ColumnLayout {
                                             spacing: 4
                                             Text { text: "1. Выберите внешний вид"; color: "#f1f5fa"; font.pixelSize: 17; font.bold: true }
-                                            Text { text: "Предварительный выбор аватара. Реалистичная 3D-модель подключается отдельным модулем."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                            Text { text: "Женский образ создан по предоставленному фото и используется в интерфейсе ассистента."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         }
                                         Item { Layout.fillWidth: true }
-                                        ComboBox { model: ["Реалистичный 3D", "Стилизованный 3D", "2D", "Минималистичный"]; currentIndex: styleIndex(); onActivated: profileController.avatarStyle = ["realistic-3d", "stylized-3d", "2d", "minimal"][currentIndex] }
+                                        ComboBox { model: ["Фото-аватар", "Стилизованный 3D", "2D", "Минималистичный"]; currentIndex: styleIndex(); onActivated: profileController.avatarStyle = ["realistic-3d", "stylized-3d", "2d", "minimal"][currentIndex] }
                                     }
                                     RowLayout {
                                         Layout.fillWidth: true
@@ -174,36 +174,32 @@ ApplicationWindow {
                                     Item {
                                         Layout.preferredWidth: 112
                                         Layout.preferredHeight: 132
-                                        AvatarPreview {
+                                        Rectangle {
                                             anchors.fill: parent
-                                            gender: profileController.avatarGender
-                                            visible: avatar3dLoader.status !== Loader.Ready
-                                        }
-                                        Loader {
-                                            id: avatar3dLoader
-                                            anchors.fill: parent
-                                            onLoaded: item.gender = profileController.avatarGender
-                                            Component.onCompleted: {
-                                                var component = Qt.createComponent("qrc:/qt/qml/AutoMindAI/Avatar3D.qml")
-                                                if (component.status === Component.Ready) {
-                                                    sourceComponent = component
-                                                } else if (component.status === Component.Error) {
-                                                    console.info("AutoMindAI: Qt Quick 3D unavailable; using 2D avatar fallback")
-                                                }
+                                            radius: 12
+                                            color: "#0d1822"
+                                            border.color: "#2a394b"
+                                            clip: true
+                                            AvatarPreview {
+                                                anchors.fill: parent
+                                                gender: profileController.avatarGender
+                                                visible: profileController.avatarGender !== "female" || portraitImage.status !== Image.Ready
                                             }
-                                        }
-                                        Connections {
-                                            target: profileController
-                                            function onProfileChanged() {
-                                                if (avatar3dLoader.item)
-                                                    avatar3dLoader.item.gender = profileController.avatarGender
+                                            Image {
+                                                id: portraitImage
+                                                anchors.fill: parent
+                                                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
+                                                fillMode: Image.PreserveAspectFit
+                                                smooth: true
+                                                cache: true
+                                                visible: profileController.avatarGender === "female" && status === Image.Ready
                                             }
                                         }
                                     }
                                     ColumnLayout { Layout.fillWidth: true; spacing: 7
                                         Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
-                                        Text { text: "Профиль сохранён. Голосовой движок и 3D-анимация будут подключены в следующих этапах."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { text: "Фотопортрет подключён. Голос и лицевая анимация пока не подключены."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         Button { text: "Изменить ассистента"; onClicked: page = "assistant" }
                                     }
                                 }
@@ -320,6 +316,7 @@ component FieldLabel: Label {
 }
 
 component AvatarChoice: Rectangle {
+    id: choice
     property string gender: "female"
     property string label: ""
     property bool selected: false
@@ -335,7 +332,24 @@ component AvatarChoice: Rectangle {
     border.color: selected ? "#5795ff" : "#344458"
     ColumnLayout {
         anchors.centerIn: parent; spacing: 7
-        AvatarPreview { Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 66; Layout.preferredHeight: 82; gender: parent.parent.gender }
+        Item {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: 66
+            Layout.preferredHeight: 82
+            AvatarPreview {
+                anchors.fill: parent
+                gender: choice.gender
+                visible: choice.gender !== "female" || portraitPreview.status !== Image.Ready
+            }
+            Image {
+                id: portraitPreview
+                anchors.fill: parent
+                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                visible: choice.gender === "female" && status === Image.Ready
+            }
+        }
         Text { text: parent.parent.label; color: "#e8eef5"; font.pixelSize: 11; Layout.alignment: Qt.AlignHCenter }
         Text { text: parent.parent.selected ? "ВЫБРАН" : "ВЫБРАТЬ"; color: parent.parent.selected ? "#83b4ff" : "#8090a4"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
     }
