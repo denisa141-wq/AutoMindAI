@@ -82,8 +82,12 @@ void upsert_and_delete() {
     CHECK(store.upsert(memory("m1", "Updated", "Two")).success);
     CHECK(store.size() == 1);
     CHECK(store.records()[0].content == "Two");
+    const auto updated_hits = store.search("Updated Two", 5);
+    CHECK(updated_hits.size() == 1);
+    CHECK(updated_hits[0].record.id == "m1");
     CHECK(store.erase("m1").success);
     CHECK(store.size() == 0);
+    CHECK(store.search("Updated Two", 5).empty());
     CHECK(!store.erase("missing").success);
     std::error_code ec;
     std::filesystem::remove(path, ec);
