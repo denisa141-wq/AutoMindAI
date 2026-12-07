@@ -61,7 +61,7 @@ add_custom_command(TARGET automindai POST_BUILD
 
 # The desktop UI is optional so the portable core and its tests remain buildable
 # on systems where Qt 6 is not installed.
-find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Qml Quick QuickControls2)
+find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Widgets Qml Quick QuickControls2)
 set(AUTOMINDAI_QT_GUI_FOUND ${Qt6_FOUND})
 find_package(Qt6 6.2 QUIET COMPONENTS Network)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
@@ -106,6 +106,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         src/gui/avatar_presentation_bridge.hpp
         src/gui/chat_controller.cpp
         src/gui/chat_controller.hpp
+        src/gui/tray_controller.cpp
+        src/gui/tray_controller.hpp
     )
     qt_add_qml_module(automindai_gui
         URI AutoMindAI
@@ -116,7 +118,7 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     )
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
-        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
+        Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
         Qt6::Network automind_qt_transport
     )
     if(TARGET Qt6::Quick3D)
