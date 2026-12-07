@@ -9,6 +9,8 @@ Item {
     property string emotion: "neutral"
     property real windStrength: 0.0
     property real lipSyncLevel: 0.0
+    property real blinkAmount: 0.0
+    property real gazeOffset: 0.0
     property real motionAmount: 1.0
     property url modelSource: ""
     property real modelScale: 100.0
@@ -144,7 +146,7 @@ Item {
                     delegate: Model {
                         source: "#Sphere"
                         position: Qt.vector3d(modelData * 29, 47, 60)
-                        scale: Qt.vector3d(0.15, root.narrowedEyes ? 0.045 : 0.075, 0.035)
+                        scale: Qt.vector3d(0.15, (root.narrowedEyes ? 0.045 : 0.075) * (1.0 - root.blinkAmount) + 0.004, 0.035)
                         materials: PrincipledMaterial { baseColor: "#f4f4ef"; roughness: 0.3 }
                     }
                 }
@@ -152,7 +154,8 @@ Item {
                     model: [-1, 1]
                     delegate: Model {
                         source: "#Sphere"
-                        position: Qt.vector3d(modelData * 29, 47, 64)
+                        position: Qt.vector3d(modelData * 29 + root.gazeOffset, 47, 64)
+                        visible: root.blinkAmount < 0.82
                         scale: Qt.vector3d(0.052, root.narrowedEyes ? 0.035 : 0.052, 0.022)
                         materials: PrincipledMaterial { baseColor: "#4b8aa9"; roughness: 0.25 }
                     }
@@ -209,6 +212,28 @@ Item {
                     }
                 }
             }
+        }
+
+        SequentialAnimation {
+            running: proceduralFallback.visible
+            loops: Animation.Infinite
+            PauseAnimation { duration: 1800 }
+            NumberAnimation { target: root; property: "blinkAmount"; to: 1.0; duration: 85; easing.type: Easing.OutQuad }
+            PauseAnimation { duration: 65 }
+            NumberAnimation { target: root; property: "blinkAmount"; to: 0.0; duration: 130; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: 2400 }
+            NumberAnimation { target: root; property: "blinkAmount"; to: 1.0; duration: 75; easing.type: Easing.OutQuad }
+            PauseAnimation { duration: 55 }
+            NumberAnimation { target: root; property: "blinkAmount"; to: 0.0; duration: 125; easing.type: Easing.OutCubic }
+        }
+        SequentialAnimation {
+            running: proceduralFallback.visible
+            loops: Animation.Infinite
+            NumberAnimation { target: root; property: "gazeOffset"; to: 2.5; duration: 900; easing.type: Easing.InOutSine }
+            PauseAnimation { duration: 500 }
+            NumberAnimation { target: root; property: "gazeOffset"; to: -2.5; duration: 1200; easing.type: Easing.InOutSine }
+            PauseAnimation { duration: 650 }
+            NumberAnimation { target: root; property: "gazeOffset"; to: 0.0; duration: 700; easing.type: Easing.InOutSine }
         }
 
         NumberAnimation {
