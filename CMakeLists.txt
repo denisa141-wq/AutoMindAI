@@ -64,6 +64,7 @@ find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Qml Quick QuickControls2)
 set(AUTOMINDAI_QT_GUI_FOUND ${Qt6_FOUND})
 find_package(Qt6 6.2 QUIET COMPONENTS Network)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
+find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 
 # Keep the HTTPS adapter as an optional Qt-backed library. The AI provider
 # interface and its tests remain usable without Qt or a network stack.
@@ -107,6 +108,10 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     if(TARGET Qt6::Quick3D)
         target_link_libraries(automindai_gui PRIVATE Qt6::Quick3D)
         target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QUICK3D=1)
+    endif()
+    if(TARGET Qt6::Quick3DAssetUtils)
+        target_link_libraries(automindai_gui PRIVATE Qt6::Quick3DAssetUtils)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QUICK3D_ASSETUTILS=1)
     endif()
     automindai_enable_warnings(automindai_gui)
     add_custom_command(TARGET automindai_gui POST_BUILD
