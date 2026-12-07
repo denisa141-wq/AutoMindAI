@@ -20,6 +20,7 @@ struct HttpRequest {
 struct HttpResponse {
     long status_code{0};
     std::string body;
+    std::string transport_error;
 };
 
 class IHttpTransport {
