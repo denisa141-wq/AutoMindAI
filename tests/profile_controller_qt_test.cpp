@@ -157,6 +157,27 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
+        const auto rejectsGltf = [&reloaded, &directory](const QString& name, const QByteArray& json) {
+            const QString path = directory.filePath(name);
+            QFile fixture(path);
+            if (!fixture.open(QIODevice::WriteOnly | QIODevice::Text))
+                return false;
+            fixture.write(json);
+            fixture.close();
+            return !reloaded.importAvatarModel(QUrl::fromLocalFile(path));
+        };
+        if (!rejectsGltf(QStringLiteral("wrong-buffers.gltf"),
+                         R"({"asset":{"version":"2.0"},"buffers":{}})") ||
+            !rejectsGltf(QStringLiteral("wrong-image-entry.gltf"),
+                         R"({"asset":{"version":"2.0"},"images":[42]})") ||
+            !rejectsGltf(QStringLiteral("wrong-asset.gltf"),
+                         R"({"asset":"2.0"})") ||
+            !rejectsGltf(QStringLiteral("empty-uri.gltf"),
+                         R"({"asset":{"version":"2.0"},"images":[{"uri":""}]})")) {
+            std::cerr << "Malformed GLTF object/array schema was accepted\\n";
+            return 1;
+        }
+
         const QString malformedGltfPath = directory.filePath(QStringLiteral("malformed.gltf"));
         QFile malformedGltf(malformedGltfPath);
         if (!malformedGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
