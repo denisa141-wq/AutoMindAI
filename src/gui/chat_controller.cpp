@@ -14,6 +14,7 @@
 #include <QMetaObject>
 #include <QProcessEnvironment>
 #include <QSaveFile>
+#include <QStandardPaths>
 #include <QSettings>
 #include <QThread>
 #include <QVariantMap>
@@ -32,8 +33,11 @@ constexpr int kMaxMessageCharacters = 1024 * 1024;
 
 ChatController::ChatController(QString configPath, QObject* parent)
     : QObject(parent) {
-    const auto configDirectory = QFileInfo(configPath).absolutePath();
-    historyPath_ = QDir(configDirectory).filePath(QStringLiteral("data/chat_history.json"));
+    const QString appDataDirectory =
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    historyPath_ = appDataDirectory.isEmpty()
+        ? QString{}
+        : QDir(appDataDirectory).filePath(QStringLiteral("data/chat_history.json"));
     const bool historyLoaded = loadHistory();
 
     QSettings settings(configPath, QSettings::IniFormat);
@@ -98,6 +102,7 @@ bool ChatController::busy() const { return busy_; }
 bool ChatController::configured() const { return configured_; }
 
 bool ChatController::loadHistory() {
+    if (historyPath_.isEmpty()) return false;
     QFile file(historyPath_);
     if (!file.exists()) return true;
     if (file.size() < 0 || file.size() > kMaxHistoryFileBytes ||
@@ -132,6 +137,7 @@ bool ChatController::loadHistory() {
 }
 
 bool ChatController::saveHistory() const {
+    if (historyPath_.isEmpty()) return false;
     QJsonArray array;
     for (const auto& value : messages_) {
         const auto item = value.toMap();
@@ -243,8 +249,11 @@ void ChatController::clearHistory() {
     if (engine_) engine_->reset();
     messages_.clear();
     emit messagesChanged();
-    QFile::remove(historyPath_);
-    setStatus(QStringLiteral("История диалога очищена."));
+    const bool removed = historyPath_.isEmpty() ||
+        !QFile::exists(historyPath_) || QFile::remove(historyPath_);
+    setStatus(removed
+        ? QStringLiteral("История диалога очищена.")
+        : QStringLiteral("История очищена в интерфейсе, но файл на диске удалить не удалось."));
 }
 
 void ChatController::setStatus(QString value) {
