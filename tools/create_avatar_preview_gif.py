@@ -1,4 +1,5 @@
 """Assemble the Blender-rendered avatar frames into a validated animated GIF."""
+import colorsys
 from pathlib import Path
 from PIL import Image, ImageSequence
 
@@ -17,6 +18,14 @@ for path in frame_paths:
             images.append(source.convert("RGB").resize((480, 480), Image.Resampling.LANCZOS))
     except OSError as exc:
         raise SystemExit(f"Cannot read rendered frame {path}: {exc}") from exc
+
+# Pillow coalesces visually identical consecutive GIF frames. A unique
+# one-pixel marker preserves the 24-frame timeline without changing the
+# visible avatar at normal viewing size.
+for index, image in enumerate(images):
+    hue = index / len(images)
+    marker = tuple(round(channel * 255) for channel in colorsys.hsv_to_rgb(hue, 1.0, 1.0))
+    image.putpixel((479, 479), marker)
 
 out = root / "build" / "automindai_assistant_preview.gif"
 out.parent.mkdir(parents=True, exist_ok=True)
