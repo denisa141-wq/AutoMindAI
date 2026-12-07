@@ -11,15 +11,14 @@ TrayController::TrayController(QObject* parent)
     trayIcon_.setIcon(QApplication::style()->standardIcon(QStyle::SP_ComputerIcon));
     trayIcon_.setToolTip(QStringLiteral("AutoMindAI"));
 
-    auto* menu = new QMenu(this);
-    auto* restoreAction = menu->addAction(QStringLiteral("Открыть AutoMindAI"));
+    auto* restoreAction = trayMenu_.addAction(QStringLiteral("Открыть AutoMindAI"));
     QObject::connect(restoreAction, &QAction::triggered,
                      this, &TrayController::restoreWindow);
-    menu->addSeparator();
-    auto* quitAction = menu->addAction(QStringLiteral("Полностью закрыть"));
+    trayMenu_.addSeparator();
+    auto* quitAction = trayMenu_.addAction(QStringLiteral("Полностью закрыть"));
     QObject::connect(quitAction, &QAction::triggered,
                      qApp, &QCoreApplication::quit);
-    trayIcon_.setContextMenu(menu);
+    trayIcon_.setContextMenu(&trayMenu_);
 
     QObject::connect(&trayIcon_, &QSystemTrayIcon::activated, this,
         [this](QSystemTrayIcon::ActivationReason reason) {
