@@ -1,4 +1,6 @@
 name: AutoMindAI avatar GLB validation
+# Force validation after reducing preview to 24 frames.
+# Manual queue-retry trigger; validation steps are unchanged.
 
 on:
   push:
@@ -11,30 +13,86 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: avatar-glb-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BLENDER_VERSION: "4.2.3"
+  BLENDER_SERIES: "4.2"
+
 jobs:
   generate-and-validate:
     name: Blender GLB generation and contract validation
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install Blender
+      - name: Install system libraries
+        timeout-minutes: 8
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy python3-pil
+          sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=60 update
+          sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=60 install -y --no-install-recommends \
+            python3-pil python3-numpy \
+            libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 xz-utils
+
+      - name: Restore Blender cache
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-${{ env.BLENDER_VERSION }}-linux-x64
+
+      - name: Download official Blender
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 10
+        run: |
+          URL="https://download.blender.org/release/Blender${BLENDER_SERIES}/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          echo "Downloading $URL"
+          curl -fL --retry 5 --retry-delay 5 --connect-timeout 30 --max-time 540 -o /tmp/blender.tar.xz "$URL"
+          mkdir -p "$HOME/blender"
+          tar -xf /tmp/blender.tar.xz -C "$HOME/blender" --strip-components=1
+          rm -f /tmp/blender.tar.xz
+
+      - name: Check Blender, NumPy and Pillow
+        timeout-minutes: 3
+        run: |
+          echo "$HOME/blender" >> "$GITHUB_PATH"
+          export PATH="$HOME/blender:$PATH"
+          blender --version | head -n 2
+          timeout 120s blender --background --python-expr "import numpy; print('Blender NumPy:', numpy.__version__)"
+          python3 -c "from PIL import Image; print('Pillow:', Image.__version__)"
+          python3 -c "import numpy; print('System NumPy:', numpy.__version__)"
+          ldconfig -p | grep -F 'libEGL.so.1' || echo "WARNING: libEGL.so.1 not found in ldconfig"
 
       - name: Generate rigged assistant GLB
+        timeout-minutes: 10
         run: |
-          blender --background --python tools/create_assistant_glb.py
+          mkdir -p assets build
+          timeout 8m blender --background --python tools/create_assistant_glb.py 2>&1 | tee build/blender.log
+          if grep -q "Traceback" build/blender.log; then
+            echo "Python error inside Blender script"
+            exit 1
+          fi
           test -s assets/automindai_assistant_female.glb
 
       - name: Validate GLB contract
+        timeout-minutes: 5
         run: |
           python3 tools/validate_avatar_glb.py assets/automindai_assistant_female.glb
           python3 -m unittest discover -s tests -p 'test_validate_avatar_glb.py' -v
+
+      - name: Create preview GIF
+        timeout-minutes: 5
+        run: |
+          mkdir -p build
+          python3 tools/create_avatar_preview_gif.py
+          test -s build/automindai_assistant_preview.gif
 
       - name: Upload generated GLB for visual review
         uses: actions/upload-artifact@v4
@@ -43,3 +101,20 @@ jobs:
           path: assets/automindai_assistant_female.glb
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload animated avatar GIF
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-assistant-preview-gif
+          path: build/automindai_assistant_preview.gif
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Blender log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-log
+          path: build/blender.log
+          if-no-files-found: ignore
+          retention-days: 7
