@@ -5,6 +5,7 @@ import QtQuick3D.AssetUtils
 Item {
     id: root
     property string gender: "female"
+    property string activity: "idle"
     property real motionAmount: 1.0
     property url modelSource: ""
     property real modelScale: 100.0
