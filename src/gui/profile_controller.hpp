@@ -38,6 +38,7 @@ public:
     QString configPath() const;
     QString lastError() const;
 
+    Q_INVOKABLE bool importAvatarModel(const QUrl& sourceUrl);
     Q_INVOKABLE bool saveProfile();
     Q_INVOKABLE void resetToDefaults();
 
