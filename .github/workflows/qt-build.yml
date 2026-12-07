@@ -45,6 +45,7 @@ jobs:
           host: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
+          modules: 'qtquick3d'
           cache: true
 
       - name: Configure Linux
