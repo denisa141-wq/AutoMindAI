@@ -121,7 +121,7 @@ ApplicationWindow {
                                             Text { text: "Женский образ создан по предоставленному фото и используется в интерфейсе ассистента."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         }
                                         Item { Layout.fillWidth: true }
-                                        ComboBox { model: ["Фото-аватар", "Стилизованный 3D", "2D", "Минималистичный"]; currentIndex: styleIndex(); onActivated: profileController.avatarStyle = ["realistic-3d", "stylized-3d", "2d", "minimal"][currentIndex] }
+                                        ComboBox { model: ["Фото-аватар", "3D-макет (предпросмотр)", "2D-силуэт", "Минималистичный"]; currentIndex: styleIndex(); onActivated: profileController.avatarStyle = ["realistic-3d", "stylized-3d", "2d", "minimal"][currentIndex] }
                                     }
                                     RowLayout {
                                         Layout.fillWidth: true
@@ -180,10 +180,23 @@ ApplicationWindow {
                                             color: "#0d1822"
                                             border.color: "#2a394b"
                                             clip: true
+                                            Loader {
+                                                id: avatar3dLoader
+                                                anchors.fill: parent
+                                                active: profileController.avatarStyle === "stylized-3d"
+                                                source: active ? "Avatar3D.qml" : ""
+                                            }
+                                            Binding {
+                                                target: avatar3dLoader.item
+                                                property: "gender"
+                                                value: profileController.avatarGender
+                                                when: avatar3dLoader.status === Loader.Ready
+                                            }
                                             AvatarPreview {
                                                 anchors.fill: parent
                                                 gender: profileController.avatarGender
-                                                visible: profileController.avatarGender !== "female" || portraitImage.status !== Image.Ready
+                                                visible: avatar3dLoader.status !== Loader.Ready &&
+                                                         (profileController.avatarGender !== "female" || portraitImage.status !== Image.Ready)
                                             }
                                             Image {
                                                 id: portraitImage
@@ -192,7 +205,9 @@ ApplicationWindow {
                                                 fillMode: Image.PreserveAspectFit
                                                 smooth: true
                                                 cache: true
-                                                visible: profileController.avatarGender === "female" && !chatController.busy && status === Image.Ready
+                                                visible: avatar3dLoader.status !== Loader.Ready &&
+                                                         profileController.avatarGender === "female" &&
+                                                         !chatController.busy && status === Image.Ready
                                             }
                                             AnimatedSprite {
                                                 id: portraitThinkingAnimation
@@ -203,7 +218,8 @@ ApplicationWindow {
                                                 frameCount: 4
                                                 frameRate: 3
                                                 loops: Animation.Infinite
-                                                running: profileController.avatarGender === "female" && chatController.busy
+                                                running: avatar3dLoader.status !== Loader.Ready &&
+                                                         profileController.avatarGender === "female" && chatController.busy
                                                 interpolate: true
                                                 visible: running && status === Image.Ready
                                             }
