@@ -5,6 +5,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
 #include <QDir>
 #include <QRegularExpression>
 #include <QMap>
@@ -151,6 +155,40 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
     if (source.size() == 0 || source.size() > maximumModelBytes) {
         setError(QStringLiteral("Размер модели должен быть больше нуля и не превышать 512 МБ."));
         return false;
+    }
+
+    // A standalone .gltf file may reference sibling .bin files or textures.
+    // Since this importer copies one document, accepting external URIs would
+    // create a model that appears imported but cannot be rendered afterwards.
+    if (suffix == QStringLiteral("gltf")) {
+        const QByteArray jsonData = source.readAll();
+        if (jsonData.isEmpty() || jsonData.size() > maximumModelBytes) {
+            setError(QStringLiteral("Не удалось прочитать JSON-файл GLTF или превышен лимит 512 МБ."));
+            return false;
+        }
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(jsonData, &parseError);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+            setError(QStringLiteral("Файл GLTF содержит некорректный JSON."));
+            return false;
+        }
+        const QJsonObject root = document.object();
+        for (const QString& section : {QStringLiteral("buffers"), QStringLiteral("images")}) {
+            const QJsonArray entries = root.value(section).toArray();
+            for (const QJsonValue& entry : entries) {
+                if (!entry.isObject())
+                    continue;
+                const QString uri = entry.toObject().value(QStringLiteral("uri")).toString();
+                if (!uri.isEmpty() && !uri.startsWith(QStringLiteral("data:"), Qt::CaseInsensitive)) {
+                    setError(QStringLiteral("Этот GLTF ссылается на внешние файлы. Упакуйте модель в GLB или встроите ресурсы в data: URI."));
+                    return false;
+                }
+            }
+        }
+        if (!source.seek(0)) {
+            setError(QStringLiteral("Не удалось перемотать файл GLTF после проверки."));
+            return false;
+        }
     }
 
     const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
