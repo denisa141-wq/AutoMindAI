@@ -21,6 +21,13 @@ struct HttpResponse {
     long status_code{0};
     std::string body;
     std::string transport_error;
+
+    HttpResponse() = default;
+    HttpResponse(long status, std::string response_body,
+                 std::string error = {})
+        : status_code(status),
+          body(std::move(response_body)),
+          transport_error(std::move(error)) {}
 };
 
 class IHttpTransport {
