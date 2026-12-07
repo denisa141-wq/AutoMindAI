@@ -135,14 +135,19 @@ def validate_document(document: dict[str, Any], manifest: dict[str, Any]) -> lis
             continue
         available_targets.update(target_names)
         primitives = mesh.get("primitives", [])
+        if not isinstance(primitives, list) or not primitives:
+            errors.append(f"mesh[{mesh_index}] has target names but no primitives")
+            continue
         for primitive_index, primitive in enumerate(primitives):
             if not isinstance(primitive, dict):
+                errors.append(f"mesh[{mesh_index}] primitive[{primitive_index}] must be an object")
                 continue
             targets = primitive.get("targets", [])
-            if targets and len(targets) != len(target_names):
+            if not isinstance(targets, list) or len(targets) != len(target_names):
+                count = len(targets) if isinstance(targets, list) else "invalid"
                 errors.append(
                     f"mesh[{mesh_index}] primitive[{primitive_index}] has "
-                    f"{len(targets)} morph targets but {len(target_names)} target names"
+                    f"{count} morph targets but {len(target_names)} target names"
                 )
 
     required_targets = manifest.get("required_morph_targets", [])
