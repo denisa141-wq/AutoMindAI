@@ -14,7 +14,7 @@ int failures = 0;
 void check(bool condition, const char* expression, int line) {
     if (!condition) {
         ++failures;
-        std::cerr << "FAIL line " << line << ": " << expression << '\\n';
+        std::cerr << "FAIL line " << line << ": " << expression << '\n';
     }
 }
 
@@ -106,9 +106,9 @@ int main() {
     emotion_and_wind_state_are_bounded();
     asset_uri_is_bounded();
     if (failures != 0) {
-        std::cerr << failures << " avatar tests failed\\n";
+        std::cerr << failures << " avatar tests failed\n";
         return 1;
     }
-    std::cout << "All avatar controller tests passed\\n";
+    std::cout << "All avatar controller tests passed\n";
     return 0;
 }
