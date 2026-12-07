@@ -1,10 +1,14 @@
 import QtQuick
 import QtQuick3D
+import QtQuick3D.AssetUtils
 
 Item {
     id: root
     property string gender: "female"
     property real motionAmount: 1.0
+    property url modelSource: ""
+    property real modelScale: 100.0
+    property real modelYOffset: -85.0
 
     View3D {
         anchors.fill: parent
@@ -36,6 +40,22 @@ Item {
         Node {
             id: character
             position: Qt.vector3d(0, -30, 0)
+
+            Node {
+                id: importedCharacter
+                visible: runtimeModel.status === RuntimeLoader.Success
+                position: Qt.vector3d(0, root.modelYOffset, 0)
+                scale: Qt.vector3d(root.modelScale, root.modelScale, root.modelScale)
+
+                RuntimeLoader {
+                    id: runtimeModel
+                    source: root.modelSource
+                }
+            }
+
+            Node {
+                id: proceduralFallback
+                visible: runtimeModel.status !== RuntimeLoader.Success
 
             Model {
                 source: "#Cylinder"
@@ -81,6 +101,7 @@ Item {
                 position: Qt.vector3d(29, 47, 60)
                 scale: Qt.vector3d(0.11, 0.055, 0.035)
                 materials: PrincipledMaterial { baseColor: "#263c55"; roughness: 0.4 }
+            }
             }
         }
 
