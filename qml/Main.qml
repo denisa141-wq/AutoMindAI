@@ -21,7 +21,7 @@ ApplicationWindow {
     minimumHeight: 680
     visible: true
     title: "AutoMindAI"
-    color: "#10151d"
+    color: "#0b1119"
 
     onClosing: function(close) {
         if (trayController.available) {
@@ -39,15 +39,22 @@ ApplicationWindow {
         if (profileController.firstRun) page = "assistant"
     }
 
-    palette.window: "#10151d"
+    palette.window: "#0b1119"
     palette.windowText: "#edf2f7"
     palette.base: "#1b2430"
     palette.text: "#edf2f7"
     palette.button: "#273445"
     palette.buttonText: "#edf2f7"
-    palette.highlight: "#4f8cff"
+    palette.highlight: "#39b8b0"
 
-    Rectangle { anchors.fill: parent; color: "#10151d" }
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "#0d1722" }
+            GradientStop { position: 0.58; color: "#0b1119" }
+            GradientStop { position: 1.0; color: "#101a25" }
+        }
+    }
 
     RowLayout {
         anchors.fill: parent
@@ -56,14 +63,14 @@ ApplicationWindow {
         Rectangle {
             Layout.preferredWidth: 236
             Layout.fillHeight: true
-            color: "#151d28"
+            color: "#111a26"
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 20
                 spacing: 18
                 RowLayout {
                     spacing: 10
-                    Rectangle { width: 38; height: 38; radius: 11; color: "#3979e8"
+                    Rectangle { width: 38; height: 38; radius: 11; color: "#174b57"; border.color: "#39b8b0"; border.width: 1
                         Text { anchors.centerIn: parent; text: "A"; font.pixelSize: 22; font.bold: true; color: "white" }
                     }
                     Column {
@@ -71,14 +78,14 @@ ApplicationWindow {
                         Text { text: "AUTOMOTIVE INTELLIGENCE"; color: "#77879a"; font.pixelSize: 8; font.letterSpacing: 1.2 }
                     }
                 }
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#293544" }
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#26384b" }
                 Text { text: "РАБОЧЕЕ ПРОСТРАНСТВО"; color: "#718096"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1.1 }
                 NavButton { label: "Обзор"; symbol: "▦"; selected: page === "dashboard"; onClicked: page = "dashboard" }
                 NavButton { label: "Диагностика"; symbol: "⌁"; selected: page === "diagnostics"; onClicked: page = "diagnostics" }
                 NavButton { label: "ECU / Прошивки"; symbol: "▤"; selected: page === "ecu"; onClicked: page = "ecu" }
                 NavButton { label: "База знаний"; symbol: "▧"; selected: page === "knowledge"; onClicked: page = "knowledge" }
                 Item { Layout.fillHeight: true }
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#293544" }
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#26384b" }
                 NavButton { label: "AI-ассистент"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
                 NavButton { label: "AI чат"; symbol: "✉"; selected: page === "chat"; onClicked: page = "chat" }
                 NavButton { label: "Настройки"; symbol: "⚙"; selected: page === "settings"; onClicked: page = "settings" }
@@ -103,7 +110,7 @@ ApplicationWindow {
                         Text { text: page === "assistant" ? "Внешность, язык и стиль общения можно изменить позже" : "Единая среда автомобильной диагностики"; color: "#8795a7"; font.pixelSize: 12 }
                     }
                     Item { Layout.fillWidth: true }
-                    Rectangle { radius: 9; color: "#292b30"; border.color: "#454b55"; width: 150; height: 32
+                    Rectangle { radius: 9; color: "#142b2e"; border.color: "#28585b"; width: 150; height: 32
                         Text { anchors.centerIn: parent; text: "ИНТЕРФЕЙС ЗАПУЩЕН"; color: "#c2cad5"; font.pixelSize: 9; font.bold: true }
                     }
                     Button {
@@ -148,8 +155,8 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 320
                                 radius: 16
-                                color: "#192331"
-                                border.color: "#2a394b"
+                                color: "#162333"
+                                border.color: "#2a4055"
                                 ColumnLayout {
                                     anchors.fill: parent; anchors.margins: 22; spacing: 16
                                     RowLayout {
@@ -175,8 +182,8 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 112
                                 radius: 16
-                                color: "#192331"
-                                border.color: "#2a394b"
+                                color: "#162333"
+                                border.color: "#2a4055"
                                 ColumnLayout {
                                     anchors.fill: parent
                                     anchors.margins: 22
@@ -204,7 +211,7 @@ ApplicationWindow {
                                 }
                             }
                             Rectangle {
-                                Layout.fillWidth: true; Layout.preferredHeight: 330; radius: 16; color: "#192331"; border.color: "#2a394b"
+                                Layout.fillWidth: true; Layout.preferredHeight: 330; radius: 16; color: "#162333"; border.color: "#2a4055"
                                 GridLayout {
                                     anchors.fill: parent; anchors.margins: 22; columns: 2; columnSpacing: 22; rowSpacing: 16
                                     Text { text: "2. Параметры ассистента"; color: "#f1f5fa"; font.pixelSize: 17; font.bold: true; Layout.columnSpan: 2 }
@@ -240,7 +247,7 @@ ApplicationWindow {
                         contentHeight: dashColumn.implicitHeight
                         ColumnLayout {
                             id: dashColumn; width: parent.width; spacing: 18
-                            Rectangle { Layout.fillWidth: true; radius: 16; color: "#192331"; border.color: "#2a394b"; height: 190
+                            Rectangle { Layout.fillWidth: true; radius: 16; color: "#162333"; border.color: "#2a4055"; height: 190
                                 RowLayout { anchors.fill: parent; anchors.margins: 24; spacing: 22
                                     Item {
                                         Layout.preferredWidth: 112
@@ -249,7 +256,7 @@ ApplicationWindow {
                                             anchors.fill: parent
                                             radius: 12
                                             color: "#0d1822"
-                                            border.color: "#2a394b"
+                                            border.color: "#2a4055"
                                             clip: true
                                             Loader {
                                                 id: avatar3dLoader
@@ -390,7 +397,7 @@ ApplicationWindow {
                     // Placeholder for other pages
                     Rectangle {
                         Layout.fillWidth: true; Layout.fillHeight: true
-                        radius: 16; color: "#192331"; border.color: "#2a394b"
+                        radius: 16; color: "#162333"; border.color: "#2a4055"
                         ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 22
@@ -412,7 +419,7 @@ ApplicationWindow {
                                 }
                             }
                             Text { Layout.fillWidth: true; text: chatController.status; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
-                            Text { text: chatController.automaticMode ? "Режим определяется автоматически по сообщению" : "Ручной режим: " + interactionModeBox.currentText; color: "#7f9fc8"; font.pixelSize: 10 }
+                            Text { text: chatController.automaticMode ? "Режим определяется автоматически по сообщению" : "Ручной режим: " + interactionModeBox.currentText; color: "#79b9bd"; font.pixelSize: 10 }
                             ListView {
                                 id: chatList
                                 Layout.fillWidth: true
@@ -424,7 +431,7 @@ ApplicationWindow {
                                     width: chatList.width
                                     implicitHeight: messageColumn.implicitHeight + 22
                                     radius: 10
-                                    color: modelData.role === "Ошибка" ? "#3a252b" : modelData.role === "Вы" ? "#20395b" : "#202d3b"
+                                    color: modelData.role === "Ошибка" ? "#3a252b" : modelData.role === "Вы" ? "#193d50" : "#202d3b"
                                     ColumnLayout {
                                         id: messageColumn
                                         anchors.fill: parent
@@ -479,8 +486,8 @@ ApplicationWindow {
             Layout.minimumWidth: !window.agentPanelVisible ? 0 :
                                  window.agentPanelExpanded ? 280 : 58
             visible: window.agentPanelVisible
-            color: "#151d28"
-            border.color: "#293544"
+            color: "#111a26"
+            border.color: "#26384b"
 
             ColumnLayout {
                 anchors.fill: parent
@@ -529,7 +536,7 @@ ApplicationWindow {
                         anchors.fill: parent
                         radius: 14
                         color: "#0d1822"
-                        border.color: "#2a394b"
+                        border.color: "#2a4055"
                         clip: true
                         Loader {
                             id: dockAvatarLoader
@@ -602,7 +609,7 @@ ApplicationWindow {
                     visible: window.agentPanelExpanded
                     Layout.fillWidth: true
                     height: 1
-                    color: "#293544"
+                    color: "#26384b"
                 }
                 Text {
                     visible: window.agentPanelExpanded
@@ -649,7 +656,7 @@ ApplicationWindow {
                     text: chatController.configured
                         ? "ИИ-провайдер подключён"
                         : "Для работы чата требуется настройка API-ключа"
-                    color: chatController.configured ? "#83b4a1" : "#d3a65c"
+                    color: chatController.configured ? "#63c7a6" : "#d3a65c"
                     font.pixelSize: 9
                     wrapMode: Text.WordWrap
                 }
@@ -683,7 +690,7 @@ component NavButton: Button {
         Text { text: symbol; color: selected ? "#ffffff" : "#8fa0b4"; font.pixelSize: 17; Layout.leftMargin: 8 }
         Text { text: label; color: selected ? "#ffffff" : "#a9b5c4"; font.pixelSize: 12; Layout.fillWidth: true }
     }
-    background: Rectangle { radius: 8; color: selected ? "#2e5eaa" : (parent.hovered ? "#202c3a" : "transparent") }
+    background: Rectangle { radius: 9; color: selected ? "#174b57" : (parent.hovered ? "#1b2b3a" : "transparent"); border.color: selected ? "#287f83" : "transparent"; border.width: selected ? 1 : 0 }
 }
 
 component FieldLabel: Label {
@@ -702,9 +709,9 @@ component AvatarChoice: Rectangle {
     implicitWidth: 170
     implicitHeight: 160
     radius: 12
-    color: selected ? "#20395b" : "#202b39"
+    color: selected ? "#193d50" : "#202b39"
     border.width: selected ? 2 : 1
-    border.color: selected ? "#5795ff" : "#344458"
+    border.color: selected ? "#39b8b0" : "#344458"
     ColumnLayout {
         anchors.centerIn: parent; spacing: 7
         Item {
@@ -726,7 +733,7 @@ component AvatarChoice: Rectangle {
             }
         }
         Text { text: parent.parent.label; color: "#e8eef5"; font.pixelSize: 11; Layout.alignment: Qt.AlignHCenter }
-        Text { text: parent.parent.selected ? "ВЫБРАН" : "ВЫБРАТЬ"; color: parent.parent.selected ? "#83b4ff" : "#8090a4"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
+        Text { text: parent.parent.selected ? "ВЫБРАН" : "ВЫБРАТЬ"; color: parent.parent.selected ? "#63d4c8" : "#8090a4"; font.pixelSize: 8; Layout.alignment: Qt.AlignHCenter }
     }
     MouseArea { anchors.fill: parent; onClicked: parent.clicked() }
 }
@@ -769,7 +776,7 @@ component FeatureCard: Rectangle {
     property string status: ""
     Layout.fillWidth: true; Layout.preferredWidth: 240; Layout.preferredHeight: 140
     implicitWidth: 240; implicitHeight: 140
-    radius: 14; color: "#192331"; border.color: "#2a394b"
+    radius: 14; color: "#162333"; border.color: "#2a4055"; border.width: 1
     ColumnLayout { anchors.fill: parent; anchors.margins: 18; spacing: 8
         Text { text: title; color: "#f0f4f9"; font.pixelSize: 15; font.bold: true }
         Text { text: subtitle; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
