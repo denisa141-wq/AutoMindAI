@@ -36,11 +36,14 @@ The supplied image is the design reference. A portrait derived from it is includ
 - Implemented: platform-neutral C++ avatar presentation controller in `src/avatar/`.
 - Implemented: render-mode selection state, activity states, asset URI storage, bounded speech-level input and lip-sync gating rules.
 - Implemented: unit tests for default state, asset requirements, speech gating, invalid levels and disabled-avatar behavior.
+- Implemented: Qt/QML presentation bridge exposing avatar activity and voice-enabled state to the desktop UI.
+- Implemented: chat request activity is represented as `Thinking`; it is not reported as speech.
+- Implemented: Qt regression coverage for activity transitions and voice-gated lip-sync state.
 - Implemented: static photo-derived portrait asset in `assets/assistant_portrait.jpg`, displayed in the female avatar selector and dashboard.
 - Retained: optional Qt Quick 3D geometric preview scene in `qml/Avatar3D.qml` for future work; it is not the photo-derived character.
 - Not implemented: production rigged character, Android renderer, audio capture/playback, speech synthesis or phoneme/viseme extraction. The current image is a static portrait, not a rigged or animated character. The optional 3D preview remains a procedural geometric placeholder. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
 
-The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview when that module is available. The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.
+The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview when that module is available. The presentation bridge is now connected to the Qt desktop UI; the chat controller drives only the `Thinking` state. The speech-level input is an adapter point for a future real audio playback source and is not populated by synthetic values. The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.
 
 
 ## Photo-derived motion preview
