@@ -190,6 +190,34 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
+        if (!rejectsGltf(QStringLiteral("image-missing-buffer-views.gltf"),
+                         R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AAAAAA==","byteLength":4}],"images":[{"bufferView":0,"mimeType":"image/png"}]})") ||
+            !rejectsGltf(QStringLiteral("image-out-of-range-buffer-view.gltf"),
+                         R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AAAAAA==","byteLength":4}],"bufferViews":[],"images":[{"bufferView":0,"mimeType":"image/png"}]})") ||
+            !rejectsGltf(QStringLiteral("buffer-view-out-of-range-buffer.gltf"),
+                         R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AAAAAA==","byteLength":4}],"bufferViews":[{"buffer":1,"byteLength":4}]})") ||
+            !rejectsGltf(QStringLiteral("buffer-view-invalid-length.gltf"),
+                         R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AAAAAA==","byteLength":4}],"bufferViews":[{"buffer":0,"byteLength":0}]})") ||
+            !rejectsGltf(QStringLiteral("buffer-view-wrong-shape.gltf"),
+                         R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AAAAAA==","byteLength":4}],"bufferViews":[42]} )")) {
+            std::cerr << "GLTF bufferView references with missing or invalid buffers were accepted\\n";
+            return 1;
+        }
+
+        const QString validBufferViewGltfPath = directory.filePath(QStringLiteral("embedded-image.gltf"));
+        QFile validBufferViewGltf(validBufferViewGltfPath);
+        if (!validBufferViewGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            std::cerr << "Could not create embedded image GLTF fixture\\n";
+            return 1;
+        }
+        validBufferViewGltf.write(R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AAAAAA==","byteLength":4}],"bufferViews":[{"buffer":0,"byteLength":4}],"images":[{"bufferView":0,"mimeType":"image/png"}]})");
+        validBufferViewGltf.close();
+        if (!reloaded.importAvatarModel(QUrl::fromLocalFile(validBufferViewGltfPath))) {
+            std::cerr << "Valid embedded bufferView image was rejected: "
+                      << reloaded.lastError().toStdString() << '\\n';
+            return 1;
+        }
+
         const QString malformedGltfPath = directory.filePath(QStringLiteral("malformed.gltf"));
         QFile malformedGltf(malformedGltfPath);
         if (!malformedGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
