@@ -21,7 +21,6 @@ int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("AutoMindAI"));
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
-    app.setQuitOnLastWindowClosed(false);
 
     const auto executable = executablePath(QString::fromLocal8Bit(argv[0]));
     std::filesystem::path configPath = executable.parent_path() / "config" / "default.ini";
