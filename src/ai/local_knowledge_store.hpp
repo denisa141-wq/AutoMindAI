@@ -48,11 +48,18 @@ public:
 private:
     static bool valid_record(const KnowledgeRecord& record, std::string& error);
     static std::vector<std::string> tokenize(const std::string& text);
+    struct SearchDocument {
+        std::vector<std::string> title_terms;
+        std::vector<std::string> body_terms;
+        std::vector<std::string> tag_terms;
+    };
+    void rebuild_search_index_locked();
     StoreResult save_locked() const;
 
     std::filesystem::path file_path_;
     mutable std::mutex mutex_;
     std::vector<KnowledgeRecord> records_;
+    std::vector<SearchDocument> search_index_;
 };
 
 } // namespace automind::ai
