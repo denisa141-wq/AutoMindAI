@@ -1,0 +1,87 @@
+#include "avatar_presentation_bridge.hpp"
+#include "profile_controller.hpp"
+
+#include <QCoreApplication>
+#include <QTemporaryDir>
+
+#include <cmath>
+#include <iostream>
+
+namespace {
+int failures = 0;
+void check(bool condition, const char* expression, int line) {
+    if (!condition) {
+        ++failures;
+        std::cerr << "FAIL line " << line << ": " << expression << '\n';
+    }
+}
+#define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
+
+void bridge_reflects_profile_activity_emotions_and_wind() {
+    QTemporaryDir temporary;
+    CHECK(temporary.isValid());
+    ProfileController profile(
+        std::filesystem::path(temporary.filePath(QStringLiteral("assistant.ini")).toStdString()));
+    AvatarPresentationBridge bridge(&profile);
+
+    CHECK(bridge.enabled());
+    CHECK(bridge.voiceEnabled());
+    CHECK(bridge.activity() == QStringLiteral("idle"));
+    CHECK(bridge.activityText() == QStringLiteral("Ожидает"));
+    CHECK(bridge.emotion() == QStringLiteral("neutral"));
+    CHECK(bridge.windStrength() == 0.0F);
+
+    bridge.setThinking(true);
+    CHECK(bridge.activity() == QStringLiteral("thinking"));
+    CHECK(bridge.activityText() == QStringLiteral("Анализирует запрос"));
+    CHECK(bridge.lipSyncLevel() == 0.0F);
+
+    bridge.setSpeaking(true);
+    CHECK(bridge.activity() == QStringLiteral("speaking"));
+    CHECK(bridge.setSpeechLevel(0.4F));
+    CHECK(std::abs(bridge.lipSyncLevel() - 0.4F) < 0.0001F);
+
+    CHECK(bridge.setEmotion(QStringLiteral("smile")));
+    CHECK(bridge.emotion() == QStringLiteral("smile"));
+    CHECK(bridge.setEmotion(QStringLiteral("crying")));
+    CHECK(bridge.emotion() == QStringLiteral("crying"));
+    CHECK(!bridge.setEmotion(QStringLiteral("surprised-unknown")));
+
+    bridge.setEmotionFromText(QStringLiteral("Отлично, проверка успешно завершена!"));
+    CHECK(bridge.emotion() == QStringLiteral("happy"));
+    bridge.setEmotionFromText(QStringLiteral("Спасибо за подробное описание."));
+    CHECK(bridge.emotion() == QStringLiteral("smile"));
+    bridge.setEmotionFromText(QStringLiteral("К сожалению, обнаружена серьёзная проблема."));
+    CHECK(bridge.emotion() == QStringLiteral("sad"));
+    bridge.setEmotionFromText(QStringLiteral("Внимание: обнаружена ошибка датчика."));
+    CHECK(bridge.emotion() == QStringLiteral("frown"));
+    bridge.setEmotionFromText(QStringLiteral("Давление наддува составляет 1,6 бар."));
+    CHECK(bridge.emotion() == QStringLiteral("neutral"));
+
+    CHECK(bridge.setWindStrength(0.35F));
+    CHECK(std::abs(bridge.windStrength() - 0.35F) < 0.0001F);
+    CHECK(!bridge.setWindStrength(-0.1F));
+    CHECK(!bridge.setWindStrength(1.1F));
+
+    profile.setSpeechEnabled(false);
+    CHECK(!bridge.voiceEnabled());
+    CHECK(bridge.lipSyncLevel() == 0.0F);
+
+    bridge.setSpeaking(false);
+    CHECK(bridge.activity() == QStringLiteral("idle"));
+    CHECK(bridge.lipSyncLevel() == 0.0F);
+    CHECK(!bridge.setSpeechLevel(-0.1F));
+    CHECK(!bridge.setSpeechLevel(1.1F));
+}
+}
+
+int main(int argc, char* argv[]) {
+    QCoreApplication app(argc, argv);
+    bridge_reflects_profile_activity_emotions_and_wind();
+    if (failures != 0) {
+        std::cerr << failures << " avatar bridge tests failed\n";
+        return 1;
+    }
+    std::cout << "All avatar bridge tests passed\n";
+    return 0;
+}

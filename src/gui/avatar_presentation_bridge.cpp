@@ -1,0 +1,158 @@
+#include "avatar_presentation_bridge.hpp"
+
+#include "profile_controller.hpp"
+
+#include <QStringList>
+
+using automind::avatar::Activity;
+using automind::avatar::Emotion;
+
+AvatarPresentationBridge::AvatarPresentationBridge(ProfileController* profile,
+                                                   QObject* parent)
+    : QObject(parent), profile_(profile) {
+    if (profile_) {
+        connect(profile_, &ProfileController::profileChanged,
+                this, &AvatarPresentationBridge::synchronize);
+    }
+    synchronize();
+}
+
+QString AvatarPresentationBridge::activity() const {
+    switch (controller_.state().activity) {
+    case Activity::Idle: return QStringLiteral("idle");
+    case Activity::Listening: return QStringLiteral("listening");
+    case Activity::Thinking: return QStringLiteral("thinking");
+    case Activity::Speaking: return QStringLiteral("speaking");
+    case Activity::Alert: return QStringLiteral("alert");
+    }
+    return QStringLiteral("idle");
+}
+
+QString AvatarPresentationBridge::activityText() const {
+    switch (controller_.state().activity) {
+    case Activity::Idle: return QStringLiteral("Ожидает");
+    case Activity::Listening: return QStringLiteral("Слушает");
+    case Activity::Thinking: return QStringLiteral("Анализирует запрос");
+    case Activity::Speaking: return QStringLiteral("Говорит");
+    case Activity::Alert: return QStringLiteral("Требует внимания");
+    }
+    return QStringLiteral("Ожидает");
+}
+
+QString AvatarPresentationBridge::emotion() const {
+    switch (controller_.state().emotion) {
+    case Emotion::Neutral: return QStringLiteral("neutral");
+    case Emotion::Smile: return QStringLiteral("smile");
+    case Emotion::Frown: return QStringLiteral("frown");
+    case Emotion::Sad: return QStringLiteral("sad");
+    case Emotion::Happy: return QStringLiteral("happy");
+    case Emotion::Crying: return QStringLiteral("crying");
+    }
+    return QStringLiteral("neutral");
+}
+
+bool AvatarPresentationBridge::enabled() const {
+    return controller_.state().enabled;
+}
+
+bool AvatarPresentationBridge::voiceEnabled() const {
+    return controller_.state().voice_enabled;
+}
+
+float AvatarPresentationBridge::lipSyncLevel() const {
+    return controller_.lip_sync_level();
+}
+
+float AvatarPresentationBridge::windStrength() const {
+    return controller_.state().wind_strength;
+}
+
+void AvatarPresentationBridge::setThinking(bool active) {
+    setActivity(active ? Activity::Thinking : Activity::Idle);
+}
+
+void AvatarPresentationBridge::setSpeaking(bool active) {
+    setActivity(active ? Activity::Speaking : Activity::Idle);
+}
+
+bool AvatarPresentationBridge::setEmotion(const QString& value) {
+    const QString key = value.trimmed().toLower();
+    if (key == QStringLiteral("neutral")) controller_.set_emotion(Emotion::Neutral);
+    else if (key == QStringLiteral("smile")) controller_.set_emotion(Emotion::Smile);
+    else if (key == QStringLiteral("frown")) controller_.set_emotion(Emotion::Frown);
+    else if (key == QStringLiteral("sad")) controller_.set_emotion(Emotion::Sad);
+    else if (key == QStringLiteral("happy")) controller_.set_emotion(Emotion::Happy);
+    else if (key == QStringLiteral("crying")) controller_.set_emotion(Emotion::Crying);
+    else return false;
+    emit stateChanged();
+    return true;
+}
+
+void AvatarPresentationBridge::setEmotionFromText(const QString& response) {
+    const QString text = response.toLower();
+
+    const auto containsAny = [&text](const QStringList& terms) {
+        for (const QString& term : terms) {
+            if (text.contains(term)) return true;
+        }
+        return false;
+    };
+
+    Emotion detected = Emotion::Neutral;
+    if (containsAny({QStringLiteral("к сожалению"), QStringLiteral("сожалею"),
+                     QStringLiteral("мне жаль"), QStringLiteral("сочувств"),
+                     QStringLiteral("i'm sorry"), QStringLiteral("unfortunately"),
+                     QStringLiteral("my condolences")})) {
+        detected = Emotion::Sad;
+    } else if (containsAny({QStringLiteral("внимание"), QStringLiteral("опасно"),
+                            QStringLiteral("предупреждение"), QStringLiteral("ошибка"),
+                            QStringLiteral("не удалось"), QStringLiteral("критическ"),
+                            QStringLiteral("warning"), QStringLiteral("danger"),
+                            QStringLiteral("error"), QStringLiteral("failed")})) {
+        detected = Emotion::Frown;
+    } else if (containsAny({QStringLiteral("отлично"), QStringLiteral("прекрасно"),
+                            QStringLiteral("успешно"), QStringLiteral("поздравляю"),
+                            QStringLiteral("рад сообщить"), QStringLiteral("great"),
+                            QStringLiteral("excellent"), QStringLiteral("successfully")})) {
+        detected = Emotion::Happy;
+    } else if (containsAny({QStringLiteral("спасибо"), QStringLiteral("пожалуйста"),
+                            QStringLiteral("рад помочь"), QStringLiteral("thank you"),
+                            QStringLiteral("you're welcome")})) {
+        detected = Emotion::Smile;
+    }
+
+    controller_.set_emotion(detected);
+    emit stateChanged();
+}
+
+bool AvatarPresentationBridge::setWindStrength(float strength) {
+    const bool accepted = controller_.set_wind_strength(strength);
+    if (accepted) emit stateChanged();
+    return accepted;
+}
+
+bool AvatarPresentationBridge::setSpeechLevel(float level) {
+    const bool accepted = controller_.set_speech_level(level);
+    if (accepted) emit stateChanged();
+    return accepted;
+}
+
+void AvatarPresentationBridge::setActivity(Activity activity) {
+    controller_.set_activity(activity);
+    emit stateChanged();
+}
+
+void AvatarPresentationBridge::synchronize() {
+    controller_.set_enabled(true);
+    controller_.set_voice_enabled(profile_ ? profile_->speechEnabled() : false);
+    controller_.set_render_mode(automind::avatar::RenderMode::ThreeD);
+    if (profile_) {
+        const auto modelUrl = profile_->avatarModelUrl();
+        const bool accepted = controller_.set_asset_uri(
+            modelUrl.toString(QUrl::FullyEncoded).toStdString());
+        if (!accepted) controller_.set_asset_uri({});
+    } else {
+        controller_.set_asset_uri({});
+    }
+    emit stateChanged();
+}

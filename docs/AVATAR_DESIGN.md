@@ -11,7 +11,9 @@ The avatar is the visual embodiment of the AutoMindAI assistant. It must support
 ## Planned capabilities
 
 - 3D character asset support, preferably glTF 2.0 / GLB.
-- Facial expressions and eye/head movement.
+- Emotion presets: neutral, smile, frown, sad, happy and crying.
+- Eye, eyebrow and mouth pose changes driven by the selected emotion.
+- Wind strength control for secondary hair movement on compatible rigs.
 - Viseme-based lip synchronization driven by speech audio.
 - Voice input and output integration with the existing conversation layer.
 - Contextual presentation of diagnostic findings, DTC explanations, live-data observations and repair steps beside the avatar.
@@ -36,11 +38,17 @@ The supplied image is the design reference. A portrait derived from it is includ
 - Implemented: platform-neutral C++ avatar presentation controller in `src/avatar/`.
 - Implemented: render-mode selection state, activity states, asset URI storage, bounded speech-level input and lip-sync gating rules.
 - Implemented: unit tests for default state, asset requirements, speech gating, invalid levels and disabled-avatar behavior.
+- Implemented: Qt/QML presentation bridge exposing avatar activity and voice-enabled state to the desktop UI.
+- Implemented: chat request activity is represented as `Thinking`; it is not reported as speech.
+- Implemented: Qt regression coverage for activity transitions, voice-gated lip-sync state, emotion selection and wind-strength validation.
+- Implemented: automatic response-tone mapping for assistant replies. Strong positive wording selects happy, gratitude selects smile, empathetic/apology wording selects sad, warnings select frown, and ordinary technical replies return to neutral. Crying remains a manual-only expression to avoid inappropriate tear animation from text classification.
+- Implemented: procedural preview facial poses for neutral, smile, frown, sad, happy and crying states, including eye narrowing, eyebrow angles and visible tears.
+- Implemented: a dashboard emotion selector and wind-strength slider; the procedural preview uses these to animate its hair-lock geometry.
 - Implemented: static photo-derived portrait asset in `assets/assistant_portrait.jpg`, displayed in the female avatar selector and dashboard.
 - Retained: optional Qt Quick 3D geometric preview scene in `qml/Avatar3D.qml` for future work; it is not the photo-derived character.
-- Not implemented: production rigged character, Android renderer, audio capture/playback, speech synthesis or phoneme/viseme extraction. The current image is a static portrait, not a rigged or animated character. The optional 3D preview remains a procedural geometric placeholder. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
+- Not implemented: production rigged character, Android renderer, audio capture/playback, speech synthesis or phoneme/viseme extraction. The procedural expressions and wind-swaying hair currently apply only to the built-in geometric preview. An imported GLB is rendered by RuntimeLoader but its blendshapes, eye bones, hair bones and physics are not yet driven by this state bridge. The current image is a static portrait, not a rigged or animated character. The optional 3D preview remains a procedural geometric placeholder. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
 
-The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview when that module is available. The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.
+The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview when that module is available. The presentation bridge is now connected to the Qt desktop UI; the chat controller drives only the `Thinking` state. The speech-level input is an adapter point for a future real audio playback source and is not populated by synthetic values. The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.
 
 
 ## Photo-derived motion preview
@@ -56,7 +64,7 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - The model URL, scale and vertical offset are exposed as properties on `Avatar3D.qml`; the current profile UI does not yet select or persist a model path.
 - The procedural preview remains visible when no model is configured or while the runtime loader has not completed successfully.
 - The runtime loader must only be given trusted local application assets. Qt documents that it does not sandbox or validate asset contents.
-- A production character still requires a supplied, tested GLB with a suitable rig and facial morph targets or a compatible skeleton. This change only adds the runtime loading path; it does not create that character or implement facial animation.
+- A production character still requires a supplied, tested GLB with a suitable rig and facial morph targets or a compatible skeleton. The built-in geometric preview now demonstrates emotion poses and wind-driven hair-lock movement. These controls do not yet animate morph targets or bones inside imported GLB files; that requires a model with documented morph-target and bone names plus a rig-specific adapter.
 
 
 ## Avatar model profile setting
