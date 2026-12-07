@@ -1,4 +1,5 @@
 name: AutoMindAI avatar GLB validation
+# Manual queue-retry trigger; validation steps are unchanged.
 
 on:
   push:
