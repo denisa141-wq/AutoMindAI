@@ -99,10 +99,13 @@ bool ProfileController::validate(QString* reason) const {
     if (!avatarModelUrl_.isEmpty()) {
         const QString scheme = avatarModelUrl_.scheme().toLower();
         const QString suffix = QFileInfo(avatarModelUrl_.path()).suffix().toLower();
-        if (scheme != QStringLiteral("file") ||
+        const QFileInfo modelFile(avatarModelUrl_.toLocalFile());
+        if (!avatarModelUrl_.isLocalFile() ||
+            scheme != QStringLiteral("file") ||
             !oneOf(suffix, {"glb", "gltf"}) ||
-            avatarModelUrl_.toString(QUrl::FullyEncoded).size() > 2048) {
-            *reason = QStringLiteral("Модель должна быть локальным файлом .glb или .gltf."); return false;
+            avatarModelUrl_.toString(QUrl::FullyEncoded).size() > 2048 ||
+            !modelFile.exists() || !modelFile.isFile() || !modelFile.isReadable()) {
+            *reason = QStringLiteral("Выберите существующий и доступный для чтения локальный файл .glb или .gltf."); return false;
         }
     }
     if (!oneOf(voiceStyle_, {"calm", "neutral", "energetic", "soft"})) {
