@@ -223,6 +223,8 @@ void ChatController::sendMessage(const QString& message) {
                 errorItem.insert(QStringLiteral("role"), QStringLiteral("Ошибка"));
                 errorItem.insert(QStringLiteral("content"), QString::fromStdString(result.error));
                 guard->messages_.append(errorItem);
+                // Keep the submitted user turn in restored context after a failed request.
+                guard->restoreEngineHistory();
                 guard->setStatus(QStringLiteral("Запрос завершился ошибкой."));
             }
             emit guard->messagesChanged();
