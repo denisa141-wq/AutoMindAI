@@ -41,3 +41,10 @@ The supplied image is the design reference. A portrait derived from it is includ
 - Not implemented: production rigged character, Android renderer, audio capture/playback, speech synthesis or phoneme/viseme extraction. The current image is a static portrait, not a rigged or animated character. The optional 3D preview remains a procedural geometric placeholder. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
 
 The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview when that module is available. The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.
+
+
+## Photo-derived motion preview
+
+- Added `assets/assistant_portrait_speaking.jpg`, a four-frame horizontal sprite strip derived from the supplied portrait.
+- The dashboard uses Qt Quick `AnimatedSprite` while `chatController.busy` is true and returns to the static portrait while idle.
+- This is a lightweight visual reaction preview, not audio-driven lip synchronization, phoneme alignment, or a rigged 3D character. The animation should be replaced or driven by the speech pipeline when voice output is implemented.

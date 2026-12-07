@@ -192,14 +192,27 @@ ApplicationWindow {
                                                 fillMode: Image.PreserveAspectFit
                                                 smooth: true
                                                 cache: true
-                                                visible: profileController.avatarGender === "female" && status === Image.Ready
+                                                visible: profileController.avatarGender === "female" && !chatController.busy && status === Image.Ready
+                                            }
+                                            AnimatedSprite {
+                                                id: portraitThinkingAnimation
+                                                anchors.fill: parent
+                                                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
+                                                frameWidth: 80
+                                                frameHeight: 73
+                                                frameCount: 4
+                                                frameRate: 3
+                                                loops: Animation.Infinite
+                                                running: profileController.avatarGender === "female" && chatController.busy
+                                                interpolate: true
+                                                visible: running && status === Image.Ready
                                             }
                                         }
                                     }
                                     ColumnLayout { Layout.fillWidth: true; spacing: 7
                                         Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
-                                        Text { text: "Фотопортрет подключён. Голос и лицевая анимация пока не подключены."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { text: "Фотопортрет подключён. Во время обработки запроса включается лёгкая анимация мимики; голосовой движок пока не подключён."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         Button { text: "Изменить ассистента"; onClicked: page = "assistant" }
                                     }
                                 }
