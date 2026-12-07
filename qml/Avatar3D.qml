@@ -10,6 +10,7 @@ Item {
     property real windStrength: 0.0
     property real lipSyncLevel: 0.0
     property real motionAmount: 1.0
+    property real blinkAmount: 0.0
     property url modelSource: ""
     property real modelScale: 100.0
     property real modelYOffset: -85.0
@@ -20,12 +21,15 @@ Item {
     readonly property bool smiling: emotion === "smile" || emotion === "happy"
     readonly property bool sadExpression: emotion === "sad" || emotion === "crying"
     readonly property bool narrowedEyes: emotion === "happy" || emotion === "frown"
+    readonly property bool modelLoaded: runtimeModel.status === RuntimeLoader.Success
+    readonly property bool modelFailed: runtimeModel.status === RuntimeLoader.Error
+    readonly property string modelLoadError: modelFailed ? runtimeModel.errorString : ""
     readonly property string modelLoadStatus: {
         if (root.modelSource.toString().length === 0)
             return "Модель не выбрана — используется встроенный макет"
         if (runtimeModel.status === RuntimeLoader.Loading)
             return "Загрузка 3D-модели…"
-        if (runtimeModel.status === RuntimeLoader.Success)
+        if (root.modelLoaded)
             return "3D-модель загружена"
         return "Не удалось загрузить модель — используется встроенный макет"
     }
@@ -75,7 +79,7 @@ Item {
 
             Node {
                 id: proceduralFallback
-                visible: runtimeModel.status !== RuntimeLoader.Success
+                visible: !root.modelLoaded
 
                 Model {
                     source: "#Cylinder"
@@ -144,7 +148,7 @@ Item {
                     delegate: Model {
                         source: "#Sphere"
                         position: Qt.vector3d(modelData * 29, 47, 60)
-                        scale: Qt.vector3d(0.15, root.narrowedEyes ? 0.045 : 0.075, 0.035)
+                        scale: Qt.vector3d(0.15, root.blinkAmount > 0.5 ? 0.008 : (root.narrowedEyes ? 0.045 : 0.075), 0.035)
                         materials: PrincipledMaterial { baseColor: "#f4f4ef"; roughness: 0.3 }
                     }
                 }
@@ -153,7 +157,7 @@ Item {
                     delegate: Model {
                         source: "#Sphere"
                         position: Qt.vector3d(modelData * 29, 47, 64)
-                        scale: Qt.vector3d(0.052, root.narrowedEyes ? 0.035 : 0.052, 0.022)
+                        scale: Qt.vector3d(0.052, root.blinkAmount > 0.5 ? 0.006 : (root.narrowedEyes ? 0.035 : 0.052), 0.022)
                         materials: PrincipledMaterial { baseColor: "#4b8aa9"; roughness: 0.25 }
                     }
                 }
@@ -213,6 +217,16 @@ Item {
 
         NumberAnimation {
             target: character
+            property: "eulerRotation.x"
+            from: -0.8
+            to: 0.8
+            duration: root.activity === "thinking" ? 2600 : 4200
+            loops: Animation.Infinite
+            easing.type: Easing.InOutSine
+            running: root.motionAmount > 0
+        }
+        NumberAnimation {
+            target: character
             property: "eulerRotation.y"
             from: -2
             to: 2
@@ -220,6 +234,19 @@ Item {
             loops: Animation.Infinite
             easing.type: Easing.InOutSine
             running: root.motionAmount > 0
+        }
+        Timer {
+            id: blinkTimer
+            interval: 3200
+            repeat: true
+            running: root.motionAmount > 0
+            onTriggered: blinkAnimation.start()
+        }
+        SequentialAnimation {
+            id: blinkAnimation
+            NumberAnimation { target: root; property: "blinkAmount"; to: 1.0; duration: 85 }
+            PauseAnimation { duration: 55 }
+            NumberAnimation { target: root; property: "blinkAmount"; to: 0.0; duration: 110 }
         }
         NumberAnimation {
             target: leftHair
@@ -250,6 +277,30 @@ Item {
             loops: Animation.Infinite
             easing.type: Easing.InOutSine
             running: root.windStrength > 0.01 && proceduralFallback.visible
+        }
+    }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 8
+        radius: 6
+        color: "#d91b2633"
+        border.color: root.modelFailed ? "#b85b5b" : "#52677e"
+        visible: root.modelSource.toString().length > 0 &&
+                 (runtimeModel.status === RuntimeLoader.Loading || root.modelFailed)
+        height: messageText.implicitHeight + 14
+        Text {
+            id: messageText
+            anchors.fill: parent
+            anchors.margins: 7
+            color: "#f0d7d7"
+            font.pixelSize: 10
+            wrapMode: Text.Wrap
+            text: runtimeModel.status === RuntimeLoader.Loading
+                  ? "Загрузка 3D-модели…"
+                  : "Ошибка загрузки 3D-модели: " + root.modelLoadError
         }
     }
 }
