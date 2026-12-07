@@ -1,0 +1,98 @@
+#include "ai/openai_compatible_provider.hpp"
+
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+
+using namespace automind::ai;
+
+namespace {
+int failures = 0;
+void check(bool value, const char* expression, int line) {
+    if (!value) { ++failures; std::cerr << "FAIL line " << line << ": " << expression << '\n'; }
+}
+#define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
+
+class FakeTransport final : public IHttpTransport {
+public:
+    HttpResponse post(const HttpRequest& value) override {
+        request = value;
+        ++calls;
+        return response;
+    }
+    HttpRequest request;
+    HttpResponse response{200, R"({"choices":[{"message":{"content":"Привет, мир"}}]})"};
+    int calls{0};
+};
+
+void sends_openai_compatible_request() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.api_key = "test-secret";
+    settings.model = "test-model";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hello \"AI\""}}, {});
+    CHECK(result.success);
+    CHECK(result.content == "Привет, мир");
+    CHECK(provider.id() == "openai-compatible");
+    CHECK(transport->request.url == "https://api.openai.com/v1/chat/completions");
+    CHECK(transport->request.body.find("\"model\":\"test-model\"") != std::string::npos);
+    CHECK(transport->request.body.find("Hello \\\"AI\\\"") != std::string::npos);
+    CHECK(transport->request.headers.size() == 3);
+    CHECK(transport->request.headers[0].second == "Bearer test-secret");
+    CHECK(transport->calls == 1);
+}
+
+void supports_custom_compatible_endpoint() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.base_url = "https://example.test/api/v1/";
+    settings.api_key = "key";
+    OpenAICompatibleProvider provider(transport, settings);
+    CHECK(provider.generate({{MessageRole::User, "Hi"}}, {}).success);
+    CHECK(transport->request.url == "https://example.test/api/v1/chat/completions");
+}
+
+void missing_key_does_not_send() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
+    CHECK(!result.success);
+    CHECK(result.error.find("API key") != std::string::npos);
+    CHECK(transport->calls == 0);
+}
+
+void reports_api_errors_without_exposing_key() {
+    auto transport = std::make_shared<FakeTransport>();
+    transport->response = {401, R"({"error":{"message":"Invalid API key"}})"};
+    OpenAICompatibleSettings settings;
+    settings.api_key = "private-key-value";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
+    CHECK(!result.success);
+    CHECK(result.error.find("401") != std::string::npos);
+    CHECK(result.error.find("Invalid API key") != std::string::npos);
+    CHECK(result.error.find("private-key-value") == std::string::npos);
+}
+
+void rejects_malformed_success_response() {
+    auto transport = std::make_shared<FakeTransport>();
+    transport->response = {200, R"({"choices":[]})"};
+    OpenAICompatibleSettings settings;
+    settings.api_key = "key";
+    OpenAICompatibleProvider provider(transport, settings);
+    CHECK(!provider.generate({{MessageRole::User, "Hi"}}, {}).success);
+}
+}
+
+int main() {
+    sends_openai_compatible_request();
+    supports_custom_compatible_endpoint();
+    missing_key_does_not_send();
+    reports_api_errors_without_exposing_key();
+    rejects_malformed_success_response();
+    if (failures) { std::cerr << failures << " provider tests failed\n"; return 1; }
+    std::cout << "All OpenAI-compatible provider tests passed\n";
+    return 0;
+}

@@ -16,11 +16,5 @@ This milestone adds a provider-neutral conversation layer. It contains no automo
 - Model output is untrusted text; it is not executed as code or applied to external systems.
 - This layer does not train model weights. Persistent memory, retrieval, tool permissions, multi-agent review, and controlled learning are separate components.
 
-## OpenAI-compatible provider adapter
-- OpenAICompatibleProvider implements the existing IModelProvider contract and builds Chat Completions-compatible JSON requests.
-- The API base URL, model, API key, and timeout are supplied through OpenAICompatibleSettings; credentials must be loaded from a secure user-controlled source and must never be committed.
-- IHttpTransport is injected. This keeps networking and TLS implementation separate from the conversation engine and allows deterministic tests with a fake transport.
-- The adapter validates generation options, handles non-2xx API responses, decodes JSON string escapes, and does not include the API key in error messages.
-
 ## Limitations
-This milestone provides the API adapter and its testable HTTP boundary, not a production network transport or a fully wired desktop setup. The application must supply a secure IHttpTransport implementation and load credentials securely before making live API calls. Persistent memory and retrieval are separate components; tool execution, multi-agent scheduling, speech, and rendered avatars are not included here.
+This is the conversation orchestration foundation, not a complete AI system. No concrete cloud/local provider, persistent memory, retrieval index, tool execution, multi-agent scheduler, speech, or avatar is included yet.
