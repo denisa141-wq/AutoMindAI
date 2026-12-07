@@ -7,7 +7,7 @@ AutoMindAI is a cross-platform C++20 application foundation for an AI-assisted a
 The current tree contains:
 
 - Portable C++20 core, CLI, configuration and module/plugin infrastructure.
-- Qt Quick desktop shell with persisted assistant profile settings and an integrated AI text-chat screen.
+- Qt Quick desktop shell with persisted assistant profile settings, an integrated AI text-chat screen and a collapsible right-side AI-agent dock for quick commands.
 - OpenAI-compatible chat requests through the Qt HTTPS transport, with API credentials read from `AUTOMINDAI_API_KEY`.
 - Chat context enriched from the local memory and knowledge stores.
 - Standard OBD-II DTC decoding and a documented subset of Mode 01 PIDs.
