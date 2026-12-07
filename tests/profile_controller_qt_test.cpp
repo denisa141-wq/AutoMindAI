@@ -69,6 +69,18 @@ int main(int argc, char* argv[]) {
             std::cerr << "Unsupported avatar model extension was accepted\n";
             return 1;
         }
+        const QString externalGltfPath = directory.filePath(QStringLiteral("external.gltf"));
+        QFile externalGltf(externalGltfPath);
+        if (!externalGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            std::cerr << "Could not create GLTF dependency fixture\\n";
+            return 1;
+        }
+        externalGltf.write(R"({"asset":{"version":"2.0"},"buffers":[{"uri":"mesh.bin","byteLength":4}]})");
+        externalGltf.close();
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(externalGltfPath))) {
+            std::cerr << "GLTF with an uncopied external buffer was accepted\\n";
+            return 1;
+        }
         reloaded.setAvatarModelUrl(QUrl{});
         if (!reloaded.saveProfile()) {
             std::cerr << "Clearing the optional avatar model failed\n";
