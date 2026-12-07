@@ -51,6 +51,7 @@ def fixture_document():
             "extras": {"targetNames": MORPHS},
             "primitives": [{"targets": [{} for _ in MORPHS]}],
         }],
+        "animations": [{"channels": [{"target": {"path": "weights"}}]}],
     }
 
 
@@ -72,6 +73,18 @@ class AvatarGlbValidationTests(unittest.TestCase):
     def test_valid_gltf_contract(self):
         errors = validate_document(fixture_document(), self.manifest)
         self.assertEqual(errors, [])
+
+    def test_animation_must_include_morph_weights(self):
+        document = fixture_document()
+        document["animations"] = [{"channels": [{"target": {"path": "translation"}}]}]
+        errors = validate_document(document, self.manifest)
+        self.assertTrue(any("morph-weight channel" in error for error in errors))
+
+    def test_missing_animation_is_reported(self):
+        document = fixture_document()
+        document.pop("animations")
+        errors = validate_document(document, self.manifest)
+        self.assertTrue(any("facial animation clip" in error for error in errors))
 
     def test_missing_morph_target_is_reported(self):
         document = fixture_document()
