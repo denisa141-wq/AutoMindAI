@@ -34,6 +34,8 @@ int main(int argc, char* argv[]) {
     AvatarPresentationBridge avatar(&profile);
     QObject::connect(&chat, &ChatController::busyChanged, &avatar,
         [&avatar, &chat]() { avatar.setThinking(chat.busy()); });
+    QObject::connect(&chat, &ChatController::assistantResponseReceived, &avatar,
+        [&avatar](const QString& response) { avatar.setEmotionFromText(response); });
     avatar.setThinking(chat.busy());
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
