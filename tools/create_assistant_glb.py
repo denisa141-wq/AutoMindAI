@@ -87,8 +87,10 @@ def eyelid_arc(name, points, radius, mat):
         point.handle_right_type = "AUTO"
     obj = bpy.data.objects.new(name, data)
     bpy.context.collection.objects.link(obj)
-    bpy.context.view_layer.objects.active = obj
+    # Convert only this curve; stale selection can otherwise convert unrelated meshes.
+    bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
     bpy.ops.object.convert(target="MESH")
     obj = bpy.context.object
     obj.name = name
