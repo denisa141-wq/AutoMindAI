@@ -60,6 +60,25 @@ void expires_incomplete_message() {
     CHECK(!rx.in_progress());
 }
 
+void rejects_empty_consecutive_frame_and_resets() {
+    IsoTpReassembler rx;
+    const auto now = std::chrono::steady_clock::now();
+    CHECK(rx.feed(frame({0x10, 0x09, 1, 2, 3, 4, 5, 6}), now));
+    CHECK(rx.in_progress());
+    const auto malformed = rx.feed(frame({0x21}), now + std::chrono::milliseconds(1));
+    CHECK(!malformed);
+    CHECK(!rx.in_progress());
+}
+
+void expires_at_exact_deadline() {
+    IsoTpReassembler rx({std::chrono::milliseconds(20), 4095});
+    const auto now = std::chrono::steady_clock::now();
+    CHECK(rx.feed(frame({0x10, 0x09, 1, 2, 3, 4, 5, 6}), now));
+    const auto expired = rx.feed(frame({0x21, 7, 8}), now + std::chrono::milliseconds(20));
+    CHECK(!expired);
+    CHECK(!rx.in_progress());
+}
+
 void validates_can_identifier_and_flow_status() {
     IsoTpReassembler rx;
     CanFrame invalid_standard{0x800U, false, {0x01, 0xAA}};
@@ -87,6 +106,8 @@ int main() {
     expires_incomplete_message();
     rejects_malformed_frames();
     validates_can_identifier_and_flow_status();
+    rejects_empty_consecutive_frame_and_resets();
+    expires_at_exact_deadline();
     if (failures != 0) {
         std::cerr << failures << " ISO-TP tests failed\\n";
         return 1;
