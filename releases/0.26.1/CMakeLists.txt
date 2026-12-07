@@ -1,0 +1,196 @@
+cmake_minimum_required(VERSION 3.20)
+project(AutoMindAI VERSION 0.26.1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+function(automindai_enable_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endfunction()
+
+add_library(automind_core
+    src/core/application.cpp
+    src/core/config.cpp
+    src/core/assistant_profile.cpp
+    src/ai/conversation_engine.cpp
+    src/diagnostics/obd2.cpp
+    src/diagnostics/elm327.cpp
+    src/diagnostics/serial_channel.cpp
+    src/diagnostics/elm327_client.cpp
+    src/common/logger.cpp
+    src/modules/module_registry.cpp
+    src/plugins/dynamic_library.cpp
+    src/plugins/plugin_loader.cpp
+)
+
+# AutoMindAI AI modules 0.12.0 - 0.26.1
+file(GLOB AUTOMINDAI_AI_MODULE_SOURCES
+    CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/*.cpp"
+)
+
+list(REMOVE_ITEM AUTOMINDAI_AI_MODULE_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/conversation_engine.cpp"
+)
+
+target_sources(automind_core PRIVATE
+    ${AUTOMINDAI_AI_MODULE_SOURCES}
+)
+
+target_include_directories(automind_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_definitions(automind_core PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
+target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS})
+automindai_enable_warnings(automind_core)
+
+add_executable(automindai src/main.cpp)
+target_link_libraries(automindai PRIVATE automind_core)
+target_compile_definitions(automindai PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
+automindai_enable_warnings(automindai)
+add_custom_command(TARGET automindai POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/config/default.ini"
+        "$<TARGET_FILE_DIR:automindai>/config/default.ini")
+
+# The desktop UI is optional so the portable core and its tests remain buildable
+# on systems where Qt 6 is not installed.
+find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Qml Quick QuickControls2)
+if(Qt6_FOUND)
+    set(CMAKE_AUTOMOC ON)
+    set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
+    qt_add_executable(automindai_gui
+        src/gui/main.cpp
+        src/gui/profile_controller.cpp
+        src/gui/profile_controller.hpp
+    )
+    qt_add_qml_module(automindai_gui
+        URI AutoMindAI
+        VERSION 1.0
+        RESOURCE_PREFIX /qt/qml
+        QML_FILES ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml
+    )
+    target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
+    target_link_libraries(automindai_gui PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    )
+    automindai_enable_warnings(automindai_gui)
+    add_custom_command(TARGET automindai_gui POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/config"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/config/default.ini"
+            "$<TARGET_FILE_DIR:automindai_gui>/config/default.ini")
+else()
+    message(STATUS "Qt 6.2+ not found: desktop GUI target is disabled; core/CLI remain available")
+endif()
+
+configure_file(config/default.ini config/default.ini COPYONLY)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_library(test_plugin MODULE tests/plugins/test_plugin.cpp)
+    target_include_directories(test_plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    set_target_properties(test_plugin PROPERTIES
+        PREFIX ""
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test_plugins"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test_plugins"
+    )
+    automindai_enable_warnings(test_plugin)
+
+    add_library(bad_test_plugin MODULE tests/plugins/bad_plugin.cpp)
+    target_include_directories(bad_test_plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    set_target_properties(bad_test_plugin PROPERTIES
+        PREFIX ""
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bad_test_plugins"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bad_test_plugins"
+    )
+    automindai_enable_warnings(bad_test_plugin)
+
+    add_library(throwing_destroy_test_plugin MODULE tests/plugins/throwing_destroy_plugin.cpp)
+    target_include_directories(throwing_destroy_test_plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    set_target_properties(throwing_destroy_test_plugin PROPERTIES
+        PREFIX ""
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/throwing_destroy_plugins"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/throwing_destroy_plugins"
+    )
+    automindai_enable_warnings(throwing_destroy_test_plugin)
+
+    add_executable(ai_core_tests tests/ai_core_tests.cpp)
+    target_link_libraries(ai_core_tests PRIVATE automind_core)
+    automindai_enable_warnings(ai_core_tests)
+    add_test(NAME ai_core_tests COMMAND ai_core_tests)
+
+    add_executable(core_tests tests/core_tests.cpp)
+    target_link_libraries(core_tests PRIVATE automind_core)
+    target_compile_definitions(core_tests PRIVATE
+        AUTOMINDAI_TEST_PLUGIN_PATH="$<TARGET_FILE:test_plugin>"
+        AUTOMINDAI_BAD_TEST_PLUGIN_PATH="$<TARGET_FILE:bad_test_plugin>"
+        AUTOMINDAI_THROWING_DESTROY_PLUGIN_PATH="$<TARGET_FILE:throwing_destroy_test_plugin>")
+    add_dependencies(core_tests test_plugin bad_test_plugin throwing_destroy_test_plugin)
+    automindai_enable_warnings(core_tests)
+    add_test(NAME core_tests COMMAND core_tests)
+    add_test(NAME cli_help COMMAND automindai --help)
+    add_test(NAME cli_version COMMAND automindai --version)
+    add_test(NAME cli_decode_dtc COMMAND automindai --decode-dtc 0301)
+    set_tests_properties(cli_decode_dtc PROPERTIES PASS_REGULAR_EXPRESSION "P0301")
+    add_test(NAME cli_rejects_empty_dtc COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:automindai> -DCASE=empty_dtc
+        "-DEXPECT=DTC must be exactly four hexadecimal characters"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/expect_cli_failure.cmake")
+    add_test(NAME cli_config_check COMMAND automindai --check-config
+        --config "${CMAKE_CURRENT_SOURCE_DIR}/config/default.ini")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/unrelated-working-directory")
+    add_test(NAME cli_default_config_from_other_cwd COMMAND automindai --check-config)
+    set_tests_properties(cli_default_config_from_other_cwd PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/unrelated-working-directory")
+    add_test(NAME cli_assistant_profile COMMAND automindai --assistant-profile
+        --config "${CMAKE_CURRENT_SOURCE_DIR}/config/default.ini")
+    add_test(NAME cli_rejects_invalid_assistant_profile COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:automindai> -DCASE=invalid_assistant
+        -DCONFIG=${CMAKE_CURRENT_SOURCE_DIR}/tests/config_invalid_assistant.ini
+        -DEXPECT=assistant.avatar_style
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/expect_cli_failure.cmake")
+    add_test(NAME cli_rejects_invalid_autoload_strict COMMAND ${CMAKE_COMMAND}
+        -DPROGRAM=$<TARGET_FILE:automindai> -DCASE=invalid_autoload
+        -DCONFIG=${CMAKE_CURRENT_SOURCE_DIR}/tests/config_invalid_autoload.ini
+        "-DEXPECT=modules.autoload must be true/false or 1/0"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/expect_cli_failure.cmake")
+endif()
+
+
+if(BUILD_TESTING)
+    file(GLOB AUTOMINDAI_PATCH_TESTS
+        CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/*_tests.cpp"
+    )
+
+    foreach(test_source IN LISTS AUTOMINDAI_PATCH_TESTS)
+        get_filename_component(test_name
+            "${test_source}" NAME_WE)
+
+        if(test_name STREQUAL "ai_core_tests")
+            continue()
+        endif()
+
+        if(NOT TARGET "${test_name}")
+            add_executable("${test_name}" "${test_source}")
+            target_link_libraries("${test_name}"
+                PRIVATE automind_core
+            )
+            automindai_enable_warnings("${test_name}")
+            add_test(NAME "${test_name}" COMMAND "${test_name}")
+        endif()
+
+        # Keep assert() active in Release: current tests perform setup inside assert expressions.
+        if(MSVC)
+            target_compile_options("${test_name}" PRIVATE /UNDEBUG)
+        else()
+            target_compile_options("${test_name}" PRIVATE -UNDEBUG)
+        endif()
+    endforeach()
+endif()
+
