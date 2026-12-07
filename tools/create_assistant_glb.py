@@ -1,0 +1,207 @@
+"""Generate the first rigged AutoMindAI assistant GLB in Blender.
+
+Run with Blender 4.x:
+  blender --background --python tools/create_assistant_glb.py
+Output:
+  assets/automindai_assistant_female.glb
+
+This is a procedural first-pass production asset, not a scanned or photorealistic human.
+It includes the required facial shape keys and deform bones from avatar_rig_manifest.json.
+"""
+from pathlib import Path
+import bpy
+import math
+from mathutils import Vector
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "assets" / "automindai_assistant_female.glb"
+OUT.parent.mkdir(parents=True, exist_ok=True)
+
+# Start from an empty scene.
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete(use_global=False)
+for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.armatures):
+    pass
+
+def material(name, color, roughness=0.65, metallic=0.0):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1.0)
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*color, 1.0)
+    p.inputs["Roughness"].default_value = roughness
+    p.inputs["Metallic"].default_value = metallic
+    return m
+
+SKIN = material("Porcelain warm skin", (0.72, 0.49, 0.39), 0.72)
+HAIR = material("Pearl white hair", (0.82, 0.87, 0.94), 0.38)
+EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.28)
+IRIS = material("Clear blue iris", (0.055, 0.34, 0.62), 0.24)
+PUPIL = material("Pupil", (0.008, 0.014, 0.025), 0.18)
+LIPS = material("Soft rose lips", (0.48, 0.16, 0.20), 0.48)
+CLOTH = material("Pale blue assistant uniform", (0.68, 0.79, 0.88), 0.82)
+DARK = material("Uniform trim", (0.24, 0.40, 0.55), 0.6)
+
+def uv_sphere(name, loc, scale, mat, segments=40, rings=28):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)
+    o = bpy.context.object
+    o.name = name
+    o.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if mat:
+        o.data.materials.append(mat)
+    bpy.ops.object.shade_smooth()
+    return o
+
+def capsule(name, a, b, radius, mat, vertices=24):
+    a, b = Vector(a), Vector(b)
+    d = b - a
+    mid = (a + b) * 0.5
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=d.length, location=mid)
+    o = bpy.context.object
+    o.name = name
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = d.to_track_quat("Z", "Y")
+    if mat:
+        o.data.materials.append(mat)
+    bevel = o.modifiers.new("Soft rounded edges", "BEVEL")
+    bevel.width = radius * 0.45
+    bevel.segments = 3
+    o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+    return o
+
+# Armature: all required joints are real deform bones and are included in skins.
+arm_data = bpy.data.armatures.new("AutoMindAI Assistant Rig")
+rig = bpy.data.objects.new("AutoMindAI_Female_Rig", arm_data)
+bpy.context.collection.objects.link(rig)
+bpy.context.view_layer.objects.active = rig
+rig.select_set(True)
+bpy.ops.object.mode_set(mode="EDIT")
+bones = {}
+def bone(name, head, tail, parent=None):
+    b = arm_data.edit_bones.new(name)
+    b.head, b.tail = head, tail
+    if parent:
+        b.parent = bones[parent]
+    bones[name] = b
+
+bone("Root", (0, 0, 0.05), (0, 0, 0.45))
+bone("Neck", (0, 0, 1.35), (0, 0, 1.62), "Root")
+bone("Head", (0, 0, 1.58), (0, 0, 2.45), "Neck")
+bone("Eye.L", (-0.25, -0.31, 1.88), (-0.25, -0.43, 1.88), "Head")
+bone("Eye.R", (0.25, -0.31, 1.88), (0.25, -0.43, 1.88), "Head")
+bone("Hair.Front.01", (0, -0.05, 2.36), (0, -0.16, 2.12), "Head")
+bone("Hair.Front.02", (0, -0.16, 2.12), (0, -0.22, 1.91), "Hair.Front.01")
+bone("Hair.Side.L.01", (-0.39, 0.0, 2.20), (-0.48, 0.0, 1.72), "Head")
+bone("Hair.Side.R.01", (0.39, 0.0, 2.20), (0.48, 0.0, 1.72), "Head")
+bpy.ops.object.mode_set(mode="OBJECT")
+for b in arm_data.bones:
+    b.use_deform = True
+
+def skin_to(obj, bone_name):
+    obj.parent = rig
+    mod = obj.modifiers.new("Assistant Armature", "ARMATURE")
+    mod.object = rig
+    vg = obj.vertex_groups.new(name=bone_name)
+    vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    return obj
+
+# Torso and neck.
+torso = uv_sphere("Uniform torso", (0, 0.02, 0.83), (0.55, 0.30, 0.73), CLOTH)
+skin_to(torso, "Root")
+neck = uv_sphere("Neck mesh", (0, 0, 1.48), (0.19, 0.19, 0.34), SKIN)
+skin_to(neck, "Neck")
+# Collar.
+collar = uv_sphere("Uniform collar", (0, -0.015, 1.35), (0.31, 0.27, 0.12), DARK)
+skin_to(collar, "Neck")
+
+# Head with all 12 named morph targets.
+head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 64, 48)
+skin_to(head, "Head")
+bpy.context.view_layer.objects.active = head
+head.shape_key_add(name="Basis")
+targets = [
+    "eyeBlinkLeft", "eyeBlinkRight", "browDownLeft", "browDownRight",
+    "browInnerUpLeft", "browInnerUpRight", "mouthSmileLeft", "mouthSmileRight",
+    "mouthFrownLeft", "mouthFrownRight", "jawOpen", "mouthPucker"
+]
+for name in targets:
+    key = head.shape_key_add(name=name)
+    for i, v in enumerate(head.data.vertices):
+        x, y, z = v.co
+        # Coordinates are local to the head sphere; face points toward -Y.
+        if name == "eyeBlinkLeft" and -0.36 < x < -0.08 and 0.02 < z < 0.25 and y < -0.25:
+            key.data[i].co.z -= 0.035
+        elif name == "eyeBlinkRight" and 0.08 < x < 0.36 and 0.02 < z < 0.25 and y < -0.25:
+            key.data[i].co.z -= 0.035
+        elif name.startswith("browDown") and abs(x) > 0.08 and 0.25 < z < 0.43 and y < -0.22:
+            key.data[i].co.z -= 0.025
+        elif name.startswith("browInnerUp") and abs(x) < 0.20 and 0.25 < z < 0.43 and y < -0.22:
+            key.data[i].co.z += 0.035
+        elif name.startswith("mouthSmile") and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
+            key.data[i].co.z += 0.035
+        elif name.startswith("mouthFrown") and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
+            key.data[i].co.z -= 0.035
+        elif name == "jawOpen" and -0.22 < x < 0.22 and -0.40 < z < -0.16 and y < -0.20:
+            key.data[i].co.z -= 0.075
+        elif name == "mouthPucker" and abs(x) < 0.16 and -0.16 < z < 0.04 and y < -0.30:
+            key.data[i].co.y -= 0.045
+
+# Eyes, irises, pupils and brows.
+for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
+    eye = uv_sphere("EyeWhite." + side, (x, -0.355, 2.035), (0.105, 0.055, 0.067), EYE_WHITE)
+    skin_to(eye, eye_bone)
+    iris = uv_sphere("BlueIris." + side, (x, -0.407, 2.035), (0.047, 0.022, 0.049), IRIS)
+    skin_to(iris, eye_bone)
+    pupil = uv_sphere("Pupil." + side, (x, -0.426, 2.035), (0.021, 0.012, 0.029), PUPIL)
+    skin_to(pupil, eye_bone)
+    brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.018, HAIR)
+    skin_to(brow, "Head")
+
+# Nose and lips.
+nose = uv_sphere("Nose", (0, -0.405, 1.94), (0.065, 0.075, 0.095), SKIN)
+skin_to(nose, "Head")
+upper_lip = uv_sphere("UpperLip", (0, -0.391, 1.835), (0.115, 0.027, 0.026), LIPS)
+skin_to(upper_lip, "Head")
+lower_lip = uv_sphere("LowerLip", (0, -0.394, 1.795), (0.105, 0.026, 0.028), LIPS)
+skin_to(lower_lip, "Head")
+
+# Pearl-white hair cap and long, individually weighted side locks.
+cap = uv_sphere("HairCap", (0, 0.055, 2.26), (0.49, 0.43, 0.42), HAIR)
+skin_to(cap, "Head")
+front = uv_sphere("FrontFringe", (0, -0.30, 2.22), (0.34, 0.16, 0.18), HAIR)
+skin_to(front, "Hair.Front.01")
+front2 = capsule("FrontLock02", (0, -0.33, 2.22), (0, -0.35, 2.04), 0.095, HAIR)
+skin_to(front2, "Hair.Front.02")
+for side, sign, bn in (("L", -1, "Hair.Side.L.01"), ("R", 1, "Hair.Side.R.01")):
+    lock = uv_sphere("LongHair." + side, (sign*0.43, 0.055, 1.83), (0.14, 0.19, 0.66), HAIR)
+    lock.rotation_euler[1] = sign * math.radians(7)
+    skin_to(lock, bn)
+    tip = uv_sphere("HairTip." + side, (sign*0.45, 0.035, 1.27), (0.13, 0.17, 0.20), HAIR)
+    skin_to(tip, bn)
+
+# Simple shoulder-length sleeves and upper arms.
+for side, sign in (("L", -1), ("R", 1)):
+    sleeve = uv_sphere("Sleeve." + side, (sign*0.49, 0.015, 1.12), (0.20, 0.24, 0.30), CLOTH)
+    skin_to(sleeve, "Root")
+    arm = capsule("Arm." + side, (sign*0.50, 0, 1.12), (sign*0.67, -0.01, 0.62), 0.105, SKIN)
+    skin_to(arm, "Root")
+
+# Export all visible meshes with armature skin and facial shape keys.
+bpy.ops.object.select_all(action="DESELECT")
+rig.select_set(True)
+for obj in bpy.context.scene.objects:
+    if obj.type == "MESH":
+        obj.select_set(True)
+bpy.context.view_layer.objects.active = rig
+bpy.ops.export_scene.gltf(
+    filepath=str(OUT),
+    export_format="GLB",
+    use_selection=True,
+    export_skins=True,
+    export_morph=True,
+    export_morph_normal=False,
+    export_animations=True,
+    export_apply=False,
+)
+print(f"Exported AutoMindAI assistant GLB: {OUT}")
