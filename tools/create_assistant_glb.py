@@ -34,6 +34,19 @@ def material(name, color, roughness=0.65, metallic=0.0):
     return m
 
 SKIN = material("Porcelain warm skin", (0.72, 0.49, 0.39), 0.48)
+# Fine procedural skin relief: restrained pores and soft micro-roughness.
+_skin_nodes = SKIN.node_tree.nodes
+_skin_links = SKIN.node_tree.links
+_skin_bsdf = _skin_nodes.get("Principled BSDF")
+_skin_noise = _skin_nodes.new("ShaderNodeTexNoise")
+_skin_noise.inputs["Scale"].default_value = 185.0
+_skin_noise.inputs["Detail"].default_value = 2.2
+_skin_noise.inputs["Roughness"].default_value = 0.72
+_skin_bump = _skin_nodes.new("ShaderNodeBump")
+_skin_bump.inputs["Strength"].default_value = 0.12
+_skin_bump.inputs["Distance"].default_value = 0.012
+_skin_links.new(_skin_noise.outputs["Fac"], _skin_bump.inputs["Height"])
+_skin_links.new(_skin_bump.outputs["Normal"], _skin_bsdf.inputs["Normal"])
 _skin_shader = SKIN.node_tree.nodes.get("Principled BSDF")
 if _skin_shader and "Subsurface Weight" in _skin_shader.inputs:
     _skin_shader.inputs["Subsurface Weight"].default_value = 0.075
@@ -184,7 +197,16 @@ collar = uv_sphere("Uniform collar", (0, -0.015, 1.35), (0.31, 0.27, 0.12), DARK
 skin_to(collar, "Neck")
 
 # Head with all 12 named morph targets.
-head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 64, 48)
+head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
+# Shape the primitive base toward a tapered jaw and fuller cheek line.
+for vertex in head.data.vertices:
+    z_norm = vertex.co.z / 0.60
+    if z_norm < -0.12:
+        t = min(1.0, max(0.0, (-z_norm - 0.12) / 0.88))
+        vertex.co.x *= 1.0 - 0.20 * t
+    elif 0.05 < z_norm < 0.48:
+        vertex.co.x *= 1.0 + 0.035 * (1.0 - abs(z_norm - 0.25) / 0.23)
+head.data.update()
 skin_to(head, "Head")
 bpy.context.view_layer.objects.active = head
 head.shape_key_add(name="Basis")
@@ -225,6 +247,9 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     pupil = uv_sphere("Pupil." + side, (x, -0.426, 2.035), (0.021, 0.012, 0.029), PUPIL)
     skin_to(pupil, eye_bone)
     add_eye_blink_morphs(pupil, side)
+    # Tiny corneal catchlight gives the eye a wet, optical highlight.
+    catchlight = uv_sphere("EyeCatchlight." + side, (x-0.014, -0.440, 2.056), (0.010, 0.006, 0.012), EYE_WHITE, 20, 12)
+    skin_to(catchlight, eye_bone)
     brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.018, HAIR)
     skin_to(brow, "Head")
     # Separate upper and lower eyelid rims give the eyes a defined, less spherical contour.
