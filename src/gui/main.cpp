@@ -1,5 +1,6 @@
 #include "profile_controller.hpp"
 #include "chat_controller.hpp"
+#include "avatar_presentation_bridge.hpp"
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -30,9 +31,11 @@ int main(int argc, char* argv[]) {
 
     ProfileController profile(configPath);
     ChatController chat(QString::fromStdString(configPath.string()));
+    AvatarPresentationBridge avatar(&profile, &chat);
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
+    engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/AutoMindAI/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
     return app.exec();
