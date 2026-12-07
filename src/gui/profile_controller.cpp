@@ -57,6 +57,7 @@ bool ProfileController::load() {
     language_ = readValue(values, "assistant.language", language_);
     avatarGender_ = readValue(values, "assistant.avatar_gender", avatarGender_);
     avatarStyle_ = readValue(values, "assistant.avatar_style", avatarStyle_);
+    avatarModelUrl_ = QUrl(readValue(values, "assistant.avatar_model_url", QString{}));
     voiceId_ = readValue(values, "assistant.voice_id", voiceId_);
     voiceStyle_ = readValue(values, "assistant.voice_style", voiceStyle_);
     communicationStyle_ = readValue(values, "assistant.communication_style", communicationStyle_);
@@ -95,6 +96,18 @@ bool ProfileController::validate(QString* reason) const {
     if (!oneOf(avatarStyle_, {"realistic-3d", "stylized-3d", "2d", "minimal"})) {
         *reason = QStringLiteral("Некорректный стиль аватара."); return false;
     }
+    if (!avatarModelUrl_.isEmpty()) {
+        const QString scheme = avatarModelUrl_.scheme().toLower();
+        const QString suffix = QFileInfo(avatarModelUrl_.path()).suffix().toLower();
+        const QFileInfo modelFile(avatarModelUrl_.toLocalFile());
+        if (!avatarModelUrl_.isLocalFile() ||
+            scheme != QStringLiteral("file") ||
+            !oneOf(suffix, {"glb", "gltf"}) ||
+            avatarModelUrl_.toString(QUrl::FullyEncoded).size() > 2048 ||
+            !modelFile.exists() || !modelFile.isFile() || !modelFile.isReadable()) {
+            *reason = QStringLiteral("Выберите существующий и доступный для чтения локальный файл .glb или .gltf."); return false;
+        }
+    }
     if (!oneOf(voiceStyle_, {"calm", "neutral", "energetic", "soft"})) {
         *reason = QStringLiteral("Некорректный стиль голоса."); return false;
     }
@@ -126,6 +139,7 @@ bool ProfileController::saveProfile() {
     const QMap<QString, QString> updates{
         {"assistant.name", assistantName_.trimmed()}, {"assistant.language", language_},
         {"assistant.avatar_gender", avatarGender_}, {"assistant.avatar_style", avatarStyle_},
+        {"assistant.avatar_model_url", avatarModelUrl_.toString(QUrl::FullyEncoded)},
         {"assistant.voice_id", voiceId_}, {"assistant.voice_style", voiceStyle_},
         {"assistant.communication_style", communicationStyle_},
         {"assistant.speech_enabled", speechEnabled_ ? "true" : "false"},
@@ -174,7 +188,8 @@ bool ProfileController::saveProfile() {
 
 void ProfileController::resetToDefaults() {
     assistantName_ = "AutoMind"; language_ = "ru-RU"; avatarGender_ = "female";
-    avatarStyle_ = "realistic-3d"; voiceId_ = "ru-RU-female-1"; voiceStyle_ = "calm";
+    avatarStyle_ = "realistic-3d"; avatarModelUrl_.clear();
+    voiceId_ = "ru-RU-female-1"; voiceStyle_ = "calm";
     communicationStyle_ = "technical"; speechEnabled_ = true;
     emit profileChanged();
 }
@@ -195,6 +210,12 @@ PROFILE_GETSET(QString, voiceId, setVoiceId, voiceId_)
 PROFILE_GETSET(QString, voiceStyle, setVoiceStyle, voiceStyle_)
 PROFILE_GETSET(QString, communicationStyle, setCommunicationStyle, communicationStyle_)
 #undef PROFILE_GETSET
+QUrl ProfileController::avatarModelUrl() const { return avatarModelUrl_; }
+void ProfileController::setAvatarModelUrl(const QUrl& value) {
+    if (avatarModelUrl_ == value) return;
+    avatarModelUrl_ = value;
+    emit profileChanged();
+}
 bool ProfileController::speechEnabled() const { return speechEnabled_; }
 void ProfileController::setSpeechEnabled(bool value) { if (speechEnabled_ == value) return; speechEnabled_ = value; emit profileChanged(); }
 bool ProfileController::firstRun() const { return firstRun_; }
