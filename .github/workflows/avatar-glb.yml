@@ -1,0 +1,45 @@
+name: AutoMindAI avatar GLB validation
+
+on:
+  push:
+    branches:
+      - main
+      - 'codex/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-and-validate:
+    name: Blender GLB generation and contract validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Generate rigged assistant GLB
+        run: |
+          blender --background --python tools/create_assistant_glb.py
+          test -s assets/automindai_assistant_female.glb
+
+      - name: Validate GLB contract
+        run: |
+          python3 tools/validate_avatar_glb.py assets/automindai_assistant_female.glb
+          python3 -m unittest discover -s tests -p 'test_validate_avatar_glb.py' -v
+
+      - name: Upload generated GLB for visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-assistant-female-glb
+          path: assets/automindai_assistant_female.glb
+          if-no-files-found: error
+          retention-days: 14
