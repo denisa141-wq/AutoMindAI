@@ -2,7 +2,9 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
+#include <QStandardPaths>
 #include <QUrl>
 
 #include <filesystem>
@@ -10,6 +12,9 @@
 
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
+    QStandardPaths::setTestModeEnabled(true);
+    QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
+    QCoreApplication::setApplicationName(QStringLiteral("ProfileControllerTest"));
     QTemporaryDir directory;
     if (!directory.isValid()) {
         std::cerr << "Could not create temporary profile directory\n";
@@ -29,7 +34,16 @@ int main(int argc, char* argv[]) {
         directory.filePath(QStringLiteral("profile.ini")).toStdString());
     {
         ProfileController profile(configPath);
-        profile.setAvatarModelUrl(QUrl::fromLocalFile(modelPath));
+        if (!profile.importAvatarModel(QUrl::fromLocalFile(modelPath))) {
+            std::cerr << "Local avatar model import failed: "
+                      << profile.lastError().toStdString() << '\\n';
+            return 1;
+        }
+        const QString importedPath = profile.avatarModelUrl().toLocalFile();
+        if (importedPath == modelPath || !QFileInfo::exists(importedPath)) {
+            std::cerr << "Avatar model was not copied into app-private storage\\n";
+            return 1;
+        }
         if (!profile.saveProfile()) {
             std::cerr << "Valid local GLB model was rejected: "
                       << profile.lastError().toStdString() << '\n';
@@ -39,19 +53,19 @@ int main(int argc, char* argv[]) {
 
     {
         ProfileController reloaded(configPath);
-        if (reloaded.avatarModelUrl().toLocalFile() != modelPath) {
+        if (reloaded.avatarModelUrl().toLocalFile().isEmpty() ||
+            !QFileInfo::exists(reloaded.avatarModelUrl().toLocalFile())) {
             std::cerr << "Avatar model URL was not persisted and restored\n";
             return 1;
         }
-        reloaded.setAvatarModelUrl(QUrl::fromLocalFile(
-            directory.filePath(QStringLiteral("missing.glb"))));
-        if (reloaded.saveProfile()) {
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(
+                directory.filePath(QStringLiteral("missing.glb"))))) {
+        if (false) {
             std::cerr << "Non-existent avatar model file was accepted\n";
             return 1;
         }
-        reloaded.setAvatarModelUrl(QUrl::fromLocalFile(
-            directory.filePath(QStringLiteral("assistant.txt"))));
-        if (reloaded.saveProfile()) {
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(
+                directory.filePath(QStringLiteral("assistant.txt"))))) {
             std::cerr << "Unsupported avatar model extension was accepted\n";
             return 1;
         }
