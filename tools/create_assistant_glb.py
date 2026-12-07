@@ -33,10 +33,15 @@ def material(name, color, roughness=0.65, metallic=0.0):
     p.inputs["Metallic"].default_value = metallic
     return m
 
-SKIN = material("Porcelain warm skin", (0.72, 0.49, 0.39), 0.72)
-HAIR = material("Pearl white hair", (0.82, 0.87, 0.94), 0.38)
-EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.28)
-IRIS = material("Clear blue iris", (0.055, 0.34, 0.62), 0.24)
+SKIN = material("Porcelain warm skin", (0.72, 0.49, 0.39), 0.48)
+_skin_shader = SKIN.node_tree.nodes.get("Principled BSDF")
+if _skin_shader and "Subsurface Weight" in _skin_shader.inputs:
+    _skin_shader.inputs["Subsurface Weight"].default_value = 0.075
+    _skin_shader.inputs["Subsurface Radius"].default_value = (1.0, 0.42, 0.25)
+    _skin_shader.inputs["Specular IOR Level"].default_value = 0.32
+HAIR = material("Pearl white hair", (0.82, 0.87, 0.94), 0.29, 0.04)
+EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.19)
+IRIS = material("Clear blue iris", (0.055, 0.34, 0.62), 0.17, 0.05)
 PUPIL = material("Pupil", (0.008, 0.014, 0.025), 0.18)
 LIPS = material("Soft rose lips", (0.48, 0.16, 0.20), 0.48)
 MOUTH_INNER = material("Natural mouth interior", (0.075, 0.018, 0.025), 0.88)
@@ -325,3 +330,59 @@ bpy.ops.export_scene.gltf(
     export_apply=False,
 )
 print(f"Exported AutoMindAI assistant GLB: {OUT}")
+
+
+# Studio render and a short facial-expression loop for visual review.
+from mathutils import Vector
+scene = bpy.context.scene
+scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(bpy.types, "BLENDER_EEVEE_NEXT") else "BLENDER_EEVEE"
+scene.render.resolution_x = 640
+scene.render.resolution_y = 640
+scene.render.resolution_percentage = 100
+scene.render.image_settings.file_format = "PNG"
+scene.render.film_transparent = False
+scene.world.color = (0.018, 0.032, 0.055)
+scene.view_settings.view_transform = "AgX"
+camera_data = bpy.data.cameras.new("AssistantPreviewCamera")
+camera = bpy.data.objects.new("AssistantPreviewCamera", camera_data)
+scene.collection.objects.link(camera)
+camera.location = (3.15, -7.5, 2.20)
+target = Vector((0.0, 0.0, 1.28))
+camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+camera_data.type = "ORTHO"
+camera_data.ortho_scale = 3.05
+scene.camera = camera
+
+def area_light(name, location, energy, size, color):
+    data = bpy.data.lights.new(name, "AREA")
+    data.energy = energy
+    data.shape = "DISK"
+    data.size = size
+    data.color = color
+    obj = bpy.data.objects.new(name, data)
+    scene.collection.objects.link(obj)
+    obj.location = location
+    obj.rotation_euler = (target - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+area_light("Key softbox", (-3.8, -4.5, 5.2), 520, 4.0, (0.78, 0.86, 1.0))
+area_light("Warm face fill", (4.0, -3.0, 2.8), 260, 3.0, (1.0, 0.78, 0.66))
+area_light("Hair rim", (0.5, 2.5, 4.0), 650, 2.5, (0.55, 0.72, 1.0))
+preview_dir = ROOT / "build" / "avatar_preview"
+preview_dir.mkdir(parents=True, exist_ok=True)
+head_keys = head.data.shape_keys.key_blocks
+scene.frame_start, scene.frame_end = 1, 24
+for frame in range(1, 25):
+    scene.frame_set(frame)
+    blink = 0.0
+    if 8 <= frame <= 11:
+        blink = (frame - 7) / 2.0 if frame <= 9 else (12 - frame) / 2.0
+    head_keys["eyeBlinkLeft"].value = max(0.0, min(1.0, blink))
+    head_keys["eyeBlinkRight"].value = max(0.0, min(1.0, blink))
+    head_keys["mouthSmileLeft"].value = 0.12 if frame >= 15 else 0.0
+    head_keys["mouthSmileRight"].value = 0.12 if frame >= 15 else 0.0
+    for key_name in ("eyeBlinkLeft", "eyeBlinkRight", "mouthSmileLeft", "mouthSmileRight"):
+        head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
+    scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
+    bpy.ops.render.render(write_still=True)
+print(f"Rendered avatar preview frames: {preview_dir}")
+
