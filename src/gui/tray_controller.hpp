@@ -1,0 +1,23 @@
+#pragma once
+
+#include <QObject>
+#include <QPointer>
+#include <QSystemTrayIcon>
+
+class QWindow;
+
+class TrayController final : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool available READ available CONSTANT)
+
+public:
+    explicit TrayController(QWindow* window, QObject* parent = nullptr);
+
+    bool available() const;
+    Q_INVOKABLE void hideToTray();
+    Q_INVOKABLE void restoreWindow();
+
+private:
+    QPointer<QWindow> window_;
+    QSystemTrayIcon trayIcon_;
+};
