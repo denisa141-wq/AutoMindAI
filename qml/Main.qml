@@ -240,6 +240,24 @@ ApplicationWindow {
                                                 value: profileController.avatarModelUrl
                                                 when: avatar3dLoader.status === Loader.Ready
                                             }
+                                            Binding {
+                                                target: avatar3dLoader.item
+                                                property: "activity"
+                                                value: avatarController.activity
+                                                when: avatar3dLoader.status === Loader.Ready
+                                            }
+                                            Binding {
+                                                target: avatar3dLoader.item
+                                                property: "emotion"
+                                                value: avatarController.emotion
+                                                when: avatar3dLoader.status === Loader.Ready
+                                            }
+                                            Binding {
+                                                target: avatar3dLoader.item
+                                                property: "windStrength"
+                                                value: avatarController.windStrength
+                                                when: avatar3dLoader.status === Loader.Ready
+                                            }
                                             AvatarPreview {
                                                 anchors.fill: parent
                                                 gender: profileController.avatarGender
@@ -276,7 +294,28 @@ ApplicationWindow {
                                     ColumnLayout { Layout.fillWidth: true; spacing: 7
                                         Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
-                                        Text { text: "Фотопортрет подключён. Во время обработки запроса включается лёгкая анимация мимики; голосовой движок пока не подключён."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { text: "Фотопортрет подключён. Голосовой движок и синхронизация губ пока не подключены."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { text: "Состояние ассистента: " + avatarController.activityText; color: "#91a0b2"; font.pixelSize: 10 }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text { text: "Эмоция"; color: "#91a0b2"; font.pixelSize: 10 }
+                                            ComboBox {
+                                                Layout.fillWidth: true
+                                                model: ["Нейтральная", "Улыбка", "Хмурится", "Грусть", "Радость", "Плач"]
+                                                onActivated: avatarController.setEmotion(["neutral", "smile", "frown", "sad", "happy", "crying"][currentIndex])
+                                            }
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text { text: "Ветер"; color: "#91a0b2"; font.pixelSize: 10 }
+                                            Slider {
+                                                Layout.fillWidth: true
+                                                from: 0
+                                                to: 1
+                                                value: avatarController.windStrength
+                                                onMoved: avatarController.setWindStrength(value)
+                                            }
+                                        }
                                         Text {
                                             text: profileController.avatarModelUrl.toString().length === 0
                                                   ? "3D-модель: файл не выбран"

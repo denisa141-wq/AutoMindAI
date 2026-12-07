@@ -5,10 +5,20 @@ import QtQuick3D.AssetUtils
 Item {
     id: root
     property string gender: "female"
+    property string activity: "idle"
+    property string emotion: "neutral"
+    property real windStrength: 0.0
     property real motionAmount: 1.0
     property url modelSource: ""
     property real modelScale: 100.0
     property real modelYOffset: -85.0
+
+    readonly property color skinColor: gender === "male" ? "#c89e80" :
+                                       gender === "female" ? "#d8ad92" : "#c6a58e"
+    readonly property color hairColor: "#dce3ed"
+    readonly property bool smiling: emotion === "smile" || emotion === "happy"
+    readonly property bool sadExpression: emotion === "sad" || emotion === "crying"
+    readonly property bool narrowedEyes: emotion === "happy" || emotion === "frown"
     readonly property string modelLoadStatus: {
         if (root.modelSource.toString().length === 0)
             return "Модель не выбрана — используется встроенный макет"
@@ -66,51 +76,137 @@ Item {
                 id: proceduralFallback
                 visible: runtimeModel.status !== RuntimeLoader.Success
 
-            Model {
-                source: "#Cylinder"
-                position: Qt.vector3d(0, -105, 0)
-                scale: Qt.vector3d(1.05, 1.35, 0.58)
-                materials: PrincipledMaterial {
-                    baseColor: root.gender === "male" ? "#526b88" :
-                               root.gender === "female" ? "#879dbb" : "#718b9b"
-                    roughness: 0.82
+                Model {
+                    source: "#Cylinder"
+                    position: Qt.vector3d(0, -105, 0)
+                    scale: Qt.vector3d(1.05, 1.35, 0.58)
+                    materials: PrincipledMaterial {
+                        baseColor: root.gender === "male" ? "#526b88" :
+                                   root.gender === "female" ? "#879dbb" : "#718b9b"
+                        roughness: 0.82
+                    }
                 }
-            }
 
-            Model {
-                source: "#Sphere"
-                position: Qt.vector3d(0, 42, 0)
-                scale: Qt.vector3d(0.78, 0.94, 0.72)
-                materials: PrincipledMaterial {
-                    baseColor: root.gender === "male" ? "#c89e80" :
-                               root.gender === "female" ? "#d8ad92" : "#c6a58e"
-                    roughness: 0.72
+                // Long hair is split into independently animated locks.
+                Node {
+                    id: hairRoot
+                    position: Qt.vector3d(0, 12, -28)
+
+                    Model {
+                        source: "#Sphere"
+                        position: Qt.vector3d(0, 54, -4)
+                        scale: Qt.vector3d(0.82, 0.92, 0.48)
+                        materials: PrincipledMaterial { baseColor: root.hairColor; roughness: 0.48 }
+                    }
+                    Node {
+                        id: leftHair
+                        position: Qt.vector3d(-52, 4, 0)
+                        Model {
+                            source: "#Cylinder"
+                            position: Qt.vector3d(0, -42, 0)
+                            scale: Qt.vector3d(0.23, 1.55, 0.28)
+                            materials: PrincipledMaterial { baseColor: root.hairColor; roughness: 0.48 }
+                        }
+                    }
+                    Node {
+                        id: rightHair
+                        position: Qt.vector3d(52, 4, 0)
+                        Model {
+                            source: "#Cylinder"
+                            position: Qt.vector3d(0, -42, 0)
+                            scale: Qt.vector3d(0.23, 1.55, 0.28)
+                            materials: PrincipledMaterial { baseColor: root.hairColor; roughness: 0.48 }
+                        }
+                    }
+                    Node {
+                        id: frontHair
+                        position: Qt.vector3d(0, 76, 35)
+                        Model {
+                            source: "#Sphere"
+                            position: Qt.vector3d(0, 0, 0)
+                            scale: Qt.vector3d(0.45, 0.24, 0.15)
+                            materials: PrincipledMaterial { baseColor: root.hairColor; roughness: 0.48 }
+                        }
+                    }
                 }
-            }
 
-            Model {
-                source: "#Sphere"
-                position: Qt.vector3d(0, 83, -13)
-                scale: Qt.vector3d(0.84, 0.88, 0.42)
-                materials: PrincipledMaterial {
-                    baseColor: root.gender === "female" ? "#d9dce4" : "#303b49"
-                    roughness: 0.9
+                Model {
+                    source: "#Sphere"
+                    position: Qt.vector3d(0, 42, 0)
+                    scale: Qt.vector3d(0.78, 0.94, 0.72)
+                    materials: PrincipledMaterial { baseColor: root.skinColor; roughness: 0.72 }
                 }
-                visible: root.gender === "female"
-            }
 
-            Model {
-                source: "#Sphere"
-                position: Qt.vector3d(-29, 47, 60)
-                scale: Qt.vector3d(0.11, 0.055, 0.035)
-                materials: PrincipledMaterial { baseColor: "#263c55"; roughness: 0.4 }
-            }
-            Model {
-                source: "#Sphere"
-                position: Qt.vector3d(29, 47, 60)
-                scale: Qt.vector3d(0.11, 0.055, 0.035)
-                materials: PrincipledMaterial { baseColor: "#263c55"; roughness: 0.4 }
-            }
+                // Eye whites and irises.
+                Repeater3D {
+                    model: [-1, 1]
+                    delegate: Model {
+                        source: "#Sphere"
+                        position: Qt.vector3d(modelData * 29, 47, 60)
+                        scale: Qt.vector3d(0.15, root.narrowedEyes ? 0.045 : 0.075, 0.035)
+                        materials: PrincipledMaterial { baseColor: "#f4f4ef"; roughness: 0.3 }
+                    }
+                }
+                Repeater3D {
+                    model: [-1, 1]
+                    delegate: Model {
+                        source: "#Sphere"
+                        position: Qt.vector3d(modelData * 29, 47, 64)
+                        scale: Qt.vector3d(0.052, root.narrowedEyes ? 0.035 : 0.052, 0.022)
+                        materials: PrincipledMaterial { baseColor: "#4b8aa9"; roughness: 0.25 }
+                    }
+                }
+
+                // Eyebrows change angle with the selected emotion.
+                Model {
+                    source: "#Cylinder"
+                    position: Qt.vector3d(-29, 63, 61)
+                    eulerRotation.z: root.emotion === "frown" ? -18 :
+                                     root.sadExpression ? 15 : root.smiling ? 5 : 0
+                    scale: Qt.vector3d(0.22, 0.025, 0.025)
+                    materials: PrincipledMaterial { baseColor: "#87909b"; roughness: 0.8 }
+                }
+                Model {
+                    source: "#Cylinder"
+                    position: Qt.vector3d(29, 63, 61)
+                    eulerRotation.z: root.emotion === "frown" ? 18 :
+                                     root.sadExpression ? -15 : root.smiling ? -5 : 0
+                    scale: Qt.vector3d(0.22, 0.025, 0.025)
+                    materials: PrincipledMaterial { baseColor: "#87909b"; roughness: 0.8 }
+                }
+
+                // Mouth: smile, neutral, downturned, or open happy/crying shape.
+                Model {
+                    source: "#Sphere"
+                    position: Qt.vector3d(0, 16, 68)
+                    scale: root.emotion === "happy"
+                           ? Qt.vector3d(0.16, 0.12, 0.035)
+                           : root.emotion === "crying"
+                             ? Qt.vector3d(0.12, 0.09, 0.035)
+                             : Qt.vector3d(0.17, 0.035, 0.025)
+                    eulerRotation.z: root.smiling ? 0 : sadExpression ? 180 : 0
+                    materials: PrincipledMaterial {
+                        baseColor: root.emotion === "happy" || root.emotion === "crying"
+                                   ? "#552d35" : "#8e4d58"
+                        roughness: 0.55
+                    }
+                }
+
+                // Tears appear only for the crying expression.
+                Repeater3D {
+                    model: [-1, 1]
+                    delegate: Model {
+                        source: "#Sphere"
+                        visible: root.emotion === "crying"
+                        position: Qt.vector3d(modelData * 30, 30, 67)
+                        scale: Qt.vector3d(0.025, 0.07, 0.018)
+                        materials: PrincipledMaterial {
+                            baseColor: "#79c9ee"
+                            roughness: 0.12
+                            opacity: 0.82
+                        }
+                    }
+                }
             }
         }
 
@@ -123,6 +219,36 @@ Item {
             loops: Animation.Infinite
             easing.type: Easing.InOutSine
             running: root.motionAmount > 0
+        }
+        NumberAnimation {
+            target: leftHair
+            property: "eulerRotation.z"
+            from: -root.windStrength * 12
+            to: root.windStrength * 12
+            duration: 850
+            loops: Animation.Infinite
+            easing.type: Easing.InOutSine
+            running: root.windStrength > 0.01 && proceduralFallback.visible
+        }
+        NumberAnimation {
+            target: rightHair
+            property: "eulerRotation.z"
+            from: root.windStrength * 12
+            to: -root.windStrength * 12
+            duration: 1030
+            loops: Animation.Infinite
+            easing.type: Easing.InOutSine
+            running: root.windStrength > 0.01 && proceduralFallback.visible
+        }
+        NumberAnimation {
+            target: frontHair
+            property: "eulerRotation.z"
+            from: -root.windStrength * 7
+            to: root.windStrength * 7
+            duration: 720
+            loops: Animation.Infinite
+            easing.type: Easing.InOutSine
+            running: root.windStrength > 0.01 && proceduralFallback.visible
         }
     }
 }
