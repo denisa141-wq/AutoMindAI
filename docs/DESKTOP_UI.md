@@ -48,3 +48,10 @@ The chat controller keeps conversation history in the application data directory
 ## Build validation
 
 The Qt target is compiled by `.github/workflows/qt-build.yml` on Ubuntu 24.04 and Windows 2022 using Qt 6.8.3. The workflow compiles the QML module, which catches QML syntax and resource packaging errors.
+
+
+## Avatar runtime stage
+
+The Qt Quick 3D avatar component exposes the runtime model load state and the loader's diagnostic error string. A selected local GLB/GLTF is rendered through Qt 6.8 RuntimeLoader; if it is absent or fails to load, the procedural preview remains available. The preview has a subtle idle/head motion and automatic blinking. The blink animation currently affects the procedural fallback only; imported GLB facial morph targets and joints are not yet driven by the bridge. The imported model currently receives only the parent presentation motion. This is an intentional intermediate step, not a claim of completed facial rig control or audio lip synchronization.
+
+Qt 6.8 RuntimeLoader does not provide the query() / queryAll() methods added in Qt 6.12. The implementation therefore does not call those newer APIs. A later rig-control step must use a Qt 6.8-compatible asset pipeline (for example, pre-converting the model into Qt Quick 3D assets) and validate the generated morph-target mapping before enabling live facial control.
