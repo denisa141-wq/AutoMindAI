@@ -63,6 +63,7 @@ add_custom_command(TARGET automindai POST_BUILD
 find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Qml Quick QuickControls2)
 set(AUTOMINDAI_QT_GUI_FOUND ${Qt6_FOUND})
 find_package(Qt6 6.2 QUIET COMPONENTS Network)
+find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 
 # Keep the HTTPS adapter as an optional Qt-backed library. The AI provider
 # interface and its tests remain usable without Qt or a network stack.
@@ -89,11 +90,19 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         RESOURCE_PREFIX /qt/qml
         QML_FILES ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml
     )
+    if(TARGET Qt6::Quick3D)
+        target_sources(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/qml/Avatar3D.qml)
+        set_source_files_properties(qml/Avatar3D.qml PROPERTIES QT_RESOURCE_ALIAS Avatar3D.qml)
+    endif()
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
         Qt6::Network automind_qt_transport
     )
+    if(TARGET Qt6::Quick3D)
+        target_link_libraries(automindai_gui PRIVATE Qt6::Quick3D)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QUICK3D=1)
+    endif()
     automindai_enable_warnings(automindai_gui)
     add_custom_command(TARGET automindai_gui POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/config"
