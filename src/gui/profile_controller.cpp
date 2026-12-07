@@ -243,6 +243,12 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
         }
     }
 
+    if (totalWritten == 0) {
+        destination.cancelWriting();
+        setError(QStringLiteral("Выбранный файл пуст."));
+        return false;
+    }
+
     if (!destination.commit()) {
         setError(QStringLiteral("Не удалось завершить копирование модели: ") + destination.errorString());
         return false;
