@@ -69,6 +69,17 @@ int main(int argc, char* argv[]) {
             std::cerr << "Unsupported avatar model extension was accepted\n";
             return 1;
         }
+        const QString emptyModelPath = directory.filePath(QStringLiteral("empty.glb"));
+        QFile emptyModel(emptyModelPath);
+        if (!emptyModel.open(QIODevice::WriteOnly)) {
+            std::cerr << "Could not create empty model fixture\\n";
+            return 1;
+        }
+        emptyModel.close();
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(emptyModelPath))) {
+            std::cerr << "Empty GLB model was accepted\\n";
+            return 1;
+        }
         const QString externalGltfPath = directory.filePath(QStringLiteral("external.gltf"));
         QFile externalGltf(externalGltfPath);
         if (!externalGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
