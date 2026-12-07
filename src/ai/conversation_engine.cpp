@@ -54,7 +54,7 @@ ConversationResult ConversationEngine::send(std::string user_text) {
     }
 
     std::lock_guard lock(mutex_);
-    mode_router_.update(user_text);
+    if (automatic_interaction_mode_) mode_router_.update(user_text);
     auto candidate_history = history_;
     candidate_history.push_back({MessageRole::User, std::move(user_text)});
     while (candidate_history.size() > settings_.max_history_messages) {
@@ -159,6 +159,22 @@ std::string ConversationEngine::provider_id() const {
 InteractionMode ConversationEngine::interaction_mode() const {
     std::lock_guard lock(mutex_);
     return mode_router_.current();
+}
+
+bool ConversationEngine::automatic_interaction_mode() const {
+    std::lock_guard lock(mutex_);
+    return automatic_interaction_mode_;
+}
+
+void ConversationEngine::set_interaction_mode(InteractionMode mode) {
+    std::lock_guard lock(mutex_);
+    automatic_interaction_mode_ = false;
+    mode_router_.set_current(mode);
+}
+
+void ConversationEngine::use_automatic_interaction_mode() {
+    std::lock_guard lock(mutex_);
+    automatic_interaction_mode_ = true;
 }
 
 StoreResult ConversationEngine::remember(KnowledgeRecord record, bool user_consented) {
