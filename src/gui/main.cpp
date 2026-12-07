@@ -1,8 +1,10 @@
 #include "profile_controller.hpp"
 #include "chat_controller.hpp"
 #include "avatar_presentation_bridge.hpp"
+#include "tray_controller.hpp"
 
-#include <QGuiApplication>
+#include <QApplication>
+#include <QWindow>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QDir>
@@ -16,7 +18,7 @@ static std::filesystem::path executablePath(const QString& argv0) {
 }
 
 int main(int argc, char* argv[]) {
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("AutoMindAI"));
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
 
@@ -48,5 +50,8 @@ int main(int argc, char* argv[]) {
 #endif
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/AutoMindAI/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
+    auto* mainWindow = qobject_cast<QWindow*>(engine.rootObjects().constFirst());
+    TrayController trayController(mainWindow, &app);
+    engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
     return app.exec();
 }
