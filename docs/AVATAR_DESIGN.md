@@ -69,3 +69,4 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - The profile now provides a Qt Quick Dialogs file picker filtered to GLB/GLTF files, instead of requiring a manually typed URL.
 - Profile validation verifies that the selected local model file exists, is a regular file, and is readable before saving.
 - Qt documents the FileDialog API as available since Qt 6.2, with native dialogs on Android, iOS, Windows, macOS and GTK-based Linux; other platforms use Qt Quick fallback dialogs.
+- Added a Qt Core regression test for avatar model URL persistence, rejection of missing files and unsupported extensions, and clearing the optional model setting.
