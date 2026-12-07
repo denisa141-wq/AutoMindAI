@@ -47,7 +47,7 @@ Vehicle support currently stops at the documented OBD-II/ELM327 foundation. The 
 
 The AI chat requires explicit provider configuration and an API credential. Set `AUTOMINDAI_API_KEY` in the process environment; do not commit secrets. Provider URL and model are configured in `config/default.ini`. Local memory storage does not itself imply automatic learning or model-weight training. See [AI chat setup](docs/AI_CHAT.md).
 
-Voice input/output, 3D rendering and actual lip-sync generation are not implemented. The avatar presentation-state controller and its unit tests are present, but no renderer or audio pipeline is connected yet. The first avatar's visual direction and integration requirements are documented in [AVATAR_DESIGN.md](docs/AVATAR_DESIGN.md). The supplied portrait is a 2D reference, not a rigged 3D asset. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
+Voice input/output, 3D rendering and actual lip-sync generation are not implemented. The avatar presentation-state controller and its unit tests are present. The desktop dashboard can load an optional Qt Quick 3D geometric preview when Qt Quick 3D is installed, with a 2D fallback; this is not yet a production rigged character or an audio/lip-sync pipeline. The first avatar's visual direction and integration requirements are documented in [AVATAR_DESIGN.md](docs/AVATAR_DESIGN.md). The supplied portrait is a 2D reference, not a rigged 3D asset. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
 
 ## Safety
 
