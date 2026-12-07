@@ -214,16 +214,26 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
             return false;
         }
         const QJsonObject root = document.object();
-        const QJsonObject asset = root.value(QStringLiteral("asset")).toObject();
-        if (asset.value(QStringLiteral("version")).toString() != QStringLiteral("2.0")) {
-            setError(QStringLiteral("Поддерживается только glTF 2.0."));
+        const QJsonValue assetValue = root.value(QStringLiteral("asset"));
+        if (!assetValue.isObject() ||
+            assetValue.toObject().value(QStringLiteral("version")).toString() != QStringLiteral("2.0")) {
+            setError(QStringLiteral("Поддерживается только корректный glTF 2.0 с объектом asset."));
             return false;
         }
         for (const QString& section : {QStringLiteral("buffers"), QStringLiteral("images")}) {
-            const QJsonArray entries = root.value(section).toArray();
+            const QJsonValue sectionValue = root.value(section);
+            if (sectionValue.isUndefined())
+                continue;
+            if (!sectionValue.isArray()) {
+                setError(QStringLiteral("Раздел ") + section + QStringLiteral(" в GLTF должен быть массивом."));
+                return false;
+            }
+            const QJsonArray entries = sectionValue.toArray();
             for (const QJsonValue& entry : entries) {
-                if (!entry.isObject())
-                    continue;
+                if (!entry.isObject()) {
+                    setError(QStringLiteral("Элемент раздела ") + section + QStringLiteral(" должен быть объектом."));
+                    return false;
+                }
                 const QJsonObject resource = entry.toObject();
                 if (resource.contains(QStringLiteral("uri")) &&
                     !resource.value(QStringLiteral("uri")).isString()) {
@@ -231,8 +241,9 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
                     return false;
                 }
                 const QString uri = resource.value(QStringLiteral("uri")).toString();
-                if (!uri.isEmpty() && !uri.startsWith(QStringLiteral("data:"), Qt::CaseInsensitive)) {
-                    setError(QStringLiteral("Этот GLTF ссылается на внешние файлы. Упакуйте модель в GLB или встроите ресурсы в data: URI."));
+                if (resource.contains(QStringLiteral("uri")) &&
+                    (uri.isEmpty() || !uri.startsWith(QStringLiteral("data:"), Qt::CaseInsensitive))) {
+                    setError(QStringLiteral("Этот GLTF ссылается на внешние или пустые ресурсы. Упакуйте модель в GLB или встроите ресурсы в data: URI."));
                     return false;
                 }
             }
