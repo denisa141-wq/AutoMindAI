@@ -150,9 +150,9 @@ void AvatarPresentationBridge::synchronize() {
         const auto modelUrl = profile_->avatarModelUrl();
         const bool accepted = controller_.set_asset_uri(
             modelUrl.toString(QUrl::FullyEncoded).toStdString());
-        if (!accepted) controller_.set_asset_uri({});
+        if (!accepted) (void)controller_.set_asset_uri({});
     } else {
-        controller_.set_asset_uri({});
+        (void)controller_.set_asset_uri({});
     }
     emit stateChanged();
 }
