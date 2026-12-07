@@ -225,7 +225,7 @@ ApplicationWindow {
                                             Loader {
                                                 id: avatar3dLoader
                                                 anchors.fill: parent
-                                                active: profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
+                                                active: profileController.avatarStyle === "realistic-3d" || profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
                                                 source: active ? "Avatar3D.qml" : ""
                                             }
                                             Binding {
@@ -256,6 +256,12 @@ ApplicationWindow {
                                                 target: avatar3dLoader.item
                                                 property: "windStrength"
                                                 value: avatarController.windStrength
+                                                when: avatar3dLoader.status === Loader.Ready
+                                            }
+                                            Binding {
+                                                target: avatar3dLoader.item
+                                                property: "lipSyncLevel"
+                                                value: avatarController.lipSyncLevel
                                                 when: avatar3dLoader.status === Loader.Ready
                                             }
                                             AvatarPreview {
