@@ -91,3 +91,9 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - Qt documents Android content-URI access through its Android file engine and the native document picker; actual behavior still requires a device test on supported Android versions.
 - RuntimeLoader does not sandbox or validate asset contents. Only trusted local model files should be selected.
 - No automated end-to-end 3D rendering test or production rigged character is included.
+
+
+## Recent integration correction
+
+- The dashboard now activates the Qt Quick 3D preview for both `realistic-3d` and `stylized-3d` profile styles, including when no external GLB has been selected; the built-in geometric preview is therefore available for the default 3D style.
+- The procedural preview now receives the avatar bridge's bounded `lipSyncLevel` and changes mouth opening from that value. This is only an animation input hook: no microphone capture, speech synthesis, audio playback, phoneme extraction or automatic speech-level feed is implemented yet.
