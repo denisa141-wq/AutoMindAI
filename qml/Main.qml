@@ -1,9 +1,19 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Window
 
 ApplicationWindow {
+    FileDialog {
+        id: avatarModelDialog
+        title: "Выберите 3D-модель ассистента"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["3D-модели glTF (*.glb *.gltf)"]
+        onAccepted: profileController.avatarModelUrl = selectedFile
+    }
+
+
     id: window
     width: 1280
     height: 820
@@ -143,13 +153,25 @@ ApplicationWindow {
                                     anchors.margins: 22
                                     spacing: 8
                                     Text { text: "Файл 3D-модели (необязательно)"; color: "#f1f5fa"; font.pixelSize: 16; font.bold: true }
-                                    TextField {
+                                    RowLayout {
                                         Layout.fillWidth: true
-                                        text: profileController.avatarModelUrl.toString()
-                                        placeholderText: "file:///полный/путь/к/персонажу.glb"
-                                        onTextEdited: profileController.avatarModelUrl = text.length > 0 ? text : ""
+                                        TextField {
+                                            Layout.fillWidth: true
+                                            readOnly: true
+                                            text: profileController.avatarModelUrl.toString()
+                                            placeholderText: "Файл модели не выбран"
+                                        }
+                                        Button {
+                                            text: "Выбрать файл"
+                                            onClicked: avatarModelDialog.open()
+                                        }
+                                        Button {
+                                            text: "Сбросить"
+                                            enabled: profileController.avatarModelUrl.toString().length > 0
+                                            onClicked: profileController.avatarModelUrl = ""
+                                        }
                                     }
-                                    Text { text: "Укажите локальный file:// URL доверенной модели GLB/GLTF. Без модели останется встроенный макет."; color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                                    Text { text: "Выберите доверенную локальную модель GLB/GLTF. Без модели останется встроенный макет."; color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap }
                                 }
                             }
                             Rectangle {
