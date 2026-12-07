@@ -15,8 +15,9 @@ void check(bool value, const char* expression, int line) {
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
 
-CanFrame frame(std::initializer_list<std::uint8_t> bytes) {
-    return CanFrame{0x7E8U, false, std::vector<std::uint8_t>(bytes)};
+CanFrame frame(std::initializer_list<std::uint8_t> bytes, std::uint32_t identifier = 0x7E8U,
+                bool extended = false) {
+    return CanFrame{identifier, extended, std::vector<std::uint8_t>(bytes)};
 }
 
 void decodes_single_frame() {
@@ -57,6 +58,21 @@ void expires_incomplete_message() {
     CHECK(rx.feed(frame({0x10, 0x09, 1, 2, 3, 4, 5, 6}), now));
     const auto expired = rx.feed(frame({0x21, 7, 8}), now + std::chrono::milliseconds(21));
     CHECK(!expired);
+    CHECK(!rx.in_progress());
+}
+
+void rejects_consecutive_frame_from_different_ecu() {
+    IsoTpReassembler rx;
+    const auto now = std::chrono::steady_clock::now();
+    CHECK(rx.feed(frame({0x10, 0x09, 1, 2, 3, 4, 5, 6}, 0x7E8U), now));
+    CHECK(rx.in_progress());
+    const auto wrong_id = rx.feed(frame({0x21, 7, 8}, 0x7E9U), now + std::chrono::milliseconds(1));
+    CHECK(!wrong_id);
+    CHECK(!rx.in_progress());
+
+    CHECK(rx.feed(frame({0x10, 0x09, 1, 2, 3, 4, 5, 6}, 0x18DAF110U, true), now));
+    const auto wrong_format = rx.feed(frame({0x21, 7, 8}, 0x18DAF111U, true), now + std::chrono::milliseconds(1));
+    CHECK(!wrong_format);
     CHECK(!rx.in_progress());
 }
 
@@ -107,6 +123,7 @@ int main() {
     rejects_malformed_frames();
     validates_can_identifier_and_flow_status();
     rejects_empty_consecutive_frame_and_resets();
+    rejects_consecutive_frame_from_different_ecu();
     expires_at_exact_deadline();
     if (failures != 0) {
         std::cerr << failures << " ISO-TP tests failed\\n";
