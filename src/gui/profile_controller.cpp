@@ -148,7 +148,7 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
     }
 
     constexpr qint64 maximumModelBytes = 512LL * 1024LL * 1024LL;
-    if (source.size() <= 0 || source.size() > maximumModelBytes) {
+    if (source.size() == 0 || source.size() > maximumModelBytes) {
         setError(QStringLiteral("Размер модели должен быть больше нуля и не превышать 512 МБ."));
         return false;
     }
