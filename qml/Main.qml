@@ -277,6 +277,17 @@ ApplicationWindow {
                                         Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
                                         Text { text: "Фотопортрет подключён. Во время обработки запроса включается лёгкая анимация мимики; голосовой движок пока не подключён."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text {
+                                            text: profileController.avatarModelUrl.toString().length === 0
+                                                  ? "3D-модель: файл не выбран"
+                                                  : avatar3dLoader.status !== Loader.Ready
+                                                    ? "3D-модель: сцена предпросмотра недоступна"
+                                                    : avatar3dLoader.item.modelLoadStatus
+                                            color: "#91a0b2"
+                                            font.pixelSize: 10
+                                            wrapMode: Text.WordWrap
+                                            visible: profileController.avatarStyle === "stylized-3d"
+                                        }
                                         Button { text: "Изменить ассистента"; onClicked: page = "assistant" }
                                     }
                                 }
