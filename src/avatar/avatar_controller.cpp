@@ -13,7 +13,9 @@ void AvatarController::set_enabled(bool enabled) noexcept {
     state_.enabled = enabled;
     if (!enabled) {
         state_.activity = Activity::Idle;
+        state_.emotion = Emotion::Neutral;
         state_.speech_level = 0.0F;
+        state_.wind_strength = 0.0F;
     }
 }
 
@@ -33,6 +35,18 @@ void AvatarController::set_activity(Activity activity) noexcept {
     if (activity != Activity::Speaking) {
         state_.speech_level = 0.0F;
     }
+}
+
+void AvatarController::set_emotion(Emotion emotion) noexcept {
+    state_.emotion = emotion;
+}
+
+bool AvatarController::set_wind_strength(float strength) noexcept {
+    if (!std::isfinite(strength) || strength < 0.0F || strength > 1.0F) {
+        return false;
+    }
+    state_.wind_strength = strength;
+    return true;
 }
 
 bool AvatarController::set_asset_uri(std::string uri) {
