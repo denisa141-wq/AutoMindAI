@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "asset_format": "glTF 2.0",
+  "required_morph_targets": [
+    "eyeBlinkLeft",
+    "eyeBlinkRight",
+    "browDownLeft",
+    "browDownRight",
+    "browInnerUpLeft",
+    "browInnerUpRight",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "mouthFrownLeft",
+    "mouthFrownRight",
+    "jawOpen",
+    "mouthPucker"
+  ],
+  "required_joints": [
+    "Head",
+    "Neck",
+    "Eye.L",
+    "Eye.R",
+    "Hair.Front.01",
+    "Hair.Front.02",
+    "Hair.Side.L.01",
+    "Hair.Side.R.01"
+  ]
+}
