@@ -81,6 +81,32 @@ int main(int argc, char* argv[]) {
             std::cerr << "GLTF with an uncopied external buffer was accepted\\n";
             return 1;
         }
+        const QString malformedGltfPath = directory.filePath(QStringLiteral("malformed.gltf"));
+        QFile malformedGltf(malformedGltfPath);
+        if (!malformedGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            std::cerr << "Could not create malformed GLTF fixture\\n";
+            return 1;
+        }
+        malformedGltf.write("{not-json");
+        malformedGltf.close();
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(malformedGltfPath))) {
+            std::cerr << "Malformed GLTF JSON was accepted\\n";
+            return 1;
+        }
+
+        const QString embeddedGltfPath = directory.filePath(QStringLiteral("embedded.gltf"));
+        QFile embeddedGltf(embeddedGltfPath);
+        if (!embeddedGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            std::cerr << "Could not create embedded GLTF fixture\\n";
+            return 1;
+        }
+        embeddedGltf.write(R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AA=="}]})");
+        embeddedGltf.close();
+        if (!reloaded.importAvatarModel(QUrl::fromLocalFile(embeddedGltfPath))) {
+            std::cerr << "GLTF with embedded data URI was rejected: "
+                      << reloaded.lastError().toStdString() << '\\n';
+            return 1;
+        }
         reloaded.setAvatarModelUrl(QUrl{});
         if (!reloaded.saveProfile()) {
             std::cerr << "Clearing the optional avatar model failed\n";
