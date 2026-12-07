@@ -161,6 +161,19 @@ common::Result<LiveParameter> decode_elm327_mode01_response(
         "No positive Mode 01 response for requested PID"));
 }
 
+common::Result<SupportedPidRange> decode_elm327_supported_pid_response(
+    std::uint8_t range_base_pid, const std::vector<Elm327Frame>& frames) {
+    for (const auto& frame : frames) {
+        if (frame.data.size() >= 2U && frame.data[0] == 0x41U &&
+            frame.data[1] == range_base_pid) {
+            std::vector<std::uint8_t> payload(frame.data.begin() + 2, frame.data.end());
+            return decode_mode01_supported_pid_range(range_base_pid, payload);
+        }
+    }
+    return common::Result<SupportedPidRange>::failure(invalid_error(
+        "No positive Mode 01 supported-PID response for requested range"));
+}
+
 common::Result<std::vector<DiagnosticTroubleCode>> decode_elm327_dtc_response(
     const std::vector<Elm327Frame>& frames) {
     for (const auto& frame : frames) {
