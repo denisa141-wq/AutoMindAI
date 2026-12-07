@@ -43,6 +43,9 @@ public:
     StoreResult restore_history(std::vector<ChatMessage> history);
     std::string provider_id() const;
     InteractionMode interaction_mode() const;
+    bool automatic_interaction_mode() const;
+    void set_interaction_mode(InteractionMode mode);
+    void use_automatic_interaction_mode();
 
     // Persisting a personal fact requires an explicit consent argument.
     StoreResult remember(KnowledgeRecord record, bool user_consented);
@@ -60,6 +63,7 @@ private:
     mutable std::mutex mutex_;
     std::vector<ChatMessage> history_;
     InteractionModeRouter mode_router_;
+    bool automatic_interaction_mode_{true};
 };
 
 } // namespace automind::ai
