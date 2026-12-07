@@ -235,16 +235,46 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
                     return false;
                 }
                 const QJsonObject resource = entry.toObject();
-                if (resource.contains(QStringLiteral("uri")) &&
-                    !resource.value(QStringLiteral("uri")).isString()) {
+                const bool hasUri = resource.contains(QStringLiteral("uri"));
+                if (hasUri && !resource.value(QStringLiteral("uri")).isString()) {
                     setError(QStringLiteral("Некорректное поле uri в GLTF."));
                     return false;
                 }
                 const QString uri = resource.value(QStringLiteral("uri")).toString();
-                if (resource.contains(QStringLiteral("uri")) &&
-                    (uri.isEmpty() || !uri.startsWith(QStringLiteral("data:"), Qt::CaseInsensitive))) {
-                    setError(QStringLiteral("Этот GLTF ссылается на внешние или пустые ресурсы. Упакуйте модель в GLB или встроите ресурсы в data: URI."));
+                if (hasUri &&
+                    (uri.isEmpty() || !uri.startsWith(QStringLiteral("data:"), Qt::CaseInsensitive) ||
+                     !uri.contains(QLatin1Char(',')))) {
+                    setError(QStringLiteral("Этот GLTF ссылается на внешние или некорректные ресурсы. Упакуйте модель в GLB или встроите ресурсы в data: URI."));
                     return false;
+                }
+
+                if (section == QStringLiteral("buffers")) {
+                    const QJsonValue byteLength = resource.value(QStringLiteral("byteLength"));
+                    if (!hasUri || !byteLength.isDouble() ||
+                        byteLength.toDouble() < 1 ||
+                        byteLength.toDouble() != static_cast<double>(static_cast<qint64>(byteLength.toDouble()))) {
+                        setError(QStringLiteral("Каждый buffer в отдельном GLTF должен иметь встроенный data: URI и положительный byteLength."));
+                        return false;
+                    }
+                } else {
+                    const bool hasBufferView = resource.contains(QStringLiteral("bufferView"));
+                    if (hasUri && hasBufferView) {
+                        setError(QStringLiteral("Изображение GLTF не может одновременно содержать uri и bufferView."));
+                        return false;
+                    }
+                    if (hasBufferView) {
+                        const QJsonValue bufferView = resource.value(QStringLiteral("bufferView"));
+                        const QJsonValue mimeType = resource.value(QStringLiteral("mimeType"));
+                        if (!bufferView.isDouble() || bufferView.toDouble() < 0 ||
+                            bufferView.toDouble() != static_cast<double>(static_cast<qint64>(bufferView.toDouble())) ||
+                            !mimeType.isString() || !mimeType.toString().startsWith(QStringLiteral("image/"))) {
+                            setError(QStringLiteral("Изображение GLTF с bufferView должно иметь корректные bufferView и mimeType."));
+                            return false;
+                        }
+                    } else if (!hasUri) {
+                        setError(QStringLiteral("Изображение GLTF должно содержать встроенный data: URI или bufferView."));
+                        return false;
+                    }
                 }
             }
         }
