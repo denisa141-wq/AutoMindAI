@@ -2,7 +2,8 @@
 
 ## Structure
 
-- `src/gui/main.cpp`: Qt application entry point and configuration path selection.
+- `src/gui/main.cpp`: Qt application entry point, configuration path selection and system-tray lifecycle.
+- `src/gui/tray_controller.*`: system-tray icon, restore action, and explicit full-exit action.
 - `src/gui/profile_controller.*`: QML-facing assistant profile model, validation, and atomic persistence.
 - `src/gui/chat_controller.*`: AI chat lifecycle, provider setup, persisted conversation history and asynchronous requests.
 - `src/gui/avatar_presentation_bridge.*`: platform-neutral avatar presentation state exposed to QML.
@@ -18,6 +19,10 @@ The desktop shell uses three regions:
 3. Right AI-agent dock. It is expanded by default and can be collapsed to a narrow launcher, hidden completely, or shown again from the main-window header. Hiding the dock only hides its UI and releases the dock's visual layout space; it does not cancel an in-flight chat request, stop the chat worker thread, or clear conversation history. The dock contains the avatar presentation, current assistant activity/status, a quick command field and a link to the full chat.
 
 The dock submits messages through the same `ChatController` and `ConversationEngine` as the full chat screen. It is not a second AI engine and does not create a separate conversation history. The chat worker runs independently of the dock's visibility, so closing the dock does not interrupt an already submitted request. The dock can be collapsed or hidden to give the central workspace more room.
+
+## Windows system tray
+
+The desktop application creates a system-tray icon when the operating system reports that a tray is available. The window's **В системный трей** command hides the main window without terminating the process. Closing the main window also hides it to the tray while the tray is available. A single or double click on the tray icon restores the window; the tray context menu offers **Открыть AutoMindAI** and **Полностью закрыть**. Full exit is explicit through the tray menu. If the environment has no system tray, the normal window-close behavior remains available. The tray icon uses a standard Qt computer icon until a dedicated AutoMindAI icon asset is added.
 
 ## First launch and profile
 
