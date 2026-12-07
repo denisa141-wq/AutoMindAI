@@ -330,7 +330,7 @@ scene.render.engine = "BLENDER_EEVEE_NEXT"
 scene.render.resolution_x = 384
 scene.render.resolution_y = 384
 scene.render.resolution_percentage = 100
-# Preview render: keep the 32-frame animation practical in CI.
+# Preview render: keep the 24-frame animation practical in CI.
 scene.eevee.taa_render_samples = 8
 scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
@@ -363,7 +363,7 @@ area_light("Hair rim", (0.5, 2.5, 4.0), 650, 2.5, (0.55, 0.72, 1.0))
 preview_dir = ROOT / "build" / "avatar_preview"
 preview_dir.mkdir(parents=True, exist_ok=True)
 head_keys = head.data.shape_keys.key_blocks
-FRAME_COUNT = 32
+FRAME_COUNT = 24
 scene.frame_start, scene.frame_end = 1, FRAME_COUNT
 for frame in range(1, FRAME_COUNT + 1):
     scene.frame_set(frame)
