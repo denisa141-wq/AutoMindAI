@@ -1,0 +1,26 @@
+name: AutoMindAI source archive
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-archive:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Create source ZIP
+        run: git archive --format=zip --prefix=AutoMindAI/ --output=AutoMindAI-source.zip HEAD
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoMindAI-source
+          path: AutoMindAI-source.zip
+          if-no-files-found: error
+          retention-days: 14
