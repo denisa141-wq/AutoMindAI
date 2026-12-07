@@ -171,7 +171,28 @@ ApplicationWindow {
                             id: dashColumn; width: parent.width; spacing: 18
                             Rectangle { Layout.fillWidth: true; radius: 16; color: "#192331"; border.color: "#2a394b"; height: 190
                                 RowLayout { anchors.fill: parent; anchors.margins: 24; spacing: 22
-                                    AvatarPreview { Layout.preferredWidth: 112; Layout.preferredHeight: 132; gender: profileController.avatarGender }
+                                    Item {
+                                        Layout.preferredWidth: 112
+                                        Layout.preferredHeight: 132
+                                        AvatarPreview {
+                                            anchors.fill: parent
+                                            gender: profileController.avatarGender
+                                            visible: avatar3dLoader.status !== Loader.Ready
+                                        }
+                                        Loader {
+                                            id: avatar3dLoader
+                                            anchors.fill: parent
+                                            onLoaded: item.gender = profileController.avatarGender
+                                            Component.onCompleted: {
+                                                var component = Qt.createComponent("qrc:/qt/qml/AutoMindAI/Avatar3D.qml")
+                                                if (component.status === Component.Ready) {
+                                                    sourceComponent = component
+                                                } else if (component.status === Component.Error) {
+                                                    console.info("AutoMindAI: Qt Quick 3D unavailable; using 2D avatar fallback")
+                                                }
+                                            }
+                                        }
+                                    }
                                     ColumnLayout { Layout.fillWidth: true; spacing: 7
                                         Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
