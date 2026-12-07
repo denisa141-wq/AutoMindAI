@@ -10,7 +10,7 @@ int failures = 0;
 void check(bool value, const char* expression, int line) {
     if (!value) {
         ++failures;
-        std::cerr << "FAIL line " << line << ": " << expression << '\\n';
+        std::cerr << "FAIL line " << line << ": " << expression << '\n';
     }
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
@@ -50,11 +50,11 @@ void decodes_mode01_pid_values() {
 }
 
 void parses_compact_and_headered_elm_responses() {
-    const auto compact = parse_elm327_response("410C1AF8\\r>");
+    const auto compact = parse_elm327_response("410C1AF8\r>");
     CHECK(compact);
     CHECK(compact.value().size() == 1U);
     CHECK(compact.value()[0].data == std::vector<std::uint8_t>({0x41, 0x0C, 0x1A, 0xF8}));
-    const auto headered = parse_elm327_response("7E8 04 41 0C 1A F8\\r>");
+    const auto headered = parse_elm327_response("7E8 04 41 0C 1A F8\r>");
     CHECK(headered);
     CHECK(headered.value().size() == 1U);
     CHECK(headered.value()[0].header == "7E8");
@@ -98,9 +98,9 @@ int main() {
     decodes_positive_elm_responses();
     reports_adapter_errors();
     if (failures != 0) {
-        std::cerr << failures << " diagnostic protocol tests failed\\n";
+        std::cerr << failures << " diagnostic protocol tests failed\n";
         return 1;
     }
-    std::cout << "All diagnostic protocol tests passed\\n";
+    std::cout << "All diagnostic protocol tests passed\n";
     return 0;
 }
