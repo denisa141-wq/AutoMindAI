@@ -40,7 +40,7 @@ void options_sanitized(){auto p=std::make_shared<FakeProvider>();ConversationSet
 
 void restore_history_round_trip(){
  auto p=std::make_shared<FakeProvider>();
- ConversationSettings s;s.max_history_messages=4;
+ ConversationSettings s;s.system_prompt="General assistant";s.max_history_messages=4;
  ConversationEngine e(p,s);
  std::vector<ChatMessage> saved{
   {MessageRole::User,"previous question"},
