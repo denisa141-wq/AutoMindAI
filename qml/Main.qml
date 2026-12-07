@@ -296,6 +296,16 @@ ApplicationWindow {
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
                                         Text { text: "Фотопортрет подключён. Голосовой движок и синхронизация губ пока не подключены."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         Text { text: "Состояние ассистента: " + avatarController.activityText; color: "#91a0b2"; font.pixelSize: 10 }
+                                        Text {
+                                            text: !avatar3dLoader.active ? "3D-просмотр не выбран" :
+                                                  avatar3dLoader.status === Loader.Ready ? avatar3dLoader.item.modelLoadStatus :
+                                                  avatar3dLoader.status === Loader.Loading ? "Подключение 3D-просмотра…" :
+                                                  "Не удалось открыть компонент 3D-просмотра — используется резервный вид"
+                                            color: avatar3dLoader.active && avatar3dLoader.status !== Loader.Ready && avatar3dLoader.status !== Loader.Loading ? "#e5ad75" : "#91a0b2"
+                                            font.pixelSize: 10
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
                                         RowLayout {
                                             Layout.fillWidth: true
                                             Text { text: "Эмоция"; color: "#91a0b2"; font.pixelSize: 10 }
