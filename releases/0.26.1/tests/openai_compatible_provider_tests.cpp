@@ -108,6 +108,18 @@ void rejects_invalid_json_and_non_string_content() {
     CHECK(!provider.generate({{MessageRole::User, "Hi"}}, {}).success);
 }
 
+void reports_transport_failure_without_http_status() {
+    auto transport = std::make_shared<FakeTransport>();
+    transport->response = {0, {}, "HTTPS request timed out"};
+    OpenAICompatibleSettings settings;
+    settings.api_key = "secret-token";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
+    CHECK(!result.success);
+    CHECK(result.error.find("timed out") != std::string::npos);
+    CHECK(result.error.find("secret-token") == std::string::npos);
+}
+
 void rejects_oversized_response() {
     auto transport = std::make_shared<FakeTransport>();
     transport->response = {200, std::string(4U * 1024U * 1024U + 1U, ' ')};
@@ -129,6 +141,7 @@ int main() {
     parses_nested_json_without_matching_decoy_text();
     rejects_invalid_json_and_non_string_content();
     rejects_oversized_response();
+    reports_transport_failure_without_http_status();
     if (failures) { std::cerr << failures << " provider tests failed\n"; return 1; }
     std::cout << "All OpenAI-compatible provider tests passed\n";
     return 0;

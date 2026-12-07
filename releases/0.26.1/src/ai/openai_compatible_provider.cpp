@@ -1,6 +1,7 @@
 #include "ai/openai_compatible_provider.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cctype>
 #include <cmath>
 #include <iomanip>
@@ -144,7 +145,12 @@ private:
     }
     bool parse_string(std::string& out) {
         if (position_ >= input_.size() || input_[position_] != '"') return false;
-        return read_json_string(input_, position_++, out, &position_);
+        const std::size_t quote_position = position_;
+        ++position_;
+        std::size_t after_quote = position_;
+        if (!read_json_string(input_, quote_position, out, &after_quote)) return false;
+        position_ = after_quote;
+        return true;
     }
     bool parse_value(JsonValue& out, unsigned depth) {
         if (depth > 64 || position_ >= input_.size()) return false;
@@ -339,6 +345,11 @@ GenerationResult OpenAICompatibleProvider::generate(
     constexpr std::size_t max_response_bytes = 4U * 1024U * 1024U;
     if (response.body.size() > max_response_bytes) {
         return {false, {}, "AI API response exceeds the 4 MiB safety limit"};
+    }
+    if (response.status_code == 0) {
+        return {false, {}, response.transport_error.empty()
+            ? "AI API transport failed before receiving an HTTP response"
+            : response.transport_error};
     }
     if (response.status_code < 200 || response.status_code >= 300) {
         auto message = json_error_message(response.body);
