@@ -74,7 +74,34 @@ common::Result<void> SerialPortChannel::write_all(std::string_view bytes) {
     std::size_t pos=0; while(pos<bytes.size()) { DWORD n=0; const DWORD chunk=static_cast<DWORD>(std::min<std::size_t>(bytes.size()-pos,MAXDWORD)); if(!WriteFile(static_cast<HANDLE>(handle_),bytes.data()+pos,chunk,&n,nullptr)) return common::Result<void>::failure(io_error("Serial write failed (Win32 error "+std::to_string(GetLastError())+")")); if(n==0) return common::Result<void>::failure(io_error("Serial write returned zero bytes")); pos+=n; }
 #else
     if(file_descriptor_<0) return common::Result<void>::failure(io_error("Serial port is closed"));
-    std::size_t pos=0; while(pos<bytes.size()) { auto n=::write(file_descriptor_,bytes.data()+pos,bytes.size()-pos); if(n>0) pos+=static_cast<std::size_t>(n); else if(n<0&&errno==EINTR) continue; else if(n<0&&(errno==EAGAIN||errno==EWOULDBLOCK)) { pollfd p{file_descriptor_,POLLOUT,0}; if(::poll(&p,1,2000)<=0) return common::Result<void>::failure(io_error("Serial write timed out")); } else return common::Result<void>::failure(io_error("Serial write failed: "+std::string(std::strerror(errno)))); }
+    std::size_t pos = 0;
+    while (pos < bytes.size()) {
+        const auto n = ::write(file_descriptor_, bytes.data() + pos, bytes.size() - pos);
+        if (n > 0) {
+            pos += static_cast<std::size_t>(n);
+            continue;
+        }
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            pollfd descriptor{file_descriptor_, POLLOUT, 0};
+            int ready = 0;
+            do {
+                ready = ::poll(&descriptor, 1, 2000);
+            } while (ready < 0 && errno == EINTR);
+            if (ready == 0)
+                return common::Result<void>::failure(io_error("Serial write timed out"));
+            if (ready < 0)
+                return common::Result<void>::failure(io_error("Serial write poll failed: " + std::string(std::strerror(errno))));
+            if ((descriptor.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0)
+                return common::Result<void>::failure(io_error("Serial device disconnected or reported an I/O error during write"));
+            if ((descriptor.revents & POLLOUT) == 0)
+                return common::Result<void>::failure(io_error("Serial device did not become writable"));
+            continue;
+        }
+        if (n == 0)
+            return common::Result<void>::failure(io_error("Serial write returned zero bytes"));
+        return common::Result<void>::failure(io_error("Serial write failed: " + std::string(std::strerror(errno))));
+    }
 #endif
     return common::Result<void>::success();
 }

@@ -42,6 +42,8 @@ private:
     std::vector<std::uint8_t> payload_;
     std::size_t expected_size_{0};
     std::uint8_t next_sequence_{1};
+    std::uint32_t active_identifier_{0};
+    bool active_extended_identifier_{false};
     std::chrono::steady_clock::time_point deadline_{};
     bool active_{false};
 };
