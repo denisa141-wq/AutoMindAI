@@ -33,4 +33,9 @@ The supplied image is a 2D design reference, not a rigged 3D model. A production
 
 ## Implementation status
 
-Design requirement documented; no 3D renderer, voice pipeline, rigged model or lip-sync implementation is claimed by this document.
+- Implemented: platform-neutral C++ avatar presentation controller in `src/avatar/`.
+- Implemented: render-mode selection state, activity states, asset URI storage, bounded speech-level input and lip-sync gating rules.
+- Implemented: unit tests for default state, asset requirements, speech gating, invalid levels and disabled-avatar behavior.
+- Not implemented: Qt Quick 3D renderer, Android renderer, rigged model, audio capture/playback, speech synthesis or phoneme/viseme extraction. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
+
+The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.
