@@ -7,7 +7,7 @@ using namespace automind::ai;
 namespace {
 int failures = 0;
 void check(bool value, const char* expression, int line) {
-    if (!value) { ++failures; std::cerr << "FAIL line " << line << ": " << expression << '\\n'; }
+    if (!value) { ++failures; std::cerr << "FAIL line " << line << ": " << expression << '\n'; }
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
 
@@ -41,6 +41,6 @@ int main() {
     diagnostics_override_social();
     ambiguous_text_keeps_current_mode();
     if (failures) return 1;
-    std::cout << "Interaction mode router tests passed\\n";
+    std::cout << "Interaction mode router tests passed\n";
     return 0;
 }
