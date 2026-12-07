@@ -327,9 +327,11 @@ for side, sign in (("L", -1), ("R", 1)):
 # Studio render and a short facial-expression loop for visual review.
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE_NEXT"
-scene.render.resolution_x = 512
-scene.render.resolution_y = 512
+scene.render.resolution_x = 384
+scene.render.resolution_y = 384
 scene.render.resolution_percentage = 100
+# Preview render: keep the 32-frame animation practical in CI.
+scene.eevee.taa_render_samples = 8
 scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
 scene.world.color = (0.018, 0.032, 0.055)
