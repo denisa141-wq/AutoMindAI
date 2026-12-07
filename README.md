@@ -12,7 +12,7 @@ The current tree contains:
 - Chat context enriched from the local memory and knowledge stores.
 - Standard OBD-II DTC decoding and a documented subset of Mode 01 PIDs.
 - ELM327 response parsing and a serial byte-channel client for Windows COM and POSIX TTY devices.
-- Provider-neutral conversation orchestration, an OpenAI-compatible chat-completions provider, local memory/knowledge storage, retrieval and controlled-learning components.
+- Provider-neutral conversation orchestration with automatic diagnostics/programming/social mode routing, an OpenAI-compatible chat-completions provider, local memory/knowledge storage, retrieval and controlled-learning components.
 - An optional Qt HTTPS transport adapter for desktop builds when Qt Network is installed.
 - A platform-neutral avatar presentation controller with render modes, activity states, asset URI handling and guarded lip-sync level input.
 
