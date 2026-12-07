@@ -3,7 +3,7 @@ import colorsys
 from pathlib import Path
 from PIL import Image, ImageSequence
 
-FRAME_COUNT = 32
+FRAME_COUNT = 24
 PREVIEW_SIZE = (480, 480)
 root = Path(__file__).resolve().parents[1]
 frames_dir = root / "build" / "avatar_preview"
