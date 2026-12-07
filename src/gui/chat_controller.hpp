@@ -1,0 +1,48 @@
+#pragma once
+
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QVariantList>
+
+#include <memory>
+
+class QThread;
+
+namespace automind::ai { class ConversationEngine; }
+
+class ChatController final : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QVariantList messages READ messages NOTIFY messagesChanged)
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(bool configured READ configured CONSTANT)
+
+public:
+    explicit ChatController(QString configPath, QObject* parent = nullptr);
+    ~ChatController() override;
+
+    QVariantList messages() const;
+    QString status() const;
+    bool busy() const;
+    bool configured() const;
+
+    Q_INVOKABLE void sendMessage(const QString& message);
+    Q_INVOKABLE void clearHistory();
+
+signals:
+    void messagesChanged();
+    void statusChanged();
+    void busyChanged();
+
+private:
+    void setStatus(QString value);
+    void setBusy(bool value);
+
+    std::shared_ptr<automind::ai::ConversationEngine> engine_;
+    QVariantList messages_;
+    QString status_;
+    QThread* thread_{nullptr};
+    bool busy_{false};
+    bool configured_{false};
+};
