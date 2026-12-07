@@ -2,12 +2,14 @@
 
 AutoMindAI is a cross-platform C++20 application foundation for an AI-assisted automotive diagnostics and ECU-engineering platform. The repository is the canonical source tree; historical ZIP archives are retained as reference material and are not required to build the current source.
 
-## Current source milestone: 0.26.1
+## Current source milestone: 0.27.0
 
 The current tree contains:
 
 - Portable C++20 core, CLI, configuration and module/plugin infrastructure.
-- Qt Quick desktop shell with persisted assistant profile settings.
+- Qt Quick desktop shell with persisted assistant profile settings and an integrated AI text-chat screen.
+- OpenAI-compatible chat requests through the Qt HTTPS transport, with API credentials read from `AUTOMINDAI_API_KEY`.
+- Chat context enriched from the local memory and knowledge stores.
 - Standard OBD-II DTC decoding and a documented subset of Mode 01 PIDs.
 - ELM327 response parsing and a serial byte-channel client for Windows COM and POSIX TTY devices.
 - Provider-neutral conversation orchestration, an OpenAI-compatible chat-completions provider, local memory/knowledge storage, retrieval and controlled-learning components.
@@ -33,7 +35,7 @@ When the Qt Quick components are available, CMake creates `automindai_gui`. When
 
 ## What is implemented and what is not
 
-Implemented source components are not automatically wired into every application screen. In particular, the GUI currently exposes the assistant profile and placeholder navigation pages; it does not yet provide a complete chat, vehicle diagnostics, ECU engineering or knowledge-management workflow.
+Implemented source components are not automatically wired into every application screen. The Qt desktop GUI now includes an AI text-chat screen connected to the conversation engine. Vehicle diagnostics, ECU engineering and knowledge-management workflows remain incomplete.
 
 Vehicle support currently stops at the documented OBD-II/ELM327 foundation. The following are not implemented as production-ready vehicle functions:
 
@@ -42,7 +44,7 @@ Vehicle support currently stops at the documented OBD-II/ELM327 foundation. The 
 - ECU identification/capability discovery, actuator tests, DTC clearing, coding or adaptation.
 - Flash/EEPROM read/write, ECU programming and immobilizer operations.
 
-The AI source contains provider and retrieval components, but a working end-user AI session still requires application-level wiring, explicit provider configuration and credentials. API keys must not be committed to the repository. Local memory storage does not itself imply automatic learning or model-weight training.
+The AI chat requires explicit provider configuration and an API credential. Set `AUTOMINDAI_API_KEY` in the process environment; do not commit secrets. Provider URL and model are configured in `config/default.ini`. Local memory storage does not itself imply automatic learning or model-weight training. See [AI chat setup](docs/AI_CHAT.md).
 
 Voice output/input, 3D avatars and lip synchronization are not connected. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
 
