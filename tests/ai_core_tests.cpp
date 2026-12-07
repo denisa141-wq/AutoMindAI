@@ -37,6 +37,36 @@ void failed_turn_preserves_trimmed_history(){
  CHECK(after[1].content==before[1].content);
 }
 void options_sanitized(){auto p=std::make_shared<FakeProvider>();ConversationSettings s;s.generation.temperature=9;s.generation.max_output_tokens=0;ConversationEngine e(p,s);CHECK(e.send("Hi").success);CHECK(p->options.temperature==0.7);CHECK(p->options.max_output_tokens==2048);}
+
+void restore_history_round_trip(){
+ auto p=std::make_shared<FakeProvider>();
+ ConversationSettings s;s.max_history_messages=4;
+ ConversationEngine e(p,s);
+ std::vector<ChatMessage> saved{
+  {MessageRole::User,"previous question"},
+  {MessageRole::Assistant,"previous answer"}
+ };
+ auto restored=e.restore_history(saved);
+ CHECK(restored.success);
+ CHECK(e.history().size()==2);
+ CHECK(e.send("next question").success);
+ CHECK(p->last.size()==4);
+ CHECK(p->last[1].content=="previous question");
+ CHECK(p->last[2].content=="previous answer");
+ CHECK(p->last[3].content=="next question");
+}
+void restore_history_rejects_invalid_data(){
+ auto p=std::make_shared<FakeProvider>();
+ ConversationEngine e(p);
+ CHECK(e.send("keep this turn").success);
+ const auto before=e.history();
+ auto system=e.restore_history({{MessageRole::System,"untrusted system prompt"}});
+ CHECK(!system.success);
+ CHECK(e.history().size()==before.size());
+ auto empty=e.restore_history({{MessageRole::User,""}});
+ CHECK(!empty.success);
+ CHECK(e.history().size()==before.size());
+}
 void no_provider(){ConversationEngine e(nullptr);auto r=e.send("Hi");CHECK(!r.success);CHECK(r.error.find("provider")!=std::string::npos);}
 }
-int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
+int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();restore_history_round_trip();restore_history_rejects_invalid_data();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
