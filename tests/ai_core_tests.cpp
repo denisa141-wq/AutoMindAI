@@ -67,6 +67,21 @@ void restore_history_rejects_invalid_data(){
  CHECK(!empty.success);
  CHECK(e.history().size()==before.size());
 }
+void conversation_engine_routes_modes() {
+ auto p=std::make_shared<FakeProvider>();
+ ConversationSettings settings;
+ settings.system_prompt="Base assistant";
+ ConversationEngine e(p,settings);
+ CHECK(e.send("Привет, как дела?").success);
+ CHECK(e.interaction_mode()==InteractionMode::Social);
+ CHECK(p->last.front().content.find("личное социальное общение")!=std::string::npos);
+ CHECK(e.send("Проверь двигатель и ошибки ЭБУ").success);
+ CHECK(e.interaction_mode()==InteractionMode::Diagnostics);
+ CHECK(p->last.front().content.find("автомобильная диагностика")!=std::string::npos);
+ CHECK(e.send("Помоги исправить код и тесты").success);
+ CHECK(e.interaction_mode()==InteractionMode::Programming);
+ CHECK(p->last.front().content.find("программирование AutoMindAI")!=std::string::npos);
+}
 void no_provider(){ConversationEngine e(nullptr);auto r=e.send("Hi");CHECK(!r.success);CHECK(r.error.find("provider")!=std::string::npos);}
 }
-int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();restore_history_round_trip();restore_history_rejects_invalid_data();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
+int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();restore_history_round_trip();restore_history_rejects_invalid_data();conversation_engine_routes_modes();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
