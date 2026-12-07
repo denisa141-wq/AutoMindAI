@@ -52,6 +52,28 @@ if _skin_shader and "Subsurface Weight" in _skin_shader.inputs:
     _skin_shader.inputs["Subsurface Weight"].default_value = 0.075
     _skin_shader.inputs["Subsurface Radius"].default_value = (1.0, 0.42, 0.25)
     _skin_shader.inputs["Specular IOR Level"].default_value = 0.32
+# Subtle procedural microtexture: restrained pores and natural roughness variation.
+if _skin_shader:
+    nodes = SKIN.node_tree.nodes
+    links = SKIN.node_tree.links
+    texcoord = nodes.new("ShaderNodeTexCoord")
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 185.0
+    noise.inputs["Detail"].default_value = 2.0
+    noise.inputs["Roughness"].default_value = 0.68
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.075
+    bump.inputs["Distance"].default_value = 0.012
+    links.new(texcoord.outputs["Generated"], noise.inputs["Vector"])
+    links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], _skin_shader.inputs["Normal"])
+    rough = nodes.new("ShaderNodeMapRange")
+    rough.inputs["From Min"].default_value = 0.2
+    rough.inputs["From Max"].default_value = 0.8
+    rough.inputs["To Min"].default_value = 0.42
+    rough.inputs["To Max"].default_value = 0.58
+    links.new(noise.outputs["Fac"], rough.inputs["Value"])
+    links.new(rough.outputs["Result"], _skin_shader.inputs["Roughness"])
 HAIR = material("Pearl white hair", (0.82, 0.87, 0.94), 0.29, 0.04)
 EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.19)
 IRIS = material("Clear blue iris", (0.055, 0.34, 0.62), 0.17, 0.05)
