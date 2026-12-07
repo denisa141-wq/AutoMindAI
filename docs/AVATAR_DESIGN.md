@@ -36,6 +36,7 @@ The supplied image is a 2D design reference, not a rigged 3D model. A production
 - Implemented: platform-neutral C++ avatar presentation controller in `src/avatar/`.
 - Implemented: render-mode selection state, activity states, asset URI storage, bounded speech-level input and lip-sync gating rules.
 - Implemented: unit tests for default state, asset requirements, speech gating, invalid levels and disabled-avatar behavior.
-- Not implemented: Qt Quick 3D renderer, Android renderer, rigged model, audio capture/playback, speech synthesis or phoneme/viseme extraction. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
+- Implemented: optional Qt Quick 3D preview scene in `qml/Avatar3D.qml`, loaded dynamically by the desktop dashboard when the Qt Quick 3D module is available; the existing 2D preview remains the fallback.
+- Not implemented: production rigged character, Android renderer, audio capture/playback, speech synthesis or phoneme/viseme extraction. The current 3D preview is a procedural geometric placeholder, not the final portrait-derived character. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
 
-The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.
+The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview when that module is available. The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.
