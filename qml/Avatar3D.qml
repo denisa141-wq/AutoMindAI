@@ -93,10 +93,6 @@ Item {
             loops: Animation.Infinite
             easing.type: Easing.InOutSine
             running: root.motionAmount > 0
-            onFinished: {
-                from = -2
-                to = 2
-            }
         }
     }
 }
