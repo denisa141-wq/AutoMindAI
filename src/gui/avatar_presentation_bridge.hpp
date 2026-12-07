@@ -33,6 +33,7 @@ public:
     void setSpeaking(bool active);
 
     Q_INVOKABLE bool setEmotion(const QString& emotion);
+    void setEmotionFromText(const QString& response);
     Q_INVOKABLE bool setWindStrength(float strength);
     Q_INVOKABLE bool setSpeechLevel(float level);
 
