@@ -39,6 +39,7 @@ EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.28)
 IRIS = material("Clear blue iris", (0.055, 0.34, 0.62), 0.24)
 PUPIL = material("Pupil", (0.008, 0.014, 0.025), 0.18)
 LIPS = material("Soft rose lips", (0.48, 0.16, 0.20), 0.48)
+MOUTH_INNER = material("Natural mouth interior", (0.075, 0.018, 0.025), 0.88)
 CLOTH = material("Pale blue assistant uniform", (0.68, 0.79, 0.88), 0.82)
 DARK = material("Uniform trim", (0.24, 0.40, 0.55), 0.6)
 
@@ -69,6 +70,31 @@ def capsule(name, a, b, radius, mat, vertices=24):
     bevel.segments = 3
     o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return o
+
+
+def eyelid_arc(name, points, radius, mat):
+    """Create a smooth, beveled eyelid rim and convert it to a skinned mesh."""
+    data = bpy.data.curves.new(name + "Curve", type="CURVE")
+    data.dimensions = "3D"
+    data.resolution_u = 16
+    data.bevel_depth = radius
+    data.bevel_resolution = 4
+    spline = data.splines.new("BEZIER")
+    spline.bezier_points.add(len(points) - 1)
+    for point, co in zip(spline.bezier_points, points):
+        point.co = co
+        point.handle_left_type = "AUTO"
+        point.handle_right_type = "AUTO"
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    obj = bpy.context.object
+    obj.name = name
+    obj.data.materials.append(mat)
+    bpy.ops.object.shade_smooth()
+    return obj
 
 # Armature: all required joints are real deform bones and are included in skins.
 arm_data = bpy.data.armatures.new("AutoMindAI Assistant Rig")
@@ -194,14 +220,43 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     add_eye_blink_morphs(pupil, side)
     brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.018, HAIR)
     skin_to(brow, "Head")
+    # Separate upper and lower eyelid rims give the eyes a defined, less spherical contour.
+    upper_lid = eyelid_arc("UpperEyelid." + side, [
+        (x-0.105, -0.391, 2.035), (x-0.055, -0.405, 2.087),
+        (x, -0.410, 2.098), (x+0.055, -0.405, 2.087),
+        (x+0.105, -0.391, 2.035)
+    ], 0.010, SKIN)
+    skin_to(upper_lid, "Head")
+    lower_lid = eyelid_arc("LowerEyelid." + side, [
+        (x-0.098, -0.389, 2.030), (x-0.05, -0.401, 1.990),
+        (x, -0.405, 1.982), (x+0.05, -0.401, 1.990),
+        (x+0.098, -0.389, 2.030)
+    ], 0.007, SKIN)
+    skin_to(lower_lid, "Head")
 
-# Nose and lips.
-nose = uv_sphere("Nose", (0, -0.405, 1.94), (0.065, 0.075, 0.095), SKIN)
+# Nose: bridge, tip and subtle nostril shadows create a more readable profile.
+nose_bridge = uv_sphere("NoseBridge", (0, -0.382, 1.985), (0.038, 0.040, 0.105), SKIN)
+skin_to(nose_bridge, "Head")
+nose = uv_sphere("NoseTip", (0, -0.435, 1.925), (0.060, 0.061, 0.052), SKIN)
 skin_to(nose, "Head")
-upper_lip = uv_sphere("UpperLip", (0, -0.391, 1.835), (0.115, 0.027, 0.026), LIPS)
+for side, sign in (("L", -1), ("R", 1)):
+    nostril = uv_sphere("NostrilShadow." + side, (sign*0.036, -0.472, 1.905), (0.014, 0.008, 0.009), LIPS, 24, 16)
+    skin_to(nostril, "Head")
+# Dark inner-mouth volume remains behind the lips when jawOpen is animated.
+mouth = uv_sphere("MouthInterior", (0, -0.386, 1.814), (0.104, 0.018, 0.047), MOUTH_INNER)
+skin_to(mouth, "Head")
+bpy.context.view_layer.objects.active = mouth
+mouth.shape_key_add(name="Basis")
+open_mouth = mouth.shape_key_add(name="jawOpen")
+for index, vertex in enumerate(mouth.data.vertices):
+    if vertex.co.z < 0:
+        open_mouth.data[index].co.z -= 0.035
+    else:
+        open_mouth.data[index].co.z += 0.025
+upper_lip = uv_sphere("UpperLip", (0, -0.405, 1.835), (0.115, 0.027, 0.026), LIPS)
 skin_to(upper_lip, "Head")
 add_lip_morphs(upper_lip)
-lower_lip = uv_sphere("LowerLip", (0, -0.394, 1.795), (0.105, 0.026, 0.028), LIPS)
+lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.026, 0.028), LIPS)
 skin_to(lower_lip, "Head")
 add_lip_morphs(lower_lip, lower=True)
 
