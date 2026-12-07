@@ -41,12 +41,17 @@ std::string trim(std::string value) {
 }
 
 bool rejected(const std::string& response) {
-    const auto normalized = trim(response);
+    auto normalized = trim(response);
+    std::transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char ch) {
+        return static_cast<char>(std::toupper(ch));
+    });
     return normalized == "?" ||
            normalized.find("NO DATA") != std::string::npos ||
            normalized.find("UNABLE TO CONNECT") != std::string::npos ||
            normalized.find("CAN ERROR") != std::string::npos ||
            normalized.find("BUS INIT: ERROR") != std::string::npos ||
+           normalized.find("BUS INIT ERROR") != std::string::npos ||
+           normalized.find("STOPPED") != std::string::npos ||
            normalized.find("BUFFER FULL") != std::string::npos;
 }
 
