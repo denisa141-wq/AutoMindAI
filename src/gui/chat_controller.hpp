@@ -38,11 +38,16 @@ signals:
 private:
     void setStatus(QString value);
     void setBusy(bool value);
+    bool loadHistory();
+    bool saveHistory() const;
+    void restoreEngineHistory();
 
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
     QVariantList messages_;
     QString status_;
+    QString historyPath_;
     QPointer<QThread> thread_;
     bool busy_{false};
     bool configured_{false};
 };
+
