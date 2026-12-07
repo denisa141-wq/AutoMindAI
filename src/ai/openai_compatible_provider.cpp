@@ -1,6 +1,7 @@
 #include "ai/openai_compatible_provider.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cctype>
 #include <cmath>
 #include <iomanip>
@@ -144,7 +145,12 @@ private:
     }
     bool parse_string(std::string& out) {
         if (position_ >= input_.size() || input_[position_] != '"') return false;
-        return read_json_string(input_, position_++, out, &position_);
+        const std::size_t quote_position = position_;
+        ++position_;
+        std::size_t after_quote = position_;
+        if (!read_json_string(input_, quote_position, out, &after_quote)) return false;
+        position_ = after_quote;
+        return true;
     }
     bool parse_value(JsonValue& out, unsigned depth) {
         if (depth > 64 || position_ >= input_.size()) return false;
