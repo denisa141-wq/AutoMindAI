@@ -34,6 +34,7 @@ signals:
     void messagesChanged();
     void statusChanged();
     void busyChanged();
+    void assistantResponseReceived(const QString& response);
 
 private:
     void setStatus(QString value);
