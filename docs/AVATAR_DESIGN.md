@@ -65,3 +65,7 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - The profile UI accepts a local `file://` URL and passes it to the optional 3D scene; empty value keeps the procedural fallback.
 - Only local `.glb` and `.gltf` URLs are accepted by profile validation. The configured file must be a trusted asset: Qt RuntimeLoader does not sandbox or validate model contents.
 - A dedicated native file picker and automated end-to-end rendering test are not included in this change.
+
+- The profile now provides a Qt Quick Dialogs file picker filtered to GLB/GLTF files, instead of requiring a manually typed URL.
+- Profile validation verifies that the selected local model file exists, is a regular file, and is readable before saving.
+- Qt documents the FileDialog API as available since Qt 6.2, with native dialogs on Android, iOS, Windows, macOS and GTK-based Linux; other platforms use Qt Quick fallback dialogs.
