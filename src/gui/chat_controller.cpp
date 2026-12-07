@@ -112,8 +112,14 @@ void ChatController::sendMessage(const QString& message) {
                 guard->setStatus(QStringLiteral("Запрос завершился ошибкой."));
             }
             emit guard->messagesChanged();
-            guard->setBusy(false);
         }, Qt::QueuedConnection);
+    });
+    // Keep the controller busy until the worker has actually exited. This
+    // prevents a second request from replacing the only tracked QThread while
+    // the previous worker is still completing its shutdown.
+    connect(thread_, &QThread::finished, this, [this]() {
+        thread_.clear();
+        setBusy(false);
     });
     connect(thread_, &QThread::finished, thread_, &QObject::deleteLater);
     thread_->start();

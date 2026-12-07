@@ -69,6 +69,7 @@ StoreResult LocalKnowledgeStore::load() {
     if (!std::filesystem::exists(file_path_, ec)) {
         if (ec) return {false, "Cannot inspect knowledge-store path: " + ec.message()};
         records_.clear();
+        search_index_.clear();
         return {true, {}};
     }
     const auto file_size = std::filesystem::file_size(file_path_, ec);
@@ -128,6 +129,7 @@ StoreResult LocalKnowledgeStore::load() {
         return {false, "Unexpected trailing data in knowledge store"};
     }
     records_ = std::move(loaded);
+    rebuild_search_index_locked();
     return {true, {}};
 }
 
@@ -241,7 +243,11 @@ StoreResult LocalKnowledgeStore::upsert(KnowledgeRecord record) {
     auto previous = std::move(records_);
     records_ = std::move(candidate);
     auto result = save_locked();
-    if (!result.success) records_ = std::move(previous);
+    if (!result.success) {
+        records_ = std::move(previous);
+    } else {
+        rebuild_search_index_locked();
+    }
     return result;
 }
 
@@ -274,7 +280,11 @@ StoreResult LocalKnowledgeStore::upsert_many(std::vector<KnowledgeRecord> record
     auto previous = std::move(records_);
     records_ = std::move(candidate);
     auto result = save_locked();
-    if (!result.success) records_ = std::move(previous);
+    if (!result.success) {
+        records_ = std::move(previous);
+    } else {
+        rebuild_search_index_locked();
+    }
     return result;
 }
 
@@ -289,7 +299,11 @@ StoreResult LocalKnowledgeStore::erase(const std::string& id) {
     auto previous = std::move(records_);
     records_ = std::move(candidate);
     auto result = save_locked();
-    if (!result.success) records_ = std::move(previous);
+    if (!result.success) {
+        records_ = std::move(previous);
+    } else {
+        rebuild_search_index_locked();
+    }
     return result;
 }
 
@@ -301,24 +315,18 @@ std::vector<SearchHit> LocalKnowledgeStore::search(const std::string& query,
     std::lock_guard lock(mutex_);
 
     std::vector<SearchHit> hits;
-    for (const auto& record : records_) {
-        const auto title_terms = tokenize(record.title);
-        const auto body_terms = tokenize(record.content);
-        std::vector<std::string> tag_terms;
-        for (const auto& tag : record.tags) {
-            auto words = tokenize(tag);
-            tag_terms.insert(tag_terms.end(), words.begin(), words.end());
-        }
-
+    const auto count = std::min(records_.size(), search_index_.size());
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& document = search_index_[i];
         double score = 0.0;
         for (const auto& term : terms) {
-            if (contains_token(title_terms, term)) score += 4.0;
-            if (contains_token(tag_terms, term)) score += 3.0;
+            if (contains_token(document.title_terms, term)) score += 4.0;
+            if (contains_token(document.tag_terms, term)) score += 3.0;
             const auto body_count = static_cast<double>(
-                std::count(body_terms.begin(), body_terms.end(), term));
+                std::count(document.body_terms.begin(), document.body_terms.end(), term));
             score += std::min(body_count, 5.0);
         }
-        if (score > 0.0) hits.push_back({record, score});
+        if (score > 0.0) hits.push_back({records_[i], score});
     }
 
     std::stable_sort(hits.begin(), hits.end(),
@@ -328,6 +336,7 @@ std::vector<SearchHit> LocalKnowledgeStore::search(const std::string& query,
     if (hits.size() > limit) hits.resize(limit);
     return hits;
 }
+
 
 std::vector<KnowledgeRecord> LocalKnowledgeStore::records() const {
     std::lock_guard lock(mutex_);
@@ -372,6 +381,23 @@ bool LocalKnowledgeStore::valid_record(const KnowledgeRecord& record,
         }
     }
     return true;
+}
+
+void LocalKnowledgeStore::rebuild_search_index_locked() {
+    std::vector<SearchDocument> rebuilt;
+    rebuilt.reserve(records_.size());
+    for (const auto& record : records_) {
+        SearchDocument document;
+        document.title_terms = tokenize(record.title);
+        document.body_terms = tokenize(record.content);
+        for (const auto& tag : record.tags) {
+            auto words = tokenize(tag);
+            document.tag_terms.insert(document.tag_terms.end(),
+                                      words.begin(), words.end());
+        }
+        rebuilt.push_back(std::move(document));
+    }
+    search_index_ = std::move(rebuilt);
 }
 
 std::vector<std::string> LocalKnowledgeStore::tokenize(const std::string& text) {

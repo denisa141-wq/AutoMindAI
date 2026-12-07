@@ -63,7 +63,7 @@ ApplicationWindow {
                 NavButton { label: "AI-ассистент"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
                 NavButton { label: "AI чат"; symbol: "✉"; selected: page === "chat"; onClicked: page = "chat" }
                 NavButton { label: "Настройки"; symbol: "⚙"; selected: page === "settings"; onClicked: page = "settings" }
-                Text { text: "CORE 0.8.1 · PREVIEW"; color: "#65758a"; font.pixelSize: 9 }
+                Text { text: "DESKTOP PREVIEW"; color: "#65758a"; font.pixelSize: 9 }
             }
         }
 
