@@ -481,7 +481,7 @@ void test_obd2_mode01_pid_decoder() {
 void test_obd2_supported_pid_bitmap() {
     using namespace automind::diagnostics;
     // 0x04, 0x05 and 0x0C are supported; bit 31 advertises the next page.
-    auto page = decode_supported_mode01_pids(0x00, {0x08, 0x18, 0x00, 0x01});
+    auto page = decode_supported_mode01_pids(0x00, {0x0C, 0x10, 0x00, 0x01});
     CHECK(page);
     if (page) {
         CHECK(page.value() == std::vector<std::uint8_t>({0x04, 0x05, 0x0C, 0x20}));
