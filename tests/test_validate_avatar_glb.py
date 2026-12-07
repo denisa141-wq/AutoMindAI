@@ -15,8 +15,30 @@ from tools.validate_avatar_glb import (
 )
 
 
-MORPHS = ["blinkL", "blinkR", "smileL", "smileR"]
-JOINTS = ["Head", "Eye.L", "Eye.R", "Hair.L", "Hair.R"]
+MORPHS = [
+    "eyeBlinkLeft",
+    "eyeBlinkRight",
+    "browDownLeft",
+    "browDownRight",
+    "browInnerUpLeft",
+    "browInnerUpRight",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "mouthFrownLeft",
+    "mouthFrownRight",
+    "jawOpen",
+    "mouthPucker",
+]
+JOINTS = [
+    "Head",
+    "Neck",
+    "Eye.L",
+    "Eye.R",
+    "Hair.Front.01",
+    "Hair.Front.02",
+    "Hair.Side.L.01",
+    "Hair.Side.R.01",
+]
 
 
 def fixture_document():
@@ -27,7 +49,7 @@ def fixture_document():
         "skins": [{"joints": list(range(len(nodes)))}],
         "meshes": [{
             "extras": {"targetNames": MORPHS},
-            "primitives": [{"targets": [{}, {}, {}, {}]}],
+            "primitives": [{"targets": [{} for _ in MORPHS]}],
         }],
     }
 
@@ -53,21 +75,28 @@ class AvatarGlbValidationTests(unittest.TestCase):
 
     def test_missing_morph_target_is_reported(self):
         document = fixture_document()
-        document["meshes"][0]["extras"]["targetNames"].remove("smileR")
+        document["meshes"][0]["extras"]["targetNames"].remove("mouthPucker")
         errors = validate_document(document, self.manifest)
-        self.assertTrue(any("Missing required morph target: smileR" in e for e in errors))
+        self.assertTrue(any("Missing required morph target: mouthPucker" in e for e in errors))
 
     def test_joint_must_belong_to_skin(self):
         document = fixture_document()
-        document["skins"][0]["joints"].remove(4)
+        document["skins"][0]["joints"].remove(JOINTS.index("Hair.Side.R.01"))
         errors = validate_document(document, self.manifest)
-        self.assertTrue(any("not referenced by any skin: Hair.R" in e for e in errors))
+        self.assertTrue(
+            any("not referenced by any skin: Hair.Side.R.01" in e for e in errors)
+        )
 
     def test_morph_names_must_match_primitive_target_count(self):
         document = fixture_document()
         document["meshes"][0]["primitives"][0]["targets"].pop()
         errors = validate_document(document, self.manifest)
-        self.assertTrue(any("has 3 morph targets but 4 target names" in e for e in errors))
+        self.assertTrue(
+            any(
+                f"has {len(MORPHS) - 1} morph targets but {len(MORPHS)} target names" in e
+                for e in errors
+            )
+        )
 
     def test_glb_header_and_json_chunk_are_read(self):
         with tempfile.TemporaryDirectory() as directory:
