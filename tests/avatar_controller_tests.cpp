@@ -38,7 +38,7 @@ void three_d_requires_asset() {
     avatar.set_render_mode(RenderMode::StaticImage);
     CHECK(!avatar.should_render_3d());
     avatar.set_render_mode(RenderMode::ThreeD);
-    avatar.set_asset_uri("");
+    CHECK(avatar.set_asset_uri(""));
     CHECK(!avatar.should_render_3d());
 }
 

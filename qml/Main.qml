@@ -225,7 +225,7 @@ ApplicationWindow {
                                             Loader {
                                                 id: avatar3dLoader
                                                 anchors.fill: parent
-                                                active: profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
+                                                active: profileController.avatarStyle === "realistic-3d" || profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
                                                 source: active ? "Avatar3D.qml" : ""
                                             }
                                             Binding {
@@ -258,6 +258,12 @@ ApplicationWindow {
                                                 value: avatarController.windStrength
                                                 when: avatar3dLoader.status === Loader.Ready
                                             }
+                                            Binding {
+                                                target: avatar3dLoader.item
+                                                property: "lipSyncLevel"
+                                                value: avatarController.lipSyncLevel
+                                                when: avatar3dLoader.status === Loader.Ready
+                                            }
                                             AvatarPreview {
                                                 anchors.fill: parent
                                                 gender: profileController.avatarGender
@@ -278,11 +284,13 @@ ApplicationWindow {
                                             AnimatedSprite {
                                                 id: portraitThinkingAnimation
                                                 anchors.fill: parent
-                                                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
-                                                frameWidth: 80
-                                                frameHeight: 73
-                                                frameCount: 4
-                                                frameRate: 3
+                                                source: avatarTwentyFrameAvailable
+                                                       ? "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking_20.png"
+                                                       : "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
+                                                frameWidth: avatarTwentyFrameAvailable ? 264 : 80
+                                                frameHeight: avatarTwentyFrameAvailable ? 320 : 73
+                                                frameCount: avatarTwentyFrameAvailable ? 20 : 4
+                                                frameRate: avatarTwentyFrameAvailable ? 10 : 3
                                                 loops: Animation.Infinite
                                                 running: avatar3dLoader.status !== Loader.Ready &&
                                                          profileController.avatarGender === "female" && chatController.busy
@@ -359,8 +367,23 @@ ApplicationWindow {
                             anchors.margins: 22
                             spacing: 12
                             visible: page === "chat"
-                            Text { text: "Диалог с AutoMindAI"; color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Диалог с AutoMindAI"; color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
+                                Item { Layout.fillWidth: true }
+                                Label { text: "Режим"; color: "#91a0b2"; font.pixelSize: 11 }
+                                ComboBox {
+                                    id: interactionModeBox
+                                    model: ["Авто", "Диагностика", "Программирование", "Общение"]
+                                    currentIndex: chatController.automaticMode ? 0 : chatController.interactionMode === "diagnostics" ? 1 : chatController.interactionMode === "programming" ? 2 : 3
+                                    enabled: !chatController.busy && chatController.configured
+                                    onActivated: function(index) {
+                                        chatController.setInteractionMode(["auto", "diagnostics", "programming", "social"][index])
+                                    }
+                                }
+                            }
                             Text { Layout.fillWidth: true; text: chatController.status; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                            Text { text: chatController.automaticMode ? "Режим определяется автоматически по сообщению" : "Ручной режим: " + interactionModeBox.currentText; color: "#7f9fc8"; font.pixelSize: 10 }
                             ListView {
                                 id: chatList
                                 Layout.fillWidth: true

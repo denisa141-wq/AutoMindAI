@@ -17,6 +17,8 @@ class ChatController final : public QObject {
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool configured READ configured CONSTANT)
+    Q_PROPERTY(QString interactionMode READ interactionMode NOTIFY interactionModeChanged)
+    Q_PROPERTY(bool automaticMode READ automaticMode NOTIFY interactionModeChanged)
 
 public:
     explicit ChatController(QString configPath, QObject* parent = nullptr);
@@ -26,14 +28,18 @@ public:
     QString status() const;
     bool busy() const;
     bool configured() const;
+    QString interactionMode() const;
+    bool automaticMode() const;
 
     Q_INVOKABLE void sendMessage(const QString& message);
     Q_INVOKABLE void clearHistory();
+    Q_INVOKABLE void setInteractionMode(const QString& mode);
 
 signals:
     void messagesChanged();
     void statusChanged();
     void busyChanged();
+    void interactionModeChanged();
     void assistantResponseReceived(const QString& response);
 
 private:

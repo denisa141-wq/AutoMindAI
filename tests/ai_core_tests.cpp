@@ -67,6 +67,43 @@ void restore_history_rejects_invalid_data(){
  CHECK(!empty.success);
  CHECK(e.history().size()==before.size());
 }
+void conversation_engine_routes_modes() {
+ auto p=std::make_shared<FakeProvider>();
+ ConversationSettings settings;
+ settings.system_prompt="Base assistant";
+ ConversationEngine e(p,settings);
+ CHECK(e.send("Привет, как дела?").success);
+ CHECK(e.interaction_mode()==InteractionMode::Social);
+ CHECK(p->last.front().content.find("личное социальное общение")!=std::string::npos);
+ CHECK(e.send("Проверь двигатель и ошибки ЭБУ").success);
+ CHECK(e.interaction_mode()==InteractionMode::Diagnostics);
+ CHECK(p->last.front().content.find("автомобильная диагностика")!=std::string::npos);
+ CHECK(e.send("Помоги исправить код и тесты").success);
+ CHECK(e.interaction_mode()==InteractionMode::Programming);
+ CHECK(p->last.front().content.find("программирование AutoMindAI")!=std::string::npos);
+}
+void manual_mode_override_and_auto_resume() {
+ auto p=std::make_shared<FakeProvider>();
+ ConversationEngine e(p);
+ e.set_interaction_mode(InteractionMode::Programming);
+ CHECK(!e.automatic_interaction_mode());
+ CHECK(e.send("Проверь двигатель").success);
+ CHECK(e.interaction_mode()==InteractionMode::Programming);
+ CHECK(p->last.front().content.find("программирование AutoMindAI")!=std::string::npos);
+ e.use_automatic_interaction_mode();
+ CHECK(e.automatic_interaction_mode());
+ CHECK(e.send("Проверь двигатель").success);
+ CHECK(e.interaction_mode()==InteractionMode::Diagnostics);
+}
+void automatic_mode_updates_even_when_provider_fails() {
+ auto p=std::make_shared<FakeProvider>();
+ p->fail=true;
+ ConversationEngine e(p);
+ auto result=e.send("Привет, как дела?");
+ CHECK(!result.success);
+ CHECK(e.interaction_mode()==InteractionMode::Social);
+ CHECK(e.history().empty());
+}
 void no_provider(){ConversationEngine e(nullptr);auto r=e.send("Hi");CHECK(!r.success);CHECK(r.error.find("provider")!=std::string::npos);}
 }
-int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();restore_history_round_trip();restore_history_rejects_invalid_data();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
+int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();restore_history_round_trip();restore_history_rejects_invalid_data();conversation_engine_routes_modes();manual_mode_override_and_auto_resume();automatic_mode_updates_even_when_provider_fails();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}

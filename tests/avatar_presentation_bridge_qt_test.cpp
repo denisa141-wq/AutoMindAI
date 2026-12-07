@@ -75,9 +75,34 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
 }
 }
 
+
+void bridge_notifies_qml_only_when_speech_level_is_accepted() {
+    QTemporaryDir temporary;
+    CHECK(temporary.isValid());
+    ProfileController profile(
+        std::filesystem::path(temporary.filePath(QStringLiteral("notifications.ini")).toStdString()));
+    AvatarPresentationBridge bridge(&profile);
+    int notifications = 0;
+    QObject::connect(&bridge, &AvatarPresentationBridge::stateChanged,
+                     [&notifications]() { ++notifications; });
+
+    bridge.setThinking(true);
+    CHECK(notifications == 1);
+    bridge.setSpeaking(true);
+    CHECK(notifications == 2);
+    CHECK(bridge.setSpeechLevel(0.55F));
+    CHECK(notifications == 3);
+    CHECK(!bridge.setSpeechLevel(1.5F));
+    CHECK(notifications == 3);
+    bridge.setSpeaking(false);
+    CHECK(notifications == 4);
+    CHECK(bridge.lipSyncLevel() == 0.0F);
+}
+
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
     bridge_reflects_profile_activity_emotions_and_wind();
+    bridge_notifies_qml_only_when_speech_level_is_accepted();
     if (failures != 0) {
         std::cerr << failures << " avatar bridge tests failed\n";
         return 1;
