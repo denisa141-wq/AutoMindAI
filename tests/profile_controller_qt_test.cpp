@@ -6,6 +6,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QUrl>
+#include <QtEndian>
 
 #include <filesystem>
 #include <iostream>
@@ -28,7 +29,20 @@ int main(int argc, char* argv[]) {
         std::cerr << "Could not create temporary GLB fixture\n";
         return 1;
     }
-    model.write("fixture");
+    QByteArray glbJson = R"({"asset":{"version":"2.0"}})";
+    while (glbJson.size() % 4 != 0) glbJson.append(' ');
+    QByteArray glbFixture("glTF", 4);
+    const auto appendU32 = [&glbFixture](quint32 value) {
+        char bytes[4];
+        qToLittleEndian<quint32>(value, reinterpret_cast<uchar*>(bytes));
+        glbFixture.append(bytes, 4);
+    };
+    appendU32(2);
+    appendU32(static_cast<quint32>(12 + 8 + glbJson.size()));
+    appendU32(static_cast<quint32>(glbJson.size()));
+    appendU32(0x4E4F534A);
+    glbFixture.append(glbJson);
+    model.write(glbFixture);
     model.close();
 
     const auto configPath = std::filesystem::path(
@@ -78,6 +92,32 @@ int main(int argc, char* argv[]) {
         emptyModel.close();
         if (reloaded.importAvatarModel(QUrl::fromLocalFile(emptyModelPath))) {
             std::cerr << "Empty GLB model was accepted\\n";
+            return 1;
+        }
+        const QString invalidGlbPath = directory.filePath(QStringLiteral("invalid.glb"));
+        QFile invalidGlb(invalidGlbPath);
+        if (!invalidGlb.open(QIODevice::WriteOnly)) {
+            std::cerr << "Could not create invalid GLB fixture\\n";
+            return 1;
+        }
+        invalidGlb.write("not-a-glb-file");
+        invalidGlb.close();
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(invalidGlbPath))) {
+            std::cerr << "Invalid GLB header was accepted\\n";
+            return 1;
+        }
+        const QString wrongLengthGlbPath = directory.filePath(QStringLiteral("wrong-length.glb"));
+        QFile wrongLengthGlb(wrongLengthGlbPath);
+        if (!wrongLengthGlb.open(QIODevice::WriteOnly)) {
+            std::cerr << "Could not create wrong-length GLB fixture\\n";
+            return 1;
+        }
+        QByteArray wrongLength = glbFixture;
+        wrongLength[8] = char(wrongLength.size() + 1);
+        wrongLengthGlb.write(wrongLength);
+        wrongLengthGlb.close();
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(wrongLengthGlbPath))) {
+            std::cerr << "GLB with mismatched declared length was accepted\\n";
             return 1;
         }
         const QString externalGltfPath = directory.filePath(QStringLiteral("external.gltf"));
