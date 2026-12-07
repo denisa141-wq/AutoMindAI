@@ -132,6 +132,31 @@ int main(int argc, char* argv[]) {
             std::cerr << "GLTF with an uncopied external buffer was accepted\\n";
             return 1;
         }
+        const QString unsupportedVersionPath = directory.filePath(QStringLiteral("version.gltf"));
+        QFile unsupportedVersion(unsupportedVersionPath);
+        if (!unsupportedVersion.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            std::cerr << "Could not create unsupported GLTF version fixture\\n";
+            return 1;
+        }
+        unsupportedVersion.write(R"({"asset":{"version":"1.0"}})");
+        unsupportedVersion.close();
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(unsupportedVersionPath))) {
+            std::cerr << "Unsupported GLTF version was accepted\\n";
+            return 1;
+        }
+        const QString invalidUriPath = directory.filePath(QStringLiteral("invalid-uri.gltf"));
+        QFile invalidUri(invalidUriPath);
+        if (!invalidUri.open(QIODevice::WriteOnly | QIODevice::Text)) {
+            std::cerr << "Could not create invalid GLTF URI fixture\\n";
+            return 1;
+        }
+        invalidUri.write(R"({"asset":{"version":"2.0"},"buffers":[{"uri":42}]})");
+        invalidUri.close();
+        if (reloaded.importAvatarModel(QUrl::fromLocalFile(invalidUriPath))) {
+            std::cerr << "GLTF with non-string resource URI was accepted\\n";
+            return 1;
+        }
+
         const QString malformedGltfPath = directory.filePath(QStringLiteral("malformed.gltf"));
         QFile malformedGltf(malformedGltfPath);
         if (!malformedGltf.open(QIODevice::WriteOnly | QIODevice::Text)) {
