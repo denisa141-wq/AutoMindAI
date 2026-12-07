@@ -29,14 +29,15 @@ The avatar is the visual embodiment of the AutoMindAI assistant. It must support
 
 ## Asset status
 
-The supplied image is a 2D design reference, not a rigged 3D model. A production avatar still requires a licensed or original rigged GLB/glTF asset with facial blendshapes/visemes, suitable textures, skeleton and animation clips. The reference image should be added to the repository's asset directory when its binary is available in the repository upload workflow.
+The supplied image is the design reference. A portrait derived from it is included as `assets/assistant_portrait.jpg` and packaged into the Qt QML resources. The current app displays this static 2D portrait in the female avatar selector and dashboard. It is not a rigged 3D model.
 
 ## Implementation status
 
 - Implemented: platform-neutral C++ avatar presentation controller in `src/avatar/`.
 - Implemented: render-mode selection state, activity states, asset URI storage, bounded speech-level input and lip-sync gating rules.
 - Implemented: unit tests for default state, asset requirements, speech gating, invalid levels and disabled-avatar behavior.
-- Implemented: optional Qt Quick 3D preview scene in `qml/Avatar3D.qml`, loaded dynamically by the desktop dashboard when the Qt Quick 3D module is available; the existing 2D preview remains the fallback.
-- Not implemented: production rigged character, Android renderer, audio capture/playback, speech synthesis or phoneme/viseme extraction. The current 3D preview is a procedural geometric placeholder, not the final portrait-derived character. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
+- Implemented: static photo-derived portrait asset in `assets/assistant_portrait.jpg`, displayed in the female avatar selector and dashboard.
+- Retained: optional Qt Quick 3D geometric preview scene in `qml/Avatar3D.qml` for future work; it is not the photo-derived character.
+- Not implemented: production rigged character, Android renderer, audio capture/playback, speech synthesis or phoneme/viseme extraction. The current image is a static portrait, not a rigged or animated character. The optional 3D preview remains a procedural geometric placeholder. The speech-level interface is only a controlled input for a future audio pipeline; it does not generate lip-sync data by itself.
 
 The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview when that module is available. The current CI/build result must be checked before treating the new code as verified. The avatar remains a presentation-only module and cannot invoke vehicle-control or ECU-programming operations.

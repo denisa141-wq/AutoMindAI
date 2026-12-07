@@ -77,6 +77,7 @@ endif()
 if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set(CMAKE_AUTOMOC ON)
     set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
+    set_source_files_properties(assets/assistant_portrait.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait.jpg)
     set(AUTOMINDAI_QML_FILES ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml)
     if(TARGET Qt6::Quick3D)
         set_source_files_properties(qml/Avatar3D.qml PROPERTIES QT_RESOURCE_ALIAS Avatar3D.qml)
@@ -94,6 +95,7 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         VERSION 1.0
         RESOURCE_PREFIX /qt/qml
         QML_FILES ${AUTOMINDAI_QML_FILES}
+        RESOURCES ${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait.jpg
     )
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
