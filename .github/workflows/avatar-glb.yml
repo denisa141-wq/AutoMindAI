@@ -87,6 +87,31 @@ jobs:
           python3 tools/validate_avatar_glb.py assets/automindai_assistant_female.glb
           python3 -m unittest discover -s tests -p 'test_validate_avatar_glb.py' -v
 
+      - name: Install Qt 6.8.3 Quick 3D tools
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: 'qtquick3d'
+          cache: true
+
+      - name: Convert assistant GLB with Balsam and validate morph bindings
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          BALSAM="$(find "$QT_ROOT_DIR" -type f -name balsam -perm -111 -print -quit)"
+          if [ -z "$BALSAM" ]; then
+            echo "Qt 6.8.3 Balsam executable was not installed with qtquick3d."
+            find "$QT_ROOT_DIR" -iname '*balsam*' -print | head -n 30
+            exit 1
+          fi
+          python3 tools/validate_balsam_avatar.py \\
+            --balsam "$BALSAM" \\
+            --input assets/automindai_assistant_female.glb \\
+            --output build/balsam_avatar
+
       - name: Create preview GIF
         timeout-minutes: 5
         run: |
