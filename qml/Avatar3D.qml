@@ -8,6 +8,7 @@ Item {
     property string activity: "idle"
     property string emotion: "neutral"
     property real windStrength: 0.0
+    property real lipSyncLevel: 0.0
     property real motionAmount: 1.0
     property url modelSource: ""
     property real modelScale: 100.0
@@ -179,11 +180,11 @@ Item {
                 Model {
                     source: "#Sphere"
                     position: Qt.vector3d(0, 16, 68)
-                    scale: root.emotion === "happy"
-                           ? Qt.vector3d(0.16, 0.12, 0.035)
-                           : root.emotion === "crying"
-                             ? Qt.vector3d(0.12, 0.09, 0.035)
-                             : Qt.vector3d(0.17, 0.035, 0.025)
+                    scale: Qt.vector3d(
+                               root.emotion === "happy" ? 0.16 : root.emotion === "crying" ? 0.12 : 0.17,
+                               (root.emotion === "happy" ? 0.12 : root.emotion === "crying" ? 0.09 : 0.035) +
+                                   Math.max(0.0, Math.min(1.0, root.lipSyncLevel)) * 0.18,
+                               0.035)
                     eulerRotation.z: root.smiling ? 0 : sadExpression ? 180 : 0
                     materials: PrincipledMaterial {
                         baseColor: root.emotion === "happy" || root.emotion === "crying"
