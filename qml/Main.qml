@@ -25,6 +25,7 @@ ApplicationWindow {
 
     property bool editingProfile: profileController.firstRun
     property string page: "dashboard"
+    property bool agentPanelExpanded: true
 
     Component.onCompleted: {
         if (profileController.firstRun) page = "assistant"
@@ -96,6 +97,11 @@ ApplicationWindow {
                     Item { Layout.fillWidth: true }
                     Rectangle { radius: 9; color: "#292b30"; border.color: "#454b55"; width: 150; height: 32
                         Text { anchors.centerIn: parent; text: "ИНТЕРФЕЙС ЗАПУЩЕН"; color: "#c2cad5"; font.pixelSize: 9; font.bold: true }
+                    }
+                    Button {
+                        text: agentPanelExpanded ? "Свернуть агента" : "Показать агента"
+                        onClicked: agentPanelExpanded = !agentPanelExpanded
+                        highlighted: agentPanelExpanded
                     }
                 }
 
@@ -437,6 +443,181 @@ ApplicationWindow {
                             Text { text: "Этот раздел будет подключён к общему ядру в следующих версиях."; color: "#91a0b2"; font.pixelSize: 12 }
                         }
                     }
+                }
+            }
+
+        }
+
+        Rectangle {
+            id: agentDock
+            Layout.fillHeight: true
+            Layout.preferredWidth: window.agentPanelExpanded ? 304 : 58
+            Layout.minimumWidth: window.agentPanelExpanded ? 280 : 58
+            color: "#151d28"
+            border.color: "#293544"
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: window.agentPanelExpanded ? 16 : 8
+                spacing: 14
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: window.agentPanelExpanded
+                    Text {
+                        text: "ИИ-АГЕНТ"
+                        color: "#91a0b2"
+                        font.pixelSize: 11
+                        font.bold: true
+                        font.letterSpacing: 1
+                        Layout.fillWidth: true
+                    }
+                    ToolButton {
+                        text: "›"
+                        onClicked: window.agentPanelExpanded = false
+                    }
+                }
+
+                ToolButton {
+                    visible: !window.agentPanelExpanded
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "◉"
+                    onClicked: window.agentPanelExpanded = true
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Развернуть панель ИИ-агента"
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: window.agentPanelExpanded ? 292 : 1
+                    visible: window.agentPanelExpanded
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 14
+                        color: "#0d1822"
+                        border.color: "#2a394b"
+                        clip: true
+                        Loader {
+                            id: dockAvatarLoader
+                            anchors.fill: parent
+                            active: window.agentPanelExpanded &&
+                                (profileController.avatarStyle === "realistic-3d" ||
+                                 profileController.avatarStyle === "stylized-3d" ||
+                                 profileController.avatarModelUrl.toString().length > 0)
+                            source: active ? "Avatar3D.qml" : ""
+                        }
+                        Binding { target: dockAvatarLoader.item; property: "gender"; value: profileController.avatarGender; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "modelSource"; value: profileController.avatarModelUrl; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "activity"; value: avatarController.activity; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "emotion"; value: avatarController.emotion; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "windStrength"; value: avatarController.windStrength; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "lipSyncLevel"; value: avatarController.lipSyncLevel; when: dockAvatarLoader.status === Loader.Ready }
+                        AvatarPreview {
+                            anchors.centerIn: parent
+                            width: 110
+                            height: 150
+                            gender: profileController.avatarGender
+                            visible: dockAvatarLoader.status !== Loader.Ready &&
+                                (profileController.avatarGender !== "female" || dockPortrait.status !== Image.Ready)
+                        }
+                        Image {
+                            id: dockPortrait
+                            anchors.fill: parent
+                            source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
+                            fillMode: Image.PreserveAspectFit
+                            visible: dockAvatarLoader.status !== Loader.Ready &&
+                                profileController.avatarGender === "female" &&
+                                !chatController.busy && status === Image.Ready
+                        }
+                        AnimatedSprite {
+                            anchors.fill: parent
+                            source: avatarTwentyFrameAvailable
+                                ? "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking_20.png"
+                                : "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
+                            frameWidth: avatarTwentyFrameAvailable ? 264 : 80
+                            frameHeight: avatarTwentyFrameAvailable ? 320 : 73
+                            frameCount: avatarTwentyFrameAvailable ? 20 : 4
+                            frameRate: avatarTwentyFrameAvailable ? 10 : 3
+                            loops: Animation.Infinite
+                            running: window.agentPanelExpanded &&
+                                dockAvatarLoader.status !== Loader.Ready &&
+                                profileController.avatarGender === "female" && chatController.busy
+                            interpolate: true
+                            visible: running && status === Image.Ready
+                        }
+                    }
+                }
+
+                Text {
+                    visible: window.agentPanelExpanded
+                    Layout.fillWidth: true
+                    text: profileController.assistantName + " · " + avatarController.activityText
+                    color: "#d5deea"
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    visible: window.agentPanelExpanded
+                    Layout.fillWidth: true
+                    text: chatController.status
+                    color: "#91a0b2"
+                    font.pixelSize: 10
+                    wrapMode: Text.WordWrap
+                }
+                Rectangle {
+                    visible: window.agentPanelExpanded
+                    Layout.fillWidth: true
+                    height: 1
+                    color: "#293544"
+                }
+                Text {
+                    visible: window.agentPanelExpanded
+                    text: "БЫСТРАЯ КОМАНДА"
+                    color: "#718096"
+                    font.pixelSize: 9
+                    font.bold: true
+                }
+                TextField {
+                    id: dockPrompt
+                    visible: window.agentPanelExpanded
+                    Layout.fillWidth: true
+                    placeholderText: "Напишите задачу агенту…"
+                    enabled: !chatController.busy && chatController.configured
+                    onAccepted: {
+                        if (text.trim().length > 0) {
+                            chatController.sendMessage(text)
+                            clear()
+                        }
+                    }
+                }
+                Button {
+                    visible: window.agentPanelExpanded
+                    Layout.fillWidth: true
+                    text: chatController.busy ? "Выполняется…" : "Отправить агенту"
+                    highlighted: true
+                    enabled: !chatController.busy && chatController.configured &&
+                        dockPrompt.text.trim().length > 0
+                    onClicked: {
+                        chatController.sendMessage(dockPrompt.text)
+                        dockPrompt.clear()
+                    }
+                }
+                Button {
+                    visible: window.agentPanelExpanded
+                    Layout.fillWidth: true
+                    text: "Открыть полный чат"
+                    onClicked: window.page = "chat"
+                }
+                Item { Layout.fillHeight: true }
+                Text {
+                    visible: window.agentPanelExpanded
+                    Layout.fillWidth: true
+                    text: chatController.configured
+                        ? "ИИ-провайдер подключён"
+                        : "Для работы чата требуется настройка API-ключа"
+                    color: chatController.configured ? "#83b4a1" : "#d3a65c"
+                    font.pixelSize: 9
+                    wrapMode: Text.WordWrap
                 }
             }
         }
