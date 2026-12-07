@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ai/local_knowledge_store.hpp"
+#include "ai/interaction_mode_router.hpp"
 #include "ai/model_provider.hpp"
 
 #include <cstddef>
@@ -41,6 +42,7 @@ public:
     // Restore only user/assistant turns; system prompts are always rebuilt locally.
     StoreResult restore_history(std::vector<ChatMessage> history);
     std::string provider_id() const;
+    InteractionMode interaction_mode() const;
 
     // Persisting a personal fact requires an explicit consent argument.
     StoreResult remember(KnowledgeRecord record, bool user_consented);
@@ -57,6 +59,7 @@ private:
     std::shared_ptr<LocalKnowledgeStore> knowledge_store_;
     mutable std::mutex mutex_;
     std::vector<ChatMessage> history_;
+    InteractionModeRouter mode_router_;
 };
 
 } // namespace automind::ai
