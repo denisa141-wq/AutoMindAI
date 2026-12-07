@@ -281,6 +281,60 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
                 }
             }
         }
+
+        // Validate the indirection used by embedded images:
+        // images[].bufferView -> bufferViews[].buffer -> buffers[].
+        const QJsonValue bufferViewsValue = root.value(QStringLiteral("bufferViews"));
+        const QJsonArray buffers = root.value(QStringLiteral("buffers")).toArray();
+        const bool hasBufferViews = !bufferViewsValue.isUndefined();
+        if (hasBufferViews && !bufferViewsValue.isArray()) {
+            setError(QStringLiteral("Раздел bufferViews в GLTF должен быть массивом."));
+            return false;
+        }
+        const QJsonArray bufferViews = bufferViewsValue.toArray();
+        const auto isNonNegativeInteger = [](const QJsonValue& value) {
+            return value.isDouble() && std::isfinite(value.toDouble()) &&
+                   value.toDouble() >= 0 &&
+                   std::floor(value.toDouble()) == value.toDouble();
+        };
+        const auto isPositiveInteger = [](const QJsonValue& value) {
+            return value.isDouble() && std::isfinite(value.toDouble()) &&
+                   value.toDouble() > 0 &&
+                   std::floor(value.toDouble()) == value.toDouble();
+        };
+
+        for (const QJsonValue& viewValue : bufferViews) {
+            if (!viewValue.isObject()) {
+                setError(QStringLiteral("Каждый bufferView в GLTF должен быть объектом."));
+                return false;
+            }
+            const QJsonObject view = viewValue.toObject();
+            const QJsonValue bufferIndex = view.value(QStringLiteral("buffer"));
+            const QJsonValue byteLength = view.value(QStringLiteral("byteLength"));
+            const QJsonValue byteOffset = view.value(QStringLiteral("byteOffset"));
+            if (!isNonNegativeInteger(bufferIndex) ||
+                bufferIndex.toDouble() >= buffers.size() ||
+                !isPositiveInteger(byteLength) ||
+                (!byteOffset.isUndefined() && !isNonNegativeInteger(byteOffset))) {
+                setError(QStringLiteral("bufferView содержит недопустимую ссылку на buffer или некорректные границы данных."));
+                return false;
+            }
+        }
+
+        const QJsonArray images = root.value(QStringLiteral("images")).toArray();
+        for (const QJsonValue& imageValue : images) {
+            if (!imageValue.isObject())
+                continue; // The object-shape check above already reports this.
+            const QJsonObject image = imageValue.toObject();
+            if (!image.contains(QStringLiteral("bufferView")))
+                continue;
+            const QJsonValue index = image.value(QStringLiteral("bufferView"));
+            if (!hasBufferViews || !isNonNegativeInteger(index) ||
+                index.toDouble() >= bufferViews.size()) {
+                setError(QStringLiteral("Изображение GLTF ссылается на отсутствующий bufferView."));
+                return false;
+            }
+        }
     }
 
     const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
