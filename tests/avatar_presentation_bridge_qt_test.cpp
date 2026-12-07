@@ -12,12 +12,12 @@ int failures = 0;
 void check(bool condition, const char* expression, int line) {
     if (!condition) {
         ++failures;
-        std::cerr << "FAIL line " << line << ": " << expression << '\n';
+        std::cerr << "FAIL line " << line << ": " << expression << '\\n';
     }
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
 
-void bridge_reflects_profile_and_activity() {
+void bridge_reflects_profile_activity_emotions_and_wind() {
     QTemporaryDir temporary;
     CHECK(temporary.isValid());
     ProfileController profile(
@@ -28,6 +28,8 @@ void bridge_reflects_profile_and_activity() {
     CHECK(bridge.voiceEnabled());
     CHECK(bridge.activity() == QStringLiteral("idle"));
     CHECK(bridge.activityText() == QStringLiteral("Ожидает"));
+    CHECK(bridge.emotion() == QStringLiteral("neutral"));
+    CHECK(bridge.windStrength() == 0.0F);
 
     bridge.setThinking(true);
     CHECK(bridge.activity() == QStringLiteral("thinking"));
@@ -38,6 +40,17 @@ void bridge_reflects_profile_and_activity() {
     CHECK(bridge.activity() == QStringLiteral("speaking"));
     CHECK(bridge.setSpeechLevel(0.4F));
     CHECK(std::abs(bridge.lipSyncLevel() - 0.4F) < 0.0001F);
+
+    CHECK(bridge.setEmotion(QStringLiteral("smile")));
+    CHECK(bridge.emotion() == QStringLiteral("smile"));
+    CHECK(bridge.setEmotion(QStringLiteral("crying")));
+    CHECK(bridge.emotion() == QStringLiteral("crying"));
+    CHECK(!bridge.setEmotion(QStringLiteral("surprised-unknown")));
+
+    CHECK(bridge.setWindStrength(0.35F));
+    CHECK(std::abs(bridge.windStrength() - 0.35F) < 0.0001F);
+    CHECK(!bridge.setWindStrength(-0.1F));
+    CHECK(!bridge.setWindStrength(1.1F));
 
     profile.setSpeechEnabled(false);
     CHECK(!bridge.voiceEnabled());
@@ -53,11 +66,11 @@ void bridge_reflects_profile_and_activity() {
 
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
-    bridge_reflects_profile_and_activity();
+    bridge_reflects_profile_activity_emotions_and_wind();
     if (failures != 0) {
-        std::cerr << failures << " avatar bridge tests failed\n";
+        std::cerr << failures << " avatar bridge tests failed\\n";
         return 1;
     }
-    std::cout << "All avatar bridge tests passed\n";
+    std::cout << "All avatar bridge tests passed\\n";
     return 0;
 }
