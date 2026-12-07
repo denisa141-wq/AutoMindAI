@@ -26,6 +26,12 @@ common::Result<std::optional<DiagnosticTroubleCode>> decode_dtc(
 common::Result<std::vector<DiagnosticTroubleCode>> decode_dtc_payload(
     const std::vector<std::uint8_t>& payload);
 
+// Decodes the four-byte Mode 01 supported-PID bitmap returned for base PID
+// 00, 20, 40, 60, 80, A0, C0 or E0. Bit 31 advertises the next 0x20 page.
+// The returned values contain only supported PIDs, in ascending order.
+common::Result<std::vector<std::uint8_t>> decode_supported_mode01_pids(
+    std::uint8_t base_pid, const std::vector<std::uint8_t>& data);
+
 enum class MeasurementUnit { Percent, Rpm, KmPerHour, Celsius, Kpa, Degree };
 
 struct LiveParameter {
