@@ -478,6 +478,23 @@ void test_obd2_mode01_pid_decoder() {
 }
 
 
+void test_obd2_supported_pid_bitmap() {
+    using namespace automind::diagnostics;
+    // 0x04, 0x05 and 0x0C are supported; bit 31 advertises the next page.
+    auto page = decode_supported_mode01_pids(0x00, {0x08, 0x18, 0x00, 0x01});
+    CHECK(page);
+    if (page) {
+        CHECK(page.value() == std::vector<std::uint8_t>({0x04, 0x05, 0x0C, 0x20}));
+    }
+    auto empty = decode_supported_mode01_pids(0x20, {0x00, 0x00, 0x00, 0x00});
+    CHECK(empty);
+    if (empty) CHECK(empty.value().empty());
+    CHECK(!decode_supported_mode01_pids(0x01, {0, 0, 0, 0}));
+    CHECK(!decode_supported_mode01_pids(0x00, {0, 0, 0}));
+    // The final E0 page cannot advertise PID 0x100.
+    CHECK(!decode_supported_mode01_pids(0xE0, {0, 0, 0, 1}));
+}
+
 void test_elm327_response_parser() {
     using namespace automind::diagnostics;
 
@@ -661,6 +678,7 @@ int main() {
     test_assistant_profile_validation();
     test_obd2_dtc_decoder();
     test_obd2_mode01_pid_decoder();
+    test_obd2_supported_pid_bitmap();
     test_elm327_response_parser();
     test_elm327_service_decoders();
     test_elm327_client_command_flow();
