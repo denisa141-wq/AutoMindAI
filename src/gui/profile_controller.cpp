@@ -161,8 +161,8 @@ bool ProfileController::importAvatarModel(const QUrl& sourceUrl) {
     // Since this importer copies one document, accepting external URIs would
     // create a model that appears imported but cannot be rendered afterwards.
     if (suffix == QStringLiteral("gltf")) {
-        const QByteArray jsonData = source.readAll();
-        if (jsonData.isEmpty() || jsonData.size() > maximumModelBytes) {
+        const QByteArray jsonData = source.read(maximumModelBytes + 1);
+        if (jsonData.isEmpty() || jsonData.size() > maximumModelBytes || !source.atEnd()) {
             setError(QStringLiteral("Не удалось прочитать JSON-файл GLTF или превышен лимит 512 МБ."));
             return false;
         }
