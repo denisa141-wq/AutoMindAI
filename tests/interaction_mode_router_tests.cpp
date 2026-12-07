@@ -7,7 +7,8 @@ using namespace automind::ai;
 namespace {
 int failures = 0;
 void check(bool value, const char* expression, int line) {
-    if (!value) { ++failures; std::cerr << "FAIL line " << line << ": " << expression << '\n'; }
+    if (!value) { ++failures; std::cerr << "FAIL line " << line << ": " << expression << '
+'; }
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
 
@@ -17,7 +18,8 @@ void starts_in_diagnostics() {
 }
 void switches_to_social_and_stays_there() {
     InteractionModeRouter router;
-    CHECK(router.update("Привет, как дела?") == InteractionMode::Social);\n    CHECK(router.update("ПРИВЕТ, КАК ДЕЛА?") == InteractionMode::Social);
+    CHECK(router.update("Привет, как дела?") == InteractionMode::Social);
+    CHECK(router.update("ПРИВЕТ, КАК ДЕЛА?") == InteractionMode::Social);
     CHECK(router.update("Расскажи что-нибудь смешное") == InteractionMode::Social);
 }
 void switches_to_programming() {
@@ -41,6 +43,7 @@ int main() {
     diagnostics_override_social();
     ambiguous_text_keeps_current_mode();
     if (failures) return 1;
-    std::cout << "Interaction mode router tests passed\n";
+    std::cout << "Interaction mode router tests passed
+";
     return 0;
 }
