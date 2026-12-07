@@ -27,3 +27,25 @@ Vehicle communication, ECU writing, firmware updates, immobilizer-related functi
 ## Desktop presentation layer (0.7.0)
 
 The Qt Quick desktop target is an optional presentation layer. It depends on the existing core configuration contract and exposes assistant profile settings through a QML controller. Qt is optional at configure time so the core remains buildable on systems without Qt. The presentation layer must not perform ECU writes or privileged vehicle operations directly; future automotive services should remain in core/service modules with explicit validation and user confirmation.
+
+
+## Context-aware assistant interaction modes
+
+The conversation engine routes each user turn into diagnostics, programming or social
+interaction. Explicit automotive intent takes priority over programming and social
+cues; programming intent takes priority over social cues. Ambiguous messages preserve
+the current mode to avoid unnecessary switching. The selected mode contributes a
+short instruction to the model context; it does not change the assistant identity,
+profile, voice or avatar.
+
+The initial router is deliberately conservative and text-based. Camera, facial
+expression, gaze and voice-prosody signals are not implemented by this change.
+Any future camera input must be opt-in, visibly indicated, processed only while
+permission is active, and must not silently record or upload video. Mood inference
+must be treated as uncertain, not as a fact about the user.
+
+The restriction on unsolicited social interjections during active work is a
+temporary behavior policy that may be revised only after measured intent-routing
+quality improves and the user approves the change. Safety checks, confirmation for
+high-impact actions, and privacy controls are permanent constraints and cannot be
+disabled by autonomous model training.
