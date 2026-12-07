@@ -1,8 +1,10 @@
 #include "profile_controller.hpp"
 #include "chat_controller.hpp"
 #include "avatar_presentation_bridge.hpp"
+#include "tray_controller.hpp"
 
-#include <QGuiApplication>
+#include <QApplication>
+#include <QWindow>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QDir>
@@ -16,7 +18,7 @@ static std::filesystem::path executablePath(const QString& argv0) {
 }
 
 int main(int argc, char* argv[]) {
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("AutoMindAI"));
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
 
@@ -38,6 +40,8 @@ int main(int argc, char* argv[]) {
         [&avatar](const QString& response) { avatar.setEmotionFromText(response); });
     avatar.setThinking(chat.busy());
     QQmlApplicationEngine engine;
+    TrayController trayController(&app);
+    engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
@@ -48,5 +52,7 @@ int main(int argc, char* argv[]) {
 #endif
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/AutoMindAI/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
+    auto* mainWindow = qobject_cast<QWindow*>(engine.rootObjects().constFirst());
+    trayController.attachWindow(mainWindow);
     return app.exec();
 }
