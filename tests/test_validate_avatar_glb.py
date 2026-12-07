@@ -1,0 +1,117 @@
+import json
+import struct
+import tempfile
+import unittest
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools.validate_avatar_glb import (
+    GLB_MAGIC,
+    JSON_CHUNK,
+    load_gltf_document,
+    validate_document,
+)
+
+
+MORPHS = [
+    "eyeBlinkLeft",
+    "eyeBlinkRight",
+    "browDownLeft",
+    "browDownRight",
+    "browInnerUpLeft",
+    "browInnerUpRight",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "mouthFrownLeft",
+    "mouthFrownRight",
+    "jawOpen",
+    "mouthPucker",
+]
+JOINTS = [
+    "Head",
+    "Neck",
+    "Eye.L",
+    "Eye.R",
+    "Hair.Front.01",
+    "Hair.Front.02",
+    "Hair.Side.L.01",
+    "Hair.Side.R.01",
+]
+
+
+def fixture_document():
+    nodes = [{"name": name} for name in JOINTS]
+    return {
+        "asset": {"version": "2.0"},
+        "nodes": nodes,
+        "skins": [{"joints": list(range(len(nodes)))}],
+        "meshes": [{
+            "extras": {"targetNames": MORPHS},
+            "primitives": [{"targets": [{} for _ in MORPHS]}],
+        }],
+    }
+
+
+def write_glb(path: Path, document):
+    payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    payload += b" " * ((4 - len(payload) % 4) % 4)
+    chunk = struct.pack("<II", len(payload), JSON_CHUNK) + payload
+    path.write_bytes(struct.pack("<III", GLB_MAGIC, 2, 12 + len(chunk)) + chunk)
+
+
+class AvatarGlbValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.manifest = {
+            "schema_version": 1,
+            "required_morph_targets": list(MORPHS),
+            "required_joints": JOINTS,
+        }
+
+    def test_valid_gltf_contract(self):
+        errors = validate_document(fixture_document(), self.manifest)
+        self.assertEqual(errors, [])
+
+    def test_missing_morph_target_is_reported(self):
+        document = fixture_document()
+        document["meshes"][0]["extras"]["targetNames"].remove("mouthPucker")
+        errors = validate_document(document, self.manifest)
+        self.assertTrue(any("Missing required morph target: mouthPucker" in e for e in errors))
+
+    def test_joint_must_belong_to_skin(self):
+        document = fixture_document()
+        document["skins"][0]["joints"].remove(JOINTS.index("Hair.Side.R.01"))
+        errors = validate_document(document, self.manifest)
+        self.assertTrue(
+            any("not referenced by any skin: Hair.Side.R.01" in e for e in errors)
+        )
+
+    def test_morph_names_must_match_primitive_target_count(self):
+        document = fixture_document()
+        document["meshes"][0]["primitives"][0]["targets"].pop()
+        errors = validate_document(document, self.manifest)
+        self.assertTrue(
+            any(
+                f"has {len(MORPHS) - 1} morph targets but {len(MORPHS)} target names" in e
+                for e in errors
+            )
+        )
+
+    def test_glb_header_and_json_chunk_are_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "avatar.glb"
+            write_glb(path, fixture_document())
+            loaded = load_gltf_document(path)
+            self.assertEqual(loaded["asset"]["version"], "2.0")
+
+    def test_invalid_glb_magic_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bad.glb"
+            path.write_bytes(b"not-a-glb-file")
+            with self.assertRaises(ValueError):
+                load_gltf_document(path)
+
+
+if __name__ == "__main__":
+    unittest.main()
