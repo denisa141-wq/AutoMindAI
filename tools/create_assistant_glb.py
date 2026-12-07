@@ -96,7 +96,6 @@ def capsule(name, a, b, radius, mat, vertices=24):
     bevel = o.modifiers.new("Soft rounded edges", "BEVEL")
     bevel.width = radius * 0.45
     bevel.segments = 3
-    o.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return o
 
 
@@ -353,8 +352,8 @@ for side, sign in (("L", -1), ("R", 1)):
 from mathutils import Vector
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE_NEXT" if hasattr(bpy.types, "BLENDER_EEVEE_NEXT") else "BLENDER_EEVEE"
-scene.render.resolution_x = 640
-scene.render.resolution_y = 640
+scene.render.resolution_x = 512
+scene.render.resolution_y = 512
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
