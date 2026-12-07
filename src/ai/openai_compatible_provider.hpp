@@ -3,6 +3,7 @@
 #include "ai/model_provider.hpp"
 
 #include <chrono>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
