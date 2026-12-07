@@ -23,6 +23,13 @@ ApplicationWindow {
     title: "AutoMindAI"
     color: "#10151d"
 
+    onClosing: function(close) {
+        if (trayController.available) {
+            close.accepted = false
+            trayController.hideToTray()
+        }
+    }
+
     property bool editingProfile: profileController.firstRun
     property string page: "dashboard"
     property bool agentPanelExpanded: true
@@ -98,6 +105,13 @@ ApplicationWindow {
                     Item { Layout.fillWidth: true }
                     Rectangle { radius: 9; color: "#292b30"; border.color: "#454b55"; width: 150; height: 32
                         Text { anchors.centerIn: parent; text: "ИНТЕРФЕЙС ЗАПУЩЕН"; color: "#c2cad5"; font.pixelSize: 9; font.bold: true }
+                    }
+                    Button {
+                        text: "В системный трей"
+                        enabled: trayController.available
+                        onClicked: trayController.hideToTray()
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Скрыть окно AutoMindAI, оставив программу работающей"
                     }
                     Button {
                         text: !agentPanelVisible ? "Открыть агента" :
