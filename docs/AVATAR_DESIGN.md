@@ -70,6 +70,7 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 ## Rigged GLB contract and validation
 
 - Added `assets/avatar_rig_manifest.json` as the canonical naming contract for the first production character.
+- Added `docs/AVATAR_RIGGING_GUIDE.md` with the exact Blender bone/shape-key names and glTF export checklist.
 - The contract requires facial morph targets for bilateral blinking, brow movement, smiling, frowning, jaw opening and lip pursing.
 - The contract requires named head, neck, eye and secondary hair joints that are actually referenced by a glTF skin.
 - Added `tools/validate_avatar_glb.py` to inspect both binary GLB and JSON glTF files, validate the glTF 2.0 header/document, check target-name counts against primitive morph targets, and verify that required joints are used by a skin.
