@@ -43,7 +43,6 @@ int main() {
     diagnostics_override_social();
     ambiguous_text_keeps_current_mode();
     if (failures) return 1;
-    std::cout << "Interaction mode router tests passed
-";
+    std::cout << "Interaction mode router tests passed\n";
     return 0;
 }
