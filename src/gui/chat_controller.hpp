@@ -42,7 +42,7 @@ private:
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
     QVariantList messages_;
     QString status_;
-    QThread* thread_{nullptr};
+    QPointer<QThread> thread_;
     bool busy_{false};
     bool configured_{false};
 };
