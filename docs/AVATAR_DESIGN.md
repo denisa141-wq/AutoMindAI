@@ -66,6 +66,8 @@ The Qt desktop CI workflow installs Qt Quick 3D and builds the optional preview 
 - Profile validation accepts only local `file://` URLs with supported extensions and verifies that the selected file exists, is a regular file, and is readable.
 - Clearing the model selection keeps the procedural preview as the fallback.
 - Regression tests cover URL persistence, missing-file rejection, unsupported extensions, and clearing the optional model setting.
-- Android `content://` document-provider URLs are not supported by the current local-file validator. Android file-picker integration therefore still requires device-level verification.
+- The selected document is copied immediately into the application's private `AppDataLocation` directory. This is intended to support Android `content://` document-provider URLs without depending on a temporary picker permission after the app restarts.
+- Import accepts `.glb` and `.gltf`, rejects empty files, and enforces a 512 MiB copy limit. The saved profile points to the app-private local copy, which can be reopened by the 3D loader.
+- Qt documents Android content-URI access through its Android file engine and the native document picker; actual behavior still requires a device test on supported Android versions.
 - RuntimeLoader does not sandbox or validate asset contents. Only trusted local model files should be selected.
 - No automated end-to-end 3D rendering test or production rigged character is included.
