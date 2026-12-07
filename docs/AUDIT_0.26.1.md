@@ -115,3 +115,24 @@ These results validate the CI configurations that ran. They do not prove physica
 ## Audit conclusion
 
 The project has a valid compilable foundation and a passing integrated test set, but it is not yet a complete diagnostic/ECU engineering application. The highest-risk engineering issue is the split source of truth between the root tree and the ZIP-based integration pipeline. Resolve that before adding more features.
+
+
+## Follow-up hardening — 2026-12-07
+
+Changes prepared on PR #4:
+
+- The repository root is now the build source used by the canonical Linux Debug workflow; the previous ZIP extraction, ordered patch overlay, and CI-only compatibility rewrite have been removed from that workflow.
+- CMake now builds `automind_qt_transport` as a separate optional target when Qt Network is installed. This keeps the portable core independent of Qt while ensuring the HTTPS transport source is compiled in Qt-enabled CI.
+- The GUI no longer displays an unconditional green “core ready” state. It reports only that the interface has started; provider and vehicle connection states remain unclaimed until runtime wiring exists.
+- README and source manifest have been updated to describe the actual 0.26.1 tree.
+
+Additional defect found and corrected:
+- Qt Network reports HTTP 4xx/5xx through `QNetworkReply::error()` while still providing a valid HTTP status and response body. The transport previously discarded this response as a generic network failure. It now preserves HTTP responses when a status code exists, allowing the provider to report structured API errors. A missing HTTP status remains a transport/TLS failure.
+
+Still outstanding:
+- The Qt HTTPS adapter is a library target, not yet connected to a user-facing chat screen or provider configuration flow.
+- AI memory/retrieval components are not yet exposed through the GUI.
+- Vehicle support remains limited to the documented OBD-II/ELM327 path; OEM protocols and ECU programming are not implemented.
+- The source manifest is informational; release snapshots under `releases/` remain historical copies and should be rationalized separately.
+
+Validation status for this follow-up must be taken from PR #4 checks, not inferred from the previous PR #3 results.
