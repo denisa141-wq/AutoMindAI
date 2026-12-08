@@ -1,3 +1,4 @@
+
 #include "CompanionClientSubsystem.h"
 #include "WebSocketsModule.h"
 #include "Dom/JsonObject.h"
@@ -5,19 +6,15 @@
 #include "Serialization/JsonWriter.h"
 #include "TimerManager.h"
 #include "Engine/World.h"
-#include "Misc/Guid.h"
 #include "Misc/EngineVersion.h"
 #include "HAL/PlatformMisc.h"
+#include "Containers/Ticker.h"
 
 void UCompanionClientSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
-
-    // Qt launches the companion with a short-lived, per-process credential.
-    // Never persist this token in project settings or command-line arguments.
     const FString Token = FPlatformMisc::GetEnvironmentVariable(TEXT("AUTOMINDAI_COMPANION_TOKEN"));
-    if (Token.IsEmpty()) return; // Editor/manual launch without a host is supported.
-
+    if (Token.IsEmpty()) return;
     FString Host = FPlatformMisc::GetEnvironmentVariable(TEXT("AUTOMINDAI_COMPANION_HOST"));
     if (Host.IsEmpty()) Host = TEXT("127.0.0.1");
     const FString PortText = FPlatformMisc::GetEnvironmentVariable(TEXT("AUTOMINDAI_COMPANION_PORT"));
@@ -27,54 +24,57 @@ void UCompanionClientSubsystem::Initialize(FSubsystemCollectionBase& Collection)
         UE_LOG(LogTemp, Error, TEXT("AutoMindAI Companion: invalid trusted host/port environment."));
         return;
     }
-
-    // The transport is deliberately IPv4 loopback-only even when the host
-    // launcher supplies localhost as its equivalent name.
     if (!StartCompanion(Token, TEXT("127.0.0.1"), Port))
         UE_LOG(LogTemp, Error, TEXT("AutoMindAI Companion: could not start loopback connection."));
 }
 
 bool UCompanionClientSubsystem::StartCompanion(const FString& Token, const FString& Host, int32 Port)
 {
-    if (Token.IsEmpty() || Port < 1 || Port > 65535 || Host != TEXT("127.0.0.1"))
-        return false;
-
+    if (Token.IsEmpty() || Port < 1 || Port > 65535 || Host != TEXT("127.0.0.1")) return false;
     StopCompanion();
-    SessionId = FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    bStopping = false;
+    AuthToken = Token;
+    CompanionHost = Host;
+    CompanionPort = Port;
+    SessionId.Reset();
     OutboundSequence = 0;
     LastInboundSequence = 0;
-    const FString Url = FString::Printf(TEXT("ws://%s:%d"), *Host, Port);
-    Socket = FWebSocketsModule::Get().CreateWebSocket(Url, TEXT(""));
+    ReconnectAttempt = 0;
+    ConnectSocket();
+    return true;
+}
 
+void UCompanionClientSubsystem::ConnectSocket()
+{
+    if (bStopping || AuthToken.IsEmpty()) return;
+    const FString Url = FString::Printf(TEXT("ws://%s:%d"), *CompanionHost, CompanionPort);
+    Socket = FWebSocketsModule::Get().CreateWebSocket(Url, TEXT(""));
+    if (!Socket.IsValid()) { ScheduleReconnect(); return; }
     Socket->OnConnected().AddUObject(this, &UCompanionClientSubsystem::HandleConnected);
     Socket->OnConnectionError().AddUObject(this, &UCompanionClientSubsystem::HandleConnectionError);
     Socket->OnClosed().AddUObject(this, &UCompanionClientSubsystem::HandleClosed);
     Socket->OnMessage().AddUObject(this, &UCompanionClientSubsystem::HandleMessage);
-
-    // Qt's first handshake frame is intentionally unversioned: {type:"auth", token:"..."}.
-    PendingToken = Token;
     Socket->Connect();
-    return true;
 }
 
 void UCompanionClientSubsystem::HandleConnected()
 {
-    if (!Socket.IsValid()) return;
+    if (!Socket.IsValid() || bStopping) return;
     TSharedRef<FJsonObject> Auth = MakeShared<FJsonObject>();
     Auth->SetStringField(TEXT("type"), TEXT("auth"));
-    Auth->SetStringField(TEXT("token"), PendingToken);
+    Auth->SetStringField(TEXT("token"), AuthToken);
     SendJson(Auth);
-    PendingToken.Reset();
+    ClearHandshakeTicker();
+    HandshakeTickerHandle = FTSTicker::GetCoreTicker().AddTicker(
+        FTickerDelegate::CreateUObject(this, &UCompanionClientSubsystem::HandleHandshakeTimeout), 8.0f);
 }
 
 void UCompanionClientSubsystem::HandleMessage(const FString& Message)
 {
     if (Message.Len() > 65536) return;
-
     TSharedPtr<FJsonObject> Obj;
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Message);
     if (!FJsonSerializer::Deserialize(Reader, Obj) || !Obj.IsValid()) return;
-
     FString Type;
     if (!Obj->TryGetStringField(TEXT("type"), Type)) return;
 
@@ -82,53 +82,43 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     {
         FString AcceptedSession;
         if (!Obj->TryGetStringField(TEXT("session_id"), AcceptedSession) ||
-            AcceptedSession.IsEmpty() || AcceptedSession.Len() > 128)
+            AcceptedSession.IsEmpty() || AcceptedSession.Len() > 128) { StopCompanion(); return; }
+        if (!SessionId.IsEmpty() && SessionId != AcceptedSession)
         {
-            StopCompanion();
-            return;
+            OutboundSequence = 0;
+            LastInboundSequence = 0;
         }
-        // The Qt host owns the session identifier. Adopt it after the token
-        // handshake; the companion must not invent a competing session id.
         SessionId = AcceptedSession;
-        LastInboundSequence = 0;
-        // Outbound sequence belongs to the host session, not the WebSocket
-        // connection. Preserve it if the transport is authenticated again.
+        ClearHandshakeTicker();
+        ReconnectAttempt = 0;
+        bReconnectScheduled = false;
         bAuthenticated = true;
         SendReady();
         if (UWorld* World = GetWorld())
             World->GetTimerManager().SetTimer(HealthTimer, this, &UCompanionClientSubsystem::SendHealth, 5.0f, true);
         return;
     }
-
     if (Type == TEXT("auth.rejected"))
     {
+        UE_LOG(LogTemp, Error, TEXT("AutoMindAI Companion: host rejected authentication."));
         StopCompanion();
         return;
     }
 
-    double Protocol = 0.0;
-    double Sequence = 0.0;
+    double Protocol = 0.0, Sequence = 0.0;
     FString IncomingSession;
     const TSharedPtr<FJsonObject>* PayloadPtr = nullptr;
     if (!bAuthenticated ||
         !Obj->TryGetNumberField(TEXT("protocol"), Protocol) || Protocol != 1.0 ||
         !Obj->TryGetStringField(TEXT("session_id"), IncomingSession) || IncomingSession != SessionId ||
-        !Obj->TryGetNumberField(TEXT("sequence"), Sequence) ||
-        Sequence < 1.0 || Sequence > 9007199254740991.0 ||
-        FMath::FloorToDouble(Sequence) != Sequence ||
+        !Obj->TryGetNumberField(TEXT("sequence"), Sequence) || Sequence < 1.0 ||
+        Sequence > 9007199254740991.0 || FMath::FloorToDouble(Sequence) != Sequence ||
         Sequence <= static_cast<double>(LastInboundSequence) ||
-        !Obj->TryGetObjectField(TEXT("payload"), PayloadPtr) || !PayloadPtr || !PayloadPtr->IsValid())
-        return;
+        !Obj->TryGetObjectField(TEXT("payload"), PayloadPtr) || !PayloadPtr || !PayloadPtr->IsValid()) return;
 
     LastInboundSequence = static_cast<uint64>(Sequence);
-    if (Type == TEXT("avatar.state"))
-    {
-        OnAvatarState.Broadcast(Message);
-    }
-    else if (Type == TEXT("host.shutdown"))
-    {
-        StopCompanion();
-    }
+    if (Type == TEXT("avatar.state")) OnAvatarState.Broadcast(Message);
+    else if (Type == TEXT("host.shutdown")) StopCompanion();
 }
 
 void UCompanionClientSubsystem::SendReady()
@@ -166,20 +156,86 @@ void UCompanionClientSubsystem::SendJson(const TSharedRef<FJsonObject>& Object)
     FString Out;
     const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
     FJsonSerializer::Serialize(Object, Writer);
-    if (Out.Len() > 65536) return;
-    Socket->Send(Out);
+    if (Out.Len() <= 65536) Socket->Send(Out);
 }
 
 void UCompanionClientSubsystem::HandleConnectionError(const FString& Error)
 {
     UE_LOG(LogTemp, Error, TEXT("AutoMindAI Companion WebSocket error: %s"), *Error);
     bAuthenticated = false;
+    ClearHandshakeTicker();
+    if (UWorld* World = GetWorld()) World->GetTimerManager().ClearTimer(HealthTimer);
+    ScheduleReconnect();
 }
 
 void UCompanionClientSubsystem::HandleClosed(int32, const FString&, bool)
 {
     bAuthenticated = false;
+    ClearHandshakeTicker();
     if (UWorld* World = GetWorld()) World->GetTimerManager().ClearTimer(HealthTimer);
+    ScheduleReconnect();
+}
+
+void UCompanionClientSubsystem::ScheduleReconnect()
+{
+    if (bStopping || AuthToken.IsEmpty() || bReconnectScheduled) return;
+    bAuthenticated = false;
+    bReconnectScheduled = true;
+    const float Delay = FMath::Min(30.0f, FMath::Pow(2.0f, static_cast<float>(ReconnectAttempt)));
+    ReconnectAttempt = FMath::Min(ReconnectAttempt + 1, 5);
+    UE_LOG(LogTemp, Warning, TEXT("AutoMindAI Companion: reconnect scheduled in %.0f seconds."), Delay);
+    ClearReconnectTicker();
+    ReconnectTickerHandle = FTSTicker::GetCoreTicker().AddTicker(
+        FTickerDelegate::CreateUObject(this, &UCompanionClientSubsystem::HandleReconnectTick), Delay);
+}
+
+bool UCompanionClientSubsystem::HandleReconnectTick(float)
+{
+    ReconnectTickerHandle.Reset();
+    bReconnectScheduled = false;
+    if (!bStopping)
+    {
+        if (Socket.IsValid())
+        {
+            Socket->OnConnected().Clear();
+            Socket->OnConnectionError().Clear();
+            Socket->OnClosed().Clear();
+            Socket->OnMessage().Clear();
+            Socket.Reset();
+        }
+        ConnectSocket();
+    }
+    return false;
+}
+
+bool UCompanionClientSubsystem::HandleHandshakeTimeout(float)
+{
+    HandshakeTickerHandle.Reset();
+    if (!bAuthenticated && !bStopping)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("AutoMindAI Companion: authentication handshake timed out."));
+        ScheduleReconnect();
+        if (Socket.IsValid()) Socket->Close();
+    }
+    return false;
+}
+
+void UCompanionClientSubsystem::ClearReconnectTicker()
+{
+    if (ReconnectTickerHandle.IsValid())
+    {
+        FTSTicker::GetCoreTicker().RemoveTicker(ReconnectTickerHandle);
+        ReconnectTickerHandle.Reset();
+    }
+}
+
+void UCompanionClientSubsystem::ClearHandshakeTicker()
+{
+    if (HandshakeTickerHandle.IsValid())
+    {
+        FTSTicker::GetCoreTicker().RemoveTicker(HandshakeTickerHandle);
+        HandshakeTickerHandle.Reset();
+    }
 }
 
 bool UCompanionClientSubsystem::IsConnected() const
@@ -189,16 +245,27 @@ bool UCompanionClientSubsystem::IsConnected() const
 
 void UCompanionClientSubsystem::StopCompanion()
 {
+    bStopping = true;
     bAuthenticated = false;
+    ClearReconnectTicker();
+    ClearHandshakeTicker();
+    bReconnectScheduled = false;
     if (UWorld* World = GetWorld()) World->GetTimerManager().ClearTimer(HealthTimer);
     if (Socket.IsValid())
     {
+        Socket->OnConnected().Clear();
+        Socket->OnConnectionError().Clear();
+        Socket->OnClosed().Clear();
+        Socket->OnMessage().Clear();
         Socket->Close();
         Socket.Reset();
     }
     PendingToken.Reset();
+    AuthToken.Reset();
+    SessionId.Reset();
     OutboundSequence = 0;
     LastInboundSequence = 0;
+    ReconnectAttempt = 0;
 }
 
 void UCompanionClientSubsystem::Deinitialize()
