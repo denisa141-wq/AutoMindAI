@@ -342,16 +342,20 @@ head, lower_face = split_face_morph_mesh(
     upper_face_targets, lower_face_targets,
 )
 
+blink_components = {"L": [], "R": []}
 for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     eye = uv_sphere("EyeWhite." + side, (x, -0.355, 2.035), (0.105, 0.055, 0.067), EYE_WHITE)
     skin_to(eye, eye_bone)
     add_eye_blink_morphs(eye, side)
+    blink_components[side].append(eye)
     iris = uv_sphere("BlueIris." + side, (x, -0.407, 2.035), (0.047, 0.022, 0.049), IRIS)
     skin_to(iris, eye_bone)
     add_eye_blink_morphs(iris, side)
+    blink_components[side].append(iris)
     pupil = uv_sphere("Pupil." + side, (x, -0.426, 2.035), (0.021, 0.012, 0.029), PUPIL)
     skin_to(pupil, eye_bone)
     add_eye_blink_morphs(pupil, side)
+    blink_components[side].append(pupil)
     catchlight = uv_sphere("EyeCatchlight." + side, (x-0.014, -0.440, 2.056), (0.010, 0.006, 0.012), EYE_WHITE, 20, 12)
     skin_to(catchlight, eye_bone)
     brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.018, HAIR)
@@ -575,6 +579,9 @@ for frame in range(1, FRAME_COUNT + 1):
         blink = (frame - 10) / 2.5 if frame <= 12 else (16 - frame) / 2.5
     head_keys["eyeBlinkLeft"].value = max(0.0, min(1.0, blink))
     head_keys["eyeBlinkRight"].value = max(0.0, min(1.0, blink))
+    for side, morph_name in (("L", "eyeBlinkLeft"), ("R", "eyeBlinkRight")):
+        for component in blink_components[side]:
+            component.data.shape_keys.key_blocks[morph_name].value = max(0.0, min(1.0, blink))
     smile = 0.12 if frame >= 20 else 0.0
     lower_face_keys["mouthSmileLeft"].value = smile
     lower_face_keys["mouthSmileRight"].value = smile
