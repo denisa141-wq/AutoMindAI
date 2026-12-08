@@ -9,6 +9,7 @@
 #include <QQmlContext>
 #include <QDir>
 #include <QFileInfo>
+#include <QUrl>
 
 #include <filesystem>
 
@@ -45,6 +46,15 @@ int main(int argc, char* argv[]) {
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
+#ifdef AUTOMINDAI_HAS_RIGGED_AVATAR
+    const QString riggedAvatarPath = QDir(QCoreApplication::applicationDirPath())
+        .filePath(QStringLiteral("avatar/Automindai_assistant_female.qml"));
+    const QUrl riggedAvatarUrl = QFileInfo::exists(riggedAvatarPath)
+        ? QUrl::fromLocalFile(riggedAvatarPath) : QUrl();
+    engine.rootContext()->setContextProperty(QStringLiteral("avatarRiggedQmlUrl"), riggedAvatarUrl);
+#else
+    engine.rootContext()->setContextProperty(QStringLiteral("avatarRiggedQmlUrl"), QUrl());
+#endif
 #ifdef AUTOMINDAI_HAS_AVATAR_20_FRAME
     engine.rootContext()->setContextProperty(QStringLiteral("avatarTwentyFrameAvailable"), true);
 #else
