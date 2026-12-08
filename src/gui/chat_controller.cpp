@@ -9,6 +9,7 @@
 #include "ai/qt_http_transport.hpp"
 
 #include <QDir>
+#include <QByteArray>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
