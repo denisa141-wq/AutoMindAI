@@ -19,9 +19,12 @@
 #include <QSettings>
 #include <QThread>
 #include <QVariantMap>
+#include <QUuid>
+#include <QDateTime>
 #include <QPointer>
 
 #include <filesystem>
+#include <algorithm>
 #include <utility>
 #include <vector>
 
@@ -93,11 +96,11 @@ ChatController::ChatController(QString configPath, QObject* parent)
                 ? memoryMigration.error : knowledgeMigration.error));
         return;
     }
-    auto memory = std::make_shared<automind::ai::LocalKnowledgeStore>(
+    memoryStore_ = std::make_shared<automind::ai::LocalKnowledgeStore>(
         memoryDataPath / "memory.bin");
     auto knowledge = std::make_shared<automind::ai::LocalKnowledgeStore>(
         memoryDataPath / "knowledge.bin");
-    const auto memoryLoad = memory->load();
+    const auto memoryLoad = memoryStore_->load();
     const auto knowledgeLoad = knowledge->load();
     if (!memoryLoad.success || !knowledgeLoad.success) {
         setStatus(QStringLiteral("Ошибка локальной базы: ") +
@@ -127,7 +130,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
         "распиновки и результаты диагностики. Для опасных операций с прошивкой требуй "
         "идентификацию блока, резервную копию и проверку питания.";
     engine_ = std::make_shared<automind::ai::ConversationEngine>(
-        hybridProvider_, std::move(conversationSettings), memory, knowledge);
+        hybridProvider_, std::move(conversationSettings), memoryStore_, knowledge);
     configured_ = true;
     restoreEngineHistory();
     setStatus(QStringLiteral("Hybrid AI настроен: локальная модель ") +
@@ -160,6 +163,90 @@ QString ChatController::interactionMode() const {
 }
 bool ChatController::automaticMode() const {
     return !engine_ || engine_->automatic_interaction_mode();
+}
+
+QVariantList ChatController::memoryRecords(const QString& query) const {
+    QVariantList result;
+    if (!memoryStore_) return result;
+    const auto trimmed = query.trimmed();
+    const auto appendRecord = [&result](const automind::ai::KnowledgeRecord& record) {
+        if (record.kind != automind::ai::RecordKind::Memory) return;
+        QVariantMap item;
+        item.insert(QStringLiteral("id"), QString::fromStdString(record.id));
+        item.insert(QStringLiteral("title"), QString::fromStdString(record.title));
+        item.insert(QStringLiteral("content"), QString::fromStdString(record.content));
+        item.insert(QStringLiteral("source"), QString::fromStdString(record.source));
+        item.insert(QStringLiteral("createdUtc"), QString::fromStdString(record.created_utc));
+        result.append(item);
+    };
+    if (trimmed.isEmpty()) {
+        for (const auto& record : memoryStore_->records()) appendRecord(record);
+    } else {
+        for (const auto& hit : memoryStore_->search(trimmed.toStdString(), 100))
+            appendRecord(hit.record);
+    }
+    return result;
+}
+
+bool ChatController::saveMemoryRecord(const QString& id, const QString& title,
+                                      const QString& content, bool userApproved) {
+    if (!memoryStore_ || busy_ || !userApproved) return false;
+    const QString cleanTitle = title.trimmed();
+    const QString cleanContent = content.trimmed();
+    if (cleanTitle.isEmpty() || cleanContent.isEmpty() ||
+        cleanTitle.size() > 256 || cleanContent.size() > 8192) {
+        setStatus(QStringLiteral("Запись памяти не сохранена: проверь название и текст (до 256/8192 символов)."));
+        return false;
+    }
+
+    automind::ai::KnowledgeRecord record;
+    if (!id.trimmed().isEmpty()) {
+        const auto existing = memoryStore_->records();
+        const auto found = std::find_if(existing.begin(), existing.end(), [&](const auto& item) {
+            return item.id == id.toStdString() && item.kind == automind::ai::RecordKind::Memory;
+        });
+        if (found == existing.end()) {
+            setStatus(QStringLiteral("Запись памяти не найдена или не относится к памяти пользователя."));
+            return false;
+        }
+        record = *found;
+    } else {
+        record.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+        record.kind = automind::ai::RecordKind::Memory;
+        record.source = "user-approved-manual-entry";
+        record.created_utc = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs).toStdString();
+        record.tags = {"user-approved", "manual-entry"};
+    }
+    record.title = cleanTitle.toStdString();
+    record.content = cleanContent.toStdString();
+    const auto saved = memoryStore_->upsert(std::move(record));
+    if (!saved.success) {
+        setStatus(QStringLiteral("Не удалось сохранить память: ") + QString::fromStdString(saved.error));
+        return false;
+    }
+    emit memoryRecordsChanged();
+    setStatus(QStringLiteral("Запись памяти сохранена локально."));
+    return true;
+}
+
+bool ChatController::deleteMemoryRecord(const QString& id, bool userConfirmed) {
+    if (!memoryStore_ || busy_ || !userConfirmed || id.trimmed().isEmpty()) return false;
+    const auto existing = memoryStore_->records();
+    const auto found = std::find_if(existing.begin(), existing.end(), [&](const auto& item) {
+        return item.id == id.toStdString() && item.kind == automind::ai::RecordKind::Memory;
+    });
+    if (found == existing.end()) {
+        setStatus(QStringLiteral("Запись памяти не найдена."));
+        return false;
+    }
+    const auto erased = memoryStore_->erase(id.toStdString());
+    if (!erased.success) {
+        setStatus(QStringLiteral("Не удалось удалить запись: ") + QString::fromStdString(erased.error));
+        return false;
+    }
+    emit memoryRecordsChanged();
+    setStatus(QStringLiteral("Запись памяти удалена."));
+    return true;
 }
 
 bool ChatController::setCloudFallbackEnabled(bool enabled) {
