@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QTimer>
 #include <QWebSocket>
+#include <QUrl>
 
 #include <cassert>
 #include <iostream>
@@ -72,6 +73,18 @@ int main(int argc, char** argv) {
     client.sendTextMessage(QString::fromUtf8(encode(duplicate)));
     waitFor(rejectionLoop);
     assert(rejected);
+
+    // A disconnected companion can re-authenticate during the same host session.
+    QEventLoop disconnectedLoop;
+    QObject::connect(&client, &QWebSocket::disconnected,
+                     &disconnectedLoop, &QEventLoop::quit);
+    waitFor(disconnectedLoop);
+    QEventLoop reauthenticatedLoop;
+    QObject::connect(&server, &CompanionServer::authenticated,
+                     &reauthenticatedLoop, &QEventLoop::quit);
+    client.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(server.port())));
+    waitFor(reauthenticatedLoop);
+    assert(server.isAuthenticated());
 
     client.close();
     server.stop();
