@@ -165,9 +165,16 @@ if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
     )
     target_include_directories(companion_protocol_qt_test PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/companion
     )
     target_link_libraries(companion_protocol_qt_test PRIVATE Qt6::Core)
     automindai_enable_warnings(companion_protocol_qt_test)
+    # Keep assert-based checks active in Release builds.
+    if(MSVC)
+        target_compile_options(companion_protocol_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(companion_protocol_qt_test PRIVATE -UNDEBUG)
+    endif()
     add_test(NAME companion_protocol_qt_test COMMAND companion_protocol_qt_test)
 endif()
 
