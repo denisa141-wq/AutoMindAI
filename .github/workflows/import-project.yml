@@ -2,16 +2,12 @@
 name: Import and integrate AutoMindAI 0.26.1
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - codex/automindai-fix
   pull_request:
     branches:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   import:
@@ -410,26 +406,3 @@ jobs:
 
           echo "AutoMindAI 0.26.1" > releases/0.26.1/VERSION.txt
 
-      - name: Commit and push
-        if: github.event_name != 'pull_request'
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          git config user.name "github-actions[bot]"
-          git config user.email \
-            "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Keep workflow definitions out of this automated commit.
-          # The GitHub App token does not have the workflows permission.
-          git add -A -- . ':(exclude).github/workflows/**'
-
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-
-          git commit -m \
-            "Integrate AutoMindAI AI modules 0.12.0-0.26.1"
-
-          git push origin "HEAD:${GITHUB_REF_NAME}"
