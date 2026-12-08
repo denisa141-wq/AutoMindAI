@@ -8,6 +8,35 @@ import subprocess
 from pathlib import Path
 
 
+def model_morph_target_count(qml_text: str, object_name: str) -> int:
+    """Return the number of morph target bindings on a named generated Model."""
+    marker = f'objectName: "{object_name}"'
+    marker_index = qml_text.find(marker)
+    if marker_index < 0:
+        raise SystemExit(f"Balsam output is missing Model objectName {object_name!r}")
+    model_start = qml_text.rfind("Model {", 0, marker_index)
+    if model_start < 0:
+        raise SystemExit(f"Cannot locate Model block for {object_name!r}")
+    brace_start = qml_text.find("{", model_start)
+    depth = 0
+    model_end = None
+    for index in range(brace_start, len(qml_text)):
+        if qml_text[index] == "{":
+            depth += 1
+        elif qml_text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                model_end = index + 1
+                break
+    if model_end is None:
+        raise SystemExit(f"Unclosed Model block for {object_name!r}")
+    block = qml_text[model_start:model_end]
+    match = re.search(r"\\bmorphTargets\\s*:\\s*\\[([^]]*)\\]", block, re.DOTALL)
+    if not match:
+        raise SystemExit(f"Model {object_name!r} has no morphTargets binding")
+    return len(re.findall(r"\\bmorphTarget\\d+\\b", match.group(1)))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--balsam", required=True)
@@ -59,6 +88,20 @@ def main() -> int:
         )
     if model_bindings == 0:
         raise SystemExit("Generated QML does not bind MorphTarget objects to any Model")
+
+    # Qt Quick 3D 6.8 supports at most eight morph targets per Model.
+    # The avatar generator therefore splits the face into two disjoint meshes.
+    upper_count = model_morph_target_count(qml_text, "Face_Morphs")
+    lower_count = model_morph_target_count(qml_text, "FaceLower_Morphs")
+    print(f"Upper face morph bindings: {upper_count}")
+    print(f"Lower face morph bindings: {lower_count}")
+    if upper_count != 6 or lower_count != 6:
+        raise SystemExit(
+            "Expected six upper-face and six lower-face morph bindings; "
+            f"found {upper_count} and {lower_count}"
+        )
+    if upper_count > 8 or lower_count > 8:
+        raise SystemExit("A face Model exceeds the Qt Quick 3D eight-target limit")
 
     print("Qt Quick 3D Balsam morph pipeline validation passed.")
     return 0
