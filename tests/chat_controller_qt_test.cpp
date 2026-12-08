@@ -57,30 +57,30 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    const QString memoryTitle = QStringLiteral("controller-test-") +
-        QUuid::createUuid().toString(QUuid::WithoutBraces);
-    if (controller.saveMemoryRecord(QString(), memoryTitle,
-            QStringLiteral("User-approved test memory about injector diagnostics"), false)) {
+    const QString uniqueToken = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const QString memoryTitle = QStringLiteral("controller-test-") + uniqueToken;
+    const QString memoryBody = QStringLiteral("controller-memory-") + uniqueToken;
+    const QString updatedBody = QStringLiteral("updated-memory-") + uniqueToken;
+    if (controller.saveMemoryRecord(QString(), memoryTitle, memoryBody, false)) {
         std::cerr << "Memory writes must require explicit user approval\\n";
         return 1;
     }
-    if (!controller.saveMemoryRecord(QString(), memoryTitle,
-            QStringLiteral("User-approved test memory about injector diagnostics"), true)) {
+    if (!controller.saveMemoryRecord(QString(), memoryTitle, memoryBody, true)) {
         std::cerr << "Approved memory record was not saved\\n";
         return 1;
     }
-    auto matches = controller.memoryRecords(QStringLiteral("injector diagnostics"));
+    auto matches = controller.memoryRecords(uniqueToken);
     if (matches.size() != 1 || matches.front().toMap().value(QStringLiteral("title")).toString() != memoryTitle) {
         std::cerr << "Memory search did not return the saved record\\n";
         return 1;
     }
     const QString memoryId = matches.front().toMap().value(QStringLiteral("id")).toString();
     if (!controller.saveMemoryRecord(memoryId, memoryTitle,
-            QStringLiteral("Updated approved memory"), true)) {
+            updatedBody, true)) {
         std::cerr << "Approved memory edit failed\\n";
         return 1;
     }
-    matches = controller.memoryRecords(QStringLiteral("Updated approved memory"));
+    matches = controller.memoryRecords(uniqueToken);
     if (matches.size() != 1) {
         std::cerr << "Updated memory was not searchable\\n";
         return 1;
