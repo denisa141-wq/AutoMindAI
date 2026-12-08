@@ -57,4 +57,3 @@ Example host event:
 - The companion has no ECU, shell, arbitrary file, or diagnostic-command interface.
 - Unreal compilation and in-editor runtime tests require an installed UE 5.6+ environment; GitHub Qt CI does not validate Unreal compilation.
 - UE automation tests and the exact MetaHuman Control Rig adapter remain future work.
-- Unreal Engine compilation and in-editor runtime tests require an installed UE 5.6+ environment; GitHub Qt CI does not validate Unreal compilation.
