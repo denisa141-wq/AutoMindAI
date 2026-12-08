@@ -53,23 +53,33 @@ ConversationResult ConversationEngine::send(std::string user_text) {
         return {false, {}, "Message exceeds the 1 MiB limit"};
     }
 
-    std::lock_guard lock(mutex_);
-    if (automatic_interaction_mode_) mode_router_.update(user_text);
-    auto candidate_history = history_;
-    candidate_history.push_back({MessageRole::User, std::move(user_text)});
-    while (candidate_history.size() > settings_.max_history_messages) {
-        candidate_history.erase(candidate_history.begin());
+    // Serialize model requests without blocking readers of the conversation state.
+    std::lock_guard send_lock(send_mutex_);
+    std::vector<ChatMessage> candidate_history;
+    std::vector<ChatMessage> context;
+    std::uint64_t history_revision = 0;
+    {
+        std::lock_guard state_lock(mutex_);
+        if (automatic_interaction_mode_) mode_router_.update(user_text);
+        candidate_history = history_;
+        candidate_history.push_back({MessageRole::User, std::move(user_text)});
+        while (candidate_history.size() > settings_.max_history_messages) {
+            candidate_history.erase(candidate_history.begin());
+        }
+
+        const std::string query = candidate_history.back().content;
+        context = build_context_locked(query);
+        if (!context.empty() && context.front().role == MessageRole::System) {
+            context.erase(context.begin() + 1, context.end());
+            context.insert(context.end(), candidate_history.begin(), candidate_history.end());
+        } else {
+            context = candidate_history;
+        }
+        history_revision = history_revision_;
     }
 
-    const std::string query = candidate_history.back().content;
-    auto context = build_context_locked(query);
-    if (!context.empty() && context.front().role == MessageRole::System) {
-        context.erase(context.begin() + 1, context.end());
-        context.insert(context.end(), candidate_history.begin(), candidate_history.end());
-    } else {
-        context = candidate_history;
-    }
-
+    // Network generation must never run while mutex_ is held: QML getters,
+    // reset(), and mode queries need to remain responsive during a slow request.
     GenerationResult generated;
     try {
         generated = provider_->generate(context, settings_.generation);
@@ -90,7 +100,15 @@ ConversationResult ConversationEngine::send(std::string user_text) {
     while (candidate_history.size() > settings_.max_history_messages) {
         candidate_history.erase(candidate_history.begin());
     }
-    history_ = std::move(candidate_history);
+    {
+        std::lock_guard state_lock(mutex_);
+        // Do not resurrect history if the user cleared or restored it while
+        // the model was generating a response.
+        if (history_revision_ == history_revision) {
+            history_ = std::move(candidate_history);
+            ++history_revision_;
+        }
+    }
     return {true, std::move(generated.content), {}};
 }
 
@@ -128,6 +146,7 @@ std::vector<ChatMessage> ConversationEngine::build_context_locked(
 void ConversationEngine::reset() {
     std::lock_guard lock(mutex_);
     history_.clear();
+    ++history_revision_;
 }
 
 std::vector<ChatMessage> ConversationEngine::history() const {
@@ -149,6 +168,7 @@ StoreResult ConversationEngine::restore_history(std::vector<ChatMessage> history
     }
     std::lock_guard lock(mutex_);
     history_ = std::move(history);
+    ++history_revision_;
     return {true, {}};
 }
 
