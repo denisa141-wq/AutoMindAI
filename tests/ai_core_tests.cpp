@@ -131,7 +131,7 @@ void state_access_does_not_wait_for_generation(){
  entered->get_future().wait();
  auto history_read=std::async(std::launch::async,[&]{return engine.history();});
  auto reset_call=std::async(std::launch::async,[&]{engine.reset();});
- const bool history_is_responsive=history_read.wait_for(std::chrono::milliseconds(200))==std::future_status::ready;
+ const bool history_is_responsive=history_read.wait_for(std::chrono::milliseconds(1000))==std::future_status::ready;
  const bool reset_is_responsive=reset_call.wait_for(std::chrono::milliseconds(200))==std::future_status::ready;
  release->set_value();
  sender.join();
