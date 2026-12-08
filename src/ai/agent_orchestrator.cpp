@@ -97,6 +97,7 @@ AgentPlan AgentOrchestrator::plan(std::string_view description) const {
         result.rationale = "No specialist keywords matched; coordinator fallback selected.";
     }
 
+    if (result.primary == AgentRole::QaSecurity) result.reviewers.clear();
     return result;
 }
 
