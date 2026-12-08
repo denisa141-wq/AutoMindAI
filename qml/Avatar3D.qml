@@ -48,8 +48,17 @@ Item {
     readonly property bool modelFailed: runtimeModel.status === RuntimeLoader.Error
     readonly property string modelLoadError: modelFailed ? runtimeModel.errorString : ""
     readonly property string modelLoadStatus: {
-        if (root.modelSource.toString().length === 0)
-            return "Модель не выбрана — используется встроенный макет"
+        if (root.modelSource.toString().length === 0) {
+            if (root.riggedModelSource.toString().length === 0)
+                return "Встроенная ригованная модель недоступна — используется макет"
+            if (riggedModel.status === Loader3D.Loading)
+                return "Загрузка встроенного ригованного аватара…"
+            if (root.riggedModelLoaded)
+                return "Встроенный ригованный аватар загружен"
+            if (riggedModel.status === Loader3D.Error)
+                return "Ошибка загрузки встроенного аватара — используется макет"
+            return "Подготовка встроенного 3D-аватара…"
+        }
         if (runtimeModel.status === RuntimeLoader.Loading)
             return "Загрузка 3D-модели…"
         if (root.modelLoaded)
