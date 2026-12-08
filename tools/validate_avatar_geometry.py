@@ -96,7 +96,7 @@ def validate_spatial_contract(
         errors.append("Nose depth/orientation is inconsistent with the face front")
     if not (left_eye[2] > nose_bridge[2] > nose_tip[2] > upper_lip[2] > lower_lip[2] > jaw[2]):
         errors.append("Facial landmarks are vertically out of order (eyes, nose, lips, jaw)")
-    if not (nose_tip[1] < upper_lip[1] + 0.10):
+    if not (nose_tip[1] < upper_lip[1] - 0.005):
         errors.append("Nose tip is implausibly far behind the upper lip")
     if abs(upper_lip[0] - face[0]) > 0.06 or abs(lower_lip[0] - face[0]) > 0.06:
         errors.append("Lip center is not aligned with the face center")
@@ -158,7 +158,7 @@ def _validate_blender_asset(asset: Path) -> list[str]:
         if obj is not None:
             if name.startswith(("UpperEyelid.", "LowerEyelid.")):
                 corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
-                p = sum(corners, Vector()) / len(corners)
+                p = sum(corners, Vector((0.0, 0.0, 0.0))) / len(corners)
             else:
                 p = obj.matrix_world.translation
             positions[name] = (p.x, p.y, p.z)
@@ -166,9 +166,9 @@ def _validate_blender_asset(asset: Path) -> list[str]:
     face_obj = objects.get("Face_Morphs")
     if face_obj is None:
         return [f"Missing spatial landmark object: Face_Morphs"]
-    basis = face_obj.matrix_world.to_3x3().normalized()
-    forward = basis @ Vector((0.0, -1.0, 0.0))
-    up = basis @ Vector((0.0, 0.0, 1.0))
+    basis = face_obj.matrix_world.to_3x3()
+    forward = (basis @ Vector((0.0, -1.0, 0.0))).normalized()
+    up = (basis @ Vector((0.0, 0.0, 1.0))).normalized()
 
     armature = next((obj for obj in objects.values() if obj.type == "ARMATURE"), None)
     bone_parents = {}
