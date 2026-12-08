@@ -40,8 +40,8 @@ Example host event:
 }
 ```
 
-## MetaHuman facial mapping
-`UEmotionAvatarComponent` exposes eight semantic channels and a configurable semantic-to-morph map. The defaults are illustrative ARKit-style morph names, not a universal MetaHuman rig contract. Verify the selected face mesh morph targets or map the semantic channels to the project's actual MetaHuman Control Rig curves.
+## Facial morph mapping
+`UEmotionAvatarComponent` exposes eight semantic channels and maps them to the exact face-morph names exported by the generated assistant GLB: `mouthSmileLeft/Right`, `mouthFrownLeft/Right`, `jawOpen`, `browInnerUpLeft/Right`, `eyeBlinkLeft/Right`, `browDownLeft/Right` and `mouthPucker`. Multiple semantic channels may share a physical morph; their weights are combined so one channel cannot overwrite another. The CI-generated `avatar_morph_manifest.json` is the source of truth for mesh and target names. Confirm that the selected Unreal SkeletalMesh contains these targets before use. This is not yet a MetaHuman Control Rig adapter; map the semantic channels to the selected MetaHuman face rig separately.
 
 ## Security and limitations
 - The Qt host binds to loopback; the Unreal client accepts only `127.0.0.1`.
