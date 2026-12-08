@@ -601,7 +601,8 @@ bpy.ops.export_scene.gltf(
     export_skins=True,
     export_morph=True,
     export_morph_normal=False,
-    export_animations=True,
+    # Preview keyframes are rendered above; runtime facial morphs must be externally controlled.
+    export_animations=False,
     export_apply=False,
 )
 print(f"Exported animated AutoMindAI assistant GLB: {OUT}")
