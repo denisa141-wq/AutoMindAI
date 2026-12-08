@@ -100,6 +100,8 @@ jobs:
       - name: Convert assistant GLB with Balsam and validate morph bindings
         timeout-minutes: 5
         shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           BALSAM="$(find "$QT_ROOT_DIR" -type f -name balsam -perm -111 -print -quit)"
           if [ -z "$BALSAM" ]; then
