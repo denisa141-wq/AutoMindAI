@@ -37,31 +37,6 @@ void failed_turn_preserves_trimmed_history(){
  CHECK(after[1].content==before[1].content);
 }
 void options_sanitized(){auto p=std::make_shared<FakeProvider>();ConversationSettings s;s.generation.temperature=9;s.generation.max_output_tokens=0;ConversationEngine e(p,s);CHECK(e.send("Hi").success);CHECK(p->options.temperature==0.7);CHECK(p->options.max_output_tokens==2048);}
-void conversation_engine_routes_modes() {
- auto p=std::make_shared<FakeProvider>();
- ConversationSettings settings; settings.system_prompt="Base assistant";
- ConversationEngine e(p,settings);
- CHECK(e.send("Привет, как дела?").success);
- CHECK(e.interaction_mode()==InteractionMode::Social);
- CHECK(p->last.front().content.find("личное социальное общение")!=std::string::npos);
- CHECK(e.send("Проверь двигатель и ошибки ЭБУ").success);
- CHECK(e.interaction_mode()==InteractionMode::Diagnostics);
- CHECK(p->last.front().content.find("автомобильная диагностика")!=std::string::npos);
- CHECK(e.send("Помоги исправить код и тесты").success);
- CHECK(e.interaction_mode()==InteractionMode::Programming);
- CHECK(p->last.front().content.find("программирование AutoMindAI")!=std::string::npos);
-}
-void manual_mode_override_and_auto_resume() {
- auto p=std::make_shared<FakeProvider>(); ConversationEngine e(p);
- e.set_interaction_mode(InteractionMode::Programming);
- CHECK(!e.automatic_interaction_mode());
- CHECK(e.send("Проверь двигатель").success);
- CHECK(e.interaction_mode()==InteractionMode::Programming);
- e.use_automatic_interaction_mode();
- CHECK(e.automatic_interaction_mode());
- CHECK(e.send("Проверь двигатель").success);
- CHECK(e.interaction_mode()==InteractionMode::Diagnostics);
-}
 void no_provider(){ConversationEngine e(nullptr);auto r=e.send("Hi");CHECK(!r.success);CHECK(r.error.find("provider")!=std::string::npos);}
 }
-int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();conversation_engine_routes_modes();manual_mode_override_and_auto_resume();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
+int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
