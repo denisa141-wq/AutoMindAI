@@ -1,0 +1,159 @@
+# MetaHuman companion and voice integration plan
+
+## Decision
+
+Keep the existing AutoMindAI C++20/Qt desktop application as the primary Windows application and automotive control plane. Do not replace the working Qt shell with Unreal Engine. Add an optional Unreal Engine 5 companion process for the photorealistic avatar.
+
+The companion is a presentation client only. It must never own vehicle interfaces, ECU programming sessions, credentials for vehicle tools, or authority to write to a control unit. Closing or crashing the companion must not stop diagnostics or corrupt a vehicle session.
+
+## Target topology
+
+```text
+                  AutoMindAI Qt desktop (C++20)
+             diagnostics / AI orchestration / memory
+                   / profile / safety approvals
+                              |
+                   localhost WebSocket
+                 versioned JSON event protocol
+                              |
+                  UE5 MetaHuman companion
+                  rendering / animation only
+                              |
+                audio-driven facial animation
+             (Audio2Face integration, if supported)
+```
+
+Voice is a separate service boundary. The conversation backend owns session state and tool authorization. A realtime speech provider may supply audio and transcription; the avatar receives the approved playback audio stream and animation data. Provider credentials remain in the backend or OS-protected secret storage, never in QML assets or the UE companion.
+
+## Why a separate UE5 process
+
+- The current desktop application is Qt Quick and already contains diagnostics, profile, chat, memory and avatar state components.
+- MetaHuman is an Unreal Engine character workflow; it is not a Qt Quick 3D model that can simply be loaded into the existing RuntimeLoader.
+- Process isolation lets Qt remain usable when UE5 is unavailable, updating, or crashes.
+- The same versioned event protocol can later serve a second client, including a mobile companion, without coupling automotive services to Unreal Engine.
+
+## Components and responsibilities
+
+| Component | Responsibility | Must not do |
+|---|---|---|
+| Qt host | Starts/stops companion, user settings, chat, diagnostics, safety policy | Delegate ECU write approval to avatar |
+| Companion bridge | Versioned localhost IPC, health and reconnect state | Expose arbitrary shell or filesystem commands |
+| UE5 companion | MetaHuman rendering, gaze, pose, expressions, lip animation | Access vehicle interfaces or provider secrets |
+| Realtime voice adapter | Microphone permission, speech session, audio playback, transcript events | Trigger privileged vehicle actions without host authorization |
+| Facial animation adapter | Map audio/visemes/emotion channels to MetaHuman rig | Assume arbitrary rigs have matching morph names |
+
+## Local IPC contract v1
+
+Transport: WebSocket bound only to loopback (127.0.0.1 / ::1). The host creates a cryptographically random session token for each launch and passes it to the child process through a protected local launch channel, not a command-line argument. The companion must authenticate before receiving events. Reject non-loopback peers, invalid tokens, oversized messages and unsupported protocol versions.
+
+Every message is a UTF-8 JSON object with:
+- `protocol`: integer, initially 1
+- `type`: event name
+- `session_id`: ephemeral session identifier
+- `sequence`: monotonically increasing unsigned integer
+- `payload`: event-specific object
+
+Initial host-to-companion events:
+- `host.hello`: protocol capabilities and avatar profile
+- `avatar.state`: activity, eight bounded emotion channels, gaze target and presentation preferences
+- `speech.started`: speech turn identifier and audio format metadata
+- `speech.audio`: bounded audio frame payload or negotiated local audio-stream channel
+- `speech.ended`: speech turn identifier
+- `host.shutdown`: graceful exit request
+
+Initial companion-to-host events:
+- `companion.ready`: loaded engine/avatar/animation capabilities
+- `companion.health`: state and resource/renderer warnings
+- `companion.error`: stable error code and diagnostic text
+- `companion.closed`: graceful shutdown acknowledgement
+
+The companion may request presentation changes, but it cannot send diagnostic commands. The protocol intentionally has no ECU write, shell, arbitrary URL, file read, or plugin-load command.
+
+Example state event:
+
+```json
+{
+  "protocol": 1,
+  "type": "avatar.state",
+  "session_id": "ephemeral-session",
+  "sequence": 12,
+  "payload": {
+    "activity": "listening",
+    "emotion": {
+      "joy": 0.0,
+      "sadness": 0.0,
+      "surprise": 0.15,
+      "empathy": 0.2,
+      "interest": 0.7,
+      "fatigue": 0.0,
+      "motivation": 0.0,
+      "curiosity": 0.35
+    },
+    "gaze": "camera",
+    "avatar_profile": "default"
+  }
+}
+```
+
+All floating-point animation values must be finite and clamped to [0, 1]. Unknown event types are ignored with a structured warning. The host must enforce message-size and rate limits. Reconnection creates a new session token and sends a complete state snapshot rather than replaying stale animation events.
+
+## Audio and facial animation
+
+The audio path must use the exact audio stream that is played to the user. Do not animate from unrelated text or synthetic mouth-open values. The first implementation should support:
+1. TTS/realtime audio playback in the Qt host.
+2. A timestamped audio-frame stream to the companion or a supported audio-driven animation adapter.
+3. Viseme/blendshape output mapped through an explicit rig manifest.
+4. Emotion state blended separately from speech articulation.
+5. A fallback to the current Qt portrait when UE5, the avatar asset, or the animation adapter is unavailable.
+
+NVIDIA Audio2Face is a candidate adapter, not yet a locked dependency. Before implementation is committed, verify current SDK/runtime availability, supported Unreal Engine version, supported GPU/driver requirements, redistribution terms and licensing. If any requirement is unsuitable, keep the adapter interface provider-neutral and evaluate the current NVIDIA ACE/Audio2Face successor path or a compatible viseme pipeline.
+
+## Voice provider
+
+The realtime voice provider is also an adapter. Initial target may use the OpenAI Realtime API, subject to API access, current pricing, supported transport and account configuration. The Qt/UE clients must not embed a long-lived API key. A local provider can be added later behind the same interface.
+
+Microphone and camera are opt-in, visibly active only while permission is granted, and independently switchable. No ambient recording or background upload is permitted. The user can disable voice and retain text chat.
+
+## Startup and failure policy
+
+- Qt remains the primary process and starts without Unreal Engine installed.
+- UE companion is optional and may be launched only when the user enables 3D mode.
+- Startup timeout, failed authentication, incompatible protocol, crash and disconnect all fall back to the Qt portrait/chat UI.
+- Qt owns the authoritative avatar state and resends a full snapshot after reconnect.
+- Companion logs are bounded, rotated and contain no API keys, session tokens, microphone audio or personal transcripts.
+- Installer must treat UE5 runtime and MetaHuman content as separately versioned/licensed deployment assets.
+
+## Delivery sequence
+
+### Phase A — protocol and dependency audit
+- Keep the existing avatar controller as the source of the eight emotion channels.
+- Add a versioned IPC contract and capability negotiation.
+- Confirm Qt WebSockets availability in the Windows build matrix.
+- Verify current UE5/MetaHuman and NVIDIA animation SDK requirements before selecting exact versions.
+
+### Phase B — Qt companion process manager
+- Launch and stop the optional companion.
+- Authenticate the local channel and validate message schema/limits.
+- Show companion health and fall back safely.
+- Add unit and Windows integration tests with a mock companion.
+
+### Phase C — UE5 receiver and MetaHuman
+- Create a minimal UE5 companion project.
+- Receive state events and animate a test rig.
+- Replace the test rig with the approved MetaHuman character and map its actual rig controls.
+
+### Phase D — real voice and lip synchronization
+- Add realtime voice provider adapter and permission UX.
+- Stream the actual playback audio to the selected animation adapter.
+- Validate latency, synchronization, interruption, reconnect and GPU fallback.
+
+### Phase E — packaging and acceptance
+- Build a Windows installer with optional companion installation.
+- Test on a clean Windows 10/11 machine and supported GPU tiers.
+- Keep diagnostics and safe text mode operational with UE5 removed.
+
+## Current implementation status
+
+This document records the approved architecture direction only. It does not claim that a UE5 project, MetaHuman asset, Audio2Face runtime, voice streaming, WebSocket bridge or installer has been implemented. Those require separate code, dependency and runtime validation steps.
+
+The existing Qt avatar controller and eight-channel expression state remain in place. The semantic GLB morph manifest work is useful for the existing Qt path, but it is not a substitute for mapping the MetaHuman rig in Unreal Engine.
