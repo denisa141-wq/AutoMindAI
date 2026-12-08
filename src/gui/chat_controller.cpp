@@ -42,7 +42,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
     const bool historyLoaded = loadHistory();
 
     QSettings settings(configPath_, QSettings::IniFormat);
-    cloudFallbackEnabled_ = settings.value(
+    const bool cloudFallbackRequested = settings.value(
         QStringLiteral("ai.allow_cloud_fallback"), false).toBool();
 
     automind::ai::OpenAICompatibleSettings localSettings;
@@ -62,7 +62,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
         QStringLiteral("gpt-4o-mini")).toString().toStdString();
     cloudSettings.api_key = QProcessEnvironment::systemEnvironment()
         .value(QStringLiteral("AUTOMINDAI_API_KEY")).toStdString();
-    cloudProviderAvailable_ = !cloudSettings.api_key.empty();
+    cloudProviderAvailable_ = !cloudSettings.api_key.empty() &&
+        !cloudSettings.base_url.empty() && !cloudSettings.model.empty();
+    cloudFallbackEnabled_ = cloudFallbackRequested && cloudProviderAvailable_;
+
+    if (localSettings.base_url.empty() || localSettings.model.empty()) {
+        setStatus(QStringLiteral("Некорректные настройки локального AI: ai.local_base_url и ai.local_model обязательны."));
+        return;
+    }
 
     auto memory = std::make_shared<automind::ai::LocalKnowledgeStore>(
         std::filesystem::path(configPath_.toStdString()).parent_path() / "data" / "memory.bin");
@@ -123,6 +130,7 @@ QString ChatController::status() const { return status_; }
 bool ChatController::busy() const { return busy_; }
 bool ChatController::configured() const { return configured_; }
 bool ChatController::cloudFallbackEnabled() const { return cloudFallbackEnabled_; }
+bool ChatController::cloudFallbackAvailable() const { return cloudProviderAvailable_; }
 QString ChatController::interactionMode() const {
     if (!engine_) return QStringLiteral("diagnostics");
     const auto modeId = automind::ai::InteractionModeRouter::id(engine_->interaction_mode());
