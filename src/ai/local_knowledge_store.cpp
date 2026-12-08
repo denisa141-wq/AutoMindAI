@@ -53,10 +53,6 @@ bool read_string(std::istream& in, std::string& value) {
 }
 
 
-bool contains_token(const std::vector<std::string>& haystack,
-                    const std::string& needle) {
-    return std::find(haystack.begin(), haystack.end(), needle) != haystack.end();
-}
 } // namespace
 
 LocalKnowledgeStore::LocalKnowledgeStore(std::filesystem::path file_path)
@@ -320,11 +316,12 @@ std::vector<SearchHit> LocalKnowledgeStore::search(const std::string& query,
         const auto& document = search_index_[i];
         double score = 0.0;
         for (const auto& term : terms) {
-            if (contains_token(document.title_terms, term)) score += 4.0;
-            if (contains_token(document.tag_terms, term)) score += 3.0;
-            const auto body_count = static_cast<double>(
-                std::count(document.body_terms.begin(), document.body_terms.end(), term));
-            score += std::min(body_count, 5.0);
+            if (document.title_terms.contains(term)) score += 4.0;
+            if (document.tag_terms.contains(term)) score += 3.0;
+            const auto body = document.body_term_counts.find(term);
+            if (body != document.body_term_counts.end()) {
+                score += static_cast<double>(std::min(body->second, std::size_t{5}));
+            }
         }
         if (score > 0.0) hits.push_back({records_[i], score});
     }
@@ -388,12 +385,14 @@ void LocalKnowledgeStore::rebuild_search_index_locked() {
     rebuilt.reserve(records_.size());
     for (const auto& record : records_) {
         SearchDocument document;
-        document.title_terms = tokenize(record.title);
-        document.body_terms = tokenize(record.content);
+        const auto title_words = tokenize(record.title);
+        document.title_terms.insert(title_words.begin(), title_words.end());
+        for (const auto& word : tokenize(record.content)) {
+            ++document.body_term_counts[word];
+        }
         for (const auto& tag : record.tags) {
-            auto words = tokenize(tag);
-            document.tag_terms.insert(document.tag_terms.end(),
-                                      words.begin(), words.end());
+            const auto words = tokenize(tag);
+            document.tag_terms.insert(words.begin(), words.end());
         }
         rebuilt.push_back(std::move(document));
     }
