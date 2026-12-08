@@ -51,7 +51,9 @@ CompanionProcessManager::CompanionProcessManager(QObject* parent)
         // Keep the listener and the same ephemeral session alive briefly so a
         // transient UE5/network restart can reconnect without restarting Qt.
         if (process_.state() != QProcess::NotRunning)
-            authenticationTimer_.start(10000);
+            // Allow the Unreal client's bounded reconnect backoff (up to 30 s)
+            // plus its 8 s authentication handshake window.
+            authenticationTimer_.start(40000);
     });
     connect(&server_, &CompanionServer::protocolError, this,
             [this](const QString& reason) { emit failed(reason); });
