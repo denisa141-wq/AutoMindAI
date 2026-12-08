@@ -22,6 +22,35 @@ class BalsamSemanticMorphBindingTests(unittest.TestCase):
             self.assertIn(f"id: {target_id}", result)
             self.assertIn(f"weight: node.{prop}", result)
 
+    def test_removes_balsam_keyframes_that_conflict_with_live_weights(self):
+        qml = self.make_qml() + """
+Timeline {
+    KeyframeGroup {
+        target: morphTarget102
+        property: "weight"
+        keyframeSource: "animations/morphTarget102_weight_0.qad"
+    }
+    KeyframeGroup {
+        target: morphTarget183
+        property: "weight"
+        keyframeSource: "animations/morphTarget183_weight_0.qad"
+    }
+}
+"""
+        result = bind_semantic_morphs(qml)
+        self.assertNotIn("target: morphTarget102", result)
+        self.assertIn("target: morphTarget183", result)
+
+    def test_preserves_nested_morph_target_attributes(self):
+        qml = self.make_qml().replace(
+            "attributes: MorphTarget.Position",
+            "attributes: MorphTarget.Position\n        customData: QtObject { property real value: 1.0 }",
+            1,
+        )
+        result = bind_semantic_morphs(qml)
+        self.assertIn("customData: QtObject", result)
+        self.assertIn("weight: node.eyeBlinkLeft", result)
+
     def test_fails_when_expected_target_is_missing(self):
         qml = self.make_qml().replace("id: morphTarget116", "id: removedTarget")
         with self.assertRaisesRegex(ValueError, "morphTarget116"):
