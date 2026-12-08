@@ -92,6 +92,7 @@ jobs:
         shell: bash
         run: |
           export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$QT_ROOT_DIR/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+          export QT_QPA_PLATFORM=offscreen
           cmake --build build --config Release --parallel
 
       - name: Build core and GUI (Windows)
