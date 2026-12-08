@@ -1,7 +1,7 @@
 #include "ai/agent_orchestrator.hpp"
 
 #include <algorithm>
-#include <cctype>
+#include <cstdint>
 #include <exception>
 #include <initializer_list>
 #include <mutex>
@@ -10,10 +10,84 @@
 namespace automind::ai {
 namespace {
 
-std::string ascii_lower(std::string_view value) {
-    std::string result(value);
-    std::transform(result.begin(), result.end(), result.begin(),
-        [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+std::string utf8_case_fold(std::string_view value) {
+    std::string result;
+    result.reserve(value.size());
+
+    for (std::size_t i = 0; i < value.size();) {
+        const auto first = static_cast<unsigned char>(value[i]);
+        std::uint32_t codepoint = 0;
+        std::uint32_t minimum = 0;
+        std::size_t length = 0;
+
+        if (first < 0x80) {
+            codepoint = first;
+            length = 1;
+        } else if ((first & 0xE0) == 0xC0) {
+            codepoint = first & 0x1F;
+            minimum = 0x80;
+            length = 2;
+        } else if ((first & 0xF0) == 0xE0) {
+            codepoint = first & 0x0F;
+            minimum = 0x800;
+            length = 3;
+        } else if ((first & 0xF8) == 0xF0) {
+            codepoint = first & 0x07;
+            minimum = 0x10000;
+            length = 4;
+        } else {
+            result.push_back(value[i++]);
+            continue;
+        }
+
+        if (i + length > value.size()) {
+            result.push_back(value[i++]);
+            continue;
+        }
+
+        bool valid = true;
+        for (std::size_t j = 1; j < length; ++j) {
+            const auto next = static_cast<unsigned char>(value[i + j]);
+            if ((next & 0xC0) != 0x80) {
+                valid = false;
+                break;
+            }
+            codepoint = (codepoint << 6) | (next & 0x3F);
+        }
+
+        if (!valid || (length > 1 &&
+            (codepoint < minimum || codepoint > 0x10FFFF ||
+             (codepoint >= 0xD800 && codepoint <= 0xDFFF)))) {
+            result.push_back(value[i++]);
+            continue;
+        }
+
+        if (codepoint >= 'A' && codepoint <= 'Z') {
+            codepoint += 0x20;
+        } else if (codepoint >= 0x0410 && codepoint <= 0x042F) {
+            codepoint += 0x20;
+        } else if (codepoint == 0x0401) {
+            codepoint = 0x0451;
+        }
+
+        if (codepoint <= 0x7F) {
+            result.push_back(static_cast<char>(codepoint));
+        } else if (codepoint <= 0x7FF) {
+            result.push_back(static_cast<char>(0xC0 | (codepoint >> 6)));
+            result.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+        } else if (codepoint <= 0xFFFF) {
+            result.push_back(static_cast<char>(0xE0 | (codepoint >> 12)));
+            result.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+        } else {
+            result.push_back(static_cast<char>(0xF0 | (codepoint >> 18)));
+            result.push_back(static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)));
+            result.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+        }
+        i += length;
+    }
+
     return result;
 }
 
@@ -61,7 +135,7 @@ AgentOrchestrator::AgentOrchestrator(std::shared_ptr<AgentRegistry> registry)
     : registry_(std::move(registry)) {}
 
 AgentPlan AgentOrchestrator::plan(std::string_view description) const {
-    const std::string text = ascii_lower(description);
+    const std::string text = utf8_case_fold(description);
     AgentPlan result;
     result.reviewers = {AgentRole::QaSecurity};
 
