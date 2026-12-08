@@ -386,8 +386,7 @@ skin_to(nose_bridge, "Head")
 add_zone_morphs(nose_bridge, [
     ("noseBridgeCompress", 0.000, 0.004, -0.010),
     ("noseBridgeStretch", 0.000, -0.004, 0.010),
-    ("noseBridgeLeft", -0.008, 0.000, 0.000),
-    ("noseBridgeRight", 0.008, 0.000, 0.000),
+    ("noseBridgeNarrow", -0.008, 0.000, 0.000),
 ])
 nose = uv_sphere("NoseTip_Morphs", (0, -0.435, 1.925), (0.060, 0.061, 0.052), SKIN)
 skin_to(nose, "Head")
