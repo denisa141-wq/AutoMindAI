@@ -103,7 +103,37 @@ def main() -> int:
     if upper_count > 8 or lower_count > 8:
         raise SystemExit("A face Model exceeds the Qt Quick 3D eight-target limit")
 
-    print("Qt Quick 3D Balsam morph pipeline validation passed.")
+    # Independent facial zones. Counts are exact so a missing or accidentally
+    # duplicated control cannot silently pass the pipeline.
+    expected_zones = {
+        "UpperLip": 6,
+        "LowerLip": 6,
+        "Jaw_Morphs": 7,
+        "Philtrum_Morphs": 4,
+        "NoseTip_Morphs": 8,
+        "NoseBridge_Morphs": 2,
+        "EyeWhite.L": 5,
+        "EyeWhite.R": 5,
+        "UpperEyelid.L": 4,
+        "UpperEyelid.R": 4,
+        "LowerEyelid.L": 4,
+        "LowerEyelid.R": 4,
+        "Cheek_Morphs.L": 4,
+        "Cheek_Morphs.R": 4,
+    }
+    for object_name, expected_count in expected_zones.items():
+        count = model_morph_target_count(qml_text, object_name)
+        print(f"{object_name} morph bindings: {count}")
+        if count != expected_count:
+            raise SystemExit(
+                f"Expected {expected_count} morph bindings on {object_name!r}, found {count}"
+            )
+        if count > 8:
+            raise SystemExit(
+                f"Model {object_name!r} exceeds the Qt Quick 3D eight-target limit"
+            )
+
+    print("Qt Quick 3D Balsam facial-zone morph validation passed.")
     return 0
 
 
