@@ -30,6 +30,16 @@ int main(int argc, char** argv) {
     assert(!server.isAuthenticated());
 
     QWebSocket client;
+    bool authAckReceived = false;
+    QEventLoop authAckLoop;
+    QObject::connect(&client, &QWebSocket::textMessageReceived, &authAckLoop,
+                     [&](const QString& text) {
+        const auto ack = QJsonDocument::fromJson(text.toUtf8()).object();
+        authAckReceived = ack.value(QStringLiteral("type")).toString() ==
+                              QStringLiteral("auth.accepted") &&
+                          ack.value(QStringLiteral("session_id")).toString() == session;
+        if (authAckReceived) authAckLoop.quit();
+    });
     QEventLoop authenticatedLoop;
     QObject::connect(&server, &CompanionServer::authenticated,
                      &authenticatedLoop, &QEventLoop::quit);
@@ -42,6 +52,8 @@ int main(int argc, char** argv) {
     });
     waitFor(authenticatedLoop);
     assert(server.isAuthenticated());
+    waitFor(authAckLoop);
+    assert(authAckReceived);
 
     bool received = false;
     QEventLoop messageLoop;
