@@ -64,6 +64,7 @@ add_custom_command(TARGET automindai POST_BUILD
 find_package(Qt6 6.2 QUIET COMPONENTS Core Gui Widgets Qml Quick QuickControls2)
 set(AUTOMINDAI_QT_GUI_FOUND ${Qt6_FOUND})
 find_package(Qt6 6.2 QUIET COMPONENTS Network)
+find_package(Qt6 6.2 QUIET COMPONENTS WebSockets)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 
@@ -108,7 +109,21 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         src/gui/chat_controller.hpp
         src/gui/tray_controller.cpp
         src/gui/tray_controller.hpp
+        src/companion/companion_protocol.cpp
+        src/companion/companion_protocol.hpp
     )
+    if(Qt6WebSockets_FOUND)
+        target_sources(automindai_gui PRIVATE
+            src/companion/companion_server.cpp
+            src/companion/companion_server.hpp
+            src/companion/companion_process_manager.cpp
+            src/companion/companion_process_manager.hpp
+        )
+        target_link_libraries(automindai_gui PRIVATE Qt6::WebSockets)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_COMPANION_WEBSOCKETS=1)
+    else()
+        message(STATUS "Qt WebSockets not found: UE5 companion integration is disabled")
+    endif()
     qt_add_qml_module(automindai_gui
         URI AutoMindAI
         VERSION 1.0
@@ -153,6 +168,52 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     set_tests_properties(avatar_glb_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+endif()
+
+if(BUILD_TESTING AND TARGET Qt6::Core)
+    add_executable(companion_protocol_qt_test
+        tests/companion_protocol_qt_test.cpp
+        src/companion/companion_protocol.cpp
+        src/companion/companion_protocol.hpp
+    )
+    target_include_directories(companion_protocol_qt_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/companion
+    )
+    target_link_libraries(companion_protocol_qt_test PRIVATE Qt6::Core)
+    automindai_enable_warnings(companion_protocol_qt_test)
+    # Keep assert-based checks active in Release builds.
+    if(MSVC)
+        target_compile_options(companion_protocol_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(companion_protocol_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME companion_protocol_qt_test COMMAND companion_protocol_qt_test)
+endif()
+
+if(BUILD_TESTING AND Qt6WebSockets_FOUND AND TARGET Qt6::Core)
+    add_executable(companion_server_qt_test
+        tests/companion_server_qt_test.cpp
+        src/companion/companion_server.cpp
+        src/companion/companion_server.hpp
+        src/companion/companion_protocol.cpp
+        src/companion/companion_protocol.hpp
+    )
+    set_target_properties(companion_server_qt_test PROPERTIES AUTOMOC ON)
+    target_include_directories(companion_server_qt_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/companion
+    )
+    target_link_libraries(companion_server_qt_test PRIVATE
+        Qt6::Core Qt6::WebSockets
+    )
+    automindai_enable_warnings(companion_server_qt_test)
+    if(MSVC)
+        target_compile_options(companion_server_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(companion_server_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME companion_server_qt_test COMMAND companion_server_qt_test)
 endif()
 
 if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
