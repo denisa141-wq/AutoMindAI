@@ -68,6 +68,16 @@ find_package(Qt6 6.2 QUIET COMPONENTS WebSockets)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 
+# The built-in rigged avatar is generated offline by Qt's Balsam importer.
+# RuntimeLoader remains available for user-selected, unrigged GLB previews.
+find_package(Python3 QUIET COMPONENTS Interpreter)
+find_program(AUTOMINDAI_BALSAM_EXECUTABLE NAMES balsam balsam.exe
+    HINTS "$ENV{QT_ROOT_DIR}/bin" "${Qt6_DIR}/../../../bin")
+option(AUTOMINDAI_REQUIRE_BALSAM "Fail configuration when the Balsam avatar importer is unavailable" OFF)
+if(AUTOMINDAI_REQUIRE_BALSAM AND NOT AUTOMINDAI_BALSAM_EXECUTABLE)
+    message(FATAL_ERROR "Balsam is required for this build but was not found")
+endif()
+
 # Keep the HTTPS adapter as an optional Qt-backed library. The AI provider
 # interface and its tests remain usable without Qt or a network stack.
 if(Qt6Network_FOUND)
@@ -124,6 +134,37 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     else()
         message(STATUS "Qt WebSockets not found: UE5 companion integration is disabled")
     endif()
+    if(AUTOMINDAI_BALSAM_EXECUTABLE AND Python3_Interpreter_FOUND)
+        set(AUTOMINDAI_RIGGED_AVATAR_DIR "${CMAKE_CURRENT_BINARY_DIR}/rigged_avatar")
+        set(AUTOMINDAI_RIGGED_AVATAR_QML "${AUTOMINDAI_RIGGED_AVATAR_DIR}/Automindai_assistant_female.qml")
+        add_custom_command(
+            OUTPUT "${AUTOMINDAI_RIGGED_AVATAR_QML}"
+            COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_balsam_avatar.py"
+                --balsam "${AUTOMINDAI_BALSAM_EXECUTABLE}"
+                --input "${CMAKE_CURRENT_SOURCE_DIR}/assets/automindai_assistant_female.glb"
+                --output "${AUTOMINDAI_RIGGED_AVATAR_DIR}"
+            DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/automindai_assistant_female.glb"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_balsam_avatar.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/bind_balsam_avatar_morphs.py"
+            COMMENT "Generating Qt Quick 3D rigged assistant avatar with semantic facial controls"
+            VERBATIM
+        )
+        add_custom_target(automindai_rigged_avatar DEPENDS "${AUTOMINDAI_RIGGED_AVATAR_QML}")
+        add_dependencies(automindai_gui automindai_rigged_avatar)
+        add_custom_command(TARGET automindai_gui POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${AUTOMINDAI_RIGGED_AVATAR_DIR}"
+                "$<TARGET_FILE_DIR:automindai_gui>/avatar"
+            COMMENT "Copying rigged avatar QML and mesh resources beside the application"
+        )
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_RIGGED_AVATAR=1)
+    elseif(AUTOMINDAI_REQUIRE_BALSAM)
+        message(FATAL_ERROR "Python 3 is required for the Balsam avatar pipeline")
+    else()
+        message(STATUS "Balsam/Python unavailable: built-in rigged avatar disabled; GLB preview remains available")
+    endif()
+
     qt_add_qml_module(automindai_gui
         URI AutoMindAI
         VERSION 1.0
