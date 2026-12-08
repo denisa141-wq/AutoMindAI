@@ -44,8 +44,8 @@ int main(int argc, char* argv[]) {
         std::cerr << "Cloud fallback must not be available without an API key\n";
         return 1;
     }
-    if (!controller.status().contains(QStringLiteral("Ollama"))) {
-        std::cerr << "Local Ollama provider status is not reported\n";
+    if (!controller.status().contains(QStringLiteral("test-local-model"))) {
+        std::cerr << "Configured local model name is not reflected in the provider status\n";
         return 1;
     }
     if (controller.setCloudFallbackEnabled(true)) {
