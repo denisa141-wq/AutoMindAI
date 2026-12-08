@@ -261,9 +261,9 @@ for name in targets:
             key.data[i].co.z -= 0.025
         elif name.startswith("browInnerUp") and side_match and abs(x) < 0.20 and 0.25 < z < 0.43 and y < -0.22:
             key.data[i].co.z += 0.10
-        elif name.startswith("mouthSmile") and side_match and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
+        elif name.startswith("mouthSmile") and side_match and 0.05 < abs(x) < 0.25 and -0.34 < z < -0.12 and y < -0.30:
             key.data[i].co.z += 0.035
-        elif name.startswith("mouthFrown") and side_match and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
+        elif name.startswith("mouthFrown") and side_match and 0.05 < abs(x) < 0.25 and -0.34 < z < -0.12 and y < -0.30:
             key.data[i].co.z -= 0.035
         elif name == "jawOpen" and -0.22 < x < 0.22 and -0.40 < z < -0.16 and y < -0.20:
             key.data[i].co.z -= 0.075
