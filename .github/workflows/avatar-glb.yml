@@ -86,6 +86,10 @@ jobs:
         run: |
           python3 tools/validate_avatar_glb.py assets/automindai_assistant_female.glb
           python3 -m unittest discover -s tests -p 'test_validate_avatar_glb.py' -v
+          python3 -m unittest discover -s tests -p 'test_validate_avatar_geometry.py' -v
+          blender --background --python tools/validate_avatar_geometry.py -- --asset assets/automindai_assistant_female.glb
+          python3 tools/generate_avatar_morph_manifest.py --input assets/automindai_assistant_female.glb --output build/avatar_morph_manifest.json
+          python3 -m unittest discover -s tests -p 'test_generate_avatar_morph_manifest.py' -v
 
       - name: Install Qt 6.8.3 Quick 3D tools
         uses: jurplel/install-qt-action@v4
@@ -118,6 +122,15 @@ jobs:
           ldd "$BALSAM" || true
           export QT_DEBUG_PLUGINS=1
           python3 tools/validate_balsam_avatar.py --balsam "$BALSAM" --input assets/automindai_assistant_female.glb --output build/balsam_avatar
+          python3 -m unittest discover -s tests -p "test_validate_balsam_avatar.py" -v
+
+      - name: Upload semantic morph manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-avatar-semantic-morph-manifest
+          path: build/avatar_morph_manifest.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload Balsam QML and mesh output for review
         uses: actions/upload-artifact@v4

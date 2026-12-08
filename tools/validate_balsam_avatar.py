@@ -34,7 +34,9 @@ def model_morph_target_count(qml_text: str, object_name: str) -> int:
     match = re.search(r"\bmorphTargets\s*:\s*\[([^]]*)\]", block, re.DOTALL)
     if not match:
         raise SystemExit(f"Model {object_name!r} has no morphTargets binding")
-    return len(re.findall(r"\bmorphTarget\d+\b", match.group(1)))
+    # Balsam may emit the first target as "morphTarget" (without a numeric
+    # suffix), followed by morphTargetNNN identifiers. Count both forms.
+    return len(re.findall(r"\bmorphTarget(?:\d+)?\b", match.group(1)))
 
 
 def main() -> int:
@@ -106,12 +108,13 @@ def main() -> int:
     # Independent facial zones. Counts are exact so a missing or accidentally
     # duplicated control cannot silently pass the pipeline.
     expected_zones = {
-        "UpperLip": 6,
-        "LowerLip": 6,
+        # Each lip has six articulation controls plus two unilateral smile controls.
+        "UpperLip": 8,
+        "LowerLip": 8,
         "Jaw_Morphs": 7,
         "Philtrum_Morphs": 4,
         "NoseTip_Morphs": 8,
-        "NoseBridge_Morphs": 2,
+        "NoseBridge_Morphs": 3,
         "EyeWhite.L": 5,
         "EyeWhite.R": 5,
         "UpperEyelid.L": 4,
