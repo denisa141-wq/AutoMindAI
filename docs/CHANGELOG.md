@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — repository maintenance
+- Added a Russian Windows/MSVC build guide based on the current CMake/Qt configuration.
+- Added a repository cleanup helper that runs in dry-run mode by default, preserves the root verification note, refuses dirty working trees, and requires explicit `--apply` before staging historical removals.
+- Updated the source manifest from the actual current repository tree; historical archives and legacy snapshots remain excluded from the canonical source list.
+- No production ECU write/programming capability is claimed by this maintenance update.
+
 ## 0.4.0
 - Added declared module dependencies.
 - Added deterministic dependency resolution before module startup.
@@ -32,7 +38,6 @@
 - Default configuration is resolved beside the executable. Relative plugin directories are resolved relative to the selected configuration file.
 - Clarified that native plugins execute in-process and are not sandboxed; process-isolated extensions remain a future security milestone.
 
-
 ## 0.6.1
 - Centralized `modules.autoload` validation for both config checks and application startup.
 - Resolve the default configuration beside the actual executable on Windows, macOS, and Linux.
@@ -57,7 +62,6 @@
 - Added tests for DTC families, empty/no-data markers, malformed payloads, PID formulas, unsupported PIDs, and incorrect payload lengths.
 - No vehicle transport, ECU write, code clearing, or manufacturer-specific diagnostics are included yet.
 
-
 ## 0.8.1
 
 - Reject an explicitly empty `--decode-dtc` argument instead of starting the application loop.
@@ -68,7 +72,6 @@
 - Copy the default configuration into the executable's runtime `config` directory for multi-configuration Visual Studio builds.
 - Add GitHub Actions Qt 6.8.3 builds and tests for Ubuntu and Windows.
 
-
 ## 0.9.0
 
 - Added ELM327 textual response parsing for compact and spaced hexadecimal output.
@@ -77,7 +80,6 @@
 - Added Mode 01 and Mode 03 positive-response extraction, reusing existing OBD-II decoders.
 - Added regression tests for header/no-header responses, malformed bytes, adapter errors, RPM and DTC decoding.
 - Physical serial/Bluetooth/Wi-Fi transport, adapter initialization, and ISO-TP multi-frame reassembly remain out of scope.
-
 
 ## 0.10.0
 - Added a portable byte-channel interface and native serial-port implementation for Windows COM ports and POSIX tty devices.
