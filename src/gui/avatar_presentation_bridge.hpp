@@ -24,6 +24,18 @@ class AvatarPresentationBridge final : public QObject {
     Q_PROPERTY(float fatigue READ fatigue NOTIFY stateChanged)
     Q_PROPERTY(float motivation READ motivation NOTIFY stateChanged)
     Q_PROPERTY(float curiosity READ curiosity NOTIFY stateChanged)
+    Q_PROPERTY(float eyeBlinkLeft READ eyeBlinkLeft NOTIFY stateChanged)
+    Q_PROPERTY(float eyeBlinkRight READ eyeBlinkRight NOTIFY stateChanged)
+    Q_PROPERTY(float browDownLeft READ browDownLeft NOTIFY stateChanged)
+    Q_PROPERTY(float browDownRight READ browDownRight NOTIFY stateChanged)
+    Q_PROPERTY(float browInnerUpLeft READ browInnerUpLeft NOTIFY stateChanged)
+    Q_PROPERTY(float browInnerUpRight READ browInnerUpRight NOTIFY stateChanged)
+    Q_PROPERTY(float mouthSmileLeft READ mouthSmileLeft NOTIFY stateChanged)
+    Q_PROPERTY(float mouthSmileRight READ mouthSmileRight NOTIFY stateChanged)
+    Q_PROPERTY(float mouthFrownLeft READ mouthFrownLeft NOTIFY stateChanged)
+    Q_PROPERTY(float mouthFrownRight READ mouthFrownRight NOTIFY stateChanged)
+    Q_PROPERTY(float jawOpen READ jawOpen NOTIFY stateChanged)
+    Q_PROPERTY(float mouthPucker READ mouthPucker NOTIFY stateChanged)
 
 public:
     explicit AvatarPresentationBridge(ProfileController* profile,
@@ -44,6 +56,18 @@ public:
     float fatigue() const;
     float motivation() const;
     float curiosity() const;
+    float eyeBlinkLeft() const;
+    float eyeBlinkRight() const;
+    float browDownLeft() const;
+    float browDownRight() const;
+    float browInnerUpLeft() const;
+    float browInnerUpRight() const;
+    float mouthSmileLeft() const;
+    float mouthSmileRight() const;
+    float mouthFrownLeft() const;
+    float mouthFrownRight() const;
+    float jawOpen() const;
+    float mouthPucker() const;
 
     void setThinking(bool active);
     void setSpeaking(bool active);

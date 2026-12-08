@@ -80,6 +80,18 @@ float AvatarPresentationBridge::interest() const { return controller_.state().ex
 float AvatarPresentationBridge::fatigue() const { return controller_.state().expression.fatigue; }
 float AvatarPresentationBridge::motivation() const { return controller_.state().expression.motivation; }
 float AvatarPresentationBridge::curiosity() const { return controller_.state().expression.curiosity; }
+float AvatarPresentationBridge::eyeBlinkLeft() const { return controller_.state().face.eye_blink_left; }
+float AvatarPresentationBridge::eyeBlinkRight() const { return controller_.state().face.eye_blink_right; }
+float AvatarPresentationBridge::browDownLeft() const { return controller_.state().face.brow_down_left; }
+float AvatarPresentationBridge::browDownRight() const { return controller_.state().face.brow_down_right; }
+float AvatarPresentationBridge::browInnerUpLeft() const { return controller_.state().face.brow_inner_up_left; }
+float AvatarPresentationBridge::browInnerUpRight() const { return controller_.state().face.brow_inner_up_right; }
+float AvatarPresentationBridge::mouthSmileLeft() const { return controller_.state().face.mouth_smile_left; }
+float AvatarPresentationBridge::mouthSmileRight() const { return controller_.state().face.mouth_smile_right; }
+float AvatarPresentationBridge::mouthFrownLeft() const { return controller_.state().face.mouth_frown_left; }
+float AvatarPresentationBridge::mouthFrownRight() const { return controller_.state().face.mouth_frown_right; }
+float AvatarPresentationBridge::jawOpen() const { return controller_.state().face.jaw_open; }
+float AvatarPresentationBridge::mouthPucker() const { return controller_.state().face.mouth_pucker; }
 
 void AvatarPresentationBridge::setThinking(bool active) {
     setActivity(active ? Activity::Thinking : Activity::Idle);

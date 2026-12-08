@@ -40,10 +40,12 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
     CHECK(bridge.activity() == QStringLiteral("speaking"));
     CHECK(bridge.setSpeechLevel(0.4F));
     CHECK(std::abs(bridge.lipSyncLevel() - 0.4F) < 0.0001F);
+    CHECK(std::abs(bridge.jawOpen() - 0.4F) < 0.0001F);
 
     CHECK(bridge.setEmotion(QStringLiteral("smile")));
     CHECK(bridge.emotion() == QStringLiteral("smile"));
     CHECK(bridge.setEmotion(QStringLiteral("crying")));
+    CHECK(bridge.mouthFrownLeft() > 0.6F);
     CHECK(bridge.emotion() == QStringLiteral("crying"));
     CHECK(bridge.setEmotion(QStringLiteral("surprise")));
     CHECK(std::abs(bridge.surprise() - 1.0F) < 0.0001F);

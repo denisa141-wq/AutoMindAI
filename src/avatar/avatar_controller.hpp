@@ -22,6 +22,21 @@ struct EmotionWeights {
     float curiosity{0.0F};
 };
 
+struct FacialMorphWeights {
+    float eye_blink_left{0.0F};
+    float eye_blink_right{0.0F};
+    float brow_down_left{0.0F};
+    float brow_down_right{0.0F};
+    float brow_inner_up_left{0.0F};
+    float brow_inner_up_right{0.0F};
+    float mouth_smile_left{0.0F};
+    float mouth_smile_right{0.0F};
+    float mouth_frown_left{0.0F};
+    float mouth_frown_right{0.0F};
+    float jaw_open{0.0F};
+    float mouth_pucker{0.0F};
+};
+
 struct Snapshot {
     bool enabled{true};
     bool voice_enabled{true};
@@ -29,6 +44,7 @@ struct Snapshot {
     Activity activity{Activity::Idle};
     Emotion emotion{Emotion::Neutral};
     EmotionWeights expression{};
+    FacialMorphWeights face{};
     std::string asset_uri;
     float speech_level{0.0F};
     float wind_strength{0.0F};
@@ -50,6 +66,7 @@ public:
     [[nodiscard]] float lip_sync_level() const noexcept;
 
 private:
+    void update_facial_pose() noexcept;
     Snapshot state_{};
 };
 
