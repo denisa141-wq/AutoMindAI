@@ -36,6 +36,10 @@ When Qt 6 is detected, CMake also creates `automindai_gui`. Without Qt, the port
 - The AI components provide application-level conversation/knowledge functionality; they do not train model weights autonomously.
 - Native plugins execute in-process and are not sandboxed. Load only trusted, reviewed plugins.
 
+## Multi-agent foundation
+
+A provider-neutral agent registry and deterministic task router are available as a foundation. The specialist agents are not yet implemented or connected to the UI; missing handlers fail explicitly. See `docs/agents.md`.
+
 ## Documentation
 
 See:
