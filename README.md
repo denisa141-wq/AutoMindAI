@@ -47,7 +47,7 @@ Vehicle support currently stops at the documented OBD-II/ELM327 foundation. The 
 - ECU identification/capability discovery, actuator tests, DTC clearing, coding or adaptation.
 - Flash/EEPROM read/write, ECU programming and immobilizer operations.
 
-The AI chat requires explicit provider configuration and an API credential. Set `AUTOMINDAI_API_KEY` in the process environment; do not commit secrets. Provider URL and model are configured in `config/default.ini`. Local memory storage does not itself imply automatic learning or model-weight training. See [AI chat setup](docs/AI_CHAT.md).
+The AI chat uses a local Ollama model by default and does not require a cloud API key for local inference. An optional cloud fallback requires `AUTOMINDAI_API_KEY` in the process environment and explicit user enablement; do not commit secrets. Local and cloud endpoints/models are configured separately in `config/default.ini`. Local memory storage does not itself imply automatic learning or model-weight training. See [AI chat setup](docs/AI_CHAT.md) and [local AI setup](docs/LOCAL_AI_SETUP.md).
 
 Voice input/output, 3D rendering and actual lip-sync generation are not implemented. The avatar presentation-state controller and its unit tests are present. The desktop dashboard can load an optional Qt Quick 3D geometric preview when Qt Quick 3D is installed, with a 2D fallback; this is not yet a production rigged character or an audio/lip-sync pipeline. The first avatar's visual direction and integration requirements are documented in [AVATAR_DESIGN.md](docs/AVATAR_DESIGN.md). The supplied portrait is a 2D reference, not a rigged 3D asset. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
 
