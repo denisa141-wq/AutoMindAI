@@ -11,7 +11,17 @@ class AUTOMINDAICOMPANION_API ACompanionTestAvatar : public AActor
 public:
     ACompanionTestAvatar();
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Test Avatar")
+    void ConnectToCompanion();
+
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Test Avatar")
     void ApplyEmotionJson(const FString& Json);
+
+protected:
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+    UFUNCTION()
+    void HandleAvatarState(const FString& Json);
 
 private:
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Head;
