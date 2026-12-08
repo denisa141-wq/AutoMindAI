@@ -5,6 +5,7 @@
 #include "ai/model_provider.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -61,6 +62,8 @@ private:
     std::shared_ptr<LocalKnowledgeStore> memory_store_;
     std::shared_ptr<LocalKnowledgeStore> knowledge_store_;
     mutable std::mutex mutex_;
+    std::mutex send_mutex_;
+    std::uint64_t history_revision_{0};
     std::vector<ChatMessage> history_;
     InteractionModeRouter mode_router_;
     bool automatic_interaction_mode_{true};
