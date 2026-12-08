@@ -34,7 +34,9 @@ def model_morph_target_count(qml_text: str, object_name: str) -> int:
     match = re.search(r"\bmorphTargets\s*:\s*\[([^]]*)\]", block, re.DOTALL)
     if not match:
         raise SystemExit(f"Model {object_name!r} has no morphTargets binding")
-    return len(re.findall(r"\bmorphTarget\d+\b", match.group(1)))
+    # Balsam may emit the first target as "morphTarget" (without a numeric
+    # suffix), followed by morphTargetNNN identifiers. Count both forms.
+    return len(re.findall(r"\bmorphTarget(?:\d+)?\b", match.group(1)))
 
 
 def main() -> int:
@@ -111,7 +113,7 @@ def main() -> int:
         "Jaw_Morphs": 7,
         "Philtrum_Morphs": 4,
         "NoseTip_Morphs": 8,
-        "NoseBridge_Morphs": 2,
+        "NoseBridge_Morphs": 3,
         "EyeWhite.L": 5,
         "EyeWhite.R": 5,
         "UpperEyelid.L": 4,
