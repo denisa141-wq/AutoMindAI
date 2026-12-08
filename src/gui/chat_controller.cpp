@@ -101,13 +101,13 @@ ChatController::ChatController(QString configPath, QObject* parent)
         hybridProvider_, std::move(conversationSettings), memory, knowledge);
     configured_ = true;
     restoreEngineHistory();
-    setStatus(QStringLiteral("Hybrid AI подключён: локальная модель ") +
+    setStatus(QStringLiteral("Hybrid AI настроен: локальная модель ") +
         QString::fromStdString(settings.value(QStringLiteral("ai.local_model"),
             QStringLiteral("qwen2.5:7b")).toString().toStdString()) +
         QStringLiteral(" через Ollama. Облачный резерв ") +
         (cloudFallbackEnabled_ && cloudProviderAvailable_
             ? QStringLiteral("разрешён.") : QStringLiteral("выключен.")) +
-        QStringLiteral(" Запусти Ollama и загрузи локальную модель; история хранится локально."));
+        QStringLiteral(" Доступность Ollama будет проверена при первом запросе; история хранится локально."));
     if (!historyLoaded) setStatus(status_ + QStringLiteral(" Предыдущий файл истории повреждён или недоступен."));
 }
 
@@ -263,7 +263,7 @@ void ChatController::sendMessage(const QString& message) {
     const QString trimmed = message.trimmed();
     if (trimmed.isEmpty() || busy_) return;
     if (!engine_) {
-        setStatus(QStringLiteral("Нет подключения к AI. Проверь AUTOMINDAI_API_KEY и настройки ai.base_url / ai.model."));
+        setStatus(QStringLiteral("Локальный AI не инициализирован. Проверь ai.local_base_url и ai.local_model."));
         return;
     }
 
