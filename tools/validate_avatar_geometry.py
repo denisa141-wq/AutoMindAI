@@ -156,7 +156,11 @@ def _validate_blender_asset(asset: Path) -> list[str]:
     for name in REQUIRED_LANDMARKS:
         obj = objects.get(name)
         if obj is not None:
-            p = obj.matrix_world.translation
+            if name.startswith(("UpperEyelid.", "LowerEyelid.")):
+                corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+                p = sum(corners, Vector()) / len(corners)
+            else:
+                p = obj.matrix_world.translation
             positions[name] = (p.x, p.y, p.z)
 
     face_obj = objects.get("Face_Morphs")
