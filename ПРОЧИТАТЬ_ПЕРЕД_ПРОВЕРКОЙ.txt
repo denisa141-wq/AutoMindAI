@@ -1,11 +1,22 @@
-AutoMindAI — полный архив исходников
+AutoMindAI — инструкция по проверке актуального исходного дерева
 
-Актуальная версия: releases/0.10.0
-Исторические версии сохранены в releases/ и legacy/.
+Актуальная версия корневого проекта определяется в корневом CMakeLists.txt.
+Исторические снимки в releases/ и legacy/ не являются исходным деревом для новой сборки.
 
-Сборка актуальной версии:
-cmake -S releases/0.10.0 -B build -DCMAKE_BUILD_TYPE=Release
+Сборка актуального проекта из корня репозитория:
+
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 
-Проверено локально: Linux x86_64, GCC 14.2, CMake 3.31.6. Debug, Release и ASan/UBSan: 10/10 CTest в каждой конфигурации, с -Werror. Qt 6 не установлен; GUI не собран. Windows/MSVC, GitHub Actions и физический ELM327/автомобиль не проверены.
+Для Debug:
+
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug --parallel
+ctest --test-dir build-debug --output-on-failure
+
+GUI собирается только при наличии совместимых модулей Qt 6, включая Qt Network.
+Если Qt не найден, CMake отключает GUI и собирает переносимое ядро/CLI.
+Результаты GitHub Actions следует сверять с точным commit SHA проверяемой ветки.
+Физический ELM327, автомобиль, ECU Flash/EEPROM, TTS/STT и полноценный 3D-рендер
+требуют отдельных проверок и не считаются подтверждёнными обычными CTest.
