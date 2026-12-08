@@ -66,6 +66,7 @@ public:
     [[nodiscard]] float lip_sync_level() const noexcept;
 
 private:
+    void update_facial_pose() noexcept;
     Snapshot state_{};
 };
 
