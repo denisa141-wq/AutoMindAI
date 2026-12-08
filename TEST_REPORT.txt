@@ -6,6 +6,7 @@ Working branch
 - Control point: 912915e981fee8ec8400b7e6aea53c9f76e7e7bc
 - The control point remains an ancestor of the working branch.
 - Backup branch backup/codex-automindai-fix-after-concurrency-2026-12-08 points to the tested source commit.
+- Commits after the tested source SHA contain only verification-report and workflow-trigger documentation/configuration changes; C++ sources and tests are unchanged.
 - Current verification run: GitHub Actions run 48104382124 (temporary PR #57 against a backup branch; not a PR to main).
 
 Build and tests
