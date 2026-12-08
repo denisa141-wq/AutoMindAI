@@ -72,6 +72,14 @@ float AvatarPresentationBridge::lipSyncLevel() const {
 float AvatarPresentationBridge::windStrength() const {
     return controller_.state().wind_strength;
 }
+float AvatarPresentationBridge::joy() const { return controller_.state().expression.joy; }
+float AvatarPresentationBridge::sadness() const { return controller_.state().expression.sadness; }
+float AvatarPresentationBridge::surprise() const { return controller_.state().expression.surprise; }
+float AvatarPresentationBridge::empathy() const { return controller_.state().expression.empathy; }
+float AvatarPresentationBridge::interest() const { return controller_.state().expression.interest; }
+float AvatarPresentationBridge::fatigue() const { return controller_.state().expression.fatigue; }
+float AvatarPresentationBridge::motivation() const { return controller_.state().expression.motivation; }
+float AvatarPresentationBridge::curiosity() const { return controller_.state().expression.curiosity; }
 
 void AvatarPresentationBridge::setThinking(bool active) {
     setActivity(active ? Activity::Thinking : Activity::Idle);
@@ -116,6 +124,12 @@ void AvatarPresentationBridge::setEmotionFromText(const QString& response) {
                      QStringLiteral("i'm sorry"), QStringLiteral("unfortunately"),
                      QStringLiteral("my condolences")})) {
         detected = Emotion::Sad;
+    } else if (containsAny({QStringLiteral("удивительно"), QStringLiteral("неожиданно"), QStringLiteral("surprising"), QStringLiteral("unexpected")})) {
+        detected = Emotion::Surprise;
+    } else if (containsAny({QStringLiteral("интересно"), QStringLiteral("любопытно"), QStringLiteral("interesting")})) {
+        detected = Emotion::Curiosity;
+    } else if (containsAny({QStringLiteral("устал"), QStringLiteral("перерыв"), QStringLiteral("tired"), QStringLiteral("fatigue")})) {
+        detected = Emotion::Fatigue;
     } else if (containsAny({QStringLiteral("внимание"), QStringLiteral("опасно"),
                             QStringLiteral("предупреждение"), QStringLiteral("ошибка"),
                             QStringLiteral("не удалось"), QStringLiteral("критическ"),
