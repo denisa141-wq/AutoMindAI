@@ -3,6 +3,7 @@
 #include "ai/model_provider.hpp"
 
 #include <memory>
+#include <mutex>
 
 namespace automind::ai {
 
@@ -23,6 +24,7 @@ public:
                         HybridProviderSettings settings = {});
 
     std::string_view id() const noexcept override;
+    void set_settings(HybridProviderSettings settings);
     GenerationResult generate(const std::vector<ChatMessage>& messages,
                               const GenerationOptions& options) override;
 
@@ -34,6 +36,7 @@ private:
     std::shared_ptr<IModelProvider> local_provider_;
     std::shared_ptr<IModelProvider> cloud_provider_;
     HybridProviderSettings settings_;
+    mutable std::mutex settings_mutex_;
 };
 
 } // namespace automind::ai
