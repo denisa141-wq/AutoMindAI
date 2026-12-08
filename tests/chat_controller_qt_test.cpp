@@ -79,7 +79,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "Changing cloud fallback must not rewrite the core config file\n";
         return 1;
     }
-    if (!QFile::exists(configPath + QStringLiteral(".user.ini"))) {
+    if (!QFile::exists(QDir(appDataPath).filePath(QStringLiteral("user-settings.ini")))) {
         std::cerr << "Cloud fallback override was not written to its sidecar file\n";
         return 1;
     }
