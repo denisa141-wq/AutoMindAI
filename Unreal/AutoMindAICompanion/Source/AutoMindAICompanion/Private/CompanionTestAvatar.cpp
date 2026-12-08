@@ -1,4 +1,6 @@
 #include "CompanionTestAvatar.h"
+#include "CompanionClientSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Dom/JsonObject.h"
@@ -43,14 +45,54 @@ ACompanionTestAvatar::ACompanionTestAvatar()
     Mouth->SetRelativeScale3D(FVector(0.035f, 0.22f, 0.035f));
 }
 
+void ACompanionTestAvatar::ConnectToCompanion()
+{
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (UCompanionClientSubsystem* Client = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
+            {
+                Client->OnAvatarState.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
+                Client->OnAvatarState.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
+            }
+        }
+    }
+}
+
+void ACompanionTestAvatar::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (UCompanionClientSubsystem* Client = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
+                Client->OnAvatarState.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
+        }
+    }
+    Super::EndPlay(EndPlayReason);
+}
+
+void ACompanionTestAvatar::HandleAvatarState(const FString& Json)
+{
+    ApplyEmotionJson(Json);
+}
+
 void ACompanionTestAvatar::ApplyEmotionJson(const FString& Json)
 {
     TSharedPtr<FJsonObject> Root;
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
     if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
 
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
     const TSharedPtr<FJsonObject>* Emotions = nullptr;
-    if (!Root->TryGetObjectField(TEXT("emotions"), Emotions) || !Emotions || !Emotions->IsValid()) return;
+    // The host sends the versioned envelope: payload.emotion.
+    if (Root->TryGetObjectField(TEXT("payload"), Payload) && Payload && Payload->IsValid())
+        (*Payload)->TryGetObjectField(TEXT("emotion"), Emotions);
+    // Retain support for direct test payloads.
+    if ((!Emotions || !Emotions->IsValid()) &&
+        !Root->TryGetObjectField(TEXT("emotions"), Emotions)) return;
+    if (!Emotions || !Emotions->IsValid()) return;
 
     auto V = [&Emotions](const TCHAR* Key)
     {
