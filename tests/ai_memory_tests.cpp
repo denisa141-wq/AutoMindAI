@@ -187,6 +187,33 @@ void migration_rejects_corrupt_legacy_and_preserves_source() {
     std::filesystem::remove_all(root, ec);
 }
 
+void indexed_search_preserves_term_frequency_and_tag_ranking() {
+    const auto path = test_path("indexed-search");
+    LocalKnowledgeStore store(path);
+    CHECK(store.load().success);
+
+    auto frequent = memory("frequent", "General notes", "injector injector injector injector injector injector");
+    frequent.tags = {"fuel-system"};
+    CHECK(store.upsert(frequent).success);
+
+    auto tagged = memory("tagged", "General notes", "Routine inspection");
+    tagged.tags = {"injector"};
+    CHECK(store.upsert(tagged).success);
+
+    const auto hits = store.search("injector injector", 2);
+    CHECK(hits.size() == 2);
+    CHECK(hits[0].record.id == "frequent");
+    CHECK(hits[1].record.id == "tagged");
+
+    auto replacement = memory("frequent", "Updated injector", "single occurrence");
+    CHECK(store.upsert(replacement).success);
+    const auto updated = store.search("injector", 2);
+    CHECK(updated.size() == 2);
+    CHECK(updated[0].record.id == "frequent");
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+}
+
 void empty_query_and_limit() {
     const auto path = test_path("query");
     LocalKnowledgeStore store(path);
@@ -206,6 +233,7 @@ int main() {
     invalid_records_rejected();
     corrupt_store_is_not_silently_accepted();
     empty_query_and_limit();
+    indexed_search_preserves_term_frequency_and_tag_ranking();
     migration_handles_first_run_and_upgrade();
     migration_never_overwrites_existing_target();
     migration_rejects_corrupt_legacy_and_preserves_source();
