@@ -616,10 +616,31 @@ ApplicationWindow {
                                     FeatureCard {
                                         title: "Подключение ИИ"
                                         subtitle: chatController.configured
-                                            ? "Провайдер ИИ настроен. Диалог доступен в разделе AI чат."
-                                            : "Для работы диалога требуется настроить API-ключ в окружении приложения."
-                                        status: chatController.configured ? "ПОДКЛЮЧЕНО" : "ТРЕБУЕТСЯ НАСТРОЙКА"
+                                            ? "Локальная модель через Ollama используется первой. Облако — только при отдельном разрешении."
+                                            : "Проверь настройки локального провайдера."
+                                        status: chatController.configured ? "LOCAL-FIRST AI" : "НЕ НАСТРОЕНО"
                                         Layout.preferredHeight: 118
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            Text { text: "Разрешить облачный резерв"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: "При сбое локальной модели история и текущий запрос будут отправлены облачному провайдеру. Требуется AUTOMINDAI_API_KEY."
+                                                color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                            }
+                                        }
+                                        Switch {
+                                            id: cloudFallbackSwitch
+                                            checked: chatController.cloudFallbackEnabled
+                                            enabled: !chatController.busy && chatController.cloudFallbackAvailable
+                                            onToggled: {
+                                                if (!chatController.setCloudFallbackEnabled(checked))
+                                                    checked = chatController.cloudFallbackEnabled
+                                            }
+                                        }
                                     }
                                     FeatureCard {
                                         title: "Фоновая работа"
@@ -827,8 +848,8 @@ ApplicationWindow {
                     visible: window.agentPanelExpanded
                     Layout.fillWidth: true
                     text: chatController.configured
-                        ? "ИИ-провайдер подключён"
-                        : "Для работы чата требуется настройка API-ключа"
+                        ? "Локальный AI-провайдер настроен · Ollama"
+                        : "AI-провайдер не настроен"
                     color: chatController.configured ? "#63c7a6" : "#d3a65c"
                     font.pixelSize: 9
                     wrapMode: Text.WordWrap
