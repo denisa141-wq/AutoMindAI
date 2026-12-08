@@ -48,10 +48,17 @@ int main(int argc, char* argv[]) {
     assert(automind::companion::encode(message, &error).isEmpty());
 
     message.type = QStringLiteral("avatar.state");
+    message.payload = QJsonObject{};
+    assert(automind::companion::encode(message, &error).isEmpty());
+
+    message.payload.insert(QStringLiteral("emotion"), validEmotion());
     message.sequence = 0;
     assert(automind::companion::encode(message, &error).isEmpty());
 
     assert(!automind::companion::decode(QByteArray("{broken")).success);
+    QByteArray unsupported = encoded;
+    unsupported.replace("\"protocol\":1", "\"protocol\":99");
+    assert(!automind::companion::decode(unsupported).success);
     assert(!automind::companion::decode(QByteArray(automind::companion::kMaxMessageBytes + 1, 'x')).success);
 
     std::cout << "Companion protocol tests passed\n";
