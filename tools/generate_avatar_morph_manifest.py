@@ -37,7 +37,7 @@ def read_glb_json(path: Path) -> dict[str, Any]:
     if end > len(data):
         raise ValueError("JSON chunk extends beyond the GLB payload")
     try:
-        document = json.loads(data[20:end].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+        document = json.loads(data[20:end].decode("utf-8").rstrip(" \t\r\n\0"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"Invalid GLB JSON chunk: {exc}") from exc
     if not isinstance(document, dict):
@@ -97,7 +97,7 @@ def main() -> int:
     args = parser.parse_args()
     manifest = build_manifest(read_glb_json(args.input))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Wrote semantic morph manifest: {args.output}")
     print(f"Meshes: {len(manifest['meshes'])}; morph targets: "
           f"{sum(len(mesh['targets']) for mesh in manifest['meshes'])}")
