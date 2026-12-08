@@ -73,6 +73,45 @@ int main(int argc, char** argv) {
     waitFor(messageLoop);
     assert(received);
 
+    // Exercise the host-to-companion avatar.state path with all eight
+    // normalized emotion channels and verify the exact v1 envelope.
+    QJsonObject emotion{
+        {QStringLiteral("joy"), 0.8},
+        {QStringLiteral("sadness"), 0.0},
+        {QStringLiteral("surprise"), 0.1},
+        {QStringLiteral("empathy"), 0.5},
+        {QStringLiteral("interest"), 0.7},
+        {QStringLiteral("fatigue"), 0.0},
+        {QStringLiteral("motivation"), 0.6},
+        {QStringLiteral("curiosity"), 0.9}
+    };
+    Message avatarState;
+    avatarState.type = QStringLiteral("avatar.state");
+    avatarState.session_id = session;
+    avatarState.sequence = 1;
+    avatarState.payload.insert(QStringLiteral("emotion"), emotion);
+
+    bool avatarStateReceived = false;
+    QEventLoop avatarStateLoop;
+    QObject::connect(&client, &QWebSocket::textMessageReceived, &avatarStateLoop,
+                     [&](const QString& text) {
+        const auto envelope = QJsonDocument::fromJson(text.toUtf8()).object();
+        const auto payload = envelope.value(QStringLiteral("payload")).toObject();
+        const auto receivedEmotion = payload.value(QStringLiteral("emotion")).toObject();
+        avatarStateReceived =
+            envelope.value(QStringLiteral("protocol")).toInt() == 1 &&
+            envelope.value(QStringLiteral("type")).toString() == QStringLiteral("avatar.state") &&
+            envelope.value(QStringLiteral("session_id")).toString() == session &&
+            envelope.value(QStringLiteral("sequence")).toInt() == 1 &&
+            receivedEmotion.size() == 8 &&
+            qFuzzyCompare(receivedEmotion.value(QStringLiteral("joy")).toDouble(), 0.8) &&
+            qFuzzyCompare(receivedEmotion.value(QStringLiteral("curiosity")).toDouble(), 0.9);
+        if (avatarStateReceived) avatarStateLoop.quit();
+    });
+    assert(server.send(avatarState, &error));
+    waitFor(avatarStateLoop);
+    assert(avatarStateReceived);
+
     bool rejected = false;
     QEventLoop rejectionLoop;
     QObject::connect(&server, &CompanionServer::protocolError,
