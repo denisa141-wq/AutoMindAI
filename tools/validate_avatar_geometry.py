@@ -229,9 +229,20 @@ def _validate_blender_asset(asset: Path) -> list[str]:
         if weighted:
             skin_bindings[obj_name] = expected_bone
 
-    return validate_spatial_contract(
+    errors = validate_spatial_contract(
         positions, tuple(forward), tuple(up), bone_parents, skin_bindings
     )
+    if errors:
+        # Emit measured imported-GLB coordinates so CI failures distinguish
+        # exporter transforms from incorrect generator geometry.
+        for name in (
+            "Face_Morphs", "EyeWhite.L", "EyeWhite.R", "BlueIris.L",
+            "BlueIris.R", "NoseBridge_Morphs", "NoseTip_Morphs",
+            "UpperLip", "LowerLip", "Jaw_Morphs", "HairCap",
+        ):
+            print(f"SPATIAL_DIAGNOSTIC {name}={positions[name]}")
+        print(f"SPATIAL_DIAGNOSTIC forward={tuple(forward)} up={tuple(up)}")
+    return errors
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
