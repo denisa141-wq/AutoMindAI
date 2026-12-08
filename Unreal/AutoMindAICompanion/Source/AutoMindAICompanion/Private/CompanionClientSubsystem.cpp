@@ -15,6 +15,8 @@ bool UCompanionClientSubsystem::StartCompanion(const FString& Token, const FStri
 
     StopCompanion();
     SessionId = FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    OutboundSequence = 0;
+    LastInboundSequence = 0;
     const FString Url = FString::Printf(TEXT("ws://%s:%d"), *Host, Port);
     Socket = FWebSocketsModule::Get().CreateWebSocket(Url, TEXT(""));
 
@@ -23,9 +25,9 @@ bool UCompanionClientSubsystem::StartCompanion(const FString& Token, const FStri
     Socket->OnClosed().AddUObject(this, &UCompanionClientSubsystem::HandleClosed);
     Socket->OnMessage().AddUObject(this, &UCompanionClientSubsystem::HandleMessage);
 
-    // Token is sent only after the loopback socket is established; it is never logged.
-    Socket->Connect();
+    // Qt's first handshake frame is intentionally unversioned: {type:"auth", token:"..."}.
     PendingToken = Token;
+    Socket->Connect();
     return true;
 }
 
@@ -33,9 +35,7 @@ void UCompanionClientSubsystem::HandleConnected()
 {
     if (!Socket.IsValid()) return;
     TSharedRef<FJsonObject> Auth = MakeShared<FJsonObject>();
-    Auth->SetStringField(TEXT("type"), TEXT("companion.auth"));
-    Auth->SetStringField(TEXT("protocol"), TEXT("1"));
-    Auth->SetStringField(TEXT("session_id"), SessionId);
+    Auth->SetStringField(TEXT("type"), TEXT("auth"));
     Auth->SetStringField(TEXT("token"), PendingToken);
     SendJson(Auth);
     PendingToken.Reset();
@@ -43,6 +43,8 @@ void UCompanionClientSubsystem::HandleConnected()
 
 void UCompanionClientSubsystem::HandleMessage(const FString& Message)
 {
+    if (Message.Len() > 65536) return;
+
     TSharedPtr<FJsonObject> Obj;
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Message);
     if (!FJsonSerializer::Deserialize(Reader, Obj) || !Obj.IsValid()) return;
@@ -50,18 +52,48 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     FString Type;
     if (!Obj->TryGetStringField(TEXT("type"), Type)) return;
 
-    if (Type == TEXT("companion.authenticated"))
+    if (Type == TEXT("auth.accepted"))
     {
+        FString AcceptedSession;
+        if (!Obj->TryGetStringField(TEXT("session_id"), AcceptedSession) ||
+            AcceptedSession != SessionId)
+        {
+            StopCompanion();
+            return;
+        }
         bAuthenticated = true;
         SendReady();
         if (UWorld* World = GetWorld())
             World->GetTimerManager().SetTimer(HealthTimer, this, &UCompanionClientSubsystem::SendHealth, 5.0f, true);
+        return;
     }
-    else if (Type == TEXT("avatar.state") && bAuthenticated)
+
+    if (Type == TEXT("auth.rejected"))
+    {
+        StopCompanion();
+        return;
+    }
+
+    double Protocol = 0.0;
+    double Sequence = 0.0;
+    FString IncomingSession;
+    const TSharedPtr<FJsonObject>* PayloadPtr = nullptr;
+    if (!bAuthenticated ||
+        !Obj->TryGetNumberField(TEXT("protocol"), Protocol) || Protocol != 1.0 ||
+        !Obj->TryGetStringField(TEXT("session_id"), IncomingSession) || IncomingSession != SessionId ||
+        !Obj->TryGetNumberField(TEXT("sequence"), Sequence) ||
+        Sequence < 1.0 || Sequence > 9007199254740991.0 ||
+        FMath::FloorToDouble(Sequence) != Sequence ||
+        Sequence <= static_cast<double>(LastInboundSequence) ||
+        !Obj->TryGetObjectField(TEXT("payload"), PayloadPtr) || !PayloadPtr || !PayloadPtr->IsValid())
+        return;
+
+    LastInboundSequence = static_cast<uint64>(Sequence);
+    if (Type == TEXT("avatar.state"))
     {
         OnAvatarState.Broadcast(Message);
     }
-    else if (Type == TEXT("companion.auth_failed"))
+    else if (Type == TEXT("host.shutdown"))
     {
         StopCompanion();
     }
@@ -69,23 +101,30 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
 
 void UCompanionClientSubsystem::SendReady()
 {
-    TSharedRef<FJsonObject> Obj = MakeShared<FJsonObject>();
-    Obj->SetStringField(TEXT("type"), TEXT("companion.ready"));
-    Obj->SetStringField(TEXT("protocol"), TEXT("1"));
-    Obj->SetStringField(TEXT("session_id"), SessionId);
-    Obj->SetStringField(TEXT("runtime"), TEXT("UnrealEngine"));
-    Obj->SetStringField(TEXT("runtime_version"), FEngineVersion::Current().ToString());
-    SendJson(Obj);
+    TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
+    Payload->SetStringField(TEXT("runtime"), TEXT("UnrealEngine"));
+    Payload->SetStringField(TEXT("runtime_version"), FEngineVersion::Current().ToString());
+    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels"));
+    SendEnvelope(TEXT("companion.ready"), Payload);
 }
 
 void UCompanionClientSubsystem::SendHealth()
 {
     if (!bAuthenticated || !Socket.IsValid() || !Socket->IsConnected()) return;
+    TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
+    Payload->SetStringField(TEXT("status"), TEXT("ok"));
+    Payload->SetNumberField(TEXT("uptime_seconds"), GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+    SendEnvelope(TEXT("companion.health"), Payload);
+}
+
+void UCompanionClientSubsystem::SendEnvelope(const FString& Type, const TSharedRef<FJsonObject>& Payload)
+{
     TSharedRef<FJsonObject> Obj = MakeShared<FJsonObject>();
-    Obj->SetStringField(TEXT("type"), TEXT("companion.health"));
+    Obj->SetNumberField(TEXT("protocol"), 1);
+    Obj->SetStringField(TEXT("type"), Type);
     Obj->SetStringField(TEXT("session_id"), SessionId);
-    Obj->SetStringField(TEXT("status"), TEXT("ok"));
-    Obj->SetNumberField(TEXT("uptime_seconds"), GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+    Obj->SetNumberField(TEXT("sequence"), static_cast<double>(++OutboundSequence));
+    Obj->SetObjectField(TEXT("payload"), Payload);
     SendJson(Obj);
 }
 
@@ -95,6 +134,7 @@ void UCompanionClientSubsystem::SendJson(const TSharedRef<FJsonObject>& Object)
     FString Out;
     const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
     FJsonSerializer::Serialize(Object, Writer);
+    if (Out.Len() > 65536) return;
     Socket->Send(Out);
 }
 
@@ -125,6 +165,8 @@ void UCompanionClientSubsystem::StopCompanion()
         Socket.Reset();
     }
     PendingToken.Reset();
+    OutboundSequence = 0;
+    LastInboundSequence = 0;
 }
 
 void UCompanionClientSubsystem::Deinitialize()
