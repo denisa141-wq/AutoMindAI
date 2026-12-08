@@ -7,6 +7,32 @@
 #include "Engine/World.h"
 #include "Misc/Guid.h"
 #include "Misc/EngineVersion.h"
+#include "HAL/PlatformMisc.h"
+
+void UCompanionClientSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+    Super::Initialize(Collection);
+
+    // Qt launches the companion with a short-lived, per-process credential.
+    // Never persist this token in project settings or command-line arguments.
+    const FString Token = FPlatformMisc::GetEnvironmentVariable(TEXT("AUTOMINDAI_COMPANION_TOKEN"));
+    if (Token.IsEmpty()) return; // Editor/manual launch without a host is supported.
+
+    FString Host = FPlatformMisc::GetEnvironmentVariable(TEXT("AUTOMINDAI_COMPANION_HOST"));
+    if (Host.IsEmpty()) Host = TEXT("127.0.0.1");
+    const FString PortText = FPlatformMisc::GetEnvironmentVariable(TEXT("AUTOMINDAI_COMPANION_PORT"));
+    const int32 Port = PortText.IsEmpty() ? 8765 : FCString::Atoi(*PortText);
+    if (Port < 1 || Port > 65535 || (Host != TEXT("127.0.0.1") && Host != TEXT("localhost")))
+    {
+        UE_LOG(LogTemp, Error, TEXT("AutoMindAI Companion: invalid trusted host/port environment."));
+        return;
+    }
+
+    // The transport is deliberately IPv4 loopback-only even when the host
+    // launcher supplies localhost as its equivalent name.
+    if (!StartCompanion(Token, TEXT("127.0.0.1"), Port))
+        UE_LOG(LogTemp, Error, TEXT("AutoMindAI Companion: could not start loopback connection."));
+}
 
 bool UCompanionClientSubsystem::StartCompanion(const FString& Token, const FString& Host, int32 Port)
 {
