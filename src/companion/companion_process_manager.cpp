@@ -1,0 +1,126 @@
+#include "companion_process_manager.hpp"
+
+#include <QProcessEnvironment>
+#include <QRandomGenerator>
+#include <QUuid>
+
+namespace automind::companion {
+
+CompanionProcessManager::CompanionProcessManager(QObject* parent)
+    : QObject(parent) {
+    startupTimer_.setSingleShot(true);
+    authenticationTimer_.setSingleShot(true);
+    connect(&startupTimer_, &QTimer::timeout, this, [this] {
+        failAndStop(QStringLiteral("Companion process startup timed out"));
+    });
+    connect(&authenticationTimer_, &QTimer::timeout, this, [this] {
+        failAndStop(QStringLiteral("Companion authentication timed out"));
+    });
+    connect(&process_, &QProcess::errorOccurred, this,
+            [this](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart)
+            return;
+        failAndStop(process_.errorString());
+    });
+    connect(&process_, qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
+            this, [this](int code, QProcess::ExitStatus status) {
+        startupTimer_.stop();
+        authenticationTimer_.stop();
+        server_.stop();
+        token_.clear();
+        if (status == QProcess::CrashExit || code != 0)
+            emit failed(QStringLiteral("Companion exited unexpectedly (code %1)").arg(code));
+        emit stopped();
+    });
+    connect(&server_, &CompanionServer::authenticated, this, [this] {
+        authenticationTimer_.stop();
+        startupTimer_.stop();
+        emit ready();
+    });
+    connect(&server_, &CompanionServer::messageReceived, this,
+            [this](const Message& message) {
+        if (message.type == QStringLiteral("companion.health"))
+            emit healthMessage(message.payload);
+        if (message.type == QStringLiteral("companion.error"))
+            emit failed(message.payload.value(QStringLiteral("message")).toString(
+                QStringLiteral("Companion reported an unspecified error")));
+        if (message.type == QStringLiteral("companion.closed"))
+            stop();
+    });
+    connect(&server_, &CompanionServer::connectionClosed, this, [this] {
+        if (process_.state() != QProcess::NotRunning)
+            emit failed(QStringLiteral("Companion WebSocket disconnected"));
+    });
+    connect(&server_, &CompanionServer::protocolError, this,
+            [this](const QString& reason) { emit failed(reason); });
+}
+
+bool CompanionProcessManager::start(const QString& executable,
+                                    const QStringList& arguments,
+                                    QString* error) {
+    if (process_.state() != QProcess::NotRunning) {
+        if (error) *error = QStringLiteral("Companion is already running");
+        return false;
+    }
+    if (executable.trimmed().isEmpty()) {
+        if (error) *error = QStringLiteral("Companion executable path is empty");
+        return false;
+    }
+
+    sessionId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    token_ = QUuid::createUuid().toString(QUuid::WithoutBraces) +
+             QUuid::createUuid().toString(QUuid::WithoutBraces);
+    QString serverError;
+    if (!server_.start(sessionId_, token_, &serverError)) {
+        if (error) *error = serverError;
+        token_.clear();
+        return false;
+    }
+
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    environment.insert(QStringLiteral("AUTOMINDAI_COMPANION_HOST"),
+                       QStringLiteral("127.0.0.1"));
+    environment.insert(QStringLiteral("AUTOMINDAI_COMPANION_PORT"),
+                       QString::number(server_.port()));
+    environment.insert(QStringLiteral("AUTOMINDAI_COMPANION_SESSION"), sessionId_);
+    // Ephemeral per-launch credential; never log it or persist it.
+    environment.insert(QStringLiteral("AUTOMINDAI_COMPANION_TOKEN"), token_);
+    process_.setProcessEnvironment(environment);
+    process_.setProgram(executable);
+    process_.setArguments(arguments);
+    process_.start();
+    startupTimer_.start(15000);
+    authenticationTimer_.start(10000);
+    if (error) error->clear();
+    return true;
+}
+
+void CompanionProcessManager::stop() {
+    startupTimer_.stop();
+    authenticationTimer_.stop();
+    server_.stop();
+    token_.clear();
+    if (process_.state() == QProcess::NotRunning) {
+        emit stopped();
+        return;
+    }
+    process_.terminate();
+    if (!process_.waitForFinished(2000)) {
+        process_.kill();
+        process_.waitForFinished(1000);
+    }
+}
+
+bool CompanionProcessManager::isRunning() const {
+    return process_.state() != QProcess::NotRunning;
+}
+bool CompanionProcessManager::isConnected() const {
+    return server_.isAuthenticated();
+}
+
+void CompanionProcessManager::failAndStop(const QString& reason) {
+    emit failed(reason);
+    stop();
+}
+
+} // namespace automind::companion
