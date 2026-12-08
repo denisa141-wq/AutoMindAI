@@ -244,6 +244,8 @@ def split_face_morph_mesh(source, upper_name, lower_name, upper_targets, lower_t
     """
     source_mesh = source.data
     source_keys = source_mesh.shape_keys.key_blocks
+    # Free the intended upper-face name before creating the replacement object.
+    source.name = upper_name + "_Source"
     regions = (
         (upper_name, upper_targets, True),
         (lower_name, lower_targets, False),
