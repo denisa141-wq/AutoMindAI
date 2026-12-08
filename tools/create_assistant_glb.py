@@ -169,6 +169,25 @@ def add_eye_blink_morphs(obj, side):
                 key.data[index].co.z = vertex.co.z * 0.12
 
 
+
+def add_zone_morphs(obj, morphs):
+    """Add independently named, bounded morph controls to a facial component.
+
+    Each entry is (name, dx, dy, dz). The displacement is softly weighted
+    toward the visible/front-facing portion of the component.
+    """
+    bpy.context.view_layer.objects.active = obj
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name="Basis")
+    for name, dx, dy, dz in morphs:
+        key = obj.shape_key_add(name=name)
+        for index, vertex in enumerate(obj.data.vertices):
+            co = vertex.co
+            front_weight = max(0.25, min(1.0, abs(co.y) / max(0.001, max(abs(v.co.y) for v in obj.data.vertices))))
+            key.data[index].co += Vector((dx, dy, dz)) * front_weight
+
+
+
 def add_lip_morphs(obj, lower=False):
     bpy.context.view_layer.objects.active = obj
     obj.shape_key_add(name="Basis")
@@ -333,10 +352,26 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     ], 0.007, SKIN)
     skin_to(lower_lid, "Head")
 
-nose_bridge = uv_sphere("NoseBridge", (0, -0.382, 1.985), (0.038, 0.040, 0.105), SKIN)
+nose_bridge = uv_sphere("NoseBridge_Morphs", (0, -0.382, 1.985), (0.038, 0.040, 0.105), SKIN)
 skin_to(nose_bridge, "Head")
-nose = uv_sphere("NoseTip", (0, -0.435, 1.925), (0.060, 0.061, 0.052), SKIN)
+add_zone_morphs(nose_bridge, [
+    ("noseBridgeCompress", 0.000, 0.004, -0.010),
+    ("noseBridgeStretch", 0.000, -0.004, 0.010),
+    ("noseBridgeLeft", -0.008, 0.000, 0.000),
+    ("noseBridgeRight", 0.008, 0.000, 0.000),
+])
+nose = uv_sphere("NoseTip_Morphs", (0, -0.435, 1.925), (0.060, 0.061, 0.052), SKIN)
 skin_to(nose, "Head")
+add_zone_morphs(nose, [
+    ("noseWrinkleLeft", -0.010, 0.000, 0.004),
+    ("noseWrinkleRight", 0.010, 0.000, 0.004),
+    ("noseSneerLeft", -0.014, -0.006, 0.008),
+    ("noseSneerRight", 0.014, -0.006, 0.008),
+    ("noseTipRaise", 0.000, -0.006, 0.014),
+    ("noseTipLower", 0.000, 0.004, -0.010),
+    ("nostrilFlareLeft", -0.012, 0.000, 0.000),
+    ("nostrilFlareRight", 0.012, 0.000, 0.000),
+])
 for side, sign in (("L", -1), ("R", 1)):
     nostril = uv_sphere("NostrilShadow." + side, (sign*0.036, -0.472, 1.905), (0.014, 0.008, 0.009), LIPS, 24, 16)
     skin_to(nostril, "Head")
@@ -354,8 +389,58 @@ upper_lip = uv_sphere("UpperLip", (0, -0.405, 1.835), (0.115, 0.027, 0.026), LIP
 skin_to(upper_lip, "Head")
 add_lip_morphs(upper_lip)
 lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.026, 0.028), LIPS)
+
 skin_to(lower_lip, "Head")
-add_lip_morphs(lower_lip, lower=True)
+add_zone_morphs(upper_lip, [
+    ("upperLipRaiseLeft", -0.010, -0.006, 0.020),
+    ("upperLipRaiseRight", 0.010, -0.006, 0.020),
+    ("upperLipSneerLeft", -0.018, -0.004, 0.014),
+    ("upperLipSneerRight", 0.018, -0.004, 0.014),
+    ("upperLipPress", 0.000, 0.010, -0.010),
+    ("upperLipPucker", 0.000, -0.018, 0.000),
+])
+add_zone_morphs(lower_lip, [
+    ("lowerLipRaise", 0.000, -0.004, 0.018),
+    ("lowerLipDepress", 0.000, 0.000, -0.018),
+    ("lowerLipOut", 0.000, -0.018, 0.000),
+    ("lowerLipIn", 0.000, 0.014, 0.000),
+    ("lowerLipPressLeft", -0.012, 0.006, 0.000),
+    ("lowerLipPressRight", 0.012, 0.006, 0.000),
+])
+
+# Dedicated jaw component: independent from the lip meshes and face controls.
+jaw = uv_sphere("Jaw_Morphs", (0, -0.355, 1.735), (0.205, 0.055, 0.105), SKIN, 48, 24)
+skin_to(jaw, "Head")
+add_zone_morphs(jaw, [
+    ("jawOpen", 0.000, 0.012, -0.045),
+    ("jawForward", 0.000, -0.025, 0.000),
+    ("jawLeft", -0.025, 0.000, 0.000),
+    ("jawRight", 0.025, 0.000, 0.000),
+    ("jawClench", 0.000, 0.000, 0.012),
+    ("jawShiftLeft", -0.014, 0.000, -0.004),
+    ("jawShiftRight", 0.014, 0.000, -0.004),
+])
+
+# Philtrum / subnasal area and cheek pads have their own expression channels.
+philtrum = uv_sphere("Philtrum_Morphs", (0, -0.421, 1.866), (0.034, 0.014, 0.036), SKIN, 32, 20)
+skin_to(philtrum, "Head")
+add_zone_morphs(philtrum, [
+    ("philtrumRaise", 0.000, -0.004, 0.012),
+    ("philtrumCompress", 0.000, 0.004, -0.008),
+    ("subnasalSneerLeft", -0.010, -0.003, 0.008),
+    ("subnasalSneerRight", 0.010, -0.003, 0.008),
+])
+
+for side, sign in (("L", -1), ("R", 1)):
+    cheek = uv_sphere("Cheek_Morphs." + side, (sign*0.255, -0.335, 1.875), (0.105, 0.045, 0.090), SKIN, 40, 24)
+    skin_to(cheek, "Head")
+    add_zone_morphs(cheek, [
+        ("cheekRaise" + side, 0.000, -0.006, 0.022),
+        ("cheekSquint" + side, 0.000, -0.003, 0.014),
+        ("cheekPuff" + side, sign*0.018, -0.014, 0.000),
+        ("cheekSuck" + side, -sign*0.012, 0.012, -0.004),
+    ])
+
 
 for side, sign in (("L", -1), ("R", 1)):
     ear = uv_sphere("Ear." + side, (sign*0.445, -0.005, 1.98), (0.105, 0.105, 0.17), SKIN)
