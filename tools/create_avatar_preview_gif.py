@@ -21,22 +21,27 @@ for path in frame_paths:
     except OSError as exc:
         raise SystemExit(f"Cannot read rendered frame {path}: {exc}") from exc
 
-# Preserve every timeline frame through a shared palette. GIF palette
-# quantization can collapse one-pixel RGB markers when each frame is converted
-# independently, so build one palette from all frames before encoding.
-for index, image in enumerate(images):
-    hue = index / FRAME_COUNT
-    marker = tuple(round(channel * 255) for channel in colorsys.hsv_to_rgb(hue, 1.0, 1.0))
-    image.putpixel((PREVIEW_SIZE[0] - 1, PREVIEW_SIZE[1] - 1), marker)
-
+# Build a shared palette and reserve 24 distinct palette indices for frame
+# identity. This prevents GIF encoders from coalescing visually similar frames.
 palette_source = Image.new("RGB", (PREVIEW_SIZE[0], PREVIEW_SIZE[1] * FRAME_COUNT))
 for index, image in enumerate(images):
     palette_source.paste(image, (0, index * PREVIEW_SIZE[1]))
-shared_palette = palette_source.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
-indexed_frames = [
-    image.quantize(palette=shared_palette, dither=Image.Dither.NONE)
-    for image in images
-]
+shared_palette = palette_source.quantize(colors=232, method=Image.Quantize.MEDIANCUT)
+palette = list(shared_palette.getpalette()[: 232 * 3])
+while len(palette) < 232 * 3:
+    palette.extend((0, 0, 0))
+for index in range(FRAME_COUNT):
+    hue = index / FRAME_COUNT
+    rgb = tuple(round(channel * 255) for channel in colorsys.hsv_to_rgb(hue, 1.0, 1.0))
+    palette.extend(rgb)
+palette.extend([0] * (768 - len(palette)))
+
+indexed_frames = []
+for index, image in enumerate(images):
+    frame = image.quantize(palette=shared_palette, dither=Image.Dither.NONE)
+    frame.putpalette(palette)
+    frame.putpixel((PREVIEW_SIZE[0] - 1, PREVIEW_SIZE[1] - 1), 232 + index)
+    indexed_frames.append(frame)
 
 out = root / "build" / "automindai_assistant_preview.gif"
 out.parent.mkdir(parents=True, exist_ok=True)
