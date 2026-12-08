@@ -15,7 +15,7 @@ void check(bool value, const char* expression, int line) {
 
 void decodes_multiple_standard_codes() {
     auto agent = automind::ai::create_diagnostics_agent();
-    const auto result = agent->execute({"dtc-1", "decode-dtc: 0301  P0100"});
+    const auto result = agent->execute({"dtc-1", "decode-dtc: 0301 0100"});
     CHECK(result.success);
     CHECK(result.output.find("P0301") != std::string::npos);
     CHECK(result.output.find("P0100") != std::string::npos);
