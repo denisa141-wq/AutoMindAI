@@ -6,14 +6,16 @@
 UEmotionAvatarComponent::UEmotionAvatarComponent()
 {
     PrimaryComponentTick.bCanEverTick = false;
-    SemanticToMorph.Add(TEXT("joy"), TEXT("mouthSmile"));
-    SemanticToMorph.Add(TEXT("sadness"), TEXT("mouthFrown"));
-    SemanticToMorph.Add(TEXT("surprise"), TEXT("jawOpen"));
-    SemanticToMorph.Add(TEXT("empathy"), TEXT("browInnerUp"));
-    SemanticToMorph.Add(TEXT("interest"), TEXT("eyeWide"));
-    SemanticToMorph.Add(TEXT("fatigue"), TEXT("eyeBlink"));
-    SemanticToMorph.Add(TEXT("motivation"), TEXT("browDown"));
-    SemanticToMorph.Add(TEXT("curiosity"), TEXT("browOuterUp"));
+    // These are exact target names exported by the generated assistant GLB
+    // face morph mesh (see the CI-produced avatar_morph_manifest.json).
+    SemanticToMorphs.Add(TEXT("joy"), {TEXT("mouthSmileLeft"), TEXT("mouthSmileRight")});
+    SemanticToMorphs.Add(TEXT("sadness"), {TEXT("mouthFrownLeft"), TEXT("mouthFrownRight")});
+    SemanticToMorphs.Add(TEXT("surprise"), {TEXT("jawOpen")});
+    SemanticToMorphs.Add(TEXT("empathy"), {TEXT("browInnerUpLeft"), TEXT("browInnerUpRight")});
+    SemanticToMorphs.Add(TEXT("interest"), {TEXT("eyeLookUpLeft"), TEXT("eyeLookUpRight")});
+    SemanticToMorphs.Add(TEXT("fatigue"), {TEXT("eyeBlinkLeft"), TEXT("eyeBlinkRight")});
+    SemanticToMorphs.Add(TEXT("motivation"), {TEXT("browDownLeft"), TEXT("browDownRight")});
+    SemanticToMorphs.Add(TEXT("curiosity"), {TEXT("mouthPucker")});
 }
 
 void UEmotionAvatarComponent::ApplyEmotion(const FCompanionEmotionState& State)
@@ -61,7 +63,10 @@ void UEmotionAvatarComponent::ApplyMorphs()
     };
     for (const auto& Pair : Values)
     {
-        if (const FName* Morph = SemanticToMorph.Find(Pair.Key))
-            FaceMesh->SetMorphTarget(*Morph, FMath::Clamp(Pair.Value, 0.f, 1.f), false);
+        if (const TArray<FName>* Morphs = SemanticToMorphs.Find(Pair.Key))
+        {
+            for (const FName Morph : *Morphs)
+                FaceMesh->SetMorphTarget(Morph, FMath::Clamp(Pair.Value, 0.f, 1.f), false);
+        }
     }
 }
