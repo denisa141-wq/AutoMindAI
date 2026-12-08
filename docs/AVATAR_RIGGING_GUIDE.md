@@ -63,3 +63,15 @@ For the first rigged assistant asset, use a controlled offline import pipeline:
 6. Keep RuntimeLoader available for unrigged user-selected previews until the conversion pipeline and face mesh are validated.
 
 The Balsam conversion and runtime binding are not yet implemented by this document change. A successful GLB structural validation alone does not prove that Balsam preserved the face mesh, morph target order, skeleton, or textures.
+
+
+## Semantic Balsam binding adapter
+
+The generated Balsam QML contains explicit `Model.morphTargets` arrays. For the current female reference asset, the semantic face controls are split across two face meshes:
+
+- `Face_Morphs`: `morphTarget102` through `morphTarget107` map in order to the two eye blinks, two brow-down controls and two inner-brow-up controls.
+- `FaceLower_Morphs`: `morphTarget111` through `morphTarget116` map in order to the two smile controls, two frown controls, jaw opening and lip pucker.
+
+`tools/bind_balsam_avatar_morphs.py` adds root properties and `MorphTarget.weight` bindings to this generated QML. It fails closed if any expected generated target is missing, duplicated or already has a weight binding. The mapping is specific to the current generated asset and must be revalidated whenever the source GLB or Balsam output changes.
+
+This adapter is a generation step, not yet the complete application runtime integration. The generated component and its mesh resources still need to be packaged into the Qt QML module and instantiated by the avatar view. No audio-derived viseme synchronization is implied.
