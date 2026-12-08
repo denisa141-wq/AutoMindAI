@@ -1,5 +1,6 @@
 #include "avatar/avatar_controller.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
