@@ -21,15 +21,21 @@ HttpResponse failure(const char* message) {
 HttpResponse QtHttpTransport::post(const HttpRequest& request) {
     const QUrl url(QString::fromUtf8(request.url.data(),
                                      static_cast<qsizetype>(request.url.size())));
-    if (!url.isValid() || url.scheme().compare(QStringLiteral("https"),
-                                               Qt::CaseInsensitive) != 0 ||
-        url.host().isEmpty() || !url.userInfo().isEmpty() ||
+    const QString scheme = url.scheme().toLower();
+    const QString host = url.host().toLower();
+    const bool secure_remote = scheme == QStringLiteral("https");
+    const bool local_http = scheme == QStringLiteral("http") &&
+        (host == QStringLiteral("127.0.0.1") ||
+         host == QStringLiteral("localhost") ||
+         host == QStringLiteral("::1"));
+    if (!url.isValid() || (!secure_remote && !local_http) ||
+        host.isEmpty() || !url.userInfo().isEmpty() ||
         !url.fragment().isEmpty()) {
-        return failure("HTTPS transport requires a valid HTTPS URL without user info or fragment");
+        return failure("Transport permits HTTPS endpoints or HTTP on loopback only");
     }
     if (request.timeout.count() <= 0 ||
         request.timeout.count() > std::numeric_limits<int>::max()) {
-        return failure("HTTPS request timeout is outside supported limits");
+        return failure("AI request timeout is outside supported limits");
     }
 
     QNetworkAccessManager manager;
@@ -47,7 +53,7 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
                                static_cast<qsizetype>(header.second.size()));
         if (name.isEmpty() || name.contains('\r') || name.contains('\n') ||
             value.contains('\r') || value.contains('\n')) {
-            return failure("HTTPS request contains an invalid header");
+            return failure("AI request contains an invalid header");
         }
         network_request.setRawHeader(name, value);
     }
@@ -55,7 +61,7 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
     const QByteArray payload(request.body.data(),
                              static_cast<qsizetype>(request.body.size()));
     QNetworkReply* reply = manager.post(network_request, payload);
-    if (!reply) return failure("HTTPS request could not be started");
+    if (!reply) return failure("AI request could not be started");
 
     QEventLoop loop;
     QTimer timeout;
@@ -100,14 +106,14 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
         ? status_attribute.toLongLong() : 0L;
     reply->deleteLater();
 
-    if (response_too_large) return failure("HTTPS response exceeds the 4 MiB safety limit");
-    if (timed_out) return failure("HTTPS request timed out");
+    if (response_too_large) return failure("AI response exceeds the 4 MiB safety limit");
+    if (timed_out) return failure("AI request timed out");
     // Qt reports HTTP 4xx/5xx responses through QNetworkReply::error()
     // as well as providing the HTTP status and response body. Preserve those
     // responses so the provider can surface the server's structured error.
     // A missing HTTP status still indicates a transport/TLS failure.
     if (network_error != QNetworkReply::NoError && status == 0L) {
-        return failure("HTTPS request failed (network or TLS error)");
+        return failure("AI request failed (network or TLS error)");
     }
 
     return {status,
