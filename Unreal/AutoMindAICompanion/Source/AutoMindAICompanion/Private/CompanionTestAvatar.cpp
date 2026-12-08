@@ -45,6 +45,12 @@ ACompanionTestAvatar::ACompanionTestAvatar()
     Mouth->SetRelativeScale3D(FVector(0.035f, 0.22f, 0.035f));
 }
 
+void ACompanionTestAvatar::BeginPlay()
+{
+    Super::BeginPlay();
+    ConnectToCompanion();
+}
+
 void ACompanionTestAvatar::ConnectToCompanion()
 {
     if (UWorld* World = GetWorld())
