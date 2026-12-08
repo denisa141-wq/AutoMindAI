@@ -151,26 +151,44 @@ def _validate_blender_asset(asset: Path) -> list[str]:
     except Exception as exc:
         return [f"Could not import GLB into Blender: {exc}"]
 
-    objects = {obj.name: obj for obj in bpy.context.scene.objects}
+    # glTF importers may append "Mesh" to mesh-object names. Normalize names
+    # without changing the source asset or relying on object-origin transforms.
+    objects = {}
+    for obj in bpy.context.scene.objects:
+        if obj.type != "MESH":
+            continue
+        canonical = obj.name[:-4] if obj.name.endswith("Mesh") else obj.name
+        objects[canonical] = obj
+
+    def world_bounds_center(obj):
+        points = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+        return sum(points, Vector((0.0, 0.0, 0.0))) / len(points)
+
     positions = {}
     for name in REQUIRED_LANDMARKS:
         obj = objects.get(name)
         if obj is not None:
-            if name.startswith(("UpperEyelid.", "LowerEyelid.")):
-                corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
-                p = sum(corners, Vector((0.0, 0.0, 0.0))) / len(corners)
-            else:
-                p = obj.matrix_world.translation
+            p = world_bounds_center(obj)
             positions[name] = (p.x, p.y, p.z)
 
-    face_obj = objects.get("Face_Morphs")
-    if face_obj is None:
-        return [f"Missing spatial landmark object: Face_Morphs"]
-    basis = face_obj.matrix_world.to_3x3()
-    forward = (basis @ Vector((0.0, -1.0, 0.0))).normalized()
-    up = (basis @ Vector((0.0, 0.0, 1.0))).normalized()
+    missing = [name for name in REQUIRED_LANDMARKS if name not in positions]
+    if missing:
+        return [f"Missing spatial landmark mesh after GLB import: {name}" for name in missing]
 
-    armature = next((obj for obj in objects.values() if obj.type == "ARMATURE"), None)
+    # Infer the face axes from independent anatomical landmarks, not from
+    # the imported mesh object's origin (which is not preserved by all importers).
+    face = Vector(positions["Face_Morphs"])
+    nose = Vector(positions["NoseTip_Morphs"])
+    eye_mid = (Vector(positions["EyeWhite.L"]) + Vector(positions["EyeWhite.R"])) * 0.5
+    jaw = Vector(positions["Jaw_Morphs"])
+    forward_vec = nose - face
+    up_vec = eye_mid - jaw
+    if forward_vec.length < 1e-6 or up_vec.length < 1e-6:
+        return ["Cannot infer face orientation from imported facial landmarks"]
+    forward = forward_vec.normalized()
+    up = up_vec.normalized()
+
+    armature = next((obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None)
     bone_parents = {}
     if armature:
         for bone in armature.data.bones:
@@ -179,7 +197,7 @@ def _validate_blender_asset(asset: Path) -> list[str]:
     skin_bindings = {}
     for obj_name, expected_bone in EXPECTED_BINDINGS.items():
         obj = objects.get(obj_name)
-        if obj is None or obj.type != "MESH":
+        if obj is None:
             continue
         group = obj.vertex_groups.get(expected_bone)
         if group is None:
@@ -198,7 +216,6 @@ def _validate_blender_asset(asset: Path) -> list[str]:
     return validate_spatial_contract(
         positions, tuple(forward), tuple(up), bone_parents, skin_bindings
     )
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
