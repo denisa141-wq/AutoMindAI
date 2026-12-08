@@ -56,11 +56,16 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     {
         FString AcceptedSession;
         if (!Obj->TryGetStringField(TEXT("session_id"), AcceptedSession) ||
-            AcceptedSession != SessionId)
+            AcceptedSession.IsEmpty() || AcceptedSession.Len() > 128)
         {
             StopCompanion();
             return;
         }
+        // The Qt host owns the session identifier. Adopt it after the token
+        // handshake; the companion must not invent a competing session id.
+        SessionId = AcceptedSession;
+        LastInboundSequence = 0;
+        OutboundSequence = 0;
         bAuthenticated = true;
         SendReady();
         if (UWorld* World = GetWorld())
