@@ -48,12 +48,8 @@ ChatController::ChatController(QString configPath, QObject* parent)
     const bool historyLoaded = loadHistory();
 
     QSettings settings(configPath_, QSettings::IniFormat);
-    // User overrides live in a sidecar INI. Never let QSettings rewrite the
-    // core key=value configuration file (which also preserves its comments).
-    QSettings userSettings(configPath_ + QStringLiteral(".user.ini"), QSettings::IniFormat);
-    const bool cloudFallbackRequested = userSettings.value(
-        QStringLiteral("ai.allow_cloud_fallback"),
-        settings.value(QStringLiteral("ai.allow_cloud_fallback"), false)).toBool();
+    const bool cloudFallbackDefault = settings.value(
+        QStringLiteral("ai.allow_cloud_fallback"), false).toBool();
 
     automind::ai::OpenAICompatibleSettings localSettings;
     localSettings.base_url = settings.value(
@@ -74,7 +70,6 @@ ChatController::ChatController(QString configPath, QObject* parent)
         .value(QStringLiteral("AUTOMINDAI_API_KEY")).toStdString();
     cloudProviderAvailable_ = !cloudSettings.api_key.empty() &&
         !cloudSettings.base_url.empty() && !cloudSettings.model.empty();
-    cloudFallbackEnabled_ = cloudFallbackRequested && cloudProviderAvailable_;
 
     if (localSettings.base_url.empty() || localSettings.model.empty()) {
         setStatus(QStringLiteral("Некорректные настройки локального AI: ai.local_base_url и ai.local_model обязательны."));
@@ -85,6 +80,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
         setStatus(QStringLiteral("Не удалось определить пользовательскую папку данных для памяти AutoMindAI."));
         return;
     }
+    // Store writable preferences under the user's application data directory.
+    // The installation directory may be read-only (for example, Program Files).
+    userSettingsPath_ = QDir(appDataDirectory).filePath(QStringLiteral("user-settings.ini"));
+    QSettings userSettings(userSettingsPath_, QSettings::IniFormat);
+    const bool cloudFallbackRequested = userSettings.value(
+        QStringLiteral("ai.allow_cloud_fallback"), cloudFallbackDefault).toBool();
+    cloudFallbackEnabled_ = cloudFallbackRequested && cloudProviderAvailable_;
+
     const QString memoryDataDirectory = QDir(appDataDirectory).filePath(QStringLiteral("data"));
     memoryRevisionPath_ = QDir(memoryDataDirectory).filePath(QStringLiteral("memory_revisions.log"));
     if (!QDir().mkpath(memoryDataDirectory)) {
@@ -330,7 +333,7 @@ bool ChatController::setCloudFallbackEnabled(bool enabled) {
         setStatus(QStringLiteral("Облачный резерв недоступен: задай AUTOMINDAI_API_KEY. Ключ хранится только в переменной окружения."));
         return false;
     }
-    QSettings settings(configPath_ + QStringLiteral(".user.ini"), QSettings::IniFormat);
+    QSettings settings(userSettingsPath_, QSettings::IniFormat);
     settings.setValue(QStringLiteral("ai.allow_cloud_fallback"), enabled);
     settings.sync();
     if (settings.status() != QSettings::NoError) {
