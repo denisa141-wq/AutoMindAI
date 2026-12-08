@@ -194,104 +194,117 @@ StoreResult LocalKnowledgeStore::save_locked() const {
         if (!out) {
             out.close();
             std::filesystem::remove(temporary, ec);
-            return {false, "Failed to write temporary knowledge-store file"};
+            return {false, "Failed while writing knowledge-store file"};
         }
     }
 
     std::filesystem::rename(temporary, file_path_, ec);
-    if (!ec) return {true, {}};
-
-    ec.clear();
-    auto backup = file_path_;
-    backup += ".bak";
-    const bool had_original = std::filesystem::exists(file_path_, ec);
-    if (ec) {
-        std::filesystem::remove(temporary, ec);
-        return {false, "Cannot inspect original knowledge-store file: " + ec.message()};
-    }
-    if (had_original) {
-        std::filesystem::remove(backup, ec);
-        ec.clear();
-        std::filesystem::rename(file_path_, backup, ec);
-        if (ec) {
-            std::filesystem::remove(temporary, ec);
-            return {false, "Cannot preserve original knowledge-store file: " + ec.message()};
+    if (ec && std::filesystem::exists(file_path_)) {
+        // Portable fallback for platforms where rename cannot replace a file.
+        auto backup = file_path_;
+        backup += ".bak";
+        std::error_code backup_error;
+        std::filesystem::remove(backup, backup_error);
+        backup_error.clear();
+        std::filesystem::rename(file_path_, backup, backup_error);
+        if (!backup_error) {
+            ec.clear();
+            std::filesystem::rename(temporary, file_path_, ec);
+            if (ec) {
+                std::error_code restore_error;
+                std::filesystem::rename(backup, file_path_, restore_error);
+            } else {
+                std::error_code cleanup_error;
+                std::filesystem::remove(backup, cleanup_error);
+            }
         }
     }
-    std::filesystem::rename(temporary, file_path_, ec);
     if (ec) {
-        if (had_original) {
-            std::error_code restore_error;
-            std::filesystem::rename(backup, file_path_, restore_error);
-        }
-        std::filesystem::remove(temporary, ec);
-        return {false, "Cannot replace knowledge-store file: " + ec.message()};
+        std::error_code cleanup_error;
+        std::filesystem::remove(temporary, cleanup_error);
+        return {false, "Cannot replace knowledge-store file"};
     }
-    if (had_original) std::filesystem::remove(backup, ec);
     return {true, {}};
 }
 
 StoreResult LocalKnowledgeStore::upsert(KnowledgeRecord record) {
-    std::lock_guard lock(mutex_);
     std::string error;
     if (!valid_record(record, error)) return {false, std::move(error)};
-
-    auto found = std::find_if(records_.begin(), records_.end(),
-        [&record](const KnowledgeRecord& item) { return item.id == record.id; });
-    const bool inserted = found == records_.end();
-    const auto index = inserted
-        ? records_.size()
-        : static_cast<std::size_t>(std::distance(records_.begin(), found));
-    if (inserted) records_.push_back(std::move(record));
-    else *found = std::move(record);
-
-    const auto result = save_locked();
-    if (!result.success) {
-        if (inserted) records_.pop_back();
-        else records_[index] = std::move(*found);
-        rebuild_search_index_locked();
-        return result;
+    std::lock_guard lock(mutex_);
+    auto candidate = records_;
+    const auto candidate_it = std::find_if(candidate.begin(), candidate.end(),
+        [&](const KnowledgeRecord& item) { return item.id == record.id; });
+    if (candidate_it == candidate.end()) {
+        if (candidate.size() >= kMaxRecords) return {false, "Knowledge store record limit reached"};
+        candidate.push_back(std::move(record));
+    } else {
+        *candidate_it = std::move(record);
     }
-    rebuild_search_index_locked();
-    return {true, {}};
+    auto previous = std::move(records_);
+    records_ = std::move(candidate);
+    auto result = save_locked();
+    if (!result.success) {
+        records_ = std::move(previous);
+    } else {
+        rebuild_search_index_locked();
+    }
+    return result;
 }
 
 StoreResult LocalKnowledgeStore::upsert_many(std::vector<KnowledgeRecord> records) {
-    std::lock_guard lock(mutex_);
-    auto replacement = records_;
-    for (auto& record : records) {
+    std::unordered_set<std::string> batch_ids;
+    batch_ids.reserve(records.size());
+    for (const auto& record : records) {
         std::string error;
         if (!valid_record(record, error)) return {false, std::move(error)};
-        auto found = std::find_if(replacement.begin(), replacement.end(),
-            [&record](const KnowledgeRecord& item) { return item.id == record.id; });
-        if (found == replacement.end()) replacement.push_back(std::move(record));
-        else *found = std::move(record);
+        if (!batch_ids.insert(record.id).second)
+            return {false, "Batch contains duplicate record identifiers"};
     }
+
+    if (records.empty()) return {true, {}};
+
+    std::lock_guard lock(mutex_);
+    auto candidate = records_;
+    for (auto& record : records) {
+        const auto it = std::find_if(candidate.begin(), candidate.end(),
+            [&](const KnowledgeRecord& item) { return item.id == record.id; });
+        if (it == candidate.end()) {
+            if (candidate.size() >= kMaxRecords)
+                return {false, "Knowledge store record limit reached"};
+            candidate.push_back(std::move(record));
+        } else {
+            *it = std::move(record);
+        }
+    }
+
     auto previous = std::move(records_);
-    records_ = std::move(replacement);
-    const auto result = save_locked();
-    if (!result.success) records_ = std::move(previous);
-    rebuild_search_index_locked();
+    records_ = std::move(candidate);
+    auto result = save_locked();
+    if (!result.success) {
+        records_ = std::move(previous);
+    } else {
+        rebuild_search_index_locked();
+    }
     return result;
 }
 
 StoreResult LocalKnowledgeStore::erase(const std::string& id) {
+    if (id.empty()) return {false, "Record identifier must not be empty"};
     std::lock_guard lock(mutex_);
-    const auto found = std::find_if(records_.begin(), records_.end(),
-        [&id](const KnowledgeRecord& item) { return item.id == id; });
-    if (found == records_.end()) return {false, "Knowledge record not found"};
-    const auto index = static_cast<std::size_t>(std::distance(records_.begin(), found));
-    auto removed = *found;
-    records_.erase(found);
-    const auto result = save_locked();
+    auto candidate = records_;
+    const auto old_size = candidate.size();
+    candidate.erase(std::remove_if(candidate.begin(), candidate.end(),
+        [&](const KnowledgeRecord& item) { return item.id == id; }), candidate.end());
+    if (candidate.size() == old_size) return {false, "Record not found"};
+    auto previous = std::move(records_);
+    records_ = std::move(candidate);
+    auto result = save_locked();
     if (!result.success) {
-        records_.insert(records_.begin() + static_cast<std::ptrdiff_t>(index),
-                        std::move(removed));
+        records_ = std::move(previous);
+    } else {
         rebuild_search_index_locked();
-        return result;
     }
-    rebuild_search_index_locked();
-    return {true, {}};
+    return result;
 }
 
 std::vector<SearchHit> LocalKnowledgeStore::search(const std::string& query,
@@ -299,25 +312,31 @@ std::vector<SearchHit> LocalKnowledgeStore::search(const std::string& query,
     if (limit == 0) return {};
     const auto terms = tokenize(query);
     if (terms.empty()) return {};
-
     std::lock_guard lock(mutex_);
+
     std::vector<SearchHit> hits;
-    for (std::size_t i = 0; i < records_.size(); ++i) {
+    const auto count = std::min(records_.size(), search_index_.size());
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& document = search_index_[i];
         double score = 0.0;
         for (const auto& term : terms) {
-            if (contains_token(search_index_[i].title_terms, term)) score += 3.0;
-            if (contains_token(search_index_[i].tag_terms, term)) score += 2.0;
-            if (contains_token(search_index_[i].body_terms, term)) score += 1.0;
+            if (contains_token(document.title_terms, term)) score += 4.0;
+            if (contains_token(document.tag_terms, term)) score += 3.0;
+            const auto body_count = static_cast<double>(
+                std::count(document.body_terms.begin(), document.body_terms.end(), term));
+            score += std::min(body_count, 5.0);
         }
         if (score > 0.0) hits.push_back({records_[i], score});
     }
-    std::sort(hits.begin(), hits.end(), [](const SearchHit& lhs, const SearchHit& rhs) {
-        if (lhs.score != rhs.score) return lhs.score > rhs.score;
-        return lhs.record.id < rhs.record.id;
-    });
+
+    std::stable_sort(hits.begin(), hits.end(),
+        [](const SearchHit& left, const SearchHit& right) {
+            return left.score > right.score;
+        });
     if (hits.size() > limit) hits.resize(limit);
     return hits;
 }
+
 
 std::vector<KnowledgeRecord> LocalKnowledgeStore::records() const {
     std::lock_guard lock(mutex_);
@@ -333,16 +352,22 @@ const std::filesystem::path& LocalKnowledgeStore::path() const noexcept {
     return file_path_;
 }
 
-bool LocalKnowledgeStore::valid_record(const KnowledgeRecord& record, std::string& error) {
+bool LocalKnowledgeStore::valid_record(const KnowledgeRecord& record,
+                                       std::string& error) {
     if (record.id.empty() || record.id.size() > 256) {
-        error = "Record id must contain 1..256 bytes";
+        error = "Record identifier must contain 1..256 bytes";
         return false;
     }
-    if (record.title.empty() || record.title.size() > kMaxFieldBytes ||
-        record.content.size() > kMaxFieldBytes ||
-        record.source.size() > kMaxFieldBytes ||
-        record.created_utc.size() > 128) {
-        error = "Record field is empty or exceeds its size limit";
+    if (record.title.empty() || record.title.size() > kMaxFieldBytes) {
+        error = "Record title must contain 1..4 MiB";
+        return false;
+    }
+    if (record.content.empty() || record.content.size() > kMaxFieldBytes) {
+        error = "Record content must contain 1..4 MiB";
+        return false;
+    }
+    if (record.source.size() > 4096 || record.created_utc.size() > 64) {
+        error = "Record metadata exceeds its size limit";
         return false;
     }
     if (record.tags.size() > kMaxTags) {
@@ -393,6 +418,7 @@ std::vector<std::string> LocalKnowledgeStore::tokenize(const std::string& text) 
     if (!token.empty()) result.push_back(std::move(token));
     return result;
 }
+
 
 StoreResult migrate_store_file(const std::filesystem::path& legacy_path,
                                const std::filesystem::path& target_path) {
