@@ -108,6 +108,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         src/gui/chat_controller.hpp
         src/gui/tray_controller.cpp
         src/gui/tray_controller.hpp
+        src/companion/companion_protocol.cpp
+        src/companion/companion_protocol.hpp
     )
     qt_add_qml_module(automindai_gui
         URI AutoMindAI
@@ -153,6 +155,27 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     set_tests_properties(avatar_glb_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+endif()
+
+if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
+    add_executable(companion_protocol_qt_test
+        tests/companion_protocol_qt_test.cpp
+        src/companion/companion_protocol.cpp
+        src/companion/companion_protocol.hpp
+    )
+    target_include_directories(companion_protocol_qt_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/companion
+    )
+    target_link_libraries(companion_protocol_qt_test PRIVATE Qt6::Core)
+    automindai_enable_warnings(companion_protocol_qt_test)
+    # Keep assert-based checks active in Release builds.
+    if(MSVC)
+        target_compile_options(companion_protocol_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(companion_protocol_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME companion_protocol_qt_test COMMAND companion_protocol_qt_test)
 endif()
 
 if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
