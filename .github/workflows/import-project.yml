@@ -2,9 +2,7 @@
 name: Import and integrate AutoMindAI 0.26.1
 
 on:
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
