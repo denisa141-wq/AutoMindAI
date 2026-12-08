@@ -848,7 +848,7 @@ ApplicationWindow {
                     visible: window.agentPanelExpanded
                     Layout.fillWidth: true
                     text: chatController.configured
-                        ? "Локальный AI-провайдер подключён · Ollama"
+                        ? "Локальный AI-провайдер настроен · Ollama"
                         : "AI-провайдер не настроен"
                     color: chatController.configured ? "#63c7a6" : "#d3a65c"
                     font.pixelSize: 9
