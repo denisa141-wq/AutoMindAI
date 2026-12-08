@@ -955,7 +955,7 @@ ApplicationWindow {
 
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: window.agentPanelExpanded ? 292 : 1
+                    Layout.preferredHeight: window.agentPanelExpanded ? 350 : 1
                     visible: window.agentPanelExpanded
                     Rectangle {
                         anchors.fill: parent

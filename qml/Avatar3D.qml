@@ -34,7 +34,7 @@ Item {
     property real mouthFrownRight: 0.0
     property real jawOpen: 0.0
     property real mouthPucker: 0.0
-    property real modelScale: 100.0
+    property real modelScale: 112.0
     property real modelYOffset: -85.0
 
     readonly property color skinColor: gender === "male" ? "#c89e80" :
@@ -78,7 +78,7 @@ Item {
 
         PerspectiveCamera {
             id: camera
-            position: Qt.vector3d(0, 0, 520)
+            position: Qt.vector3d(0, 0, 390)
             clipNear: 1
             clipFar: 2000
         }
