@@ -26,6 +26,7 @@ public:
     FAvatarStateReceived OnAvatarState;
 
 protected:
+    virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
 
 private:
