@@ -57,4 +57,4 @@ Branch policy
 - Do not modify main.
 - Preserve control point 912915e.
 - Port changes selectively; do not merge the divergent main history wholesale.
-- The legacy import workflow is read-only and PR-only; it must not automatically rewrite or push the working branch.
+- The legacy archive-import workflow is manual-only, read-only, and has no automatic commit/push step; normal pull requests are tested by the dedicated CI workflows.
