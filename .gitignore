@@ -10,3 +10,10 @@
 *.suo
 *.pdb
 *.ilk
+*.tmp
+*.zip
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+/data/
