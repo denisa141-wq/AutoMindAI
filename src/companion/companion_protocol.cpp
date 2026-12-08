@@ -1,0 +1,151 @@
+#include "companion_protocol.hpp"
+
+#include <QJsonDocument>
+#include <QJsonValue>
+
+#include <cmath>
+
+namespace automind::companion {
+namespace {
+
+bool isKnownType(const QString& type) {
+    return type == QStringLiteral("host.hello") ||
+           type == QStringLiteral("avatar.state") ||
+           type == QStringLiteral("speech.started") ||
+           type == QStringLiteral("speech.audio") ||
+           type == QStringLiteral("speech.ended") ||
+           type == QStringLiteral("host.shutdown") ||
+           type == QStringLiteral("companion.ready") ||
+           type == QStringLiteral("companion.health") ||
+           type == QStringLiteral("companion.error") ||
+           type == QStringLiteral("companion.closed");
+}
+
+bool validEmotionPayload(const QJsonObject& payload, QString* error) {
+    if (!payload.contains(QStringLiteral("emotion"))) return true;
+    const auto value = payload.value(QStringLiteral("emotion"));
+    if (!value.isObject()) {
+        if (error) *error = QStringLiteral("avatar.state emotion must be an object");
+        return false;
+    }
+
+    const auto emotion = value.toObject();
+    static const char* channels[] = {
+        "joy", "sadness", "surprise", "empathy",
+        "interest", "fatigue", "motivation", "curiosity"
+    };
+    for (const char* channel : channels) {
+        const auto key = QString::fromLatin1(channel);
+        if (!emotion.contains(key)) {
+            if (error) *error = QStringLiteral("Missing emotion channel: ") + key;
+            return false;
+        }
+        const auto component = emotion.value(key);
+        if (!component.isDouble()) {
+            if (error) *error = QStringLiteral("Emotion channel must be numeric: ") + key;
+            return false;
+        }
+        const double number = component.toDouble();
+        if (!std::isfinite(number) || number < 0.0 || number > 1.0) {
+            if (error) *error = QStringLiteral("Emotion channel outside [0,1]: ") + key;
+            return false;
+        }
+    }
+    return true;
+}
+
+bool validate(const Message& message, QString* error) {
+    if (message.protocol != kProtocolVersion) {
+        if (error) *error = QStringLiteral("Unsupported companion protocol version");
+        return false;
+    }
+    if (!isKnownType(message.type)) {
+        if (error) *error = QStringLiteral("Unknown companion event type");
+        return false;
+    }
+    if (message.session_id.isEmpty() || message.session_id.size() > 128) {
+        if (error) *error = QStringLiteral("Invalid companion session id");
+        return false;
+    }
+    if (message.sequence == 0) {
+        if (error) *error = QStringLiteral("Sequence must be greater than zero");
+        return false;
+    }
+    if (message.type == QStringLiteral("avatar.state") &&
+        !validEmotionPayload(message.payload, error)) return false;
+    return true;
+}
+
+} // namespace
+
+QByteArray encode(const Message& message, QString* error) {
+    QString validationError;
+    if (!validate(message, &validationError)) {
+        if (error) *error = validationError;
+        return {};
+    }
+
+    QJsonObject root;
+    root.insert(QStringLiteral("protocol"), message.protocol);
+    root.insert(QStringLiteral("type"), message.type);
+    root.insert(QStringLiteral("session_id"), message.session_id);
+    root.insert(QStringLiteral("sequence"), static_cast<qint64>(message.sequence));
+    root.insert(QStringLiteral("payload"), message.payload);
+    const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
+    if (bytes.size() > kMaxMessageBytes) {
+        if (error) *error = QStringLiteral("Companion message exceeds size limit");
+        return {};
+    }
+    if (error) error->clear();
+    return bytes;
+}
+
+ValidationResult decode(const QByteArray& bytes) {
+    ValidationResult result;
+    if (bytes.isEmpty() || bytes.size() > kMaxMessageBytes) {
+        result.error = QStringLiteral("Companion message is empty or exceeds size limit");
+        return result;
+    }
+
+    QJsonParseError parseError;
+    const auto document = QJsonDocument::fromJson(bytes, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        result.error = QStringLiteral("Companion message is not a valid JSON object");
+        return result;
+    }
+
+    const auto root = document.object();
+    const auto protocol = root.value(QStringLiteral("protocol"));
+    const auto sequence = root.value(QStringLiteral("sequence"));
+    const auto type = root.value(QStringLiteral("type"));
+    const auto session = root.value(QStringLiteral("session_id"));
+    const auto payload = root.value(QStringLiteral("payload"));
+    if (!protocol.isDouble() || !sequence.isDouble() || !type.isString() ||
+        !session.isString() || !payload.isObject()) {
+        result.error = QStringLiteral("Companion message is missing required fields or has invalid types");
+        return result;
+    }
+
+    const double protocolNumber = protocol.toDouble();
+    const double sequenceNumber = sequence.toDouble();
+    if (!std::isfinite(protocolNumber) || protocolNumber < 0 ||
+        std::floor(protocolNumber) != protocolNumber ||
+        !std::isfinite(sequenceNumber) || sequenceNumber < 1 ||
+        std::floor(sequenceNumber) != sequenceNumber ||
+        sequenceNumber > 9007199254740991.0) {
+        result.error = QStringLiteral("Companion protocol or sequence number is invalid");
+        return result;
+    }
+
+    result.message.protocol = static_cast<int>(protocolNumber);
+    result.message.type = type.toString();
+    result.message.session_id = session.toString();
+    result.message.sequence = static_cast<quint64>(sequenceNumber);
+    result.message.payload = payload.toObject();
+    if (!validate(result.message, &result.error)) return result;
+
+    result.success = true;
+    return result;
+}
+
+} // namespace automind::companion
