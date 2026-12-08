@@ -55,6 +55,9 @@ int main(int argc, char* argv[]) {
     message.sequence = 0;
     assert(automind::companion::encode(message, &error).isEmpty());
 
+    message.sequence = 9007199254740992ULL;
+    assert(automind::companion::encode(message, &error).isEmpty());
+
     assert(!automind::companion::decode(QByteArray("{broken")).success);
     QByteArray unsupported = encoded;
     unsupported.replace("\"protocol\":1", "\"protocol\":99");
