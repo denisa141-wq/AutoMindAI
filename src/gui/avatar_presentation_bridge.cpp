@@ -47,6 +47,12 @@ QString AvatarPresentationBridge::emotion() const {
     case Emotion::Sad: return QStringLiteral("sad");
     case Emotion::Happy: return QStringLiteral("happy");
     case Emotion::Crying: return QStringLiteral("crying");
+    case Emotion::Surprise: return QStringLiteral("surprise");
+    case Emotion::Empathy: return QStringLiteral("empathy");
+    case Emotion::Interest: return QStringLiteral("interest");
+    case Emotion::Fatigue: return QStringLiteral("fatigue");
+    case Emotion::Motivation: return QStringLiteral("motivation");
+    case Emotion::Curiosity: return QStringLiteral("curiosity");
     }
     return QStringLiteral("neutral");
 }
@@ -66,6 +72,14 @@ float AvatarPresentationBridge::lipSyncLevel() const {
 float AvatarPresentationBridge::windStrength() const {
     return controller_.state().wind_strength;
 }
+float AvatarPresentationBridge::joy() const { return controller_.state().expression.joy; }
+float AvatarPresentationBridge::sadness() const { return controller_.state().expression.sadness; }
+float AvatarPresentationBridge::surprise() const { return controller_.state().expression.surprise; }
+float AvatarPresentationBridge::empathy() const { return controller_.state().expression.empathy; }
+float AvatarPresentationBridge::interest() const { return controller_.state().expression.interest; }
+float AvatarPresentationBridge::fatigue() const { return controller_.state().expression.fatigue; }
+float AvatarPresentationBridge::motivation() const { return controller_.state().expression.motivation; }
+float AvatarPresentationBridge::curiosity() const { return controller_.state().expression.curiosity; }
 
 void AvatarPresentationBridge::setThinking(bool active) {
     setActivity(active ? Activity::Thinking : Activity::Idle);
@@ -83,6 +97,12 @@ bool AvatarPresentationBridge::setEmotion(const QString& value) {
     else if (key == QStringLiteral("sad")) controller_.set_emotion(Emotion::Sad);
     else if (key == QStringLiteral("happy")) controller_.set_emotion(Emotion::Happy);
     else if (key == QStringLiteral("crying")) controller_.set_emotion(Emotion::Crying);
+    else if (key == QStringLiteral("surprise")) controller_.set_emotion(Emotion::Surprise);
+    else if (key == QStringLiteral("empathy")) controller_.set_emotion(Emotion::Empathy);
+    else if (key == QStringLiteral("interest")) controller_.set_emotion(Emotion::Interest);
+    else if (key == QStringLiteral("fatigue")) controller_.set_emotion(Emotion::Fatigue);
+    else if (key == QStringLiteral("motivation")) controller_.set_emotion(Emotion::Motivation);
+    else if (key == QStringLiteral("curiosity")) controller_.set_emotion(Emotion::Curiosity);
     else return false;
     emit stateChanged();
     return true;
@@ -104,6 +124,12 @@ void AvatarPresentationBridge::setEmotionFromText(const QString& response) {
                      QStringLiteral("i'm sorry"), QStringLiteral("unfortunately"),
                      QStringLiteral("my condolences")})) {
         detected = Emotion::Sad;
+    } else if (containsAny({QStringLiteral("удивительно"), QStringLiteral("неожиданно"), QStringLiteral("surprising"), QStringLiteral("unexpected")})) {
+        detected = Emotion::Surprise;
+    } else if (containsAny({QStringLiteral("интересно"), QStringLiteral("любопытно"), QStringLiteral("interesting")})) {
+        detected = Emotion::Curiosity;
+    } else if (containsAny({QStringLiteral("устал"), QStringLiteral("перерыв"), QStringLiteral("tired"), QStringLiteral("fatigue")})) {
+        detected = Emotion::Fatigue;
     } else if (containsAny({QStringLiteral("внимание"), QStringLiteral("опасно"),
                             QStringLiteral("предупреждение"), QStringLiteral("ошибка"),
                             QStringLiteral("не удалось"), QStringLiteral("критическ"),

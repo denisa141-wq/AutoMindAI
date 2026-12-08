@@ -90,6 +90,28 @@ void emotion_and_wind_state_are_bounded() {
     CHECK(!avatar.set_wind_strength(std::nanf("")));
 }
 
+void all_eight_emotion_channels_are_independent_and_reset() {
+    AvatarController avatar;
+    avatar.set_emotion(Emotion::Surprise);
+    CHECK(avatar.state().expression.surprise == 1.0F);
+    CHECK(avatar.state().expression.interest == 0.25F);
+    avatar.set_emotion(Emotion::Empathy);
+    CHECK(avatar.state().expression.empathy == 1.0F);
+    CHECK(avatar.state().expression.surprise == 0.0F);
+    avatar.set_emotion(Emotion::Interest);
+    CHECK(avatar.state().expression.interest == 1.0F);
+    avatar.set_emotion(Emotion::Fatigue);
+    CHECK(avatar.state().expression.fatigue == 1.0F);
+    avatar.set_emotion(Emotion::Motivation);
+    CHECK(avatar.state().expression.motivation == 1.0F);
+    avatar.set_emotion(Emotion::Curiosity);
+    CHECK(avatar.state().expression.curiosity == 1.0F);
+    CHECK(avatar.state().expression.interest == 0.55F);
+    avatar.set_emotion(Emotion::Neutral);
+    CHECK(avatar.state().expression.curiosity == 0.0F);
+    CHECK(avatar.state().expression.interest == 0.0F);
+}
+
 void asset_uri_is_bounded() {
     AvatarController avatar;
     CHECK(!avatar.set_asset_uri(std::string(2049, 'a')));
@@ -104,6 +126,7 @@ int main() {
     invalid_audio_levels_are_rejected();
     disabling_voice_or_avatar_silences_lip_sync();
     emotion_and_wind_state_are_bounded();
+    all_eight_emotion_channels_are_independent_and_reset();
     asset_uri_is_bounded();
     if (failures != 0) {
         std::cerr << failures << " avatar tests failed\n";

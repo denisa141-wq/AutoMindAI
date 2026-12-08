@@ -4,27 +4,22 @@
 
 namespace automind::avatar {
 
-enum class RenderMode {
-    Disabled,
-    StaticImage,
-    ThreeD
-};
-
-enum class Activity {
-    Idle,
-    Listening,
-    Thinking,
-    Speaking,
-    Alert
-};
-
+enum class RenderMode { Disabled, StaticImage, ThreeD };
+enum class Activity { Idle, Listening, Thinking, Speaking, Alert };
 enum class Emotion {
-    Neutral,
-    Smile,
-    Frown,
-    Sad,
-    Happy,
-    Crying
+    Neutral, Smile, Frown, Sad, Happy, Crying,
+    Surprise, Empathy, Interest, Fatigue, Motivation, Curiosity
+};
+
+struct EmotionWeights {
+    float joy{0.0F};
+    float sadness{0.0F};
+    float surprise{0.0F};
+    float empathy{0.0F};
+    float interest{0.0F};
+    float fatigue{0.0F};
+    float motivation{0.0F};
+    float curiosity{0.0F};
 };
 
 struct Snapshot {
@@ -33,6 +28,7 @@ struct Snapshot {
     RenderMode render_mode{RenderMode::ThreeD};
     Activity activity{Activity::Idle};
     Emotion emotion{Emotion::Neutral};
+    EmotionWeights expression{};
     std::string asset_uri;
     float speech_level{0.0F};
     float wind_strength{0.0F};
@@ -41,9 +37,7 @@ struct Snapshot {
 class AvatarController final {
 public:
     AvatarController() = default;
-
     [[nodiscard]] const Snapshot& state() const noexcept;
-
     void set_enabled(bool enabled) noexcept;
     void set_voice_enabled(bool enabled) noexcept;
     void set_render_mode(RenderMode mode) noexcept;
@@ -52,7 +46,6 @@ public:
     [[nodiscard]] bool set_wind_strength(float strength) noexcept;
     [[nodiscard]] bool set_asset_uri(std::string uri);
     [[nodiscard]] bool set_speech_level(float level) noexcept;
-
     [[nodiscard]] bool should_render_3d() const noexcept;
     [[nodiscard]] float lip_sync_level() const noexcept;
 

@@ -300,6 +300,14 @@ ApplicationWindow {
                                                 value: avatarController.lipSyncLevel
                                                 when: avatar3dLoader.status === Loader.Ready
                                             }
+                                            Binding { target: avatar3dLoader.item; property: "joy"; value: avatarController.joy; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "sadness"; value: avatarController.sadness; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "surprise"; value: avatarController.surprise; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "empathy"; value: avatarController.empathy; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "interest"; value: avatarController.interest; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "fatigue"; value: avatarController.fatigue; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "motivation"; value: avatarController.motivation; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "curiosity"; value: avatarController.curiosity; when: avatar3dLoader.status === Loader.Ready }
                                             AvatarPreview {
                                                 anchors.fill: parent
                                                 gender: profileController.avatarGender
@@ -355,8 +363,8 @@ ApplicationWindow {
                                             Text { text: "Эмоция"; color: "#91a0b2"; font.pixelSize: 10 }
                                             ComboBox {
                                                 Layout.fillWidth: true
-                                                model: ["Нейтральная", "Улыбка", "Хмурится", "Грусть", "Радость", "Плач"]
-                                                onActivated: avatarController.setEmotion(["neutral", "smile", "frown", "sad", "happy", "crying"][currentIndex])
+                                                model: ["Нейтральная", "Улыбка", "Хмурится", "Грусть", "Радость", "Плач", "Удивление", "Эмпатия", "Интерес", "Усталость", "Мотивация", "Любопытство"]
+                                                onActivated: avatarController.setEmotion(["neutral", "smile", "frown", "sad", "happy", "crying", "surprise", "empathy", "interest", "fatigue", "motivation", "curiosity"][currentIndex])
                                             }
                                         }
                                         RowLayout {
@@ -710,6 +718,14 @@ ApplicationWindow {
                         Binding { target: dockAvatarLoader.item; property: "emotion"; value: avatarController.emotion; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "windStrength"; value: avatarController.windStrength; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "lipSyncLevel"; value: avatarController.lipSyncLevel; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "joy"; value: avatarController.joy; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "sadness"; value: avatarController.sadness; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "surprise"; value: avatarController.surprise; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "empathy"; value: avatarController.empathy; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "interest"; value: avatarController.interest; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "fatigue"; value: avatarController.fatigue; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "motivation"; value: avatarController.motivation; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "curiosity"; value: avatarController.curiosity; when: dockAvatarLoader.status === Loader.Ready }
                         AvatarPreview {
                             anchors.centerIn: parent
                             width: 110
