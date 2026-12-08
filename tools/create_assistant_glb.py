@@ -256,11 +256,11 @@ for name in targets:
         x, y, z = v.co
         side_match = (x < 0) if name.endswith("Left") else (x > 0)
         if name.startswith("eyeBlink") and side_match and 0.02 < z < 0.25 and y < -0.25:
-            key.data[i].co.z -= 0.035
+            key.data[i].co.z -= 0.10
         elif name.startswith("browDown") and side_match and abs(x) > 0.08 and 0.25 < z < 0.43 and y < -0.22:
             key.data[i].co.z -= 0.025
         elif name.startswith("browInnerUp") and side_match and abs(x) < 0.20 and 0.25 < z < 0.43 and y < -0.22:
-            key.data[i].co.z += 0.035
+            key.data[i].co.z += 0.10
         elif name.startswith("mouthSmile") and side_match and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
             key.data[i].co.z += 0.035
         elif name.startswith("mouthFrown") and side_match and 0.05 < abs(x) < 0.25 and -0.12 < z < 0.02 and y < -0.30:
@@ -582,7 +582,7 @@ for frame in range(1, FRAME_COUNT + 1):
     for side, morph_name in (("L", "eyeBlinkLeft"), ("R", "eyeBlinkRight")):
         for component in blink_components[side]:
             component.data.shape_keys.key_blocks[morph_name].value = max(0.0, min(1.0, blink))
-    smile = 0.12 if frame >= 20 else 0.0
+    smile = 0.65 if frame >= 20 else 0.0
     lower_face_keys["mouthSmileLeft"].value = smile
     lower_face_keys["mouthSmileRight"].value = smile
     for key_name in ("eyeBlinkLeft", "eyeBlinkRight"):
