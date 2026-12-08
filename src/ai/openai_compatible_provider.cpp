@@ -347,13 +347,11 @@ GenerationResult OpenAICompatibleProvider::generate(
     HttpRequest request;
     request.url = make_endpoint(settings_.base_url);
     request.timeout = settings_.timeout;
-    request.headers = {
-        {"Content-Type", "application/json"},
-        {"Accept", "application/json"}
-    };
     if (!settings_.api_key.empty()) {
         request.headers.emplace_back("Authorization", "Bearer " + settings_.api_key);
     }
+    request.headers.emplace_back("Content-Type", "application/json");
+    request.headers.emplace_back("Accept", "application/json");
     request.body = make_request_body(settings_.model, messages, options);
 
     const auto response = transport_->post(request);
