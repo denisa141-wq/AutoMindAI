@@ -31,7 +31,7 @@ PowerShell:
 
 ```powershell
 $env:AUTOMINDAI_API_KEY = "YOUR_API_KEY"
-.\\automindai_gui.exe
+.\automindai_gui.exe
 ```
 
 Linux:
