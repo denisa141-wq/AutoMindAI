@@ -39,6 +39,9 @@ public:
     Q_INVOKABLE void clearHistory();
     Q_INVOKABLE void setInteractionMode(const QString& mode);
     Q_INVOKABLE bool setCloudFallbackEnabled(bool enabled);
+    Q_INVOKABLE QVariantList memoryRecords(const QString& query = QString()) const;
+    Q_INVOKABLE bool saveMemoryRecord(const QString& id, const QString& title, const QString& content, bool userApproved);
+    Q_INVOKABLE bool deleteMemoryRecord(const QString& id, bool userConfirmed);
 
 signals:
     void messagesChanged();
@@ -47,6 +50,7 @@ signals:
     void interactionModeChanged();
     void providerSettingsChanged();
     void assistantResponseReceived(const QString& response);
+    void memoryRecordsChanged();
 
 private:
     void setStatus(QString value);
@@ -57,6 +61,7 @@ private:
 
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
     std::shared_ptr<automind::ai::HybridModelProvider> hybridProvider_;
+    std::shared_ptr<automind::ai::LocalKnowledgeStore> memoryStore_;
     QVariantList messages_;
     QString status_;
     QString historyPath_;
