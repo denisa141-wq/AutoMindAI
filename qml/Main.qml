@@ -277,6 +277,19 @@ ApplicationWindow {
                                                 value: profileController.avatarModelUrl
                                                 when: avatar3dLoader.status === Loader.Ready
                                             }
+                                            Binding { target: avatar3dLoader.item; property: "riggedModelSource"; value: avatarRiggedQmlUrl; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "eyeBlinkLeft"; value: avatarController.eyeBlinkLeft; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "eyeBlinkRight"; value: avatarController.eyeBlinkRight; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "browDownLeft"; value: avatarController.browDownLeft; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "browDownRight"; value: avatarController.browDownRight; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "browInnerUpLeft"; value: avatarController.browInnerUpLeft; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "browInnerUpRight"; value: avatarController.browInnerUpRight; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "mouthSmileLeft"; value: avatarController.mouthSmileLeft; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "mouthSmileRight"; value: avatarController.mouthSmileRight; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "mouthFrownLeft"; value: avatarController.mouthFrownLeft; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "mouthFrownRight"; value: avatarController.mouthFrownRight; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "jawOpen"; value: avatarController.jawOpen; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "mouthPucker"; value: avatarController.mouthPucker; when: avatar3dLoader.status === Loader.Ready }
                                             Binding {
                                                 target: avatar3dLoader.item
                                                 property: "activity"
@@ -966,6 +979,19 @@ ApplicationWindow {
                         }
                         Binding { target: dockAvatarLoader.item; property: "gender"; value: profileController.avatarGender; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "modelSource"; value: profileController.avatarModelUrl; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "riggedModelSource"; value: avatarRiggedQmlUrl; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "eyeBlinkLeft"; value: avatarController.eyeBlinkLeft; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "eyeBlinkRight"; value: avatarController.eyeBlinkRight; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "browDownLeft"; value: avatarController.browDownLeft; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "browDownRight"; value: avatarController.browDownRight; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "browInnerUpLeft"; value: avatarController.browInnerUpLeft; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "browInnerUpRight"; value: avatarController.browInnerUpRight; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "mouthSmileLeft"; value: avatarController.mouthSmileLeft; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "mouthSmileRight"; value: avatarController.mouthSmileRight; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "mouthFrownLeft"; value: avatarController.mouthFrownLeft; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "mouthFrownRight"; value: avatarController.mouthFrownRight; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "jawOpen"; value: avatarController.jawOpen; when: dockAvatarLoader.status === Loader.Ready }
+                        Binding { target: dockAvatarLoader.item; property: "mouthPucker"; value: avatarController.mouthPucker; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "activity"; value: avatarController.activity; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "emotion"; value: avatarController.emotion; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "windStrength"; value: avatarController.windStrength; when: dockAvatarLoader.status === Loader.Ready }
