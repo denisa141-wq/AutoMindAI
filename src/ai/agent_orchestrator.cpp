@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <exception>
+#include <initializer_list>
 #include <mutex>
 #include <utility>
 
@@ -40,8 +41,9 @@ std::string_view agent_role_name(AgentRole role) noexcept {
 
 bool AgentRegistry::add(std::shared_ptr<IAgent> agent) {
     if (!agent) return false;
+    const AgentRole role = agent->role();
     std::unique_lock lock(mutex_);
-    return agents_.emplace(agent->role(), std::move(agent)).second;
+    return agents_.emplace(role, std::move(agent)).second;
 }
 
 std::shared_ptr<IAgent> AgentRegistry::find(AgentRole role) const {
@@ -63,7 +65,10 @@ AgentPlan AgentOrchestrator::plan(std::string_view description) const {
     AgentPlan result;
     result.reviewers = {AgentRole::QaSecurity};
 
-    if (contains_any(text, {"winols", "damos", "a2l", "map pack", "карты winols"})) {
+    if (contains_any(text, {"qa", "security", "санитайзер", "уязвим", "безопасност", "аудит", "регрессион"})) {
+        result.primary = AgentRole::QaSecurity;
+        result.rationale = "Detected QA, security or audit terminology.";
+    } else if (contains_any(text, {"winols", "damos", "a2l", "map pack", "карты winols"})) {
         result.primary = AgentRole::WinolsDamosA2l;
         result.reviewers.push_back(AgentRole::EcuFlashEeprom);
         result.rationale = "Detected calibration-map or DAMOS/A2L terminology.";
