@@ -201,6 +201,7 @@ bool UCompanionClientSubsystem::HandleReconnectTick(float)
             Socket->OnConnectionError().Clear();
             Socket->OnClosed().Clear();
             Socket->OnMessage().Clear();
+            Socket->Close();
             Socket.Reset();
         }
         ConnectSocket();
