@@ -87,8 +87,23 @@ jobs:
         run: |
           cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=ON -DAUTOMINDAI_REQUIRE_BALSAM=ON
 
-      - name: Build core and GUI
-        run: cmake --build build --config Release --parallel
+      - name: Build core and GUI (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$QT_ROOT_DIR/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+          cmake --build build --config Release --parallel
+
+      - name: Build core and GUI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $qtBin = Join-Path $env:QT_ROOT_DIR "bin"
+          if (-not (Test-Path (Join-Path $qtBin "Qt6ShaderTools.dll"))) {
+            throw "Qt runtime DLL directory is incomplete: Qt6ShaderTools.dll not found in $qtBin"
+          }
+          $env:PATH = "$qtBin;$env:PATH"
+          cmake --build build --config Release --parallel
 
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
