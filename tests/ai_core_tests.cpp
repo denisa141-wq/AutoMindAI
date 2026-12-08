@@ -1,5 +1,8 @@
 #include "ai/conversation_engine.hpp"
 #include <iostream>
+#include <chrono>
+#include <future>
+#include <thread>
 #include <memory>
 #include <stdexcept>
 using namespace automind::ai;
@@ -7,6 +10,20 @@ namespace {
 int failures=0;
 void check(bool v,const char* e,int line){if(!v){++failures;std::cerr<<"FAIL line "<<line<<": "<<e<<'\n';}}
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)),#__VA_ARGS__,__LINE__)
+class BlockingProvider final:public IModelProvider{
+public:
+ BlockingProvider(std::shared_ptr<std::promise<void>> entered,std::shared_future<void> release)
+  :entered_(std::move(entered)),release_(std::move(release)){}
+ std::string_view id()const noexcept override{return "blocking";}
+ GenerationResult generate(const std::vector<ChatMessage>&,const GenerationOptions&)override{
+  entered_->set_value();
+  release_.wait();
+  return {true,"released response",{}};
+ }
+private:
+ std::shared_ptr<std::promise<void>> entered_;
+ std::shared_future<void> release_;
+};
 class FakeProvider final:public IModelProvider{
 public:
  std::string_view id()const noexcept override{return "fake";}
@@ -104,6 +121,27 @@ void automatic_mode_updates_even_when_provider_fails() {
  CHECK(e.interaction_mode()==InteractionMode::Social);
  CHECK(e.history().empty());
 }
+void state_access_does_not_wait_for_generation(){
+ auto entered=std::make_shared<std::promise<void>>();
+ auto release=std::make_shared<std::promise<void>>();
+ auto provider=std::make_shared<BlockingProvider>(entered,release->get_future().share());
+ ConversationEngine engine(provider);
+ ConversationResult result;
+ std::thread sender([&]{result=engine.send("hold request");});
+ entered->get_future().wait();
+ auto history_read=std::async(std::launch::async,[&]{return engine.history();});
+ auto reset_call=std::async(std::launch::async,[&]{engine.reset();});
+ const bool history_is_responsive=history_read.wait_for(std::chrono::milliseconds(200))==std::future_status::ready;
+ const bool reset_is_responsive=reset_call.wait_for(std::chrono::milliseconds(200))==std::future_status::ready;
+ release->set_value();
+ sender.join();
+ history_read.get();
+ reset_call.get();
+ CHECK(history_is_responsive);
+ CHECK(reset_is_responsive);
+ CHECK(result.success);
+ CHECK(engine.history().empty());
+}
 void no_provider(){ConversationEngine e(nullptr);auto r=e.send("Hi");CHECK(!r.success);CHECK(r.error.find("provider")!=std::string::npos);}
 }
-int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();restore_history_round_trip();restore_history_rejects_invalid_data();conversation_engine_routes_modes();manual_mode_override_and_auto_resume();automatic_mode_updates_even_when_provider_fails();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
+int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();restore_history_round_trip();restore_history_rejects_invalid_data();conversation_engine_routes_modes();manual_mode_override_and_auto_resume();automatic_mode_updates_even_when_provider_fails();state_access_does_not_wait_for_generation();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}
