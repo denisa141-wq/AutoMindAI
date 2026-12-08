@@ -36,10 +36,14 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          URL="https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
-          curl -fL --retry 5 --connect-timeout 30 -o "$RUNNER_TEMP/blender.tar.xz" "$URL"
+          URL="https://mirror.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+          ARCHIVE="$RUNNER_TEMP/blender.tar.xz"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 30 --output "$ARCHIVE" "$URL"
+          test -s "$ARCHIVE"
+          tar -tf "$ARCHIVE" >/dev/null
           mkdir -p "$RUNNER_TEMP/blender"
-          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
+          tar -xf "$ARCHIVE" -C "$RUNNER_TEMP/blender" --strip-components=1
+          "$RUNNER_TEMP/blender/blender" --version
           echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
 
       - name: Install Blender 4.2.3 on Windows
