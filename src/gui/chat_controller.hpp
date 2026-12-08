@@ -5,7 +5,11 @@
 #include <QString>
 #include <QVariantList>
 
+#include "ai/local_knowledge_store.hpp"
+#include "ai/memory_reconciler.hpp"
+
 #include <memory>
+#include <vector>
 
 class QThread;
 
@@ -39,6 +43,12 @@ public:
     Q_INVOKABLE void clearHistory();
     Q_INVOKABLE void setInteractionMode(const QString& mode);
     Q_INVOKABLE bool setCloudFallbackEnabled(bool enabled);
+    Q_INVOKABLE QVariantList memoryRecords(const QString& query = QString()) const;
+    Q_INVOKABLE bool saveMemoryRecord(const QString& id, const QString& title, const QString& content, bool userApproved);
+    Q_INVOKABLE bool deleteMemoryRecord(const QString& id, bool userConfirmed);
+    Q_INVOKABLE QVariantList pendingMemoryCandidates() const;
+    Q_INVOKABLE bool approveMemoryCandidate(const QString& id);
+    Q_INVOKABLE bool rejectMemoryCandidate(const QString& id);
 
 signals:
     void messagesChanged();
@@ -47,6 +57,8 @@ signals:
     void interactionModeChanged();
     void providerSettingsChanged();
     void assistantResponseReceived(const QString& response);
+    void memoryRecordsChanged();
+    void memoryCandidatesChanged();
 
 private:
     void setStatus(QString value);
@@ -57,6 +69,14 @@ private:
 
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
     std::shared_ptr<automind::ai::HybridModelProvider> hybridProvider_;
+    struct PendingMemoryEntry {
+        QString id;
+        automind::ai::MemoryCandidate candidate;
+        automind::ai::MemoryProposal proposal;
+    };
+    std::shared_ptr<automind::ai::LocalKnowledgeStore> memoryStore_;
+    std::vector<PendingMemoryEntry> pendingMemoryCandidates_;
+    QString memoryRevisionPath_;
     QVariantList messages_;
     QString status_;
     QString historyPath_;
