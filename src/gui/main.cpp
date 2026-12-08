@@ -9,6 +9,7 @@
 #include <QQmlContext>
 #include <QDir>
 #include <QFileInfo>
+#include <QUrl>
 
 #include <filesystem>
 
