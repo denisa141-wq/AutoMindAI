@@ -48,3 +48,18 @@ The validator checks file structure, morph target names/counts and skin joint me
 ## Runtime integration status
 
 The app currently targets Qt 6.8.3. Qt Quick 3D's documented `RuntimeLoader.queryAll()` API is introduced in Qt 6.12, so the existing 6.8 runtime loader cannot yet be used with that newer query-based discovery path. The next adapter must either use a compatible pre-converted/static scene representation or deliberately raise the Qt baseline after testing Windows and Android. Do not silently depend on a 6.12-only API while claiming 6.8 support.
+
+
+## Qt 6.8 runtime asset path
+
+Qt Quick 3D 6.8 supports morph targets through `Model.morphTargets` and `MorphTarget.weight`. The current application uses `RuntimeLoader`, which loads GLB/GLTF into a Node but does not expose a documented API for enumerating child mesh Models and attaching morph targets dynamically.
+
+For the first rigged assistant asset, use a controlled offline import pipeline:
+1. Validate the source GLB with `tools/validate_avatar_glb.py`.
+2. Import it with the Qt 6.8 Balsam tool into the Qt Quick 3D runtime asset format.
+3. Inspect the generated scene and identify the face mesh by a stable asset manifest entry; do not assume the character is a single mesh.
+4. Verify the generated face mesh morph target order against the source GLB target names. Qt binds `Model.morphTargets` by target position, not by target name.
+5. Generate explicit QML Model/MorphTarget bindings for the validated face mesh and bind each weight to the matching AvatarPresentationBridge property.
+6. Keep RuntimeLoader available for unrigged user-selected previews until the conversion pipeline and face mesh are validated.
+
+The Balsam conversion and runtime binding are not yet implemented by this document change. A successful GLB structural validation alone does not prove that Balsam preserved the face mesh, morph target order, skeleton, or textures.
