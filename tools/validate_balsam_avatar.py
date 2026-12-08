@@ -108,8 +108,9 @@ def main() -> int:
     # Independent facial zones. Counts are exact so a missing or accidentally
     # duplicated control cannot silently pass the pipeline.
     expected_zones = {
-        "UpperLip": 6,
-        "LowerLip": 6,
+        # Each lip has six articulation controls plus two unilateral smile controls.
+        "UpperLip": 8,
+        "LowerLip": 8,
         "Jaw_Morphs": 7,
         "Philtrum_Morphs": 4,
         "NoseTip_Morphs": 8,
