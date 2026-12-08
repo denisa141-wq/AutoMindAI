@@ -35,6 +35,10 @@ int main(int argc, char* argv[]) {
         std::cerr << "Cloud fallback must be disabled by default\n";
         return 1;
     }
+    if (controller.cloudFallbackAvailable()) {
+        std::cerr << "Cloud fallback must not be available without an API key\n";
+        return 1;
+    }
     if (!controller.status().contains(QStringLiteral("Ollama"))) {
         std::cerr << "Local Ollama provider status is not reported\n";
         return 1;
