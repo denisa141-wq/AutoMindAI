@@ -32,6 +32,29 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Install Blender 4.2.3 on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          URL="https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
+          curl -fL --retry 5 --connect-timeout 30 -o "$RUNNER_TEMP/blender.tar.xz" "$URL"
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+
+      - name: Install Blender 4.2.3 on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $url = "https://download.blender.org/release/Blender4.2/blender-4.2.3-windows-x64.zip"
+          $archive = Join-Path $env:RUNNER_TEMP "blender.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "blender"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $exe = Get-ChildItem -Path $destination -Filter blender.exe -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "Blender executable not found after extraction" }
+          Add-Content -Path $env:GITHUB_PATH -Value $exe.Directory.FullName
+
       - name: Install Ninja
         if: runner.os == 'Linux'
         run: |
@@ -45,7 +68,7 @@ jobs:
           host: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
-          modules: 'qtquick3d'
+          modules: 'qtquick3d qtquicktimeline qtshadertools'
           cache: true
 
       - name: Configure Linux
@@ -55,19 +78,39 @@ jobs:
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
-            -DBUILD_TESTING=ON
+            -DBUILD_TESTING=ON \
+            -DAUTOMINDAI_REQUIRE_BALSAM=ON
 
       - name: Configure Windows MSVC
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=ON
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=$env:QT_ROOT_DIR" -DBUILD_TESTING=ON -DAUTOMINDAI_REQUIRE_BALSAM=ON
 
-      - name: Build core and GUI
-        run: cmake --build build --config Release --parallel
+      - name: Build core and GUI (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$QT_ROOT_DIR/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+          export QT_QPA_PLATFORM=offscreen
+          cmake --build build --config Release --parallel
+
+      - name: Build core and GUI (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $qtBin = Join-Path $env:QT_ROOT_DIR "bin"
+          if (-not (Test-Path (Join-Path $qtBin "Qt6ShaderTools.dll"))) {
+            throw "Qt runtime DLL directory is incomplete: Qt6ShaderTools.dll not found in $qtBin"
+          }
+          $env:PATH = "$qtBin;$env:PATH"
+          cmake --build build --config Release --parallel
 
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Test Balsam semantic morph adapter
+        run: python -m unittest discover -s tests -p "test_bind_balsam_avatar_morphs.py" -v
 
       - name: Qt Quick startup test
         if: runner.os == 'Linux'
