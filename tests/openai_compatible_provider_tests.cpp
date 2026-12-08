@@ -53,6 +53,31 @@ void supports_custom_compatible_endpoint() {
     CHECK(transport->request.url == "https://example.test/api/v1/chat/completions");
 }
 
+void keyless_loopback_provider_sends_without_authorization_header() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.base_url = "http://127.0.0.1:11434/v1";
+    settings.model = "qwen2.5:7b";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Локальный тест"}}, {});
+    CHECK(result.success);
+    CHECK(transport->request.url == "http://127.0.0.1:11434/v1/chat/completions");
+    CHECK(transport->request.headers.size() == 2);
+    CHECK(transport->request.headers[0].first == "Content-Type");
+    CHECK(transport->calls == 1);
+}
+
+void keyless_remote_http_endpoint_is_rejected() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.base_url = "http://example.com/v1";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
+    CHECK(!result.success);
+    CHECK(result.error.find("API key") != std::string::npos);
+    CHECK(transport->calls == 0);
+}
+
 void missing_key_does_not_send() {
     auto transport = std::make_shared<FakeTransport>();
     OpenAICompatibleSettings settings;
@@ -136,6 +161,8 @@ int main() {
     sends_openai_compatible_request();
     supports_custom_compatible_endpoint();
     missing_key_does_not_send();
+    keyless_loopback_provider_sends_without_authorization_header();
+    keyless_remote_http_endpoint_is_rejected();
     reports_api_errors_without_exposing_key();
     rejects_malformed_success_response();
     parses_nested_json_without_matching_decoy_text();
