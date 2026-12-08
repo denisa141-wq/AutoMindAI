@@ -65,7 +65,8 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
         // handshake; the companion must not invent a competing session id.
         SessionId = AcceptedSession;
         LastInboundSequence = 0;
-        OutboundSequence = 0;
+        // Outbound sequence belongs to the host session, not the WebSocket
+        // connection. Preserve it if the transport is authenticated again.
         bAuthenticated = true;
         SendReady();
         if (UWorld* World = GetWorld())
