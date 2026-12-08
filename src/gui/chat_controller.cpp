@@ -47,8 +47,12 @@ ChatController::ChatController(QString configPath, QObject* parent)
     const bool historyLoaded = loadHistory();
 
     QSettings settings(configPath_, QSettings::IniFormat);
-    const bool cloudFallbackRequested = settings.value(
-        QStringLiteral("ai.allow_cloud_fallback"), false).toBool();
+    // User overrides live in a sidecar INI. Never let QSettings rewrite the
+    // core key=value configuration file (which also preserves its comments).
+    QSettings userSettings(configPath_ + QStringLiteral(".user.ini"), QSettings::IniFormat);
+    const bool cloudFallbackRequested = userSettings.value(
+        QStringLiteral("ai.allow_cloud_fallback"),
+        settings.value(QStringLiteral("ai.allow_cloud_fallback"), false)).toBool();
 
     automind::ai::OpenAICompatibleSettings localSettings;
     localSettings.base_url = settings.value(
@@ -148,6 +152,13 @@ ChatController::ChatController(QString configPath, QObject* parent)
 
 ChatController::~ChatController() {
     if (thread_ && thread_->isRunning()) {
+        // Do not start a cloud fallback while the application is shutting down.
+        if (hybridProvider_) {
+            automind::ai::HybridProviderSettings providerSettings;
+            providerSettings.primary = automind::ai::HybridPrimary::Local;
+            providerSettings.allow_cloud_fallback = false;
+            hybridProvider_->set_settings(providerSettings);
+        }
         thread_->requestInterruption();
         thread_->wait();
     }
@@ -318,7 +329,7 @@ bool ChatController::setCloudFallbackEnabled(bool enabled) {
         setStatus(QStringLiteral("Облачный резерв недоступен: задай AUTOMINDAI_API_KEY. Ключ хранится только в переменной окружения."));
         return false;
     }
-    QSettings settings(configPath_, QSettings::IniFormat);
+    QSettings settings(configPath_ + QStringLiteral(".user.ini"), QSettings::IniFormat);
     settings.setValue(QStringLiteral("ai.allow_cloud_fallback"), enabled);
     settings.sync();
     if (settings.status() != QSettings::NoError) {
@@ -395,8 +406,14 @@ bool ChatController::saveHistory() const {
         const auto item = value.toMap();
         const auto role = item.value(QStringLiteral("role")).toString();
         if (role != QStringLiteral("Вы") && role != QStringLiteral("AutoMindAI")) continue;
-        const auto content = item.value(QStringLiteral("content")).toString();
-        if (content.isEmpty() || content.size() > kMaxMessageCharacters) return false;
+        QString content = item.value(QStringLiteral("content")).toString();
+        if (content.isEmpty()) continue;
+        // Keep the newest part of an oversized message instead of rejecting
+        // the entire history file. Avoid leaving a dangling UTF-16 high surrogate.
+        if (content.size() > kMaxMessageCharacters) {
+            content.truncate(kMaxMessageCharacters);
+            if (!content.isEmpty() && content.back().isHighSurrogate()) content.chop(1);
+        }
         QJsonObject stored;
         stored.insert(QStringLiteral("role"),
             role == QStringLiteral("Вы") ? QStringLiteral("user") : QStringLiteral("assistant"));
@@ -410,7 +427,14 @@ bool ChatController::saveHistory() const {
     QJsonObject root;
     root.insert(QStringLiteral("version"), 1);
     root.insert(QStringLiteral("messages"), array);
-    const auto bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
+    QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
+    // Bound the file by dropping the oldest complete messages first. A single
+    // capped message is safely below the 8 MiB file limit.
+    while (bytes.size() > kMaxHistoryFileBytes && array.size() > 1) {
+        array.removeAt(0);
+        root.insert(QStringLiteral("messages"), array);
+        bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
+    }
     if (bytes.size() > kMaxHistoryFileBytes) return false;
 
     QSaveFile file(historyPath_);
