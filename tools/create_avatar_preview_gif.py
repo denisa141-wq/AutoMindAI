@@ -1,7 +1,7 @@
 """Assemble the Blender-rendered avatar frames into a validated animated GIF."""
 import colorsys
 from pathlib import Path
-from PIL import Image, ImageSequence
+from PIL import Image, ImageChops, ImageSequence
 
 FRAME_COUNT = 24
 PREVIEW_SIZE = (480, 480)
@@ -20,6 +20,21 @@ for path in frame_paths:
             images.append(source.convert("RGB").resize(PREVIEW_SIZE, Image.Resampling.LANCZOS))
     except OSError as exc:
         raise SystemExit(f"Cannot read rendered frame {path}: {exc}") from exc
+
+# Check that the rendered expression controls produce visible pixel changes.
+# Frame 13 is the full blink; frame 23 includes the smile.
+def expression_delta(first, second):
+    difference = ImageChops.difference(first, second).convert("L")
+    histogram = difference.histogram()
+    changed_pixels = sum(histogram[9:])
+    return difference.getbbox() is not None and changed_pixels >= int(
+        PREVIEW_SIZE[0] * PREVIEW_SIZE[1] * 0.001
+    )
+
+if not expression_delta(images[0], images[12]):
+    raise SystemExit("Visual deformation check failed: blink did not change the rendered image")
+if not expression_delta(images[0], images[22]):
+    raise SystemExit("Visual deformation check failed: smile did not change the rendered image")
 
 # Build a shared palette and reserve 24 distinct palette indices for frame
 # identity. This prevents GIF encoders from coalescing visually similar frames.
