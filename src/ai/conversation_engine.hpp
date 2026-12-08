@@ -1,7 +1,6 @@
 #pragma once
 
 #include "ai/local_knowledge_store.hpp"
-#include "ai/interaction_mode_router.hpp"
 #include "ai/model_provider.hpp"
 
 #include <cstddef>
@@ -40,10 +39,6 @@ public:
     void reset();
     std::vector<ChatMessage> history() const;
     std::string provider_id() const;
-    InteractionMode interaction_mode() const;
-    bool automatic_interaction_mode() const;
-    void set_interaction_mode(InteractionMode mode);
-    void use_automatic_interaction_mode();
 
     // Persisting a personal fact requires an explicit consent argument.
     StoreResult remember(KnowledgeRecord record, bool user_consented);
@@ -60,8 +55,6 @@ private:
     std::shared_ptr<LocalKnowledgeStore> knowledge_store_;
     mutable std::mutex mutex_;
     std::vector<ChatMessage> history_;
-    InteractionModeRouter mode_router_;
-    bool automatic_interaction_mode_{true};
 };
 
 } // namespace automind::ai
