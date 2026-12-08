@@ -191,6 +191,31 @@ if(BUILD_TESTING AND TARGET Qt6::Core)
     add_test(NAME companion_protocol_qt_test COMMAND companion_protocol_qt_test)
 endif()
 
+if(BUILD_TESTING AND Qt6WebSockets_FOUND AND TARGET Qt6::Core)
+    add_executable(companion_server_qt_test
+        tests/companion_server_qt_test.cpp
+        src/companion/companion_server.cpp
+        src/companion/companion_server.hpp
+        src/companion/companion_protocol.cpp
+        src/companion/companion_protocol.hpp
+    )
+    set_target_properties(companion_server_qt_test PROPERTIES AUTOMOC ON)
+    target_include_directories(companion_server_qt_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/companion
+    )
+    target_link_libraries(companion_server_qt_test PRIVATE
+        Qt6::Core Qt6::WebSockets
+    )
+    automindai_enable_warnings(companion_server_qt_test)
+    if(MSVC)
+        target_compile_options(companion_server_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(companion_server_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME companion_server_qt_test COMMAND companion_server_qt_test)
+endif()
+
 if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
     add_executable(avatar_presentation_bridge_qt_test
         tests/avatar_presentation_bridge_qt_test.cpp
