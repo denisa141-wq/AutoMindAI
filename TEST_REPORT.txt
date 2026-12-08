@@ -1,8 +1,12 @@
 AutoMindAI — test report and verification scope
 
-IMPORTANT: The detailed test results below are a historical 0.10.0 report. They are not evidence that the 0.26.1 source tree or a physical vehicle has been verified.
+Current source tree
+- The active build is the repository root. Read the version from the root CMakeLists.txt.
+- Build from the repository root with: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+- Historical snapshots under releases/ and legacy/ are not the current source tree.
+- Do not use the historical 0.10.0 results below as evidence for the current source.
 
-Historical 0.10.0 verification
+Historical 0.10.0 verification (reference only)
 Environment
 - OS: Linux x86_64
 - Compiler: GNU C++ 14.2.0
@@ -14,23 +18,30 @@ Build and tests
 - Debug: configure/build passed with -Werror; CTest 10/10 passed.
 - Release: configure/build passed with -Werror; CTest 10/10 passed.
 - AddressSanitizer + UndefinedBehaviorSanitizer: configure/build passed with -Werror; CTest 10/10 passed.
-- Fake-channel tests covered ELM327 reset/configuration, Mode 01 RPM, Mode 03 DTC, initialization guards, invalid commands, retry bounds, timeouts, desynchronization and close behavior.
+- These results apply only to the historical 0.10.0 snapshot.
 
-Current 0.26.1 verification
-- Use the GitHub Actions checks attached to the exact commit under review.
+Current source verification
+- Use GitHub Actions checks attached to the exact commit under review.
 - The canonical source workflow builds the repository root in Linux Debug and runs CTest.
 - The Qt workflow builds the repository root with Qt 6.8.3 on Ubuntu and Windows and runs CTest; Linux additionally runs an offscreen Qt Quick startup smoke test.
-- The optional Qt HTTPS adapter is included in the Qt-enabled CMake build when Qt Network is available.
-- Record exact commit SHA, job conclusions and CTest totals here only after the corresponding workflow completes.
+- Record exact commit SHA, job conclusions and CTest totals only after the corresponding workflow completes.
+- Local Qt/QML testing must be reported separately from CI and from testing on the user's PC.
+
+Regression coverage added in the runtime-safety branch
+- Core configuration remains byte-for-byte unchanged when the GUI stores a cloud-fallback preference; the override is written to a sidecar INI.
+- Conversation history getters and reset are not held behind a network generation call; clearing history during generation does not resurrect stale turns.
+- Oversized chat messages are bounded during history persistence and do not reject the entire history file.
+- ISO-TP test diagnostics use a newline character rather than a multi-character literal.
+- The Qt HTTP event loop polls cooperative thread interruption and aborts an active request during shutdown; shutdown disables cloud fallback before interrupting the worker.
 
 Not verified by automated CI
 - Physical ELM327 adapter and vehicle communication.
 - Compatibility with all ELM327 clones and vehicle protocols.
 - OEM diagnostic sessions, manufacturer-specific DTC/live-data definitions, actuator tests, coding or adaptations.
-- ISO-TP multi-frame transport, K-line, J2534 or raw CAN hardware.
+- ISO-TP multi-frame transport on physical CAN hardware, K-line, J2534 or raw CAN hardware.
 - ECU Flash/EEPROM read/write, programming, immobilizer operations or recovery.
-- End-user AI chat wiring, production credential storage and connected-provider operation.
-- TTS/STT, rendered 3D avatar and lip synchronization.
+- End-user AI provider operation with real local/cloud credentials.
+- TTS/STT, rendered 3D avatar and lip synchronization on the user's PC.
 
 Safety note
 No ECU write/programming operation is implemented or validated. Do not use this build to modify ECU memory or calibrations.
