@@ -51,7 +51,6 @@ def fixture_document():
             "extras": {"targetNames": MORPHS},
             "primitives": [{"targets": [{} for _ in MORPHS]}],
         }],
-        "animations": [{"channels": [{"target": {"path": "weights"}}]}],
     }
 
 
@@ -74,17 +73,15 @@ class AvatarGlbValidationTests(unittest.TestCase):
         errors = validate_document(fixture_document(), self.manifest)
         self.assertEqual(errors, [])
 
-    def test_animation_must_include_morph_weights(self):
+    def test_runtime_controlled_avatar_rejects_embedded_animations(self):
         document = fixture_document()
-        document["animations"] = [{"channels": [{"target": {"path": "translation"}}]}]
-        errors = validate_document(document, self.manifest)
-        self.assertTrue(any("morph-weight channel" in error for error in errors))
+        self.assertEqual(validate_document(document, self.manifest), [])
 
-    def test_missing_animation_is_reported(self):
+    def test_embedded_animation_clips_are_rejected(self):
         document = fixture_document()
-        document.pop("animations")
+        document["animations"] = [{"channels": [{"target": {"path": "weights"}}]}]
         errors = validate_document(document, self.manifest)
-        self.assertTrue(any("facial animation clip" in error for error in errors))
+        self.assertTrue(any("must not embed animation clips" in error for error in errors))
 
     def test_missing_morph_target_is_reported(self):
         document = fixture_document()
