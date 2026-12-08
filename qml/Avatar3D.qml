@@ -30,12 +30,15 @@ Item {
     readonly property bool smiling: emotion === "smile" || emotion === "happy"
     readonly property bool sadExpression: emotion === "sad" || emotion === "crying"
     readonly property bool narrowedEyes: emotion === "happy" || emotion === "frown"
+    readonly property bool modelLoaded: runtimeModel.status === RuntimeLoader.Success
+    readonly property bool modelFailed: runtimeModel.status === RuntimeLoader.Error
+    readonly property string modelLoadError: modelFailed ? runtimeModel.errorString : ""
     readonly property string modelLoadStatus: {
         if (root.modelSource.toString().length === 0)
             return "Модель не выбрана — используется встроенный макет"
         if (runtimeModel.status === RuntimeLoader.Loading)
             return "Загрузка 3D-модели…"
-        if (runtimeModel.status === RuntimeLoader.Success)
+        if (root.modelLoaded)
             return "3D-модель загружена"
         return "Не удалось загрузить модель — используется встроенный макет"
     }
@@ -73,7 +76,7 @@ Item {
 
             Node {
                 id: importedCharacter
-                visible: runtimeModel.status === RuntimeLoader.Success
+                visible: root.modelLoaded
                 position: Qt.vector3d(0, root.modelYOffset, 0)
                 scale: Qt.vector3d(root.modelScale, root.modelScale, root.modelScale)
 
@@ -85,7 +88,7 @@ Item {
 
             Node {
                 id: proceduralFallback
-                visible: runtimeModel.status !== RuntimeLoader.Success
+                visible: !root.modelLoaded
 
                 Model {
                     source: "#Cylinder"
@@ -248,6 +251,16 @@ Item {
 
         NumberAnimation {
             target: character
+            property: "eulerRotation.x"
+            from: -0.8
+            to: 0.8
+            duration: root.activity === "thinking" ? 2600 : 4200
+            loops: Animation.Infinite
+            easing.type: Easing.InOutSine
+            running: root.motionAmount > 0
+        }
+        NumberAnimation {
+            target: character
             property: "eulerRotation.y"
             from: -2
             to: 2
@@ -285,6 +298,29 @@ Item {
             loops: Animation.Infinite
             easing.type: Easing.InOutSine
             running: root.windStrength > 0.01 && proceduralFallback.visible
+        }
+    }
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 8
+        radius: 6
+        color: "#d91b2633"
+        border.color: root.modelFailed ? "#b85b5b" : "#52677e"
+        visible: root.modelSource.toString().length > 0 &&
+                 (runtimeModel.status === RuntimeLoader.Loading || root.modelFailed)
+        height: messageText.implicitHeight + 14
+        Text {
+            id: messageText
+            anchors.fill: parent
+            anchors.margins: 7
+            color: "#f0d7d7"
+            font.pixelSize: 10
+            wrapMode: Text.Wrap
+            text: runtimeModel.status === RuntimeLoader.Loading
+                  ? "Загрузка 3D-модели…"
+                  : "Ошибка загрузки 3D-модели: " + root.modelLoadError
         }
     }
 }
