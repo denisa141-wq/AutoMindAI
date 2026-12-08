@@ -119,6 +119,14 @@ jobs:
           export QT_DEBUG_PLUGINS=1
           python3 tools/validate_balsam_avatar.py --balsam "$BALSAM" --input assets/automindai_assistant_female.glb --output build/balsam_avatar
 
+      - name: Upload Balsam QML and mesh output for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-balsam-qml-mesh
+          path: build/balsam_avatar/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Create preview GIF
         timeout-minutes: 5
         run: |
