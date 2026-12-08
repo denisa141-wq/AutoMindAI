@@ -9,6 +9,14 @@ Item {
     property string emotion: "neutral"
     property real windStrength: 0.0
     property real lipSyncLevel: 0.0
+    property real joy: 0.0
+    property real sadness: 0.0
+    property real surprise: 0.0
+    property real empathy: 0.0
+    property real interest: 0.0
+    property real fatigue: 0.0
+    property real motivation: 0.0
+    property real curiosity: 0.0
     property real blinkAmount: 0.0
     property real gazeOffset: 0.0
     property real motionAmount: 1.0
@@ -185,7 +193,7 @@ Item {
                     position: Qt.vector3d(0, 16, 68)
                     scale: Qt.vector3d(
                                root.emotion === "happy" ? 0.16 : root.emotion === "crying" ? 0.12 : 0.17,
-                               (root.emotion === "happy" ? 0.12 : root.emotion === "crying" ? 0.09 : 0.035) +
+                               (root.emotion === "happy" ? 0.12 : root.emotion === "crying" ? 0.09 : root.surprise > 0.5 ? 0.075 : 0.035) +
                                    Math.max(0.0, Math.min(1.0, root.lipSyncLevel)) * 0.18,
                                0.035)
                     eulerRotation.z: root.smiling ? 0 : sadExpression ? 180 : 0
