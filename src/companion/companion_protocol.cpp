@@ -4,6 +4,7 @@
 #include <QJsonValue>
 
 #include <cmath>
+#include <limits>
 
 namespace automind::companion {
 namespace {
@@ -67,12 +68,16 @@ bool validate(const Message& message, QString* error) {
         if (error) *error = QStringLiteral("Invalid companion session id");
         return false;
     }
-    if (message.sequence == 0) {
+    if (message.sequence == 0 || message.sequence > static_cast<quint64>(std::numeric_limits<qint64>::max())) {
         if (error) *error = QStringLiteral("Sequence must be greater than zero");
         return false;
     }
     if (message.type == QStringLiteral("avatar.state") &&
-        !validEmotionPayload(message.payload, error)) return false;
+        (!message.payload.contains(QStringLiteral("emotion")) ||
+         !validEmotionPayload(message.payload, error))) {
+        if (error && error->isEmpty()) *error = QStringLiteral("avatar.state requires all eight emotion channels");
+        return false;
+    }
     return true;
 }
 
@@ -130,9 +135,11 @@ ValidationResult decode(const QByteArray& bytes) {
     const double sequenceNumber = sequence.toDouble();
     if (!std::isfinite(protocolNumber) || protocolNumber < 0 ||
         std::floor(protocolNumber) != protocolNumber ||
+        protocolNumber > static_cast<double>(std::numeric_limits<int>::max()) ||
         !std::isfinite(sequenceNumber) || sequenceNumber < 1 ||
         std::floor(sequenceNumber) != sequenceNumber ||
-        sequenceNumber > 9007199254740991.0) {
+        sequenceNumber > 9007199254740991.0 ||
+        sequenceNumber > static_cast<double>(std::numeric_limits<qint64>::max())) {
         result.error = QStringLiteral("Companion protocol or sequence number is invalid");
         return result;
     }
