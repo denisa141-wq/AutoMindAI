@@ -9,12 +9,20 @@ This is a procedural first-pass production asset, not a scanned or photorealisti
 It includes the required facial shape keys and deform bones from avatar_rig_manifest.json.
 """
 from pathlib import Path
+import argparse
+import sys
 import bpy
 import math
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "assets" / "automindai_assistant_female.glb"
+script_args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+arg_parser = argparse.ArgumentParser()
+arg_parser.add_argument("--output", type=Path, default=ROOT / "assets" / "automindai_assistant_female.glb")
+arg_parser.add_argument("--skip-preview", action="store_true")
+parsed_args = arg_parser.parse_args(script_args)
+OUT = parsed_args.output.resolve()
+SKIP_PREVIEW = parsed_args.skip_preview
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 # Start from an empty scene.
@@ -596,29 +604,30 @@ head_keys = head.data.shape_keys.key_blocks
 lower_face_keys = lower_face.data.shape_keys.key_blocks
 FRAME_COUNT = 24
 scene.frame_start, scene.frame_end = 1, FRAME_COUNT
-for frame in range(1, FRAME_COUNT + 1):
-    scene.frame_set(frame)
-    blink = 0.0
-    if 11 <= frame <= 15:
-        blink = (frame - 10) / 2.5 if frame <= 12 else (16 - frame) / 2.5
-    head_keys["eyeBlinkLeft"].value = max(0.0, min(1.0, blink))
-    head_keys["eyeBlinkRight"].value = max(0.0, min(1.0, blink))
-    for side, morph_name in (("L", "eyeBlinkLeft"), ("R", "eyeBlinkRight")):
-        for component in blink_components[side]:
-            component.data.shape_keys.key_blocks[morph_name].value = max(0.0, min(1.0, blink))
-    smile = 0.65 if frame >= 20 else 0.0
-    lower_face_keys["mouthSmileLeft"].value = smile
-    lower_face_keys["mouthSmileRight"].value = smile
-    for lip in (upper_lip, lower_lip):
-        lip_keys = lip.data.shape_keys.key_blocks
-        lip_keys["mouthSmileLeft"].value = smile
-        lip_keys["mouthSmileRight"].value = smile
-    for key_name in ("eyeBlinkLeft", "eyeBlinkRight"):
-        head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
-    for key_name in ("mouthSmileLeft", "mouthSmileRight"):
-        lower_face_keys[key_name].keyframe_insert(data_path="value", frame=frame)
-    scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
-    bpy.ops.render.render(write_still=True)
+if not SKIP_PREVIEW:
+    for frame in range(1, FRAME_COUNT + 1):
+        scene.frame_set(frame)
+        blink = 0.0
+        if 11 <= frame <= 15:
+            blink = (frame - 10) / 2.5 if frame <= 12 else (16 - frame) / 2.5
+        head_keys["eyeBlinkLeft"].value = max(0.0, min(1.0, blink))
+        head_keys["eyeBlinkRight"].value = max(0.0, min(1.0, blink))
+        for side, morph_name in (("L", "eyeBlinkLeft"), ("R", "eyeBlinkRight")):
+            for component in blink_components[side]:
+                component.data.shape_keys.key_blocks[morph_name].value = max(0.0, min(1.0, blink))
+        smile = 0.65 if frame >= 20 else 0.0
+        lower_face_keys["mouthSmileLeft"].value = smile
+        lower_face_keys["mouthSmileRight"].value = smile
+        for lip in (upper_lip, lower_lip):
+            lip_keys = lip.data.shape_keys.key_blocks
+            lip_keys["mouthSmileLeft"].value = smile
+            lip_keys["mouthSmileRight"].value = smile
+        for key_name in ("eyeBlinkLeft", "eyeBlinkRight"):
+            head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
+        for key_name in ("mouthSmileLeft", "mouthSmileRight"):
+            lower_face_keys[key_name].keyframe_insert(data_path="value", frame=frame)
+        scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
+        bpy.ops.render.render(write_still=True)
 
 print(f"Rendered {FRAME_COUNT} avatar preview frames: {preview_dir}")
 
