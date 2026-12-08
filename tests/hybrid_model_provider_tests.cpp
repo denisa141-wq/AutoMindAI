@@ -94,6 +94,23 @@ void cloud_primary_can_fall_back_to_local() {
     CHECK(cloud->calls == 1);
 }
 
+void runtime_cloud_fallback_policy_can_be_enabled_explicitly() {
+    auto local = std::make_shared<FakeProvider>("local");
+    auto cloud = std::make_shared<FakeProvider>("cloud");
+    local->result = {false, {}, "local model unavailable"};
+    HybridModelProvider hybrid(local, cloud);
+    const auto blocked = hybrid.generate({{MessageRole::User, "private"}}, {});
+    CHECK(!blocked.success);
+    CHECK(cloud->calls == 0);
+
+    HybridProviderSettings opted_in;
+    opted_in.allow_cloud_fallback = true;
+    hybrid.set_settings(opted_in);
+    const auto allowed = hybrid.generate({{MessageRole::User, "private"}}, {});
+    CHECK(allowed.success);
+    CHECK(cloud->calls == 1);
+}
+
 void reports_both_failures_without_secrets_or_exceptions_escaping() {
     auto local = std::make_shared<FakeProvider>("local");
     auto cloud = std::make_shared<FakeProvider>("cloud");
@@ -122,6 +139,7 @@ int main() {
     cloud_fallback_requires_explicit_opt_in();
     enabled_cloud_fallback_reuses_request();
     cloud_primary_can_fall_back_to_local();
+    runtime_cloud_fallback_policy_can_be_enabled_explicitly();
     reports_both_failures_without_secrets_or_exceptions_escaping();
     missing_primary_is_reported_without_cloud_leakage();
     if (failures) {
