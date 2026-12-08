@@ -154,7 +154,7 @@ Item {
                     delegate: Model {
                         source: "#Sphere"
                         position: Qt.vector3d(modelData * 29, 47, 60)
-                        scale: Qt.vector3d(0.15, (root.narrowedEyes ? 0.045 : 0.075) * (1.0 - root.blinkAmount) + 0.004, 0.035)
+                        scale: Qt.vector3d(0.15, (root.surprise > 0.5 || root.curiosity > 0.5 ? 0.09 : root.narrowedEyes || root.fatigue > 0.5 ? 0.045 : 0.075) * (1.0 - root.blinkAmount) + 0.004, 0.035)
                         materials: PrincipledMaterial { baseColor: "#f4f4ef"; roughness: 0.3 }
                     }
                 }
@@ -174,6 +174,7 @@ Item {
                     source: "#Cylinder"
                     position: Qt.vector3d(-29, 63, 61)
                     eulerRotation.z: root.emotion === "frown" ? -18 :
+                                     root.surprise > 0.5 || root.curiosity > 0.5 ? 16 :
                                      root.sadExpression ? 15 : root.smiling ? 5 : 0
                     scale: Qt.vector3d(0.22, 0.025, 0.025)
                     materials: PrincipledMaterial { baseColor: "#87909b"; roughness: 0.8 }
@@ -182,6 +183,7 @@ Item {
                     source: "#Cylinder"
                     position: Qt.vector3d(29, 63, 61)
                     eulerRotation.z: root.emotion === "frown" ? 18 :
+                                     root.surprise > 0.5 || root.curiosity > 0.5 ? -16 :
                                      root.sadExpression ? -15 : root.smiling ? -5 : 0
                     scale: Qt.vector3d(0.22, 0.025, 0.025)
                     materials: PrincipledMaterial { baseColor: "#87909b"; roughness: 0.8 }
