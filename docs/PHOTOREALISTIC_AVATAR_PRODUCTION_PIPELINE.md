@@ -23,9 +23,11 @@ Do not attempt to embed the full Unreal runtime inside the Qt process as the fir
 ## Asset strategy
 
 Preferred options, in order:
-1. A properly licensed MetaHuman or equivalent production digital-human asset, if the required UE version, platform and project license permit its use.
-2. A custom commissioned/sculpted human asset with explicit rights to modify, distribute and use in the application.
+1. Evaluate MetaHuman created and assembled in Unreal Engine 5.6 or later, subject to the current Unreal Engine EULA and Epic Content License Agreement. The current MetaHuman licensing page states MetaHumans are included in the standard Unreal Engine license and can be used with other engines/software; the exact rights for distributing the AutoMindAI application and its bundled character must still be checked against the applicable content terms.
+2. A custom commissioned/sculpted human asset with explicit written rights to modify, embed, distribute and use in the application.
 3. A technically valid interim asset with realistic topology/materials and a complete facial rig.
+
+Do not base a new production pipeline on the legacy cloud MetaHuman Creator agreement for UE 5.5 or earlier. Epic's published terms state that UE 5.6 and later use the standard Unreal Engine EULA, while the legacy agreement has additional restrictions. Before packaging any character, record the exact engine version, accepted license version, asset source and redistribution rights.
 
 Do not scrape or reuse unlicensed character assets. Record asset source, license, author, allowed redistribution, and source project file in the repository's asset manifest.
 
@@ -87,6 +89,13 @@ Do not mark the photorealistic avatar complete until:
 - The same identity is preserved across all approved expressions.
 - Facial expressions and speech visemes are demonstrated in a recorded runtime test.
 - The runtime passes Windows startup/shutdown, GPU fallback, IPC timeout and crash-recovery tests.
+
+## Licensing and version notes (checked 2026-12-08)
+
+- Epic's current MetaHuman licensing page says MetaHuman is included in the standard Unreal Engine license and may be used with other engines or creative software. This is not a blanket transfer of ownership; downloaded characters and Epic content remain governed by their applicable license terms.
+- Epic's legacy MetaHuman Creator EULA explicitly says it continues to apply to cloud MetaHuman Creator users on UE 5.5 or earlier; MetaHuman use with UE 5.6 and later is governed by the Unreal Engine EULA.
+- MetaHuman character creation in the current workflow requires UE 5.6+, an Epic Games account, MetaHuman Core Data and the MetaHuman Creator plugin. Full Rig includes blendshapes and is the required rig choice for high-quality facial movement.
+- References: https://www.metahuman.com/license ; https://www.unrealengine.com/eula/mhc ; https://dev.epicgames.com/documentation/en-us/metahuman/creating-a-character
 
 ## Current status (2026-12-08)
 
