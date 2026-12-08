@@ -261,7 +261,6 @@ void UCompanionClientSubsystem::StopCompanion()
         Socket->Close();
         Socket.Reset();
     }
-    PendingToken.Reset();
     AuthToken.Reset();
     SessionId.Reset();
     OutboundSequence = 0;
