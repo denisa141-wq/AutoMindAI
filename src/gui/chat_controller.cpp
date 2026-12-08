@@ -1,6 +1,7 @@
 #include "chat_controller.hpp"
 
 #include "ai/conversation_engine.hpp"
+#include "ai/diagnostics_agent.hpp"
 #include "ai/local_knowledge_store.hpp"
 #include "ai/memory_candidate_extractor.hpp"
 #include "ai/memory_reconciler.hpp"
@@ -472,6 +473,38 @@ void ChatController::sendMessage(const QString& message) {
     if (trimmed.isEmpty() || busy_) return;
     if (!engine_) {
         setStatus(QStringLiteral("Локальный AI не инициализирован. Проверь ai.local_base_url и ai.local_model."));
+        return;
+    }
+
+    // Explicit, local-only DTC decoding; this does not connect to a vehicle.
+    if (trimmed.startsWith(QStringLiteral("decode-dtc:"), Qt::CaseSensitive)) {
+        QVariantMap userItem;
+        userItem.insert(QStringLiteral("role"), QStringLiteral("Вы"));
+        userItem.insert(QStringLiteral("content"), trimmed);
+        messages_.append(userItem);
+
+        const auto agent = automind::ai::create_diagnostics_agent();
+        const auto result = agent->execute({
+            QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString(),
+            trimmed.toStdString()
+        });
+
+        QVariantMap resultItem;
+        if (result.success) {
+            const QString answer = QString::fromStdString(result.output);
+            resultItem.insert(QStringLiteral("role"), QStringLiteral("AutoMindAI"));
+            resultItem.insert(QStringLiteral("content"), answer);
+            emit assistantResponseReceived(answer);
+            setStatus(QStringLiteral("Коды DTC декодированы локально; подключение к автомобилю не выполнялось."));
+        } else {
+            resultItem.insert(QStringLiteral("role"), QStringLiteral("Ошибка"));
+            resultItem.insert(QStringLiteral("content"), QString::fromStdString(result.error));
+            setStatus(QStringLiteral("Не удалось декодировать переданные коды DTC."));
+        }
+        messages_.append(resultItem);
+        while (messages_.size() > kMaxHistoryMessages) messages_.removeAt(0);
+        emit messagesChanged();
+        if (!saveHistory()) setStatus(QStringLiteral("Результат обработан, но историю не удалось сохранить."));
         return;
     }
 
