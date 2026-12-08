@@ -6,9 +6,6 @@ Historical archives, legacy snapshots, and generated release archives are intent
 .github/workflows/qt-build.yml
 .github/workflows/source-archive.yml
 .gitignore
-AutoMindAI-All-Patches-0.12.0-to-0.26.1.zip
-AutoMindAI-Full-Project-0.10.0-final.zip
-AutoMindAI-Full-Project-0.11.0-working-backup.zip
 CMakeLists.txt
 FILE_MANIFEST.txt
 README.md
