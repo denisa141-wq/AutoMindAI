@@ -126,3 +126,59 @@ jobs:
           fi
 
           echo "Qt Quick UI stayed running for 10 seconds."
+
+      - name: Windows GUI screenshot (dashboard with avatar)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 6
+        shell: pwsh
+        env:
+          QT_SCALE_FACTOR: "0.7"
+          QSG_RHI_BACKEND: d3d11
+        run: |
+          $exe = Get-ChildItem -Path build -Filter automindai_gui.exe -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "automindai_gui.exe not found in build" }
+          $dir = $exe.Directory.FullName
+          Write-Host "GUI: $($exe.FullName)"
+
+          $ini = Join-Path $dir "config\default.ini"
+          if (Test-Path $ini) {
+            (Get-Content $ini) -replace 'assistant\.setup_completed\s*=\s*false', 'assistant.setup_completed = true' | Set-Content $ini
+          }
+
+          $env:PATH = "$env:QT_ROOT_DIR\bin;$env:PATH"
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          $out = Join-Path (Resolve-Path artifacts) "gui-stdout.txt"
+          $err = Join-Path (Resolve-Path artifacts) "gui-stderr.txt"
+          $p = Start-Process -FilePath $exe.FullName -WorkingDirectory $dir -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Save-Shot($name) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save((Join-Path (Resolve-Path artifacts) $name), [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+          }
+
+          Start-Sleep -Seconds 12
+          Save-Shot "gui-12s.png"
+          Start-Sleep -Seconds 13
+          Save-Shot "gui-25s.png"
+          if ($p.HasExited) {
+            "GUI exited early, code $($p.ExitCode)" | Out-File (Join-Path (Resolve-Path artifacts) "gui-status.txt")
+          } else {
+            "GUI was still running after 25 s" | Out-File (Join-Path (Resolve-Path artifacts) "gui-status.txt")
+            Stop-Process -Id $p.Id -Force
+          }
+          $glb = Get-ChildItem -Path build -Filter *.glb -Recurse -ErrorAction SilentlyContinue
+          foreach ($item in $glb) { Copy-Item $item.FullName artifacts }
+
+      - name: Upload Windows GUI screenshots
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-gui-screenshots
+          path: artifacts/
+          if-no-files-found: warn
