@@ -137,6 +137,23 @@ int main(int argc, char** argv) {
     waitFor(reauthenticatedLoop);
     assert(server.isAuthenticated());
 
+    // Sequence numbers remain monotonic across a transport reconnect within
+    // the same host session; the host must accept sequence 2 after sequence 1.
+    bool postReconnectMessageReceived = false;
+    QEventLoop postReconnectLoop;
+    QObject::connect(&server, &CompanionServer::messageReceived,
+                     &postReconnectLoop, [&](const Message& message) {
+        postReconnectMessageReceived =
+            message.type == QStringLiteral("companion.ready") &&
+            message.sequence == 2 && message.session_id == session;
+        if (postReconnectMessageReceived) postReconnectLoop.quit();
+    });
+    Message readyAfterReconnect = ready;
+    readyAfterReconnect.sequence = 2;
+    client.sendTextMessage(QString::fromUtf8(encode(readyAfterReconnect)));
+    waitFor(postReconnectLoop);
+    assert(postReconnectMessageReceived);
+
     client.close();
     server.stop();
     std::cout << "Companion WebSocket integration tests passed\n";
