@@ -508,6 +508,7 @@ ApplicationWindow {
                             visible: page === "memory"
                             property string selectedId: ""
                             property var memoryItems: chatController.memoryRecords("")
+                            property var candidateItems: chatController.pendingMemoryCandidates()
                             function clearEditor() {
                                 selectedId = ""
                                 memoryTitle.text = ""
@@ -517,6 +518,9 @@ ApplicationWindow {
                                 target: chatController
                                 function onMemoryRecordsChanged() {
                                     memoryPanel.memoryItems = chatController.memoryRecords(memorySearch.text)
+                                }
+                                function onMemoryCandidatesChanged() {
+                                    memoryPanel.candidateItems = chatController.pendingMemoryCandidates()
                                 }
                             }
                             RowLayout {
@@ -531,6 +535,65 @@ ApplicationWindow {
                                 color: "#91a0b2"
                                 wrapMode: Text.WordWrap
                                 font.pixelSize: 11
+                            }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: candidateItems.length > 0 ? 150 : 0
+                                visible: candidateItems.length > 0
+                                radius: 10
+                                color: "#182637"
+                                border.color: "#8a7040"
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    spacing: 6
+                                    Text {
+                                        text: "Предложения из диалога · " + memoryPanel.candidateItems.length
+                                        color: "#e9c77c"
+                                        font.pixelSize: 12
+                                        font.bold: true
+                                    }
+                                    ListView {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        clip: true
+                                        spacing: 5
+                                        model: memoryPanel.candidateItems
+                                        delegate: RowLayout {
+                                            width: ListView.view.width
+                                            spacing: 8
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 2
+                                                Text {
+                                                    text: modelData.changeKind + " · " + modelData.title
+                                                    color: "#e8eef5"
+                                                    font.pixelSize: 10
+                                                    font.bold: true
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.content + " — " + modelData.explanation
+                                                    color: "#a9b8c9"
+                                                    font.pixelSize: 9
+                                                    wrapMode: Text.WordWrap
+                                                    maximumLineCount: 2
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+                                            Button {
+                                                text: "Сохранить"
+                                                enabled: !chatController.busy
+                                                onClicked: chatController.approveMemoryCandidate(modelData.id)
+                                            }
+                                            Button {
+                                                text: "Отклонить"
+                                                enabled: !chatController.busy
+                                                onClicked: chatController.rejectMemoryCandidate(modelData.id)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             TextField {
                                 id: memorySearch
