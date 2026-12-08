@@ -635,7 +635,7 @@ ApplicationWindow {
                                         Switch {
                                             id: cloudFallbackSwitch
                                             checked: chatController.cloudFallbackEnabled
-                                            enabled: !chatController.busy
+                                            enabled: !chatController.busy && chatController.cloudFallbackAvailable
                                             onToggled: {
                                                 if (!chatController.setCloudFallbackEnabled(checked))
                                                     checked = chatController.cloudFallbackEnabled
