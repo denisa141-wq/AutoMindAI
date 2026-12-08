@@ -123,7 +123,7 @@ jobs:
         timeout-minutes: 5
         run: |
           mkdir -p build
-          python3 tools/create_avatar_preview_gif.py
+          /usr/bin/python3 tools/create_avatar_preview_gif.py
           test -s build/automindai_assistant_preview.gif
 
       - name: Upload generated GLB for visual review
