@@ -45,6 +45,19 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
     CHECK(bridge.emotion() == QStringLiteral("smile"));
     CHECK(bridge.setEmotion(QStringLiteral("crying")));
     CHECK(bridge.emotion() == QStringLiteral("crying"));
+    CHECK(bridge.setEmotion(QStringLiteral("surprise")));
+    CHECK(std::abs(bridge.surprise() - 1.0F) < 0.0001F);
+    CHECK(std::abs(bridge.interest() - 0.25F) < 0.0001F);
+    CHECK(bridge.setEmotion(QStringLiteral("empathy")));
+    CHECK(std::abs(bridge.empathy() - 1.0F) < 0.0001F);
+    CHECK(bridge.setEmotion(QStringLiteral("interest")));
+    CHECK(std::abs(bridge.interest() - 1.0F) < 0.0001F);
+    CHECK(bridge.setEmotion(QStringLiteral("fatigue")));
+    CHECK(std::abs(bridge.fatigue() - 1.0F) < 0.0001F);
+    CHECK(bridge.setEmotion(QStringLiteral("motivation")));
+    CHECK(std::abs(bridge.motivation() - 1.0F) < 0.0001F);
+    CHECK(bridge.setEmotion(QStringLiteral("curiosity")));
+    CHECK(std::abs(bridge.curiosity() - 1.0F) < 0.0001F);
     CHECK(!bridge.setEmotion(QStringLiteral("surprised-unknown")));
 
     bridge.setEmotionFromText(QStringLiteral("Отлично, проверка успешно завершена!"));
