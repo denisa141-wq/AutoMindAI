@@ -1,9 +1,15 @@
 #include "chat_controller.hpp"
 
 #include <QCoreApplication>
+#include <QEventLoop>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QUuid>
 #include <QtGlobal>
 
@@ -30,6 +36,13 @@ int main(int argc, char* argv[]) {
     }
     config.write("ai.base_url = https://api.openai.com/v1\nai.model = gpt-4o-mini\n");
     config.close();
+    QFile originalConfigFile(configPath);
+    if (!originalConfigFile.open(QIODevice::ReadOnly)) return 1;
+    const QByteArray originalConfig = originalConfigFile.readAll();
+    originalConfigFile.close();
+
+    const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir(appDataPath).removeRecursively();
 
     ChatController controller(configPath);
     if (!controller.configured()) {
@@ -54,6 +67,20 @@ int main(int argc, char* argv[]) {
     }
     if (controller.cloudFallbackEnabled()) {
         std::cerr << "Rejected cloud fallback setting must remain disabled\n";
+        return 1;
+    }
+    if (!controller.setCloudFallbackEnabled(false)) {
+        std::cerr << "Writing a user override for cloud fallback failed\n";
+        return 1;
+    }
+    QFile configAfterWrite(configPath);
+    if (!configAfterWrite.open(QIODevice::ReadOnly) ||
+        configAfterWrite.readAll() != originalConfig) {
+        std::cerr << "Changing cloud fallback must not rewrite the core config file\n";
+        return 1;
+    }
+    if (!QFile::exists(configPath + QStringLiteral(".user.ini"))) {
+        std::cerr << "Cloud fallback override was not written to its sidecar file\n";
         return 1;
     }
 
@@ -92,6 +119,33 @@ int main(int argc, char* argv[]) {
     if (!controller.deleteMemoryRecord(memoryId, true) ||
         !controller.memoryRecords(uniqueToken).isEmpty()) {
         std::cerr << "Confirmed memory deletion failed\n";
+        return 1;
+    }
+
+    // An oversized submitted turn must be bounded, not prevent the whole
+    // conversation history from being persisted.
+    controller.sendMessage(QString(1024 * 1024 + 128, QLatin1Char('x')));
+    QEventLoop waitForRequest;
+    QObject::connect(&controller, &ChatController::busyChanged, &waitForRequest, [&]() {
+        if (!controller.busy()) waitForRequest.quit();
+    });
+    QTimer::singleShot(10000, &waitForRequest, &QEventLoop::quit);
+    if (controller.busy()) waitForRequest.exec();
+    if (controller.busy()) {
+        std::cerr << "Timed out waiting for oversized history regression request\n";
+        return 1;
+    }
+    const QString historyFilePath = QDir(appDataPath).filePath(QStringLiteral("data/chat_history.json"));
+    QFile historyFile(historyFilePath);
+    if (!historyFile.open(QIODevice::ReadOnly)) {
+        std::cerr << "Oversized chat turn prevented history file creation\n";
+        return 1;
+    }
+    const auto historyDocument = QJsonDocument::fromJson(historyFile.readAll());
+    const auto storedMessages = historyDocument.object().value(QStringLiteral("messages")).toArray();
+    if (storedMessages.isEmpty() ||
+        storedMessages.front().toObject().value(QStringLiteral("content")).toString().size() != 1024 * 1024) {
+        std::cerr << "Oversized chat turn was not safely truncated in persisted history\n";
         return 1;
     }
 
