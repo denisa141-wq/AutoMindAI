@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <filesystem>
 #include <mutex>
+#include <unordered_map>
+#include <unordered_set>
 #include <string>
 #include <vector>
 
@@ -49,9 +51,9 @@ private:
     static bool valid_record(const KnowledgeRecord& record, std::string& error);
     static std::vector<std::string> tokenize(const std::string& text);
     struct SearchDocument {
-        std::vector<std::string> title_terms;
-        std::vector<std::string> body_terms;
-        std::vector<std::string> tag_terms;
+        std::unordered_set<std::string> title_terms;
+        std::unordered_map<std::string, std::size_t> body_term_counts;
+        std::unordered_set<std::string> tag_terms;
     };
     void rebuild_search_index_locked();
     StoreResult save_locked() const;
