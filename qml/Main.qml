@@ -551,8 +551,8 @@ ApplicationWindow {
                             }
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: candidateItems.length > 0 ? 150 : 0
-                                visible: candidateItems.length > 0
+                                Layout.preferredHeight: memoryPanel.candidateItems.length > 0 ? 150 : 0
+                                visible: memoryPanel.candidateItems.length > 0
                                 radius: 10
                                 color: "#182637"
                                 border.color: "#8a7040"
@@ -561,7 +561,7 @@ ApplicationWindow {
                                     anchors.margins: 10
                                     spacing: 6
                                     Text {
-                                        text: "Предложения из диалога · " + memoryPanel.candidateItems.length
+                                        text: "Предложения из диалога · " + memoryPanel.memoryPanel.candidateItems.length
                                         color: "#e9c77c"
                                         font.pixelSize: 12
                                         font.bold: true
