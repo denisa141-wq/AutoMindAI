@@ -436,7 +436,7 @@ add_zone_morphs(lower_lip, [
 ])
 
 # Dedicated jaw component: independent from the lip meshes and face controls.
-jaw = uv_sphere("Jaw_Morphs", (0, -0.355, 1.735), (0.205, 0.055, 0.105), SKIN, 48, 24)
+jaw = uv_sphere("Jaw_Morphs", (0, -0.372, 1.735), (0.190, 0.012, 0.078), SKIN, 48, 24)
 skin_to(jaw, "Head")
 add_zone_morphs(jaw, [
     ("jawOpen", 0.000, 0.012, -0.045),
@@ -449,7 +449,7 @@ add_zone_morphs(jaw, [
 ])
 
 # Philtrum / subnasal area and cheek pads have their own expression channels.
-philtrum = uv_sphere("Philtrum_Morphs", (0, -0.421, 1.866), (0.034, 0.014, 0.036), SKIN, 32, 20)
+philtrum = uv_sphere("Philtrum_Morphs", (0, -0.399, 1.866), (0.026, 0.006, 0.026), SKIN, 32, 20)
 skin_to(philtrum, "Head")
 add_zone_morphs(philtrum, [
     ("philtrumRaise", 0.000, -0.004, 0.012),
@@ -459,7 +459,7 @@ add_zone_morphs(philtrum, [
 ])
 
 for side, sign in (("L", -1), ("R", 1)):
-    cheek = uv_sphere("Cheek_Morphs." + side, (sign*0.255, -0.335, 1.875), (0.105, 0.045, 0.090), SKIN, 40, 24)
+    cheek = uv_sphere("Cheek_Morphs." + side, (sign*0.255, -0.330, 1.875), (0.082, 0.008, 0.060), SKIN, 40, 24)
     skin_to(cheek, "Head")
     add_zone_morphs(cheek, [
         ("cheekRaise" + side, 0.000, -0.006, 0.022),
