@@ -40,5 +40,5 @@ public:
 private:
     void ApplyMorphs();
     UPROPERTY(EditAnywhere, Category="Avatar|Morph Mapping")
-    TMap<FName, FName> SemanticToMorph;
+    TMap<FName, TArray<FName>> SemanticToMorphs;
 };
