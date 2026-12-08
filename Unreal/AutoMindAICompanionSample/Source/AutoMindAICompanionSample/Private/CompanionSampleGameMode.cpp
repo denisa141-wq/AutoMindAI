@@ -5,7 +5,6 @@
 #include "Camera/CameraActor.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/StaticMeshComponent.h"
-#include "UObject/ConstructorHelpers.h"
 
 void ACompanionSampleGameMode::BeginPlay()
 {
@@ -16,10 +15,10 @@ void ACompanionSampleGameMode::BeginPlay()
     AStaticMeshActor* Floor = World->SpawnActor<AStaticMeshActor>(FVector(0, 0, -20), FRotator::ZeroRotator);
     if (Floor)
     {
-        static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
-        if (Cube.Succeeded())
+        UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+        if (Cube)
         {
-            Floor->GetStaticMeshComponent()->SetStaticMesh(Cube.Object);
+            Floor->GetStaticMeshComponent()->SetStaticMesh(Cube);
             Floor->SetActorScale3D(FVector(8, 8, 0.2f));
         }
     }
