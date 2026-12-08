@@ -108,6 +108,13 @@ The audio path must use the exact audio stream that is played to the user. Do no
 
 NVIDIA Audio2Face is a candidate adapter, not yet a locked dependency. Before implementation is committed, verify current SDK/runtime availability, supported Unreal Engine version, supported GPU/driver requirements, redistribution terms and licensing. If any requirement is unsuitable, keep the adapter interface provider-neutral and evaluate the current NVIDIA ACE/Audio2Face successor path or a compatible viseme pipeline.
 
+## Engine, SDK and licensing gates
+
+- Current MetaHuman authoring is integrated into Unreal Engine 5.6 and later; the companion baseline must therefore be UE 5.6+ rather than an unspecified UE5 release.
+- NVIDIA currently publishes an Audio2Face-3D Unreal plugin for UE 5.6 (and separate builds for other supported UE versions). Pin the plugin to the exact engine minor version; do not mix binaries across UE versions.
+- NVIDIA's Audio2Face-3D SDK is a separate C++/Python integration option. The SDK and model weights have distinct licensing terms; verify each downloaded component before redistribution.
+- MetaHuman/Epic licensing must be reviewed before shipping an AI assistant that uses a generated MetaHuman. In particular, do not use MetaHuman Creator assets or technology to train or test AutoMindAI models. If the intended product use is not clearly permitted by the applicable EULA, use a separately licensed character pipeline instead. The project must not treat a technical integration as proof of legal permission.
+
 ## Voice provider
 
 The realtime voice provider is also an adapter. Initial target may use the OpenAI Realtime API, subject to API access, current pricing, supported transport and account configuration. The Qt/UE clients must not embed a long-lived API key. A local provider can be added later behind the same interface.
@@ -126,6 +133,7 @@ Microphone and camera are opt-in, visibly active only while permission is grante
 ## Delivery sequence
 
 ### Phase A — protocol and dependency audit
+- Confirm UE 5.6+ and obtain an explicit licensing review for the intended AI-assistant product use before generating or distributing a MetaHuman.
 - Keep the existing avatar controller as the source of the eight emotion channels.
 - Add a versioned IPC contract and capability negotiation.
 - Confirm Qt WebSockets availability in the Windows build matrix.
