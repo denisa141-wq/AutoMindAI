@@ -8,14 +8,14 @@ from tools.validate_balsam_avatar import model_morph_target_count
 
 
 class BalsamMorphContractTests(unittest.TestCase):
-    def test_matches_balsam_nose_bridge_binding_count(self):
+    def test_counts_nose_bridge_binding_without_numeric_suffix(self):
         qml = """
         Model {
             objectName: "NoseBridge_Morphs"
-            morphTargets: [morphTarget194, morphTarget195]
+            morphTargets: [morphTarget194, morphTarget195, morphTarget]
         }
         """
-        self.assertEqual(model_morph_target_count(qml, "NoseBridge_Morphs"), 2)
+        self.assertEqual(model_morph_target_count(qml, "NoseBridge_Morphs"), 3)
 
     def test_counts_face_morph_bindings(self):
         qml = """
