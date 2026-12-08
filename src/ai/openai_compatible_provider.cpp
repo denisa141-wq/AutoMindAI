@@ -271,6 +271,17 @@ bool extract_chat_content(const std::string& body, std::string& content) {
     return true;
 }
 
+bool is_loopback_http_endpoint(const std::string& url) {
+    const auto starts_with_host = [&url](const std::string& prefix) {
+        if (url.compare(0, prefix.size(), prefix) != 0) return false;
+        return url.size() == prefix.size() || url[prefix.size()] == '/' ||
+               url[prefix.size()] == ':' || url[prefix.size()] == '?';
+    };
+    return starts_with_host("http://127.0.0.1") ||
+           starts_with_host("http://localhost") ||
+           starts_with_host("http://[::1]");
+}
+
 std::string make_endpoint(std::string base_url) {
     while (!base_url.empty() && base_url.back() == '/') base_url.pop_back();
     constexpr const char* suffix = "/chat/completions";
@@ -323,7 +334,9 @@ std::string_view OpenAICompatibleProvider::id() const noexcept {
 
 GenerationResult OpenAICompatibleProvider::generate(
     const std::vector<ChatMessage>& messages, const GenerationOptions& options) {
-    if (settings_.api_key.empty()) return {false, {}, "API key is not configured"};
+    if (settings_.api_key.empty() && !is_loopback_http_endpoint(settings_.base_url)) {
+        return {false, {}, "API key is not configured for a non-local endpoint"};
+    }
     if (messages.empty()) return {false, {}, "At least one chat message is required"};
     if (!std::isfinite(options.temperature) || options.temperature < 0.0 ||
         options.temperature > 2.0 || options.max_output_tokens == 0 ||
@@ -335,10 +348,12 @@ GenerationResult OpenAICompatibleProvider::generate(
     request.url = make_endpoint(settings_.base_url);
     request.timeout = settings_.timeout;
     request.headers = {
-        {"Authorization", "Bearer " + settings_.api_key},
         {"Content-Type", "application/json"},
         {"Accept", "application/json"}
     };
+    if (!settings_.api_key.empty()) {
+        request.headers.emplace_back("Authorization", "Bearer " + settings_.api_key);
+    }
     request.body = make_request_body(settings_.model, messages, options);
 
     const auto response = transport_->post(request);
