@@ -19,6 +19,8 @@ void extracts_only_explicit_phrases() {
     CHECK(candidates[0].content == "краткие технические ответы");
     CHECK(extractor.extract("У меня автомобиль с дизельным двигателем.").empty());
     CHECK(extractor.extract("Сегодня хорошая погода.").empty());
+    CHECK(extractor.extract("Мне нравится эта машина.").empty());
+    CHECK(extractor.extract("I like this car").empty());
 }
 
 void requires_approval_and_persists_after_approval() {
