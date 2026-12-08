@@ -34,7 +34,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "Could not create test configuration\n";
         return 1;
     }
-    config.write("ai.base_url = https://api.openai.com/v1\nai.model = gpt-4o-mini\n");
+    config.write("ai.local_base_url = http://127.0.0.1:11434/v1\nai.local_model = test-local-model\nai.cloud_base_url = https://api.openai.com/v1\nai.cloud_model = test-cloud-model\n");
     config.close();
     QFile originalConfigFile(configPath);
     if (!originalConfigFile.open(QIODevice::ReadOnly)) return 1;
@@ -57,8 +57,8 @@ int main(int argc, char* argv[]) {
         std::cerr << "Cloud fallback must not be available without an API key\n";
         return 1;
     }
-    if (!controller.status().contains(QStringLiteral("Ollama"))) {
-        std::cerr << "Local Ollama provider status is not reported\n";
+    if (!controller.status().contains(QStringLiteral("test-local-model"))) {
+        std::cerr << "Configured local model name is not reflected in the provider status\n";
         return 1;
     }
     if (controller.setCloudFallbackEnabled(true)) {
