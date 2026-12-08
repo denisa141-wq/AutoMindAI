@@ -28,7 +28,7 @@ int main(int argc, char* argv[]) {
         std::cerr << "Could not create test configuration\n";
         return 1;
     }
-    config.write("ai.base_url = https://api.openai.com/v1\nai.model = gpt-4o-mini\n");
+    config.write("ai.local_base_url = http://127.0.0.1:11434/v1\nai.local_model = test-local-model\nai.cloud_base_url = https://api.openai.com/v1\nai.cloud_model = test-cloud-model\n");
     config.close();
 
     ChatController controller(configPath);
