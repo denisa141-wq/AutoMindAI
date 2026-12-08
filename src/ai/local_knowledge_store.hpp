@@ -45,6 +45,10 @@ public:
     std::size_t size() const;
     const std::filesystem::path& path() const noexcept;
 
+// Migrate by copying and validating; the legacy source is never removed.
+StoreResult migrate_store_file(const std::filesystem::path& legacy_path,
+                               const std::filesystem::path& target_path);
+
 private:
     static bool valid_record(const KnowledgeRecord& record, std::string& error);
     static std::vector<std::string> tokenize(const std::string& text);

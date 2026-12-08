@@ -124,6 +124,69 @@ void empty_path_rejected() {
     CHECK(!store.save().success);
 }
 
+void migration_handles_first_run_and_upgrade() {
+    const auto root = std::filesystem::temp_directory_path() / "automindai-migration-upgrade";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    const auto legacy = root / "old" / "data" / "memory.bin";
+    const auto target = root / "new" / "data" / "memory.bin";
+    {
+        LocalKnowledgeStore source(legacy);
+        CHECK(source.load().success);
+        CHECK(source.upsert(memory("legacy-id", "Legacy preference", "Keep this data")).success);
+    }
+    CHECK(migrate_store_file(legacy, target).success);
+    CHECK(std::filesystem::exists(legacy));
+    {
+        LocalKnowledgeStore migrated(target);
+        CHECK(migrated.load().success);
+        CHECK(migrated.size() == 1);
+        CHECK(migrated.records()[0].id == "legacy-id");
+    }
+    CHECK(migrate_store_file(legacy, target).success);
+    CHECK(std::filesystem::exists(legacy));
+    std::filesystem::remove_all(root, ec);
+}
+
+void migration_never_overwrites_existing_target() {
+    const auto root = std::filesystem::temp_directory_path() / "automindai-migration-conflict";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    const auto legacy = root / "old.bin";
+    const auto target = root / "new.bin";
+    {
+        LocalKnowledgeStore oldStore(legacy);
+        CHECK(oldStore.load().success);
+        CHECK(oldStore.upsert(memory("old", "Old", "Legacy")).success);
+        LocalKnowledgeStore newStore(target);
+        CHECK(newStore.load().success);
+        CHECK(newStore.upsert(memory("new", "New", "Current")).success);
+    }
+    CHECK(migrate_store_file(legacy, target).success);
+    LocalKnowledgeStore result(target);
+    CHECK(result.load().success);
+    CHECK(result.size() == 1);
+    CHECK(result.records()[0].id == "new");
+    CHECK(std::filesystem::exists(legacy));
+    std::filesystem::remove_all(root, ec);
+}
+
+void migration_rejects_corrupt_legacy_and_preserves_source() {
+    const auto root = std::filesystem::temp_directory_path() / "automindai-migration-corrupt";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    const auto legacy = root / "old.bin";
+    const auto target = root / "new.bin";
+    std::filesystem::create_directories(root);
+    { std::ofstream out(legacy, std::ios::binary); out << "broken-store"; }
+    CHECK(!migrate_store_file(legacy, target).success);
+    CHECK(std::filesystem::exists(legacy));
+    CHECK(!std::filesystem::exists(target));
+    CHECK(migrate_store_file(root / "missing.bin", target).success);
+    CHECK(!std::filesystem::exists(target));
+    std::filesystem::remove_all(root, ec);
+}
+
 void empty_query_and_limit() {
     const auto path = test_path("query");
     LocalKnowledgeStore store(path);
@@ -143,6 +206,9 @@ int main() {
     invalid_records_rejected();
     corrupt_store_is_not_silently_accepted();
     empty_query_and_limit();
+    migration_handles_first_run_and_upgrade();
+    migration_never_overwrites_existing_target();
+    migration_rejects_corrupt_legacy_and_preserves_source();
     empty_path_rejected();
     if (failures != 0) {
         std::cerr << failures << " memory tests failed\n";
