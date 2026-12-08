@@ -46,7 +46,6 @@ private:
     void SendEnvelope(const FString& Type, const TSharedRef<class FJsonObject>& Payload);
     bool bAuthenticated = false;
     FString SessionId;
-    FString PendingToken;
     FString AuthToken;
     FString CompanionHost = TEXT("127.0.0.1");
     int32 CompanionPort = 8765;
