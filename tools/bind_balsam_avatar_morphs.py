@@ -38,60 +38,60 @@ def _matching_brace(text: str, opening: int) -> int:
     raise ValueError("Unclosed QML block")
 
 
-def _remove_baked_weight_animations(qml_text: str) -> str:
-    """Remove Balsam keyframe groups that would override live semantic weights."""
-    ranges = []
+def _blocks(text: str, type_name: str):
     cursor = 0
-    while True:
-        start = qml_text.find("KeyframeGroup", cursor)
-        if start < 0:
-            break
-        opening = qml_text.find("{", start)
-        if opening < 0:
-            raise ValueError("Malformed KeyframeGroup declaration")
-        end = _matching_brace(qml_text, opening)
-        block = qml_text[start:end]
+    token = re.compile(r"\b" + re.escape(type_name) + r"\s*\{")
+    while match := token.search(text, cursor):
+        opening = text.find("{", match.start(), match.end())
+        end = _matching_brace(text, opening)
+        yield match.start(), end, text[match.start():end]
+        cursor = end
+
+
+def _remove_baked_weight_animations(qml_text: str) -> str:
+    ranges = []
+    for start, end, block in _blocks(qml_text, "KeyframeGroup"):
         target = re.search(r"\btarget\s*:\s*(morphTarget\d+)\b", block)
         if target and target.group(1) in TARGET_BINDINGS and re.search(
             r'\bproperty\s*:\s*"weight"', block
         ):
             ranges.append((start, end))
-        cursor = end
     for start, end in reversed(ranges):
         qml_text = qml_text[:start] + qml_text[end:]
     return qml_text
 
 
 def bind_semantic_morphs(qml_text: str) -> str:
-    if not re.search(r"\bNode\s*\{\s*\n\s*id:\s*node\b", qml_text):
-        raise ValueError("Generated Balsam QML root Node with id 'node' was not found")
+    root = re.compile(r"\bNode\s*\{\s*\n\s*id:\s*node\b")
+    roots = list(root.finditer(qml_text))
+    if len(roots) != 1:
+        raise ValueError("Expected exactly one generated root Node with id 'node'")
 
     output = qml_text
     for target_id, property_name in TARGET_BINDINGS.items():
-        pattern = re.compile(
-            r"(MorphTarget\s*\{(?:(?!\n\s*\}).)*?\bid:\s*"
-            + re.escape(target_id)
-            + r"\b(?:(?!\n\s*\}).*?)(\n\s*\})",
-            re.DOTALL,
-        )
-        matches = list(pattern.finditer(output))
+        matches = [
+            (start, end, block)
+            for start, end, block in _blocks(output, "MorphTarget")
+            if re.search(r"\bid\s*:\s*" + re.escape(target_id) + r"\b", block)
+        ]
         if len(matches) != 1:
             raise ValueError(
                 f"Expected exactly one MorphTarget declaration for {target_id}, found {len(matches)}"
             )
-        block = matches[0].group(0)
+        start, end, block = matches[0]
         if re.search(r"\bweight\s*:", block):
             raise ValueError(f"{target_id} already has a weight binding")
-        output = output[:matches[0].start()] + block[:-1] + (
-            f"        weight: node.{property_name}\n    }}"
-        ) + output[matches[0].end():]
+        updated = block[:-1] + f"    weight: node.{property_name}\n}}"
+        output = output[:start] + updated + output[end:]
 
-    root_marker = re.compile(r"(Node\s*\{\s*\n\s*id:\s*node\s*\n)")
-    if len(list(root_marker.finditer(output))) != 1:
+    roots = list(root.finditer(output))
+    if len(roots) != 1:
         raise ValueError("Expected exactly one generated root Node")
-    output = root_marker.sub(lambda match: match.group(1) + ROOT_PROPERTIES, output, count=1)
-    output = _remove_baked_weight_animations(output)
-    return output
+    line_end = output.find("\n", roots[0].end())
+    if line_end < 0:
+        raise ValueError("Generated root Node header is incomplete")
+    output = output[:line_end + 1] + ROOT_PROPERTIES + output[line_end + 1:]
+    return _remove_baked_weight_animations(output)
 
 
 def main() -> int:
