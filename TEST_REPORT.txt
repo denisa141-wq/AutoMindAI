@@ -2,19 +2,21 @@ AutoMindAI — verification report for the working branch
 
 Working branch
 - Branch: codex/automindai-fix
-- Tested source commit: 749d52591e9fd4f7157b84089b06727a1500f8f5
+- Tested source commit: ebc15e4b0d2ff9725b5d2585fc1277c9f3347299
 - Control point: 912915e981fee8ec8400b7e6aea53c9f76e7e7bc
 - The control point remains an ancestor of the working branch.
-- Backup branch backup/codex-automindai-fix-mode-routing-2026-12-08 points to the tested source commit.
-- Current verification run: GitHub Actions run 48103318389 (pull request #56 to a backup branch; not a PR to main).
+- Backup branch backup/codex-automindai-fix-after-concurrency-2026-12-08 points to the tested source commit.
+- Current verification run: GitHub Actions run 48104382124 (temporary PR #57 against a backup branch; not a PR to main).
 
 Build and tests
 - Windows 2022 / MSVC / Qt 6.8.3: build succeeded; CTest 28/28 passed.
 - Ubuntu 24.04 / GCC / Qt 6.8.3: build succeeded; CTest 28/28 passed.
 - Ubuntu Qt Quick startup smoke test: application remained running for the required 10 seconds.
+- The AI core regression test confirms that history reads and reset remain responsive during a blocked model request, and that a reset is not undone when the request completes.
 - No compile errors or test failures were reported.
 - Non-blocking warnings remain in tests/openai_compatible_provider_tests.cpp for partially initialized HttpResponse test values.
-- CI also reports the GitHub Actions Node.js 20 deprecation warning; it did not fail the build.
+- MSVC reports D9025 because the test target deliberately overrides /DNDEBUG with /UNDEBUG to keep assertions active; this is expected by the current test configuration.
+- GitHub Actions reports a Node.js 20 deprecation warning; it did not fail the build.
 
 Integrated interaction-mode feature
 - Added InteractionModeRouter with diagnostics, programming, and social modes.
@@ -23,6 +25,12 @@ Integrated interaction-mode feature
 - Technical diagnostic intent takes precedence over social keywords in mixed messages.
 - Added tests for mode selection, mode persistence, manual override, and uppercase Cyrillic text handling.
 - This is deterministic keyword-based routing, not an AI classifier or analysis of voice/visual signals.
+
+Conversation-engine concurrency hardening
+- Model requests are serialized with a dedicated send mutex.
+- The conversation-state mutex is no longer held while the provider generates a response.
+- History reads and reset can proceed during a slow model request.
+- A history revision counter prevents an in-flight response from restoring turns after the user resets the conversation.
 
 Current source scope
 - C++20 portable core and CLI.
