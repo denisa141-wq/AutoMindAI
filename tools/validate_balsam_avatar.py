@@ -31,7 +31,7 @@ def model_morph_target_count(qml_text: str, object_name: str) -> int:
     if model_end is None:
         raise SystemExit(f"Unclosed Model block for {object_name!r}")
     block = qml_text[model_start:model_end]
-    match = re.search(r"\bmorphTargets\s*:\s*\[([^]]*)\\]", block, re.DOTALL)
+    match = re.search(r"\bmorphTargets\s*:\s*\[([^]]*)\]", block, re.DOTALL)
     if not match:
         raise SystemExit(f"Model {object_name!r} has no morphTargets binding")
     return len(re.findall(r"\bmorphTarget\d+\b", match.group(1)))
