@@ -68,7 +68,7 @@ bool validate(const Message& message, QString* error) {
         if (error) *error = QStringLiteral("Invalid companion session id");
         return false;
     }
-    if (message.sequence == 0 || message.sequence > static_cast<quint64>(std::numeric_limits<qint64>::max())) {
+    if (message.sequence == 0 || message.sequence > 9007199254740991ULL) {
         if (error) *error = QStringLiteral("Sequence must be greater than zero");
         return false;
     }
