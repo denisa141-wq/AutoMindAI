@@ -48,8 +48,10 @@ CompanionProcessManager::CompanionProcessManager(QObject* parent)
             stop();
     });
     connect(&server_, &CompanionServer::connectionClosed, this, [this] {
+        // Keep the listener and the same ephemeral session alive briefly so a
+        // transient UE5/network restart can reconnect without restarting Qt.
         if (process_.state() != QProcess::NotRunning)
-            emit failed(QStringLiteral("Companion WebSocket disconnected"));
+            authenticationTimer_.start(10000);
     });
     connect(&server_, &CompanionServer::protocolError, this,
             [this](const QString& reason) { emit failed(reason); });
