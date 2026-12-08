@@ -1,10 +1,12 @@
 # AutoMindAI
 
-AutoMindAI is being developed as a universal AI platform first. Automotive diagnostics and ECU engineering will be added later as a separate specialization.
+AutoMindAI is a cross-platform C++20 application foundation for an AI-assisted automotive diagnostics and ECU-engineering platform. The current working branch is `codex/automindai-fix`; it is maintained separately from the newer `main` branch.
 
-## Current milestone: 0.11.0 — provider-neutral AI conversation core
+## Current source milestone: 0.26.1
 
-This milestone adds a cross-platform serial byte channel and an ELM327 command client. It supports USB serial adapters and Bluetooth Classic SPP adapters exposed by the operating system as a COM/tty serial port, initializes the adapter, sends Mode 01/03 requests, applies command timeouts and bounded retries, and decodes responses through the existing parser. A transport failure puts the command stream into a fail-closed desynchronized state; create a new client after reopening the serial port before issuing further commands. The Qt Quick desktop UI remains an optional target.
+The repository root is the active source tree. The project includes a portable C++20 core, CLI, configuration and module/plugin infrastructure, AI conversation and local-knowledge components, automatic interaction-mode routing (automotive diagnostics, programming, and social conversation), manual mode override, assistant profile persistence, OBD-II decoding, an ELM327 response parser, and a cross-platform serial byte channel/client.
+
+The optional Qt Quick desktop target currently provides the profile-oriented UI. It is not the newer AI-chat/avatar desktop application available on `main`. Do not assume that features present on `main` are already integrated into this branch.
 
 ## Build
 
@@ -26,12 +28,24 @@ When Qt 6 is detected, CMake also creates `automindai_gui`. Without Qt, the port
 ## Current limitations
 
 - Serial transport supports USB serial and Bluetooth Classic SPP only when the operating system exposes the adapter as a COM port or tty device. Direct Bluetooth Low Energy GATT and Wi-Fi socket transports are not implemented. A real adapter/vehicle test is still required.
-- ISO-TP multi-frame reassembly, K-line, J2534, and CAN hardware interfaces are not implemented.
-- No code clearing, actuator tests, ECU programming, Flash/EEPROM write, or immobilizer operations are implemented.
-- PID support is intentionally limited to a documented standard subset. ECU support must be queried before requesting a PID.
-- Manufacturer-specific DTC descriptions, live-data scaling, and diagnostic sessions are not implemented.
-- The GUI remains an optional Qt Quick front end. Qt 6 is not installed in the current Linux build environment, so GUI compilation/runtime is not verified here.
-- Voice/TTS/STT, rendered 3D avatars, and lip synchronization are not connected. Profile preferences are persisted only.
+- ISO-TP multi-frame transport, K-line, J2534, and raw CAN hardware interfaces are not integrated in this branch.
+- No code clearing, actuator tests, ECU programming, Flash/EEPROM read/write, or immobilizer operations are implemented.
+- PID support is limited to the implemented standard subset. Manufacturer-specific DTC descriptions, live-data scaling, and diagnostic sessions are not implemented.
+- The GUI is optional. Its compilation and runtime must be verified in a Qt-enabled build; a core-only build does not verify the GUI.
+- Voice capture, STT/TTS, a production rigged 3D avatar, and audio-driven lip synchronization are not implemented in this branch.
+- The AI components provide application-level conversation/knowledge functionality; they do not train model weights autonomously.
 - Native plugins execute in-process and are not sandboxed. Load only trusted, reviewed plugins.
 
-See `docs/AI_CORE.md`, `docs/ARCHITECTURE.md`, `docs/ASSISTANT_PROFILE.md`, `docs/DESKTOP_UI.md`, and `docs/OBD2_FOUNDATION.md`.
+## Documentation
+
+See:
+- `docs/AI_CORE.md`
+- `docs/AI_MEMORY.md`
+- `docs/ARCHITECTURE.md`
+- `docs/ASSISTANT_PROFILE.md`
+- `docs/DESKTOP_UI.md`
+- `docs/OBD2_FOUNDATION.md`
+
+## Branch integration policy
+
+The working branch is maintained separately from `main`. Changes from `main` or feature branches must be ported selectively, reviewed for dependencies and conflicts, and tested before integration. Do not merge the entire divergent `main` history into this branch as a shortcut.
