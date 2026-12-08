@@ -1,32 +1,41 @@
-AutoMindAI 0.10.0 verification report
+AutoMindAI — verification report for the working branch
 
-Environment
-- OS: Linux x86_64
-- Compiler: GNU C++ 14.2.0
-- CMake: 3.31.6
-- C++ standard: C++20
-- Qt 6: not installed; GUI target disabled by CMake
+Working branch
+- Branch: codex/automindai-fix
+- Last audited source commit before this documentation update: 7a8963ae50907a23822acc329a9eaf7785cd3e81
+- Control point: 912915e981fee8ec8400b7e6aea53c9f76e7e7bc
+- The control point remains an ancestor of the working branch.
+- The backup branch backup/codex-automindai-fix-2026-12-08 was verified at the same source commit as the working branch before this documentation-only update.
 
-Build and tests
-- Debug: configure/build passed with -Werror; CTest 10/10 passed.
-- Release: configure/build passed with -Werror; CTest 10/10 passed.
-- AddressSanitizer + UndefinedBehaviorSanitizer: configure/build passed with -Werror; CTest 10/10 passed.
-- ASAN_OPTIONS=detect_leaks=1; UBSAN_OPTIONS=print_stacktrace=1.
-- Added fake-channel integration coverage for ELM327 reset/configuration sequence, Mode 01 RPM read, Mode 03 DTC read, pre-initialization rejection, invalid command rejection, bounded retry count, negative timeout rejection, transport timeout handling, fail-closed desynchronization, and channel close.
-- Rebuilt all three configurations after the final transport hardening changes; Debug, Release, and ASan/UBSan each passed CTest 10/10.
+Verification status
+- A previous project check reported 27/27 tests passing on Windows and Linux for working-branch commit 7a8963a.
+- A fresh GitHub Actions run record for that exact SHA was not returned by the latest workflow-run lookup. Re-run CI before treating this result as current release evidence.
+- The newer main branch has separate successful CI results. Those results do not verify this working branch and must not be copied here.
+- The current Qt GUI on this branch requires its own Qt-enabled build and runtime check. A core-only build does not verify QML or GUI resources.
+- No physical ELM327 adapter or vehicle test is claimed.
 
-New in 0.10.0
-- Native serial-port byte channel: Windows COM and POSIX tty implementation, 8-N-1, common baud rates.
-- ELM327 command client with prompt framing, bounded response size, bounded timeouts, and a hard maximum of three retries for adapter-level negative replies. Transport failures poison the current command stream and block further commands until a fresh channel/client is created, preventing late-response misassociation.
-- Adapter initialization: ATZ, ATE0, ATL0, ATS1, ATH1, ATSP0, ATAT1.
-- Mode 01 PID reads and Mode 03 DTC reads routed through the existing response parser and OBD-II decoder.
-- Bluetooth Classic SPP can be used when the OS exposes a virtual COM/tty serial port.
+Current verified scope (source inspection)
+- C++20 portable core and CLI.
+- Configuration, module registry and native plugin infrastructure.
+- AI conversation and local-knowledge components.
+- Assistant profile persistence.
+- OBD-II DTC/PID decoding for the implemented subset.
+- ELM327 response parsing and serial byte-channel/client foundation.
 
-Not verified / not implemented
-- Physical ELM327 adapter and vehicle communication; tests use a deterministic fake byte channel.
-- Windows/MSVC compilation and GitHub Actions execution.
-- Qt GUI compilation/runtime; Qt 6 is unavailable in this environment.
-- Bluetooth LE GATT and Wi-Fi transports.
-- ISO-TP multi-frame reassembly, K-line, J2534, and raw CAN hardware interfaces.
-- Manufacturer-specific diagnostic sessions, DTC databases, ECU programming, Flash/EEPROM writing, immobilizer operations.
-- TTS/STT, rendered 3D avatar, lip synchronization, and AI learning engine.
+Not implemented or not verified
+- OEM diagnostic sessions, manufacturer-specific DTC/live-data coverage, actuator tests, coding/adaptation.
+- Production ISO-TP multi-frame transport on physical CAN, K-line, J2534 or raw CAN hardware.
+- ECU Flash/EEPROM read/write, programming, immobilizer operations or recovery.
+- Real autonomous model-weight training.
+- Speech capture, STT/TTS, production rigged 3D avatar, and audio-driven lip synchronization.
+- Physical adapter/vehicle compatibility.
+- Full Qt GUI runtime on the user's Windows PC.
+
+Safety
+No ECU write/programming operation is implemented or validated. Do not use this build to modify ECU memory or calibrations. Any future programming workflow requires ECU identification, verified backups, stable power, explicit confirmation, and a tested recovery path.
+
+Branch policy
+- Keep all work on codex/automindai-fix.
+- Do not modify main.
+- Preserve control point 912915e.
+- Port changes selectively; do not merge the divergent main history wholesale.
