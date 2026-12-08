@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QUrl>
+#include <QByteArray>
 
 #include <filesystem>
 
@@ -19,6 +20,9 @@ static std::filesystem::path executablePath(const QString& argv0) {
 }
 
 int main(int argc, char* argv[]) {
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+        qputenv("QT_QUICK_CONTROLS_STYLE", QByteArrayLiteral("Fusion"));
+    }
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("AutoMindAI"));
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));

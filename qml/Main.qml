@@ -339,21 +339,15 @@ ApplicationWindow {
                                                          profileController.avatarGender === "female" &&
                                                          !chatController.busy && status === Image.Ready
                                             }
-                                            AnimatedSprite {
+                                            Image {
                                                 id: portraitThinkingAnimation
                                                 anchors.fill: parent
-                                                source: avatarTwentyFrameAvailable
-                                                       ? "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking_20.png"
-                                                       : "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
-                                                frameWidth: avatarTwentyFrameAvailable ? 264 : 80
-                                                frameHeight: avatarTwentyFrameAvailable ? 320 : 73
-                                                frameCount: avatarTwentyFrameAvailable ? 20 : 4
-                                                frameRate: avatarTwentyFrameAvailable ? 10 : 3
-                                                loops: Animation.Infinite
-                                                running: avatar3dLoader.status !== Loader.Ready &&
-                                                         profileController.avatarGender === "female" && chatController.busy
-                                                interpolate: true
-                                                visible: running && status === Image.Ready
+                                                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
+                                                fillMode: Image.PreserveAspectFit
+                                                smooth: true
+                                                visible: avatar3dLoader.status !== Loader.Ready &&
+                                                         profileController.avatarGender === "female" &&
+                                                         chatController.busy && status === Image.Ready
                                             }
                                         }
                                     }
@@ -491,6 +485,7 @@ ApplicationWindow {
                             id: deleteMemoryDialog
                             title: "Удалить запись памяти?"
                             modal: true
+                            width: 360
                             property string recordId: ""
                             contentItem: Text {
                                 text: "Это действие удалит запись из локальной базы памяти. Продолжить?"
@@ -561,7 +556,7 @@ ApplicationWindow {
                                     anchors.margins: 10
                                     spacing: 6
                                     Text {
-                                        text: "Предложения из диалога · " + memoryPanel.memoryPanel.candidateItems.length
+                                        text: "Предложения из диалога · " + memoryPanel.candidateItems.length
                                         color: "#e9c77c"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -1021,21 +1016,15 @@ ApplicationWindow {
                                 profileController.avatarGender === "female" &&
                                 !chatController.busy && status === Image.Ready
                         }
-                        AnimatedSprite {
+                        Image {
                             anchors.fill: parent
-                            source: avatarTwentyFrameAvailable
-                                ? "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking_20.png"
-                                : "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
-                            frameWidth: avatarTwentyFrameAvailable ? 264 : 80
-                            frameHeight: avatarTwentyFrameAvailable ? 320 : 73
-                            frameCount: avatarTwentyFrameAvailable ? 20 : 4
-                            frameRate: avatarTwentyFrameAvailable ? 10 : 3
-                            loops: Animation.Infinite
-                            running: window.agentPanelExpanded &&
+                            source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            visible: window.agentPanelExpanded &&
                                 dockAvatarLoader.status !== Loader.Ready &&
-                                profileController.avatarGender === "female" && chatController.busy
-                            interpolate: true
-                            visible: running && status === Image.Ready
+                                profileController.avatarGender === "female" &&
+                                chatController.busy && status === Image.Ready
                         }
                     }
                 }
