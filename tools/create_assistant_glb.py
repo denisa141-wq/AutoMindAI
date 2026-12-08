@@ -234,6 +234,76 @@ for name in targets:
         elif name == "mouthPucker" and abs(x) < 0.16 and -0.16 < z < 0.04 and y < -0.30:
             key.data[i].co.y -= 0.045
 
+
+def split_face_morph_mesh(source, upper_name, lower_name, upper_targets, lower_targets, split_z=0.12):
+    """Split the face surface into two watertight-by-shared-boundary regions.
+
+    Qt Quick 3D 6.8 supports at most eight morph targets per Model. Keeping
+    upper-face and lower-face shape keys on separate mesh objects preserves
+    all named controls without overlapping duplicate surfaces.
+    """
+    source_mesh = source.data
+    source_keys = source_mesh.shape_keys.key_blocks
+    regions = (
+        (upper_name, upper_targets, True),
+        (lower_name, lower_targets, False),
+    )
+    created = []
+    for object_name, target_names, is_upper in regions:
+        selected_polygons = []
+        used_vertices = set()
+        for polygon in source_mesh.polygons:
+            center_z = sum(source_mesh.vertices[index].co.z for index in polygon.vertices) / len(polygon.vertices)
+            if (center_z >= split_z) == is_upper:
+                selected_polygons.append(polygon)
+                used_vertices.update(polygon.vertices)
+        vertex_indices = sorted(used_vertices)
+        remap = {old_index: new_index for new_index, old_index in enumerate(vertex_indices)}
+        vertices = [source_mesh.vertices[index].co[:] for index in vertex_indices]
+        faces = [[remap[index] for index in polygon.vertices] for polygon in selected_polygons]
+        mesh = bpy.data.meshes.new(object_name + "Mesh")
+        mesh.from_pydata(vertices, [], faces)
+        mesh.materials.clear()
+        for material_slot in source_mesh.materials:
+            mesh.materials.append(material_slot)
+        mesh.update()
+        obj = bpy.data.objects.new(object_name, mesh)
+        bpy.context.collection.objects.link(obj)
+        obj.location = source.location.copy()
+        obj.rotation_mode = source.rotation_mode
+        obj.rotation_euler = source.rotation_euler.copy()
+        obj.rotation_quaternion = source.rotation_quaternion.copy()
+        obj.scale = source.scale.copy()
+        for new_polygon, old_polygon in zip(mesh.polygons, selected_polygons):
+            new_polygon.material_index = old_polygon.material_index
+            new_polygon.use_smooth = old_polygon.use_smooth
+        basis = obj.shape_key_add(name="Basis")
+        for new_index, old_index in enumerate(vertex_indices):
+            basis.data[new_index].co = source_keys["Basis"].data[old_index].co
+        for target_name in target_names:
+            target = obj.shape_key_add(name=target_name)
+            source_target = source_keys[target_name]
+            for new_index, old_index in enumerate(vertex_indices):
+                target.data[new_index].co = source_target.data[old_index].co
+        skin_to(obj, "Head")
+        created.append(obj)
+    bpy.data.objects.remove(source, do_unlink=True)
+    return created
+
+
+upper_face_targets = [
+    "eyeBlinkLeft", "eyeBlinkRight", "browDownLeft",
+    "browDownRight", "browInnerUpLeft", "browInnerUpRight",
+]
+lower_face_targets = [
+    "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft",
+    "mouthFrownRight", "jawOpen", "mouthPucker",
+]
+head, lower_face = split_face_morph_mesh(
+    head, "Face_Morphs", "FaceLower_Morphs",
+    upper_face_targets, lower_face_targets,
+)
+
 for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     eye = uv_sphere("EyeWhite." + side, (x, -0.355, 2.035), (0.105, 0.055, 0.067), EYE_WHITE)
     skin_to(eye, eye_bone)
@@ -381,6 +451,7 @@ area_light("Hair rim", (0.5, 2.5, 4.0), 650, 2.5, (0.55, 0.72, 1.0))
 preview_dir = ROOT / "build" / "avatar_preview"
 preview_dir.mkdir(parents=True, exist_ok=True)
 head_keys = head.data.shape_keys.key_blocks
+lower_face_keys = lower_face.data.shape_keys.key_blocks
 FRAME_COUNT = 24
 scene.frame_start, scene.frame_end = 1, FRAME_COUNT
 for frame in range(1, FRAME_COUNT + 1):
@@ -391,10 +462,12 @@ for frame in range(1, FRAME_COUNT + 1):
     head_keys["eyeBlinkLeft"].value = max(0.0, min(1.0, blink))
     head_keys["eyeBlinkRight"].value = max(0.0, min(1.0, blink))
     smile = 0.12 if frame >= 20 else 0.0
-    head_keys["mouthSmileLeft"].value = smile
-    head_keys["mouthSmileRight"].value = smile
-    for key_name in ("eyeBlinkLeft", "eyeBlinkRight", "mouthSmileLeft", "mouthSmileRight"):
+    lower_face_keys["mouthSmileLeft"].value = smile
+    lower_face_keys["mouthSmileRight"].value = smile
+    for key_name in ("eyeBlinkLeft", "eyeBlinkRight"):
         head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
+    for key_name in ("mouthSmileLeft", "mouthSmileRight"):
+        lower_face_keys[key_name].keyframe_insert(data_path="value", frame=frame)
     scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
     bpy.ops.render.render(write_still=True)
 
