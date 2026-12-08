@@ -59,3 +59,9 @@ Qt 6.8 RuntimeLoader does not provide the query() / queryAll() methods added in 
 ## Built-in DTC decoding command
 
 The chat controller handles an explicit `decode-dtc:` prefix locally through the built-in Diagnostics agent. Enter four-hex-digit SAE DTC values separated by spaces or commas, for example `decode-dtc: 0301 0100`. This path decodes supplied bytes only; it does not connect to an ECU, read live vehicle data, clear codes, or issue diagnostic commands. Other chat messages continue through the configured model provider.
+
+## Facial pose channels (intermediate adapter)
+
+The platform-neutral avatar controller now converts the eight emotion channels and the speaking amplitude into twelve normalized facial pose weights matching `assets/avatar_rig_manifest.json`: independent eye blinks, brow lowering/raising, smile/frown, jaw opening and lip pucker. The Qt bridge exposes these values as read-only QML properties, and unit tests cover emotion mapping, range limits and speech gating.
+
+This is a data/adapter milestone only. Qt 6.8 RuntimeLoader still does not expose a supported way for this bridge to discover and drive morph targets inside an imported GLB. The values are not yet applied to the imported mesh, and jaw opening from the current speech level is not audio-derived phoneme/viseme lip sync. A Qt 6.8-compatible asset conversion/runtime binding remains required before enabling visible morph animation.
