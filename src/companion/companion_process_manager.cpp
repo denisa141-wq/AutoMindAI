@@ -94,8 +94,10 @@ bool CompanionProcessManager::start(const QString& executable,
     process_.setProgram(executable);
     process_.setArguments(arguments);
     process_.start();
-    startupTimer_.start(15000);
-    authenticationTimer_.start(10000);
+    // Allow the companion's complete bounded retry schedule plus its
+    // authentication handshake before declaring initial startup failed.
+    startupTimer_.start(45000);
+    authenticationTimer_.start(40000);
     if (error) error->clear();
     return true;
 }
