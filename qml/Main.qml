@@ -556,7 +556,7 @@ ApplicationWindow {
                                     anchors.margins: 10
                                     spacing: 6
                                     Text {
-                                        text: "Предложения из диалога · " + memoryPanel.memoryPanel.candidateItems.length
+                                        text: "Предложения из диалога · " + memoryPanel.candidateItems.length
                                         color: "#e9c77c"
                                         font.pixelSize: 12
                                         font.bold: true
