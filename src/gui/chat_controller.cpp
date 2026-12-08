@@ -2,6 +2,8 @@
 
 #include "ai/conversation_engine.hpp"
 #include "ai/local_knowledge_store.hpp"
+#include "ai/memory_candidate_extractor.hpp"
+#include "ai/memory_reconciler.hpp"
 #include "ai/hybrid_model_provider.hpp"
 #include "ai/openai_compatible_provider.hpp"
 #include "ai/qt_http_transport.hpp"
@@ -79,6 +81,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
         return;
     }
     const QString memoryDataDirectory = QDir(appDataDirectory).filePath(QStringLiteral("data"));
+    memoryRevisionPath_ = QDir(memoryDataDirectory).filePath(QStringLiteral("memory_revisions.log"));
     if (!QDir().mkpath(memoryDataDirectory)) {
         setStatus(QStringLiteral("Не удалось создать пользовательскую папку данных для памяти AutoMindAI."));
         return;
@@ -249,6 +252,66 @@ bool ChatController::deleteMemoryRecord(const QString& id, bool userConfirmed) {
     return true;
 }
 
+QVariantList ChatController::pendingMemoryCandidates() const {
+    QVariantList result;
+    result.reserve(static_cast<qsizetype>(pendingMemoryCandidates_.size()));
+    for (const auto& entry : pendingMemoryCandidates_) {
+        QVariantMap item;
+        item.insert(QStringLiteral("id"), entry.id);
+        item.insert(QStringLiteral("title"), QString::fromStdString(entry.candidate.title));
+        item.insert(QStringLiteral("content"), QString::fromStdString(entry.candidate.content));
+        item.insert(QStringLiteral("sourceText"), QString::fromStdString(entry.candidate.source_text));
+        item.insert(QStringLiteral("explanation"), QString::fromStdString(entry.proposal.explanation));
+        item.insert(QStringLiteral("similarity"), entry.proposal.similarity);
+        item.insert(QStringLiteral("changeKind"), entry.proposal.kind == automind::ai::MemoryChangeKind::Create
+            ? QStringLiteral("Новая запись")
+            : entry.proposal.kind == automind::ai::MemoryChangeKind::Update
+                ? QStringLiteral("Возможное обновление")
+                : QStringLiteral("Возможный дубликат"));
+        result.append(item);
+    }
+    return result;
+}
+
+bool ChatController::approveMemoryCandidate(const QString& id) {
+    if (!memoryStore_ || busy_ || id.trimmed().isEmpty()) return false;
+    const auto found = std::find_if(pendingMemoryCandidates_.begin(), pendingMemoryCandidates_.end(),
+        [&](const PendingMemoryEntry& entry) { return entry.id == id; });
+    if (found == pendingMemoryCandidates_.end()) return false;
+
+    automind::ai::MemoryRevisionJournal journal(
+        std::filesystem::path(memoryRevisionPath_.toStdString()));
+    automind::ai::MemoryReconciler reconciler;
+    const auto timestamp = QDateTime::currentDateTimeUtc()
+        .toString(Qt::ISODateWithMs).toStdString();
+    const auto committed = reconciler.commit(found->proposal, *memoryStore_, journal, true, timestamp);
+    if (!committed.success) {
+        setStatus(QStringLiteral("Не удалось применить предложение памяти: ") +
+                  QString::fromStdString(committed.error));
+        return false;
+    }
+
+    const bool changed = committed.changed;
+    pendingMemoryCandidates_.erase(found);
+    emit memoryCandidatesChanged();
+    if (changed) emit memoryRecordsChanged();
+    setStatus(changed
+        ? QStringLiteral("Подтверждённая информация сохранена. История изменений записана.")
+        : QStringLiteral("Обнаружен дубликат. Существующая запись оставлена без изменений."));
+    return true;
+}
+
+bool ChatController::rejectMemoryCandidate(const QString& id) {
+    if (busy_ || id.trimmed().isEmpty()) return false;
+    const auto found = std::find_if(pendingMemoryCandidates_.begin(), pendingMemoryCandidates_.end(),
+        [&](const PendingMemoryEntry& entry) { return entry.id == id; });
+    if (found == pendingMemoryCandidates_.end()) return false;
+    pendingMemoryCandidates_.erase(found);
+    emit memoryCandidatesChanged();
+    setStatus(QStringLiteral("Предложение памяти отклонено. База не изменена."));
+    return true;
+}
+
 bool ChatController::setCloudFallbackEnabled(bool enabled) {
     if (busy_ || !hybridProvider_) return false;
     if (enabled && !cloudProviderAvailable_) {
@@ -382,6 +445,24 @@ void ChatController::sendMessage(const QString& message) {
     if (!engine_) {
         setStatus(QStringLiteral("Локальный AI не инициализирован. Проверь ai.local_base_url и ai.local_model."));
         return;
+    }
+
+    if (memoryStore_ && pendingMemoryCandidates_.size() < 20U) {
+        automind::ai::MemoryCandidateExtractor extractor;
+        const auto extracted = extractor.extract(trimmed.toStdString());
+        for (const auto& candidate : extracted) {
+            if (pendingMemoryCandidates_.size() >= 20U) break;
+            PendingMemoryEntry entry;
+            entry.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+            const auto createdUtc = QDateTime::currentDateTimeUtc()
+                .toString(Qt::ISODateWithMs).toStdString();
+            automind::ai::MemoryReconciler reconciler;
+            entry.candidate = candidate;
+            entry.proposal = reconciler.propose(candidate, *memoryStore_,
+                entry.id.toStdString(), createdUtc);
+            pendingMemoryCandidates_.push_back(std::move(entry));
+            emit memoryCandidatesChanged();
+        }
     }
 
     QVariantMap userItem;
