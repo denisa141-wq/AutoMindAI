@@ -62,39 +62,39 @@ int main(int argc, char* argv[]) {
     const QString memoryBody = QStringLiteral("controller-memory-") + uniqueToken;
     const QString updatedBody = QStringLiteral("updated-memory-") + uniqueToken;
     if (controller.saveMemoryRecord(QString(), memoryTitle, memoryBody, false)) {
-        std::cerr << "Memory writes must require explicit user approval\\n";
+        std::cerr << "Memory writes must require explicit user approval\n";
         return 1;
     }
     if (!controller.saveMemoryRecord(QString(), memoryTitle, memoryBody, true)) {
-        std::cerr << "Approved memory record was not saved\\n";
+        std::cerr << "Approved memory record was not saved\n";
         return 1;
     }
     auto matches = controller.memoryRecords(uniqueToken);
     if (matches.size() != 1 || matches.front().toMap().value(QStringLiteral("title")).toString() != memoryTitle) {
-        std::cerr << "Memory search did not return the saved record\\n";
+        std::cerr << "Memory search did not return the saved record\n";
         return 1;
     }
     const QString memoryId = matches.front().toMap().value(QStringLiteral("id")).toString();
     if (!controller.saveMemoryRecord(memoryId, memoryTitle,
             updatedBody, true)) {
-        std::cerr << "Approved memory edit failed\\n";
+        std::cerr << "Approved memory edit failed\n";
         return 1;
     }
     matches = controller.memoryRecords(uniqueToken);
     if (matches.size() != 1) {
-        std::cerr << "Updated memory was not searchable\\n";
+        std::cerr << "Updated memory was not searchable\n";
         return 1;
     }
     if (controller.deleteMemoryRecord(memoryId, false)) {
-        std::cerr << "Memory deletion must require explicit confirmation\\n";
+        std::cerr << "Memory deletion must require explicit confirmation\n";
         return 1;
     }
     if (!controller.deleteMemoryRecord(memoryId, true) ||
         !controller.memoryRecords(uniqueToken).isEmpty()) {
-        std::cerr << "Confirmed memory deletion failed\\n";
+        std::cerr << "Confirmed memory deletion failed\n";
         return 1;
     }
 
-    std::cout << "Chat controller and explicit-consent memory regression tests passed\\n";
+    std::cout << "Chat controller and explicit-consent memory regression tests passed\n";
     return 0;
 }
