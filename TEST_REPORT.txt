@@ -2,17 +2,19 @@ AutoMindAI — verification report for the working branch
 
 Working branch
 - Branch: codex/automindai-fix
-- Last audited baseline before this integration: 7a8963ae50907a23822acc329a9eaf7785cd3e81
+- Tested source commit: 749d52591e9fd4f7157b84089b06727a1500f8f5
 - Control point: 912915e981fee8ec8400b7e6aea53c9f76e7e7bc
 - The control point remains an ancestor of the working branch.
-- A pre-integration backup was created at backup/codex-automindai-fix-post-import-2026-12-08 before the interaction-mode and workflow changes.
+- Backup branch backup/codex-automindai-fix-mode-routing-2026-12-08 points to the tested source commit.
+- Current verification run: GitHub Actions run 48103318389 (pull request #56 to a backup branch; not a PR to main).
 
-Verification status
-- The previous project check reported 27/27 tests passing on Windows and Linux for working-branch commit 7a8963a.
-- A fresh CI run must be completed for the current integration commit before treating that earlier result as current release evidence.
-- CI results from main do not verify this working branch and must not be copied here.
-- The current Qt GUI requires a separate Qt-enabled build and runtime check. A core-only build does not verify QML or GUI resources.
-- No physical ELM327 adapter or vehicle test is claimed.
+Build and tests
+- Windows 2022 / MSVC / Qt 6.8.3: build succeeded; CTest 28/28 passed.
+- Ubuntu 24.04 / GCC / Qt 6.8.3: build succeeded; CTest 28/28 passed.
+- Ubuntu Qt Quick startup smoke test: application remained running for the required 10 seconds.
+- No compile errors or test failures were reported.
+- Non-blocking warnings remain in tests/openai_compatible_provider_tests.cpp for partially initialized HttpResponse test values.
+- CI also reports the GitHub Actions Node.js 20 deprecation warning; it did not fail the build.
 
 Integrated interaction-mode feature
 - Added InteractionModeRouter with diagnostics, programming, and social modes.
