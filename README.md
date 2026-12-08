@@ -15,7 +15,7 @@ The current tree contains:
 - Provider-neutral conversation orchestration with automatic diagnostics/programming/social mode routing, an OpenAI-compatible chat-completions provider, local memory/knowledge storage, retrieval and controlled-learning components.
 - An optional Qt HTTPS transport adapter for desktop builds when Qt Network is installed.
 - A platform-neutral avatar presentation controller with render modes, activity states, asset URI handling and guarded lip-sync level input.
-- Initial multi-agent orchestration foundation: eight role definitions, deterministic task planning, thread-safe agent registry and fail-closed dispatch. Specialist handlers are added incrementally.
+- Multi-agent orchestration foundation with eight role definitions, deterministic task planning, thread-safe registry and fail-closed dispatch. The first built-in Diagnostics specialist performs local read-only decoding of explicitly supplied raw SAE DTC bytes; it does not connect to a vehicle.
 
 ## Build
 
