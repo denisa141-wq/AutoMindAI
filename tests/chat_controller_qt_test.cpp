@@ -144,7 +144,7 @@ int main(int argc, char* argv[]) {
     const auto historyDocument = QJsonDocument::fromJson(historyFile.readAll());
     const auto storedMessages = historyDocument.object().value(QStringLiteral("messages")).toArray();
     if (storedMessages.isEmpty() ||
-        storedMessages.front().toObject().value(QStringLiteral("content")).toString().size() != 1024 * 1024) {
+        storedMessages.at(0).toObject().value(QStringLiteral("content")).toString().size() != 1024 * 1024) {
         std::cerr << "Oversized chat turn was not safely truncated in persisted history\n";
         return 1;
     }
