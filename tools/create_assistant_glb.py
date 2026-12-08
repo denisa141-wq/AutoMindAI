@@ -261,8 +261,12 @@ for name in targets:
             key.data[i].co.z -= 0.025
         elif name.startswith("browInnerUp") and side_match and abs(x) < 0.20 and 0.25 < z < 0.43 and y < -0.22:
             key.data[i].co.z += 0.10
-        elif name.startswith("mouthSmile") and side_match and 0.05 < abs(x) < 0.25 and -0.34 < z < -0.12 and y < -0.30:
-            key.data[i].co.z += 0.035
+        elif name.startswith("mouthSmile") and side_match and 0.035 < abs(x) < 0.34 and -0.39 < z < -0.075 and y < -0.235:
+            # Lift a broad mouth-corner/cheek arc, not just a few central vertices.
+            corner_weight = min(1.0, max(0.0, (abs(x) - 0.035) / 0.18))
+            front_weight = min(1.0, max(0.0, (-y - 0.235) / 0.12))
+            key.data[i].co.z += 0.070 * corner_weight * front_weight
+            key.data[i].co.x += (-1.0 if name.endswith("Left") else 1.0) * 0.012 * corner_weight * front_weight
         elif name.startswith("mouthFrown") and side_match and 0.05 < abs(x) < 0.25 and -0.34 < z < -0.12 and y < -0.30:
             key.data[i].co.z -= 0.035
         elif name == "jawOpen" and -0.22 < x < 0.22 and -0.40 < z < -0.16 and y < -0.20:
@@ -422,6 +426,26 @@ skin_to(upper_lip, "Head")
 lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.026, 0.028), LIPS)
 
 skin_to(lower_lip, "Head")
+def add_smile_corner_morphs(obj):
+    """Lift and slightly pull outward the lip corner for each unilateral smile."""
+    bpy.context.view_layer.objects.active = obj
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name="Basis")
+    max_x = max(abs(vertex.co.x) for vertex in obj.data.vertices)
+    for side_name, sign in (("Left", -1.0), ("Right", 1.0)):
+        key = obj.shape_key_add(name="mouthSmile" + side_name)
+        for index, vertex in enumerate(obj.data.vertices):
+            x, y, z = vertex.co
+            side_weight = min(1.0, max(0.0, (sign * x / max_x - 0.28) / 0.58))
+            front_weight = min(1.0, max(0.0, (-y - 0.004) / 0.018))
+            weight = side_weight * front_weight
+            key.data[index].co.z += 0.045 * weight
+            key.data[index].co.x += sign * 0.010 * weight
+            key.data[index].co.y -= 0.006 * weight
+
+add_smile_corner_morphs(upper_lip)
+add_smile_corner_morphs(lower_lip)
+
 add_zone_morphs(upper_lip, [
     ("upperLipRaiseLeft", -0.010, -0.006, 0.020),
     ("upperLipRaiseRight", 0.010, -0.006, 0.020),
@@ -585,6 +609,10 @@ for frame in range(1, FRAME_COUNT + 1):
     smile = 0.65 if frame >= 20 else 0.0
     lower_face_keys["mouthSmileLeft"].value = smile
     lower_face_keys["mouthSmileRight"].value = smile
+    for lip in (upper_lip, lower_lip):
+        lip_keys = lip.data.shape_keys.key_blocks
+        lip_keys["mouthSmileLeft"].value = smile
+        lip_keys["mouthSmileRight"].value = smile
     for key_name in ("eyeBlinkLeft", "eyeBlinkRight"):
         head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
     for key_name in ("mouthSmileLeft", "mouthSmileRight"):
