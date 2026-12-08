@@ -160,13 +160,30 @@ def skin_to(obj, bone_name):
 
 
 def add_eye_blink_morphs(obj, side):
+    """Give each eye component blink and four independent gaze directions."""
     bpy.context.view_layer.objects.active = obj
     obj.shape_key_add(name="Basis")
-    for morph_name in ("eyeBlinkLeft", "eyeBlinkRight"):
+    controls = (
+        ("eyeBlinkLeft", "L", (0.0, 0.0, -0.010)),
+        ("eyeBlinkRight", "R", (0.0, 0.0, -0.010)),
+        ("eyeLookUpLeft", "L", (0.0, 0.0, 0.010)),
+        ("eyeLookDownLeft", "L", (0.0, 0.0, -0.010)),
+        ("eyeLookInLeft", "L", (0.010, 0.0, 0.0)),
+        ("eyeLookOutLeft", "L", (-0.010, 0.0, 0.0)),
+        ("eyeLookUpRight", "R", (0.0, 0.0, 0.010)),
+        ("eyeLookDownRight", "R", (0.0, 0.0, -0.010)),
+        ("eyeLookInRight", "R", (-0.010, 0.0, 0.0)),
+        ("eyeLookOutRight", "R", (0.010, 0.0, 0.0)),
+    )
+    # Each eye Model receives only its own blink plus four gaze channels.
+    selected = [item for item in controls if item[1] == side]
+    for morph_name, _, delta in selected:
         key = obj.shape_key_add(name=morph_name)
-        if morph_name.endswith(side):
-            for index, vertex in enumerate(obj.data.vertices):
+        for index, vertex in enumerate(obj.data.vertices):
+            if morph_name.startswith("eyeBlink"):
                 key.data[index].co.z = vertex.co.z * 0.12
+            else:
+                key.data[index].co += Vector(delta)
 
 
 
