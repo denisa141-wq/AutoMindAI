@@ -27,26 +27,24 @@ int main(int argc, char* argv[]) {
     config.close();
 
     ChatController controller(configPath);
-    if (controller.configured()) {
-        std::cerr << "Controller must remain unconfigured without an API key\n";
+    if (!controller.configured()) {
+        std::cerr << "Local-first controller must be configured without a cloud API key\n";
         return 1;
     }
-    if (!controller.status().contains(QStringLiteral("AUTOMINDAI_API_KEY"))) {
-        std::cerr << "Missing-key status is not reported\n";
+    if (controller.cloudFallbackEnabled()) {
+        std::cerr << "Cloud fallback must be disabled by default\n";
         return 1;
     }
-
-    controller.sendMessage(QStringLiteral("Test message"));
-    if (controller.busy()) {
-        std::cerr << "Controller must not start a request without credentials\n";
+    if (!controller.status().contains(QStringLiteral("Ollama"))) {
+        std::cerr << "Local Ollama provider status is not reported\n";
         return 1;
     }
-    if (!controller.messages().isEmpty()) {
-        std::cerr << "Unconfigured controller must not append a fake chat message\n";
+    if (controller.setCloudFallbackEnabled(true)) {
+        std::cerr << "Cloud fallback must not enable without a cloud API key\n";
         return 1;
     }
-    if (!controller.status().contains(QStringLiteral("Нет подключения"))) {
-        std::cerr << "Attempt to send without credentials must report unavailable AI\n";
+    if (controller.cloudFallbackEnabled()) {
+        std::cerr << "Rejected cloud fallback setting must remain disabled\n";
         return 1;
     }
 
