@@ -88,6 +88,7 @@ ApplicationWindow {
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#26384b" }
                 NavButton { label: "AI-ассистент"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
                 NavButton { label: "AI чат"; symbol: "✉"; selected: page === "chat"; onClicked: page = "chat" }
+                NavButton { label: "Память ассистента"; symbol: "▣"; selected: page === "memory"; onClicked: page = "memory" }
                 NavButton { label: "Настройки"; symbol: "⚙"; selected: page === "settings"; onClicked: page = "settings" }
                 Text { text: "DESKTOP PREVIEW"; color: "#65758a"; font.pixelSize: 9 }
             }
@@ -473,13 +474,180 @@ ApplicationWindow {
                                 Button { text: "Очистить"; enabled: !chatController.busy; onClicked: chatController.clearHistory() }
                             }
                         }
+                        Dialog {
+                            id: deleteMemoryDialog
+                            title: "Удалить запись памяти?"
+                            modal: true
+                            property string recordId: ""
+                            contentItem: Text {
+                                text: "Это действие удалит запись из локальной базы памяти. Продолжить?"
+                                color: "#dce5ef"
+                                wrapMode: Text.WordWrap
+                            }
+                            footer: RowLayout {
+                                Button { text: "Отмена"; onClicked: deleteMemoryDialog.close() }
+                                Button {
+                                    text: "Подтвердить удаление"
+                                    highlighted: true
+                                    onClicked: {
+                                        if (chatController.deleteMemoryRecord(deleteMemoryDialog.recordId, true)) {
+                                            memoryPanel.memoryItems = chatController.memoryRecords(memorySearch.text)
+                                            if (memoryPanel.selectedId === deleteMemoryDialog.recordId) memoryPanel.clearEditor()
+                                        }
+                                        deleteMemoryDialog.close()
+                                    }
+                                }
+                            }
+                        }
+
+                        ColumnLayout {
+                            id: memoryPanel
+                            anchors.fill: parent
+                            anchors.margins: 22
+                            spacing: 14
+                            visible: page === "memory"
+                            property string selectedId: ""
+                            property var memoryItems: chatController.memoryRecords("")
+                            function clearEditor() {
+                                selectedId = ""
+                                memoryTitle.text = ""
+                                memoryContent.text = ""
+                            }
+                            Connections {
+                                target: chatController
+                                function onMemoryRecordsChanged() {
+                                    memoryPanel.memoryItems = chatController.memoryRecords(memorySearch.text)
+                                }
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Text { text: "Память AutoMindAI"; color: "#f1f5fa"; font.pixelSize: 22; font.bold: true }
+                                Item { Layout.fillWidth: true }
+                                Button { text: "Новая запись"; onClicked: memoryPanel.clearEditor() }
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Здесь хранятся только подтверждённые записи. Сохранение и удаление требуют отдельного действия пользователя."
+                                color: "#91a0b2"
+                                wrapMode: Text.WordWrap
+                                font.pixelSize: 11
+                            }
+                            TextField {
+                                id: memorySearch
+                                Layout.fillWidth: true
+                                placeholderText: "Поиск по названию, тексту и тегам…"
+                                onTextChanged: memoryPanel.memoryItems = chatController.memoryRecords(text)
+                            }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                spacing: 14
+                                Rectangle {
+                                    Layout.preferredWidth: 340
+                                    Layout.fillHeight: true
+                                    radius: 10
+                                    color: "#101b28"
+                                    border.color: "#2a4055"
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 10
+                                        Text { text: "Записи: " + memoryPanel.memoryItems.length; color: "#a9b8c9"; font.pixelSize: 11 }
+                                        ListView {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            clip: true
+                                            spacing: 6
+                                            model: memoryPanel.memoryItems
+                                            delegate: Button {
+                                                width: ListView.view.width
+                                                height: 66
+                                                flat: true
+                                                highlighted: memoryPanel.selectedId === modelData.id
+                                                contentItem: Column {
+                                                    spacing: 4
+                                                    Text { width: parent.width; text: modelData.title; color: "#e8eef5"; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight }
+                                                    Text { width: parent.width; text: modelData.content; color: "#91a0b2"; font.pixelSize: 10; elide: Text.ElideRight }
+                                                }
+                                                onClicked: {
+                                                    memoryPanel.selectedId = modelData.id
+                                                    memoryTitle.text = modelData.title
+                                                    memoryContent.text = modelData.content
+                                                }
+                                            }
+                                        }
+                                        Text {
+                                            visible: memoryPanel.memoryItems.length === 0
+                                            Layout.fillWidth: true
+                                            text: "Записей пока нет. Добавь первую вручную или сохрани подтверждённую информацию."
+                                            color: "#8191a4"
+                                            wrapMode: Text.WordWrap
+                                            font.pixelSize: 11
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 10
+                                    color: "#101b28"
+                                    border.color: "#2a4055"
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 10
+                                        Text {
+                                            text: memoryPanel.selectedId.length ? "Редактирование записи" : "Новая запись памяти"
+                                            color: "#f1f5fa"
+                                            font.pixelSize: 16
+                                            font.bold: true
+                                        }
+                                        Label { text: "Название"; color: "#91a0b2" }
+                                        TextField { id: memoryTitle; Layout.fillWidth: true; placeholderText: "Например: Предпочтения диагностики" }
+                                        Label { text: "Содержание"; color: "#91a0b2" }
+                                        TextArea {
+                                            id: memoryContent
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            placeholderText: "Текст, который AutoMindAI должен учитывать…"
+                                            wrapMode: TextArea.Wrap
+                                        }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Item { Layout.fillWidth: true }
+                                            Button {
+                                                text: "Удалить"
+                                                visible: memoryPanel.selectedId.length > 0
+                                                onClicked: {
+                                                    deleteMemoryDialog.recordId = memoryPanel.selectedId
+                                                    deleteMemoryDialog.open()
+                                                }
+                                            }
+                                            Button {
+                                                text: "Подтвердить и сохранить"
+                                                highlighted: true
+                                                enabled: memoryTitle.text.trim().length > 0 && memoryContent.text.trim().length > 0
+                                                onClicked: {
+                                                    if (chatController.saveMemoryRecord(memoryPanel.selectedId, memoryTitle.text,
+                                                                                        memoryContent.text, true)) {
+                                                        memoryPanel.clearEditor()
+                                                        memoryPanel.memoryItems = chatController.memoryRecords(memorySearch.text)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Text { Layout.fillWidth: true; text: chatController.status; color: "#91a0b2"; wrapMode: Text.WordWrap; font.pixelSize: 10 }
+                                    }
+                                }
+                            }
+                        }
+
                         Flickable {
                             anchors.fill: parent
                             anchors.margins: 22
                             clip: true
                             contentWidth: width
                             contentHeight: sectionContent.implicitHeight
-                            visible: page !== "chat"
+                            visible: page !== "chat" && page !== "memory"
                             ColumnLayout {
                                 id: sectionContent
                                 width: parent.width
@@ -862,6 +1030,7 @@ ApplicationWindow {
         if (page === "diagnostics") return "Диагностика"
         if (page === "ecu") return "ECU / Прошивки"
         if (page === "knowledge") return "База знаний"
+        if (page === "memory") return "Память ассистента"
         if (page === "settings") return "Настройки"
         return "Обзор"
     }
