@@ -16,7 +16,8 @@ from typing import Mapping, Sequence
 
 Point = Sequence[float]
 REQUIRED_LANDMARKS = (
-    "Face_Morphs", "EyeWhite.L", "EyeWhite.R",
+    "Face_Morphs", "FaceLower_Morphs", "EyeWhite.L", "EyeWhite.R",
+    "BlueIris.L", "BlueIris.R",
     "UpperEyelid.L", "UpperEyelid.R", "LowerEyelid.L", "LowerEyelid.R",
     "NoseBridge_Morphs", "NoseTip_Morphs", "UpperLip", "LowerLip",
     "Jaw_Morphs", "Philtrum_Morphs", "Cheek_Morphs.L", "Cheek_Morphs.R",
@@ -160,31 +161,46 @@ def _validate_blender_asset(asset: Path) -> list[str]:
         canonical = obj.name[:-4] if obj.name.endswith("Mesh") else obj.name
         objects[canonical] = obj
 
-    def world_bounds_center(obj):
-        points = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
-        return sum(points, Vector((0.0, 0.0, 0.0))) / len(points)
+    def world_bounds_corners(obj):
+        return [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
 
     positions = {}
     for name in REQUIRED_LANDMARKS:
         obj = objects.get(name)
         if obj is not None:
-            p = world_bounds_center(obj)
-            positions[name] = (p.x, p.y, p.z)
+            corners = world_bounds_corners(obj)
+            center = sum(corners, Vector((0.0, 0.0, 0.0))) / len(corners)
+            positions[name] = (center.x, center.y, center.z)
 
     missing = [name for name in REQUIRED_LANDMARKS if name not in positions]
     if missing:
         return [f"Missing spatial landmark mesh after GLB import: {name}" for name in missing]
 
-    # Infer the face axes from independent anatomical landmarks, not from
-    # the imported mesh object's origin (which is not preserved by all importers).
-    face = Vector(positions["Face_Morphs"])
-    nose = Vector(positions["NoseTip_Morphs"])
-    eye_mid = (Vector(positions["EyeWhite.L"]) + Vector(positions["EyeWhite.R"])) * 0.5
+    # Face_Morphs and FaceLower_Morphs are two separately exported regions
+    # of one head mesh. Their union, not the upper region alone, defines the
+    # anatomical head center used by eye-height, symmetry and hair checks.
+    head_corners = (
+        world_bounds_corners(objects["Face_Morphs"])
+        + world_bounds_corners(objects["FaceLower_Morphs"])
+    )
+    head_min = Vector(tuple(min(point[i] for point in head_corners) for i in range(3)))
+    head_max = Vector(tuple(max(point[i] for point in head_corners) for i in range(3)))
+    face = (head_min + head_max) * 0.5
+    positions["Face_Morphs"] = (face.x, face.y, face.z)
+
+    # The iris sits forward of the sclera along the eye's viewing direction.
+    # This avoids deriving the forward axis from a nose-tip-to-head-center
+    # vector, which is diagonally downward and is not a valid face normal.
+    eye_left = Vector(positions["EyeWhite.L"])
+    eye_right = Vector(positions["EyeWhite.R"])
+    iris_left = Vector(positions["BlueIris.L"])
+    iris_right = Vector(positions["BlueIris.R"])
+    eye_mid = (eye_left + eye_right) * 0.5
     jaw = Vector(positions["Jaw_Morphs"])
-    forward_vec = nose - face
+    forward_vec = ((iris_left - eye_left) + (iris_right - eye_right)) * 0.5
     up_vec = eye_mid - jaw
     if forward_vec.length < 1e-6 or up_vec.length < 1e-6:
-        return ["Cannot infer face orientation from imported facial landmarks"]
+        return ["Cannot infer face orientation from imported eye and jaw landmarks"]
     forward = forward_vec.normalized()
     up = up_vec.normalized()
 
