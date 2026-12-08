@@ -8,6 +8,11 @@ Runtime plugin for an optional Unreal Engine companion process. The Qt desktop a
 3. Regenerate project files and build with the same UE 5.6+ toolchain.
 4. Start the Qt WebSocket server on IPv4 loopback. The host chooses the port and provides the per-launch token through its trusted process-launch channel.
 
+## Automatic launch from the Qt host
+The GameInstance subsystem checks the inherited process environment during initialization. If `AUTOMINDAI_COMPANION_TOKEN` is present, it reads `AUTOMINDAI_COMPANION_HOST` and `AUTOMINDAI_COMPANION_PORT`, validates the host as loopback and starts the connection automatically. Missing token means offline/editor preview mode. The session ID is always adopted from the Qt host's `auth.accepted` response; the optional host-side session environment value is not trusted by Unreal.
+
+A minimal C++ test project is provided in `Unreal/AutoMindAICompanionSample`. Copy this plugin into that project's `Plugins` folder before generating project files.
+
 ## Connection contract
 Call `UGameInstanceSubsystem::StartCompanion(Token, "127.0.0.1", Port)` from trusted startup code. The client refuses non-loopback hosts.
 
