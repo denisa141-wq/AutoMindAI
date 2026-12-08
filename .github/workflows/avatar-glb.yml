@@ -109,6 +109,14 @@ jobs:
             find "$QT_ROOT_DIR" -iname '*balsam*' -print | head -n 30
             exit 1
           fi
+          echo "Qt root: $QT_ROOT_DIR"
+          echo "Asset importer plugin candidates:"
+          find "$QT_ROOT_DIR" \( -iname '*assimp*' -o -path '*/plugins/assetimporters/*' \) -print | head -n 100
+          echo "Asset importer plugin directory:"
+          find "$QT_ROOT_DIR" -type d -path '*/plugins/assetimporters' -print
+          echo "Balsam shared-library dependencies:"
+          ldd "$BALSAM" || true
+          export QT_DEBUG_PLUGINS=1
           python3 tools/validate_balsam_avatar.py --balsam "$BALSAM" --input assets/automindai_assistant_female.glb --output build/balsam_avatar
 
       - name: Create preview GIF
