@@ -12,7 +12,7 @@ UEmotionAvatarComponent::UEmotionAvatarComponent()
     SemanticToMorphs.Add(TEXT("sadness"), {TEXT("mouthFrownLeft"), TEXT("mouthFrownRight")});
     SemanticToMorphs.Add(TEXT("surprise"), {TEXT("jawOpen")});
     SemanticToMorphs.Add(TEXT("empathy"), {TEXT("browInnerUpLeft"), TEXT("browInnerUpRight")});
-    SemanticToMorphs.Add(TEXT("interest"), {TEXT("eyeLookUpLeft"), TEXT("eyeLookUpRight")});
+    SemanticToMorphs.Add(TEXT("interest"), {TEXT("browInnerUpLeft"), TEXT("browInnerUpRight")});
     SemanticToMorphs.Add(TEXT("fatigue"), {TEXT("eyeBlinkLeft"), TEXT("eyeBlinkRight")});
     SemanticToMorphs.Add(TEXT("motivation"), {TEXT("browDownLeft"), TEXT("browDownRight")});
     SemanticToMorphs.Add(TEXT("curiosity"), {TEXT("mouthPucker")});
@@ -61,12 +61,19 @@ void UEmotionAvatarComponent::ApplyMorphs()
         {TEXT("interest"), Emotion.Interest}, {TEXT("fatigue"), Emotion.Fatigue},
         {TEXT("motivation"), Emotion.Motivation}, {TEXT("curiosity"), Emotion.Curiosity}
     };
+    // Several high-level emotions can intentionally share a physical rig
+    // control. Combine them before writing so later channels cannot overwrite
+    // an earlier contribution to the same morph target.
+    TMap<FName, float> CombinedWeights;
     for (const auto& Pair : Values)
     {
         if (const TArray<FName>* Morphs = SemanticToMorphs.Find(Pair.Key))
         {
+            const float Weight = FMath::Clamp(Pair.Value, 0.f, 1.f);
             for (const FName Morph : *Morphs)
-                FaceMesh->SetMorphTarget(Morph, FMath::Clamp(Pair.Value, 0.f, 1.f), false);
+                CombinedWeights.FindOrAdd(Morph) = FMath::Max(CombinedWeights.FindRef(Morph), Weight);
         }
     }
+    for (const auto& Pair : CombinedWeights)
+        FaceMesh->SetMorphTarget(Pair.Key, Pair.Value, false);
 }
