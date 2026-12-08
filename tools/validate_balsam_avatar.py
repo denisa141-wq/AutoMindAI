@@ -111,7 +111,7 @@ def main() -> int:
         "Jaw_Morphs": 7,
         "Philtrum_Morphs": 4,
         "NoseTip_Morphs": 8,
-        "NoseBridge_Morphs": 3,
+        "NoseBridge_Morphs": 2,
         "EyeWhite.L": 5,
         "EyeWhite.R": 5,
         "UpperEyelid.L": 4,
