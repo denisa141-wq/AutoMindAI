@@ -120,7 +120,8 @@ void CompanionServer::handleTextMessage(const QString& text) {
             return;
         }
         authenticated_ = true;
-        token_.clear();
+        // Keep the ephemeral token for the lifetime of this server so the same
+        // companion can re-authenticate after a transient transport disconnect.
         emit authenticated();
         return;
     }
