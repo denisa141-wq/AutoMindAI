@@ -7,6 +7,7 @@
 #include <QNetworkRequest>
 #include <QNetworkProxy>
 #include <QTimer>
+#include <QThread>
 #include <QUrl>
 #include <limits>
 
@@ -71,6 +72,7 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
     QByteArray response_body;
     bool response_too_large = false;
     bool timed_out = false;
+    bool interrupted = false;
 
     QObject::connect(reply, &QIODevice::readyRead, &loop, [&]() {
         const QByteArray chunk = reply->readAll();
@@ -88,9 +90,27 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
         loop.quit();
     });
 
+    // QThread::requestInterruption() is cooperative. Poll it on the request's
+    // own event loop so shutdown can abort a blocking network operation.
+    QTimer interruption_poll;
+    interruption_poll.setInterval(25);
+    QObject::connect(&interruption_poll, &QTimer::timeout, &loop, [&]() {
+        if (QThread::currentThread()->isInterruptionRequested()) {
+            interrupted = true;
+            reply->abort();
+            loop.quit();
+        }
+    });
+
     timeout.start(static_cast<int>(request.timeout.count()));
-    if (!reply->isFinished()) loop.exec();
+    interruption_poll.start();
+    if (QThread::currentThread()->isInterruptionRequested()) {
+        interrupted = true;
+        reply->abort();
+    }
+    if (!reply->isFinished() && !interrupted) loop.exec();
     timeout.stop();
+    interruption_poll.stop();
 
     if (!response_too_large) {
         const QByteArray tail = reply->readAll();
@@ -109,6 +129,7 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
     reply->deleteLater();
 
     if (response_too_large) return failure("AI response exceeds the 4 MiB safety limit");
+    if (interrupted) return failure("AI request cancelled during application shutdown");
     if (timed_out) return failure("AI request timed out");
     // Qt reports HTTP 4xx/5xx responses through QNetworkReply::error()
     // as well as providing the HTTP status and response body. Preserve those
