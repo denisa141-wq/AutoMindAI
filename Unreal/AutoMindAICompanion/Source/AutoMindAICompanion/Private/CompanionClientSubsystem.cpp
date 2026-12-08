@@ -6,6 +6,7 @@
 #include "TimerManager.h"
 #include "Engine/World.h"
 #include "Misc/Guid.h"
+#include "Misc/EngineVersion.h"
 
 bool UCompanionClientSubsystem::StartCompanion(const FString& Token, const FString& Host, int32 Port)
 {
