@@ -27,8 +27,15 @@ void UEmotionAvatarComponent::ApplyEmotionJson(const FString& Json)
     TSharedPtr<FJsonObject> Root;
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
     if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
     const TSharedPtr<FJsonObject>* Emotions = nullptr;
-    if (!Root->TryGetObjectField(TEXT("emotions"), Emotions) || !Emotions || !Emotions->IsValid()) return;
+    // The host sends the versioned envelope: payload.emotion.
+    if (Root->TryGetObjectField(TEXT("payload"), Payload) && Payload && Payload->IsValid())
+        (*Payload)->TryGetObjectField(TEXT("emotion"), Emotions);
+    // Retain support for direct test payloads.
+    if ((!Emotions || !Emotions->IsValid()) &&
+        !Root->TryGetObjectField(TEXT("emotions"), Emotions)) return;
+    if (!Emotions || !Emotions->IsValid()) return;
 
     FCompanionEmotionState S;
     auto Read = [&Emotions](const TCHAR* Key, float& Out)
