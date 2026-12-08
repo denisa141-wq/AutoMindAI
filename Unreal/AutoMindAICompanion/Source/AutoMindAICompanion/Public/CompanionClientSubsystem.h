@@ -36,9 +36,12 @@ private:
     void SendJson(const TSharedRef<class FJsonObject>& Object);
     void SendReady();
     void SendHealth();
+    void SendEnvelope(const FString& Type, const TSharedRef<class FJsonObject>& Payload);
     bool bAuthenticated = false;
     FString SessionId;
     FString PendingToken;
+    uint64 OutboundSequence = 0;
+    uint64 LastInboundSequence = 0;
     TSharedPtr<IWebSocket> Socket;
     FTimerHandle HealthTimer;
 };
