@@ -21,6 +21,19 @@ Item {
     property real gazeOffset: 0.0
     property real motionAmount: 1.0
     property url modelSource: ""
+    property url riggedModelSource: ""
+    property real eyeBlinkLeft: 0.0
+    property real eyeBlinkRight: 0.0
+    property real browDownLeft: 0.0
+    property real browDownRight: 0.0
+    property real browInnerUpLeft: 0.0
+    property real browInnerUpRight: 0.0
+    property real mouthSmileLeft: 0.0
+    property real mouthSmileRight: 0.0
+    property real mouthFrownLeft: 0.0
+    property real mouthFrownRight: 0.0
+    property real jawOpen: 0.0
+    property real mouthPucker: 0.0
     property real modelScale: 100.0
     property real modelYOffset: -85.0
 
@@ -30,7 +43,8 @@ Item {
     readonly property bool smiling: emotion === "smile" || emotion === "happy"
     readonly property bool sadExpression: emotion === "sad" || emotion === "crying"
     readonly property bool narrowedEyes: emotion === "happy" || emotion === "frown"
-    readonly property bool modelLoaded: runtimeModel.status === RuntimeLoader.Success
+    readonly property bool modelLoaded: modelSource.toString().length > 0 && runtimeModel.status === RuntimeLoader.Success
+    readonly property bool riggedModelLoaded: riggedModel.status === Loader3D.Ready
     readonly property bool modelFailed: runtimeModel.status === RuntimeLoader.Error
     readonly property string modelLoadError: modelFailed ? runtimeModel.errorString : ""
     readonly property string modelLoadStatus: {
@@ -76,19 +90,40 @@ Item {
 
             Node {
                 id: importedCharacter
-                visible: root.modelLoaded
+                visible: root.modelLoaded || root.riggedModelLoaded
                 position: Qt.vector3d(0, root.modelYOffset, 0)
                 scale: Qt.vector3d(root.modelScale, root.modelScale, root.modelScale)
 
                 RuntimeLoader {
                     id: runtimeModel
                     source: root.modelSource
+                    visible: root.modelLoaded
                 }
+                Loader3D {
+                    id: riggedModel
+                    active: root.modelSource.toString().length === 0 &&
+                            root.riggedModelSource.toString().length > 0
+                    source: active ? root.riggedModelSource : ""
+                    asynchronous: true
+                    visible: status === Loader3D.Ready
+                }
+                Binding { target: riggedModel.item; property: "eyeBlinkLeft"; value: root.eyeBlinkLeft; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "eyeBlinkRight"; value: root.eyeBlinkRight; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "browDownLeft"; value: root.browDownLeft; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "browDownRight"; value: root.browDownRight; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "browInnerUpLeft"; value: root.browInnerUpLeft; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "browInnerUpRight"; value: root.browInnerUpRight; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "mouthSmileLeft"; value: root.mouthSmileLeft; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "mouthSmileRight"; value: root.mouthSmileRight; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "mouthFrownLeft"; value: root.mouthFrownLeft; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "mouthFrownRight"; value: root.mouthFrownRight; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "jawOpen"; value: root.jawOpen; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "mouthPucker"; value: root.mouthPucker; when: riggedModel.status === Loader3D.Ready }
             }
 
             Node {
                 id: proceduralFallback
-                visible: !root.modelLoaded
+                visible: !root.modelLoaded && !root.riggedModelLoaded
 
                 Model {
                     source: "#Cylinder"
