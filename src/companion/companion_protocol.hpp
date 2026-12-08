@@ -1,6 +1,8 @@
 #pragma once
 
+#include <QByteArray>
 #include <QJsonObject>
+#include <QtGlobal>
 #include <QString>
 
 namespace automind::companion {
