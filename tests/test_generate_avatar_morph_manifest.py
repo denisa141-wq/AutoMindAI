@@ -1,10 +1,13 @@
 import json
 import struct
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from generate_avatar_morph_manifest import (
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools.generate_avatar_morph_manifest import (
     JSON_CHUNK, build_manifest, read_glb_json
 )
 
