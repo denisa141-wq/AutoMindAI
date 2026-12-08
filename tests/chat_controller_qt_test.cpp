@@ -90,7 +90,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
     if (!controller.deleteMemoryRecord(memoryId, true) ||
-        !controller.memoryRecords(QStringLiteral("Updated approved memory")).isEmpty()) {
+        !controller.memoryRecords(uniqueToken).isEmpty()) {
         std::cerr << "Confirmed memory deletion failed\\n";
         return 1;
     }
