@@ -15,6 +15,7 @@ The current tree contains:
 - Provider-neutral conversation orchestration with automatic diagnostics/programming/social mode routing, an OpenAI-compatible chat-completions provider, local memory/knowledge storage, retrieval and controlled-learning components.
 - An optional Qt HTTPS transport adapter for desktop builds when Qt Network is installed.
 - A platform-neutral avatar presentation controller with render modes, activity states, asset URI handling and guarded lip-sync level input.
+- Initial multi-agent orchestration foundation: eight role definitions, deterministic task planning, thread-safe agent registry and fail-closed dispatch. Specialist handlers are added incrementally.
 
 ## Build
 
@@ -59,4 +60,4 @@ Historical archives and legacy snapshots are retained for reference. `tools/clea
 
 Do not use the current build to write to an ECU or alter vehicle calibrations. Future programming workflows must include ECU identification, compatibility checks, verified backups, power-stability checks, explicit user confirmation and recovery procedures. AI-generated calibration changes must never be applied automatically.
 
-See `docs/AUDIT_0.26.1.md`, `docs/ARCHITECTURE.md`, `docs/AI_CORE.md` and `docs/OBD2_FOUNDATION.md` for detailed status and limitations.
+See [the multi-agent architecture](docs/agents.md), `docs/AUDIT_0.26.1.md`, `docs/ARCHITECTURE.md`, `docs/AI_CORE.md` and `docs/OBD2_FOUNDATION.md` for detailed status and limitations.
