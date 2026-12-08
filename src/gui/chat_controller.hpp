@@ -81,6 +81,7 @@ private:
     QString status_;
     QString historyPath_;
     QString configPath_;
+    QString userSettingsPath_;
     bool cloudFallbackEnabled_{false};
     bool cloudProviderAvailable_{false};
     QPointer<QThread> thread_;
