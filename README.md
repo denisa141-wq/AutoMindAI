@@ -28,11 +28,13 @@ Optional desktop requirements:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-cmake --build build --parallel
+cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ```
 
-When the Qt Quick components are available, CMake creates `automindai_gui`. When Qt Network is available, it also creates `automind_qt_transport`. The portable core remains buildable without Qt.
+For Windows/MSVC setup, see [Russian build guide](docs/BUILD_RU.md). The portable core can be built without Qt when CMake detects no Qt installation; this does not build the GUI.
+
+When the Qt Quick components are available, CMake creates `automindai_gui`. When Qt Network is available, it also creates `automind_qt_transport`.
 
 ## What is implemented and what is not
 
@@ -48,6 +50,10 @@ Vehicle support currently stops at the documented OBD-II/ELM327 foundation. The 
 The AI chat requires explicit provider configuration and an API credential. Set `AUTOMINDAI_API_KEY` in the process environment; do not commit secrets. Provider URL and model are configured in `config/default.ini`. Local memory storage does not itself imply automatic learning or model-weight training. See [AI chat setup](docs/AI_CHAT.md).
 
 Voice input/output, 3D rendering and actual lip-sync generation are not implemented. The avatar presentation-state controller and its unit tests are present. The desktop dashboard can load an optional Qt Quick 3D geometric preview when Qt Quick 3D is installed, with a 2D fallback; this is not yet a production rigged character or an audio/lip-sync pipeline. The first avatar's visual direction and integration requirements are documented in [AVATAR_DESIGN.md](docs/AVATAR_DESIGN.md). The supplied portrait is a 2D reference, not a rigged 3D asset. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
+
+## Repository maintenance
+
+Historical archives and legacy snapshots are retained for reference. `tools/cleanup_repo.sh` defaults to a dry run. It only stages historical material for removal when explicitly invoked with `--apply`; review the staged changes and run CI before committing. The root `ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt` is preserved.
 
 ## Safety
 
