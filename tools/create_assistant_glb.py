@@ -345,12 +345,24 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
         (x+0.105, -0.391, 2.035)
     ], 0.010, SKIN)
     skin_to(upper_lid, "Head")
+    add_zone_morphs(upper_lid, [
+        ("upperEyelidRaise" + side, 0.000, -0.004, 0.012),
+        ("upperEyelidLower" + side, 0.000, 0.003, -0.012),
+        ("upperEyelidTighten" + side, 0.000, -0.002, 0.006),
+        ("upperEyelidRelax" + side, 0.000, 0.002, -0.004),
+    ])
     lower_lid = eyelid_arc("LowerEyelid." + side, [
         (x-0.098, -0.389, 2.030), (x-0.05, -0.401, 1.990),
         (x, -0.405, 1.982), (x+0.05, -0.401, 1.990),
         (x+0.098, -0.389, 2.030)
     ], 0.007, SKIN)
     skin_to(lower_lid, "Head")
+    add_zone_morphs(lower_lid, [
+        ("lowerEyelidRaise" + side, 0.000, -0.003, 0.010),
+        ("lowerEyelidLower" + side, 0.000, 0.003, -0.010),
+        ("lowerEyelidTighten" + side, 0.000, -0.002, 0.005),
+        ("lowerEyelidRelax" + side, 0.000, 0.002, -0.004),
+    ])
 
 nose_bridge = uv_sphere("NoseBridge_Morphs", (0, -0.382, 1.985), (0.038, 0.040, 0.105), SKIN)
 skin_to(nose_bridge, "Head")
@@ -387,7 +399,6 @@ for index, vertex in enumerate(mouth.data.vertices):
         open_mouth.data[index].co.z += 0.025
 upper_lip = uv_sphere("UpperLip", (0, -0.405, 1.835), (0.115, 0.027, 0.026), LIPS)
 skin_to(upper_lip, "Head")
-add_lip_morphs(upper_lip)
 lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.026, 0.028), LIPS)
 
 skin_to(lower_lip, "Head")
