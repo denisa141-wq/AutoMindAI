@@ -49,6 +49,10 @@ void planner_routes_specialist_domains() {
     auto registry = std::make_shared<AgentRegistry>();
     AgentOrchestrator orchestrator(registry);
     CHECK(orchestrator.plan("Проверь двигатель и ошибки").primary == AgentRole::Diagnostics);
+    CHECK(orchestrator.plan("ПРОВЕРЬ ДВИГАТЕЛЬ И ОШИБКИ").primary == AgentRole::Diagnostics);
+    CHECK(orchestrator.plan("ИССЛЕДУЙ ИСТОЧНИКИ").primary == AgentRole::ResearchLearning);
+    CHECK(orchestrator.plan("ПРОВЕРЬ БЕЗОПАСНОСТЬ").primary == AgentRole::QaSecurity);
+    CHECK(orchestrator.plan("НАСТРОЙ ГОЛОС АВАТАРА").primary == AgentRole::AvatarVoice);
     CHECK(orchestrator.plan("Анализ EEPROM дампа ECU").primary == AgentRole::EcuFlashEeprom);
     CHECK(orchestrator.plan("Проверь WinOLS DAMOS A2L").primary == AgentRole::WinolsDamosA2l);
     CHECK(orchestrator.plan("Исправь C++ код и тесты").primary == AgentRole::CppDeveloper);
