@@ -55,3 +55,7 @@ The Qt target is compiled by `.github/workflows/qt-build.yml` on Ubuntu 24.04 an
 The Qt Quick 3D avatar component exposes the runtime model load state and the loader's diagnostic error string. A selected local GLB/GLTF is rendered through Qt 6.8 RuntimeLoader; if it is absent or fails to load, the procedural preview remains available. The preview has a subtle idle/head motion and automatic blinking. The blink animation currently affects the procedural fallback only; imported GLB facial morph targets and joints are not yet driven by the bridge. The imported model currently receives only the parent presentation motion. This is an intentional intermediate step, not a claim of completed facial rig control or audio lip synchronization.
 
 Qt 6.8 RuntimeLoader does not provide the query() / queryAll() methods added in Qt 6.12. The implementation therefore does not call those newer APIs. A later rig-control step must use a Qt 6.8-compatible asset pipeline (for example, pre-converting the model into Qt Quick 3D assets) and validate the generated morph-target mapping before enabling live facial control.
+
+## Built-in DTC decoding command
+
+The chat controller handles an explicit `decode-dtc:` prefix locally through the built-in Diagnostics agent. Enter four-hex-digit SAE DTC values separated by spaces or commas, for example `decode-dtc: 0301 0100`. This path decodes supplied bytes only; it does not connect to an ECU, read live vehicle data, clear codes, or issue diagnostic commands. Other chat messages continue through the configured model provider.
