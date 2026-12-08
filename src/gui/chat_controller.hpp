@@ -18,6 +18,7 @@ class ChatController final : public QObject {
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool configured READ configured CONSTANT)
     Q_PROPERTY(bool cloudFallbackEnabled READ cloudFallbackEnabled NOTIFY providerSettingsChanged)
+    Q_PROPERTY(bool cloudFallbackAvailable READ cloudFallbackAvailable CONSTANT)
     Q_PROPERTY(QString interactionMode READ interactionMode NOTIFY interactionModeChanged)
     Q_PROPERTY(bool automaticMode READ automaticMode NOTIFY interactionModeChanged)
 
@@ -30,6 +31,7 @@ public:
     bool busy() const;
     bool configured() const;
     bool cloudFallbackEnabled() const;
+    bool cloudFallbackAvailable() const;
     QString interactionMode() const;
     bool automaticMode() const;
 
