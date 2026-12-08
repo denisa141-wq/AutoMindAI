@@ -9,8 +9,11 @@ from tools.validate_avatar_geometry import validate_spatial_contract, EXPECTED_B
 def fixture():
     p = {
         "Face_Morphs": (0.0, 0.0, 1.98),
+        "FaceLower_Morphs": (0.0, 0.0, 1.80),
         "EyeWhite.L": (-0.205, -0.355, 2.035),
         "EyeWhite.R": (0.205, -0.355, 2.035),
+        "BlueIris.L": (-0.205, -0.407, 2.035),
+        "BlueIris.R": (0.205, -0.407, 2.035),
         "UpperEyelid.L": (-0.205, -0.391, 2.07),
         "UpperEyelid.R": (0.205, -0.391, 2.07),
         "LowerEyelid.L": (-0.205, -0.389, 2.00),
