@@ -18,3 +18,8 @@ This milestone adds a provider-neutral conversation layer. It contains no automo
 
 ## Limitations
 This is the conversation orchestration foundation, not a complete AI system. No concrete cloud/local provider, persistent memory, retrieval index, tool execution, multi-agent scheduler, speech, or avatar is included yet.
+
+
+## Multi-agent orchestration foundation
+
+The optional `AgentOrchestrator` adds provider-neutral agent contracts, a thread-safe registry, deterministic keyword-based planning, and fail-closed dispatch. It is not yet wired into `ConversationEngine` or the desktop UI. Specialist handlers, model-based routing, actual QA review, scheduling, and tool execution remain future stages. See `docs/agents.md`.
