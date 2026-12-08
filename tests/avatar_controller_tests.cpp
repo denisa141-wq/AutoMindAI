@@ -112,6 +112,39 @@ void all_eight_emotion_channels_are_independent_and_reset() {
     CHECK(avatar.state().expression.interest == 0.0F);
 }
 
+void emotions_map_to_bounded_facial_morph_channels() {
+    AvatarController avatar;
+    avatar.set_emotion(Emotion::Happy);
+    CHECK(avatar.state().face.mouth_smile_left > 0.7F);
+    CHECK(avatar.state().face.mouth_smile_right == avatar.state().face.mouth_smile_left);
+    CHECK(avatar.state().face.mouth_frown_left == 0.0F);
+
+    avatar.set_emotion(Emotion::Sad);
+    CHECK(avatar.state().face.mouth_frown_left > 0.5F);
+    CHECK(avatar.state().face.brow_inner_up_left > 0.5F);
+
+    avatar.set_emotion(Emotion::Fatigue);
+    CHECK(avatar.state().face.eye_blink_left > 0.3F);
+    CHECK(avatar.state().face.brow_down_right > 0.1F);
+
+    avatar.set_emotion(Emotion::Surprise);
+    CHECK(avatar.state().face.jaw_open > 0.3F);
+    CHECK(avatar.state().face.jaw_open <= 1.0F);
+}
+
+void speech_level_drives_jaw_and_resets_outside_speaking() {
+    AvatarController avatar;
+    avatar.set_activity(Activity::Speaking);
+    CHECK(avatar.set_speech_level(0.65F));
+    CHECK(std::abs(avatar.state().face.jaw_open - 0.65F) < 0.0001F);
+    avatar.set_activity(Activity::Idle);
+    CHECK(avatar.state().face.jaw_open == 0.0F);
+    avatar.set_emotion(Emotion::Happy);
+    CHECK(avatar.state().face.mouth_smile_left > 0.0F);
+    avatar.set_enabled(false);
+    CHECK(avatar.state().face.mouth_smile_left == 0.0F);
+}
+
 void asset_uri_is_bounded() {
     AvatarController avatar;
     CHECK(!avatar.set_asset_uri(std::string(2049, 'a')));
@@ -127,6 +160,8 @@ int main() {
     disabling_voice_or_avatar_silences_lip_sync();
     emotion_and_wind_state_are_bounded();
     all_eight_emotion_channels_are_independent_and_reset();
+    emotions_map_to_bounded_facial_morph_channels();
+    speech_level_drives_jaw_and_resets_outside_speaking();
     asset_uri_is_bounded();
     if (failures != 0) {
         std::cerr << failures << " avatar tests failed\n";
