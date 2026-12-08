@@ -9,7 +9,7 @@
 
 class QThread;
 
-namespace automind::ai { class ConversationEngine; }
+namespace automind::ai { class ConversationEngine; class HybridModelProvider; }
 
 class ChatController final : public QObject {
     Q_OBJECT
@@ -54,11 +54,13 @@ private:
     void restoreEngineHistory();
 
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
+    std::shared_ptr<automind::ai::HybridModelProvider> hybridProvider_;
     QVariantList messages_;
     QString status_;
     QString historyPath_;
     QString configPath_;
     bool cloudFallbackEnabled_{false};
+    bool cloudProviderAvailable_{false};
     QPointer<QThread> thread_;
     bool busy_{false};
     bool configured_{false};
