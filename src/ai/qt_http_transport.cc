@@ -5,6 +5,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QNetworkProxy>
 #include <QTimer>
 #include <QUrl>
 #include <limits>
@@ -39,6 +40,7 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
     }
 
     QNetworkAccessManager manager;
+    if (local_http) manager.setProxy(QNetworkProxy::NoProxy);
     QNetworkRequest network_request(url);
     network_request.setHeader(QNetworkRequest::ContentTypeHeader,
                               QStringLiteral("application/json"));
