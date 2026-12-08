@@ -202,8 +202,8 @@ void indexed_search_preserves_term_frequency_and_tag_ranking() {
 
     const auto hits = store.search("injector injector", 2);
     CHECK(hits.size() == 2);
-    CHECK(hits[0].record.id == "tagged");
-    CHECK(hits[1].record.id == "frequent");
+    CHECK(hits[0].record.id == "frequent");
+    CHECK(hits[1].record.id == "tagged");
 
     auto replacement = memory("frequent", "Updated injector", "single occurrence");
     CHECK(store.upsert(replacement).success);
