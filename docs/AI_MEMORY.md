@@ -59,6 +59,30 @@ case-insensitive. Non-ASCII UTF-8 tokens are preserved but case-folding is not
 implemented yet. Ranking weights title matches more than tags, and tags more
 than body matches.
 
+## Desktop memory management (0.28.0 work in progress)
+
+The desktop controller exposes a read-only memory list/search API and
+explicitly gated create/update/delete operations. The `Память ассистента` page
+shows only records from the separate `memory.bin` store; Knowledge records are
+not editable through this page. Search uses the local indexed keyword search.
+
+Creating or editing a record requires the UI to invoke the save operation with
+an explicit approval flag. Deletion likewise requires a separate confirmation
+flag and a confirmation dialog. The controller rejects missing IDs, attempts
+to edit/delete non-Memory records, empty fields, oversized input, and calls
+without consent. Changes are persisted by `LocalKnowledgeStore` under the
+user's application-data directory. Messages containing a conservative explicit phrase such as "запомни, что",
+"я предпочитаю", "учитывай, что", "remember that", or "I prefer" can create
+an in-session review candidate. Candidates are shown separately from saved
+records and are never written automatically. The user must choose Approve or
+Reject. Approval runs duplicate/update reconciliation; duplicates leave the
+existing record unchanged, while creates/updates append a revision to
+`memory_revisions.log` before the store is changed. If the target record has
+changed since the proposal was created, approval is rejected and the candidate
+remains available for review. Pending candidates are held only in memory for
+the current application session and are discarded on exit; no chat message is
+silently saved as a memory.
+
 ## Next work
 
 A later milestone can add a document importer, chunking, semantic embeddings,

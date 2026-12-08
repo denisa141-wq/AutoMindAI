@@ -22,8 +22,6 @@ constexpr Trigger kTriggers[] = {
     {"Я предпочитаю", "User preference"},
     {"мне удобнее", "User preference"},
     {"Мне удобнее", "User preference"},
-    {"мне нравится", "User preference"},
-    {"Мне нравится", "User preference"},
     {"учитывай, что", "User-proposed context"},
     {"Учитывай, что", "User-proposed context"},
     {"учитывай что", "User-proposed context"},
@@ -31,7 +29,6 @@ constexpr Trigger kTriggers[] = {
     {"remember that", "User-proposed memory"},
     {"please remember", "User-proposed memory"},
     {"i prefer", "User preference"},
-    {"i like", "User preference"},
     {"keep in mind that", "User-proposed context"}
 };
 
