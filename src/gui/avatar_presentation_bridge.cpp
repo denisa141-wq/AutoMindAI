@@ -47,6 +47,12 @@ QString AvatarPresentationBridge::emotion() const {
     case Emotion::Sad: return QStringLiteral("sad");
     case Emotion::Happy: return QStringLiteral("happy");
     case Emotion::Crying: return QStringLiteral("crying");
+    case Emotion::Surprise: return QStringLiteral("surprise");
+    case Emotion::Empathy: return QStringLiteral("empathy");
+    case Emotion::Interest: return QStringLiteral("interest");
+    case Emotion::Fatigue: return QStringLiteral("fatigue");
+    case Emotion::Motivation: return QStringLiteral("motivation");
+    case Emotion::Curiosity: return QStringLiteral("curiosity");
     }
     return QStringLiteral("neutral");
 }
@@ -83,6 +89,12 @@ bool AvatarPresentationBridge::setEmotion(const QString& value) {
     else if (key == QStringLiteral("sad")) controller_.set_emotion(Emotion::Sad);
     else if (key == QStringLiteral("happy")) controller_.set_emotion(Emotion::Happy);
     else if (key == QStringLiteral("crying")) controller_.set_emotion(Emotion::Crying);
+    else if (key == QStringLiteral("surprise")) controller_.set_emotion(Emotion::Surprise);
+    else if (key == QStringLiteral("empathy")) controller_.set_emotion(Emotion::Empathy);
+    else if (key == QStringLiteral("interest")) controller_.set_emotion(Emotion::Interest);
+    else if (key == QStringLiteral("fatigue")) controller_.set_emotion(Emotion::Fatigue);
+    else if (key == QStringLiteral("motivation")) controller_.set_emotion(Emotion::Motivation);
+    else if (key == QStringLiteral("curiosity")) controller_.set_emotion(Emotion::Curiosity);
     else return false;
     emit stateChanged();
     return true;
