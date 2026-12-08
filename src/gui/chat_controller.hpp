@@ -5,6 +5,8 @@
 #include <QString>
 #include <QVariantList>
 
+#include "ai/local_knowledge_store.hpp"
+
 #include <memory>
 
 class QThread;
