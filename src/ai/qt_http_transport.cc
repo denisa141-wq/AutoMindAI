@@ -21,6 +21,9 @@ HttpResponse failure(const char* message) {
 } // namespace
 
 HttpResponse QtHttpTransport::post(const HttpRequest& request) {
+    if (QThread::currentThread()->isInterruptionRequested()) {
+        return failure("AI request cancelled during application shutdown");
+    }
     const QUrl url(QString::fromUtf8(request.url.data(),
                                      static_cast<qsizetype>(request.url.size())));
     const QString scheme = url.scheme().toLower();
