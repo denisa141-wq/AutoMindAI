@@ -21,20 +21,35 @@ for path in frame_paths:
     except OSError as exc:
         raise SystemExit(f"Cannot read rendered frame {path}: {exc}") from exc
 
-# Pillow may coalesce visually identical consecutive GIF frames. A unique
-# one-pixel marker preserves the full timeline without visibly changing the avatar.
+# Build a shared palette and reserve 24 distinct palette indices for frame
+# identity. This prevents GIF encoders from coalescing visually similar frames.
+palette_source = Image.new("RGB", (PREVIEW_SIZE[0], PREVIEW_SIZE[1] * FRAME_COUNT))
 for index, image in enumerate(images):
+    palette_source.paste(image, (0, index * PREVIEW_SIZE[1]))
+shared_palette = palette_source.quantize(colors=232, method=Image.Quantize.MEDIANCUT)
+palette = list(shared_palette.getpalette()[: 232 * 3])
+while len(palette) < 232 * 3:
+    palette.extend((0, 0, 0))
+for index in range(FRAME_COUNT):
     hue = index / FRAME_COUNT
-    marker = tuple(round(channel * 255) for channel in colorsys.hsv_to_rgb(hue, 1.0, 1.0))
-    image.putpixel((PREVIEW_SIZE[0] - 1, PREVIEW_SIZE[1] - 1), marker)
+    rgb = tuple(round(channel * 255) for channel in colorsys.hsv_to_rgb(hue, 1.0, 1.0))
+    palette.extend(rgb)
+palette.extend([0] * (768 - len(palette)))
+
+indexed_frames = []
+for index, image in enumerate(images):
+    frame = image.quantize(palette=shared_palette, dither=Image.Dither.NONE)
+    frame.putpalette(palette)
+    frame.putpixel((PREVIEW_SIZE[0] - 1, PREVIEW_SIZE[1] - 1), 232 + index)
+    indexed_frames.append(frame)
 
 out = root / "build" / "automindai_assistant_preview.gif"
 out.parent.mkdir(parents=True, exist_ok=True)
-images[0].save(
+indexed_frames[0].save(
     out,
     format="GIF",
     save_all=True,
-    append_images=images[1:],
+    append_images=indexed_frames[1:],
     duration=100,
     loop=0,
     disposal=2,
