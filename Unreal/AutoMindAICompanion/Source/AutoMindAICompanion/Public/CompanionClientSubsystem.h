@@ -38,6 +38,7 @@ private:
     void SendHealth();
     bool bAuthenticated = false;
     FString SessionId;
+    FString PendingToken;
     TSharedPtr<IWebSocket> Socket;
     FTimerHandle HealthTimer;
 };
