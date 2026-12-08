@@ -71,10 +71,32 @@ ChatController::ChatController(QString configPath, QObject* parent)
         return;
     }
 
+    if (appDataDirectory.isEmpty()) {
+        setStatus(QStringLiteral("Не удалось определить пользовательскую папку данных для памяти AutoMindAI."));
+        return;
+    }
+    const QString memoryDataDirectory = QDir(appDataDirectory).filePath(QStringLiteral("data"));
+    if (!QDir().mkpath(memoryDataDirectory)) {
+        setStatus(QStringLiteral("Не удалось создать пользовательскую папку данных для памяти AutoMindAI."));
+        return;
+    }
+    const std::filesystem::path memoryDataPath(memoryDataDirectory.toStdString());
+    const std::filesystem::path legacyDataPath =
+        std::filesystem::path(configPath_.toStdString()).parent_path() / "data";
+    const auto memoryMigration = automind::ai::migrate_store_file(
+        legacyDataPath / "memory.bin", memoryDataPath / "memory.bin");
+    const auto knowledgeMigration = automind::ai::migrate_store_file(
+        legacyDataPath / "knowledge.bin", memoryDataPath / "knowledge.bin");
+    if (!memoryMigration.success || !knowledgeMigration.success) {
+        setStatus(QStringLiteral("Не удалось безопасно перенести старую память: ") +
+            QString::fromStdString(!memoryMigration.success
+                ? memoryMigration.error : knowledgeMigration.error));
+        return;
+    }
     auto memory = std::make_shared<automind::ai::LocalKnowledgeStore>(
-        std::filesystem::path(configPath_.toStdString()).parent_path() / "data" / "memory.bin");
+        memoryDataPath / "memory.bin");
     auto knowledge = std::make_shared<automind::ai::LocalKnowledgeStore>(
-        std::filesystem::path(configPath_.toStdString()).parent_path() / "data" / "knowledge.bin");
+        memoryDataPath / "knowledge.bin");
     const auto memoryLoad = memory->load();
     const auto knowledgeLoad = knowledge->load();
     if (!memoryLoad.success || !knowledgeLoad.success) {

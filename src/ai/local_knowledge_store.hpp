@@ -62,4 +62,8 @@ private:
     std::vector<SearchDocument> search_index_;
 };
 
+// Migrate by copying and validating; the legacy source is never removed.
+StoreResult migrate_store_file(const std::filesystem::path& legacy_path,
+                               const std::filesystem::path& target_path);
+
 } // namespace automind::ai

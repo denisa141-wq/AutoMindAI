@@ -31,10 +31,26 @@ writes roll back the in-memory mutation.
 ## Privacy and consent
 
 The store does not decide what deserves remembering. The application must ask
-for user consent before writing a Memory record. It should store data under the
-current user's writable application-data directory, not beside the executable.
+for user consent before writing a Memory record. The desktop application stores these files under the current user's writable
+Qt application-data directory (the same root used for chat history), not beside
+the executable or relative to the selected INI configuration file. On upgrade,
+legacy `data/memory.bin` and `data/knowledge.bin` files beside the selected INI
+file are copied into the new location only when the destination is absent. Each
+copy is loaded and validated before use. Legacy files are deliberately retained
+as a recovery copy; an existing destination is never overwritten.
 No encryption, cloud synchronization, automatic extraction, or multi-process
 locking is included in this milestone. Do not store credentials or secrets.
+
+## Upgrade migration
+
+The desktop controller calls `migrate_store_file` independently for Memory and
+Knowledge before opening either store. First launch with no legacy files is a
+no-op. A valid legacy file is copied, then validated by `LocalKnowledgeStore`.
+If validation fails, the incomplete destination is removed and the legacy source
+is retained. If the destination already exists, it is validated and left
+untouched. A failed migration stops initialization with a visible status error.
+The legacy files are not automatically deleted; remove them only after a
+separate verified backup/cleanup step.
 
 ## Search limits
 

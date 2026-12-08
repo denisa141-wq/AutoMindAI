@@ -419,4 +419,45 @@ std::vector<std::string> LocalKnowledgeStore::tokenize(const std::string& text) 
     return result;
 }
 
+
+StoreResult migrate_store_file(const std::filesystem::path& legacy_path,
+                               const std::filesystem::path& target_path) {
+    if (legacy_path.empty() || target_path.empty())
+        return {false, "Migration paths must not be empty"};
+    if (legacy_path == target_path) return {true, {}};
+
+    std::error_code ec;
+    const bool target_exists = std::filesystem::exists(target_path, ec);
+    if (ec) return {false, "Cannot inspect migration target: " + ec.message()};
+    if (target_exists) {
+        LocalKnowledgeStore existing(target_path);
+        const auto loaded = existing.load();
+        return loaded.success ? StoreResult{true, {}}
+                              : StoreResult{false, "Existing target is invalid: " + loaded.error};
+    }
+
+    const bool legacy_exists = std::filesystem::exists(legacy_path, ec);
+    if (ec) return {false, "Cannot inspect legacy store: " + ec.message()};
+    if (!legacy_exists) return {true, {}};
+
+    const auto parent = target_path.parent_path();
+    if (!parent.empty()) {
+        std::filesystem::create_directories(parent, ec);
+        if (ec) return {false, "Cannot create migration directory: " + ec.message()};
+    }
+    if (!std::filesystem::copy_file(legacy_path, target_path,
+                                    std::filesystem::copy_options::none, ec)) {
+        return {false, "Cannot copy legacy store: " + ec.message()};
+    }
+
+    LocalKnowledgeStore migrated(target_path);
+    const auto validation = migrated.load();
+    if (!validation.success) {
+        std::error_code cleanup_error;
+        std::filesystem::remove(target_path, cleanup_error);
+        return {false, "Legacy store validation failed; source preserved: " + validation.error};
+    }
+    return {true, {}};
+}
+
 } // namespace automind::ai
