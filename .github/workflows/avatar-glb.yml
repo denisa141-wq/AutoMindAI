@@ -87,11 +87,51 @@ jobs:
           python3 tools/validate_avatar_glb.py assets/automindai_assistant_female.glb
           python3 -m unittest discover -s tests -p 'test_validate_avatar_glb.py' -v
 
+      - name: Install Qt 6.8.3 Quick 3D tools
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: 'qtquick3d qtshadertools qtquicktimeline'
+          cache: true
+
+      - name: Convert assistant GLB with Balsam and validate morph bindings
+        timeout-minutes: 5
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          BALSAM="$(find "$QT_ROOT_DIR" -type f -name balsam -perm -111 -print -quit)"
+          if [ -z "$BALSAM" ]; then
+            echo "Qt 6.8.3 Balsam executable was not installed with qtquick3d."
+            find "$QT_ROOT_DIR" -iname '*balsam*' -print | head -n 30
+            exit 1
+          fi
+          echo "Qt root: $QT_ROOT_DIR"
+          echo "Asset importer plugin candidates:"
+          find "$QT_ROOT_DIR" \( -iname '*assimp*' -o -path '*/plugins/assetimporters/*' \) -print | head -n 100
+          echo "Asset importer plugin directory:"
+          find "$QT_ROOT_DIR" -type d -path '*/plugins/assetimporters' -print
+          echo "Balsam shared-library dependencies:"
+          ldd "$BALSAM" || true
+          export QT_DEBUG_PLUGINS=1
+          python3 tools/validate_balsam_avatar.py --balsam "$BALSAM" --input assets/automindai_assistant_female.glb --output build/balsam_avatar
+
+      - name: Upload Balsam QML and mesh output for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-balsam-qml-mesh
+          path: build/balsam_avatar/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Create preview GIF
         timeout-minutes: 5
         run: |
           mkdir -p build
-          python3 tools/create_avatar_preview_gif.py
+          /usr/bin/python3 tools/create_avatar_preview_gif.py
           test -s build/automindai_assistant_preview.gif
 
       - name: Upload generated GLB for visual review
