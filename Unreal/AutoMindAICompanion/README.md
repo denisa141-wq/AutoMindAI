@@ -20,6 +20,8 @@ The first WebSocket frame is the unversioned JSON object `{"type":"auth","token"
 
 After authentication Unreal sends `companion.ready` and a `companion.health` heartbeat every five seconds. Incoming messages are checked for protocol version, matching session, strictly increasing sequence and the 64 KiB size limit. `avatar.state` is broadcast through `OnAvatarState`.
 
+If the socket closes or authentication does not complete within eight seconds, the client reconnects automatically with bounded exponential backoff (1, 2, 4, 8, 16, then 30 seconds). The per-launch token remains in memory only for the lifetime of the subsystem and is cleared by `StopCompanion` or host authentication rejection. Sequence counters are preserved when reconnecting to the same host session and reset only if the host issues a different session ID.
+
 ## Test avatar
 Add `ACompanionTestAvatar` to a test level. It automatically subscribes to `OnAvatarState` on BeginPlay and removes the subscription on EndPlay. It reads the eight emotion channels from `payload.emotion` and changes its primitive head, eyes and mouth. No MetaHuman asset is required.
 
@@ -53,5 +55,6 @@ Example host event:
 - Use a fresh cryptographically random token per launch; never hard-code or log it.
 - The Qt host owns the session ID and authoritative avatar state.
 - The companion has no ECU, shell, arbitrary file, or diagnostic-command interface.
-- Reconnect/backoff, UE automation tests and the exact MetaHuman Control Rig adapter remain future work.
+- Unreal compilation and in-editor runtime tests require an installed UE 5.6+ environment; GitHub Qt CI does not validate Unreal compilation.
+- UE automation tests and the exact MetaHuman Control Rig adapter remain future work.
 - Unreal Engine compilation and in-editor runtime tests require an installed UE 5.6+ environment; GitHub Qt CI does not validate Unreal compilation.
