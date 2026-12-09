@@ -183,13 +183,16 @@ def main() -> int:
             "void UAvatarFaceAnimationComponent::RestoreQualityUpdateRate()" in face and
             "PrimaryComponentTick.TickInterval = PreviousQualityTickInterval;" in face,
             "The facial animation component must enforce the recommended update rate.")
+    avatar_end_play = function_body(avatar, "void ACompanionTestAvatar::EndPlay(const EEndPlayReason::Type EndPlayReason)")
     avatar_quality_handler = function_body(avatar, "void ACompanionTestAvatar::HandleAvatarQuality(const FString& Json)")
     require("if (!bApplyChanges) return;" in avatar_quality_handler and
             "ApplyProjectSpecificAvatarQuality" in avatar_quality_handler and
             "FaceAnimation->SetQualityUpdateRate" in avatar_quality_handler and
             "FaceAnimation->RestoreQualityUpdateRate();" in avatar and
             "OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar and
-            "OnAvatarQualityReset.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);" in avatar,
+            "OnAvatarQualityReset.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);" in avatar and
+            "OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar_end_play and
+            "OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);" in avatar_end_play,
             "The test avatar must apply animation cadence and forward MetaHuman hair/visibility mapping to Blueprint.")
     require("LatestAvatarQualityJson = Message;" in subsystem and
             "OnAvatarQualityReset.Broadcast();" in subsystem and
