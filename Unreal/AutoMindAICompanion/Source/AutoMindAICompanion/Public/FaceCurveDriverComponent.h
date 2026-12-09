@@ -6,6 +6,18 @@
 
 class USkeletalMeshComponent;
 
+USTRUCT(BlueprintType)
+struct AUTOMINDAICOMPANION_API FCompanionSpeechCurveNames
+{
+    GENERATED_BODY()
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName JawOpen = TEXT("CTRL_expressions_jawOpen");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName MouthPucker = TEXT("CTRL_expressions_mouthPucker");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName MouthFunnel = TEXT("CTRL_expressions_mouthFunnel");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName MouthClose = TEXT("CTRL_expressions_mouthClose");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName MouthSmileLeft = TEXT("CTRL_expressions_mouthCornerPullL");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName MouthSmileRight = TEXT("CTRL_expressions_mouthCornerPullR");
+};
+
 /** Maps a host emotion channel to a MetaHuman face curve or skeletal-mesh morph target. */
 USTRUCT(BlueprintType)
 struct AUTOMINDAICOMPANION_API FCompanionFaceCurveMapping
@@ -52,6 +64,9 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face")
     bool bApplyAsMorphTargets = false;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech")
+    FCompanionSpeechCurveNames SpeechCurves;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face")
     FName FaceMeshComponentName = TEXT("Face");
 
@@ -68,8 +83,28 @@ private:
     UFUNCTION()
     void HandleAvatarState(const FString& Json);
 
+    UFUNCTION()
+    void HandleSpeechEvent(const FString& Json);
+
+    void EvaluateSpeechCurves(TMap<FName, float>& InOutCurves, float DeltaTime);
     bool ParseEmotionPayload(const FString& Json, TMap<FName, float>& OutEmotion) const;
-    void ApplyCurrentCurves();
+    void ApplyCurrentCurves(float DeltaTime);
+
+    struct FQueuedSpeechViseme
+    {
+        float StartSeconds = 0.f;
+        float EndSeconds = 0.f;
+        FString Viseme;
+        float Weight = 0.f;
+    };
+
+    FString ActiveSpeechTurnId;
+    bool bSpeechActive = false;
+    float SpeechStartSeconds = 0.f;
+    int32 ExpectedSpeechBatchCount = 0;
+    int32 LastSpeechBatchIndex = -1;
+    TArray<FQueuedSpeechViseme> SpeechQueue;
+    TMap<FName, float> SmoothedSpeechCurves;
 
     TWeakObjectPtr<USkeletalMeshComponent> FaceMesh;
     TMap<FName, float> TargetEmotion;

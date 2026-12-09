@@ -43,6 +43,34 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("bApplyAsMorphTargets", self.header)
         self.assertIn("ResetMappingsToSuggestedDefaults", self.header)
 
+    def test_meta_human_curve_path_subscribes_to_speech_events(self):
+        self.assertIn("OnSpeechEvent.AddDynamic", self.cpp)
+        self.assertIn("OnSpeechEvent.RemoveDynamic", self.cpp)
+        end_play = self.cpp.split("void UFaceCurveDriverComponent::EndPlay", 1)[1].split("bool UFaceCurveDriverComponent::ParseEmotionPayload", 1)[0]
+        self.assertIn("OnAvatarState.RemoveDynamic", end_play)
+        self.assertIn("OnSpeechEvent.RemoveDynamic", end_play)
+        self.assertIn("HandleSpeechEvent", self.header)
+        self.assertIn("EvaluateSpeechCurves(FaceCurves, DeltaTime)", self.cpp)
+        self.assertIn("bApplyAsMorphTargets = false", self.header)
+
+    def test_viseme_batches_are_bounded_and_turn_scoped(self):
+        self.assertIn('Type == TEXT("speech.started")', self.cpp)
+        self.assertIn('Type == TEXT("speech.ended")', self.cpp)
+        self.assertIn('Type != TEXT("speech.visemes")', self.cpp)
+        self.assertIn("BatchIndex != LastSpeechBatchIndex + 1", self.cpp)
+        self.assertIn("SpeechQueue.Num() + Events->Num() > 512", self.cpp)
+        self.assertIn("FMath::FInterpTo(Current, FMath::Clamp(Target.Value", self.cpp)
+        self.assertIn("SpeechStartSeconds + static_cast<float>(Offset / 1000.0)", self.cpp)
+
+    def test_expired_speech_visemes_are_pruned_from_bounded_queue(self):
+        self.assertIn("SpeechQueue.RemoveAll", self.cpp)
+        self.assertIn("return Event.EndSeconds <= Now", self.cpp)
+
+    def test_speech_visemes_map_to_configurable_meta_human_curves(self):
+        for name in ("JawOpen", "MouthPucker", "MouthFunnel", "MouthClose", "MouthSmileLeft", "MouthSmileRight"):
+            self.assertIn(f"SpeechCurves.{name}", self.cpp)
+            self.assertIn(f"FName {name}", self.header)
+
     def test_test_avatar_rejects_non_finite_emotion_values(self):
         source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp").read_text(encoding="utf-8")
         self.assertIn("FMath::IsFinite(N)", source)
