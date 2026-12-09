@@ -24,6 +24,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Companion")
     bool IsConnected() const;
 
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Companion")
+    bool GetLatestAvatarQualityRecommendation(FString& Json) const;
+
     UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
     FAvatarStateReceived OnAvatarState;
 
@@ -70,4 +73,5 @@ private:
     FDelegateHandle ReconnectTickerHandle;
     FDelegateHandle HandshakeTickerHandle;
     TMap<FString, FString> PreviousQualityConsoleValues;
+    FString LatestAvatarQualityJson;
 };
