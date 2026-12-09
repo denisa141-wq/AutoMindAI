@@ -59,6 +59,26 @@ class RussianForcedAlignerTests(unittest.TestCase):
             [],
         )
 
+    def test_rejects_out_of_order_overlapping_and_out_of_range_intervals(self):
+        invalid_alignments = [
+            # The parser must not sort malformed input into an apparently valid order.
+            {"tiers": {"phones": {"entries": [
+                [0.10, 0.15, "a"], [0.00, 0.05, "p"],
+            ]}}},
+            {"tiers": {"phones": {"entries": [
+                [0.00, 0.10, "p"], [0.08, 0.15, "a"],
+            ]}}},
+            {"tiers": {"phones": {"entries": [
+                [float("nan"), 0.10, "p"],
+            ]}}},
+            {"tiers": {"phones": {"entries": [
+                [0.00, 30.10, "a"],
+            ]}}},
+        ]
+        for alignment in invalid_alignments:
+            with self.subTest(alignment=alignment):
+                self.assertEqual(WORKER._extract_phone_timings(alignment), [])
+
     def test_runs_mfa_and_reads_generated_phone_json(self):
         import os
         import tempfile
