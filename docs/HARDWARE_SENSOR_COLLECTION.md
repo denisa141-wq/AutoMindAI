@@ -18,10 +18,10 @@ Windows 10/11
   |-- AutoMindAI.HardwareSensorWorker (.NET 10 + LibreHardwareMonitorLib)
   |       |-- stdout: newline-delimited JSON snapshots
   |       '-- stderr: diagnostics only
-  '-- AutoMindAI C++20 runtime
-          |-- process supervisor / NDJSON reader (next integration task)
-          |-- telemetry validation and freshness checks
-          '-- Hardware Upgrade Advisor
+  '-- AutoMindAI C++20 / Qt Core bridge
+          |-- QProcess supervisor (direct process launch; no shell)
+          |-- NDJSON validation, schema and timestamp checks
+          '-- Hardware Upgrade Advisor (next: semantic sensor aggregation)
 ```
 
 The worker is an isolated optional process. Failure to start it must not prevent
@@ -40,11 +40,21 @@ or a device denies sensor access, mark the data unavailable and continue.
   requires sustained workload pressure and independent evidence.
 - The worker is read-only. It never changes firmware, drivers, power limits,
   clocks, fan curves, thermal protections, or hardware configuration.
+- The C++ bridge rejects unknown schema versions, malformed sensor records,
+  stale snapshots and timestamps too far in the future.
+- The bridge launches the worker directly, never through a shell, and uses
+  bounded exponential restart delay (1–30 seconds).
 
 ## Build and validation status
 
 The worker source and build instructions are committed independently of the
-native CMake build. A Windows CI job must restore NuGet dependencies, publish
-the worker for win-x64, and run protocol/sensor mapping tests before the
-collector is considered production-ready. No physical hardware sensor test is
-claimed by this source-only change.
+native CMake build. The optional Qt Core bridge supervises the process and
+validates each NDJSON snapshot. A Windows CI job must restore NuGet dependencies,
+publish the worker for win-x64, compile the Qt bridge and run protocol tests
+before the collector is considered production-ready. No physical hardware
+sensor test is claimed by this source-only change.
+
+Semantic mapping from vendor sensor labels into CPU/GPU/RAM/VRAM percentages
+remains a separate, evidence-based adapter task. In particular, storage capacity
+must never be misrepresented as storage busy time, and VRAM capacity must never
+be misrepresented as VRAM usage.
