@@ -23,8 +23,9 @@ def main() -> int:
 
     require('#include "voice/viseme_timeline.hpp"' in playback,
             "Playback controller must use the viseme timeline generator.")
-    require("startPlayback(const automind::voice::AudioBuffer& audio, const QString& text)" in playback,
-            "Playback must retain the synthesized text for viseme generation.")
+    require("VoicePlaybackController::startPlayback(" in playback and
+            "const QString& text," in playback and "phonemeTimings" in playback,
+            "Playback must retain synthesized text and provider phoneme timings.")
     require("audioSink_->start(&playbackBuffer_);" in playback,
             "Audio must start before playback-relative viseme events are emitted.")
     start_audio = playback.find("audioSink_->start(&playbackBuffer_);")
@@ -34,6 +35,8 @@ def main() -> int:
             "speech.started must precede the viseme batch after audio playback begins.")
     require("build_viseme_timeline(" in playback and "durationMs" in playback,
             "Viseme offsets must be derived from the converted playback duration.")
+    require("result.phoneme_timings" in playback and "phonemeTimings," in playback,
+            "Provider-supplied phoneme alignment must reach the playback timeline.")
     require("companion_->sendSpeechEnded(activeTurnId_" in playback,
             "Stopping or finishing playback must close the active speech turn.")
     require("CompanionProcessManager* companion" in header,

@@ -1,8 +1,10 @@
 #include "voice/viseme_timeline.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 int main() {
     using automind::voice::build_viseme_timeline;
@@ -35,5 +37,69 @@ int main() {
     assert(build_viseme_timeline("", 1000).empty());
     assert(build_viseme_timeline("text", 0).empty());
     assert(build_viseme_timeline("text", 1000, 0).empty());
+
+    // Provider phoneme timings remain anchored to source audio and are scaled
+    // to the actual resampled playback duration.
+    const std::vector<automind::voice::PhonemeTiming> aligned = {
+        {"P", 0, 80, 1.0F},
+        {"AA", 80, 120, 0.9F},
+        {"M", 200, 200, 0.8F}
+    };
+    const automind::voice::SynthesisResult legacyResult{false, {}, "legacy result"};
+    assert(!legacyResult.success && legacyResult.phoneme_timings.empty());
+    const automind::voice::SynthesisResult alignedResult{true, {}, {}, aligned};
+    assert(alignedResult.success && alignedResult.phoneme_timings.size() == aligned.size());
+
+    const auto exact = build_viseme_timeline(aligned, 400, 800);
+    assert(exact.size() == 3);
+    assert(exact[0].viseme == "PP" && exact[0].offset_ms == 0 &&
+        exact[0].duration_ms == 160 && exact[0].weight == 1.0F);
+    assert(exact[1].viseme == "aa" && exact[1].offset_ms == 160 &&
+        exact[1].duration_ms == 240);
+    assert(exact[2].viseme == "PP" && exact[2].offset_ms == 400 &&
+        exact[2].duration_ms == 400);
+
+    assert(build_viseme_timeline(aligned, 0, 800).empty());
+    assert(build_viseme_timeline(aligned, 400, 0).empty());
+    assert(build_viseme_timeline(aligned, 400, 800, 2).empty());
+
+    auto outOfBounds = aligned;
+    outOfBounds.back().duration_ms = 250;
+    assert(build_viseme_timeline(outOfBounds, 400, 800).empty());
+
+    auto outOfOrder = aligned;
+    outOfOrder[1].offset_ms = 210;
+    outOfOrder[2].offset_ms = 190;
+    assert(build_viseme_timeline(outOfOrder, 400, 800).empty());
+
+    auto badConfidence = aligned;
+    badConfidence[0].confidence = std::nanf("");
+    assert(build_viseme_timeline(badConfidence, 400, 800).empty());
+
+    auto unknownPhoneme = aligned;
+    unknownPhoneme[1].phoneme = "UNMAPPED";
+    assert(build_viseme_timeline(unknownPhoneme, 400, 800).empty());
+
+    // Russian MFA IPA labels must be preserved (ASCII labels are case-sensitive).
+    const std::vector<automind::voice::PhonemeTiming> russianIpa = {
+        {"p", 0, 40, 1.0F},
+        {"ɐ", 40, 80, 1.0F},
+        {"tɕ", 120, 60, 1.0F}
+    };
+    const auto russianVisemes = build_viseme_timeline(russianIpa, 200, 200);
+    assert(russianVisemes.size() == 3);
+    assert(russianVisemes[0].viseme == "PP");
+    assert(russianVisemes[1].viseme == "aa");
+    assert(russianVisemes[2].viseme == "CH");
+
+    std::vector<automind::voice::PhonemeTiming> repeatedPhones;
+    repeatedPhones.reserve(90);
+    for (std::uint32_t i = 0; i < 90; ++i) {
+        repeatedPhones.push_back({"p", i * 10U, 10U, 1.0F});
+    }
+    const auto compacted = build_viseme_timeline(repeatedPhones, 900, 900);
+    assert(compacted.size() == 1);
+    assert(compacted.front().viseme == "PP");
+    assert(compacted.front().duration_ms == 900);
     return 0;
 }

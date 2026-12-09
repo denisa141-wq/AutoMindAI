@@ -274,6 +274,14 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
 
+    add_test(
+        NAME russian_forced_aligner_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_russian_forced_aligner.py
+    )
+    set_tests_properties(russian_forced_aligner_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
     if(TARGET automind_qt_voice)
         add_executable(canora_voice_engine_qt_test
             tests/canora_voice_engine_qt_test.cpp
