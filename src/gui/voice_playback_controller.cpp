@@ -4,6 +4,7 @@
 
 #include <QAudioDevice>
 #include <QAudioSink>
+#include <QMediaDevices>
 #include <QDir>
 #include <QFileInfo>
 #include <QMetaObject>
@@ -188,7 +189,6 @@ void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& 
         setStatus(QStringLiteral("Аудиоустройство вернуло неподдерживаемый формат."));
         return;
     }
-    if (format.channelCount() > 2) format.setChannelCount(2);
 
     const std::size_t sourceFrames = audio.samples.size() / audio.channels;
     const auto targetFrames = static_cast<std::size_t>(std::ceil(
