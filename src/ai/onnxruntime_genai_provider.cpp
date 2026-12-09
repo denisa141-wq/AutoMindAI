@@ -96,6 +96,11 @@ bool OnnxRuntimeGenAIProvider::initialized() const noexcept {
     return impl_ && impl_->ready;
 }
 
+std::string OnnxRuntimeGenAIProvider::initialization_error() const {
+    std::lock_guard lock(mutex_);
+    return initialization_error_;
+}
+
 bool OnnxRuntimeGenAIProvider::initialize() {
     std::lock_guard lock(mutex_);
 #ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
