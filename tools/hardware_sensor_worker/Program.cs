@@ -141,8 +141,12 @@ internal static class Program
         SensorType.Power => "W",
         SensorType.Clock => "MHz",
         SensorType.Load or SensorType.Control or SensorType.Level => "%",
-        SensorType.Data or SensorType.SmallData => "data",
-        SensorType.Throughput => "throughput",
+        SensorType.Data => "bytes",
+        SensorType.Throughput => "bytes_per_second",
+        SensorType.Current => "A",
+        SensorType.Frequency => "Hz",
+        SensorType.Flow => "L/h",
+        SensorType.Humidity => "%",
         _ => "unknown"
     };
 
