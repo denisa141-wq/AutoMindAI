@@ -39,6 +39,7 @@ int main() {
     unknown_power.on_battery = false;
     const auto unknown_power_profile = select_runtime_profile(unknown_power);
     assert(!unknown_power_profile.reduce_animation_rate);
+    assert(!unknown_power_profile.allow_background_heavy_tasks);
 
     HardwareSnapshot balanced_on_battery = graphics_only;
     balanced_on_battery.on_battery = true;
@@ -62,6 +63,9 @@ int main() {
     capable.dedicated_gpu_memory_mb = 8192;
     capable.graphics_adapter_available = true;
     capable.gpu_compute_available = true;
+    capable.power_state_known = true;
+    capable.on_battery = false;
+    capable.battery_saver_state_known = true;
     const auto high = select_runtime_profile(capable);
     assert(high.tier == PerformanceTier::High);
     assert(high.avatar_mode == AvatarMode::ThreeDimensional);
@@ -69,6 +73,11 @@ int main() {
     assert(high.max_parallel_tasks == 6U);
     assert(high.max_local_model_memory_mb == 8192U);
     assert(high.allow_background_heavy_tasks);
+
+    HardwareSnapshot unknown_battery_saver = capable;
+    unknown_battery_saver.battery_saver_state_known = false;
+    const auto unknown_saver_profile = select_runtime_profile(unknown_battery_saver);
+    assert(!unknown_saver_profile.allow_background_heavy_tasks);
 
     capable.battery_saver_enabled = true;
     const auto saver = select_runtime_profile(capable);
