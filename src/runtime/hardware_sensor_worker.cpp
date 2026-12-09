@@ -59,8 +59,10 @@ void HardwareSensorWorker::stop() {
     restartTimer_.stop();
     stdoutBuffer_.clear();
 
-    if (process_.state() == QProcess::NotRunning)
+    if (process_.state() == QProcess::NotRunning) {
+        setState(QStringLiteral("stopped"));
         return;
+    }
 
     process_.terminate();
     if (!process_.waitForFinished(1500)) {
