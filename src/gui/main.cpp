@@ -18,6 +18,7 @@
 #include <QFileInfo>
 #include <QUrl>
 #include <QByteArray>
+#include <QDebug>
 
 #include <filesystem>
 
