@@ -1,0 +1,80 @@
+#include "runtime/hardware_profile.hpp"
+
+#include <algorithm>
+
+namespace automind::runtime {
+
+RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
+    RuntimeProfile profile;
+
+    const bool memory_known = hardware.total_ram_mb > 0;
+    const bool memory_constrained =
+        (memory_known && hardware.total_ram_mb < 4096U) ||
+        (hardware.available_ram_mb > 0 && hardware.available_ram_mb < 768U);
+    const bool cpu_constrained =
+        hardware.logical_cpu_cores > 0 && hardware.logical_cpu_cores < 4U;
+    const bool thermally_constrained =
+        hardware.thermal_state == ThermalState::Hot ||
+        hardware.thermal_state == ThermalState::Critical;
+    const bool power_constrained =
+        hardware.battery_saver_enabled || hardware.on_battery;
+
+    if (memory_constrained || cpu_constrained ||
+        hardware.thermal_state == ThermalState::Critical) {
+        profile.tier = PerformanceTier::Minimal;
+    } else if (memory_known && hardware.total_ram_mb >= 8192U &&
+               hardware.logical_cpu_cores >= 8U &&
+               hardware.gpu_compute_available &&
+               hardware.dedicated_gpu_memory_mb >= 2048U &&
+               hardware.available_ram_mb >= 2048U &&
+               hardware.thermal_state != ThermalState::Hot &&
+               hardware.thermal_state != ThermalState::Warm) {
+        profile.tier = PerformanceTier::High;
+    } else {
+        profile.tier = PerformanceTier::Balanced;
+    }
+
+    switch (profile.tier) {
+    case PerformanceTier::Minimal:
+        profile.avatar_mode = AvatarMode::TwoDimensional;
+        profile.inference_mode = InferenceMode::CloudPreferred;
+        profile.max_parallel_tasks = 1U;
+        profile.max_local_model_memory_mb = 0U;
+        profile.allow_background_heavy_tasks = false;
+        profile.reduce_animation_rate = true;
+        break;
+    case PerformanceTier::Balanced:
+        profile.avatar_mode = hardware.gpu_compute_available
+            ? AvatarMode::ThreeDimensional : AvatarMode::TwoDimensional;
+        profile.inference_mode = hardware.gpu_compute_available
+            ? InferenceMode::Hybrid : InferenceMode::CloudPreferred;
+        profile.max_parallel_tasks = 2U;
+        profile.max_local_model_memory_mb = 1024U;
+        profile.allow_background_heavy_tasks = false;
+        profile.reduce_animation_rate = true;
+        break;
+    case PerformanceTier::High:
+        profile.avatar_mode = AvatarMode::ThreeDimensional;
+        profile.inference_mode = InferenceMode::LocalPreferred;
+        profile.max_parallel_tasks = std::clamp(hardware.logical_cpu_cores / 2U, 2U, 8U);
+        profile.max_local_model_memory_mb = std::min<std::uint64_t>(
+            hardware.available_ram_mb / 2U, 8192U);
+        profile.allow_background_heavy_tasks = !power_constrained && !thermally_constrained;
+        profile.reduce_animation_rate = power_constrained || thermally_constrained;
+        break;
+    }
+
+    // Battery saver and thermal pressure override expensive presentation and
+    // background work without changing the selected hardware capability tier.
+    if (power_constrained || thermally_constrained) {
+        profile.allow_background_heavy_tasks = false;
+        profile.reduce_animation_rate = true;
+        if (profile.tier == PerformanceTier::High) {
+            profile.max_parallel_tasks = std::min(profile.max_parallel_tasks, 2U);
+        }
+    }
+
+    return profile;
+}
+
+} // namespace automind::runtime
