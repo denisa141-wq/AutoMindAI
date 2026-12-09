@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import math
 import os
 import re
 import subprocess
@@ -92,28 +93,33 @@ def _extract_phone_timings(alignment: dict[str, Any], max_events: int = 512) -> 
             phone_entries.extend(entries)
 
     timings: list[dict[str, Any]] = []
-    previous_start = -1
-    for entry in sorted(phone_entries, key=lambda item: item[0] if isinstance(item, list) and item else -1):
+    previous_end_ms = 0
+    for entry in phone_entries:
         if not isinstance(entry, list) or len(entry) != 3:
             return []
         begin, end, label = entry
-        if not isinstance(begin, (int, float)) or not isinstance(end, (int, float)):
+        if (not isinstance(begin, (int, float)) or isinstance(begin, bool) or
+                not isinstance(end, (int, float)) or isinstance(end, bool) or
+                not math.isfinite(begin) or not math.isfinite(end)):
             return []
         if not isinstance(label, str) or not label.strip():
-            continue
-        if label.strip().lower() in {"sil", "sp", "spn", "<eps>", "silence"}:
-            continue
+            return []
         start_ms = int(round(begin * 1000.0))
         end_ms = int(round(end * 1000.0))
         duration_ms = end_ms - start_ms
-        if start_ms < 0 or start_ms < previous_start or duration_ms <= 0 or duration_ms > 2000:
+        # Reject malformed, overlapping, out-of-order, or out-of-range source
+        # intervals instead of sorting them into a plausible-looking timeline.
+        if (start_ms < 0 or end_ms > 30000 or start_ms < previous_end_ms or
+                duration_ms <= 0 or duration_ms > 2000):
             return []
+        previous_end_ms = end_ms
+        if label.strip().lower() in {"sil", "sp", "spn", "<eps>", "silence"}:
+            continue
         timings.append({
             "phoneme": label.strip(),
             "offset_ms": start_ms,
             "duration_ms": duration_ms,
         })
-        previous_start = start_ms
         if len(timings) > max_events:
             return []
     return timings

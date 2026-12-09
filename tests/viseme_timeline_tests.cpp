@@ -92,6 +92,39 @@ int main() {
     assert(russianVisemes[1].viseme == "aa");
     assert(russianVisemes[2].viseme == "CH");
 
+    // IPA phones that were previously missing must map instead of rejecting
+    // the entire aligned utterance.
+    const std::vector<automind::voice::PhonemeTiming> palatalizedIpa = {
+        {"kʲ", 0, 80, 1.0F},
+        {"ɡʲ", 80, 80, 1.0F},
+        {"nʲ", 160, 80, 1.0F},
+        {"xʲ", 240, 80, 1.0F},
+        {"ʑ", 320, 80, 1.0F}
+    };
+    const auto palatalizedVisemes = build_viseme_timeline(palatalizedIpa, 400, 400);
+    assert(palatalizedVisemes.size() == 4);
+    assert(palatalizedVisemes[0].viseme == "kk");
+    assert(palatalizedVisemes[0].duration_ms == 160);
+    assert(palatalizedVisemes[1].viseme == "DD");
+    assert(palatalizedVisemes[2].viseme == "kk");
+    assert(palatalizedVisemes[3].viseme == "CH");
+
+    std::string rejectionReason;
+    assert(build_viseme_timeline(unknownPhoneme, 400, 800, 512, &rejectionReason).empty());
+    assert(rejectionReason.find("UNMAPPED") != std::string::npos);
+
+    // Long exact timelines are retained; transport, not the aligner, splits them.
+    std::vector<automind::voice::PhonemeTiming> longPhones;
+    longPhones.reserve(130);
+    for (std::uint32_t i = 0; i < 130; ++i) {
+        longPhones.push_back({i % 2 == 0 ? "p" : "a", i * 10U, 10U, 1.0F});
+    }
+    const auto longTimeline = build_viseme_timeline(longPhones, 1300, 1300);
+    assert(longTimeline.size() == 130);
+    assert(longTimeline.front().offset_ms == 0);
+    assert(longTimeline.back().offset_ms == 1290);
+    assert(longTimeline.back().offset_ms + longTimeline.back().duration_ms == 1300);
+
     std::vector<automind::voice::PhonemeTiming> repeatedPhones;
     repeatedPhones.reserve(90);
     for (std::uint32_t i = 0; i < 90; ++i) {
