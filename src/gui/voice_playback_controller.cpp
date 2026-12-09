@@ -277,7 +277,8 @@ void VoicePlaybackController::speak(const QString& text) {
         manager.set_preferred_engine(preferred.toStdString());
         automind::voice::VoiceRequest request;
         request.text = utf8;
-        request.voice_id = maleVoice ? std::string{"male"} : std::string{"female"};
+        // "vera" remains the Canora female fallback identifier; Qwen maps it to female voice design.
+        request.voice_id = maleVoice ? std::string{"male"} : std::string{"vera"};
         request.style = requestedStyle;
         request.speed = requestedSpeed;
         auto result = manager.synthesize(request);
