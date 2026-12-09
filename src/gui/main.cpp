@@ -3,6 +3,8 @@
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
 #include "runtime/hardware_sensor_worker.hpp"
+#include "runtime/hardware_telemetry_aggregator.hpp"
+#include "runtime/hardware_upgrade_advisor.hpp"
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
 #include "companion/companion_process_manager.hpp"
 #endif
@@ -53,6 +55,8 @@ int main(int argc, char* argv[]) {
     // Optional read-only hardware telemetry. Missing worker binaries never
     // prevent the desktop application from starting.
     automind::runtime::HardwareSensorWorker hardwareSensorWorker(&app);
+    automind::runtime::HardwareTelemetryAggregator hardwareTelemetry;
+    bool hardwarePressureAnnounced = false;
     QSettings hardwareSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
     const QString defaultHardwareWorker = QDir(QCoreApplication::applicationDirPath())
         .filePath(QStringLiteral("hardware_sensor_worker/AutoMindAI.HardwareSensorWorker.exe"));
@@ -73,10 +77,18 @@ int main(int argc, char* argv[]) {
             });
         QObject::connect(&hardwareSensorWorker,
             &automind::runtime::HardwareSensorWorker::snapshotReceived,
-            &app, [](const QJsonObject& snapshot) {
-                const int sensorCount = snapshot.value(QStringLiteral("sensors")).toArray().size();
-                qInfo() << "AutoMindAI hardware telemetry snapshot received:"
-                        << sensorCount << "sensor readings";
+            &app, [&hardwareTelemetry, &hardwarePressureAnnounced](const QJsonObject& snapshot) {
+                const auto telemetry = hardwareTelemetry.ingest(snapshot);
+                const auto assessment = automind::runtime::assess_hardware_upgrades(telemetry, {});
+                if (telemetry.sustained_pressure && assessment.telemetry_sufficient) {
+                    if (!hardwarePressureAnnounced) {
+                        qWarning() << "AutoMindAI hardware advisor:"
+                                   << QString::fromStdString(assessment.explanation);
+                    }
+                    hardwarePressureAnnounced = true;
+                } else {
+                    hardwarePressureAnnounced = false;
+                }
             });
         hardwareSensorWorker.start();
     } else {
