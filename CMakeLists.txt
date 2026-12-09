@@ -14,6 +14,10 @@ function(automindai_enable_warnings target)
 endfunction()
 
 add_library(automind_core
+    src/runtime/hardware_profile.cpp
+    src/runtime/platform_hardware.cpp
+    src/runtime/inference_backend_registry.cpp
+    src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
     src/voice/viseme_timeline.cpp
     src/avatar/avatar_controller.cpp
@@ -50,6 +54,9 @@ target_sources(automind_core PRIVATE
 target_include_directories(automind_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(automind_core PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
 target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS})
+if(WIN32)
+    target_link_libraries(automind_core PRIVATE dxgi)
+endif()
 automindai_enable_warnings(automind_core)
 
 add_executable(automindai src/main.cpp)
