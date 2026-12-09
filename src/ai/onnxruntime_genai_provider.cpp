@@ -139,17 +139,17 @@ bool OnnxRuntimeGenAIProvider::initialize() {
         if (!settings_.execution_provider.empty() &&
             settings_.execution_provider != "follow_config") {
             config->ClearProviders();
-            if (settings_.execution_provider != "cpu") {
-                const std::string provider =
-                    (settings_.execution_provider == "dml" ||
-                     settings_.execution_provider == "DirectML")
-                        ? "DmlExecutionProvider" : settings_.execution_provider;
-                config->AppendProvider(provider.c_str());
-                if (provider == "DmlExecutionProvider") {
-                    const auto device_id = std::to_string(settings_.device_id);
-                    config->SetProviderOption(provider.c_str(), "device_id",
-                                              device_id.c_str());
-                }
+            const std::string provider =
+                settings_.execution_provider == "cpu"
+                    ? "CPUExecutionProvider"
+                    : ((settings_.execution_provider == "dml" ||
+                        settings_.execution_provider == "DirectML")
+                        ? "DmlExecutionProvider" : settings_.execution_provider);
+            config->AppendProvider(provider.c_str());
+            if (provider == "DmlExecutionProvider") {
+                const auto device_id = std::to_string(settings_.device_id);
+                config->SetProviderOption(provider.c_str(), "device_id",
+                                          device_id.c_str());
             }
         }
         impl_->model = OgaModel::Create(*config);
