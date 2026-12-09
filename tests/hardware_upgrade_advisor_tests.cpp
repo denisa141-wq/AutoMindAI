@@ -35,6 +35,15 @@ int main() {
     assert(insufficient.primary_bottleneck == ResourceBottleneck::Unknown);
     assert(insufficient.recommendations.empty());
 
+    telemetry.sustained_pressure = true;
+    telemetry.cpu_utilization_pct = 45.0;
+    telemetry.gpu_utilization_pct = 52.0;
+    telemetry.ram_used_pct = 60.0;
+    telemetry.vram_used_pct = 55.0;
+    const auto low_pressure = assess_hardware_upgrades(telemetry, candidates);
+    assert(low_pressure.primary_bottleneck == ResourceBottleneck::Unknown);
+    assert(low_pressure.recommendations.empty());
+
     telemetry.sustained_pressure = false;
     const auto transient = assess_hardware_upgrades(telemetry, candidates);
     assert(transient.primary_bottleneck == ResourceBottleneck::Unknown);
