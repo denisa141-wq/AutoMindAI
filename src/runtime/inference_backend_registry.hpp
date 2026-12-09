@@ -14,19 +14,29 @@ enum class InferenceBackendKind {
     Gpu
 };
 
+// Implemented by a trusted runtime adapter (for example ONNX Runtime/DirectML).
+// The adapter must create a real inference session and execute a representative
+// model operation before returning true. Discovery alone must return false.
+class InferenceBackendAdapter {
+public:
+    virtual ~InferenceBackendAdapter() = default;
+    [[nodiscard]] virtual std::string id() const = 0;
+    [[nodiscard]] virtual InferenceBackendKind kind() const = 0;
+    [[nodiscard]] virtual std::string device_name() const = 0;
+    [[nodiscard]] virtual bool initialize_and_self_test() = 0;
+};
+
 struct InitializedInferenceBackend {
     std::string id;
     InferenceBackendKind kind{InferenceBackendKind::Cpu};
     std::string device_name;
-    bool self_test_passed{false};
 };
 
-// Runtime adapters must register a backend only after creating a usable
-// inference session and successfully executing their backend self-test.
-// Merely finding a DLL, driver, GPU or SDK is not sufficient.
+// Registry owns only validated metadata. The runtime adapter is responsible
+// for retaining and managing the actual inference session.
 class InferenceBackendRegistry final {
 public:
-    [[nodiscard]] bool register_initialized(InitializedInferenceBackend backend);
+    [[nodiscard]] bool register_backend(InferenceBackendAdapter& adapter);
     void unregister_backend(std::string_view id);
     void clear();
 
@@ -34,7 +44,7 @@ public:
     [[nodiscard]] std::size_t size() const;
 
     // Preserves all hardware inventory fields. Only the inference-compute
-    // capability is derived from validated initialized backend registrations.
+    // capability is derived from successfully initialized adapter registrations.
     void apply_to(HardwareSnapshot& snapshot) const;
 
 private:
