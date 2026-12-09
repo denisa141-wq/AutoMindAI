@@ -72,7 +72,11 @@ if(AUTOMINDAI_ENABLE_ONNXRUNTIME_DIRECTML)
     endif()
 
     find_path(AUTOMINDAI_ONNXRUNTIME_INCLUDE_DIR
-        NAMES onnxruntime_cxx_api.h dml_provider_factory.h
+        NAMES onnxruntime_cxx_api.h
+        HINTS "${AUTOMINDAI_ONNXRUNTIME_ROOT}" "$ENV{ONNXRUNTIME_ROOT}"
+        PATH_SUFFIXES include)
+    find_path(AUTOMINDAI_ONNXRUNTIME_DML_INCLUDE_DIR
+        NAMES dml_provider_factory.h
         HINTS "${AUTOMINDAI_ONNXRUNTIME_ROOT}" "$ENV{ONNXRUNTIME_ROOT}"
         PATH_SUFFIXES include)
     find_library(AUTOMINDAI_ONNXRUNTIME_LIBRARY
@@ -85,15 +89,17 @@ if(AUTOMINDAI_ENABLE_ONNXRUNTIME_DIRECTML)
         PATH_SUFFIXES lib)
 
     if(NOT AUTOMINDAI_ONNXRUNTIME_INCLUDE_DIR OR
+       NOT AUTOMINDAI_ONNXRUNTIME_DML_INCLUDE_DIR OR
        NOT AUTOMINDAI_ONNXRUNTIME_LIBRARY OR
        NOT AUTOMINDAI_ONNXRUNTIME_DML_LIBRARY)
         message(FATAL_ERROR
-            "DirectML enabled, but ONNX Runtime headers, onnxruntime.lib, or "
+            "DirectML enabled, but ONNX Runtime/DirectML headers, onnxruntime.lib, or "
             "onnxruntime_providers_dml.lib were not found. Set AUTOMINDAI_ONNXRUNTIME_ROOT.")
     endif()
 
     target_include_directories(automind_core PRIVATE
-        "${AUTOMINDAI_ONNXRUNTIME_INCLUDE_DIR}")
+        "${AUTOMINDAI_ONNXRUNTIME_INCLUDE_DIR}"
+        "${AUTOMINDAI_ONNXRUNTIME_DML_INCLUDE_DIR}")
     target_link_libraries(automind_core PRIVATE
         "${AUTOMINDAI_ONNXRUNTIME_LIBRARY}"
         "${AUTOMINDAI_ONNXRUNTIME_DML_LIBRARY}")
