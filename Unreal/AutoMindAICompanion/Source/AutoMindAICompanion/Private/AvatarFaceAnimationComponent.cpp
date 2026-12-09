@@ -62,8 +62,10 @@ void UAvatarFaceAnimationComponent::SetGaze(float Horizontal, float Vertical)
 
 void UAvatarFaceAnimationComponent::SetBlink(float Left, float Right)
 {
-    TargetInput.BlinkLeft = SafeUnit(Left);
-    TargetInput.BlinkRight = SafeUnit(Right);
+    ManualBlinkLeft = SafeUnit(Left);
+    ManualBlinkRight = SafeUnit(Right);
+    TargetInput.BlinkLeft = ManualBlinkLeft;
+    TargetInput.BlinkRight = ManualBlinkRight;
 }
 
 void UAvatarFaceAnimationComponent::SetSpeechPose(float InJawOpen, float InMouthPucker,
@@ -83,6 +85,8 @@ void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
     {
         BlinkPhase = 0.f;
         BlinkDirection = 0.f;
+        ManualBlinkLeft = 0.f;
+        ManualBlinkRight = 0.f;
         TargetInput.BlinkLeft = 0.f;
         TargetInput.BlinkRight = 0.f;
     }
@@ -95,6 +99,8 @@ void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
 void UAvatarFaceAnimationComponent::ResetFacePose()
 {
     TargetInput = FCompanionFaceAnimationInput{};
+    ManualBlinkLeft = 0.f;
+    ManualBlinkRight = 0.f;
     BlinkPhase = 0.f;
     BlinkDirection = 0.f;
     ScheduleNextBlink();
@@ -126,8 +132,8 @@ void UAvatarFaceAnimationComponent::UpdateAutomaticBlink(float DeltaTime)
         }
     }
 
-    TargetInput.BlinkLeft = FMath::Max(TargetInput.BlinkLeft, BlinkPhase);
-    TargetInput.BlinkRight = FMath::Max(TargetInput.BlinkRight, BlinkPhase);
+    TargetInput.BlinkLeft = FMath::Max(ManualBlinkLeft, BlinkPhase);
+    TargetInput.BlinkRight = FMath::Max(ManualBlinkRight, BlinkPhase);
 }
 
 void UAvatarFaceAnimationComponent::TickComponent(float DeltaTime, ELevelTick TickType,
