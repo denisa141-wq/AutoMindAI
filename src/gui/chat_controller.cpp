@@ -189,7 +189,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
         localProviderLabel + QStringLiteral(". Облачный резерв ") +
         (cloudFallbackEnabled_ && cloudProviderAvailable_
             ? QStringLiteral("разрешён.") : QStringLiteral("выключен.")) +
-        QStringLiteral(" Доступность Ollama будет проверена при первом запросе; история хранится локально."));
+        QStringLiteral(" Доступность локального движка будет проверена при первом запросе; история хранится локально."));
     if (!historyLoaded) setStatus(status_ + QStringLiteral(" Предыдущий файл истории повреждён или недоступен."));
 }
 
