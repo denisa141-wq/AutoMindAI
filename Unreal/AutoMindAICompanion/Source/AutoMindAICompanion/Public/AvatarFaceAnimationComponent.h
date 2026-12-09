@@ -104,6 +104,8 @@ private:
     FString ActiveSpeechTurnId;
     bool bSpeechActive = false;
     float SpeechStartTime = 0.f;
+    int32 ExpectedSpeechBatchCount = 0;
+    int32 LastSpeechBatchIndex = -1;
     TArray<FQueuedVisemeEvent> QueuedVisemes;
 
     FCompanionFaceAnimationInput TargetInput;
