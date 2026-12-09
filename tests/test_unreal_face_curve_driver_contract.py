@@ -44,7 +44,7 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("ResetMappingsToSuggestedDefaults", self.header)
 
     def test_additive_curve_math(self):
-        contributions = (0.8 * 0.75, 0.4 * 0.5, 0.3 * 1.0)
+        contributions = (0.8 * 0.75, 0.4 * 0.5, 0.15 * 1.0)
         self.assertAlmostEqual(min(1.0, sum(contributions)), 0.95)
         self.assertEqual(min(1.0, 0.8 + 0.7), 1.0)
 
