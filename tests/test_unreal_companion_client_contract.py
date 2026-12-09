@@ -185,6 +185,10 @@ def main() -> int:
             "FaceAnimation->SetQualityUpdateRate" in avatar and
             "OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar,
             "The test avatar must apply animation cadence and forward MetaHuman hair/visibility mapping to Blueprint.")
+    require("LatestAvatarQualityJson = Message;" in subsystem and
+            "GetLatestAvatarQualityRecommendation" in subsystem_header and
+            "Client->GetLatestAvatarQualityRecommendation(LatestQuality)" in avatar,
+            "Late-spawned avatar actors must receive the cached current quality recommendation.")
     require("OnAvatarQualityReceived" in subsystem_header,
             "Blueprint must receive validated avatar quality state for MetaHuman-specific hair/visibility mapping.")
     require('QStringLiteral("avatar.quality.recommendation")' in process and
