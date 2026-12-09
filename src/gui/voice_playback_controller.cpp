@@ -1,0 +1,315 @@
+#include "voice_playback_controller.hpp"
+
+#include "avatar_presentation_bridge.hpp"
+
+#include <QAudioDevice>
+#include <QAudioSink>
+#include <QDir>
+#include <QFileInfo>
+#include <QMetaObject>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QThread>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <utility>
+
+namespace {
+
+QString resolveFromApplicationRoot(const QString& value, const QString& root) {
+    if (value.isEmpty()) return {};
+    const QFileInfo info(value);
+    return info.isAbsolute() ? info.absoluteFilePath() : QDir(root).absoluteFilePath(value);
+}
+
+template <typename T>
+void appendNative(QByteArray& target, T value) {
+    target.append(reinterpret_cast<const char*>(&value), static_cast<qsizetype>(sizeof(T)));
+}
+
+} // namespace
+
+VoicePlaybackController::VoicePlaybackController(QString configPath,
+                                                 AvatarPresentationBridge* avatar,
+                                                 QObject* parent)
+    : QObject(parent), avatar_(avatar), playbackBuffer_(this) {
+    const QFileInfo configInfo(configPath);
+    const QString applicationRoot = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
+    QSettings settings(configPath, QSettings::IniFormat);
+    enabled_ = settings.value(QStringLiteral("voice.enabled"), false).toBool();
+
+    const QString engineId = settings.value(QStringLiteral("voice.engine"),
+        QStringLiteral("canora")).toString().trimmed().toLower();
+    if (engineId != QStringLiteral("canora")) {
+        setStatus(QStringLiteral("Выбранный голосовой движок пока не подключён: ") + engineId);
+        return;
+    }
+
+    const QString python = settings.value(QStringLiteral("voice.python"),
+        QStringLiteral("python")).toString();
+    const QString worker = resolveFromApplicationRoot(settings.value(
+        QStringLiteral("voice.worker"), QStringLiteral("tools/canora_worker.py")).toString(),
+        applicationRoot);
+    const QString modelDirectory = resolveFromApplicationRoot(settings.value(
+        QStringLiteral("voice.model_dir"), QStringLiteral("models/canora-russian")).toString(),
+        applicationRoot);
+    const QString onnxModel = resolveFromApplicationRoot(settings.value(
+        QStringLiteral("voice.onnx_model"),
+        QStringLiteral("models/canora-russian/onnx/model_quantized.onnx")).toString(),
+        applicationRoot);
+
+    engine_ = std::make_shared<automind::voice::CanoraVoiceEngine>(
+        python, worker, modelDirectory, onnxModel);
+    if (!enabled_) setStatus(QStringLiteral("Голосовой вывод отключён в настройках."));
+    else if (!engine_->is_available()) {
+        setStatus(QStringLiteral("Canora не настроен. Установите модель по инструкции docs/CANORA_SETUP_RU.md."));
+    } else {
+        setStatus(QStringLiteral("Canora готов. Голос: vera."));
+    }
+}
+
+VoicePlaybackController::~VoicePlaybackController() {
+    stop();
+    if (synthesisThread_) {
+        synthesisThread_->wait();
+        delete synthesisThread_;
+        synthesisThread_ = nullptr;
+    }
+}
+
+bool VoicePlaybackController::enabled() const noexcept { return enabled_; }
+bool VoicePlaybackController::speaking() const noexcept { return speaking_; }
+QString VoicePlaybackController::status() const { return status_; }
+
+void VoicePlaybackController::setStatus(QString status) {
+    if (status_ == status) return;
+    status_ = std::move(status);
+    emit statusChanged();
+}
+
+void VoicePlaybackController::setSpeaking(bool speaking) {
+    if (speaking_ == speaking) return;
+    speaking_ = speaking;
+    emit speakingChanged();
+    if (avatar_) {
+        if (speaking_) avatar_->setSpeaking(true);
+        else {
+            avatar_->setSpeechLevel(0.0F);
+            avatar_->setSpeaking(false);
+        }
+    }
+}
+
+void VoicePlaybackController::setEnabled(bool enabled) {
+    if (enabled_ == enabled) return;
+    enabled_ = enabled;
+    emit enabledChanged();
+    if (!enabled_) stop();
+    else if (!engine_ || !engine_->is_available()) {
+        setStatus(QStringLiteral("Голос включён, но Canora ещё не установлен."));
+    } else {
+        setStatus(QStringLiteral("Canora готов. Голос: vera."));
+    }
+}
+
+void VoicePlaybackController::stop() {
+    if (audioSink_) audioSink_->stop();
+    if (playbackBuffer_.isOpen()) playbackBuffer_.close();
+    playbackEnvelope_.clear();
+    playbackSampleRate_ = 0;
+    setSpeaking(false);
+    if (audioSink_) {
+        audioSink_->deleteLater();
+        audioSink_ = nullptr;
+    }
+}
+
+void VoicePlaybackController::testVoice() {
+    speak(QStringLiteral("Проверка голосового движка AutoMindAI. Система готова к работе."));
+}
+
+void VoicePlaybackController::speak(const QString& text) {
+    if (!enabled_ || text.trimmed().isEmpty()) return;
+    if (!engine_ || !engine_->is_available()) {
+        setStatus(QStringLiteral("Голос недоступен: проверьте установку Canora."));
+        return;
+    }
+    if (synthesisThread_) {
+        setStatus(QStringLiteral("Предыдущий фрагмент речи ещё синтезируется."));
+        return;
+    }
+
+    stop();
+    setStatus(QStringLiteral("Синтезирую речь Canora..."));
+    const std::string utf8 = text.toUtf8().toStdString();
+    synthesisThread_ = QThread::create([this, utf8]() {
+        automind::voice::VoiceRequest request;
+        request.text = utf8;
+        request.voice_id = "vera";
+        request.style = automind::voice::VoiceStyle::Neutral;
+        request.speed = 1.0F;
+        auto result = engine_->synthesize(request);
+        QMetaObject::invokeMethod(this, [this, result = std::move(result)]() mutable {
+            if (!result.success) {
+                setStatus(QStringLiteral("Ошибка синтеза речи: ") +
+                    QString::fromStdString(result.error));
+                return;
+            }
+            startPlayback(result.audio);
+        }, Qt::QueuedConnection);
+    });
+
+    QThread* startedThread = synthesisThread_;
+    connect(startedThread, &QThread::finished, this, [this, startedThread]() {
+        if (synthesisThread_ == startedThread) synthesisThread_ = nullptr;
+        startedThread->deleteLater();
+    });
+    startedThread->start();
+}
+
+void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& audio) {
+    if (audio.samples.empty() || audio.sample_rate == 0 ||
+        (audio.channels != 1 && audio.channels != 2)) {
+        setStatus(QStringLiteral("Голосовой движок вернул пустой или неподдерживаемый звук."));
+        return;
+    }
+
+    const QAudioDevice device = QMediaDevices::defaultAudioOutput();
+    if (device.isNull()) {
+        setStatus(QStringLiteral("Не найдено устройство вывода звука."));
+        return;
+    }
+
+    QAudioFormat format = device.preferredFormat();
+    if (format.sampleRate() <= 0 || format.channelCount() <= 0 ||
+        format.sampleFormat() == QAudioFormat::Unknown) {
+        setStatus(QStringLiteral("Аудиоустройство вернуло неподдерживаемый формат."));
+        return;
+    }
+    if (format.channelCount() > 2) format.setChannelCount(2);
+
+    const std::size_t sourceFrames = audio.samples.size() / audio.channels;
+    const auto targetFrames = static_cast<std::size_t>(std::ceil(
+        static_cast<double>(sourceFrames) * format.sampleRate() / audio.sample_rate));
+    if (targetFrames == 0 || targetFrames > 30'000'000U) {
+        setStatus(QStringLiteral("Размер аудиобуфера превышает безопасный предел."));
+        return;
+    }
+
+    playbackEnvelope_.resize(targetFrames);
+    QByteArray pcm;
+    const auto bytesPerSample = format.bytesPerSample();
+    if (bytesPerSample <= 0) {
+        setStatus(QStringLiteral("Не удалось определить формат аудиосэмпла."));
+        playbackEnvelope_.clear();
+        return;
+    }
+    pcm.reserve(static_cast<qsizetype>(targetFrames) * format.channelCount() * bytesPerSample);
+
+    for (std::size_t frame = 0; frame < targetFrames; ++frame) {
+        const double sourcePosition = static_cast<double>(frame) * audio.sample_rate / format.sampleRate();
+        const auto first = std::min(static_cast<std::size_t>(sourcePosition), sourceFrames - 1);
+        const auto second = std::min(first + 1, sourceFrames - 1);
+        const float fraction = static_cast<float>(sourcePosition - first);
+        const auto sourceSample = [&](std::size_t index, int channel) {
+            if (audio.channels == 1) return audio.samples[index];
+            if (format.channelCount() == 1) {
+                return (audio.samples[index * 2] + audio.samples[index * 2 + 1]) * 0.5F;
+            }
+            return audio.samples[index * 2 + std::min(channel, 1)];
+        };
+        const float monoFirst = audio.channels == 1
+            ? audio.samples[first]
+            : (audio.samples[first * 2] + audio.samples[first * 2 + 1]) * 0.5F;
+        const float monoSecond = audio.channels == 1
+            ? audio.samples[second]
+            : (audio.samples[second * 2] + audio.samples[second * 2 + 1]) * 0.5F;
+        const float mono = monoFirst + (monoSecond - monoFirst) * fraction;
+        playbackEnvelope_[frame] = mono;
+
+        for (int channel = 0; channel < format.channelCount(); ++channel) {
+            const float left = sourceSample(first, channel);
+            const float right = sourceSample(second, channel);
+            const float sample = std::clamp(left + (right - left) * fraction, -1.0F, 1.0F);
+            switch (format.sampleFormat()) {
+            case QAudioFormat::UInt8: {
+                const auto value = static_cast<quint8>(std::lround((sample + 1.0F) * 127.5F));
+                appendNative(pcm, value);
+                break;
+            }
+            case QAudioFormat::Int16: {
+                const auto value = static_cast<qint16>(std::lround(sample * 32767.0F));
+                appendNative(pcm, value);
+                break;
+            }
+            case QAudioFormat::Int32: {
+                const auto value = static_cast<qint32>(std::llround(
+                    static_cast<double>(sample) * 2147483647.0));
+                appendNative(pcm, value);
+                break;
+            }
+            case QAudioFormat::Float:
+                appendNative(pcm, sample);
+                break;
+            case QAudioFormat::Unknown:
+                setStatus(QStringLiteral("Аудиоформат не поддерживается."));
+                playbackEnvelope_.clear();
+                return;
+            }
+        }
+    }
+
+    playbackSampleRate_ = static_cast<std::uint32_t>(format.sampleRate());
+    playbackBuffer_.setData(pcm);
+    if (!playbackBuffer_.open(QIODevice::ReadOnly)) {
+        setStatus(QStringLiteral("Не удалось открыть буфер воспроизведения."));
+        playbackEnvelope_.clear();
+        return;
+    }
+
+    audioSink_ = new QAudioSink(device, format, this);
+    audioSink_->setNotifyInterval(30);
+    connect(audioSink_, &QAudioSink::notify, this, &VoicePlaybackController::updateLipSync);
+    connect(audioSink_, &QAudioSink::stateChanged, this, [this](QAudio::State state) {
+        if (state == QAudio::IdleState) {
+            stop();
+            setStatus(QStringLiteral("Воспроизведение завершено."));
+        } else if (state == QAudio::StoppedState && audioSink_ &&
+                   audioSink_->error() != QAudio::NoError) {
+            const auto error = audioSink_->error();
+            stop();
+            setStatus(QStringLiteral("Ошибка аудиовывода: ") + QString::number(static_cast<int>(error)));
+        }
+    });
+
+    setSpeaking(true);
+    audioSink_->start(&playbackBuffer_);
+    if (audioSink_->error() != QAudio::NoError) {
+        const auto error = audioSink_->error();
+        stop();
+        setStatus(QStringLiteral("Не удалось запустить аудиовывод: ") +
+            QString::number(static_cast<int>(error)));
+    } else {
+        setStatus(QStringLiteral("Говорю: Canora / vera."));
+    }
+}
+
+void VoicePlaybackController::updateLipSync() {
+    if (!audioSink_ || playbackEnvelope_.empty() || playbackSampleRate_ == 0) return;
+    const auto currentFrame = static_cast<std::size_t>(
+        audioSink_->processedUSecs() * static_cast<qint64>(playbackSampleRate_) / 1'000'000);
+    const std::size_t window = std::max<std::size_t>(1, playbackSampleRate_ * 30U / 1000U);
+    const std::size_t begin = std::min(currentFrame, playbackEnvelope_.size());
+    const std::size_t end = std::min(begin + window, playbackEnvelope_.size());
+    if (end <= begin) return;
+
+    double sum = 0.0;
+    for (std::size_t i = begin; i < end; ++i) {
+        const double sample = playbackEnvelope_[i];
+        sum += sample * sample;
+    }
+    const float rms = static_cast<float>(std::sqrt(sum / static_cast<double>(end - begin)));
+    if (avatar_) avatar_->setSpeechLevel(std::clamp(rms * 5.0F, 0.0F, 1.0F));
+}
