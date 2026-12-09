@@ -54,11 +54,11 @@ void UFaceCurveDriverComponent::ResetMappingsToSuggestedDefaults()
     Add(TEXT("empathy"), TEXT("CTRL_expressions_browRaiseInR"), 0.4f);
     Add(TEXT("interest"), TEXT("CTRL_expressions_eyeWidenL"), 0.2f);
     Add(TEXT("interest"), TEXT("CTRL_expressions_eyeWidenR"), 0.2f);
-    Add(TEXT("fatigue"), TEXT("CTRL_expressions_eyeBlinkL"), 0.35f);
-    Add(TEXT("fatigue"), TEXT("CTRL_expressions_eyeBlinkR"), 0.35f);
+    // Fatigue is intentionally unmapped by default: a sustained blink curve would keep the eyes closed.
     Add(TEXT("motivation"), TEXT("CTRL_expressions_mouthCornerPullL"), 0.4f);
     Add(TEXT("motivation"), TEXT("CTRL_expressions_mouthCornerPullR"), 0.4f);
     Add(TEXT("curiosity"), TEXT("CTRL_expressions_browRaiseOuterL"), 0.5f);
+    Add(TEXT("curiosity"), TEXT("CTRL_expressions_browRaiseOuterR"), 0.5f);
 }
 
 void UFaceCurveDriverComponent::BeginPlay()
@@ -181,6 +181,18 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
         return;
     }
     if (!bSpeechActive || TurnId != ActiveSpeechTurnId) return;
+
+    // Invalid data for the active turn must not leave the batch sequence half-open.
+    // Abort the turn atomically; the next speech.started event can begin cleanly.
+    const auto AbortSpeechTurn = [this]()
+    {
+        bSpeechActive = false;
+        ActiveSpeechTurnId.Reset();
+        SpeechQueue.Reset();
+        ExpectedSpeechBatchCount = 0;
+        LastSpeechBatchIndex = -1;
+    };
+
     if (Type == TEXT("speech.ended"))
     {
         bSpeechActive = false;
@@ -192,25 +204,52 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
     if (Type != TEXT("speech.visemes")) return;
 
     const TArray<TSharedPtr<FJsonValue>>* Events = nullptr;
-    if (!(*Payload)->TryGetArrayField(TEXT("events"), Events) || !Events || Events->Num() == 0 || Events->Num() > 64) return;
+    if (!(*Payload)->TryGetArrayField(TEXT("events"), Events) || !Events ||
+        Events->Num() == 0 || Events->Num() > 64)
+    {
+        AbortSpeechTurn();
+        return;
+    }
     double BatchIndexValue = 0.0, BatchCountValue = 1.0;
     const bool bHasIndex = (*Payload)->TryGetNumberField(TEXT("batch_index"), BatchIndexValue);
     const bool bHasCount = (*Payload)->TryGetNumberField(TEXT("batch_count"), BatchCountValue);
     if (bHasIndex != bHasCount || !FMath::IsFinite(BatchIndexValue) || !FMath::IsFinite(BatchCountValue) ||
         FMath::FloorToDouble(BatchIndexValue) != BatchIndexValue || FMath::FloorToDouble(BatchCountValue) != BatchCountValue ||
-        BatchCountValue < 1.0 || BatchCountValue > 8.0 || BatchIndexValue < 0.0 || BatchIndexValue >= BatchCountValue) return;
+        BatchCountValue < 1.0 || BatchCountValue > 8.0 || BatchIndexValue < 0.0 || BatchIndexValue >= BatchCountValue)
+    {
+        AbortSpeechTurn();
+        return;
+    }
     const int32 BatchIndex = static_cast<int32>(BatchIndexValue);
     const int32 BatchCount = static_cast<int32>(BatchCountValue);
-    if (ExpectedSpeechBatchCount == 0) ExpectedSpeechBatchCount = BatchCount;
-    if (BatchCount != ExpectedSpeechBatchCount || BatchIndex != LastSpeechBatchIndex + 1 || SpeechQueue.Num() + Events->Num() > 512) return;
+    if ((ExpectedSpeechBatchCount != 0 && BatchCount != ExpectedSpeechBatchCount) ||
+        BatchIndex != LastSpeechBatchIndex + 1)
+    {
+        AbortSpeechTurn();
+        return;
+    }
+
+    // Fail closed on queue overflow. Keeping the old batch index would make every
+    // subsequent batch look out-of-order and leave the turn stuck indefinitely.
+    if (SpeechQueue.Num() + Events->Num() > 512)
+    {
+        AbortSpeechTurn();
+        return;
+    }
 
     static const TSet<FString> AllowedVisemes = {
         TEXT("sil"), TEXT("PP"), TEXT("FF"), TEXT("TH"), TEXT("DD"), TEXT("kk"), TEXT("CH"), TEXT("SS"),
         TEXT("nn"), TEXT("RR"), TEXT("aa"), TEXT("E"), TEXT("ih"), TEXT("oh"), TEXT("ou")
     };
+    TArray<FQueuedSpeechViseme> ParsedBatch;
+    ParsedBatch.Reserve(Events->Num());
     for (const TSharedPtr<FJsonValue>& Value : *Events)
     {
-        if (!Value.IsValid() || !Value->AsObject().IsValid()) continue;
+        if (!Value.IsValid() || !Value->AsObject().IsValid())
+        {
+            AbortSpeechTurn();
+            return;
+        }
         const TSharedPtr<FJsonObject> Event = Value->AsObject();
         double Offset = 0.0, Duration = 0.0, Weight = 0.0;
         FString Viseme;
@@ -218,16 +257,24 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
             !Event->TryGetNumberField(TEXT("weight"), Weight) || !Event->TryGetStringField(TEXT("viseme"), Viseme) ||
             !FMath::IsFinite(Offset) || !FMath::IsFinite(Duration) || !FMath::IsFinite(Weight) ||
             Offset < 0.0 || Offset > 30000.0 || Duration < 1.0 || Duration > 2000.0 ||
-            Weight < 0.0 || Weight > 1.0 || !AllowedVisemes.Contains(Viseme)) continue;
+            Weight < 0.0 || Weight > 1.0 || !AllowedVisemes.Contains(Viseme))
+        {
+            AbortSpeechTurn();
+            return;
+        }
         FQueuedSpeechViseme Queued;
         Queued.StartSeconds = SpeechStartSeconds + static_cast<float>(Offset / 1000.0);
         Queued.EndSeconds = Queued.StartSeconds + static_cast<float>(Duration / 1000.0);
         Queued.Viseme = MoveTemp(Viseme);
         Queued.Weight = static_cast<float>(Weight);
-        SpeechQueue.Add(MoveTemp(Queued));
+        ParsedBatch.Add(MoveTemp(Queued));
     }
+
+    SpeechQueue.Append(MoveTemp(ParsedBatch));
     SpeechQueue.Sort([](const FQueuedSpeechViseme& A, const FQueuedSpeechViseme& B)
     { return A.StartSeconds < B.StartSeconds; });
+    if (ExpectedSpeechBatchCount == 0)
+        ExpectedSpeechBatchCount = BatchCount;
     LastSpeechBatchIndex = BatchIndex;
 }
 
@@ -290,7 +337,7 @@ void UFaceCurveDriverComponent::TickComponent(float DeltaTime, ELevelTick TickTy
     {
         const float Current = SmoothedEmotion.FindRef(Channel);
         const float Target = TargetEmotion.FindRef(Channel);
-        SmoothedEmotion.Add(Channel, FMath::FInterpTo(Current, Target, DeltaTime, SmoothingSpeed));
+        SmoothedEmotion.Add(Channel, FMath::FInterpTo(Current, Target, FMath::Min(DeltaTime, 0.1f), FMath::Clamp(SmoothingSpeed, 0.1f, 30.0f)));
     }
     ApplyCurrentCurves(DeltaTime);
 }
