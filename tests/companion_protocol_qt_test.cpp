@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QJsonArray>
+#include <QJsonDocument>
 
 #include <cassert>
 #include <iostream>
@@ -52,6 +53,27 @@ int main(int argc, char* argv[]) {
     const QByteArray gazeBytes = automind::companion::encode(message, &error);
     assert(!gazeBytes.isEmpty() && error.isEmpty());
     assert(automind::companion::decode(gazeBytes).success);
+
+    // Decode must enforce the same validation as encode, including atomic rejection.
+    auto malformedRoot = QJsonDocument::fromJson(gazeBytes).object();
+    auto malformedPayload = malformedRoot.value(QStringLiteral("payload")).toObject();
+    auto malformedGaze = validGaze;
+    malformedGaze.remove(QStringLiteral("right_pitch_deg"));
+    malformedPayload.insert(QStringLiteral("gaze"), malformedGaze);
+    malformedRoot.insert(QStringLiteral("payload"), malformedPayload);
+    assert(!automind::companion::decode(QJsonDocument(malformedRoot).toJson(QJsonDocument::Compact)).success);
+
+    malformedGaze = validGaze;
+    malformedGaze.insert(QStringLiteral("blink_left"), QStringLiteral("0.2"));
+    malformedPayload.insert(QStringLiteral("gaze"), malformedGaze);
+    malformedRoot.insert(QStringLiteral("payload"), malformedPayload);
+    assert(!automind::companion::decode(QJsonDocument(malformedRoot).toJson(QJsonDocument::Compact)).success);
+
+    malformedGaze = validGaze;
+    malformedGaze.insert(QStringLiteral("right_pitch_deg"), -15.1);
+    malformedPayload.insert(QStringLiteral("gaze"), malformedGaze);
+    malformedRoot.insert(QStringLiteral("payload"), malformedPayload);
+    assert(!automind::companion::decode(QJsonDocument(malformedRoot).toJson(QJsonDocument::Compact)).success);
 
     auto invalidGaze = validGaze;
     invalidGaze.insert(QStringLiteral("left_yaw_deg"), 26.0);
