@@ -93,6 +93,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|Performance")
     void SetQualityUpdateRate(int32 UpdatesPerSecond);
 
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|Performance")
+    void RestoreQualityUpdateRate();
+
 protected:
     virtual void BeginPlay() override;
     virtual void TickComponent(float DeltaTime, ELevelTick TickType,
@@ -127,4 +130,6 @@ private:
     float BlinkDirection = 0.f;
     float NextBlinkTime = 0.f;
     TMap<FName, float> CurrentMorphWeights;
+    float PreviousQualityTickInterval = 0.f;
+    bool bHasQualityTickInterval = false;
 };
