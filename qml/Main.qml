@@ -280,7 +280,7 @@ ApplicationWindow {
                                             Loader {
                                                 id: avatar3dLoader
                                                 anchors.fill: parent
-                                                active: profileController.avatarStyle === "realistic-3d" || profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
+                                                active: avatarController.avatarMode === "ThreeDimensional" && (profileController.avatarStyle === "realistic-3d" || profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0)
                                                 source: active ? "Avatar3D.qml" : ""
                                             }
                                             Binding {
@@ -375,7 +375,7 @@ ApplicationWindow {
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
                                         Text { text: "Фотопортрет подключён. Голосовой движок и синхронизация губ пока не подключены."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         Text { text: "Состояние ассистента: " + avatarController.activityText; color: "#91a0b2"; font.pixelSize: 10 }
-                                        Text { text: "Режим устройства: " + avatarController.performanceTier + " · анимация " + (avatarController.reduceAnimationRate ? "снижена" : "обычная"); color: "#91a0b2"; font.pixelSize: 10 }
+                                        Text { text: "Режим устройства: " + avatarController.performanceTier + " · аватар " + (avatarController.avatarMode === "ThreeDimensional" ? "3D" : "2D") + " · анимация " + (avatarController.reduceAnimationRate ? "снижена" : "обычная"); color: "#91a0b2"; font.pixelSize: 10 }
                                         Text {
                                             text: !avatar3dLoader.active ? "3D-просмотр не выбран" :
                                                   avatar3dLoader.status === Loader.Ready ? avatar3dLoader.item.modelLoadStatus :
