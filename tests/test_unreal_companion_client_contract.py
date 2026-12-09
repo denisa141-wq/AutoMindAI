@@ -11,6 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp"
 HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h"
+FACE_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp"
 
 
 def require(condition: bool, message: str) -> None:
@@ -37,6 +38,7 @@ def function_body(source: str, signature: str) -> str:
 def main() -> int:
     source = CPP.read_text(encoding="utf-8")
     header = HEADER.read_text(encoding="utf-8")
+    face = FACE_CPP.read_text(encoding="utf-8")
 
     connected = function_body(source, "void UCompanionClientSubsystem::HandleConnected()")
     accepted = function_body(source, 'if (Type == TEXT("auth.accepted"))')
@@ -97,6 +99,22 @@ def main() -> int:
         require(expected in stop, f"StopCompanion cleanup missing: {expected}")
     require("void StopCompanion();" in header and "bool IsConnected() const;" in header,
             "Public lifecycle API declarations are missing.")
+
+    # Multiple speech.visemes messages for one turn must accumulate without
+    # resetting the queue; offsets stay relative to the single speech.started.
+    speech_started = function_body(face, 'if (Type == TEXT("speech.started"))')
+    require("SpeechStartTime = GetWorld()->GetTimeSeconds();" in speech_started and
+            "QueuedVisemes.Reset();" in speech_started,
+            "A new speech turn must establish one shared time origin and clear old events.")
+    require("BatchIndex != LastSpeechBatchIndex + 1" in face and
+            "ExpectedSpeechBatchCount" in face,
+            "Unreal must validate ordered, same-turn viseme batches.")
+    require("QueuedVisemes.Add(MoveTemp(Queued));" in face and
+            "QueuedVisemes.Num() + Events->Num() > 512" in face,
+            "Unreal must accumulate up to 512 events across batches without truncating earlier events.")
+    require("LastSpeechBatchIndex = BatchIndex;" in face and
+            "QueuedVisemes.Num() > 256" not in face,
+            "Unreal must retain all bounded batches for the active speech turn.")
 
     print("Unreal companion client source contract checks passed.")
     return 0
