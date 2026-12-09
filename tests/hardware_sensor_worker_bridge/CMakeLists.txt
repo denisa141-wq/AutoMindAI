@@ -12,6 +12,8 @@ add_library(hardware_sensor_worker_bridge
     ../../src/runtime/hardware_sensor_worker.hpp
     ../../src/runtime/hardware_telemetry_aggregator.cpp
     ../../src/runtime/hardware_telemetry_aggregator.hpp
+    ../../src/runtime/hardware_upgrade_advisor.cpp
+    ../../src/runtime/hardware_upgrade_advisor.hpp
 )
 set_target_properties(hardware_sensor_worker_bridge PROPERTIES AUTOMOC ON)
 target_include_directories(hardware_sensor_worker_bridge PUBLIC ../../src)
