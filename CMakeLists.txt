@@ -92,6 +92,16 @@ find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
 if(WIN32)
     find_program(AUTOMINDAI_DOTNET_EXECUTABLE NAMES dotnet dotnet.exe)
     if(AUTOMINDAI_DOTNET_EXECUTABLE)
+        execute_process(
+            COMMAND ${AUTOMINDAI_DOTNET_EXECUTABLE} --version
+            OUTPUT_VARIABLE AUTOMINDAI_DOTNET_SDK_VERSION
+            RESULT_VARIABLE AUTOMINDAI_DOTNET_VERSION_RESULT
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+    endif()
+    if(AUTOMINDAI_DOTNET_EXECUTABLE AND
+       AUTOMINDAI_DOTNET_VERSION_RESULT EQUAL 0 AND
+       AUTOMINDAI_DOTNET_SDK_VERSION VERSION_GREATER_EQUAL "10.0")
         set(AUTOMINDAI_HARDWARE_WORKER_OUTPUT
             "${CMAKE_CURRENT_BINARY_DIR}/hardware_sensor_worker")
         add_custom_target(automindai_hardware_sensor_worker
@@ -113,7 +123,7 @@ if(WIN32)
             COMMENT "Publishing optional AutoMindAI hardware sensor worker"
         )
     else()
-        message(STATUS "dotnet SDK not found: hardware sensor worker publish is disabled")
+        message(STATUS ".NET 10+ SDK not found: hardware sensor worker publish is disabled")
     endif()
 endif()
 
