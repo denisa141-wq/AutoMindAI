@@ -49,6 +49,14 @@ int main(int argc, char* argv[]) {
     AvatarPresentationBridge avatar(&profile);
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
     automind::companion::CompanionProcessManager companion;
+    QObject::connect(&companion, &automind::companion::CompanionProcessManager::failed,
+        &app, [](const QString& reason) {
+            qWarning() << "AutoMindAI Unreal companion:" << reason;
+        });
+    QObject::connect(&companion, &automind::companion::CompanionProcessManager::ready,
+        &app, []() {
+            qInfo() << "AutoMindAI Unreal companion authenticated.";
+        });
     QSettings companionSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
     const QString companionExecutable = companionSettings.value(
         QStringLiteral("companion.executable")).toString().trimmed();
