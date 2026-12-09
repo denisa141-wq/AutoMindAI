@@ -54,7 +54,7 @@ int main(int argc, char* argv[]) {
 
     // Optional read-only hardware telemetry. Missing worker binaries never
     // prevent the desktop application from starting.
-    automind::runtime::HardwareSensorWorker hardwareSensorWorker(&app);
+    automind::runtime::HardwareSensorWorker hardwareSensorWorker;
     automind::runtime::HardwareTelemetryAggregator hardwareTelemetry;
     bool hardwarePressureAnnounced = false;
     QSettings hardwareSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
