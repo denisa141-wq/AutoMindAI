@@ -122,7 +122,7 @@ bool UFaceCurveDriverComponent::ParseEmotionPayload(const FString& Json, TMap<FN
     for (const FName Channel : EmotionChannels)
     {
         double Value = 0.0;
-        if (!(*Emotion)->TryGetNumberField(Channel, Value) || !FMath::IsFinite(Value))
+        if (!(*Emotion)->TryGetNumberField(Channel.ToString(), Value) || !FMath::IsFinite(Value))
             return false;
         Parsed.Add(Channel, FMath::Clamp(static_cast<float>(Value), 0.0f, 1.0f));
     }
