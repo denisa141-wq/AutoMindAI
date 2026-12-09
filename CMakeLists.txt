@@ -53,6 +53,9 @@ target_sources(automind_core PRIVATE
 target_include_directories(automind_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(automind_core PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
 target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS})
+if(WIN32)
+    target_link_libraries(automind_core PRIVATE dxgi)
+endif()
 automindai_enable_warnings(automind_core)
 
 add_executable(automindai src/main.cpp)
