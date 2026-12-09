@@ -198,8 +198,13 @@ void VoicePlaybackController::speak(const QString& text) {
     const std::string utf8 = text.toUtf8().toStdString();
     synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, canoraEngine, piperEngine, requestedSpeed]() {
         automind::voice::VoiceManager manager;
-        manager.add_engine(canoraEngine);
-        manager.add_engine(piperEngine);
+        if (maleVoice) {
+            // Never silently substitute the female Canora Vera voice for a male profile.
+            manager.add_engine(piperEngine);
+        } else {
+            manager.add_engine(canoraEngine);
+            manager.add_engine(piperEngine);
+        }
         manager.set_preferred_engine(preferred.toStdString());
         automind::voice::VoiceRequest request;
         request.text = utf8;
