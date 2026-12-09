@@ -79,7 +79,7 @@ EventResult validate_event(const SyncEvent& event, const SyncEventSecurityVerifi
 }
 
 EventResult SyncInbox::accept(const SyncEvent& event) {
-    const auto validation = validate_event(event, verifier_);
+    const auto validation = validate_event(event, verifier_.get());
     if (validation.status != EventStatus::Accepted) return validation;
     std::lock_guard<std::mutex> lock(mutex_);
     if (event_ids_.contains(event.event_id)) return {EventStatus::Duplicate, {}, 0};
