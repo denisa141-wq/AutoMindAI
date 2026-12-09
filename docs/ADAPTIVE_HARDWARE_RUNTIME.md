@@ -30,6 +30,7 @@ Unknown values remain unknown. A missing sensor, permission or driver must not b
 
 ### Balanced
 - 3D avatar only when a display graphics capability is reported; otherwise use 2D.
+- Keep normal animation rate unless battery-saver, battery-power or thermal pressure is reported.
 - Hybrid inference only when a supported GPU-compute backend is verified; otherwise use cloud-preferred inference.
 - Limit parallel heavy tasks and local model memory.
 - Keep optional heavy background jobs paused.
