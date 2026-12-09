@@ -210,11 +210,12 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
         }
         const auto prompt = impl_->tokenizer->ApplyChatTemplate(
             chat_template.c_str(), serialized.c_str(), "", true);
-        if (!prompt || *prompt == '\0') {
+        const char* prompt_text = prompt;
+        if (!prompt_text || *prompt_text == '\0') {
             return {false, {}, "ONNX Runtime GenAI chat template produced an empty prompt"};
         }
         auto sequences = OgaSequences::Create();
-        impl_->tokenizer->Encode(prompt.c_str(), *sequences);
+        impl_->tokenizer->Encode(prompt_text, *sequences);
         if (sequences->Count() == 0 || sequences->SequenceCount(0) == 0) {
             return {false, {}, "ONNX Runtime GenAI tokenizer produced no prompt tokens"};
         }
