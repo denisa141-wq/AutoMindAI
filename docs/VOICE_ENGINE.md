@@ -42,12 +42,12 @@ Install from a new PowerShell window at the repository root:
 
 The script creates a separate Python 3.12 environment, installs PyTorch and qwen-tts, and downloads the model only because the user explicitly started the setup script. It does not modify the Canora/Piper environment. GPU mode is selected automatically when PyTorch detects CUDA; set voice.qwen3.device = cpu to force CPU mode or cuda:0 to require CUDA. CPU inference for a 1.7B model can be slow and memory-intensive.
 
-After setup, set these values in config/default.ini:
+After setup, set these values in config/default.ini. Copy the exact absolute paths printed by the script for the Python interpreter and model directory. The Qt app resolves relative paths from its executable directory, which can differ from the repository root used by the setup script:
 
 - voice.qwen3.enabled = true
-- voice.qwen3.python = .venv-qwen3/Scripts/python.exe
+- voice.qwen3.python = use the absolute Python path printed by the setup script
 - voice.qwen3.worker = tools/qwen3_tts_worker.py
-- voice.qwen3.model_dir = models/qwen3-tts-1.7b-voicedesign
+- voice.qwen3.model_dir = use the absolute model directory printed by the setup script
 - voice.qwen3.device = auto
 - voice.engine = qwen3
 
