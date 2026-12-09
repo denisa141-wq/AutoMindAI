@@ -77,7 +77,7 @@ def _synthesize_text(text: str, g2p, session, vocab: dict, voice, speed: float):
     return np.asarray(outputs[0], dtype=np.float32).reshape(-1)
 
 
-def _extract_phone_timings(alignment: dict[str, Any], max_events: int = 64) -> list[dict[str, Any]]:
+def _extract_phone_timings(alignment: dict[str, Any], max_events: int = 512) -> list[dict[str, Any]]:
     """Read MFA JSON phone intervals. MFA emits IPA labels and seconds, not confidence."""
     tiers = alignment.get("tiers")
     if not isinstance(tiers, dict):
