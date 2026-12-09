@@ -4,10 +4,13 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMetaObject>
+#include <QObject>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QStandardPaths>
 #include <QTemporaryFile>
+#include <QMutexLocker>
 
 #include <algorithm>
 #include <cmath>
@@ -62,7 +65,7 @@ SynthesisResult read_pcm16_wav(const QString& path) {
     }
     if (format != 1 || bits != 16 || channels != 1 || sampleRate < 8'000 ||
         sampleRate > 192'000 || pcmOffset < 0 || pcmBytes == 0 || (pcmBytes % 2U) != 0 ||
-        pcmBytes > sampleRate * 120U * 2U) {
+        static_cast<std::uint64_t>(pcmBytes) > static_cast<std::uint64_t>(sampleRate) * 120ULL * 2ULL) {
         return {false, {}, "Qwen3-TTS WAV must be mono PCM16, 8–192 kHz and no longer than 120 seconds."};
     }
 
@@ -114,7 +117,35 @@ Qwen3TtsVoiceEngine::Qwen3TtsVoiceEngine(QString pythonExecutable, QString worke
     : python_executable_(std::move(pythonExecutable)),
       worker_script_(std::move(workerScript)),
       model_directory_(std::move(modelDirectory)),
-      device_(std::move(device)) {}
+      device_(std::move(device)),
+      owner_thread_(QThread::currentThread()),
+      worker_context_(new QObject) {
+    worker_context_->moveToThread(&worker_thread_);
+    worker_thread_.start();
+}
+
+Qwen3TtsVoiceEngine::~Qwen3TtsVoiceEngine() {
+    if (worker_context_ && worker_thread_.isRunning()) {
+        QMetaObject::invokeMethod(worker_context_, [this]() {
+            if (process_) {
+                const QByteArray shutdown = "{\"command\":\"shutdown\"}\n";
+                (void)process_->write(shutdown);
+                process_->waitForBytesWritten(2'000);
+                if (!process_->waitForFinished(5'000)) {
+                    process_->kill();
+                    process_->waitForFinished(2'000);
+                }
+                delete process_;
+                process_ = nullptr;
+            }
+            worker_context_->moveToThread(owner_thread_);
+        }, Qt::BlockingQueuedConnection);
+    }
+    worker_thread_.quit();
+    worker_thread_.wait();
+    delete worker_context_;
+    worker_context_ = nullptr;
+}
 
 std::string Qwen3TtsVoiceEngine::engine_id() const { return "qwen3"; }
 
@@ -153,44 +184,91 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
     payload.insert(QStringLiteral("language"), QStringLiteral("Russian"));
     payload.insert(QStringLiteral("instruction"), style_instruction(request));
     payload.insert(QStringLiteral("output"), outputPath);
-
-    QProcess process;
-    process.setProgram(python_executable_);
-    process.setArguments({worker_script_, QStringLiteral("--model-dir"), model_directory_,
-                          QStringLiteral("--device"), device_});
-    process.setProcessChannelMode(QProcess::SeparateChannels);
-    auto environment = QProcessEnvironment::systemEnvironment();
-    environment.insert(QStringLiteral("HF_HUB_OFFLINE"), QStringLiteral("1"));
-    environment.insert(QStringLiteral("TRANSFORMERS_OFFLINE"), QStringLiteral("1"));
-    process.setProcessEnvironment(environment);
-    process.start();
-    if (!process.waitForStarted(15'000)) {
-        return {false, {}, "Could not start Qwen3-TTS Python runtime: " +
-            process.errorString().toStdString()};
-    }
     const QByteArray json = QJsonDocument(payload).toJson(QJsonDocument::Compact) + '\n';
-    if (process.write(json) != json.size()) {
-        process.kill();
-        process.waitForFinished(5'000);
-        return {false, {}, "Could not send the Qwen3-TTS request."};
-    }
-    process.closeWriteChannel();
-    if (!process.waitForFinished(600'000)) {
-        process.kill();
-        process.waitForFinished(5'000);
-        return {false, {}, "Qwen3-TTS exceeded the 600-second synthesis timeout."};
-    }
-    const QByteArray response = process.readAllStandardOutput();
-    const QByteArray diagnostics = process.readAllStandardError();
-    const auto document = QJsonDocument::fromJson(response);
-    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0 ||
-        !document.isObject() || !document.object().value(QStringLiteral("ok")).toBool()) {
-        const QString detail = document.object().value(QStringLiteral("error")).toString();
-        const QByteArray message = !detail.isEmpty() ? detail.toUtf8() :
-            (diagnostics.isEmpty() ? response : diagnostics);
-        return {false, {}, "Qwen3-TTS worker failed: " + message.left(1024).toStdString()};
-    }
-    return read_pcm16_wav(outputPath);
+
+    SynthesisResult result{false, {}, "Qwen3-TTS worker did not respond."};
+    QMutexLocker locker(&request_mutex_);
+    const bool invoked = QMetaObject::invokeMethod(worker_context_, [this, json, outputPath, &result]() {
+        auto readLine = [this](int timeoutMs) -> QByteArray {
+            while (true) {
+                const qsizetype newline = stdout_buffer_.indexOf('\n');
+                if (newline >= 0) {
+                    const QByteArray line = stdout_buffer_.left(newline).trimmed();
+                    stdout_buffer_.remove(0, newline + 1);
+                    return line;
+                }
+                if (!process_ || !process_->waitForReadyRead(timeoutMs)) {
+                    if (process_) stdout_buffer_.append(process_->readAllStandardOutput());
+                    const qsizetype finalNewline = stdout_buffer_.indexOf('\n');
+                    if (finalNewline >= 0) {
+                        const QByteArray line = stdout_buffer_.left(finalNewline).trimmed();
+                        stdout_buffer_.remove(0, finalNewline + 1);
+                        return line;
+                    }
+                    return {};
+                }
+                stdout_buffer_.append(process_->readAllStandardOutput());
+            }
+        };
+
+        if (!process_) {
+            process_ = new QProcess;
+            process_->setProgram(python_executable_);
+            process_->setArguments({worker_script_, QStringLiteral("--model-dir"), model_directory_,
+                                    QStringLiteral("--device"), device_});
+            process_->setProcessChannelMode(QProcess::SeparateChannels);
+            auto environment = QProcessEnvironment::systemEnvironment();
+            environment.insert(QStringLiteral("HF_HUB_OFFLINE"), QStringLiteral("1"));
+            environment.insert(QStringLiteral("TRANSFORMERS_OFFLINE"), QStringLiteral("1"));
+            process_->setProcessEnvironment(environment);
+            process_->start();
+            if (!process_->waitForStarted(15'000)) {
+                result = {false, {}, "Could not start Qwen3-TTS Python runtime: " +
+                    process_->errorString().toStdString()};
+                delete process_;
+                process_ = nullptr;
+                return;
+            }
+            const auto ready = QJsonDocument::fromJson(readLine(600'000));
+            if (!ready.isObject() || !ready.object().value(QStringLiteral("ready")).toBool()) {
+                const QString detail = ready.object().value(QStringLiteral("error")).toString();
+                const QByteArray stderr = process_->readAllStandardError();
+                result = {false, {}, "Qwen3-TTS model initialization failed: " +
+                    (!detail.isEmpty() ? detail.toStdString() : stderr.left(1024).toStdString())};
+                process_->kill();
+                process_->waitForFinished(2'000);
+                delete process_;
+                process_ = nullptr;
+                stdout_buffer_.clear();
+                return;
+            }
+        }
+
+        if (process_->write(json) != json.size() || !process_->waitForBytesWritten(10'000)) {
+            result = {false, {}, "Could not send request to the Qwen3-TTS worker."};
+            process_->kill();
+            process_->waitForFinished(2'000);
+            delete process_;
+            process_ = nullptr;
+            stdout_buffer_.clear();
+            return;
+        }
+        const auto response = QJsonDocument::fromJson(readLine(600'000));
+        if (!response.isObject() || !response.object().value(QStringLiteral("ok")).toBool()) {
+            const QString detail = response.object().value(QStringLiteral("error")).toString();
+            result = {false, {}, "Qwen3-TTS synthesis failed: " + detail.left(1024).toStdString()};
+            if (!process_ || process_->state() != QProcess::Running) {
+                delete process_;
+                process_ = nullptr;
+                stdout_buffer_.clear();
+            }
+            return;
+        }
+        result = read_pcm16_wav(outputPath);
+    }, Qt::BlockingQueuedConnection);
+
+    if (!invoked) return {false, {}, "Could not dispatch synthesis to the Qwen3-TTS worker thread."};
+    return result;
 }
 
 } // namespace automind::voice
