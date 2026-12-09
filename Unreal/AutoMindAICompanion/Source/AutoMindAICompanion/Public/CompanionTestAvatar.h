@@ -25,6 +25,9 @@ private:
     UFUNCTION()
     void HandleAvatarState(const FString& Json);
 
+    UFUNCTION()
+    void HandleSpeechEvent(const FString& Json);
+
 private:
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Head;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> LeftEye;
