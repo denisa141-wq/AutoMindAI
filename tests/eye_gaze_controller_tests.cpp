@@ -11,6 +11,7 @@ using automind::avatar::EyeTarget;
 int main() {
     EyeGazeController controller;
     EyeTarget target;
+    target.micro_saccades_enabled = false; // Keep legacy deterministic assertions isolated.
     target.left_yaw_degrees = 80.0F;
     target.left_pitch_degrees = -40.0F;
     target.right_yaw_degrees = -80.0F;
@@ -51,6 +52,7 @@ int main() {
     // Screen-space gaze maps the selected UI point to bounded eye rotations.
     EyeTarget screen_target;
     screen_target.use_screen_target = true;
+    screen_target.micro_saccades_enabled = false;
     screen_target.screen_x = 0.5F;
     screen_target.screen_y = -0.7F;
     screen_target.convergence = 1.0F;
