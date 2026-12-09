@@ -72,9 +72,12 @@ void ACompanionTestAvatar::ConnectToCompanion()
                 Client->OnAvatarState.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
                 Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
+                Client->OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
                 Client->OnSpeechEvent.AddDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
                 Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
                 Client->OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
+                Client->OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
+                Client->OnAvatarQualityReset.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
                 FString LatestQuality;
                 if (Client->GetLatestAvatarQualityRecommendation(LatestQuality))
                     HandleAvatarQuality(LatestQuality);
@@ -110,6 +113,13 @@ void ACompanionTestAvatar::HandleSpeechEvent(const FString& Json)
 {
     if (FaceAnimation)
         FaceAnimation->ApplySpeechEventJson(Json);
+}
+
+void ACompanionTestAvatar::HandleAvatarQualityReset()
+{
+    if (FaceAnimation)
+        FaceAnimation->RestoreQualityUpdateRate();
+    RestoreProjectSpecificAvatarQuality();
 }
 
 void ACompanionTestAvatar::HandleAvatarQuality(const FString& Json)
