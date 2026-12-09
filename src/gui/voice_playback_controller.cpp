@@ -10,6 +10,7 @@
 #include <QAudioDevice>
 #include <QDebug>
 #include <QAudioSink>
+#include <QDateTime>
 #include <QMediaDevices>
 #include <QDir>
 #include <QFileInfo>
@@ -377,17 +378,20 @@ void VoicePlaybackController::startPlayback(
     });
 
     setSpeaking(true);
-    audioSink_->start(&playbackBuffer_);
-    if (audioSink_->error() == QAudio::NoError) {
+    bool bScheduleSynchronizedStart = false;
+    qint64 playbackStartUnixMs = 0;
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
-        if (companion_ && companion_->isConnected()) {
+    if (companion_ && companion_->isConnected()) {
             const std::uint64_t durationMs = static_cast<std::uint64_t>(
                 (targetFrames * 1000ULL + static_cast<std::uint64_t>(format.sampleRate()) / 2U) /
                 static_cast<std::uint64_t>(format.sampleRate()));
             if (durationMs > 0 && durationMs <= 30000) {
                 activeTurnId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
                 QString transportError;
-                if (companion_->sendSpeechStarted(activeTurnId_, &transportError)) {
+                constexpr qint64 kSpeechPreRollMs = 150;
+                playbackStartUnixMs = QDateTime::currentMSecsSinceEpoch() + kSpeechPreRollMs;
+                if (companion_->sendSpeechStarted(activeTurnId_, playbackStartUnixMs, &transportError)) {
+                    bScheduleSynchronizedStart = true;
                     const std::uint64_t sourceDurationMs =
                         (static_cast<std::uint64_t>(sourceFrames) * 1000ULL +
                          audio.sample_rate / 2U) / audio.sample_rate;
@@ -446,23 +450,35 @@ void VoicePlaybackController::startPlayback(
                     if (!batchesSent) {
                         (void)companion_->sendSpeechEnded(activeTurnId_);
                         activeTurnId_.clear();
+                        bScheduleSynchronizedStart = false;
                     }
                 } else {
                     activeTurnId_.clear();
                 }
             }
-        }
+    }
 #endif
-        if (lipSyncTimer_) lipSyncTimer_->start();
-    }
-    if (audioSink_->error() != QAudio::NoError) {
-        const auto error = audioSink_->error();
-        stop();
-        setStatus(QStringLiteral("Не удалось запустить аудиовывод: ") +
-            QString::number(static_cast<int>(error)));
-    } else {
-        setStatus(QStringLiteral("Воспроизведение речи AutoMindAI."));
-    }
+
+    const QPointer<QAudioSink> pendingSink = audioSink_;
+    const QString scheduledTurnId = bScheduleSynchronizedStart ? activeTurnId_ : QString();
+    const qint64 delayMs = bScheduleSynchronizedStart
+        ? std::max<qint64>(0, playbackStartUnixMs - QDateTime::currentMSecsSinceEpoch())
+        : 0;
+    QTimer::singleShot(static_cast<int>(std::min<qint64>(delayMs, 1000)), this,
+        [this, pendingSink, scheduledTurnId]() {
+            if (!pendingSink || audioSink_ != pendingSink ||
+                (!scheduledTurnId.isEmpty() && activeTurnId_ != scheduledTurnId)) return;
+            pendingSink->start(&playbackBuffer_);
+            if (pendingSink->error() != QAudio::NoError) {
+                const auto error = pendingSink->error();
+                stop();
+                setStatus(QStringLiteral("Не удалось запустить аудиовывод: ") +
+                    QString::number(static_cast<int>(error)));
+                return;
+            }
+            if (lipSyncTimer_) lipSyncTimer_->start();
+            setStatus(QStringLiteral("Воспроизведение речи AutoMindAI."));
+        });
 }
 
 void VoicePlaybackController::updateLipSync() {
