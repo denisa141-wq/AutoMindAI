@@ -94,10 +94,14 @@ class FaceCurveDriverContractTests(unittest.TestCase):
 
     def test_viseme_queue_overflow_aborts_turn_without_stalling_batch_sequence(self):
         overflow = self.cpp.split("if (SpeechQueue.Num() + Events->Num() > 512)", 1)[1].split("static const TSet<FString> AllowedVisemes", 1)[0]
-        self.assertIn("bSpeechActive = false", overflow)
-        self.assertIn("ActiveSpeechTurnId.Reset()", overflow)
-        self.assertIn("SpeechQueue.Reset()", overflow)
-        self.assertIn("LastSpeechBatchIndex = -1", overflow)
+        self.assertIn("AbortSpeechTurn()", overflow)
+
+    def test_malformed_viseme_batches_abort_active_turn_atomically(self):
+        handler = self.cpp.split("void UFaceCurveDriverComponent::HandleSpeechEvent", 1)[1].split("void UFaceCurveDriverComponent::EvaluateSpeechCurves", 1)[0]
+        self.assertIn("const auto AbortSpeechTurn = [this]()", handler)
+        self.assertIn("AbortSpeechTurn();", handler)
+        self.assertIn("if (ExpectedSpeechBatchCount == 0)", handler)
+        self.assertIn("ExpectedSpeechBatchCount = BatchCount", handler)
 
     def test_fatigue_does_not_hold_blink_curve_and_curiosity_is_symmetric(self):
         defaults = self.cpp.split("// Suggested starter map.", 1)[1].split("void UFaceCurveDriverComponent::BeginPlay", 1)[0]
