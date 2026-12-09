@@ -5,7 +5,10 @@ on:
     paths:
       - "tools/hardware_sensor_worker/**"
       - "src/runtime/hardware_sensor_worker.*"
+      - "src/runtime/hardware_telemetry_aggregator.*"
+      - "src/runtime/hardware_upgrade_advisor.*"
       - "src/gui/main.cpp"
+      - "tests/hardware_telemetry_aggregator_qt_test.cpp"
       - "tests/hardware_sensor_worker_qt_test.cpp"
       - "tests/hardware_sensor_worker_bridge/**"
       - "CMakeLists.txt"
@@ -16,7 +19,10 @@ on:
     paths:
       - "tools/hardware_sensor_worker/**"
       - "src/runtime/hardware_sensor_worker.*"
+      - "src/runtime/hardware_telemetry_aggregator.*"
+      - "src/runtime/hardware_upgrade_advisor.*"
       - "src/gui/main.cpp"
+      - "tests/hardware_telemetry_aggregator_qt_test.cpp"
       - "tests/hardware_sensor_worker_qt_test.cpp"
       - "tests/hardware_sensor_worker_bridge/**"
       - "CMakeLists.txt"
