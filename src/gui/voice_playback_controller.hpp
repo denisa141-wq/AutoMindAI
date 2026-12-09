@@ -54,7 +54,8 @@ signals:
 private:
     void setStatus(QString status);
     void setSpeaking(bool speaking);
-    void startPlayback(const automind::voice::AudioBuffer& audio, const QString& text);
+    void startPlayback(const automind::voice::AudioBuffer& audio, const QString& text,
+                        const std::vector<automind::voice::PhonemeTiming>& phonemeTimings);
     void updateLipSync();
 
     std::shared_ptr<automind::voice::CanoraVoiceEngine> engine_;
