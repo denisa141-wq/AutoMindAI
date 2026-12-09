@@ -3,6 +3,7 @@
 #include <QAudioFormat>
 #include <QBuffer>
 #include <QObject>
+#include <QString>
 #include <QPointer>
 #include <QVector>
 #include <QTimer>
