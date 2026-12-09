@@ -43,7 +43,7 @@ int main(int argc, char* argv[]) {
     ChatController chat(QString::fromStdString(configPath.string()));
     AvatarPresentationBridge avatar(&profile);
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
-    VoicePlaybackController voice(QString::fromStdString(configPath.string()), &avatar);
+    VoicePlaybackController voice(QString::fromStdString(configPath.string()), &profile, &avatar);
     QObject::connect(&chat, &ChatController::assistantResponseReceived,
         &voice, &VoicePlaybackController::speak);
 #endif
