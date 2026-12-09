@@ -32,6 +32,7 @@ public:
                               const GenerationOptions& options) override;
 
 private:
+    bool initialize_locked();
     struct Impl;
     OnnxRuntimeGenAISettings settings_;
     std::unique_ptr<Impl> impl_;
