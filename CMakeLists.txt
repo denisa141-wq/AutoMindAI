@@ -99,6 +99,8 @@ if(TARGET Qt6::Core)
     add_library(automind_qt_voice
         src/voice/canora_voice_engine.cpp
         src/voice/canora_voice_engine.hpp
+        src/voice/piper_voice_engine.cpp
+        src/voice/piper_voice_engine.hpp
     )
     target_include_directories(automind_qt_voice PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(automind_qt_voice PUBLIC automind_core Qt6::Core)
