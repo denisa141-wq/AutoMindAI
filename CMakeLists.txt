@@ -212,7 +212,7 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
-        Qt6::Network automind_qt_transport
+        Qt6::Network automind_qt_transport automind_qt_voice
     )
     if(TARGET Qt6::Quick3D)
         target_link_libraries(automindai_gui PRIVATE Qt6::Quick3D)
@@ -230,7 +230,11 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/config"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/config/default.ini"
-            "$<TARGET_FILE_DIR:automindai_gui>/config/default.ini")
+            "$<TARGET_FILE_DIR:automindai_gui>/config/default.ini"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/tools"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/canora_worker.py"
+            "$<TARGET_FILE_DIR:automindai_gui>/tools/canora_worker.py")
 else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
