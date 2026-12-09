@@ -121,6 +121,8 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
 
     LastInboundSequence = static_cast<uint64>(Sequence);
     if (Type == TEXT("avatar.state")) OnAvatarState.Broadcast(Message);
+    else if (Type == TEXT("speech.started") || Type == TEXT("speech.visemes") ||
+             Type == TEXT("speech.ended")) OnSpeechEvent.Broadcast(Message);
     else if (Type == TEXT("host.shutdown")) StopCompanion();
 }
 
