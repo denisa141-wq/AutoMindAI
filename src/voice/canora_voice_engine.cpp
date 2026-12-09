@@ -190,10 +190,10 @@ SynthesisResult CanoraVoiceEngine::synthesize(const VoiceRequest& request) {
     }
     process.closeWriteChannel();
 
-    if (!process.waitForFinished(120'000)) {
+    if (!process.waitForFinished(240'000)) {
         process.kill();
         process.waitForFinished(5'000);
-        return {false, {}, "Canora synthesis timed out after 120 seconds."};
+        return {false, {}, "Canora synthesis and optional phoneme alignment timed out after 240 seconds."};
     }
     const QByteArray diagnostics = process.readAllStandardError();
     const QByteArray response = process.readAllStandardOutput();
