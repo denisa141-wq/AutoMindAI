@@ -34,6 +34,8 @@ def main() -> int:
             "speech.started must precede the viseme batch after audio playback begins.")
     require("build_viseme_timeline(" in playback and "durationMs" in playback,
             "Viseme offsets must be derived from the converted playback duration.")
+    require("result.phoneme_timings" in playback and "phonemeTimings," in playback,
+            "Provider-supplied phoneme alignment must reach the playback timeline.")
     require("companion_->sendSpeechEnded(activeTurnId_" in playback,
             "Stopping or finishing playback must close the active speech turn.")
     require("CompanionProcessManager* companion" in header,
