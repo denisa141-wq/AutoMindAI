@@ -1,0 +1,61 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+namespace automind::runtime {
+
+enum class ThermalState {
+    Unknown,
+    Normal,
+    Warm,
+    Hot,
+    Critical
+};
+
+enum class PerformanceTier {
+    Minimal,
+    Balanced,
+    High
+};
+
+enum class AvatarMode {
+    Disabled,
+    TwoDimensional,
+    ThreeDimensional
+};
+
+enum class InferenceMode {
+    CloudPreferred,
+    Hybrid,
+    LocalPreferred
+};
+
+// Platform adapters populate this snapshot from OS APIs. Unknown values must
+// remain zero/Unknown; policy decisions must not assume hardware is present.
+struct HardwareSnapshot {
+    std::uint32_t logical_cpu_cores{0};
+    std::uint64_t total_ram_mb{0};
+    std::uint64_t available_ram_mb{0};
+    std::uint64_t dedicated_gpu_memory_mb{0};
+    bool gpu_compute_available{false};
+    bool battery_saver_enabled{false};
+    bool on_battery{false};
+    ThermalState thermal_state{ThermalState::Unknown};
+};
+
+struct RuntimeProfile {
+    PerformanceTier tier{PerformanceTier::Minimal};
+    AvatarMode avatar_mode{AvatarMode::TwoDimensional};
+    InferenceMode inference_mode{InferenceMode::CloudPreferred};
+    std::uint32_t max_parallel_tasks{1};
+    std::uint64_t max_local_model_memory_mb{0};
+    bool allow_background_heavy_tasks{false};
+    bool reduce_animation_rate{true};
+};
+
+// Deterministic policy only: it does not probe hardware or change OS settings.
+// The caller may re-evaluate it when power, memory or thermal state changes.
+[[nodiscard]] RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware);
+
+} // namespace automind::runtime
