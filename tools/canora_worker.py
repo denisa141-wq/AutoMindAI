@@ -141,10 +141,23 @@ def _run_russian_forced_alignment(audio_path: Path, text: str) -> list[dict[str,
                 dictionary, acoustic_model, str(output),
                 "--output_format", "json", "--clean", "--num_jobs", "1",
             ]
+            child_env = os.environ.copy()
+            child_env["MFA_ROOT_DIR"] = os.environ.get(
+                "MFA_ROOT_DIR", str(Path.home() / "Documents" / "MFA"))
+            mfa_environment = os.environ.get("AUTOMINDAI_MFA_ENV_ROOT", "").strip()
+            if mfa_environment:
+                root = Path(mfa_environment)
+                runtime_dirs = [
+                    root / "Scripts",
+                    root / "Library" / "bin",
+                    root / "Library" / "mingw-w64" / "bin",
+                    root / "bin",
+                ]
+                existing = [str(item) for item in runtime_dirs if item.is_dir()]
+                child_env["PATH"] = os.pathsep.join(existing + [child_env.get("PATH", "")])
             completed = subprocess.run(
                 command, capture_output=True, text=True, timeout=60, check=False,
-                env={**os.environ, "MFA_ROOT_DIR": os.environ.get(
-                    "MFA_ROOT_DIR", str(Path.home() / "Documents" / "MFA"))},
+                env=child_env,
             )
             if completed.returncode != 0 or not output.is_file():
                 return []
