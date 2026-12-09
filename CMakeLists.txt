@@ -14,6 +14,7 @@ function(automindai_enable_warnings target)
 endfunction()
 
 add_library(automind_core
+    src/runtime/hardware_profile.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
     src/voice/viseme_timeline.cpp
