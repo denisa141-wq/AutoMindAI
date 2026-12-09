@@ -14,6 +14,7 @@
 
 #include "voice/canora_voice_engine.hpp"
 #include "voice/piper_voice_engine.hpp"
+#include "voice/qwen3_tts_voice_engine.hpp"
 
 class QAudioSink;
 class QThread;
@@ -59,6 +60,7 @@ private:
     void updateLipSync();
 
     std::shared_ptr<automind::voice::CanoraVoiceEngine> engine_;
+    std::shared_ptr<automind::voice::Qwen3TtsVoiceEngine> qwen3Engine_;
     std::shared_ptr<automind::voice::PiperVoiceEngine> piperEngine_;
     std::shared_ptr<automind::voice::PiperVoiceEngine> piperMaleEngine_;
     std::shared_ptr<automind::voice::VoiceManager> voiceManager_;
