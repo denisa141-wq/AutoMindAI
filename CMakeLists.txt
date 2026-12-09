@@ -301,6 +301,14 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     set_tests_properties(unreal_companion_client_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+
+    add_test(
+        NAME voice_viseme_integration_contract_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_voice_viseme_integration_contract.py
+    )
+    set_tests_properties(voice_viseme_integration_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
 endif()
 
 if(BUILD_TESTING AND TARGET Qt6::Core)
