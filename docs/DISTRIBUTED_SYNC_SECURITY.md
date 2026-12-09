@@ -1,5 +1,7 @@
 # AutoMindAI distributed sync — security and privacy baseline
 
+> **Implementation status:** this document is a target security baseline, not a claim that the current C++ prototype enforces every control. The current `SyncInbox` is in-memory only. Its event validator checks the SHA-256 text format but does not calculate the digest over `payload_json`, parse JSON, verify consent against an authoritative record, authenticate the sender, or verify event signatures. Do not expose it as a network-facing trust boundary or use it to authorize shared-data imports until those checks are implemented and covered by integration tests.
+
 ## Threat model
 
 Assume a device may be lost, stolen, rooted, compromised by malware, offline for long periods, or running an old client. Networks may be hostile. A paired device may be revoked while offline. Incoming knowledge, documents, logs and model updates are untrusted input.
