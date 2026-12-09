@@ -81,6 +81,22 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
     const QString piperMaleModel = resolveFromApplicationRoot(settings.value(
         QStringLiteral("voice.piper_male_model"), QString{}).toString(),
         applicationRoot);
+    const bool qwen3Enabled = settings.value(QStringLiteral("voice.qwen3.enabled"), false).toBool();
+    const QString qwen3Python = resolveFromApplicationRoot(settings.value(
+        QStringLiteral("voice.qwen3.python"), QStringLiteral(".venv-qwen3/Scripts/python.exe")).toString(),
+        applicationRoot);
+    const QString qwen3Worker = resolveFromApplicationRoot(settings.value(
+        QStringLiteral("voice.qwen3.worker"), QStringLiteral("tools/qwen3_tts_worker.py")).toString(),
+        applicationRoot);
+    const QString qwen3ModelDirectory = resolveFromApplicationRoot(settings.value(
+        QStringLiteral("voice.qwen3.model_dir"), QStringLiteral("models/qwen3-tts-1.7b-voicedesign")).toString(),
+        applicationRoot);
+    const QString qwen3Device = settings.value(
+        QStringLiteral("voice.qwen3.device"), QStringLiteral("auto")).toString();
+    if (qwen3Enabled) {
+        qwen3Engine_ = std::make_shared<automind::voice::Qwen3TtsVoiceEngine>(
+            qwen3Python, qwen3Worker, qwen3ModelDirectory, qwen3Device);
+    }
 
     engine_ = std::make_shared<automind::voice::CanoraVoiceEngine>(
         python, worker, modelDirectory, onnxModel);
@@ -91,6 +107,7 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
             piperExecutable, piperMaleModel);
     }
     voiceManager_ = std::make_shared<automind::voice::VoiceManager>();
+    if (qwen3Engine_) voiceManager_->add_engine(qwen3Engine_);
     voiceManager_->add_engine(engine_);
     voiceManager_->add_engine(piperEngine_);
     voiceManager_->set_preferred_engine(preferredEngineId_.toStdString());
@@ -100,9 +117,12 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
         const bool maleVoice = voiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
             !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
         if (maleVoice) {
-            setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
-                ? QStringLiteral("Мужская модель Piper готова.")
-                : QStringLiteral("Мужской голос не настроен: укажите отдельную модель в voice.piper_male_model."));
+            if (preferredEngineId_ == QStringLiteral("qwen3") && qwen3Engine_ && qwen3Engine_->is_available())
+                setStatus(QStringLiteral("Мужской голос Qwen3-TTS готов."));
+            else
+                setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
+                    ? QStringLiteral("Мужская модель Piper готова.")
+                    : QStringLiteral("Мужской голос не настроен: установите Qwen3-TTS или укажите модель Piper."));
         } else if (voiceManager_ && !voiceManager_->active_engine_id().empty()) {
             setStatus(QStringLiteral("Голосовой движок готов: ") +
                 QString::fromStdString(voiceManager_->active_engine_id()));
@@ -165,9 +185,12 @@ void VoicePlaybackController::setEnabled(bool enabled) {
         const bool maleVoice = voiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
             !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
         if (maleVoice) {
-            setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
-                ? QStringLiteral("Мужская модель Piper готова.")
-                : QStringLiteral("Мужской голос не настроен: укажите модель в voice.piper_male_model."));
+            if (preferredEngineId_ == QStringLiteral("qwen3") && qwen3Engine_ && qwen3Engine_->is_available())
+                setStatus(QStringLiteral("Мужской голос Qwen3-TTS готов."));
+            else
+                setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
+                    ? QStringLiteral("Мужская модель Piper готова.")
+                    : QStringLiteral("Мужской голос не настроен: установите Qwen3-TTS или укажите модель Piper."));
         } else if (!voiceManager_ || voiceManager_->active_engine_id().empty()) {
             setStatus(QStringLiteral("Голос включён, но Canora и Piper не настроены."));
         } else {
@@ -211,15 +234,18 @@ void VoicePlaybackController::speak(const QString& text) {
     const QString profileVoiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
     const bool maleVoice = profileVoiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
         !profileVoiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
-    if (maleVoice && (!piperMaleEngine_ || !piperMaleEngine_->is_available())) {
-        setStatus(QStringLiteral("Для мужского голоса требуется отдельная модель Piper в voice.piper_male_model."));
+    const bool qwen3Available = preferredEngineId_ == QStringLiteral("qwen3") &&
+        qwen3Engine_ && qwen3Engine_->is_available();
+    if (maleVoice && !qwen3Available && (!piperMaleEngine_ || !piperMaleEngine_->is_available())) {
+        setStatus(QStringLiteral("Для мужского голоса установите Qwen3-TTS или настройте voice.piper_male_model."));
         return;
     }
     if (!maleVoice && (!voiceManager_ || voiceManager_->active_engine_id().empty())) {
         setStatus(QStringLiteral("Женский голос недоступен: установите Canora или настройте Piper."));
         return;
     }
-    const QString preferred = maleVoice ? QStringLiteral("piper") : preferredEngineId_;
+    const QString preferred = maleVoice && !qwen3Available ? QStringLiteral("piper") : preferredEngineId_;
+    const auto qwen3Engine = qwen3Engine_;
     const auto canoraEngine = engine_;
     const auto piperEngine = maleVoice ? piperMaleEngine_ : piperEngine_;
     const float requestedSpeed = speed_;
@@ -227,11 +253,12 @@ void VoicePlaybackController::speak(const QString& text) {
     stop();
     setStatus(QStringLiteral("Синтезирую речь..."));
     const std::string utf8 = text.toUtf8().toStdString();
-    synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, canoraEngine, piperEngine, requestedSpeed]() {
+    synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, qwen3Available, qwen3Engine, canoraEngine, piperEngine, requestedSpeed]() {
         automind::voice::VoiceManager manager;
+        if (qwen3Available) manager.add_engine(qwen3Engine);
         if (maleVoice) {
             // Never silently substitute a female voice for a male profile.
-            manager.add_engine(piperEngine);
+            if (piperEngine) manager.add_engine(piperEngine);
         } else {
             manager.add_engine(canoraEngine);
             manager.add_engine(piperEngine);
@@ -239,7 +266,7 @@ void VoicePlaybackController::speak(const QString& text) {
         manager.set_preferred_engine(preferred.toStdString());
         automind::voice::VoiceRequest request;
         request.text = utf8;
-        request.voice_id = maleVoice ? std::string{} : std::string{"vera"};
+        request.voice_id = maleVoice ? std::string{"male"} : std::string{"female"};
         request.style = automind::voice::VoiceStyle::Neutral;
         request.speed = requestedSpeed;
         auto result = manager.synthesize(request);
