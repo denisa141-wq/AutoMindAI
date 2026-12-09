@@ -119,6 +119,8 @@ if(TARGET Qt6::Core)
     add_library(automind_qt_hardware
         src/runtime/hardware_sensor_worker.cpp
         src/runtime/hardware_sensor_worker.hpp
+        src/runtime/hardware_telemetry_aggregator.cpp
+        src/runtime/hardware_telemetry_aggregator.hpp
     )
     set_target_properties(automind_qt_hardware PROPERTIES AUTOMOC ON)
     target_include_directories(automind_qt_hardware PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -383,6 +385,18 @@ if(BUILD_TESTING AND TARGET automind_qt_hardware)
         target_compile_options(hardware_sensor_worker_qt_test PRIVATE -UNDEBUG)
     endif()
     add_test(NAME hardware_sensor_worker_qt_test COMMAND hardware_sensor_worker_qt_test)
+
+    add_executable(hardware_telemetry_aggregator_qt_test
+        tests/hardware_telemetry_aggregator_qt_test.cpp
+    )
+    target_link_libraries(hardware_telemetry_aggregator_qt_test PRIVATE automind_qt_hardware Qt6::Core)
+    automindai_enable_warnings(hardware_telemetry_aggregator_qt_test)
+    if(MSVC)
+        target_compile_options(hardware_telemetry_aggregator_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(hardware_telemetry_aggregator_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME hardware_telemetry_aggregator_qt_test COMMAND hardware_telemetry_aggregator_qt_test)
 endif()
 
 if(BUILD_TESTING AND TARGET Qt6::Core)
