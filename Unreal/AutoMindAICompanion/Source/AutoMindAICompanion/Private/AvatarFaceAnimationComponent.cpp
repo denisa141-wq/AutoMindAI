@@ -280,7 +280,20 @@ void UAvatarFaceAnimationComponent::ResetFacePose()
 void UAvatarFaceAnimationComponent::SetQualityUpdateRate(int32 UpdatesPerSecond)
 {
     const int32 SafeRate = FMath::Clamp(UpdatesPerSecond, 5, 120);
+    if (!bHasQualityTickInterval)
+    {
+        PreviousQualityTickInterval = PrimaryComponentTick.TickInterval;
+        bHasQualityTickInterval = true;
+    }
     PrimaryComponentTick.TickInterval = 1.f / static_cast<float>(SafeRate);
+}
+
+void UAvatarFaceAnimationComponent::RestoreQualityUpdateRate()
+{
+    if (!bHasQualityTickInterval) return;
+    PrimaryComponentTick.TickInterval = PreviousQualityTickInterval;
+    PreviousQualityTickInterval = 0.f;
+    bHasQualityTickInterval = false;
 }
 
 void UAvatarFaceAnimationComponent::ScheduleNextBlink()
