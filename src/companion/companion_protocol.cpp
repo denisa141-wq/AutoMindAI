@@ -14,6 +14,7 @@ bool isKnownType(const QString& type) {
            type == QStringLiteral("avatar.state") ||
            type == QStringLiteral("speech.started") ||
            type == QStringLiteral("speech.audio") ||
+           type == QStringLiteral("speech.visemes") ||
            type == QStringLiteral("speech.ended") ||
            type == QStringLiteral("host.shutdown") ||
            type == QStringLiteral("companion.ready") ||
@@ -55,6 +56,52 @@ bool validEmotionPayload(const QJsonObject& payload, QString* error) {
     return true;
 }
 
+bool validVisemePayload(const QJsonObject& payload, QString* error) {
+    const auto turnId = payload.value(QStringLiteral("turn_id"));
+    const auto eventsValue = payload.value(QStringLiteral("events"));
+    if (!turnId.isString() || turnId.toString().isEmpty() ||
+        turnId.toString().size() > 128 || !eventsValue.isArray()) {
+        if (error) *error = QStringLiteral("speech.visemes requires a valid turn_id and events array");
+        return false;
+    }
+    const auto events = eventsValue.toArray();
+    if (events.isEmpty() || events.size() > 64) {
+        if (error) *error = QStringLiteral("speech.visemes event count must be between 1 and 64");
+        return false;
+    }
+    static const QStringList allowed = {
+        QStringLiteral("sil"), QStringLiteral("PP"), QStringLiteral("FF"),
+        QStringLiteral("TH"), QStringLiteral("DD"), QStringLiteral("kk"),
+        QStringLiteral("CH"), QStringLiteral("SS"), QStringLiteral("nn"),
+        QStringLiteral("RR"), QStringLiteral("aa"), QStringLiteral("E"),
+        QStringLiteral("ih"), QStringLiteral("oh"), QStringLiteral("ou")
+    };
+    for (const auto& value : events) {
+        if (!value.isObject()) {
+            if (error) *error = QStringLiteral("Each viseme event must be an object");
+            return false;
+        }
+        const auto event = value.toObject();
+        const auto offset = event.value(QStringLiteral("offset_ms"));
+        const auto duration = event.value(QStringLiteral("duration_ms"));
+        const auto viseme = event.value(QStringLiteral("viseme"));
+        const auto weight = event.value(QStringLiteral("weight"));
+        if (!offset.isDouble() || !duration.isDouble() || !viseme.isString() || !weight.isDouble()) {
+            if (error) *error = QStringLiteral("Viseme event has missing or invalid fields");
+            return false;
+        }
+        const double o = offset.toDouble(), d = duration.toDouble(), w = weight.toDouble();
+        if (!std::isfinite(o) || o < 0.0 || o > 30000.0 ||
+            !std::isfinite(d) || d < 1.0 || d > 2000.0 ||
+            !std::isfinite(w) || w < 0.0 || w > 1.0 ||
+            !allowed.contains(viseme.toString())) {
+            if (error) *error = QStringLiteral("Viseme event values are outside the supported range");
+            return false;
+        }
+    }
+    return true;
+}
+
 bool validate(const Message& message, QString* error) {
     if (message.protocol != kProtocolVersion) {
         if (error) *error = QStringLiteral("Unsupported companion protocol version");
@@ -72,6 +119,8 @@ bool validate(const Message& message, QString* error) {
         if (error) *error = QStringLiteral("Sequence must be greater than zero");
         return false;
     }
+    if (message.type == QStringLiteral("speech.visemes") &&
+        !validVisemePayload(message.payload, error)) return false;
     if (message.type == QStringLiteral("avatar.state") &&
         (!message.payload.contains(QStringLiteral("emotion")) ||
          !validEmotionPayload(message.payload, error))) {
