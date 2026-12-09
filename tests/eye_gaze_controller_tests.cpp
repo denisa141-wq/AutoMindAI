@@ -1,5 +1,6 @@
 #include "avatar/eye_gaze_controller.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <limits>
