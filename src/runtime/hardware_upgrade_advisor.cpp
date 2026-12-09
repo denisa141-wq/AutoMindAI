@@ -77,11 +77,9 @@ HardwareUpgradeAssessment assess_hardware_upgrades(
         if (highest < 85.0) {
             result.primary_bottleneck = ResourceBottleneck::Unknown;
             result.explanation = "Устойчивое критическое ограничение не подтверждено измерениями.";
-        } else {
-            result.explanation = "Обнаружена устойчивая нагрузка; рекомендации ранжируются по измеренному ограничению.";
+            return result;
         }
-    } else {
-        result.explanation = "Собраны данные, но устойчивая нагрузка не подтверждена; вывод об узком месте предварительный.";
+        result.explanation = "Обнаружена устойчивая нагрузка; рекомендации ранжируются по измеренному ограничению.";
     }
 
     for (const auto& candidate : candidates) {
