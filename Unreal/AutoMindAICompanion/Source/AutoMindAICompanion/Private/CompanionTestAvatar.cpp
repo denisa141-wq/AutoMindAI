@@ -75,6 +75,9 @@ void ACompanionTestAvatar::ConnectToCompanion()
                 Client->OnSpeechEvent.AddDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
                 Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
                 Client->OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
+                FString LatestQuality;
+                if (Client->GetLatestAvatarQualityRecommendation(LatestQuality))
+                    HandleAvatarQuality(LatestQuality);
             }
         }
     }
