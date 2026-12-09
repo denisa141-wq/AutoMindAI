@@ -17,7 +17,7 @@ Platform-specific collectors produce a HardwareSnapshot containing:
 
 Graphics presentation and AI compute are independent capabilities. A display adapter or OpenGL/DirectX graphics API can render the 3D avatar without providing a usable AI inference backend. Conversely, an inference backend does not prove that the selected 3D renderer can initialize. The runtime policy must not substitute one capability for the other.
 
-Unknown values remain unknown. A missing sensor, permission or driver must not be interpreted as unlimited capacity. The portable C++ policy consumes a snapshot and selects a RuntimeProfile; it does not probe hardware itself or change operating-system settings.
+Unknown values remain unknown. A missing sensor, permission or driver must not be interpreted as unlimited capacity. The shared snapshot carries an explicit `power_state_known` flag; an unavailable AC/battery signal is not silently treated as confirmed AC power. The portable C++ policy consumes a snapshot and selects a RuntimeProfile; it does not probe hardware itself or change operating-system settings.
 
 ## Runtime modes
 
@@ -73,7 +73,7 @@ On thermal or power pressure, reduce avatar frame rate and animation, pause none
 
 ## Current implementation limits
 
-The portable C++ policy, unit tests, Windows CPU/RAM/power collector and Windows DXGI adapter/VRAM discovery are implemented. A thread-safe registry now represents inference backends that have completed session initialization and a self-test; it does not itself load ONNX Runtime or DirectML. The Android Kotlin probe reports graphics API capability, but it is not yet connected to the shared C++ policy. Concrete ONNX Runtime/DirectML provider initialization and its model-backed GPU self-test, generic Windows thermal monitoring, live GPU telemetry, actual renderer quality switching, inference scheduler integration and persistent Android sync remain incomplete. Device/emulator runtime validation is still required.
+The portable C++ policy, unit tests, Windows CPU/RAM/power collector and Windows DXGI adapter/VRAM discovery are implemented. The Qt presentation bridge now applies the policy's 2D/3D avatar mode rather than always forcing 3D; the QML 3D loader is gated by that selected mode. Unknown Windows power-source status remains explicitly unknown. A thread-safe registry now represents inference backends that have completed session initialization and a self-test; it does not itself load ONNX Runtime or DirectML. The Android Kotlin probe reports graphics API capability, but it is not yet connected to the shared C++ policy. Concrete ONNX Runtime/DirectML provider initialization and its model-backed GPU self-test, generic Windows thermal monitoring, live GPU telemetry, actual renderer quality switching, inference scheduler integration and persistent Android sync remain incomplete. Device/emulator runtime validation is still required.
 
 ## Acceptance tests
 
