@@ -14,6 +14,7 @@ namespace {
 bool isKnownType(const QString& type) {
     return type == QStringLiteral("host.hello") ||
            type == QStringLiteral("avatar.state") ||
+           type == QStringLiteral("avatar.quality.recommendation") ||
            type == QStringLiteral("speech.started") ||
            type == QStringLiteral("speech.audio") ||
            type == QStringLiteral("speech.visemes") ||
@@ -126,6 +127,48 @@ bool validVisemePayload(const QJsonObject& payload, QString* error) {
     return true;
 }
 
+bool validAvatarQualityPayload(const QJsonObject& payload, QString* error) {
+    const auto version = payload.value(QStringLiteral("policy_version"));
+    const auto tier = payload.value(QStringLiteral("tier"));
+    const auto screen = payload.value(QStringLiteral("screen_percentage"));
+    const auto texture = payload.value(QStringLiteral("texture_pool_mb"));
+    const auto shadows = payload.value(QStringLiteral("shadow_quality"));
+    const auto effects = payload.value(QStringLiteral("effects_quality"));
+    const auto animation = payload.value(QStringLiteral("animation_update_hz"));
+    const auto hair = payload.value(QStringLiteral("hair_quality"));
+    const auto postProcessing = payload.value(QStringLiteral("enable_post_processing"));
+    const auto threeDimensional = payload.value(QStringLiteral("enable_three_dimensional_avatar"));
+    const auto applyChanges = payload.value(QStringLiteral("apply_changes"));
+    const auto safetyLimited = payload.value(QStringLiteral("safety_limited"));
+
+    const auto isIntegerInRange = [](const QJsonValue& value, double minimum, double maximum) {
+        if (!value.isDouble()) return false;
+        const double number = value.toDouble();
+        return std::isfinite(number) && std::floor(number) == number &&
+               number >= minimum && number <= maximum;
+    };
+
+    if (!isIntegerInRange(version, 1.0, 1.0) ||
+        !tier.isString() ||
+        (tier.toString() != QStringLiteral("Minimal") &&
+         tier.toString() != QStringLiteral("Balanced") &&
+         tier.toString() != QStringLiteral("High")) ||
+        !isIntegerInRange(screen, 50.0, 100.0) ||
+        !isIntegerInRange(texture, 128.0, 8192.0) ||
+        !isIntegerInRange(shadows, 0.0, 3.0) ||
+        !isIntegerInRange(effects, 0.0, 3.0) ||
+        !isIntegerInRange(animation, 5.0, 120.0) ||
+        !hair.isString() ||
+        (hair.toString() != QStringLiteral("cards") &&
+         hair.toString() != QStringLiteral("strands")) ||
+        !postProcessing.isBool() || !threeDimensional.isBool() ||
+        !applyChanges.isBool() || !safetyLimited.isBool()) {
+        if (error) *error = QStringLiteral("Invalid avatar quality recommendation payload");
+        return false;
+    }
+    return true;
+}
+
 bool validate(const Message& message, QString* error) {
     if (message.protocol != kProtocolVersion) {
         if (error) *error = QStringLiteral("Unsupported companion protocol version");
@@ -145,6 +188,8 @@ bool validate(const Message& message, QString* error) {
     }
     if (message.type == QStringLiteral("speech.visemes") &&
         !validVisemePayload(message.payload, error)) return false;
+    if (message.type == QStringLiteral("avatar.quality.recommendation") &&
+        !validAvatarQualityPayload(message.payload, error)) return false;
     if (message.type == QStringLiteral("avatar.state") &&
         (!message.payload.contains(QStringLiteral("emotion")) ||
          !validEmotionPayload(message.payload, error))) {
