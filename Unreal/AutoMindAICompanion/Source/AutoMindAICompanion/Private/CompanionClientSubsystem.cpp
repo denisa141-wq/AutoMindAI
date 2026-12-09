@@ -267,6 +267,8 @@ bool UCompanionClientSubsystem::GetLatestAvatarQualityRecommendation(FString& Js
 void UCompanionClientSubsystem::StopCompanion()
 {
     RestoreAvatarQualitySettings();
+    if (!LatestAvatarQualityJson.IsEmpty())
+        OnAvatarQualityReset.Broadcast();
     LatestAvatarQualityJson.Reset();
     bStopping = true;
     bAuthenticated = false;
