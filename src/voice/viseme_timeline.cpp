@@ -88,6 +88,11 @@ std::vector<VisemeEvent> build_viseme_timeline(
     const std::string& utf8_text, std::uint32_t audio_duration_ms,
     std::size_t max_events) {
     if (utf8_text.empty() || audio_duration_ms == 0 || max_events == 0) return {};
+    const std::uint32_t duration = std::min<std::uint32_t>(audio_duration_ms, 30000);
+    max_events = std::min<std::size_t>(max_events, 64);
+    const std::size_t minimumSlots = (duration + 1999U) / 2000U;
+    if (max_events < minimumSlots) return {};
+
     const auto codepoints = decode_utf8(utf8_text);
     std::vector<WeightedViseme> raw;
     raw.reserve(codepoints.size());
@@ -101,9 +106,8 @@ std::vector<VisemeEvent> build_viseme_timeline(
     }
     if (raw.empty()) return {};
 
-    const std::uint32_t duration = std::min<std::uint32_t>(audio_duration_ms, 30000);
-    // Keep at most max_events by pooling adjacent graphemes. This is a timing
-    // approximation, not an acoustic forced-alignment result.
+    // Compact long utterances before distributing the audio duration. The
+    // output remains within the companion protocol's 64-event/2-second limits.
     if (raw.size() > max_events) {
         std::vector<WeightedViseme> compact;
         compact.reserve(max_events);
@@ -121,24 +125,20 @@ std::vector<VisemeEvent> build_viseme_timeline(
         raw = std::move(compact);
     }
 
-    float totalWeight = 0.0F;
-    for (const auto& item : raw) totalWeight += std::max(0.1F, item.weight);
+    const std::size_t slots = std::min(max_events, std::max(raw.size(), minimumSlots));
     std::vector<VisemeEvent> events;
-    events.reserve(raw.size());
+    events.reserve(slots);
     std::uint32_t offset = 0;
-    for (std::size_t i = 0; i < raw.size(); ++i) {
+    for (std::size_t i = 0; i < slots; ++i) {
         const auto remaining = duration - offset;
-        if (remaining == 0) break;
-        std::uint32_t slice = i + 1 == raw.size()
+        const std::uint32_t slice = i + 1 == slots
             ? remaining
-            : static_cast<std::uint32_t>(std::lround(
-                duration * std::max(0.1F, raw[i].weight) / totalWeight));
-        slice = std::clamp<std::uint32_t>(slice, 1, remaining);
-        events.push_back({offset, slice, raw[i].name, 1.0F});
+            : duration / static_cast<std::uint32_t>(slots);
+        const std::size_t sourceIndex = std::min(
+            raw.size() - 1, i * raw.size() / slots);
+        events.push_back({offset, slice, raw[sourceIndex].name, 1.0F});
         offset += slice;
     }
-    if (!events.empty() && offset < duration)
-        events.back().duration_ms += duration - offset;
     return events;
 }
 
