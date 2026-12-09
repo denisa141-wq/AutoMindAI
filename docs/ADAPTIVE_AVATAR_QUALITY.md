@@ -54,13 +54,14 @@ The Unreal C++ subsystem currently:
   post-processing scalability console variables only when apply_changes is true;
 - snapshots each console variable's previous value once and restores those
   values when the companion is stopped or deinitialized;
-- applies the recommended update interval to the facial animation component;
+- applies the recommended update interval to the facial animation component and restores its previous tick interval on shutdown;
 - caches the latest recommendation and replays it to avatar actors that bind
   after the first network event, avoiding a startup-order race;
 - broadcasts the validated JSON recommendation to Blueprint through
   OnAvatarQualityReceived so the project's MetaHuman Blueprint can map hair
   cards/strands and avatar visibility to its actual groom/mesh assets;
-- leaves the current rendering settings untouched when apply_changes is false.
+- leaves the current rendering settings untouched when apply_changes is false;
+- emits a reset event so Blueprint can restore project-specific groom/visibility settings when the companion stops.
 
 MetaHuman-specific hair/visibility still requires project Blueprint mapping;
 the repository does not yet include a real MetaHuman groom asset to switch.
