@@ -48,6 +48,9 @@ bool OnnxRuntimeDirectMlAdapter::initialize_and_self_test() {
     std::lock_guard lock(impl_->mutex);
     impl_->initialized = false;
 
+#if defined(AUTOMINDAI_HAS_ONNXRUNTIME_DIRECTML)
+    impl_->session.reset();
+#endif
     const auto& config = impl_->config;
     std::error_code model_path_error;
     if (config.model_path.empty() ||
