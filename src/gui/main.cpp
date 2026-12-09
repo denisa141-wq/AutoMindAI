@@ -5,6 +5,8 @@
 #include "runtime/hardware_sensor_worker.hpp"
 #include "runtime/hardware_telemetry_aggregator.hpp"
 #include "runtime/hardware_upgrade_advisor.hpp"
+#include "runtime/hardware_profile.hpp"
+#include "runtime/avatar_quality_policy.hpp"
 #ifdef AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY
 #include "runtime/hardware_inventory_windows.hpp"
 #include "runtime/windows_device_inventory.hpp"
@@ -56,9 +58,11 @@ int main(int argc, char* argv[]) {
     ProfileController profile(configPath);
     ChatController chat(QString::fromStdString(configPath.string()));
     AvatarPresentationBridge avatar(&profile);
+    automind::runtime::HardwareSnapshot hardwareSnapshot;
 
 #ifdef AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY
     const auto windowsHardware = automind::runtime::collect_windows_hardware_inventory();
+    hardwareSnapshot = windowsHardware.runtime_snapshot;
     const auto startupRuntimeProfile =
         automind::runtime::select_runtime_profile(windowsHardware.runtime_snapshot);
     qInfo() << "AutoMindAI Windows hardware inventory:"
@@ -135,14 +139,18 @@ int main(int argc, char* argv[]) {
         qInfo() << "AutoMindAI hardware sensor worker is not installed; continuing without sensor telemetry.";
     }
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+    const auto startupAvatarQuality = automind::runtime::select_avatar_quality(hardwareSnapshot);
     automind::companion::CompanionProcessManager companion;
     QObject::connect(&companion, &automind::companion::CompanionProcessManager::failed,
         &app, [](const QString& reason) {
             qWarning() << "AutoMindAI Unreal companion:" << reason;
         });
     QObject::connect(&companion, &automind::companion::CompanionProcessManager::ready,
-        &app, []() {
+        &app, [&companion, &startupAvatarQuality]() {
             qInfo() << "AutoMindAI Unreal companion authenticated.";
+            QString qualityError;
+            if (!companion.sendAvatarQualityRecommendation(startupAvatarQuality, &qualityError))
+                qWarning() << "AutoMindAI avatar quality recommendation was not sent:" << qualityError;
         });
     QSettings companionSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
     const QString companionExecutable = companionSettings.value(
