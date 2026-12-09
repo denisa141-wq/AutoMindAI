@@ -24,7 +24,7 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         memory_constrained || cpu_constrained ||
         hardware.thermal_state == ThermalState::Critical) {
         profile.tier = PerformanceTier::Minimal;
-    } else if (memory_known && hardware.total_ram_mb >= 8192U &&
+    } else if (hardware.total_ram_mb >= 8192U &&
                hardware.logical_cpu_cores >= 8U &&
                hardware.gpu_compute_available &&
                hardware.dedicated_gpu_memory_mb >= 2048U &&
@@ -46,7 +46,7 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         profile.reduce_animation_rate = true;
         break;
     case PerformanceTier::Balanced:
-        profile.avatar_mode = hardware.gpu_compute_available
+        profile.avatar_mode = hardware.graphics_adapter_available
             ? AvatarMode::ThreeDimensional : AvatarMode::TwoDimensional;
         profile.inference_mode = hardware.gpu_compute_available
             ? InferenceMode::Hybrid : InferenceMode::CloudPreferred;
@@ -56,7 +56,8 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         profile.reduce_animation_rate = true;
         break;
     case PerformanceTier::High:
-        profile.avatar_mode = AvatarMode::ThreeDimensional;
+        profile.avatar_mode = hardware.graphics_adapter_available
+            ? AvatarMode::ThreeDimensional : AvatarMode::TwoDimensional;
         profile.inference_mode = InferenceMode::LocalPreferred;
         profile.max_parallel_tasks = std::clamp(hardware.logical_cpu_cores / 2U, 2U, 8U);
         profile.max_local_model_memory_mb = std::min<std::uint64_t>(
@@ -66,8 +67,8 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         break;
     }
 
-    // Battery saver and thermal pressure override expensive presentation and
-    // background work without changing the selected hardware capability tier.
+    // Power and thermal pressure override expensive background work without
+    // confusing display graphics capability with AI compute capability.
     if (power_constrained || thermally_constrained) {
         profile.allow_background_heavy_tasks = false;
         profile.reduce_animation_rate = true;
