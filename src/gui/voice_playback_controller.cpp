@@ -128,13 +128,13 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
             !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
         if (maleVoice) {
             if (preferredEngineId_ == QStringLiteral("qwen3") && qwen3Engine_ && qwen3Engine_->is_available())
-                setStatus(QStringLiteral("Мужской голос Qwen3-TTS готов."));
+                setStatus(QStringLiteral("Мужской голос Qwen3-TTS настроен; модель загрузится при первом синтезе."));
             else
                 setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
                     ? QStringLiteral("Мужская модель Piper готова.")
                     : QStringLiteral("Мужской голос не настроен: установите Qwen3-TTS или укажите модель Piper."));
         } else if (voiceManager_ && !voiceManager_->active_engine_id().empty()) {
-            setStatus(QStringLiteral("Голосовой движок готов: ") +
+            setStatus(QStringLiteral("Голосовой движок настроен: ") +
                 QString::fromStdString(voiceManager_->active_engine_id()));
         } else {
             setStatus(QStringLiteral("Женский голос недоступен: установите Canora или Piper."));
