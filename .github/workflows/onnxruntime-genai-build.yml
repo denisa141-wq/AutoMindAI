@@ -51,6 +51,14 @@ jobs:
         run: cmake --build build-genai --config Release --target onnxruntime_genai_provider_tests automindai
         shell: pwsh
 
+      - name: Stage SDK runtime DLLs beside test executable
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:GITHUB_WORKSPACE "build-genai/Release"
+          $dlls = Get-ChildItem -Path (Join-Path $env:RUNNER_TEMP "ort-genai-sdk") -Recurse -Filter "*.dll"
+          if (-not $dlls) { throw "No runtime DLLs were found in the SDK archive" }
+          $dlls | ForEach-Object { Copy-Item $_.FullName -Destination $target -Force }
+
       - name: Run GenAI provider contract test
         shell: pwsh
         run: |
