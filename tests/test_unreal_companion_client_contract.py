@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp"
 HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h"
 FACE_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp"
+AVATAR_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp"
+SUBSYSTEM_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp"
 
 
 def require(condition: bool, message: str) -> None:
@@ -39,6 +41,8 @@ def main() -> int:
     source = CPP.read_text(encoding="utf-8")
     header = HEADER.read_text(encoding="utf-8")
     face = FACE_CPP.read_text(encoding="utf-8")
+    avatar = AVATAR_CPP.read_text(encoding="utf-8")
+    subsystem = SUBSYSTEM_CPP.read_text(encoding="utf-8")
 
     connected = function_body(source, "void UCompanionClientSubsystem::HandleConnected()")
     accepted = function_body(source, 'if (Type == TEXT("auth.accepted"))')
@@ -115,6 +119,22 @@ def main() -> int:
     require("LastSpeechBatchIndex = BatchIndex;" in face and
             "QueuedVisemes.Num() > 256" not in face,
             "Unreal must retain all bounded batches for the active speech turn.")
+
+    # Verify the full runtime dispatch path from the WebSocket subsystem to
+    # the actor and finally to the facial animation component.
+    require('OnSpeechEvent.Broadcast(Message);' in subsystem and
+            'Type == TEXT("speech.started")' in subsystem and
+            'Type == TEXT("speech.visemes")' in subsystem and
+            'Type == TEXT("speech.ended")' in subsystem,
+            "The companion subsystem must broadcast all speech lifecycle events.")
+    require("Client->OnSpeechEvent.AddDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);" in avatar and
+            "FaceAnimation->ApplySpeechEventJson(Json);" in avatar,
+            "The test avatar must subscribe to speech events and forward them to its face component.")
+    speech_ended = function_body(face, 'if (Type == TEXT("speech.ended"))')
+    require("bSpeechActive = false;" in speech_ended and
+            "QueuedVisemes.Reset();" in speech_ended and
+            "SetSpeechPose(0.f, 0.f, 0.f, 0.f, 0.f);" in speech_ended,
+            "speech.ended must deactivate speech and clear the queued facial pose.")
 
     print("Unreal companion client source contract checks passed.")
     return 0
