@@ -193,6 +193,8 @@ Implemented in the current development branch:
 - The authenticated Qt process manager now emits sequenced `speech.started`, `speech.visemes`, and `speech.ended` messages.
 - The Qt TTS playback controller derives a bounded timeline from the text and the converted playback-buffer duration, then sends the events immediately after audio playback starts. Events use the same playback duration and a unique speech turn id.
 - The text-to-viseme generator is an explicitly approximate grapheme mapping for Russian and basic English, not a phoneme aligner. It is a fallback until the TTS provider supplies real phoneme/viseme timestamps.
+- The voice result contract now accepts provider-supplied phoneme tokens, offsets, durations and confidence. The timeline adapter validates ordering, bounds and confidence, maps supported ARPABET-style tokens to the companion viseme set, and rescales offsets to the actual resampled playback duration.
+- Current Canora and Piper adapters do not yet populate this metadata. They therefore continue to use the clearly labelled grapheme fallback; the new path becomes phoneme-aligned only when a provider or aligner supplies genuine timestamps. No synthetic timing is presented as exact.
 - If the Unreal companion is not configured or is disconnected, normal Qt audio playback and the existing RMS-driven Qt avatar animation continue without blocking speech.
 
 To enable the optional process launch, set `companion.executable` in the active `config/default.ini` to the absolute path of the packaged UE companion executable. Leave it empty to keep UE disabled. The executable must contain the AutoMindAI companion plugin and run the game instance that owns `UCompanionClientSubsystem`.
