@@ -62,7 +62,7 @@ Phase 1 shares curated knowledge records and evaluation results; it does not fed
 ## Platform strategy
 
 - Windows: C++20 core and Qt desktop UI; SQLite local journal and outbox.
-- Android: Kotlin application shell and Android Keystore for device keys; reuse portable C++20 domain logic through a narrow JNI bridge only where it reduces duplicated logic. Android UI and lifecycle remain native. A 2D avatar fallback is required on weaker devices; 3D rendering is capability-gated.
+- Android: **minimum supported version Android 8.0 Oreo (API level 26)**. Native Kotlin application shell and Android Keystore for device keys; reuse portable C++20 domain logic through a narrow JNI bridge only where it reduces duplicated logic. Android UI, permissions, storage and lifecycle remain native. All Android dependencies and SDK APIs must remain compatible with API 26; newer APIs require runtime capability checks and fallbacks. Background synchronization must respect Android 8 background-execution limits and use a supported scheduled-work/foreground-work strategy. Support arm64-v8a and, where dependencies permit, armeabi-v7a devices. A 2D avatar fallback is required on weaker devices; Unreal/3D rendering is capability-gated and must not block diagnostics or synchronization.
 - Server: versioned REST API for durable sync, WebSocket only for optional low-latency notifications, PostgreSQL for metadata/events, object storage for large encrypted artifacts.
 - Transport: HTTPS/TLS for sync; never expose an unauthenticated listener on the public network. Local LAN discovery is optional and must still use authenticated encrypted transport.
 
@@ -72,7 +72,7 @@ Phase 1 shares curated knowledge records and evaluation results; it does not fed
 2. Portable C++ journal, event validation, idempotency and cursor logic with deterministic tests.
 3. Windows SQLite outbox/inbox and sync client.
 4. Server API, PostgreSQL persistence, device pairing and revocation.
-5. Android pairing, local queue, sync client and JNI/shared-domain integration.
+5. Android 8.0+ pairing, local queue, sync client and JNI/shared-domain integration; verify on API 26 and a current Android release.
 6. Knowledge review UI, provenance display, conflict resolution and attachment transfer.
 7. Optional federated-learning research prototype, disabled by default until security and evaluation gates pass.
 
@@ -87,3 +87,4 @@ Phase 1 shares curated knowledge records and evaluation results; it does not fed
 - Conflicts preserve both revisions; no silent overwrite.
 - All sync state survives application restart and power loss at transaction boundaries.
 - CI tests cover protocol, persistence, retry, cursor gaps, revocation, conflict, consent and hash verification.
+- Android installation and core workflows work on API 26 without relying on APIs introduced after Android 8.0; newer optional features degrade gracefully.
