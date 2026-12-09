@@ -43,6 +43,7 @@ struct HardwareSnapshot {
     bool gpu_compute_available{false};
     bool battery_saver_enabled{false};
     bool on_battery{false};
+    bool power_state_known{false};
     ThermalState thermal_state{ThermalState::Unknown};
 };
 
