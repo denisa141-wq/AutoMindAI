@@ -267,8 +267,9 @@ bool UCompanionClientSubsystem::GetLatestAvatarQualityRecommendation(FString& Js
 void UCompanionClientSubsystem::StopCompanion()
 {
     RestoreAvatarQualitySettings();
-    if (!LatestAvatarQualityJson.IsEmpty())
+    if (bAvatarQualityApplied)
         OnAvatarQualityReset.Broadcast();
+    bAvatarQualityApplied = false;
     LatestAvatarQualityJson.Reset();
     bStopping = true;
     bAuthenticated = false;
@@ -357,6 +358,7 @@ bool UCompanionClientSubsystem::ApplyAvatarQualityRecommendation(
     // The native adapter changes only documented rendering CVars.
     if (bApplyChanges)
     {
+        bAvatarQualityApplied = true;
         ApplyQualityConsoleVariable(TEXT("r.ScreenPercentage"),
                                     FString::FromInt(static_cast<int32>(ScreenPercentage)));
         ApplyQualityConsoleVariable(TEXT("r.Streaming.PoolSize"),
