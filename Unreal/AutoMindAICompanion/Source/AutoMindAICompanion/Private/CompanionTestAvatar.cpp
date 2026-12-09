@@ -135,12 +135,18 @@ void ACompanionTestAvatar::HandleAvatarQuality(const FString& Json)
     double AnimationRate = 30.0;
     FString HairQuality = TEXT("cards");
     bool bEnableThreeDimensionalAvatar = false;
+    bool bApplyChanges = false;
     if (!(*Payload)->TryGetNumberField(TEXT("animation_update_hz"), AnimationRate) ||
         !(*Payload)->TryGetStringField(TEXT("hair_quality"), HairQuality) ||
         !(*Payload)->TryGetBoolField(TEXT("enable_three_dimensional_avatar"),
                                      bEnableThreeDimensionalAvatar) ||
+        !(*Payload)->TryGetBoolField(TEXT("apply_changes"), bApplyChanges) ||
         !FMath::IsFinite(AnimationRate))
         return;
+
+    // A diagnostic/thermal safety deferral must not change any avatar settings,
+    // including component tick cadence or Blueprint-managed MetaHuman assets.
+    if (!bApplyChanges) return;
 
     if (FaceAnimation)
         FaceAnimation->SetQualityUpdateRate(FMath::Clamp(
