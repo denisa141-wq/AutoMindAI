@@ -2,6 +2,8 @@
 
 #include <QObject>
 #include <QString>
+#include <QTimer>
+#include <cstdint>
 
 #include "avatar/avatar_controller.hpp"
 
@@ -36,6 +38,11 @@ class AvatarPresentationBridge final : public QObject {
     Q_PROPERTY(float mouthFrownRight READ mouthFrownRight NOTIFY stateChanged)
     Q_PROPERTY(float jawOpen READ jawOpen NOTIFY stateChanged)
     Q_PROPERTY(float mouthPucker READ mouthPucker NOTIFY stateChanged)
+    Q_PROPERTY(QString performanceTier READ performanceTier NOTIFY stateChanged)
+    Q_PROPERTY(bool reduceAnimationRate READ reduceAnimationRate NOTIFY stateChanged)
+    Q_PROPERTY(quint32 maxParallelTasks READ maxParallelTasks NOTIFY stateChanged)
+    Q_PROPERTY(bool allowBackgroundHeavyTasks READ allowBackgroundHeavyTasks NOTIFY stateChanged)
+    Q_PROPERTY(quint64 localModelMemoryBudgetMb READ localModelMemoryBudgetMb NOTIFY stateChanged)
 
 public:
     explicit AvatarPresentationBridge(ProfileController* profile,
@@ -68,6 +75,11 @@ public:
     float mouthFrownRight() const;
     float jawOpen() const;
     float mouthPucker() const;
+    QString performanceTier() const;
+    bool reduceAnimationRate() const;
+    quint32 maxParallelTasks() const;
+    bool allowBackgroundHeavyTasks() const;
+    quint64 localModelMemoryBudgetMb() const;
 
     void setThinking(bool active);
     void setSpeaking(bool active);
@@ -82,8 +94,15 @@ signals:
 
 private:
     void synchronize();
+    void refreshHardwareProfile();
     void setActivity(automind::avatar::Activity activity);
 
     ProfileController* profile_{nullptr};
     automind::avatar::AvatarController controller_;
+    QTimer hardwareRefreshTimer_;
+    QString performanceTier_{QStringLiteral("Minimal")};
+    bool reduceAnimationRate_{true};
+    quint32 maxParallelTasks_{1};
+    bool allowBackgroundHeavyTasks_{false};
+    quint64 localModelMemoryBudgetMb_{0};
 };
