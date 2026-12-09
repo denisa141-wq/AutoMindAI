@@ -25,6 +25,8 @@ concurrency:
 jobs:
   ue56-windows:
     name: UE 5.6 Win64 native compile
+    # This is a self-hosted runner in a public repository. Never execute fork PR code on it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Windows, UE5.6]
     timeout-minutes: 60
     steps:
