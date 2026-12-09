@@ -144,8 +144,6 @@ std::vector<VisemeEvent> build_viseme_timeline(
     return events;
 }
 
-
-
 std::vector<VisemeEvent> build_viseme_timeline(
     const std::vector<PhonemeTiming>& phonemes,
     std::uint32_t source_audio_duration_ms,
