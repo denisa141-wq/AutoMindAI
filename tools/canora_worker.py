@@ -139,10 +139,10 @@ def _run_russian_forced_alignment(audio_path: Path, text: str) -> list[dict[str,
             command = [
                 executable, "align_one", str(audio_path), str(transcript),
                 dictionary, acoustic_model, str(output),
-                "--output_format", "json", "--clean",
+                "--output_format", "json", "--clean", "--num_jobs", "1",
             ]
             completed = subprocess.run(
-                command, capture_output=True, text=True, timeout=45, check=False,
+                command, capture_output=True, text=True, timeout=60, check=False,
                 env={**os.environ, "MFA_ROOT_DIR": os.environ.get(
                     "MFA_ROOT_DIR", str(Path.home() / "Documents" / "MFA"))},
             )
