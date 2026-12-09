@@ -87,7 +87,6 @@ void UFaceCurveDriverComponent::BeginPlay()
                 Client->OnAvatarState.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
                 Client->OnAvatarState.AddDynamic(this, &UFaceCurveDriverComponent::HandleAvatarState);
-                Client->OnSpeechEvent.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
                 Client->OnSpeechEvent.AddDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
             }
         }
@@ -103,6 +102,7 @@ void UFaceCurveDriverComponent::EndPlay(const EEndPlayReason::Type EndPlayReason
             if (UCompanionClientSubsystem* Client = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
             {
                 Client->OnAvatarState.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleAvatarState);
+                Client->OnSpeechEvent.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
             }
         }
     }
