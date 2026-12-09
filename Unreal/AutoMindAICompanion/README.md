@@ -1,0 +1,59 @@
+# AutoMindAI Unreal Companion (UE 5.6+)
+
+Runtime plugin for an optional Unreal Engine companion process. The Qt desktop application remains the host and diagnostic control plane; Unreal is presentation-only.
+
+## Install
+1. Copy `AutoMindAICompanion` into `YourProject/Plugins/`.
+2. Enable the plugin and the Unreal Engine `WebSockets` module.
+3. Regenerate project files and build with the same UE 5.6+ toolchain.
+4. Start the Qt WebSocket server on IPv4 loopback. The host chooses the port and provides the per-launch token through its trusted process-launch channel.
+
+## Automatic launch from the Qt host
+The GameInstance subsystem checks the inherited process environment during initialization. If `AUTOMINDAI_COMPANION_TOKEN` is present, it reads `AUTOMINDAI_COMPANION_HOST` and `AUTOMINDAI_COMPANION_PORT`, validates the host as loopback and starts the connection automatically. Missing token means offline/editor preview mode. The session ID is always adopted from the Qt host's `auth.accepted` response; the optional host-side session environment value is not trusted by Unreal.
+
+A minimal C++ test project is provided in `Unreal/AutoMindAICompanionSample`. Copy this plugin into that project's `Plugins` folder before generating project files.
+
+## Connection contract
+Call `UGameInstanceSubsystem::StartCompanion(Token, "127.0.0.1", Port)` from trusted startup code. The client refuses non-loopback hosts.
+
+The first WebSocket frame is the unversioned JSON object `{"type":"auth","token":"..."}`. The Qt host replies with `{"type":"auth.accepted","session_id":"..."}`. Unreal adopts the host-issued session ID; it does not generate a competing session. All later events use the v1 envelope containing `protocol`, `type`, `session_id`, `sequence` and `payload`.
+
+After authentication Unreal sends `companion.ready` and a `companion.health` heartbeat every five seconds. Incoming messages are checked for protocol version, matching session, strictly increasing sequence and the 64 KiB size limit. `avatar.state` is broadcast through `OnAvatarState`.
+
+If the socket closes or authentication does not complete within eight seconds, the client reconnects automatically with bounded exponential backoff (1, 2, 4, 8, 16, then 30 seconds). The per-launch token remains in memory only for the lifetime of the subsystem and is cleared by `StopCompanion` or host authentication rejection. Sequence counters are preserved when reconnecting to the same host session and reset only if the host issues a different session ID.
+
+## Test avatar
+Add `ACompanionTestAvatar` to a test level. It automatically subscribes to `OnAvatarState` on BeginPlay and removes the subscription on EndPlay. It reads the eight emotion channels from `payload.emotion` and changes its primitive head, eyes and mouth. No MetaHuman asset is required.
+
+Example host event:
+```json
+{
+  "protocol": 1,
+  "type": "avatar.state",
+  "session_id": "host-issued-session",
+  "sequence": 12,
+  "payload": {
+    "emotion": {
+      "joy": 0.8,
+      "sadness": 0.0,
+      "surprise": 0.1,
+      "empathy": 0.5,
+      "interest": 0.7,
+      "fatigue": 0.0,
+      "motivation": 0.6,
+      "curiosity": 0.9
+    }
+  }
+}
+```
+
+## Facial morph mapping
+`UEmotionAvatarComponent` exposes eight semantic channels and maps them to the exact face-morph names exported by the generated assistant GLB: `mouthSmileLeft/Right`, `mouthFrownLeft/Right`, `jawOpen`, `browInnerUpLeft/Right`, `eyeBlinkLeft/Right`, `browDownLeft/Right` and `mouthPucker`. Multiple semantic channels may share a physical morph; their weights are combined so one channel cannot overwrite another. The CI-generated `avatar_morph_manifest.json` is the source of truth for mesh and target names. Confirm that the selected Unreal SkeletalMesh contains these targets before use. This is not yet a MetaHuman Control Rig adapter; map the semantic channels to the selected MetaHuman face rig separately.
+
+## Security and limitations
+- The Qt host binds to loopback; the Unreal client accepts only `127.0.0.1`.
+- Use a fresh cryptographically random token per launch; never hard-code or log it.
+- The Qt host owns the session ID and authoritative avatar state.
+- The companion has no ECU, shell, arbitrary file, or diagnostic-command interface.
+- Unreal compilation and in-editor runtime tests require an installed UE 5.6+ environment; GitHub Qt CI does not validate Unreal compilation.
+- UE automation tests and the exact MetaHuman Control Rig adapter remain future work.

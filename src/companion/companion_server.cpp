@@ -120,6 +120,13 @@ void CompanionServer::handleTextMessage(const QString& text) {
             return;
         }
         authenticated_ = true;
+        // Explicit acknowledgement lets the companion distinguish successful
+        // token validation from a merely established WebSocket connection.
+        QJsonObject acknowledgement;
+        acknowledgement.insert(QStringLiteral("type"), QStringLiteral("auth.accepted"));
+        acknowledgement.insert(QStringLiteral("session_id"), sessionId_);
+        socket_->sendTextMessage(QString::fromUtf8(
+            QJsonDocument(acknowledgement).toJson(QJsonDocument::Compact)));
         // Keep the ephemeral token for the lifetime of this server so the same
         // companion can re-authenticate after a transient transport disconnect.
         emit authenticated();
