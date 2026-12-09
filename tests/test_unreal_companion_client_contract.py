@@ -179,13 +179,18 @@ def main() -> int:
     require("bApplyChanges" in quality_apply and "if (bApplyChanges)" in quality_apply,
             "Recommendations marked apply_changes=false must not alter rendering CVars.")
     require("SetQualityUpdateRate" in face_header and
-            "PrimaryComponentTick.TickInterval = 1.f / static_cast<float>(SafeRate);" in face,
+            "PrimaryComponentTick.TickInterval = 1.f / static_cast<float>(SafeRate);" in face and
+            "void UAvatarFaceAnimationComponent::RestoreQualityUpdateRate()" in face and
+            "PrimaryComponentTick.TickInterval = PreviousQualityTickInterval;" in face,
             "The facial animation component must enforce the recommended update rate.")
     require("ApplyProjectSpecificAvatarQuality" in avatar and
             "FaceAnimation->SetQualityUpdateRate" in avatar and
-            "OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar,
+            "FaceAnimation->RestoreQualityUpdateRate();" in avatar and
+            "OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar and
+            "OnAvatarQualityReset.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);" in avatar,
             "The test avatar must apply animation cadence and forward MetaHuman hair/visibility mapping to Blueprint.")
     require("LatestAvatarQualityJson = Message;" in subsystem and
+            "OnAvatarQualityReset.Broadcast();" in subsystem and
             "GetLatestAvatarQualityRecommendation" in subsystem_header and
             "Client->GetLatestAvatarQualityRecommendation(LatestQuality)" in avatar,
             "Late-spawned avatar actors must receive the cached current quality recommendation.")
