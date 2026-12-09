@@ -7,9 +7,9 @@ using namespace automind::runtime;
 int main() {
     HardwareSnapshot unknown;
     const auto safe = select_runtime_profile(unknown);
-    assert(safe.tier == PerformanceTier::Balanced);
+    assert(safe.tier == PerformanceTier::Minimal);
     assert(safe.avatar_mode == AvatarMode::TwoDimensional);
-    assert(safe.max_parallel_tasks == 2U);
+    assert(safe.max_parallel_tasks == 1U);
 
     HardwareSnapshot low_end;
     low_end.logical_cpu_cores = 2;
