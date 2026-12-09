@@ -8,6 +8,7 @@ PLAYBACK = ROOT / "src/gui/voice_playback_controller.cpp"
 HEADER = ROOT / "src/gui/voice_playback_controller.hpp"
 MANAGER = ROOT / "src/companion/companion_process_manager.cpp"
 MANAGER_HEADER = ROOT / "src/companion/companion_process_manager.hpp"
+PROTOCOL = ROOT / "src/companion/companion_protocol.cpp"
 
 
 def require(condition: bool, message: str) -> None:
@@ -20,6 +21,7 @@ def main() -> int:
     header = HEADER.read_text(encoding="utf-8")
     manager = MANAGER.read_text(encoding="utf-8")
     manager_header = MANAGER_HEADER.read_text(encoding="utf-8")
+    protocol = PROTOCOL.read_text(encoding="utf-8")
 
     require('#include "voice/viseme_timeline.hpp"' in playback,
             "Playback controller must use the viseme timeline generator.")
@@ -61,6 +63,10 @@ def main() -> int:
             "Viseme packet metadata must include batch index and total batch count.")
     require("events.size() > 64" in manager and "batchCount > 8" in manager,
             "Companion transport must enforce the 64-event packet and 512-event turn limits.")
+    require('payload.contains(QStringLiteral("batch_index"))' in protocol and
+            'payload.contains(QStringLiteral("batch_count"))' in protocol and
+            "index >= count" in protocol,
+            "The protocol codec must validate paired, bounded batch metadata.")
 
     print("TTS-to-Unreal viseme integration contract checks passed.")
     return 0
