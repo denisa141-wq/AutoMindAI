@@ -30,11 +30,16 @@ jobs:
           $header = Get-ChildItem -Path $sdkRoot -Recurse -Filter "ort_genai.h" | Select-Object -First 1
           $library = Get-ChildItem -Path $sdkRoot -Recurse -Include "onnxruntime-genai.lib","onnxruntime_genai.lib" | Select-Object -First 1
           $runtimeDll = Get-ChildItem -Path $sdkRoot -Recurse -Filter "onnxruntime-genai.dll" | Select-Object -First 1
+          $dlls = Get-ChildItem -Path $sdkRoot -Recurse -Filter "*.dll"
           if (-not $header) { throw "SDK archive does not contain ort_genai.h" }
           if (-not $library) { throw "SDK archive does not contain the GenAI import library" }
           if (-not $runtimeDll) { throw "SDK archive does not contain onnxruntime-genai.dll" }
           "GENAI_INCLUDE=$($header.Directory.FullName)" >> $env:GITHUB_ENV
           "GENAI_LIBRARY=$($library.FullName)" >> $env:GITHUB_ENV
+          $dllDirectories = @($dlls | ForEach-Object { $_.Directory.FullName } | Sort-Object -Unique)
+          Write-Host "SDK runtime DLLs:"
+          $dlls | ForEach-Object { Write-Host $_.FullName }
+          "GENAI_RUNTIME_DIRS=$($dllDirectories -join ';')" >> $env:GITHUB_ENV
           "GENAI_RUNTIME_DIR=$($runtimeDll.Directory.FullName)" >> $env:GITHUB_ENV
 
       - name: Configure SDK-enabled build
@@ -49,5 +54,5 @@ jobs:
       - name: Run GenAI provider contract test
         shell: pwsh
         run: |
-          $env:PATH = "$env:GENAI_RUNTIME_DIR;$env:PATH"
+          $env:PATH = "$env:GENAI_RUNTIME_DIRS;$env:PATH"
           ctest --test-dir build-genai -C Release --output-on-failure -R "^onnxruntime_genai_provider_tests$"
