@@ -34,6 +34,7 @@ if (-not $mfaExecutable -or -not (Test-Path $mfaExecutable)) {
     throw "Could not locate mfa executable inside the Conda environment."
 }
 
+[Environment]::SetEnvironmentVariable("AUTOMINDAI_MFA_ENV_ROOT", $environmentPath, "User")
 [Environment]::SetEnvironmentVariable("AUTOMINDAI_MFA_EXECUTABLE", $mfaExecutable, "User")
 [Environment]::SetEnvironmentVariable("AUTOMINDAI_MFA_DICTIONARY", "russian_mfa", "User")
 [Environment]::SetEnvironmentVariable("AUTOMINDAI_MFA_ACOUSTIC_MODEL", "russian_mfa", "User")
