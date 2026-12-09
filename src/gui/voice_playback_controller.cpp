@@ -423,14 +423,15 @@ void VoicePlaybackController::startPlayback(
                         });
                     }
                     constexpr int kMaxEventsPerBatch = 64;
-                    const int batchCount = (events.size() + kMaxEventsPerBatch - 1) /
+                    const qsizetype batchCount = (events.size() + kMaxEventsPerBatch - 1) /
                         kMaxEventsPerBatch;
                     bool batchesSent = true;
-                    for (int batchIndex = 0; batchIndex < batchCount; ++batchIndex) {
+                    for (qsizetype batchIndex = 0; batchIndex < batchCount; ++batchIndex) {
                         QJsonArray batch;
-                        const int first = batchIndex * kMaxEventsPerBatch;
-                        const int last = std::min(first + kMaxEventsPerBatch, events.size());
-                        for (int index = first; index < last; ++index)
+                        const qsizetype first = batchIndex * kMaxEventsPerBatch;
+                        const qsizetype last = std::min<qsizetype>(
+                            first + kMaxEventsPerBatch, events.size());
+                        for (qsizetype index = first; index < last; ++index)
                             batch.append(events.at(index));
                         if (!companion_->sendSpeechVisemes(
                                 activeTurnId_, batch, static_cast<quint32>(batchIndex),
