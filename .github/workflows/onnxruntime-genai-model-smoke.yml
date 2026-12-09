@@ -1,0 +1,77 @@
+name: ONNX Runtime GenAI real CPU model smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-genai-model-smoke:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download pinned ONNX Runtime GenAI SDK and matching runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $env:RUNNER_TEMP "onnxruntime-genai-0.20.0-win-x64.zip"
+          $sdkRoot = Join-Path $env:RUNNER_TEMP "ort-genai-sdk"
+          $ortPackage = Join-Path $env:RUNNER_TEMP "microsoft.ml.onnxruntime.1.32.0.nupkg"
+          $ortRoot = Join-Path $env:RUNNER_TEMP "ort-runtime-1.32.0"
+          Invoke-WebRequest -Uri "https://github.com/microsoft/onnxruntime-genai/releases/download/v0.20.0/onnxruntime-genai-0.20.0-win-x64.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $sdkRoot -Force
+          Invoke-WebRequest -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.32.0/microsoft.ml.onnxruntime.1.32.0.nupkg" -OutFile $ortPackage
+          Expand-Archive -Path $ortPackage -DestinationPath $ortRoot -Force
+          $ortRuntimeDir = Join-Path $ortRoot "runtimes/win-x64/native"
+          if (-not (Test-Path (Join-Path $ortRuntimeDir "onnxruntime.dll"))) {
+            throw "Matching ONNX Runtime 1.32.0 native DLL was not found"
+          }
+          $header = Get-ChildItem -Path $sdkRoot -Recurse -Filter "ort_genai.h" | Select-Object -First 1
+          $library = Get-ChildItem -Path $sdkRoot -Recurse -Include "onnxruntime-genai.lib","onnxruntime_genai.lib" | Select-Object -First 1
+          if (-not $header -or -not $library) { throw "GenAI C++ SDK header or import library is missing" }
+          "GENAI_INCLUDE=$($header.Directory.FullName)" >> $env:GITHUB_ENV
+          "GENAI_LIBRARY=$($library.FullName)" >> $env:GITHUB_ENV
+          "GENAI_SDK_ROOT=$sdkRoot" >> $env:GITHUB_ENV
+          "ORT_RUNTIME_DIR=$ortRuntimeDir" >> $env:GITHUB_ENV
+
+      - name: Download pinned Qwen3 0.6B CPU INT4 model fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install --upgrade "huggingface_hub>=0.30"
+          hf download xiaoyao9184/Qwen3-0.6B-onnx-genai --revision 6b9e138 --include "cpu_and_mobile/cpu-int4-rtn-block-32/*" --local-dir "$env:GITHUB_WORKSPACE/model-cache"
+          $model = Join-Path $env:GITHUB_WORKSPACE "model-cache/cpu_and_mobile/cpu-int4-rtn-block-32"
+          if (-not (Test-Path (Join-Path $model "genai_config.json"))) {
+            throw "Downloaded model fixture is missing genai_config.json"
+          }
+          "GENAI_MODEL_DIR=$model" >> $env:GITHUB_ENV
+
+      - name: Configure SDK-enabled CPU smoke build
+        shell: pwsh
+        run: |
+          cmake -S . -B build-genai-smoke -A x64 -DBUILD_TESTING=ON -DAUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI=ON "-DAUTOMINDAI_ONNXRUNTIME_GENAI_INCLUDE_DIR=$env:GENAI_INCLUDE" "-DAUTOMINDAI_ONNXRUNTIME_GENAI_LIBRARY=$env:GENAI_LIBRARY"
+
+      - name: Build provider and real-model smoke executable
+        shell: pwsh
+        run: cmake --build build-genai-smoke --config Release --target onnxruntime_genai_model_smoke
+
+      - name: Stage matching runtime DLLs
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:GITHUB_WORKSPACE "build-genai-smoke/Release"
+          $dlls = @(Get-ChildItem -Path $env:GENAI_SDK_ROOT -Recurse -Filter "*.dll") + @(Get-ChildItem -Path $env:ORT_RUNTIME_DIR -Filter "*.dll")
+          if (-not $dlls) { throw "No GenAI runtime DLLs were found" }
+          $dlls | ForEach-Object { Copy-Item $_.FullName -Destination $target -Force }
+
+      - name: Run real CPU model inference
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:ORT_RUNTIME_DIR;$env:PATH"
+          & "$env:GITHUB_WORKSPACE/build-genai-smoke/Release/onnxruntime_genai_model_smoke.exe" "$env:GENAI_MODEL_DIR"
