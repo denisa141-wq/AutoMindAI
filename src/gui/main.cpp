@@ -2,6 +2,9 @@
 #include "chat_controller.hpp"
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
+#ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
+#include "voice_playback_controller.hpp"
+#endif
 
 #include <QApplication>
 #include <QWindow>
@@ -39,6 +42,11 @@ int main(int argc, char* argv[]) {
     ProfileController profile(configPath);
     ChatController chat(QString::fromStdString(configPath.string()));
     AvatarPresentationBridge avatar(&profile);
+#ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
+    VoicePlaybackController voice(QString::fromStdString(configPath.string()), &avatar);
+    QObject::connect(&chat, &ChatController::assistantResponseReceived,
+        &voice, &VoicePlaybackController::speak);
+#endif
     QObject::connect(&chat, &ChatController::busyChanged, &avatar,
         [&avatar, &chat]() { avatar.setThinking(chat.busy()); });
     QObject::connect(&chat, &ChatController::assistantResponseReceived, &avatar,
@@ -50,6 +58,11 @@ int main(int argc, char* argv[]) {
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
+#ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
+    engine.rootContext()->setContextProperty(QStringLiteral("voiceController"), &voice);
+#else
+    engine.rootContext()->setContextProperty(QStringLiteral("voiceController"), nullptr);
+#endif
 #ifdef AUTOMINDAI_HAS_RIGGED_AVATAR
     const QString riggedAvatarPath = QDir(QCoreApplication::applicationDirPath())
         .filePath(QStringLiteral("avatar/Automindai_assistant_female.qml"));
