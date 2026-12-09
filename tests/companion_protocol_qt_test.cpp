@@ -96,7 +96,7 @@ int main(int argc, char* argv[]) {
     message.payload.remove(QStringLiteral("batch_count"));
     assert(automind::companion::encode(message, &error).isEmpty());
     message.payload.remove(QStringLiteral("batch_index"));
-    message.payload.insert(QStringLiteral("batch_count"), 2);
+    message.payload.remove(QStringLiteral("batch_count"));
 
     message.payload.insert(QStringLiteral("events"), QJsonArray{
         QJsonObject{{QStringLiteral("offset_ms"), -1},
