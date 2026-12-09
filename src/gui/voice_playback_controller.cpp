@@ -45,15 +45,6 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
     enabled_ = settings.value(QStringLiteral("voice.enabled"), false).toBool();
     speed_ = settings.value(QStringLiteral("voice.speed"), 1.0).toFloat();
     if (!std::isfinite(speed_) || speed_ < 0.5F || speed_ > 2.0F) speed_ = 1.0F;
-    if (profile_) {
-        connect(profile_, &ProfileController::profileChanged, this, [this]() {
-            emit enabledChanged();
-            if (profile_ && profile_->voiceId().contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
-                !profile_->voiceId().contains(QStringLiteral("female"), Qt::CaseInsensitive)) {
-                setStatus(QStringLiteral("Canora сейчас поддерживает только женский голос vera."));
-            }
-        });
-    }
     lipSyncTimer_ = new QTimer(this);
     lipSyncTimer_->setInterval(30);
     connect(lipSyncTimer_, &QTimer::timeout, this, &VoicePlaybackController::updateLipSync);
@@ -78,35 +69,43 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
         QStringLiteral("voice.piper_model"), QStringLiteral("models/piper/ru_RU-irina-medium.onnx")).toString(),
         applicationRoot);
     const QString piperMaleModel = resolveFromApplicationRoot(settings.value(
-        QStringLiteral("voice.piper_male_model"), QStringLiteral("models/piper/ru_RU-denis-medium.onnx")).toString(),
+        QStringLiteral("voice.piper_male_model"), QString{}).toString(),
         applicationRoot);
 
     engine_ = std::make_shared<automind::voice::CanoraVoiceEngine>(
         python, worker, modelDirectory, onnxModel);
     piperEngine_ = std::make_shared<automind::voice::PiperVoiceEngine>(
         piperExecutable, piperModel);
-    piperMaleEngine_ = std::make_shared<automind::voice::PiperVoiceEngine>(
-        piperExecutable, piperMaleModel);
+    if (!piperMaleModel.isEmpty()) {
+        piperMaleEngine_ = std::make_shared<automind::voice::PiperVoiceEngine>(
+            piperExecutable, piperMaleModel);
+    }
     voiceManager_ = std::make_shared<automind::voice::VoiceManager>();
     voiceManager_->add_engine(engine_);
     voiceManager_->add_engine(piperEngine_);
     voiceManager_->set_preferred_engine(preferredEngineId_.toStdString());
+    const auto updateProfileVoiceStatus = [this]() {
+        if (!profile_) return;
+        const QString voiceId = profile_->voiceId();
+        const bool maleVoice = voiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
+            !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
+        if (maleVoice) {
+            setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
+                ? QStringLiteral("Мужская модель Piper готова.")
+                : QStringLiteral("Мужской голос не настроен: укажите отдельную модель в voice.piper_male_model."));
+        } else if (voiceManager_ && !voiceManager_->active_engine_id().empty()) {
+            setStatus(QStringLiteral("Голосовой движок готов: ") +
+                QString::fromStdString(voiceManager_->active_engine_id()));
+        } else {
+            setStatus(QStringLiteral("Женский голос недоступен: установите Canora или Piper."));
+        }
+    };
     if (!enabled_) setStatus(QStringLiteral("Голосовой вывод отключён в настройках."));
-    else if (voiceManager_->active_engine_id().empty())
-        setStatus(QStringLiteral("Голосовые движки не настроены. Установите Canora или Piper."));
-    else setStatus(QStringLiteral("Голосовой движок готов: ") +
-        QString::fromStdString(voiceManager_->active_engine_id()));
-
+    else updateProfileVoiceStatus();
     if (profile_) {
-        connect(profile_, &ProfileController::profileChanged, this, [this]() {
+        connect(profile_, &ProfileController::profileChanged, this, [this, updateProfileVoiceStatus]() {
             emit enabledChanged();
-            if (voiceManager_ && profile_) {
-                const QString voiceId = profile_->voiceId();
-                const bool maleVoice = voiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
-                    !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
-                voiceManager_->set_preferred_engine(
-                    (maleVoice ? QStringLiteral("piper") : preferredEngineId_).toStdString());
-            }
+            updateProfileVoiceStatus();
         });
     }
 }
@@ -177,10 +176,6 @@ void VoicePlaybackController::testVoice() {
 
 void VoicePlaybackController::speak(const QString& text) {
     if (!enabled() || text.trimmed().isEmpty()) return;
-    if (!voiceManager_ || voiceManager_->active_engine_id().empty()) {
-        setStatus(QStringLiteral("Голос недоступен: установите Canora или настройте локальный Piper."));
-        return;
-    }
     if (synthesisThread_) {
         setStatus(QStringLiteral("Предыдущий фрагмент речи ещё синтезируется."));
         return;
@@ -190,7 +185,11 @@ void VoicePlaybackController::speak(const QString& text) {
     const bool maleVoice = profileVoiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
         !profileVoiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
     if (maleVoice && (!piperMaleEngine_ || !piperMaleEngine_->is_available())) {
-        setStatus(QStringLiteral("Для выбранного мужского голоса требуется установленная модель Piper."));
+        setStatus(QStringLiteral("Для мужского голоса требуется отдельная модель Piper в voice.piper_male_model."));
+        return;
+    }
+    if (!maleVoice && (!voiceManager_ || voiceManager_->active_engine_id().empty())) {
+        setStatus(QStringLiteral("Женский голос недоступен: установите Canora или настройте Piper."));
         return;
     }
     const QString preferred = maleVoice ? QStringLiteral("piper") : preferredEngineId_;
