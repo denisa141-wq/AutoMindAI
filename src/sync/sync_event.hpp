@@ -7,6 +7,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace automind::sync {
 inline constexpr std::uint32_t kSchemaVersion = 1;
