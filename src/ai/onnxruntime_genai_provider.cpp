@@ -127,7 +127,8 @@ bool OnnxRuntimeGenAIProvider::initialize() {
             config->ClearProviders();
             if (settings_.execution_provider != "cpu") {
                 const std::string provider =
-                    settings_.execution_provider == "dml"
+                    (settings_.execution_provider == "dml" ||
+                     settings_.execution_provider == "DirectML")
                         ? "DmlExecutionProvider" : settings_.execution_provider;
                 config->AppendProvider(provider.c_str());
                 if (provider == "DmlExecutionProvider") {
