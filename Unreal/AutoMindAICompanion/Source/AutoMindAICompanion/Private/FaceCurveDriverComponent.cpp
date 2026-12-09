@@ -217,10 +217,9 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
     LastSpeechBatchIndex = BatchIndex;
 }
 
-void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCurves) const
+void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCurves, float DeltaTime)
 {
-    if (!bSpeechActive || !GetWorld()) return;
-    const float Now = GetWorld()->GetTimeSeconds();
+    const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
     float Jaw = 0.f, Pucker = 0.f, Funnel = 0.f, Close = 0.f, Smile = 0.f;
     for (const FQueuedSpeechViseme& Event : SpeechQueue)
     {
@@ -241,16 +240,19 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
         else if (V == TEXT("oh")) { Jaw = FMath::Max(Jaw, 0.46f * W); Funnel = FMath::Max(Funnel, 0.78f * W); }
         else if (V == TEXT("ou")) { Jaw = FMath::Max(Jaw, 0.25f * W); Pucker = FMath::Max(Pucker, 0.86f * W); }
     }
-    auto Add = [&InOutCurves](FName Name, float Value)
-    {
-        if (!Name.IsNone()) InOutCurves.FindOrAdd(Name) += FMath::Clamp(Value, 0.f, 1.f);
+    const TPair<FName, float> Targets[] = {
+        {SpeechCurves.JawOpen, Jaw}, {SpeechCurves.MouthPucker, Pucker},
+        {SpeechCurves.MouthFunnel, Funnel}, {SpeechCurves.MouthClose, Close},
+        {SpeechCurves.MouthSmileLeft, Smile}, {SpeechCurves.MouthSmileRight, Smile}
     };
-    Add(SpeechCurves.JawOpen, Jaw);
-    Add(SpeechCurves.MouthPucker, Pucker);
-    Add(SpeechCurves.MouthFunnel, Funnel);
-    Add(SpeechCurves.MouthClose, Close);
-    Add(SpeechCurves.MouthSmileLeft, Smile);
-    Add(SpeechCurves.MouthSmileRight, Smile);
+    for (const TPair<FName, float>& Target : Targets)
+    {
+        if (Target.Key.IsNone()) continue;
+        float& Current = SmoothedSpeechCurves.FindOrAdd(Target.Key, 0.f);
+        Current = FMath::FInterpTo(Current, FMath::Clamp(Target.Value, 0.f, 1.f),
+            FMath::Min(DeltaTime, 0.1f), FMath::Clamp(SmoothingSpeed, 0.1f, 30.f));
+        InOutCurves.FindOrAdd(Target.Key) += Current;
+    }
 }
 
 float UFaceCurveDriverComponent::GetSmoothedEmotion(FName Channel) const
@@ -269,10 +271,10 @@ void UFaceCurveDriverComponent::TickComponent(float DeltaTime, ELevelTick TickTy
         const float Target = TargetEmotion.FindRef(Channel);
         SmoothedEmotion.Add(Channel, FMath::FInterpTo(Current, Target, DeltaTime, SmoothingSpeed));
     }
-    ApplyCurrentCurves();
+    ApplyCurrentCurves(DeltaTime);
 }
 
-void UFaceCurveDriverComponent::ApplyCurrentCurves()
+void UFaceCurveDriverComponent::ApplyCurrentCurves(float DeltaTime)
 {
     FaceCurves.Reset();
     for (const FCompanionFaceCurveMapping& Mapping : Mappings)
@@ -283,7 +285,7 @@ void UFaceCurveDriverComponent::ApplyCurrentCurves()
         FaceCurves.FindOrAdd(Mapping.CurveName) += Contribution;
     }
 
-    EvaluateSpeechCurves(FaceCurves);
+    EvaluateSpeechCurves(FaceCurves, DeltaTime);
 
     for (TPair<FName, float>& Curve : FaceCurves)
     {
