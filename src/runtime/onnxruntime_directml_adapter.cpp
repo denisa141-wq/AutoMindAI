@@ -3,7 +3,6 @@
 #include <cmath>
 #include <limits>
 #include <mutex>
-#include <numeric>
 #include <utility>
 
 #if defined(AUTOMINDAI_HAS_ONNXRUNTIME_DIRECTML)
@@ -49,7 +48,10 @@ bool OnnxRuntimeDirectMlAdapter::initialize_and_self_test() {
     impl_->initialized = false;
 
     const auto& config = impl_->config;
-    if (config.model_path.empty() || config.input_name.empty() ||
+    std::error_code model_path_error;
+    if (config.model_path.empty() ||
+        !std::filesystem::is_regular_file(config.model_path, model_path_error) ||
+        config.input_name.empty() ||
         config.output_name.empty() || config.input_shape.empty() ||
         config.input_values.empty() || config.device_id < 0 ||
         config.device_name.empty()) {
