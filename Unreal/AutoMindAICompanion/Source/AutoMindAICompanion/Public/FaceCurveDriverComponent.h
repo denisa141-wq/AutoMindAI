@@ -6,6 +6,21 @@
 
 class USkeletalMeshComponent;
 
+/** Normalized body-animation controls for the MetaHuman Animation Blueprint. */
+USTRUCT(BlueprintType)
+struct AUTOMINDAICOMPANION_API FCompanionBodyPoseParameters
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Body") float HeadPitch = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Body") float HeadYaw = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Body") float HeadRoll = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Body") float TorsoLean = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Body") float ShoulderLift = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Body") float GestureOpenness = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Body") float GestureEmphasis = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Body") float Attention = 0.0f;
+};
+
 USTRUCT(BlueprintType)
 struct AUTOMINDAICOMPANION_API FCompanionSpeechCurveNames
 {
@@ -73,6 +88,10 @@ public:
     UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
     TMap<FName, float> GetFaceCurves() const { return FaceCurves; }
 
+    /** Read normalized values from the AnimBP and drive additive pose/gesture layers. */
+    UFUNCTION(BlueprintPure, Category="AutoMindAI|Body")
+    FCompanionBodyPoseParameters GetBodyPoseParameters() const { return BodyPoseParameters; }
+
     UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
     float GetSmoothedEmotion(FName Channel) const;
 
@@ -89,6 +108,7 @@ private:
     void EvaluateSpeechCurves(TMap<FName, float>& InOutCurves, float DeltaTime);
     bool ParseEmotionPayload(const FString& Json, TMap<FName, float>& OutEmotion) const;
     void ApplyCurrentCurves(float DeltaTime);
+    void EvaluateBodyPose(float DeltaTime);
 
     struct FQueuedSpeechViseme
     {
@@ -110,4 +130,5 @@ private:
     TMap<FName, float> TargetEmotion;
     TMap<FName, float> SmoothedEmotion;
     TMap<FName, float> FaceCurves;
+    FCompanionBodyPoseParameters BodyPoseParameters;
 };
