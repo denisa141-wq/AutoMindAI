@@ -350,8 +350,48 @@ void UFaceCurveDriverComponent::TickComponent(float DeltaTime, ELevelTick TickTy
     ApplyCurrentCurves(DeltaTime);
 }
 
+void UFaceCurveDriverComponent::EvaluateBodyPose(float DeltaTime)
+{
+    const float Joy = SmoothedEmotion.FindRef(TEXT("joy"));
+    const float Sadness = SmoothedEmotion.FindRef(TEXT("sadness"));
+    const float Surprise = SmoothedEmotion.FindRef(TEXT("surprise"));
+    const float Empathy = SmoothedEmotion.FindRef(TEXT("empathy"));
+    const float Interest = SmoothedEmotion.FindRef(TEXT("interest"));
+    const float Fatigue = SmoothedEmotion.FindRef(TEXT("fatigue"));
+    const float Motivation = SmoothedEmotion.FindRef(TEXT("motivation"));
+    const float Curiosity = SmoothedEmotion.FindRef(TEXT("curiosity"));
+
+    // Normalized intent signals, not direct bone rotations. The AnimBP owns
+    // rig-specific degrees, additive layering, limits and locomotion blending.
+    FCompanionBodyPoseParameters Targets;
+    Targets.HeadPitch = FMath::Clamp(0.30f * Curiosity + 0.18f * Interest - 0.22f * Fatigue + 0.10f * Sadness, -1.0f, 1.0f);
+    Targets.HeadYaw = 0.0f;
+    Targets.HeadRoll = FMath::Clamp(0.22f * Empathy + 0.12f * Curiosity - 0.10f * Fatigue, -1.0f, 1.0f);
+    Targets.TorsoLean = FMath::Clamp(0.28f * Interest + 0.24f * Motivation + 0.10f * Empathy - 0.25f * Fatigue - 0.12f * Sadness, -1.0f, 1.0f);
+    Targets.ShoulderLift = FMath::Clamp(0.42f * Surprise + 0.10f * Joy - 0.18f * Fatigue, -1.0f, 1.0f);
+    Targets.GestureOpenness = FMath::Clamp(0.42f * Joy + 0.32f * Empathy + 0.25f * Motivation - 0.22f * Sadness, 0.0f, 1.0f);
+    Targets.GestureEmphasis = FMath::Clamp(0.55f * Motivation + 0.20f * Surprise + 0.15f * Joy, 0.0f, 1.0f);
+    Targets.Attention = FMath::Clamp(0.40f * Interest + 0.38f * Curiosity + 0.18f * Empathy - 0.20f * Fatigue, 0.0f, 1.0f);
+
+    const float Dt = FMath::Min(DeltaTime, 0.1f);
+    const float Speed = FMath::Clamp(SmoothingSpeed, 0.1f, 30.0f);
+    auto Smooth = [Dt, Speed](float& Current, float Target)
+    {
+        Current = FMath::FInterpTo(Current, Target, Dt, Speed);
+    };
+    Smooth(BodyPoseParameters.HeadPitch, Targets.HeadPitch);
+    Smooth(BodyPoseParameters.HeadYaw, Targets.HeadYaw);
+    Smooth(BodyPoseParameters.HeadRoll, Targets.HeadRoll);
+    Smooth(BodyPoseParameters.TorsoLean, Targets.TorsoLean);
+    Smooth(BodyPoseParameters.ShoulderLift, Targets.ShoulderLift);
+    Smooth(BodyPoseParameters.GestureOpenness, Targets.GestureOpenness);
+    Smooth(BodyPoseParameters.GestureEmphasis, Targets.GestureEmphasis);
+    Smooth(BodyPoseParameters.Attention, Targets.Attention);
+}
+
 void UFaceCurveDriverComponent::ApplyCurrentCurves(float DeltaTime)
 {
+    EvaluateBodyPose(DeltaTime);
     FaceCurves.Reset();
     for (const FCompanionFaceCurveMapping& Mapping : Mappings)
     {
