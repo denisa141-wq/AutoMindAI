@@ -38,6 +38,9 @@ std::uint32_t read_u32(const QByteArray& data, qsizetype offset) {
 SynthesisResult read_pcm16_wav(const QString& path) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) return {false, {}, "Qwen3-TTS worker did not create an audio file."};
+    if (file.size() < 44 || file.size() > 50LL * 1024LL * 1024LL) {
+        return {false, {}, "Qwen3-TTS WAV size is outside the 44-byte to 50-MB safety limit."};
+    }
     const QByteArray data = file.readAll();
     if (data.size() < 44 || data.left(4) != "RIFF" || data.mid(8, 4) != "WAVE") {
         return {false, {}, "Qwen3-TTS worker returned an invalid WAV file."};
