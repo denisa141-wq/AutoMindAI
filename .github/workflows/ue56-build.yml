@@ -1,0 +1,52 @@
+name: AutoMindAI Unreal Engine 5.6 build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ue56-windows-build:
+    name: UE 5.6 Windows sample build
+    runs-on: [self-hosted, Windows, UE5.6]
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Unreal Engine installation
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:UE_ROOT)) {
+            throw "UE_ROOT is not configured on this self-hosted runner."
+          }
+          $buildScript = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
+          if (-not (Test-Path $buildScript)) {
+            throw "Unreal Build.bat not found: $buildScript"
+          }
+          Write-Host "Using Unreal Engine at $env:UE_ROOT"
+          & (Join-Path $env:UE_ROOT "Engine/Binaries/Win64/UnrealEditor.exe") -version
+
+      - name: Install project plugin
+        shell: pwsh
+        run: |
+          $project = Join-Path $PWD "Unreal/AutoMindAICompanionSample"
+          $pluginSource = Join-Path $PWD "Unreal/AutoMindAICompanion"
+          $pluginTarget = Join-Path $project "Plugins/AutoMindAICompanion"
+          New-Item -ItemType Directory -Force -Path (Split-Path $pluginTarget) | Out-Null
+          if (Test-Path $pluginTarget) { Remove-Item -Recurse -Force $pluginTarget }
+          Copy-Item -Recurse $pluginSource $pluginTarget
+          if (-not (Test-Path (Join-Path $pluginTarget "AutoMindAICompanion.uplugin"))) {
+            throw "Plugin descriptor was not copied into the sample project."
+          }
+
+      - name: Build UE 5.6 sample (Win64 Development)
+        shell: pwsh
+        run: |
+          $projectFile = (Resolve-Path "Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject").Path
+          $buildScript = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
+          & $buildScript AutoMindAICompanionSample Win64 Development "-Project=$projectFile" -WaitMutex -NoHotReloadFromIDE
+          if ($LASTEXITCODE -ne 0) {
+            throw "UnrealBuildTool failed with exit code $LASTEXITCODE"
+          }
