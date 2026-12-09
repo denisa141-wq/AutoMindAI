@@ -29,4 +29,4 @@ The voice.* keys in config/default.ini define the preferred backend, voice, spee
 2. Implemented: local Piper CLI fallback with model and metadata checks; Canora remains preferred unless profile selection requires Piper.
 3. Implemented: optional Qt audio playback is connected to ChatController::assistantResponseReceived.
 4. The current optional Qt playback controller feeds measured waveform RMS amplitude to the avatar bridge. This is coarse mouth movement, not phoneme/viseme synchronization; do not describe it as accurate lip-sync.
-5. GUI voice settings and test/mute controls still need completion. Configure `voice.piper_executable` and `voice.piper_model` for Piper. Canora setup is described in [CANORA_SETUP_RU.md](CANORA_SETUP_RU.md).
+5. GUI voice settings and test/mute controls still need completion. Configure `voice.piper_executable`, `voice.piper_model` (female Russian voice) and `voice.piper_male_model` (male Russian voice) for Piper. The default model filenames are examples; install the matching Piper ONNX model and its `.json` metadata before use. Canora setup is described in [CANORA_SETUP_RU.md](CANORA_SETUP_RU.md).
