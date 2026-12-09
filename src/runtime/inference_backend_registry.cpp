@@ -1,5 +1,7 @@
 #include "runtime/inference_backend_registry.hpp"
 
+#include <utility>
+
 namespace automind::runtime {
 
 bool InferenceBackendRegistry::register_backend(InferenceBackendAdapter& adapter) {
