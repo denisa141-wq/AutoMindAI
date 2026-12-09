@@ -68,11 +68,23 @@ jobs:
           $exe = Get-ChildItem -Path $destination -Filter blender.exe -Recurse | Select-Object -First 1
           if (-not $exe) { throw "Blender executable not found after extraction" }
 
-      - name: Validate cached Blender installation
-        shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
+      - name: Validate Blender installation (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
         run: |
-          ${{ runner.os == 'Windows' && '$exe = Get-ChildItem -Path "$env:RUNNER_TEMP\blender" -Filter blender.exe -Recurse | Select-Object -First 1; if (-not $exe) { throw "Cached Blender executable missing" }; & $exe.FullName --version' || 'test -x "$RUNNER_TEMP/blender/blender"; "$RUNNER_TEMP/blender/blender" --version' }}
-          ${{ runner.os == 'Windows' && 'Add-Content -Path $env:GITHUB_PATH -Value $exe.Directory.FullName' || 'echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"' }}
+          set -euo pipefail
+          test -x "$RUNNER_TEMP/blender/blender"
+          "$RUNNER_TEMP/blender/blender" --version
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+
+      - name: Validate Blender installation (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "$env:RUNNER_TEMP\blender" -Filter blender.exe -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "Cached Blender executable missing" }
+          & $exe.FullName --version
+          Add-Content -Path $env:GITHUB_PATH -Value $exe.Directory.FullName
 
       - name: Install Linux virtual display and software OpenGL
         if: runner.os == 'Linux'
