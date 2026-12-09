@@ -6,6 +6,7 @@
 #include <QPointer>
 #include <QString>
 #include <QVector>
+#include <QTimer>
 
 #include <memory>
 #include <vector>
@@ -54,6 +55,7 @@ private:
     QPointer<AvatarPresentationBridge> avatar_;
     QThread* synthesisThread_{nullptr};
     QAudioSink* audioSink_{nullptr};
+    QTimer* lipSyncTimer_{nullptr};
     QBuffer playbackBuffer_;
     std::vector<float> playbackEnvelope_;
     std::uint32_t playbackSampleRate_{0};
