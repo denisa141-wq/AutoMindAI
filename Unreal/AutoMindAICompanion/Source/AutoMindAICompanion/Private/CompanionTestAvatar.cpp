@@ -71,7 +71,10 @@ void ACompanionTestAvatar::ConnectToCompanion()
                 Client->OnAvatarState.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnAvatarState.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
+                Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
                 Client->OnSpeechEvent.AddDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
+                Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
+                Client->OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
             }
         }
     }
@@ -104,6 +107,35 @@ void ACompanionTestAvatar::HandleSpeechEvent(const FString& Json)
 {
     if (FaceAnimation)
         FaceAnimation->ApplySpeechEventJson(Json);
+}
+
+void ACompanionTestAvatar::HandleAvatarQuality(const FString& Json)
+{
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
+    if (!Root->TryGetObjectField(TEXT("payload"), Payload) || !Payload || !Payload->IsValid())
+        return;
+
+    double AnimationRate = 30.0;
+    FString HairQuality = TEXT("cards");
+    bool bEnableThreeDimensionalAvatar = false;
+    if (!(*Payload)->TryGetNumberField(TEXT("animation_update_hz"), AnimationRate) ||
+        !(*Payload)->TryGetStringField(TEXT("hair_quality"), HairQuality) ||
+        !(*Payload)->TryGetBoolField(TEXT("enable_three_dimensional_avatar"),
+                                     bEnableThreeDimensionalAvatar) ||
+        !FMath::IsFinite(AnimationRate))
+        return;
+
+    if (FaceAnimation)
+        FaceAnimation->SetQualityUpdateRate(FMath::Clamp(
+            static_cast<int32>(AnimationRate), 5, 120));
+
+    // The owning project Blueprint maps these policy values to its actual
+    // MetaHuman groom, mesh visibility and LOD assets.
+    ApplyProjectSpecificAvatarQuality(HairQuality, bEnableThreeDimensionalAvatar);
 }
 
 void ACompanionTestAvatar::ApplyEmotionJson(const FString& Json)
