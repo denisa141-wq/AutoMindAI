@@ -252,15 +252,22 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
             stdout_buffer_.clear();
             return;
         }
-        const auto response = QJsonDocument::fromJson(readLine(600'000));
-        if (!response.isObject() || !response.object().value(QStringLiteral("ok")).toBool()) {
-            const QString detail = response.object().value(QStringLiteral("error")).toString();
-            result = {false, {}, "Qwen3-TTS synthesis failed: " + detail.left(1024).toStdString()};
-            if (!process_ || process_->state() != QProcess::Running) {
+        const QByteArray responseLine = readLine(600'000);
+        const auto response = QJsonDocument::fromJson(responseLine);
+        if (!response.isObject()) {
+            result = {false, {}, "Qwen3-TTS worker timed out or returned an invalid protocol response."};
+            if (process_) {
+                process_->kill();
+                process_->waitForFinished(2'000);
                 delete process_;
                 process_ = nullptr;
-                stdout_buffer_.clear();
             }
+            stdout_buffer_.clear();
+            return;
+        }
+        if (!response.object().value(QStringLiteral("ok")).toBool()) {
+            const QString detail = response.object().value(QStringLiteral("error")).toString();
+            result = {false, {}, "Qwen3-TTS synthesis failed: " + detail.left(1024).toStdString()};
             return;
         }
         result = read_pcm16_wav(outputPath);
