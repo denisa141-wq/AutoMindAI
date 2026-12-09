@@ -22,6 +22,7 @@ data class AndroidHardwareSnapshot(
     val graphicsApiAvailable: Boolean,
     val gpuComputeAvailable: Boolean,
     val batterySaverEnabled: Boolean,
+    val batterySaverStateKnown: Boolean,
     val powerStateKnown: Boolean,
     val onBattery: Boolean,
     val thermalState: Int
@@ -83,6 +84,7 @@ object AndroidHardwareCollector {
             // is installed and initialized. Keep this false until verified.
             gpuComputeAvailable = false,
             batterySaverEnabled = powerManager.isPowerSaveMode,
+            batterySaverStateKnown = true,
             powerStateKnown = powerStateKnown,
             onBattery = onBattery,
             thermalState = thermal
