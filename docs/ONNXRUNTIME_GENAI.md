@@ -1,0 +1,53 @@
+# ONNX Runtime GenAI local chat provider
+
+AutoMindAI can optionally build an ONNX Runtime GenAI-backed implementation of
+`IModelProvider`. It is separate from the lower-level ONNX Runtime DirectML
+inference adapter: GenAI supplies tokenizer handling, chat templates, the
+generation loop, sampling and KV-cache management.
+
+## Build integration
+
+The provider is disabled by default. To enable it, install a matching ONNX
+Runtime GenAI C++ SDK and its runtime dependencies, then configure CMake with:
+
+```powershell
+$env:ONNXRUNTIME_GENAI_ROOT = "C:\\path\\to\\onnxruntime-genai"
+cmake -S . -B build -DAUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI=ON
+cmake --build build --config Release
+```
+
+The SDK root must contain `include/ort_genai.h` and a compatible import
+library named `onnxruntime-genai` (or `onnxruntime_genai`). The corresponding
+runtime DLLs must be available beside the application or on PATH.
+
+## Model directory
+
+Set `model_directory` to a directory containing a valid
+`genai_config.json` and all model, tokenizer and chat-template assets
+required by that model. A plain ONNX file is not a complete GenAI model
+package.
+
+The configured execution provider is passed to the GenAI model configuration.
+For DirectML, the default provider name is `DirectML`; device selection is
+configured through the GenAI execution-provider options. If the installed SDK
+or model package uses a different provider option contract, initialization
+fails and the provider reports the error rather than silently selecting a
+different backend.
+
+## Safety and fallback
+
+The provider never uploads prompts or conversation history. It is local-only.
+Use it as the local provider supplied to `HybridModelProvider`; keep cloud
+fallback disabled unless the user explicitly authorizes sending conversation
+context to a remote service. Ollama remains an independent local provider and
+can be selected instead.
+
+## Validation limits
+
+The default build and contract test do not require the GenAI SDK or a GPU.
+A successful compile with the SDK does not prove that a particular model,
+DirectML driver, GPU, or device can run it. Validate the selected model on the
+target Windows hardware before enabling it as the default local provider.
+
+The ONNX Runtime GenAI C++ API is currently documented as preview and may
+change between SDK versions. Pin the SDK version used for release builds.
