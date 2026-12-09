@@ -71,13 +71,12 @@ void ACompanionTestAvatar::ConnectToCompanion()
                 Client->OnAvatarState.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnAvatarState.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
-                Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
-                Client->OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
                 Client->OnSpeechEvent.AddDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
                 Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
                 Client->OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
                 Client->OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
                 Client->OnAvatarQualityReset.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
+
                 FString LatestQuality;
                 if (Client->GetLatestAvatarQualityRecommendation(LatestQuality))
                     HandleAvatarQuality(LatestQuality);
@@ -96,6 +95,8 @@ void ACompanionTestAvatar::EndPlay(const EEndPlayReason::Type EndPlayReason)
             {
                 Client->OnAvatarState.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
+                Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
+                Client->OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
             }
         }
     }
