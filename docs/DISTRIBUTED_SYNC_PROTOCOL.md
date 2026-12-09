@@ -1,6 +1,6 @@
 # AutoMindAI distributed sync protocol v1
 
-Status: protocol proposal for implementation. The existing Unreal companion WebSocket protocol is separate and remains unchanged.
+Status: protocol proposal for implementation. The existing Unreal companion WebSocket protocol is separate and remains unchanged. The current C++ `SyncInbox` is only an in-memory sequencing prototype; it is not a REST client/server and does not yet enforce canonical payload hashing, JSON parsing, authenticated consent, event signatures or durable transactional commits.
 
 ## Transport
 
