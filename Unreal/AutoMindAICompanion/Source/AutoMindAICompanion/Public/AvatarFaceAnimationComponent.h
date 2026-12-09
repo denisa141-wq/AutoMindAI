@@ -22,6 +22,14 @@ struct FCompanionFaceAnimationInput
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float MouthFunnel = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float MouthClose = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float Smile = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Joy = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Sadness = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Surprise = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Empathy = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Interest = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Fatigue = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Motivation = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float Curiosity = 0.f;
 };
 
 /**
