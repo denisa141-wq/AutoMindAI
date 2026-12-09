@@ -61,8 +61,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build xvfb mesa-utils libgl1-mesa-dri libegl1-mesa
-          glxinfo -B || true
+          sudo apt-get install -y ninja-build xvfb mesa-utils libgl1-mesa-dri libegl1
 
       - name: Install Qt 6.8.3
         uses: jurplel/install-qt-action@v4
@@ -121,8 +120,8 @@ jobs:
           set +e
           xvfb-run -a -s "-screen 0 1280x800x24" \
             env QT_QPA_PLATFORM=xcb QSG_RHI_BACKEND=opengl LIBGL_ALWAYS_SOFTWARE=1 \
-            QT_QUICK_BACKEND= QSG_INFO=1 \
-            timeout 10s ./build/automindai_gui > gui-stdout.log 2> gui-stderr.log
+            QSG_INFO=1 \
+            bash -c 'glxinfo -B; exec timeout 10s ./build/automindai_gui' > gui-stdout.log 2> gui-stderr.log
           result=$?
           set -e
           cat gui-stdout.log
