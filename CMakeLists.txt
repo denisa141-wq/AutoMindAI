@@ -17,9 +17,11 @@ if(WIN32)
     add_library(automind_windows_hardware
         src/runtime/hardware_inventory_windows.cpp
         src/runtime/hardware_inventory_windows.hpp
+        src/runtime/windows_device_inventory.cpp
+        src/runtime/windows_device_inventory.hpp
     )
     target_include_directories(automind_windows_hardware PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    target_link_libraries(automind_windows_hardware PRIVATE dxgi advapi32)
+    target_link_libraries(automind_windows_hardware PRIVATE dxgi advapi32 setupapi uuid)
     target_compile_definitions(automind_windows_hardware PRIVATE
         WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00
     )
@@ -441,6 +443,18 @@ if(BUILD_TESTING AND WIN32)
         target_compile_options(windows_hardware_inventory_test PRIVATE -UNDEBUG)
     endif()
     add_test(NAME windows_hardware_inventory_test COMMAND windows_hardware_inventory_test)
+
+    add_executable(windows_device_inventory_test
+        tests/windows_device_inventory_test.cpp
+    )
+    target_link_libraries(windows_device_inventory_test PRIVATE automind_windows_hardware)
+    automindai_enable_warnings(windows_device_inventory_test)
+    if(MSVC)
+        target_compile_options(windows_device_inventory_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(windows_device_inventory_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME windows_device_inventory_test COMMAND windows_device_inventory_test)
 endif()
 
 if(BUILD_TESTING AND TARGET Qt6::Core)
