@@ -54,6 +54,7 @@ int main() {
         capable, AvatarQualityOverride::Automatic, true);
     assert(!diagnosticBusy.apply_changes);
     assert(!diagnosticBusy.allow_background_rendering);
+    assert(diagnosticBusy.safety_limited);
     assert(diagnosticBusy.tier == PerformanceTier::High);
 
     capable.thermal_state = ThermalState::Critical;
