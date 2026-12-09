@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp"
 HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h"
 FACE_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp"
+FACE_HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h"
 AVATAR_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp"
 SUBSYSTEM_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp"
 PROCESS_CPP = ROOT / "src/companion/companion_process_manager.cpp"
@@ -45,6 +46,7 @@ def main() -> int:
     source = CPP.read_text(encoding="utf-8")
     header = HEADER.read_text(encoding="utf-8")
     face = FACE_CPP.read_text(encoding="utf-8")
+    face_header = FACE_HEADER.read_text(encoding="utf-8")
     avatar = AVATAR_CPP.read_text(encoding="utf-8")
     subsystem = SUBSYSTEM_CPP.read_text(encoding="utf-8")
     process = PROCESS_CPP.read_text(encoding="utf-8")
@@ -176,6 +178,13 @@ def main() -> int:
             "Applied quality CVars must retain and restore their previous values.")
     require("bApplyChanges" in quality_apply and "if (bApplyChanges)" in quality_apply,
             "Recommendations marked apply_changes=false must not alter rendering CVars.")
+    require("SetQualityUpdateRate" in face_header and
+            "PrimaryComponentTick.TickInterval = 1.f / static_cast<float>(SafeRate);" in face,
+            "The facial animation component must enforce the recommended update rate.")
+    require("ApplyProjectSpecificAvatarQuality" in avatar and
+            "FaceAnimation->SetQualityUpdateRate" in avatar and
+            "OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar,
+            "The test avatar must apply animation cadence and forward MetaHuman hair/visibility mapping to Blueprint.")
     require("OnAvatarQualityReceived" in subsystem_header,
             "Blueprint must receive validated avatar quality state for MetaHuman-specific hair/visibility mapping.")
     require('QStringLiteral("avatar.quality.recommendation")' in process and
