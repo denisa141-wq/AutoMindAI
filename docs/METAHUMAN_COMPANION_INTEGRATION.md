@@ -188,6 +188,15 @@ Microphone and camera are opt-in, visibly active only while permission is grante
 
 Implemented in this branch: a Qt Core JSON protocol codec for the versioned companion event envelope, an allowlist of presentation-only event types, an eight-channel emotion validator, a 64 KiB message limit, numeric/session/sequence validation, and focused Qt tests. CMake includes the codec in the desktop target and registers its test when the Qt desktop dependencies are available. The test has not yet been executed in this environment; GitHub Actions must provide the build/test result.
 
-Not yet implemented: TTS/audio playback producer, timestamp extraction from the actual playback clock, WebSocket listener/client, companion process manager, session-token handshake, UE5 project, MetaHuman asset, Audio2Face runtime or installer. The Unreal receiver and Qt protocol validator now accept the timestamped `speech.visemes` event contract, but no speech engine currently produces those events. These require separate code, dependency and runtime validation steps.
+Implemented in the current development branch:
+- Qt can optionally launch the packaged Unreal companion when `companion.executable` is configured. The host supplies a per-launch random token over the child process environment; the listener remains loopback-only.
+- The authenticated Qt process manager now emits sequenced `speech.started`, `speech.visemes`, and `speech.ended` messages.
+- The Qt TTS playback controller derives a bounded timeline from the text and the converted playback-buffer duration, then sends the events immediately after audio playback starts. Events use the same playback duration and a unique speech turn id.
+- The text-to-viseme generator is an explicitly approximate grapheme mapping for Russian and basic English, not a phoneme aligner. It is a fallback until the TTS provider supplies real phoneme/viseme timestamps.
+- If the Unreal companion is not configured or is disconnected, normal Qt audio playback and the existing RMS-driven Qt avatar animation continue without blocking speech.
+
+To enable the optional process launch, set `companion.executable` in the active `config/default.ini` to the absolute path of the packaged UE companion executable. Leave it empty to keep UE disabled. The executable must contain the AutoMindAI companion plugin and run the game instance that owns `UCompanionClientSubsystem`.
+
+Still not implemented or validated: audio-frame streaming into Unreal, acoustic/phoneme-aligned viseme timestamps, a native UE5.6 build and live MetaHuman rig test, Audio2Face integration, installer packaging, and end-to-end playback latency measurement. The current text-timed viseme fallback must not be described as production-accurate lip sync. GitHub Actions must pass before this branch is merged; the live UE runtime must then be tested on a Windows machine with the packaged companion and voice models installed.
 
 The existing Qt avatar controller and eight-channel expression state remain in place. The semantic GLB morph manifest work is useful for the existing Qt path, but it is not a substitute for mapping the MetaHuman rig in Unreal Engine.
