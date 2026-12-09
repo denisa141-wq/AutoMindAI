@@ -29,7 +29,7 @@ int main() {
 
     // A GPU backend becomes available only after its adapter has created and
     // self-tested a working inference session and explicitly registers it.
-    assert(registry.register_initialized(
+    assert(!registry.register_initialized(
         {"onnxruntime-directml", InferenceBackendKind::Gpu, "GPU without successful self-test", false}));
     assert(!snapshot.gpu_compute_available);
     assert(registry.size() == 1U);
