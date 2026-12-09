@@ -9,7 +9,16 @@ bool InferenceBackendRegistry::register_backend(InferenceBackendAdapter& adapter
     // Adapter exceptions fail closed and never advertise GPU compute.
     try {
         const std::string backend_id = adapter.id();
-        if (backend_id.empty() || !adapter.initialize_and_self_test()) {
+        if (backend_id.empty()) {
+            return false;
+        }
+        // A failed reinitialization must not leave a previously registered
+        // backend advertised as healthy.
+        {
+            std::lock_guard lock(mutex_);
+            backends_.erase(backend_id);
+        }
+        if (!adapter.initialize_and_self_test()) {
             return false;
         }
 
