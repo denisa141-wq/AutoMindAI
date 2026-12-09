@@ -13,11 +13,11 @@ The Unreal companion has two facial output paths. The generic `UAvatarFaceAnimat
 
 ## Body pose and gesture intent
 
-The component exposes GetBodyPoseParameters(), a Blueprint-readable structure with normalized head pitch/yaw/roll, torso lean, shoulder lift, gesture openness/emphasis and attention signals. Values are derived from the same smoothed eight-channel emotion state and independently interpolated with bounded frame delta. They are intent parameters, not bone rotations: the selected MetaHuman Animation Blueprint must map them to additive pose assets, Control Rig controls or layered blend weights, with rig-specific limits and locomotion blending. The default head-yaw signal is neutral because the current emotion payload contains no gaze target or conversational turn direction.
+The component exposes GetBodyPoseParameters(), a Blueprint-readable structure with normalized head pitch/yaw/roll, torso lean, shoulder lift, gesture openness/emphasis and attention signals. Emotion-derived values are combined with optional authenticated `avatar.gaze` relative intent events (normalized yaw/pitch, confidence and a 100–5000 ms TTL). Gaze intent smoothly expires back to the emotion-derived baseline. These are intent parameters, not bone rotations: the selected MetaHuman Animation Blueprint must map them to additive pose assets, Control Rig controls or layered blend weights, with rig-specific limits and locomotion blending. The independent eye controls from `GetGazeParameters()` remain available for eye rotation and blinking.
 
 ## Runtime behavior
 
-`UFaceCurveDriverComponent` consumes the authenticated companion's `avatar.state` emotion payload and `speech.started`, `speech.visemes` and `speech.ended` events. Emotion channels are smoothed, and speech-derived curve values have their own smoothing stage before both are combined into one curve map. Viseme batches are turn-scoped, ordered, limited to 64 events per packet and 512 queued events per turn. The host sends a future UTC playback-start timestamp in `speech.started`, queues the viseme batches, and starts the audio at that same scheduled instant; Unreal maps the timestamp onto its world-time clock so WebSocket delivery latency does not become a fixed lip-sync delay. Older clients without the timestamp fall back to event-receive time. Stale turn IDs, invalid numbers, unsupported visemes and malformed batch metadata are rejected.
+`UFaceCurveDriverComponent` consumes the authenticated companion's `avatar.state` emotion/eye-gaze payload, optional `avatar.gaze` relative head-attention intent events, and `speech.started`, `speech.visemes` and `speech.ended` events. Emotion channels are smoothed, and speech-derived curve values have their own smoothing stage before both are combined into one curve map. Viseme batches are turn-scoped, ordered, limited to 64 events per packet and 512 queued events per turn. The host sends a future UTC playback-start timestamp in `speech.started`, queues the viseme batches, and starts the audio at that same scheduled instant; Unreal maps the timestamp onto its world-time clock so WebSocket delivery latency does not become a fixed lip-sync delay. Older clients without the timestamp fall back to event-receive time. Stale turn IDs, invalid numbers, unsupported visemes and malformed batch metadata are rejected.
 
 The curve map is exposed with `GetFaceCurves()`. The MetaHuman Face Animation Blueprint remains the final adapter to the exact rig curves. There is no claim of a completed live MetaHuman test until the plugin is built in UE 5.6 and the project is run with an actual licensed MetaHuman asset.
 
@@ -36,7 +36,8 @@ The curve map is exposed with `GetFaceCurves()`. The MetaHuman Face Animation Bl
 - A known `aa` viseme increases jaw-open; `PP` closes the lips; `ou` increases pucker.
 - `speech.ended` returns the speech-driven curves to neutral without clearing persistent emotion state.
 - Emotion and speech can overlap without one overwriting the other.
-- EndPlay removes both avatar-state and speech-event delegates.
+- EndPlay removes avatar-state, eye-gaze, head-gaze and speech-event delegates.
+- Relative head-gaze targets expire within their declared TTL and return smoothly to the emotion-derived baseline.
 - The generated GLB path remains functional and does not require MetaHuman.
 
 ## Gaze protocol consumption
