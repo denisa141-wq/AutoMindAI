@@ -8,6 +8,19 @@ Runtime plugin for an optional Unreal Engine companion process. The Qt desktop a
 3. Regenerate project files and build with the same UE 5.6+ toolchain.
 4. Start the Qt WebSocket server on IPv4 loopback. The host chooses the port and provides the per-launch token through its trusted process-launch channel.
 
+## Native Unreal Engine 5.6 build
+
+On a Windows machine with Unreal Engine 5.6 and its matching C++ toolchain installed, run the packaging build from PowerShell:
+
+```powershell
+$env:UE_ROOT = "C:\Program Files\Epic Games\UE_5.6" # adjust to the actual installation
+.\Build-UE56.ps1
+```
+
+The script invokes Unreal Automation Tool's `BuildPlugin` for Win64, writes the package under `BuildOutput/UE56-Win64`, and saves the full log as `BuildOutput/UE56-Win64-BuildPlugin.log`. A successful result confirms native plugin compilation/package generation against that installed engine; it does not validate a live MetaHuman scene or the project's exact Animation Blueprint mapping.
+
+For automated game/editor target validation on a dedicated Windows runner, see [UE56_SELF_HOSTED_RUNNER_SETUP.md](UE56_SELF_HOSTED_RUNNER_SETUP.md).
+
 ## Automatic launch from the Qt host
 The GameInstance subsystem checks the inherited process environment during initialization. If `AUTOMINDAI_COMPANION_TOKEN` is present, it reads `AUTOMINDAI_COMPANION_HOST` and `AUTOMINDAI_COMPANION_PORT`, validates the host as loopback and starts the connection automatically. Missing token means offline/editor preview mode. The session ID is always adopted from the Qt host's `auth.accepted` response; the optional host-side session environment value is not trusted by Unreal.
 
