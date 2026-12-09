@@ -50,6 +50,11 @@ WeightedViseme classify(std::uint32_t cp) {
     if (cp >= 'A' && cp <= 'Z') cp += 'a' - 'A';
     if (cp >= 0x410 && cp <= 0x42F) cp += 0x20;
     switch (cp) {
+    case 'a': return {"aa", 1.35F};
+    case 'e': return {"E", 1.25F};
+    case 'i': case 'y': return {"ih", 1.15F};
+    case 'o': return {"oh", 1.3F};
+    case 'u': return {"ou", 1.2F};
     case 0x430: case 0x44F: return {"aa", 1.35F}; // а я
     case 0x44D: case 0x435: return {"E", 1.25F}; // э е
     case 0x438: case 0x44B: case 0x439: return {"ih", 1.15F}; // и ы й
