@@ -55,6 +55,16 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
     enabled_ = settings.value(QStringLiteral("voice.enabled"), false).toBool();
     speed_ = settings.value(QStringLiteral("voice.speed"), 1.0).toFloat();
     if (!std::isfinite(speed_) || speed_ < 0.5F || speed_ > 2.0F) speed_ = 1.0F;
+    const QString configuredVoiceStyle = settings.value(
+        QStringLiteral("assistant.voice_style"), QStringLiteral("calm")).toString().trimmed().toLower();
+    if (configuredVoiceStyle == QStringLiteral("technical"))
+        voiceStyle_ = automind::voice::VoiceStyle::Technical;
+    else if (configuredVoiceStyle == QStringLiteral("friendly"))
+        voiceStyle_ = automind::voice::VoiceStyle::Friendly;
+    else if (configuredVoiceStyle == QStringLiteral("neutral"))
+        voiceStyle_ = automind::voice::VoiceStyle::Neutral;
+    else
+        voiceStyle_ = automind::voice::VoiceStyle::Calm;
     lipSyncTimer_ = new QTimer(this);
     lipSyncTimer_->setInterval(30);
     connect(lipSyncTimer_, &QTimer::timeout, this, &VoicePlaybackController::updateLipSync);
@@ -249,11 +259,12 @@ void VoicePlaybackController::speak(const QString& text) {
     const auto canoraEngine = engine_;
     const auto piperEngine = maleVoice ? piperMaleEngine_ : piperEngine_;
     const float requestedSpeed = speed_;
+    const auto requestedStyle = voiceStyle_;
 
     stop();
     setStatus(QStringLiteral("Синтезирую речь..."));
     const std::string utf8 = text.toUtf8().toStdString();
-    synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, qwen3Available, qwen3Engine, canoraEngine, piperEngine, requestedSpeed]() {
+    synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, qwen3Available, qwen3Engine, canoraEngine, piperEngine, requestedSpeed, requestedStyle]() {
         automind::voice::VoiceManager manager;
         if (qwen3Available) manager.add_engine(qwen3Engine);
         if (maleVoice) {
@@ -267,7 +278,7 @@ void VoicePlaybackController::speak(const QString& text) {
         automind::voice::VoiceRequest request;
         request.text = utf8;
         request.voice_id = maleVoice ? std::string{"male"} : std::string{"female"};
-        request.style = automind::voice::VoiceStyle::Neutral;
+        request.style = requestedStyle;
         request.speed = requestedSpeed;
         auto result = manager.synthesize(request);
         QMetaObject::invokeMethod(this, [this, result = std::move(result), text = QString::fromUtf8(utf8.c_str())]() mutable {
