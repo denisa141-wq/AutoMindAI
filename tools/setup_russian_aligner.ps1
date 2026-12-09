@@ -8,12 +8,23 @@ $conda = Get-Command $CondaExecutable -ErrorAction SilentlyContinue
 if (-not $conda) {
     throw "Conda/Miniforge was not found. Install Miniforge first, then rerun this script."
 }
+$condaCommand = $condaCommand
+if (-not $condaCommand) {
+    $condaApplication = Get-Command "conda.exe" -ErrorAction SilentlyContinue
+    if (-not $condaApplication) {
+        $condaApplication = Get-Command "conda.bat" -ErrorAction SilentlyContinue
+    }
+    if ($condaApplication) { $condaCommand = $condaApplication.Source }
+}
+if (-not $condaCommand) {
+    throw "Could not resolve the Conda executable. Run this script from a Miniforge Prompt."
+}
 
-$envList = & $conda.Source env list --json | ConvertFrom-Json
+$envList = & $condaCommand env list --json | ConvertFrom-Json
 $environmentPath = $envList.envs | Where-Object { $_ -match "[\\/]$([regex]::Escape($EnvironmentName))$" } | Select-Object -First 1
 if (-not $environmentPath) {
     Write-Host "Creating isolated MFA environment: $EnvironmentName"
-    & $conda.Source create --yes --name $EnvironmentName --channel conda-forge "montreal-forced-aligner=3.3.8"
+    & $condaCommand create --yes --name $EnvironmentName --channel conda-forge "montreal-forced-aligner=3.3.8"
     if ($LASTEXITCODE -ne 0) { throw "Conda failed to install Montreal Forced Aligner." }
 } else {
     Write-Host "Using existing MFA environment: $environmentPath"
@@ -24,12 +35,12 @@ New-Item -ItemType Directory -Force -Path $mfaRoot | Out-Null
 $env:MFA_ROOT_DIR = $mfaRoot
 
 Write-Host "Downloading Russian acoustic model and pronunciation dictionary..."
-& $conda.Source run --no-capture-output --name $EnvironmentName mfa model download acoustic russian_mfa
+& $condaCommand run --no-capture-output --name $EnvironmentName mfa model download acoustic russian_mfa
 if ($LASTEXITCODE -ne 0) { throw "Failed to download the Russian acoustic model." }
-& $conda.Source run --no-capture-output --name $EnvironmentName mfa model download dictionary russian_mfa
+& $condaCommand run --no-capture-output --name $EnvironmentName mfa model download dictionary russian_mfa
 if ($LASTEXITCODE -ne 0) { throw "Failed to download the Russian pronunciation dictionary." }
 
-$mfaExecutable = (& $conda.Source run --no-capture-output --name $EnvironmentName python -c "import shutil; print(shutil.which('mfa') or '')" | Select-Object -Last 1).Trim()
+$mfaExecutable = (& $condaCommand run --no-capture-output --name $EnvironmentName python -c "import shutil; print(shutil.which('mfa') or '')" | Select-Object -Last 1).Trim()
 if (-not $mfaExecutable -or -not (Test-Path $mfaExecutable)) {
     throw "Could not locate mfa executable inside the Conda environment."
 }
