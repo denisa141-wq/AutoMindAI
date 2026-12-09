@@ -120,6 +120,19 @@ def main() -> int:
             "QueuedVisemes.Num() > 256" not in face,
             "Unreal must retain all bounded batches for the active speech turn.")
 
+    # Emotion state must be parsed by the facial component and blended by the
+    # same morph writer as speech/gaze, so independent components cannot race.
+    for channel in ("joy", "sadness", "surprise", "empathy", "interest",
+                    "fatigue", "motivation", "curiosity"):
+        require(f'TEXT("{channel}")' in face,
+                f"Facial animation component is missing emotion channel {channel}.")
+    require('TryGetObjectField(TEXT("emotion"), Emotions)' in face,
+            "avatar.state emotion payload must be consumed by the facial component.")
+    require("Smooth(CurrentInput.Joy, TargetInput.Joy);" in face and
+            'Add(TEXT("mouthFrownLeft"), CurrentInput.Sadness);' in face and
+            'Add(TEXT("browDownRight"), CurrentInput.Motivation);' in face,
+            "Emotion channels must be smoothed and mapped to facial morph targets.")
+
     # Verify the full runtime dispatch path from the WebSocket subsystem to
     # the actor and finally to the facial animation component.
     require('OnSpeechEvent.Broadcast(Message);' in subsystem and
