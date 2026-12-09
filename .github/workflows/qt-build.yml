@@ -117,6 +117,9 @@ jobs:
       - name: Test Balsam semantic morph adapter
         run: python -m unittest discover -s tests -p "test_bind_balsam_avatar_morphs.py" -v
 
+      - name: Test Unreal face curve driver contract
+        run: python -m unittest discover -s tests -p "test_unreal_face_curve_driver_contract.py" -v
+
       - name: Qt Quick 3D startup test (Linux / Mesa)
         if: runner.os == 'Linux'
         shell: bash
