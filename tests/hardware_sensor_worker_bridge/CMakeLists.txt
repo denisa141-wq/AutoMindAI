@@ -10,6 +10,8 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Core)
 add_library(hardware_sensor_worker_bridge
     ../../src/runtime/hardware_sensor_worker.cpp
     ../../src/runtime/hardware_sensor_worker.hpp
+    ../../src/runtime/hardware_telemetry_aggregator.cpp
+    ../../src/runtime/hardware_telemetry_aggregator.hpp
 )
 set_target_properties(hardware_sensor_worker_bridge PROPERTIES AUTOMOC ON)
 target_include_directories(hardware_sensor_worker_bridge PUBLIC ../../src)
@@ -32,3 +34,12 @@ endif()
 
 enable_testing()
 add_test(NAME hardware_sensor_worker_bridge_tests COMMAND hardware_sensor_worker_bridge_tests)
+
+add_executable(hardware_telemetry_aggregator_bridge_tests ../hardware_telemetry_aggregator_qt_test.cpp)
+target_link_libraries(hardware_telemetry_aggregator_bridge_tests PRIVATE hardware_sensor_worker_bridge Qt6::Core)
+if(MSVC)
+    target_compile_options(hardware_telemetry_aggregator_bridge_tests PRIVATE /W4 /permissive- /UNDEBUG)
+else()
+    target_compile_options(hardware_telemetry_aggregator_bridge_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+endif()
+add_test(NAME hardware_telemetry_aggregator_bridge_tests COMMAND hardware_telemetry_aggregator_bridge_tests)
