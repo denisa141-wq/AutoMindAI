@@ -44,7 +44,7 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         profile.reduce_animation_rate = true;
         break;
     case PerformanceTier::Balanced:
-        profile.avatar_mode = hardware.gpu_compute_available
+        profile.avatar_mode = hardware.gpu_adapter_available
             ? AvatarMode::ThreeDimensional : AvatarMode::TwoDimensional;
         profile.inference_mode = hardware.gpu_compute_available
             ? InferenceMode::Hybrid : InferenceMode::CloudPreferred;
