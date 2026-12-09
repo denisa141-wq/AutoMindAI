@@ -15,6 +15,7 @@ The current tree contains:
 - Provider-neutral conversation orchestration with automatic diagnostics/programming/social mode routing, an OpenAI-compatible chat-completions provider, local memory/knowledge storage, retrieval and controlled-learning components.
 - An optional Qt HTTPS transport adapter for desktop builds when Qt Network is installed.
 - A platform-neutral avatar presentation controller with render modes, activity states, asset URI handling and guarded lip-sync level input.
+- A provider-neutral C++20 voice synthesis contract with validated PCM output, a Qt Canora ONNX adapter, Windows/local audio playback when Qt Multimedia is available, and waveform-amplitude lip-sync feedback to the avatar.
 - Multi-agent orchestration foundation with eight role definitions, deterministic task planning, thread-safe registry and fail-closed dispatch. The first built-in Diagnostics specialist performs local read-only decoding of explicitly supplied raw SAE DTC bytes; it does not connect to a vehicle.
 
 ## Build
@@ -50,7 +51,7 @@ Vehicle support currently stops at the documented OBD-II/ELM327 foundation. The 
 
 The AI chat uses a local Ollama model by default and does not require a cloud API key for local inference. An optional cloud fallback requires `AUTOMINDAI_API_KEY` in the process environment and explicit user enablement; do not commit secrets. Local and cloud endpoints/models are configured separately in `config/default.ini`. Local memory storage does not itself imply automatic learning or model-weight training. See [AI chat setup](docs/AI_CHAT.md) and [local AI setup](docs/LOCAL_AI_SETUP.md).
 
-Voice input/output, 3D rendering and actual lip-sync generation are not implemented. The avatar presentation-state controller and its unit tests are present. The desktop dashboard can load an optional Qt Quick 3D geometric preview when Qt Quick 3D is installed, with a 2D fallback; this is not yet a production rigged character or an audio/lip-sync pipeline. The first avatar's visual direction and integration requirements are documented in [AVATAR_DESIGN.md](docs/AVATAR_DESIGN.md). The supplied portrait is a 2D reference, not a rigged 3D asset. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
+Voice synthesis now has a Canora ONNX worker and Qt process adapter. When Qt Multimedia is available, assistant responses are synthesized off the GUI thread, played through the default audio device, and drive bounded waveform-amplitude mouth movement. Piper fallback, microphone capture and phoneme/viseme lip-sync remain future work. 3D rendering remains a preview foundation. The avatar presentation-state controller and its unit tests are present. The desktop dashboard can load an optional Qt Quick 3D geometric preview when Qt Quick 3D is installed, with a 2D fallback; this is not yet a production rigged character or an audio/lip-sync pipeline. The first avatar's visual direction and integration requirements are documented in [AVATAR_DESIGN.md](docs/AVATAR_DESIGN.md). The supplied portrait is a 2D reference, not a rigged 3D asset. Native plugins run in-process and are not a security sandbox; load only trusted plugins.
 
 ## Repository maintenance
 

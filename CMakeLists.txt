@@ -14,6 +14,7 @@ function(automindai_enable_warnings target)
 endfunction()
 
 add_library(automind_core
+    src/voice/voice_engine.cpp
     src/avatar/avatar_controller.cpp
     src/avatar/eye_gaze_controller.cpp
     src/core/application.cpp
@@ -79,6 +80,7 @@ find_package(Qt6 6.2 QUIET COMPONENTS Network)
 find_package(Qt6 6.2 QUIET COMPONENTS WebSockets)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
+find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
 
 # The built-in rigged avatar is generated offline by Qt's Balsam importer.
 # RuntimeLoader remains available for user-selected, unrigged GLB previews.
@@ -93,6 +95,18 @@ endif()
 
 # Keep the HTTPS adapter as an optional Qt-backed library. The AI provider
 # interface and its tests remain usable without Qt or a network stack.
+if(TARGET Qt6::Core)
+    add_library(automind_qt_voice
+        src/voice/canora_voice_engine.cpp
+        src/voice/canora_voice_engine.hpp
+        src/voice/piper_voice_engine.cpp
+        src/voice/piper_voice_engine.hpp
+    )
+    target_include_directories(automind_qt_voice PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_qt_voice PUBLIC automind_core Qt6::Core)
+    automindai_enable_warnings(automind_qt_voice)
+endif()
+
 if(Qt6Network_FOUND)
     add_library(automind_qt_transport src/ai/qt_http_transport.cc)
     target_include_directories(automind_qt_transport PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -201,8 +215,19 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
-        Qt6::Network automind_qt_transport
+        Qt6::Network automind_qt_transport automind_qt_voice
     )
+
+    if(Qt6Multimedia_FOUND)
+        target_sources(automindai_gui PRIVATE
+            src/gui/voice_playback_controller.cpp
+            src/gui/voice_playback_controller.hpp
+        )
+        target_link_libraries(automindai_gui PRIVATE Qt6::Multimedia)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QT_MULTIMEDIA=1)
+    else()
+        message(STATUS "Qt Multimedia not found: Canora synthesis adapter is available, audio playback is disabled")
+    endif()
     if(TARGET Qt6::Quick3D)
         target_link_libraries(automindai_gui PRIVATE Qt6::Quick3D)
         target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QUICK3D=1)
@@ -219,7 +244,11 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/config"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/config/default.ini"
-            "$<TARGET_FILE_DIR:automindai_gui>/config/default.ini")
+            "$<TARGET_FILE_DIR:automindai_gui>/config/default.ini"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/tools"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/canora_worker.py"
+            "$<TARGET_FILE_DIR:automindai_gui>/tools/canora_worker.py")
 else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
@@ -235,6 +264,34 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     set_tests_properties(avatar_glb_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+
+    add_test(
+        NAME canora_worker_contract_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_canora_worker_contract.py
+    )
+    set_tests_properties(canora_worker_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    if(TARGET automind_qt_voice)
+        add_executable(canora_voice_engine_qt_test
+            tests/canora_voice_engine_qt_test.cpp
+        )
+        target_link_libraries(canora_voice_engine_qt_test PRIVATE
+            Qt6::Core automind_qt_voice
+        )
+        target_compile_definitions(canora_voice_engine_qt_test PRIVATE
+            AUTOMINDAI_TEST_PYTHON_EXECUTABLE="${Python3_EXECUTABLE}"
+            AUTOMINDAI_TEST_FAKE_WORKER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/fake_canora_worker.py"
+        )
+        automindai_enable_warnings(canora_voice_engine_qt_test)
+        if(MSVC)
+            target_compile_options(canora_voice_engine_qt_test PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(canora_voice_engine_qt_test PRIVATE -UNDEBUG)
+        endif()
+        add_test(NAME canora_voice_engine_qt_test COMMAND canora_voice_engine_qt_test)
+    endif()
 
     add_test(
         NAME unreal_companion_client_contract_tests

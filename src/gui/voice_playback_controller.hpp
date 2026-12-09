@@ -1,0 +1,74 @@
+#pragma once
+
+#include <QAudioFormat>
+#include <QBuffer>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QVector>
+#include <QTimer>
+
+#include <memory>
+#include <vector>
+
+#include "voice/canora_voice_engine.hpp"
+#include "voice/piper_voice_engine.hpp"
+
+class QAudioSink;
+class QThread;
+class AvatarPresentationBridge;
+class ProfileController;
+
+class VoicePlaybackController final : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool enabled READ enabled NOTIFY enabledChanged)
+    Q_PROPERTY(bool speaking READ speaking NOTIFY speakingChanged)
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+
+public:
+    explicit VoicePlaybackController(QString configPath,
+                                     ProfileController* profile,
+                                     AvatarPresentationBridge* avatar,
+                                     QObject* parent = nullptr);
+    ~VoicePlaybackController() override;
+
+    [[nodiscard]] bool enabled() const noexcept;
+    [[nodiscard]] bool speaking() const noexcept;
+    [[nodiscard]] QString status() const;
+
+    Q_INVOKABLE void setEnabled(bool enabled);
+    Q_INVOKABLE void stop();
+    Q_INVOKABLE void testVoice();
+
+public slots:
+    void speak(const QString& text);
+
+signals:
+    void enabledChanged();
+    void speakingChanged();
+    void statusChanged();
+
+private:
+    void setStatus(QString status);
+    void setSpeaking(bool speaking);
+    void startPlayback(const automind::voice::AudioBuffer& audio);
+    void updateLipSync();
+
+    std::shared_ptr<automind::voice::CanoraVoiceEngine> engine_;
+    std::shared_ptr<automind::voice::PiperVoiceEngine> piperEngine_;
+    std::shared_ptr<automind::voice::PiperVoiceEngine> piperMaleEngine_;
+    std::shared_ptr<automind::voice::VoiceManager> voiceManager_;
+    QString preferredEngineId_{QStringLiteral("canora")};
+    QPointer<AvatarPresentationBridge> avatar_;
+    QPointer<ProfileController> profile_;
+    QThread* synthesisThread_{nullptr};
+    QAudioSink* audioSink_{nullptr};
+    QTimer* lipSyncTimer_{nullptr};
+    QBuffer playbackBuffer_;
+    std::vector<float> playbackEnvelope_;
+    std::uint32_t playbackSampleRate_{0};
+    bool enabled_{false};
+    float speed_{1.0F};
+    bool speaking_{false};
+    QString status_;
+};
