@@ -18,7 +18,8 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         hardware.thermal_state == ThermalState::Hot ||
         hardware.thermal_state == ThermalState::Critical;
     const bool power_constrained =
-        hardware.battery_saver_enabled || hardware.on_battery;
+        hardware.battery_saver_enabled ||
+        (hardware.power_state_known && hardware.on_battery);
 
     if (!memory_known || hardware.logical_cpu_cores == 0U ||
         memory_constrained || cpu_constrained ||
