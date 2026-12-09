@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTimer>
@@ -111,6 +112,38 @@ int main(int argc, char** argv) {
     assert(server.send(avatarState, &error));
     waitFor(avatarStateLoop);
     assert(avatarStateReceived);
+
+    // Verify that the authenticated host can send timestamped viseme batches.
+    Message speechVisemes;
+    speechVisemes.type = QStringLiteral("speech.visemes");
+    speechVisemes.session_id = session;
+    speechVisemes.sequence = 2;
+    speechVisemes.payload = QJsonObject{
+        {QStringLiteral("turn_id"), QStringLiteral("speech-turn-1")},
+        {QStringLiteral("events"), QJsonArray{
+            QJsonObject{{QStringLiteral("offset_ms"), 0},
+                        {QStringLiteral("duration_ms"), 100},
+                        {QStringLiteral("viseme"), QStringLiteral("PP")},
+                        {QStringLiteral("weight"), 1.0}}
+        }}
+    };
+    bool speechVisemesReceived = false;
+    QEventLoop speechVisemesLoop;
+    QObject::connect(&client, &QWebSocket::textMessageReceived, &speechVisemesLoop,
+                     [&](const QString& text) {
+        const auto envelope = QJsonDocument::fromJson(text.toUtf8()).object();
+        const auto payload = envelope.value(QStringLiteral("payload")).toObject();
+        const auto events = payload.value(QStringLiteral("events")).toArray();
+        speechVisemesReceived =
+            envelope.value(QStringLiteral("type")).toString() == QStringLiteral("speech.visemes") &&
+            payload.value(QStringLiteral("turn_id")).toString() == QStringLiteral("speech-turn-1") &&
+            events.size() == 1 &&
+            events.first().toObject().value(QStringLiteral("viseme")).toString() == QStringLiteral("PP");
+        if (speechVisemesReceived) speechVisemesLoop.quit();
+    });
+    assert(server.send(speechVisemes, &error));
+    waitFor(speechVisemesLoop);
+    assert(speechVisemesReceived);
 
     bool rejected = false;
     QEventLoop rejectionLoop;
