@@ -77,11 +77,16 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
     const QString piperModel = resolveFromApplicationRoot(settings.value(
         QStringLiteral("voice.piper_model"), QStringLiteral("models/piper/ru_RU-irina-medium.onnx")).toString(),
         applicationRoot);
+    const QString piperMaleModel = resolveFromApplicationRoot(settings.value(
+        QStringLiteral("voice.piper_male_model"), QStringLiteral("models/piper/ru_RU-denis-medium.onnx")).toString(),
+        applicationRoot);
 
     engine_ = std::make_shared<automind::voice::CanoraVoiceEngine>(
         python, worker, modelDirectory, onnxModel);
     piperEngine_ = std::make_shared<automind::voice::PiperVoiceEngine>(
         piperExecutable, piperModel);
+    piperMaleEngine_ = std::make_shared<automind::voice::PiperVoiceEngine>(
+        piperExecutable, piperMaleModel);
     voiceManager_ = std::make_shared<automind::voice::VoiceManager>();
     voiceManager_->add_engine(engine_);
     voiceManager_->add_engine(piperEngine_);
@@ -184,13 +189,13 @@ void VoicePlaybackController::speak(const QString& text) {
     const QString profileVoiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
     const bool maleVoice = profileVoiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
         !profileVoiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
-    if (maleVoice && (!piperEngine_ || !piperEngine_->is_available())) {
+    if (maleVoice && (!piperMaleEngine_ || !piperMaleEngine_->is_available())) {
         setStatus(QStringLiteral("Для выбранного мужского голоса требуется установленная модель Piper."));
         return;
     }
     const QString preferred = maleVoice ? QStringLiteral("piper") : preferredEngineId_;
     const auto canoraEngine = engine_;
-    const auto piperEngine = piperEngine_;
+    const auto piperEngine = maleVoice ? piperMaleEngine_ : piperEngine_;
     const float requestedSpeed = speed_;
 
     stop();
@@ -199,7 +204,7 @@ void VoicePlaybackController::speak(const QString& text) {
     synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, canoraEngine, piperEngine, requestedSpeed]() {
         automind::voice::VoiceManager manager;
         if (maleVoice) {
-            // Never silently substitute the female Canora Vera voice for a male profile.
+            // Never silently substitute a female voice for a male profile.
             manager.add_engine(piperEngine);
         } else {
             manager.add_engine(canoraEngine);
