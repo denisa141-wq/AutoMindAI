@@ -106,6 +106,39 @@ int main(int argc, char* argv[]) {
     });
     assert(automind::companion::encode(message, &error).isEmpty());
 
+    Message quality;
+    quality.type = QStringLiteral("avatar.quality.recommendation");
+    quality.session_id = QStringLiteral("test-session");
+    quality.sequence = 3;
+    quality.payload = QJsonObject{
+        {QStringLiteral("policy_version"), 1},
+        {QStringLiteral("tier"), QStringLiteral("Balanced")},
+        {QStringLiteral("screen_percentage"), 80},
+        {QStringLiteral("texture_pool_mb"), 1024},
+        {QStringLiteral("shadow_quality"), 1},
+        {QStringLiteral("effects_quality"), 1},
+        {QStringLiteral("animation_update_hz"), 20},
+        {QStringLiteral("hair_quality"), QStringLiteral("cards")},
+        {QStringLiteral("enable_post_processing"), true},
+        {QStringLiteral("enable_three_dimensional_avatar"), true},
+        {QStringLiteral("apply_changes"), true},
+        {QStringLiteral("safety_limited"), false}
+    };
+    const QByteArray qualityBytes = automind::companion::encode(quality, &error);
+    assert(!qualityBytes.isEmpty() && error.isEmpty());
+    const auto qualityDecoded = automind::companion::decode(qualityBytes);
+    assert(qualityDecoded.success);
+    assert(qualityDecoded.message.type == QStringLiteral("avatar.quality.recommendation"));
+
+    quality.payload.insert(QStringLiteral("screen_percentage"), 140);
+    assert(automind::companion::encode(quality, &error).isEmpty());
+    quality.payload.insert(QStringLiteral("screen_percentage"), 80);
+    quality.payload.insert(QStringLiteral("hair_quality"), QStringLiteral("unknown"));
+    assert(automind::companion::encode(quality, &error).isEmpty());
+    quality.payload.insert(QStringLiteral("hair_quality"), QStringLiteral("cards"));
+    quality.payload.remove(QStringLiteral("apply_changes"));
+    assert(automind::companion::encode(quality, &error).isEmpty());
+
     std::cout << "Companion protocol tests passed\n";
     return 0;
 }
