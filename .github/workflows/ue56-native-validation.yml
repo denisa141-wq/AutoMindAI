@@ -1,15 +1,11 @@
 name: AutoMindAI Unreal Engine 5.6 native validation
 
 on:
+  # Only trusted pushes to this dedicated branch may reach the self-hosted runner.
+  # Deliberately no pull_request trigger: fork PRs must never execute on this machine.
   push:
     branches:
       - ci/ue56-native-validation
-    paths:
-      - "Unreal/**"
-      - ".github/workflows/ue56-native-validation.yml"
-  pull_request:
-    branches:
-      - main
     paths:
       - "Unreal/**"
       - ".github/workflows/ue56-native-validation.yml"
