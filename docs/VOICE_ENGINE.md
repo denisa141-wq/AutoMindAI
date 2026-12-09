@@ -2,7 +2,7 @@
 
 ## Status
 
-The branch contains the provider-neutral C++20 synthesis contract, the Canora ONNX worker and a Qt process adapter that returns validated PCM audio. When Qt Multimedia is installed, assistant responses can be played through the default audio device and the waveform amplitude drives bounded mouth movement. Piper, microphone capture and phoneme/viseme lip-sync remain subsequent steps.
+The branch contains the provider-neutral C++20 synthesis contract, a Canora ONNX worker, a Piper CLI adapter, and an optional Qt Multimedia playback controller. When Qt Multimedia and a configured local model are present, assistant responses can be synthesized and played through the default audio device. Measured waveform RMS drives bounded jaw movement. This is coarse audio-level mouth motion, not phoneme/viseme-accurate lip synchronization.
 
 ## Design
 
@@ -26,7 +26,7 @@ The voice.* keys in config/default.ini define the preferred backend, voice, spee
 ## Integration sequence
 
 1. Implement and test Canora ONNX + Russian text/phoneme frontend.
-2. Implement Piper fallback and deterministic backend discovery.
-3. Add a Qt audio playback controller and connect ChatController::assistantResponseReceived.
+2. Implemented: local Piper CLI fallback with model and metadata checks; Canora remains preferred unless profile selection requires Piper.
+3. Implemented: optional Qt audio playback is connected to ChatController::assistantResponseReceived.
 4. The current optional Qt playback controller feeds measured waveform RMS amplitude to the avatar bridge. This is coarse mouth movement, not phoneme/viseme synchronization; do not describe it as accurate lip-sync.
-5. Add GUI controls for voice, speed, test playback and mute.
+5. GUI voice settings and test/mute controls still need completion. Configure `voice.piper_executable` and `voice.piper_model` for Piper. Canora setup is described in [CANORA_SETUP_RU.md](CANORA_SETUP_RU.md).
