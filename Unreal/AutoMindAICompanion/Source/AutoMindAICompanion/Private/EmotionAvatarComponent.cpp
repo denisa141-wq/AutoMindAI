@@ -43,7 +43,12 @@ void UEmotionAvatarComponent::ApplyEmotionJson(const FString& Json)
     auto Read = [&Emotions](const TCHAR* Key, float& Out)
     {
         double V = 0.0;
-        if ((*Emotions)->TryGetNumberField(Key, V)) Out = FMath::Clamp(static_cast<float>(V), 0.f, 1.f);
+        if (!(*Emotions)->TryGetNumberField(Key, V) || !FMath::IsFinite(V))
+        {
+            Out = 0.0f;
+            return;
+        }
+        Out = FMath::Clamp(static_cast<float>(V), 0.f, 1.f);
     };
     Read(TEXT("joy"), S.Joy); Read(TEXT("sadness"), S.Sadness);
     Read(TEXT("surprise"), S.Surprise); Read(TEXT("empathy"), S.Empathy);
