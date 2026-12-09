@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace automind::voice {
@@ -36,6 +37,12 @@ struct SynthesisResult {
     std::string error;
     // Empty means that this provider does not expose real phoneme timestamps.
     std::vector<PhonemeTiming> phoneme_timings;
+
+    SynthesisResult() = default;
+    SynthesisResult(bool succeeded, AudioBuffer buffer, std::string message,
+                    std::vector<PhonemeTiming> timings = {})
+        : success(succeeded), audio(std::move(buffer)), error(std::move(message)),
+          phoneme_timings(std::move(timings)) {}
 };
 
 class IVoiceEngine {
