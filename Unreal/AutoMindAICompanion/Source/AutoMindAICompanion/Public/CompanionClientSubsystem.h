@@ -78,4 +78,5 @@ private:
     FDelegateHandle HandshakeTickerHandle;
     TMap<FString, FString> PreviousQualityConsoleValues;
     FString LatestAvatarQualityJson;
+    bool bAvatarQualityApplied = false;
 };
