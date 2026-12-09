@@ -29,7 +29,10 @@ HardwareSnapshot collect_hardware_snapshot() {
     if (GetSystemPowerStatus(&power_status) != 0) {
         // ACLineStatus == 0 means the machine is on battery. Unknown (255)
         // is deliberately not treated as either mains or battery power.
-        snapshot.on_battery = power_status.ACLineStatus == 0;
+        snapshot.power_state_known = power_status.ACLineStatus == 0 ||
+            power_status.ACLineStatus == 1;
+        snapshot.on_battery = snapshot.power_state_known &&
+            power_status.ACLineStatus == 0;
     }
 
     // DXGI reports display adapters and dedicated video memory. This does
