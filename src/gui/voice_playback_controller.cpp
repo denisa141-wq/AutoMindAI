@@ -241,14 +241,14 @@ void VoicePlaybackController::speak(const QString& text) {
         request.style = automind::voice::VoiceStyle::Neutral;
         request.speed = requestedSpeed;
         auto result = manager.synthesize(request);
-        QMetaObject::invokeMethod(this, [this, result = std::move(result)]() mutable {
+        QMetaObject::invokeMethod(this, [this, result = std::move(result), text = QString::fromUtf8(utf8.c_str())]() mutable {
             if (!enabled()) return;
             if (!result.success) {
                 setStatus(QStringLiteral("Ошибка синтеза речи: ") +
                     QString::fromStdString(result.error));
                 return;
             }
-            startPlayback(result.audio, QString::fromUtf8(utf8.c_str()));
+            startPlayback(result.audio, text);
         }, Qt::QueuedConnection);
     });
 
