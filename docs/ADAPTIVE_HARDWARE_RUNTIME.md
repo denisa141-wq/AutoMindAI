@@ -39,7 +39,7 @@ Unknown values remain unknown. A missing sensor, permission or driver must not b
 - Local-preferred inference only when CPU, RAM, available memory and a validated AI compute backend satisfy the policy thresholds.
 - Select 3D presentation separately, based on graphics capability.
 - Bound parallel tasks and local model memory; never allocate all available RAM/VRAM.
-- Permit heavy background work only when not on battery saver and not thermally constrained.
+- Permit heavy background work only when power source and battery-saver state are both known safe and the device is not thermally constrained. Unknown power or battery-saver state fails closed and keeps heavy background work paused.
 
 The initial portable policy uses conservative baseline thresholds. They are starting defaults, not claims that a given device will sustain a specific frame rate or model. They must be tuned from measured telemetry and user-selected limits.
 
