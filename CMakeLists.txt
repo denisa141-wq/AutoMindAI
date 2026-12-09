@@ -17,6 +17,7 @@ add_library(automind_core
     src/runtime/hardware_profile.cpp
     src/runtime/platform_hardware.cpp
     src/runtime/inference_backend_registry.cpp
+    src/runtime/onnxruntime_directml_adapter.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
     src/voice/viseme_timeline.cpp
@@ -56,6 +57,48 @@ target_compile_definitions(automind_core PRIVATE AUTOMINDAI_VERSION="${PROJECT_V
 target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS})
 if(WIN32)
     target_link_libraries(automind_core PRIVATE dxgi)
+endif()
+
+# DirectML is opt-in: portable builds and CI do not require a local GPU SDK.
+# Point AUTOMINDAI_ONNXRUNTIME_ROOT at an official ONNX Runtime package that
+# includes the DirectML execution provider import library and headers.
+option(AUTOMINDAI_ENABLE_ONNXRUNTIME_DIRECTML
+    "Build the optional ONNX Runtime DirectML inference adapter" OFF)
+set(AUTOMINDAI_ONNXRUNTIME_ROOT "" CACHE PATH
+    "Root directory of the ONNX Runtime DirectML package")
+if(AUTOMINDAI_ENABLE_ONNXRUNTIME_DIRECTML)
+    if(NOT WIN32)
+        message(FATAL_ERROR "The ONNX Runtime DirectML adapter is supported on Windows only")
+    endif()
+
+    find_path(AUTOMINDAI_ONNXRUNTIME_INCLUDE_DIR
+        NAMES onnxruntime_cxx_api.h dml_provider_factory.h
+        HINTS "${AUTOMINDAI_ONNXRUNTIME_ROOT}" "$ENV{ONNXRUNTIME_ROOT}"
+        PATH_SUFFIXES include)
+    find_library(AUTOMINDAI_ONNXRUNTIME_LIBRARY
+        NAMES onnxruntime
+        HINTS "${AUTOMINDAI_ONNXRUNTIME_ROOT}" "$ENV{ONNXRUNTIME_ROOT}"
+        PATH_SUFFIXES lib)
+    find_library(AUTOMINDAI_ONNXRUNTIME_DML_LIBRARY
+        NAMES onnxruntime_providers_dml
+        HINTS "${AUTOMINDAI_ONNXRUNTIME_ROOT}" "$ENV{ONNXRUNTIME_ROOT}"
+        PATH_SUFFIXES lib)
+
+    if(NOT AUTOMINDAI_ONNXRUNTIME_INCLUDE_DIR OR
+       NOT AUTOMINDAI_ONNXRUNTIME_LIBRARY OR
+       NOT AUTOMINDAI_ONNXRUNTIME_DML_LIBRARY)
+        message(FATAL_ERROR
+            "DirectML enabled, but ONNX Runtime headers, onnxruntime.lib, or "
+            "onnxruntime_providers_dml.lib were not found. Set AUTOMINDAI_ONNXRUNTIME_ROOT.")
+    endif()
+
+    target_include_directories(automind_core PRIVATE
+        "${AUTOMINDAI_ONNXRUNTIME_INCLUDE_DIR}")
+    target_link_libraries(automind_core PRIVATE
+        "${AUTOMINDAI_ONNXRUNTIME_LIBRARY}"
+        "${AUTOMINDAI_ONNXRUNTIME_DML_LIBRARY}")
+    target_compile_definitions(automind_core PRIVATE
+        AUTOMINDAI_HAS_ONNXRUNTIME_DIRECTML=1)
 endif()
 automindai_enable_warnings(automind_core)
 
