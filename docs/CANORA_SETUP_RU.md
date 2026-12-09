@@ -63,6 +63,16 @@ The Russian MFA acoustic model and dictionary use the MFA IPA phone set. The pho
 
 MFA is a forced aligner: it assumes the supplied transcript matches the generated audio. It can produce poor boundaries for unusual names, numbers, foreign words, or pronunciations absent from the dictionary. A missing or invalid alignment is rejected and falls back safely; it is not silently treated as exact.
 
+## Real voice-pipeline smoke test
+
+After installing Canora and Russian MFA, open a **new** PowerShell window from the repository root and run:
+
+```powershell
+python .\\tools\\validate_voice_pipeline.py
+```
+
+The script synthesizes a short Russian phrase with the installed Canora model, invokes the configured local MFA executable, and checks that a valid mono 24 kHz PCM16 WAV and 1–512 ordered IPA phone intervals are produced. It downloads nothing. A failure reports whether the problem is a missing model, missing MFA configuration, synthesis failure, or missing/invalid alignment. A successful result validates the local Canora-to-MFA path only; it does not prove that the Qt playback clock or the Unreal/MetaHuman face rig is synchronized. Keep the test phrase under 30 seconds because the current viseme protocol has a 30-second per-turn timing bound.
+
 ## Limitations
 
 Canora Russian has only the vera voice. The model card documents no emotion or emphasis controls; VoiceStyle therefore does not alter its prosody yet. Long responses are divided into sentences and shorter phoneme chunks, with a short pause between chunks.
