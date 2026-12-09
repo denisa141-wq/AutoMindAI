@@ -61,12 +61,20 @@ EventResult validate_event(const SyncEvent& event, const SyncEventSecurityVerifi
     if (event.payload_json.empty() || event.payload_json.size() > kMaxPayloadBytes)
         return invalid("Payload is empty or exceeds the size limit");
     if (verifier == nullptr) return invalid("No trusted sync security verifier is configured");
-    if (!verifier->is_valid_json(event.payload_json)) return invalid("Payload is not valid JSON");
-    if (!verifier->verify_payload_digest(event)) return invalid("Payload SHA-256 digest mismatch");
-    if (!verifier->verify_sender_signature(event))
-        return invalid("Sender signature or device authentication failed");
-    if (event.scope != "private" && !verifier->authorize_consent(event))
-        return invalid("Sharing consent is missing, revoked, foreign or out of scope");
+    // A verifier is part of the untrusted-input boundary: implementation or
+    // crypto/parser failures must reject the event rather than escape accept().
+    try {
+        if (!verifier->is_valid_json(event.payload_json))
+            return invalid("Payload is not valid JSON");
+        if (!verifier->verify_payload_digest(event))
+            return invalid("Payload SHA-256 digest mismatch");
+        if (!verifier->verify_sender_signature(event))
+            return invalid("Sender signature or device authentication failed");
+        if (event.scope != "private" && !verifier->authorize_consent(event))
+            return invalid("Sharing consent is missing, revoked, foreign or out of scope");
+    } catch (...) {
+        return invalid("Sync security verifier failed");
+    }
     return {EventStatus::Accepted, {}, 0};
 }
 
