@@ -86,9 +86,9 @@ private:
     UFUNCTION()
     void HandleSpeechEvent(const FString& Json);
 
-    void EvaluateSpeechCurves(TMap<FName, float>& InOutCurves) const;
+    void EvaluateSpeechCurves(TMap<FName, float>& InOutCurves, float DeltaTime);
     bool ParseEmotionPayload(const FString& Json, TMap<FName, float>& OutEmotion) const;
-    void ApplyCurrentCurves();
+    void ApplyCurrentCurves(float DeltaTime);
 
     struct FQueuedSpeechViseme
     {
@@ -104,6 +104,7 @@ private:
     int32 ExpectedSpeechBatchCount = 0;
     int32 LastSpeechBatchIndex = -1;
     TArray<FQueuedSpeechViseme> SpeechQueue;
+    TMap<FName, float> SmoothedSpeechCurves;
 
     TWeakObjectPtr<USkeletalMeshComponent> FaceMesh;
     TMap<FName, float> TargetEmotion;
