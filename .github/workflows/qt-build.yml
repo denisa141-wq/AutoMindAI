@@ -1,5 +1,3 @@
-
-
 name: AutoMindAI Windows and Qt CI
 
 on:
@@ -59,11 +57,12 @@ jobs:
           if (-not $exe) { throw "Blender executable not found after extraction" }
           Add-Content -Path $env:GITHUB_PATH -Value $exe.Directory.FullName
 
-      - name: Install Ninja
+      - name: Install Linux virtual display and software OpenGL
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build
+          sudo apt-get install -y ninja-build xvfb mesa-utils libgl1-mesa-dri libegl1-mesa
+          glxinfo -B || true
 
       - name: Install Qt 6.8.3
         uses: jurplel/install-qt-action@v4
@@ -96,7 +95,6 @@ jobs:
         shell: bash
         run: |
           export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$QT_ROOT_DIR/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
-          export QT_QPA_PLATFORM=offscreen
           cmake --build build --config Release --parallel
 
       - name: Build core and GUI (Windows)
@@ -116,20 +114,28 @@ jobs:
       - name: Test Balsam semantic morph adapter
         run: python -m unittest discover -s tests -p "test_bind_balsam_avatar_morphs.py" -v
 
-      - name: Qt Quick startup test
+      - name: Qt Quick 3D startup test (Linux / Mesa)
         if: runner.os == 'Linux'
         shell: bash
         run: |
           set +e
-          QT_QPA_PLATFORM=offscreen timeout 10s ./build/automindai_gui
+          xvfb-run -a -s "-screen 0 1280x800x24" \
+            env QT_QPA_PLATFORM=xcb QSG_RHI_BACKEND=opengl LIBGL_ALWAYS_SOFTWARE=1 \
+            QT_QUICK_BACKEND= QSG_INFO=1 \
+            timeout 10s ./build/automindai_gui > gui-stdout.log 2> gui-stderr.log
           result=$?
-
+          set -e
+          cat gui-stdout.log
+          cat gui-stderr.log
           if [ "$result" -ne 124 ]; then
             echo "GUI exited before timeout: $result"
             exit "$result"
           fi
-
-          echo "Qt Quick UI stayed running for 10 seconds."
+          if grep -Eqi "Qt Quick 3D is not functional|View3D item is not going to display anything|isApiRhiBased" gui-stderr.log; then
+            echo "Qt Quick 3D did not initialize a supported RHI graphics backend."
+            exit 1
+          fi
+          echo "Qt Quick GUI and its RHI-backed 3D viewport stayed running for 10 seconds."
 
       - name: Windows GUI screenshot (dashboard with avatar)
         if: runner.os == 'Windows'
