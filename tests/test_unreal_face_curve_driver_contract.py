@@ -50,7 +50,7 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("OnAvatarState.RemoveDynamic", end_play)
         self.assertIn("OnSpeechEvent.RemoveDynamic", end_play)
         self.assertIn("HandleSpeechEvent", self.header)
-        self.assertIn("EvaluateSpeechCurves(FaceCurves)", self.cpp)
+        self.assertIn("EvaluateSpeechCurves(FaceCurves, DeltaTime)", self.cpp)
         self.assertIn("bApplyAsMorphTargets = false", self.header)
 
     def test_viseme_batches_are_bounded_and_turn_scoped(self):
