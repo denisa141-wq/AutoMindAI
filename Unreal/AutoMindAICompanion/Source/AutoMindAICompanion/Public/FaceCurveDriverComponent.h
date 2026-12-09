@@ -1,0 +1,78 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "FaceCurveDriverComponent.generated.h"
+
+class USkeletalMeshComponent;
+
+/** Maps a host emotion channel to a MetaHuman face curve or skeletal-mesh morph target. */
+USTRUCT(BlueprintType)
+struct AUTOMINDAICOMPANION_API FCompanionFaceCurveMapping
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face")
+    FName EmotionChannel = TEXT("joy");
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face")
+    FName CurveName;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float Weight = 1.0f;
+};
+
+/**
+ * Converts the host's eight normalized emotion channels into smoothed face curves.
+ * For MetaHuman, read GetFaceCurves() in the Face Animation Blueprint and connect
+ * the values to a Modify Curve node. For morph-target rigs, enable bApplyAsMorphTargets.
+ *
+ * Curve names and weights are configurable: the defaults are starting suggestions,
+ * not verified MetaHuman Control Rig names.
+ */
+UCLASS(ClassGroup=(AutoMindAI), meta=(BlueprintSpawnableComponent))
+class AUTOMINDAICOMPANION_API UFaceCurveDriverComponent : public UActorComponent
+{
+    GENERATED_BODY()
+
+public:
+    UFaceCurveDriverComponent();
+
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    virtual void TickComponent(float DeltaTime, ELevelTick TickType,
+        FActorComponentTickFunction* ThisTickFunction) override;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face")
+    TArray<FCompanionFaceCurveMapping> Mappings;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face", meta=(ClampMin="0.1", ClampMax="30.0"))
+    float SmoothingSpeed = 6.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face")
+    bool bApplyAsMorphTargets = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face")
+    FName FaceMeshComponentName = TEXT("Face");
+
+    UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
+    TMap<FName, float> GetFaceCurves() const { return FaceCurves; }
+
+    UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
+    float GetSmoothedEmotion(FName Channel) const;
+
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face")
+    void ResetMappingsToSuggestedDefaults();
+
+private:
+    UFUNCTION()
+    void HandleAvatarState(const FString& Json);
+
+    bool ParseEmotionPayload(const FString& Json, TMap<FName, float>& OutEmotion) const;
+    void ApplyCurrentCurves();
+
+    TWeakObjectPtr<USkeletalMeshComponent> FaceMesh;
+    TMap<FName, float> TargetEmotion;
+    TMap<FName, float> SmoothedEmotion;
+    TMap<FName, float> FaceCurves;
+};
