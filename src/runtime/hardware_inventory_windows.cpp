@@ -14,7 +14,6 @@
 #include <wrl/client.h>
 
 #include <algorithm>
-#include <limits>
 #include <string>
 #include <utility>
 
