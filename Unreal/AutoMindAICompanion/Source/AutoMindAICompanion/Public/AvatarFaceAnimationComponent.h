@@ -63,6 +63,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face")
     void SetGaze(float Horizontal, float Vertical);
 
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|Protocol")
+    void ApplyAvatarStateJson(const FString& Json);
+
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face")
     void SetBlink(float Left, float Right);
 
