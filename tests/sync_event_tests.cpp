@@ -1,6 +1,7 @@
 #include "sync/sync_event.hpp"
 #include <cassert>
 #include <string>
+#include <stdexcept>
 #include <type_traits>
 using automind::sync::EventStatus;
 using automind::sync::SyncEvent;
@@ -11,10 +12,14 @@ constexpr const char* kPayload = "{\"category\":\"diagnostic_case\"}";
 class TestVerifier final : public SyncEventSecurityVerifier {
 public:
     bool digest_valid{true}, json_valid{true}, signature_valid{true}, consent_valid{true};
+    bool throw_on_json{false};
     bool verify_payload_digest(const SyncEvent& e) const override {
         return digest_valid && e.payload_json == kPayload && e.content_hash == std::string(64, 'a');
     }
-    bool is_valid_json(const std::string& p) const override { return json_valid && p == kPayload; }
+    bool is_valid_json(const std::string& p) const override {
+        if (throw_on_json) throw std::runtime_error("test verifier failure");
+        return json_valid && p == kPayload;
+    }
     bool verify_sender_signature(const SyncEvent& e) const override {
         return signature_valid && e.sender_key_id == "workshop-key-1" && e.sender_signature == "test-signature";
     }
@@ -40,6 +45,11 @@ int main() {
     auto first=make_event("00000000-0000-4000-8000-000000000001",1);
     assert(unconfigured.accept(first).status==EventStatus::Invalid);
     assert(unconfigured.event_count()==0U);
+    TestVerifier throwing_verifier;
+    throwing_verifier.throw_on_json = true;
+    SyncInbox throwing_inbox(throwing_verifier);
+    assert(throwing_inbox.accept(first).status == EventStatus::Invalid);
+    assert(throwing_inbox.event_count() == 0U);
     SyncInbox inbox(verifier);
     first=make_event("00000000-0000-4000-8000-000000000011",1);
     assert(inbox.accept(first).status==EventStatus::Accepted);
