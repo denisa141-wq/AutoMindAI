@@ -31,6 +31,15 @@ int main() {
     assert(graphics_profile.tier == PerformanceTier::Balanced);
     assert(graphics_profile.avatar_mode == AvatarMode::ThreeDimensional);
     assert(graphics_profile.inference_mode == InferenceMode::CloudPreferred);
+    assert(!graphics_profile.reduce_animation_rate);
+    assert(!graphics_profile.allow_background_heavy_tasks);
+
+    HardwareSnapshot balanced_on_battery = graphics_only;
+    balanced_on_battery.on_battery = true;
+    const auto battery_profile = select_runtime_profile(balanced_on_battery);
+    assert(battery_profile.tier == PerformanceTier::Balanced);
+    assert(battery_profile.reduce_animation_rate);
+    assert(!battery_profile.allow_background_heavy_tasks);
 
     HardwareSnapshot compute_only = graphics_only;
     compute_only.graphics_adapter_available = false;
