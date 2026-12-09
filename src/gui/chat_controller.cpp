@@ -136,7 +136,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
         automind::ai::OnnxRuntimeGenAISettings genaiSettings;
         QString modelDirectory = settings.value(
             QStringLiteral("ai.genai_model_directory"),
-            QStringLiteral("models/onnxruntime-genai")).toString().trimmed();
+            QStringLiteral("../models/onnxruntime-genai)).toString().trimmed();
         if (QDir::isRelativePath(modelDirectory)) {
             modelDirectory = QDir(QFileInfo(configPath_).absolutePath())
                 .absoluteFilePath(modelDirectory);
