@@ -157,6 +157,7 @@ std::vector<VisemeEvent> build_viseme_timeline(
     if (phonemes.size() > max_events) return {};
 
     const auto to_viseme = [](std::string token) -> std::string {
+        const std::string original = token;
         std::transform(token.begin(), token.end(), token.begin(),
             [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
 
@@ -195,41 +196,41 @@ std::vector<VisemeEvent> build_viseme_timeline(
             token == "PAUSE" || token == "HH")
             return "sil";
         // Russian MFA v3.1 phone set (IPA): these labels come from acoustic alignment.
-        if (token == "a" || token == "æ" || token == "ɐ") return "aa";
-        if (token == "ə" || token == "e" || token == "ɛ") return "E";
-        if (token == "i" || token == "ɪ" || token == "ɨ") return "ih";
-        if (token == "o" || token == "ɵ") return "oh";
-        if (token == "u" || token == "ʉ" || token == "ʊ") return "ou";
-        if (token == "p" || token == "pʲ" || token == "pʲː" || token == "pː" ||
-            token == "b" || token == "bʲ" || token == "bʲː" || token == "bː" ||
-            token == "m" || token == "mʲ" || token == "mʲː" || token == "mː")
+        if (original == "a" || original == "æ" || original == "ɐ") return "aa";
+        if (original == "ə" || original == "e" || original == "ɛ") return "E";
+        if (original == "i" || original == "ɪ" || original == "ɨ") return "ih";
+        if (original == "o" || original == "ɵ") return "oh";
+        if (original == "u" || original == "ʉ" || original == "ʊ") return "ou";
+        if (original == "p" || original == "pʲ" || original == "pʲː" || original == "pː" ||
+            original == "b" || original == "bʲ" || original == "bʲː" || original == "bː" ||
+            original == "m" || original == "mʲ" || original == "mʲː" || original == "mː")
             return "PP";
-        if (token == "f" || token == "fʲ" || token == "fʲː" || token == "fː" ||
-            token == "v" || token == "vʲ" || token == "vʲː" || token == "vː")
+        if (original == "f" || original == "fʲ" || original == "fʲː" || original == "fː" ||
+            original == "v" || original == "vʲ" || original == "vʲː" || original == "vː")
             return "FF";
-        if (token == "t" || token == "tʲ" || token == "tʲː" || token == "t̪" ||
-            token == "t̪ː" || token == "d" || token == "dʲ" || token == "dʲː" ||
-            token == "d̪" || token == "d̪ː" || token == "n̪" || token == "n̪ː" ||
-            token == "ɲ" || token == "ɲː" || token == "l" || token == "lʲ" ||
-            token == "ɫ" || token == "ɫː" || token == "ʎ" || token == "ʎː")
+        if (original == "t" || original == "tʲ" || original == "tʲː" || original == "t̪" ||
+            original == "t̪ː" || original == "d" || original == "dʲ" || original == "dʲː" ||
+            original == "d̪" || original == "d̪ː" || original == "n̪" || original == "n̪ː" ||
+            original == "ɲ" || original == "ɲː" || original == "l" || original == "lʲ" ||
+            original == "ɫ" || original == "ɫː" || original == "ʎ" || original == "ʎː")
             return "DD";
-        if (token == "k" || token == "kː" || token == "g" || token == "gː" ||
-            token == "ɡ" || token == "ɡː" || token == "c" || token == "cː" ||
-            token == "ɟ" || token == "ɟː" || token == "x" || token == "xː" ||
-            token == "ç" || token == "ɣ")
+        if (original == "k" || original == "kː" || original == "g" || original == "gː" ||
+            original == "ɡ" || original == "ɡː" || original == "c" || original == "cː" ||
+            original == "ɟ" || original == "ɟː" || original == "x" || original == "xː" ||
+            original == "ç" || original == "ɣ")
             return "kk";
-        if (token == "s" || token == "sʲ" || token == "sʲː" || token == "s̪" ||
-            token == "s̪ː" || token == "z" || token == "zʲ" || token == "zʲː" ||
-            token == "z̪" || token == "z̪ː" || token == "ts" || token == "tsʲ" ||
-            token == "t̪s̪" || token == "t̪s̪ː" || token == "d̪z̪" || token == "d̪z̪ː")
+        if (original == "s" || original == "sʲ" || original == "sʲː" || original == "s̪" ||
+            original == "s̪ː" || original == "z" || original == "zʲ" || original == "zʲː" ||
+            original == "z̪" || original == "z̪ː" || original == "ts" || original == "tsʲ" ||
+            original == "t̪s̪" || original == "t̪s̪ː" || original == "d̪z̪" || original == "d̪z̪ː")
             return "SS";
-        if (token == "tɕ" || token == "tɕː" || token == "tʂ" || token == "tʂː" ||
-            token == "ʂ" || token == "ʂː" || token == "ʐ" || token == "ʐː" ||
-            token == "ɕ" || token == "ɕː" || token == "ʑː")
+        if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" ||
+            original == "ʂ" || original == "ʂː" || original == "ʐ" || original == "ʐː" ||
+            original == "ɕ" || original == "ɕː" || original == "ʑː")
             return "CH";
-        if (token == "r" || token == "rʲ" || token == "rʲː" || token == "rː")
+        if (original == "r" || original == "rʲ" || original == "rʲː" || original == "rː")
             return "RR";
-        if (token == "j" || token == "jː") return "ih";
+        if (original == "j" || original == "jː") return "ih";
         return {};
     };
 
