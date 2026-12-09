@@ -148,13 +148,19 @@ std::vector<VisemeEvent> build_viseme_timeline(
     const std::vector<PhonemeTiming>& phonemes,
     std::uint32_t source_audio_duration_ms,
     std::uint32_t playback_duration_ms,
-    std::size_t max_events) {
-    if (phonemes.empty() || source_audio_duration_ms == 0 ||
-        playback_duration_ms == 0 || source_audio_duration_ms > 30000 ||
-        playback_duration_ms > 30000 || max_events == 0) return {};
+    std::size_t max_events, std::string* rejection_reason) {
+    if (rejection_reason) rejection_reason->clear();
+    const auto reject = [rejection_reason](const std::string& reason) {
+        if (rejection_reason) *rejection_reason = reason;
+        return std::vector<VisemeEvent>{};
+    };
+    if (phonemes.empty()) return reject("MFA returned no phone intervals");
+    if (source_audio_duration_ms == 0 || playback_duration_ms == 0 ||
+        source_audio_duration_ms > 30000 || playback_duration_ms > 30000 ||
+        max_events == 0) return reject("invalid source/playback duration or event limit");
 
-    max_events = std::min<std::size_t>(max_events, 64);
-    if (phonemes.size() > 512) return {};
+    max_events = std::min<std::size_t>(max_events, 512);
+    if (phonemes.size() > 512) return reject("MFA phone count exceeds 512");
 
     const auto to_viseme = [](std::string token) -> std::string {
         const std::string original = token;
@@ -174,13 +180,15 @@ std::vector<VisemeEvent> build_viseme_timeline(
         if (original == "t" || original == "tʲ" || original == "tʲː" || original == "t̪" ||
             original == "t̪ː" || original == "d" || original == "dʲ" || original == "dʲː" ||
             original == "d̪" || original == "d̪ː" || original == "n̪" || original == "n̪ː" ||
-            original == "ɲ" || original == "ɲː" || original == "l" || original == "lʲ" ||
+            original == "ɲ" || original == "ɲː" || original == "nʲ" || original == "nʲː" ||
+            original == "l" || original == "lʲ" ||
             original == "ɫ" || original == "ɫː" || original == "ʎ" || original == "ʎː")
             return "DD";
-        if (original == "k" || original == "kː" || original == "g" || original == "gː" ||
-            original == "ɡ" || original == "ɡː" || original == "c" || original == "cː" ||
+        if (original == "k" || original == "kː" || original == "kʲ" || original == "kʲː" ||
+            original == "g" || original == "gː" || original == "ɡ" || original == "ɡː" ||
+            original == "ɡʲ" || original == "ɡʲː" || original == "c" || original == "cː" ||
             original == "ɟ" || original == "ɟː" || original == "x" || original == "xː" ||
-            original == "ç" || original == "ɣ")
+            original == "xʲ" || original == "xʲː" || original == "ç" || original == "ɣ")
             return "kk";
         if (original == "s" || original == "sʲ" || original == "sʲː" || original == "s̪" ||
             original == "s̪ː" || original == "z" || original == "zʲ" || original == "zʲː" ||
@@ -189,7 +197,7 @@ std::vector<VisemeEvent> build_viseme_timeline(
             return "SS";
         if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" || original == "dʐː" ||
             original == "ʂ" || original == "ʂː" || original == "ʐ" || original == "ʐː" ||
-            original == "ɕ" || original == "ɕː" || original == "ʑː")
+            original == "ɕ" || original == "ɕː" || original == "ʑ" || original == "ʑː")
             return "CH";
         if (original == "r" || original == "rʲ" || original == "rʲː" || original == "rː")
             return "RR";
@@ -247,11 +255,11 @@ std::vector<VisemeEvent> build_viseme_timeline(
             static_cast<std::uint64_t>(phoneme.offset_ms) + phoneme.duration_ms >
                 source_audio_duration_ms ||
             (!first && phoneme.offset_ms < previous_offset)) {
-            return {};
+            return reject("invalid or out-of-range phone timing: " + phoneme.phoneme);
         }
 
         const std::string viseme = to_viseme(phoneme.phoneme);
-        if (viseme.empty()) return {};
+        if (viseme.empty()) return reject("unsupported MFA phone: " + phoneme.phoneme);
 
         const std::uint64_t source_start = phoneme.offset_ms;
         const std::uint64_t source_end = source_start + phoneme.duration_ms;
@@ -263,7 +271,8 @@ std::vector<VisemeEvent> build_viseme_timeline(
         const std::uint64_t start = scale(source_start);
         const std::uint64_t end = std::min<std::uint64_t>(
             playback_duration_ms, scale(source_end));
-        if (start >= end || end - start > 2000U || start > 30000U) return {};
+        if (start >= end || end - start > 2000U || start > 30000U)
+            return reject("scaled phone timing is outside protocol bounds: " + phoneme.phoneme);
 
         const auto startMs = static_cast<std::uint32_t>(start);
         const auto endMs = static_cast<std::uint32_t>(end);
@@ -281,7 +290,8 @@ std::vector<VisemeEvent> build_viseme_timeline(
                 continue;
             }
         }
-        if (events.size() >= max_events) return {};
+        if (events.size() >= max_events)
+            return reject("viseme event count exceeds configured limit");
         events.push_back({startMs, static_cast<std::uint32_t>(end - start), viseme,
                           phoneme.confidence});
         previous_offset = phoneme.offset_ms;
