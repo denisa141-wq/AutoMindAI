@@ -16,6 +16,7 @@
 class QAudioSink;
 class QThread;
 class AvatarPresentationBridge;
+class ProfileController;
 
 class VoicePlaybackController final : public QObject {
     Q_OBJECT
@@ -25,6 +26,7 @@ class VoicePlaybackController final : public QObject {
 
 public:
     explicit VoicePlaybackController(QString configPath,
+                                     ProfileController* profile,
                                      AvatarPresentationBridge* avatar,
                                      QObject* parent = nullptr);
     ~VoicePlaybackController() override;
@@ -53,6 +55,7 @@ private:
 
     std::shared_ptr<automind::voice::CanoraVoiceEngine> engine_;
     QPointer<AvatarPresentationBridge> avatar_;
+    QPointer<ProfileController> profile_;
     QThread* synthesisThread_{nullptr};
     QAudioSink* audioSink_{nullptr};
     QTimer* lipSyncTimer_{nullptr};
@@ -60,6 +63,7 @@ private:
     std::vector<float> playbackEnvelope_;
     std::uint32_t playbackSampleRate_{0};
     bool enabled_{false};
+    float speed_{1.0F};
     bool speaking_{false};
     QString status_;
 };
