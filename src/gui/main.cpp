@@ -5,6 +5,9 @@
 #include "runtime/hardware_sensor_worker.hpp"
 #include "runtime/hardware_telemetry_aggregator.hpp"
 #include "runtime/hardware_upgrade_advisor.hpp"
+#ifdef AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY
+#include "runtime/hardware_inventory_windows.hpp"
+#endif
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
 #include "companion/companion_process_manager.hpp"
 #endif
@@ -51,6 +54,26 @@ int main(int argc, char* argv[]) {
     ProfileController profile(configPath);
     ChatController chat(QString::fromStdString(configPath.string()));
     AvatarPresentationBridge avatar(&profile);
+
+#ifdef AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY
+    const auto windowsHardware = automind::runtime::collect_windows_hardware_inventory();
+    const auto startupRuntimeProfile =
+        automind::runtime::select_runtime_profile(windowsHardware.runtime_snapshot);
+    qInfo() << "AutoMindAI Windows hardware inventory:"
+            << "CPU" << QString::fromStdString(windowsHardware.cpu_name)
+            << "logical cores" << windowsHardware.runtime_snapshot.logical_cpu_cores
+            << "RAM MB" << windowsHardware.runtime_snapshot.total_ram_mb
+            << "available RAM MB" << windowsHardware.runtime_snapshot.available_ram_mb
+            << "GPU adapters" << static_cast<qsizetype>(windowsHardware.gpu_adapters.size())
+            << "runtime tier" << static_cast<int>(startupRuntimeProfile.tier);
+    for (const auto& gpu : windowsHardware.gpu_adapters) {
+        qInfo() << "AutoMindAI GPU:"
+                << QString::fromStdString(gpu.name)
+                << "vendor" << Qt::hex << gpu.vendor_id
+                << "device" << Qt::hex << gpu.device_id
+                << "dedicated memory MB" << Qt::dec << gpu.dedicated_memory_mb;
+    }
+#endif
 
     // Optional read-only hardware telemetry. Missing worker binaries never
     // prevent the desktop application from starting.
