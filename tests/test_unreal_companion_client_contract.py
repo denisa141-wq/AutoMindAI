@@ -174,7 +174,8 @@ def main() -> int:
         require(f'TEXT("{cvar}")' in quality_apply,
                 f"Avatar quality adapter is missing {cvar}.")
     require("PreviousQualityConsoleValues" in subsystem and
-            "PreviousQualityConsoleValues.Reset();" in quality_restore,
+            "PreviousQualityConsoleValues.Reset();" in quality_restore and
+            "if (bAvatarQualityApplied)" in subsystem,
             "Applied quality CVars must retain and restore their previous values.")
     require("bApplyChanges" in quality_apply and "if (bApplyChanges)" in quality_apply,
             "Recommendations marked apply_changes=false must not alter rendering CVars.")
