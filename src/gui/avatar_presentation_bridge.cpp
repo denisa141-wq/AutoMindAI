@@ -1,6 +1,8 @@
 #include "avatar_presentation_bridge.hpp"
 
 #include "profile_controller.hpp"
+#include "runtime/hardware_profile.hpp"
+#include "runtime/platform_hardware.hpp"
 
 #include <QStringList>
 
@@ -15,6 +17,9 @@ AvatarPresentationBridge::AvatarPresentationBridge(ProfileController* profile,
                 this, &AvatarPresentationBridge::synchronize);
     }
     synchronize();
+    connect(&hardwareRefreshTimer_, &QTimer::timeout,
+            this, &AvatarPresentationBridge::refreshHardwareProfile);
+    hardwareRefreshTimer_.start(5000);
 }
 
 QString AvatarPresentationBridge::activity() const {
@@ -92,6 +97,11 @@ float AvatarPresentationBridge::mouthFrownLeft() const { return controller_.stat
 float AvatarPresentationBridge::mouthFrownRight() const { return controller_.state().face.mouth_frown_right; }
 float AvatarPresentationBridge::jawOpen() const { return controller_.state().face.jaw_open; }
 float AvatarPresentationBridge::mouthPucker() const { return controller_.state().face.mouth_pucker; }
+QString AvatarPresentationBridge::performanceTier() const { return performanceTier_; }
+bool AvatarPresentationBridge::reduceAnimationRate() const { return reduceAnimationRate_; }
+quint32 AvatarPresentationBridge::maxParallelTasks() const { return maxParallelTasks_; }
+bool AvatarPresentationBridge::allowBackgroundHeavyTasks() const { return allowBackgroundHeavyTasks_; }
+quint64 AvatarPresentationBridge::localModelMemoryBudgetMb() const { return localModelMemoryBudgetMb_; }
 
 void AvatarPresentationBridge::setThinking(bool active) {
     setActivity(active ? Activity::Thinking : Activity::Idle);
@@ -180,7 +190,32 @@ void AvatarPresentationBridge::setActivity(Activity activity) {
     emit stateChanged();
 }
 
+void AvatarPresentationBridge::refreshHardwareProfile() {
+    const auto hardware = automind::runtime::collect_hardware_snapshot();
+    const auto runtime = automind::runtime::select_runtime_profile(hardware);
+
+    QString tier;
+    switch (runtime.tier) {
+    case automind::runtime::PerformanceTier::Minimal: tier = QStringLiteral("Minimal"); break;
+    case automind::runtime::PerformanceTier::Balanced: tier = QStringLiteral("Balanced"); break;
+    case automind::runtime::PerformanceTier::High: tier = QStringLiteral("High"); break;
+    }
+
+    const bool changed = tier != performanceTier_ ||
+        reduceAnimationRate_ != runtime.reduce_animation_rate ||
+        maxParallelTasks_ != runtime.max_parallel_tasks ||
+        allowBackgroundHeavyTasks_ != runtime.allow_background_heavy_tasks ||
+        localModelMemoryBudgetMb_ != runtime.max_local_model_memory_mb;
+    performanceTier_ = tier;
+    reduceAnimationRate_ = runtime.reduce_animation_rate;
+    maxParallelTasks_ = runtime.max_parallel_tasks;
+    allowBackgroundHeavyTasks_ = runtime.allow_background_heavy_tasks;
+    localModelMemoryBudgetMb_ = runtime.max_local_model_memory_mb;
+    if (changed) emit stateChanged();
+}
+
 void AvatarPresentationBridge::synchronize() {
+    refreshHardwareProfile();
     controller_.set_enabled(true);
     controller_.set_voice_enabled(profile_ ? profile_->speechEnabled() : false);
     controller_.set_render_mode(automind::avatar::RenderMode::ThreeD);
