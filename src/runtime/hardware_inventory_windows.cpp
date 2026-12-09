@@ -16,7 +16,7 @@
 #include <algorithm>
 #include <limits>
 #include <string>
-#include <vector>
+#include <utility>
 
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "advapi32.lib")
@@ -35,12 +35,13 @@ std::string toUtf8(const wchar_t* value) {
     if (required <= 1)
         return {};
 
-    std::string result(static_cast<std::size_t>(required - 1), '\0');
+    std::string result(static_cast<std::size_t>(required), '\0');
     const int written = WideCharToMultiByte(
         CP_UTF8, WC_ERR_INVALID_CHARS, value, -1,
         result.data(), required, nullptr, nullptr);
     if (written <= 0)
         return {};
+    result.resize(static_cast<std::size_t>(written - 1));
     return result;
 }
 
