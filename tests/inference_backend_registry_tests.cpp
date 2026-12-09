@@ -63,7 +63,14 @@ int main() {
     assert(!registry.register_backend(gpu));
     assert(!snapshot.gpu_compute_available);
 
+    // A failed reinitialization also withdraws a previously registered backend.
     gpu.throw_during_test = false;
+    assert(registry.register_backend(gpu));
+    gpu.self_test_result = false;
+    assert(!registry.register_backend(gpu));
+    registry.apply_to(snapshot);
+    assert(!snapshot.gpu_compute_available);
+    gpu.self_test_result = true;
     assert(registry.register_backend(gpu));
     registry.apply_to(snapshot);
     assert(snapshot.gpu_compute_available);
