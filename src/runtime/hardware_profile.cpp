@@ -20,6 +20,11 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
     const bool power_constrained =
         hardware.battery_saver_enabled ||
         (hardware.power_state_known && hardware.on_battery);
+    // Heavy background work requires affirmative evidence that both power
+    // sources are safe. Unknown power or battery-saver state fails closed.
+    const bool background_power_safe =
+        hardware.power_state_known && !hardware.on_battery &&
+        hardware.battery_saver_state_known && !hardware.battery_saver_enabled;
 
     if (!memory_known || hardware.logical_cpu_cores == 0U ||
         memory_constrained || cpu_constrained ||
@@ -65,7 +70,7 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         profile.max_parallel_tasks = std::clamp(hardware.logical_cpu_cores / 2U, 2U, 8U);
         profile.max_local_model_memory_mb = std::min<std::uint64_t>(
             hardware.available_ram_mb / 2U, 8192U);
-        profile.allow_background_heavy_tasks = !power_constrained && !thermally_constrained;
+        profile.allow_background_heavy_tasks = background_power_safe && !thermally_constrained;
         profile.reduce_animation_rate = power_constrained || thermally_constrained;
         break;
     }
