@@ -171,7 +171,7 @@ def main() -> int:
                  "sg.ShadowQuality", "sg.EffectsQuality", "sg.PostProcessQuality"):
         require(f'TEXT("{cvar}")' in quality_apply,
                 f"Avatar quality adapter is missing {cvar}.")
-    require("PreviousQualityConsoleValues" in quality_apply and
+    require("PreviousQualityConsoleValues" in subsystem and
             "PreviousQualityConsoleValues.Reset();" in quality_restore,
             "Applied quality CVars must retain and restore their previous values.")
     require("bApplyChanges" in quality_apply and "if (bApplyChanges)" in quality_apply,
