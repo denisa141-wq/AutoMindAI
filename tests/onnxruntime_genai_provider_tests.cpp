@@ -1,0 +1,42 @@
+#include "ai/onnxruntime_genai_provider.hpp"
+
+#include <iostream>
+
+using namespace automind::ai;
+
+int main() {
+    OnnxRuntimeGenAISettings settings;
+    OnnxRuntimeGenAIProvider provider(settings);
+
+    if (provider.id() != "onnxruntime-genai") {
+        std::cerr << "Unexpected provider ID\n";
+        return 1;
+    }
+    if (provider.initialized()) {
+        std::cerr << "Provider must not report initialized before model loading\n";
+        return 1;
+    }
+    if (!OnnxRuntimeGenAIProvider::runtime_compiled_in()) {
+        if (provider.initialize()) {
+            std::cerr << "Provider initialized although GenAI support is disabled\n";
+            return 1;
+        }
+        const auto result = provider.generate({{MessageRole::User, "test"}}, {});
+        if (result.success || result.error.find("not enabled") == std::string::npos) {
+            std::cerr << "Disabled provider did not fail closed\n";
+            return 1;
+        }
+    } else {
+        if (provider.initialize()) {
+            std::cerr << "Provider initialized without a model directory\n";
+            return 1;
+        }
+        if (provider.initialized()) {
+            std::cerr << "Provider reported initialized after invalid configuration\n";
+            return 1;
+        }
+    }
+
+    std::cout << "ONNX Runtime GenAI provider contract tests passed\n";
+    return 0;
+}
