@@ -14,6 +14,7 @@ function(automindai_enable_warnings target)
 endfunction()
 
 add_library(automind_core
+    src/voice/voice_engine.cpp
     src/avatar/avatar_controller.cpp
     src/avatar/eye_gaze_controller.cpp
     src/core/application.cpp
