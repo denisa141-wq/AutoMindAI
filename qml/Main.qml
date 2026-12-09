@@ -114,6 +114,24 @@ ApplicationWindow {
                     Rectangle { radius: 9; color: "#142b2e"; border.color: "#28585b"; width: 150; height: 32
                         Text { anchors.centerIn: parent; text: "ИНТЕРФЕЙС ЗАПУЩЕН"; color: "#c2cad5"; font.pixelSize: 9; font.bold: true }
                     }
+                    Rectangle {
+                        visible: voiceController !== null
+                        radius: 9; color: "#172333"; border.color: "#2a4055"
+                        width: 170; height: 32
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 12
+                            text: voiceController !== null ? voiceController.status : ""
+                            color: "#aebccc"; font.pixelSize: 9
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Button {
+                        visible: voiceController !== null
+                        text: voiceController !== null && voiceController.speaking ? "Говорит" : "Проверить голос"
+                        enabled: voiceController !== null && voiceController.enabled
+                        onClicked: voiceController.testVoice()
+                    }
                     Button {
                         text: "В системный трей"
                         enabled: trayController.available
