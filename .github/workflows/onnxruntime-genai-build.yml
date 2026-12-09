@@ -25,8 +25,16 @@ jobs:
           $ErrorActionPreference = "Stop"
           $archive = Join-Path $env:RUNNER_TEMP "onnxruntime-genai-0.20.0-win-x64.zip"
           $sdkRoot = Join-Path $env:RUNNER_TEMP "ort-genai-sdk"
+          $ortPackage = Join-Path $env:RUNNER_TEMP "microsoft.ml.onnxruntime.1.32.0.nupkg"
+          $ortRoot = Join-Path $env:RUNNER_TEMP "ort-runtime-1.32.0"
           Invoke-WebRequest -Uri "https://github.com/microsoft/onnxruntime-genai/releases/download/v0.20.0/onnxruntime-genai-0.20.0-win-x64.zip" -OutFile $archive
           Expand-Archive -Path $archive -DestinationPath $sdkRoot -Force
+          Invoke-WebRequest -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.32.0/microsoft.ml.onnxruntime.1.32.0.nupkg" -OutFile $ortPackage
+          Expand-Archive -Path $ortPackage -DestinationPath $ortRoot -Force
+          $ortRuntimeDir = Join-Path $ortRoot "runtimes/win-x64/native"
+          if (-not (Test-Path (Join-Path $ortRuntimeDir "onnxruntime.dll"))) {
+            throw "Matching ONNX Runtime 1.32.0 native DLL was not found"
+          }
           $header = Get-ChildItem -Path $sdkRoot -Recurse -Filter "ort_genai.h" | Select-Object -First 1
           $library = Get-ChildItem -Path $sdkRoot -Recurse -Include "onnxruntime-genai.lib","onnxruntime_genai.lib" | Select-Object -First 1
           $runtimeDll = Get-ChildItem -Path $sdkRoot -Recurse -Filter "onnxruntime-genai.dll" | Select-Object -First 1
@@ -36,10 +44,11 @@ jobs:
           if (-not $runtimeDll) { throw "SDK archive does not contain onnxruntime-genai.dll" }
           "GENAI_INCLUDE=$($header.Directory.FullName)" >> $env:GITHUB_ENV
           "GENAI_LIBRARY=$($library.FullName)" >> $env:GITHUB_ENV
-          $dllDirectories = @($dlls | ForEach-Object { $_.Directory.FullName } | Sort-Object -Unique)
+          $dllDirectories = @(@($dlls | ForEach-Object { $_.Directory.FullName }) + $ortRuntimeDir | Sort-Object -Unique)
           Write-Host "SDK runtime DLLs:"
           $dlls | ForEach-Object { Write-Host $_.FullName }
           "GENAI_RUNTIME_DIRS=$($dllDirectories -join ';')" >> $env:GITHUB_ENV
+          "ORT_RUNTIME_DIR=$ortRuntimeDir" >> $env:GITHUB_ENV
           "GENAI_RUNTIME_DIR=$($runtimeDll.Directory.FullName)" >> $env:GITHUB_ENV
 
       - name: Configure SDK-enabled build
@@ -55,8 +64,9 @@ jobs:
         shell: pwsh
         run: |
           $target = Join-Path $env:GITHUB_WORKSPACE "build-genai/Release"
-          $dlls = Get-ChildItem -Path (Join-Path $env:RUNNER_TEMP "ort-genai-sdk") -Recurse -Filter "*.dll"
-          if (-not $dlls) { throw "No runtime DLLs were found in the SDK archive" }
+          $dlls = @(Get-ChildItem -Path (Join-Path $env:RUNNER_TEMP "ort-genai-sdk") -Recurse -Filter "*.dll") +
+                  @(Get-ChildItem -Path $env:ORT_RUNTIME_DIR -Filter "*.dll")
+          if (-not $dlls) { throw "No runtime DLLs were found in the SDK packages" }
           $dlls | ForEach-Object { Copy-Item $_.FullName -Destination $target -Force }
 
       - name: Run GenAI provider contract test
