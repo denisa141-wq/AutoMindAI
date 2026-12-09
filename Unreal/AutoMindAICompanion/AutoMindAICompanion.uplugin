@@ -7,6 +7,9 @@
   "Category": "AI",
   "CreatedBy": "AutoMindAI",
   "CanContainContent": false,
+  "Plugins": [
+    { "Name": "WebSockets", "Enabled": true }
+  ],
   "Modules": [
     { "Name": "AutoMindAICompanion", "Type": "Runtime", "LoadingPhase": "Default" }
   ]
