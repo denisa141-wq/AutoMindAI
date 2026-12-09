@@ -19,7 +19,8 @@ public:
     void stop();
     [[nodiscard]] bool isRunning() const;
     [[nodiscard]] bool isConnected() const;
-    [[nodiscard]] bool sendSpeechStarted(const QString& turnId, QString* error = nullptr);
+    [[nodiscard]] bool sendSpeechStarted(const QString& turnId, qint64 playbackStartUnixMs,
+                                         QString* error = nullptr);
     [[nodiscard]] bool sendSpeechVisemes(const QString& turnId, const QJsonArray& events,
                                           quint32 batchIndex, quint32 batchCount,
                                           QString* error = nullptr);
@@ -43,7 +44,7 @@ private:
     quint64 outboundSequence_{0};
     [[nodiscard]] bool sendSpeechMessage(const QString& type, const QString& turnId,
                                          const QJsonArray* events, quint32 batchIndex, quint32 batchCount,
-                                         QString* error);
+                                         qint64 playbackStartUnixMs, QString* error);
 };
 
 } // namespace automind::companion

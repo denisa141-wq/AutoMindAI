@@ -126,8 +126,14 @@ bool CompanionProcessManager::isConnected() const {
     return server_.isAuthenticated();
 }
 
-bool CompanionProcessManager::sendSpeechStarted(const QString& turnId, QString* error) {
-    return sendSpeechMessage(QStringLiteral("speech.started"), turnId, nullptr, 0, 1, error);
+bool CompanionProcessManager::sendSpeechStarted(const QString& turnId, qint64 playbackStartUnixMs,
+                                                 QString* error) {
+    if (playbackStartUnixMs <= 0) {
+        if (error) *error = QStringLiteral("Invalid scheduled speech playback timestamp");
+        return false;
+    }
+    return sendSpeechMessage(QStringLiteral("speech.started"), turnId, nullptr, 0, 1,
+                             playbackStartUnixMs, error);
 }
 
 bool CompanionProcessManager::sendSpeechVisemes(const QString& turnId,
@@ -141,16 +147,16 @@ bool CompanionProcessManager::sendSpeechVisemes(const QString& turnId,
         return false;
     }
     return sendSpeechMessage(QStringLiteral("speech.visemes"), turnId, &events,
-                             batchIndex, batchCount, error);
+                             batchIndex, batchCount, 0, error);
 }
 
 bool CompanionProcessManager::sendSpeechEnded(const QString& turnId, QString* error) {
-    return sendSpeechMessage(QStringLiteral("speech.ended"), turnId, nullptr, 0, 1, error);
+    return sendSpeechMessage(QStringLiteral("speech.ended"), turnId, nullptr, 0, 1, 0, error);
 }
 
 bool CompanionProcessManager::sendSpeechMessage(const QString& type, const QString& turnId,
                                                 const QJsonArray* events, quint32 batchIndex, quint32 batchCount,
-                                                QString* error) {
+                                                qint64 playbackStartUnixMs, QString* error) {
     if (!server_.isAuthenticated()) {
         if (error) *error = QStringLiteral("Unreal companion is not connected");
         return false;
@@ -164,6 +170,8 @@ bool CompanionProcessManager::sendSpeechMessage(const QString& type, const QStri
     message.session_id = sessionId_;
     message.sequence = ++outboundSequence_;
     message.payload.insert(QStringLiteral("turn_id"), turnId);
+    if (type == QStringLiteral("speech.started"))
+        message.payload.insert(QStringLiteral("playback_start_unix_ms"), playbackStartUnixMs);
     if (events) {
         message.payload.insert(QStringLiteral("events"), *events);
         message.payload.insert(QStringLiteral("batch_index"), static_cast<int>(batchIndex));
