@@ -25,6 +25,7 @@ public:
     std::string_view id() const noexcept override;
     bool initialize();
     bool initialized() const noexcept;
+    std::string initialization_error() const;
     static bool runtime_compiled_in() noexcept;
 
     GenerationResult generate(const std::vector<ChatMessage>& messages,
