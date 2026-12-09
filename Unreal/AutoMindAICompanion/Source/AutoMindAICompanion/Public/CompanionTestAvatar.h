@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "AvatarFaceAnimationComponent.h"
 #include "CompanionTestAvatar.generated.h"
 
 UCLASS()
@@ -30,4 +31,8 @@ private:
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> RightEye;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Mouth;
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Body;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="AutoMindAI|Avatar", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<class USkeletalMeshComponent> FaceMesh;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="AutoMindAI|Avatar", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<UAvatarFaceAnimationComponent> FaceAnimation;
 };
