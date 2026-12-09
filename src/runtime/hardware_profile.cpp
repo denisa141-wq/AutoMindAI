@@ -14,12 +14,14 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
     const bool cpu_constrained =
         hardware.logical_cpu_cores > 0 && hardware.logical_cpu_cores < 4U;
     const bool thermally_constrained =
+        hardware.thermal_state == ThermalState::Warm ||
         hardware.thermal_state == ThermalState::Hot ||
         hardware.thermal_state == ThermalState::Critical;
     const bool power_constrained =
         hardware.battery_saver_enabled || hardware.on_battery;
 
-    if (memory_constrained || cpu_constrained ||
+    if (!memory_known || hardware.logical_cpu_cores == 0U ||
+        memory_constrained || cpu_constrained ||
         hardware.thermal_state == ThermalState::Critical) {
         profile.tier = PerformanceTier::Minimal;
     } else if (memory_known && hardware.total_ram_mb >= 8192U &&
@@ -49,7 +51,7 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         profile.inference_mode = hardware.gpu_compute_available
             ? InferenceMode::Hybrid : InferenceMode::CloudPreferred;
         profile.max_parallel_tasks = 2U;
-        profile.max_local_model_memory_mb = 1024U;
+        profile.max_local_model_memory_mb = 512U;
         profile.allow_background_heavy_tasks = false;
         profile.reduce_animation_rate = true;
         break;
