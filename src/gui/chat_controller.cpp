@@ -149,11 +149,8 @@ ChatController::ChatController(QString configPath, QObject* parent)
             QStringLiteral("ai.genai_device_id"), 0).toInt();
         auto genaiProvider = std::make_shared<automind::ai::OnnxRuntimeGenAIProvider>(
             std::move(genaiSettings));
-        if (!genaiProvider->initialize()) {
-            setStatus(QStringLiteral("ONNX Runtime GenAI не запущен: ") +
-                QString::fromStdString(genaiProvider->initialization_error()));
-            return;
-        }
+        // Defer heavyweight model loading until the first request. ChatController
+        // executes generation on its worker thread, so application startup stays responsive.
         localProvider = std::move(genaiProvider);
         localProviderLabel = QStringLiteral("ONNX Runtime GenAI");
     } else {
