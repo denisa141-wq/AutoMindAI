@@ -100,6 +100,9 @@ if(WIN32)
                 --runtime win-x64
                 --self-contained true
                 --output "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${CMAKE_CURRENT_SOURCE_DIR}/third_party/LibreHardwareMonitor/README.md"
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}/THIRD_PARTY_NOTICES.md"
             BYPRODUCTS
                 "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}/AutoMindAI.HardwareSensorWorker.exe"
             DEPENDS
