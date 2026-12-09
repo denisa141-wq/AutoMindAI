@@ -30,6 +30,11 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
     CHECK(bridge.activityText() == QStringLiteral("Ожидает"));
     CHECK(bridge.emotion() == QStringLiteral("neutral"));
     CHECK(bridge.windStrength() == 0.0F);
+    CHECK(bridge.performanceTier() == QStringLiteral("Minimal") ||
+          bridge.performanceTier() == QStringLiteral("Balanced") ||
+          bridge.performanceTier() == QStringLiteral("High"));
+    CHECK(bridge.maxParallelTasks() >= 1U);
+    CHECK(bridge.localModelMemoryBudgetMb() <= 8192U);
 
     bridge.setThinking(true);
     CHECK(bridge.activity() == QStringLiteral("thinking"));
