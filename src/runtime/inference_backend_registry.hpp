@@ -18,6 +18,7 @@ struct InitializedInferenceBackend {
     std::string id;
     InferenceBackendKind kind{InferenceBackendKind::Cpu};
     std::string device_name;
+    bool self_test_passed{false};
 };
 
 // Runtime adapters must register a backend only after creating a usable
