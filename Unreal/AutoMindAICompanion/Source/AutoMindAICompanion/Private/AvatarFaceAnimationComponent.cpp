@@ -2,6 +2,8 @@
 
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonSerializer.h"
 
 namespace
 {
@@ -52,6 +54,49 @@ void UAvatarFaceAnimationComponent::BeginPlay()
 {
     Super::BeginPlay();
     ScheduleNextBlink();
+}
+
+void UAvatarFaceAnimationComponent::ApplyAvatarStateJson(const FString& Json)
+{
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
+    if (!Root->TryGetObjectField(TEXT("payload"), Payload) || !Payload || !Payload->IsValid())
+        return;
+
+    // Protocol v1 currently defines gaze as a named target such as "camera".
+    // Numeric horizontal/vertical values are also accepted for forward compatibility.
+    FString GazeTarget;
+    if ((*Payload)->TryGetStringField(TEXT("gaze"), GazeTarget))
+    {
+        if (GazeTarget.Equals(TEXT("left"), ESearchCase::IgnoreCase))
+            SetGaze(-0.75f, 0.f);
+        else if (GazeTarget.Equals(TEXT("right"), ESearchCase::IgnoreCase))
+            SetGaze(0.75f, 0.f);
+        else if (GazeTarget.Equals(TEXT("up"), ESearchCase::IgnoreCase))
+            SetGaze(0.f, 0.65f);
+        else if (GazeTarget.Equals(TEXT("down"), ESearchCase::IgnoreCase))
+            SetGaze(0.f, -0.65f);
+        else if (GazeTarget.Equals(TEXT("camera"), ESearchCase::IgnoreCase) ||
+                 GazeTarget.Equals(TEXT("center"), ESearchCase::IgnoreCase))
+            SetGaze(0.f, 0.f);
+        return;
+    }
+
+    const TSharedPtr<FJsonObject>* GazeObject = nullptr;
+    if ((*Payload)->TryGetObjectField(TEXT("gaze"), GazeObject) && GazeObject && GazeObject->IsValid())
+    {
+        double Horizontal = 0.0;
+        double Vertical = 0.0;
+        if ((*GazeObject)->TryGetNumberField(TEXT("horizontal"), Horizontal) &&
+            (*GazeObject)->TryGetNumberField(TEXT("vertical"), Vertical) &&
+            FMath::IsFinite(Horizontal) && FMath::IsFinite(Vertical))
+        {
+            SetGaze(static_cast<float>(Horizontal), static_cast<float>(Vertical));
+        }
+    }
 }
 
 void UAvatarFaceAnimationComponent::SetGaze(float Horizontal, float Vertical)
