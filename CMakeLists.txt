@@ -87,6 +87,7 @@ find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
 
 # The sensor worker is optional at configure time. If the .NET SDK is present,
+# the published payload carries its third-party notice beside the worker binary.
 # publish a self-contained Windows worker beside the desktop application.
 if(WIN32)
     find_program(AUTOMINDAI_DOTNET_EXECUTABLE NAMES dotnet dotnet.exe)
