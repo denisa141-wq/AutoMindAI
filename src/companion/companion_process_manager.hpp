@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QProcess>
 #include <QTimer>
+#include <QJsonArray>
 
 namespace automind::companion {
 
@@ -18,6 +19,9 @@ public:
     void stop();
     [[nodiscard]] bool isRunning() const;
     [[nodiscard]] bool isConnected() const;
+    [[nodiscard]] bool sendSpeechStarted(const QString& turnId, QString* error = nullptr);
+    [[nodiscard]] bool sendSpeechVisemes(const QString& turnId, const QJsonArray& events, QString* error = nullptr);
+    [[nodiscard]] bool sendSpeechEnded(const QString& turnId, QString* error = nullptr);
 
 signals:
     void ready();
@@ -34,6 +38,9 @@ private:
     QTimer authenticationTimer_;
     QString sessionId_;
     QString token_;
+    quint64 outboundSequence_{0};
+    [[nodiscard]] bool sendSpeechMessage(const QString& type, const QString& turnId,
+                                         const QJsonArray* events, QString* error);
 };
 
 } // namespace automind::companion
