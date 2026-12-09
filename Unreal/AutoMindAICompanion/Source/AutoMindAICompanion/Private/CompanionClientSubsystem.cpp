@@ -131,7 +131,7 @@ void UCompanionClientSubsystem::SendReady()
     TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
     Payload->SetStringField(TEXT("runtime"), TEXT("UnrealEngine"));
     Payload->SetStringField(TEXT("runtime_version"), FEngineVersion::Current().ToString());
-    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels"));
+    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes"));
     SendEnvelope(TEXT("companion.ready"), Payload);
 }
 
