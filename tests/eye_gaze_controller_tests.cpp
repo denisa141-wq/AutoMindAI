@@ -1,5 +1,6 @@
 #include "avatar/eye_gaze_controller.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <limits>
@@ -10,6 +11,7 @@ using automind::avatar::EyeTarget;
 int main() {
     EyeGazeController controller;
     EyeTarget target;
+    target.micro_saccades_enabled = false; // Keep legacy deterministic assertions isolated.
     target.left_yaw_degrees = 80.0F;
     target.left_pitch_degrees = -40.0F;
     target.right_yaw_degrees = -80.0F;
@@ -50,6 +52,7 @@ int main() {
     // Screen-space gaze maps the selected UI point to bounded eye rotations.
     EyeTarget screen_target;
     screen_target.use_screen_target = true;
+    screen_target.micro_saccades_enabled = false;
     screen_target.screen_x = 0.5F;
     screen_target.screen_y = -0.7F;
     screen_target.convergence = 1.0F;
@@ -67,5 +70,29 @@ int main() {
     assert(std::abs(controller.state().left_yaw_degrees) < 0.001F);
     assert(std::abs(controller.state().right_yaw_degrees) < 0.001F);
     assert(std::abs(controller.state().left_pitch_degrees) < 0.001F);
+    // Idle micro-saccades must be visible but remain inside strict angular bounds.
+    EyeGazeController idle_controller;
+    EyeTarget idle_target;
+    idle_target.micro_saccades_enabled = true;
+    float min_yaw = 0.0F, max_yaw = 0.0F, min_pitch = 0.0F, max_pitch = 0.0F;
+    for (int i = 0; i < 2400; ++i) {
+        idle_controller.update(idle_target, 1.0F / 60.0F);
+        const auto& state = idle_controller.state();
+        assert(std::isfinite(state.left_yaw_degrees));
+        assert(std::isfinite(state.left_pitch_degrees));
+        assert(std::abs(state.left_yaw_degrees) <= 25.0F);
+        assert(std::abs(state.left_pitch_degrees) <= 15.0F);
+        min_yaw = std::min(min_yaw, state.left_yaw_degrees);
+        max_yaw = std::max(max_yaw, state.left_yaw_degrees);
+        min_pitch = std::min(min_pitch, state.left_pitch_degrees);
+        max_pitch = std::max(max_pitch, state.left_pitch_degrees);
+    }
+    assert(max_yaw - min_yaw > 0.01F || max_pitch - min_pitch > 0.01F);
+
+    idle_target.micro_saccades_enabled = false;
+    for (int i = 0; i < 120; ++i) idle_controller.update(idle_target, 1.0F / 60.0F);
+    assert(std::abs(idle_controller.state().left_yaw_degrees) < 0.001F);
+    assert(std::abs(idle_controller.state().left_pitch_degrees) < 0.001F);
+
     return 0;
 }

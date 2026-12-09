@@ -18,6 +18,10 @@ struct EyeTarget {
     float screen_y{0.0F};
     float convergence{0.0F}; // 0 = distant/parallel, 1 = near/max convergence.
     bool use_screen_target{false};
+
+    // Adds subtle, bounded idle eye movements when enabled. Disable while
+    // a cinematic/animation system owns the eyes.
+    bool micro_saccades_enabled{true};
 };
 
 struct EyeState {
@@ -37,7 +41,16 @@ public:
     [[nodiscard]] const EyeState& state() const noexcept;
 
 private:
+    void update_micro_saccades(bool enabled, float delta_seconds) noexcept;
+
     EyeState state_{};
+    float idle_elapsed_seconds_{0.0F};
+    float next_micro_saccade_seconds_{2.4F};
+    float micro_saccade_age_seconds_{1.0F};
+    float micro_saccade_duration_seconds_{0.08F};
+    float micro_saccade_yaw_degrees_{0.0F};
+    float micro_saccade_pitch_degrees_{0.0F};
+    unsigned int random_state_{0xA17E5EEDU};
 };
 
 } // namespace automind::avatar

@@ -15,6 +15,9 @@ constexpr float kPupilSpeed = 5.0F;
 constexpr float kHorizontalHalfFovRadians = 0.7853981633974483F; // 45 degrees
 constexpr float kVerticalHalfFovRadians = 0.5235987755982988F;   // 30 degrees
 constexpr float kMaxConvergenceDegrees = 4.0F;
+constexpr float kMaxMicroSaccadeYawDegrees = 0.35F;
+constexpr float kMaxMicroSaccadePitchDegrees = 0.20F;
+constexpr float kPi = 3.1415926535897932F;
 
 float finite_or_zero(float value) noexcept {
     return std::isfinite(value) ? value : 0.0F;
@@ -27,6 +30,18 @@ float clamp(float value, float low, float high) noexcept {
 float approach(float current, float target, float speed, float dt) noexcept {
     const float alpha = 1.0F - std::exp(-speed * dt);
     return current + (target - current) * alpha;
+}
+
+unsigned int next_random(unsigned int& state) noexcept {
+    // xorshift32: deterministic, allocation-free and independent of platform RNG.
+    state ^= state << 13U;
+    state ^= state >> 17U;
+    state ^= state << 5U;
+    return state;
+}
+
+float random_unit(unsigned int& state) noexcept {
+    return static_cast<float>(next_random(state) & 0x00FFFFFFU) / 16777215.0F;
 }
 
 struct ResolvedAngles {
@@ -60,10 +75,50 @@ ResolvedAngles resolve_angles(const EyeTarget& target) noexcept {
 }
 } // namespace
 
+void EyeGazeController::update_micro_saccades(bool enabled, float delta_seconds) noexcept {
+    if (!enabled) {
+        micro_saccade_age_seconds_ = micro_saccade_duration_seconds_;
+        micro_saccade_yaw_degrees_ = 0.0F;
+        micro_saccade_pitch_degrees_ = 0.0F;
+        return;
+    }
+
+    idle_elapsed_seconds_ += delta_seconds;
+    if (micro_saccade_age_seconds_ >= micro_saccade_duration_seconds_ &&
+        idle_elapsed_seconds_ >= next_micro_saccade_seconds_) {
+        micro_saccade_yaw_degrees_ =
+            (random_unit(random_state_) * 2.0F - 1.0F) * kMaxMicroSaccadeYawDegrees;
+        micro_saccade_pitch_degrees_ =
+            (random_unit(random_state_) * 2.0F - 1.0F) * kMaxMicroSaccadePitchDegrees;
+        micro_saccade_duration_seconds_ = 0.07F + random_unit(random_state_) * 0.05F;
+        micro_saccade_age_seconds_ = 0.0F;
+        next_micro_saccade_seconds_ = idle_elapsed_seconds_ + 2.0F + random_unit(random_state_) * 2.0F;
+    }
+
+    if (micro_saccade_age_seconds_ < micro_saccade_duration_seconds_) {
+        micro_saccade_age_seconds_ += delta_seconds;
+    }
+}
+
 void EyeGazeController::update(const EyeTarget& target, float delta_seconds) noexcept {
     if (!std::isfinite(delta_seconds) || delta_seconds <= 0.0F) return;
     const float dt = clamp(delta_seconds, 0.0F, 0.1F);
-    const auto angles = resolve_angles(target);
+    update_micro_saccades(target.micro_saccades_enabled, dt);
+
+    auto angles = resolve_angles(target);
+    float micro_envelope = 0.0F;
+    if (target.micro_saccades_enabled &&
+        micro_saccade_age_seconds_ < micro_saccade_duration_seconds_) {
+        const float phase = clamp(micro_saccade_age_seconds_ / micro_saccade_duration_seconds_, 0.0F, 1.0F);
+        micro_envelope = std::sin(kPi * phase);
+    }
+    const float micro_yaw = micro_saccade_yaw_degrees_ * micro_envelope;
+    const float micro_pitch = micro_saccade_pitch_degrees_ * micro_envelope;
+    angles.left_yaw = clamp(angles.left_yaw + micro_yaw, -kMaxYaw, kMaxYaw);
+    angles.right_yaw = clamp(angles.right_yaw + micro_yaw, -kMaxYaw, kMaxYaw);
+    angles.left_pitch = clamp(angles.left_pitch + micro_pitch, -kMaxPitch, kMaxPitch);
+    angles.right_pitch = clamp(angles.right_pitch + micro_pitch, -kMaxPitch, kMaxPitch);
+
     const float blink_left = clamp(finite_or_zero(target.blink_left), 0.0F, 1.0F);
     const float blink_right = clamp(finite_or_zero(target.blink_right), 0.0F, 1.0F);
 
