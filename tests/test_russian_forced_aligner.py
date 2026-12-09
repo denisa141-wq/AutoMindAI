@@ -59,6 +59,43 @@ class RussianForcedAlignerTests(unittest.TestCase):
             [],
         )
 
+    def test_runs_mfa_and_reads_generated_phone_json(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as temporary:
+            audio = Path(temporary) / "speech.wav"
+            audio.write_bytes(b"wav")
+            captured = {}
+
+            def fake_run(command, **kwargs):
+                captured["command"] = command
+                output_path = Path(command[6])
+                output_path.write_text(
+                    '{"tiers":{"phones":{"entries":[[0.0,0.05,"p"],[0.05,0.1,"a"]]}}}',
+                    encoding="utf-8",
+                )
+                return type("Completed", (), {"returncode": 0})()
+
+            with patch.dict(os.environ, {
+                "AUTOMINDAI_MFA_EXECUTABLE": "mfa-test",
+                "AUTOMINDAI_MFA_DICTIONARY": "russian_mfa",
+                "AUTOMINDAI_MFA_ACOUSTIC_MODEL": "russian_mfa",
+            }, clear=False), patch("subprocess.run", side_effect=fake_run):
+                result = WORKER._run_russian_forced_alignment(audio, "папа")
+
+            self.assertEqual(captured["command"][1], "align_one")
+            self.assertEqual(captured["command"][4], "russian_mfa")
+            self.assertIn("--output_format", captured["command"])
+            self.assertEqual(
+                result,
+                [
+                    {"phoneme": "p", "offset_ms": 0, "duration_ms": 50},
+                    {"phoneme": "a", "offset_ms": 50, "duration_ms": 50},
+                ],
+            )
+
     def test_aligner_is_optional_and_disabled_without_executable(self):
         import os
         previous = os.environ.pop("AUTOMINDAI_MFA_EXECUTABLE", None)
