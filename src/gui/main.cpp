@@ -7,6 +7,7 @@
 #include "runtime/hardware_upgrade_advisor.hpp"
 #ifdef AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY
 #include "runtime/hardware_inventory_windows.hpp"
+#include "runtime/windows_device_inventory.hpp"
 #endif
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
 #include "companion/companion_process_manager.hpp"
@@ -27,6 +28,7 @@
 #include <QSettings>
 #include <QJsonArray>
 
+#include <algorithm>
 #include <filesystem>
 
 static std::filesystem::path executablePath(const QString& argv0) {
@@ -72,6 +74,21 @@ int main(int argc, char* argv[]) {
                 << "vendor" << Qt::hex << gpu.vendor_id
                 << "device" << Qt::hex << gpu.device_id
                 << "dedicated memory MB" << Qt::dec << gpu.dedicated_memory_mb;
+    }
+
+    const auto windowsDevices = automind::runtime::collect_windows_device_inventory();
+    const auto driverVersionCount = std::count_if(
+        windowsDevices.present_devices.begin(), windowsDevices.present_devices.end(),
+        [](const auto& device) { return device.driver_version_available; });
+    qInfo() << "AutoMindAI Windows device inventory:"
+            << "storage devices" << static_cast<qsizetype>(windowsDevices.storage_devices.size())
+            << "present PnP devices" << static_cast<qsizetype>(windowsDevices.present_devices.size())
+            << "driver versions available" << static_cast<qsizetype>(driverVersionCount);
+    for (const auto& disk : windowsDevices.storage_devices) {
+        qInfo() << "AutoMindAI storage:"
+                << QString::fromStdString(disk.model)
+                << "bus" << QString::fromStdString(disk.bus_type)
+                << "capacity GiB" << (static_cast<double>(disk.capacity_bytes) / (1024.0 * 1024.0 * 1024.0));
     }
 #endif
 
