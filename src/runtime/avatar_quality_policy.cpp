@@ -84,6 +84,7 @@ AvatarQualitySettings select_avatar_quality(const HardwareSnapshot& hardware,
     if (diagnostic_transaction_active) {
         result.apply_changes = false;
         result.allow_background_rendering = false;
+        result.safety_limited = true;
     } else {
         result.allow_background_rendering = runtime.allow_background_heavy_tasks &&
             selected == PerformanceTier::High && !result.safety_limited;
