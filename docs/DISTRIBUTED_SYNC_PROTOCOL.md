@@ -62,3 +62,7 @@ Attachment manifests include total byte size, media type, chunk size/count, whol
 ## Compatibility
 
 The protocol has an explicit schema_version and server-advertised capabilities. Clients must not assume that a newer server supports a feature just because it accepts a connection. A client with an unsupported major version remains read-only/offline and reports an actionable compatibility error.
+
+## Android client compatibility
+
+The Android application target is Android 8.0 Oreo / API 26 or newer. The sync protocol itself is platform-neutral; Android 8 compatibility is enforced in the native client implementation, including secure credential storage, TLS, background-work scheduling, file access and notification behavior. Features that require newer platform APIs must be optional and have an API-26-compatible fallback. The client must preserve queued events while offline and must not depend on unrestricted background execution.
