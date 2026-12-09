@@ -18,6 +18,14 @@ namespace automind::ai {
 namespace {
 
 #ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
+// ONNX Runtime GenAI documents OgaHandle as a process-wide singleton:
+// only one live handle is permitted and the runtime cannot be re-created
+// after OgaShutdown(). Keep one function-local handle for the process.
+OgaHandle& process_runtime_handle() {
+    static OgaHandle handle;
+    return handle;
+}
+
 std::string json_escape(const std::string& value) {
     std::ostringstream out;
     for (const unsigned char ch : value) {
@@ -70,7 +78,6 @@ std::string serialize_messages(const std::vector<ChatMessage>& messages) {
 
 struct OnnxRuntimeGenAIProvider::Impl {
 #ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
-    std::unique_ptr<OgaHandle> runtime;
     std::unique_ptr<OgaModel> model;
     std::unique_ptr<OgaTokenizer> tokenizer;
 #endif
@@ -110,7 +117,6 @@ bool OnnxRuntimeGenAIProvider::initialize() {
     impl_->ready = false;
     impl_->tokenizer.reset();
     impl_->model.reset();
-    impl_->runtime.reset();
     initialization_error_.clear();
 
     if (settings_.model_directory.empty()) {
@@ -128,7 +134,7 @@ bool OnnxRuntimeGenAIProvider::initialize() {
             initialization_error_ = "Model directory must contain genai_config.json";
             return false;
         }
-        impl_->runtime = std::make_unique<OgaHandle>();
+        (void)process_runtime_handle();
         auto config = OgaConfig::Create(settings_.model_directory.c_str());
         if (!settings_.execution_provider.empty() &&
             settings_.execution_provider != "follow_config") {
@@ -153,7 +159,6 @@ bool OnnxRuntimeGenAIProvider::initialize() {
     } catch (const std::exception& error) {
         impl_->tokenizer.reset();
         impl_->model.reset();
-        impl_->runtime.reset();
         initialization_error_ = std::string("ONNX Runtime GenAI initialization failed: ") + error.what();
         return false;
     } catch (...) {
