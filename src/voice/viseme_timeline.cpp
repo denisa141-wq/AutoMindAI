@@ -125,7 +125,8 @@ std::vector<VisemeEvent> build_viseme_timeline(
         raw = std::move(compact);
     }
 
-    const std::size_t slots = std::min(max_events, std::max(raw.size(), minimumSlots));
+    const std::size_t slots = std::min<std::size_t>(
+        duration, std::min(max_events, std::max(raw.size(), minimumSlots)));
     std::vector<VisemeEvent> events;
     events.reserve(slots);
     std::uint32_t offset = 0;
