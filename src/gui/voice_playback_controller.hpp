@@ -4,12 +4,11 @@
 #include <QBuffer>
 #include <QObject>
 #include <QPointer>
-#include <QString>
 #include <QVector>
 #include <QTimer>
 
+#include <cstdint>
 #include <memory>
-#include <QString>
 #include <vector>
 
 #include "voice/canora_voice_engine.hpp"
