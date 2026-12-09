@@ -66,6 +66,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|Protocol")
     void ApplyAvatarStateJson(const FString& Json);
 
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|Speech")
+    void ApplySpeechEventJson(const FString& Json);
+
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face")
     void SetBlink(float Left, float Right);
 
@@ -88,6 +91,20 @@ private:
     void ScheduleNextBlink();
     void UpdateAutomaticBlink(float DeltaTime);
     void ApplySmoothedMorphs(float DeltaTime);
+    void EvaluateSpeechVisemes();
+
+    struct FQueuedVisemeEvent
+    {
+        float StartSeconds = 0.f;
+        float EndSeconds = 0.f;
+        FString Viseme;
+        float Weight = 0.f;
+    };
+
+    FString ActiveSpeechTurnId;
+    bool bSpeechActive = false;
+    float SpeechStartTime = 0.f;
+    TArray<FQueuedVisemeEvent> QueuedVisemes;
 
     FCompanionFaceAnimationInput TargetInput;
     FCompanionFaceAnimationInput CurrentInput;
