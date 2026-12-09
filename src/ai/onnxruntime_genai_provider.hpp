@@ -10,7 +10,7 @@ namespace automind::ai {
 
 struct OnnxRuntimeGenAISettings {
     std::string model_directory;
-    std::string execution_provider{"DirectML"};
+    std::string execution_provider{"follow_config"};
     int device_id{0};
 };
 
