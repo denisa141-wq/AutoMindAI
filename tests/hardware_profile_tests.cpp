@@ -74,6 +74,11 @@ int main() {
     assert(high.max_local_model_memory_mb == 8192U);
     assert(high.allow_background_heavy_tasks);
 
+    HardwareSnapshot unknown_high_power = capable;
+    unknown_high_power.power_state_known = false;
+    const auto unknown_high_power_profile = select_runtime_profile(unknown_high_power);
+    assert(!unknown_high_power_profile.allow_background_heavy_tasks);
+
     HardwareSnapshot unknown_battery_saver = capable;
     unknown_battery_saver.battery_saver_state_known = false;
     const auto unknown_saver_profile = select_runtime_profile(unknown_battery_saver);
