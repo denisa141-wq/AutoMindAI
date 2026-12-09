@@ -81,6 +81,25 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("FMath::IsFinite(V)", source)
         self.assertIn("Out = 0.0f", source)
 
+    def test_body_pose_parameters_are_exposed_for_animation_blueprint(self):
+        self.assertIn("FCompanionBodyPoseParameters", self.header)
+        self.assertIn("GetBodyPoseParameters() const", self.header)
+        for name in ("HeadPitch", "HeadYaw", "HeadRoll", "TorsoLean", "ShoulderLift",
+                     "GestureOpenness", "GestureEmphasis", "Attention"):
+            self.assertIn(name, self.header)
+            self.assertIn(f"BodyPoseParameters.{name}", self.cpp)
+
+    def test_body_pose_is_derived_from_smoothed_emotions_and_bounded(self):
+        self.assertIn("void UFaceCurveDriverComponent::EvaluateBodyPose(float DeltaTime)", self.cpp)
+        self.assertIn('SmoothedEmotion.FindRef(TEXT("curiosity"))', self.cpp)
+        self.assertIn("FMath::Clamp(0.30f * Curiosity", self.cpp)
+        self.assertIn("FMath::Min(DeltaTime, 0.1f)", self.cpp)
+        self.assertIn("EvaluateBodyPose(DeltaTime)", self.cpp)
+
+    def test_body_pose_outputs_are_intent_signals_not_hardcoded_bone_rotations(self):
+        self.assertIn("not direct bone rotations", self.cpp)
+        self.assertIn("AnimBP", self.cpp)
+
     def test_additive_curve_math(self):
         contributions = (0.8 * 0.75, 0.4 * 0.5, 0.15 * 1.0)
         self.assertAlmostEqual(min(1.0, sum(contributions)), 0.95)
