@@ -2,6 +2,10 @@
 #include "chat_controller.hpp"
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+#include "companion/companion_process_manager.hpp"
+#include <QSettings>
+#endif
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
 #include "voice_playback_controller.hpp"
 #endif
@@ -42,8 +46,28 @@ int main(int argc, char* argv[]) {
     ProfileController profile(configPath);
     ChatController chat(QString::fromStdString(configPath.string()));
     AvatarPresentationBridge avatar(&profile);
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+    automind::companion::CompanionProcessManager companion;
+    QSettings companionSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
+    const QString companionExecutable = companionSettings.value(
+        QStringLiteral("companion.executable")).toString().trimmed();
+    if (!companionExecutable.isEmpty()) {
+        const QFileInfo companionInfo(companionExecutable);
+        const QString resolvedCompanion = companionInfo.isAbsolute()
+            ? companionInfo.absoluteFilePath()
+            : QDir(QFileInfo(QString::fromStdString(configPath.string())).absolutePath())
+                .absoluteFilePath(QStringLiteral("../") + companionExecutable);
+        QString companionError;
+        if (!companion.start(resolvedCompanion, {}, &companionError))
+            qWarning() << "AutoMindAI Unreal companion could not start:" << companionError;
+    }
+#endif
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+    VoicePlaybackController voice(QString::fromStdString(configPath.string()), &profile, &avatar, &companion);
+#else
     VoicePlaybackController voice(QString::fromStdString(configPath.string()), &profile, &avatar);
+#endif
     QObject::connect(&chat, &ChatController::assistantResponseReceived,
         &voice, &VoicePlaybackController::speak);
 #endif
