@@ -64,7 +64,7 @@ class FaceCurveDriverContractTests(unittest.TestCase):
 
     def test_expired_speech_visemes_are_pruned_from_bounded_queue(self):
         self.assertIn("SpeechQueue.RemoveAll", self.cpp)
-        self.assertIn("return Event.EndSeconds <= Now", self.cpp)
+        self.assertIn("return Event.EndSeconds + 0.045f <= Now", self.cpp)
 
     def test_speech_visemes_map_to_configurable_meta_human_curves(self):
         for name in ("JawOpen", "MouthPucker", "MouthFunnel", "MouthClose", "MouthSmileLeft", "MouthSmileRight"):
