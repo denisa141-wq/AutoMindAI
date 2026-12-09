@@ -1,15 +1,11 @@
 name: AutoMindAI Unreal Engine 5.6 native validation
 
 on:
+  # Only trusted pushes to this dedicated branch may reach the self-hosted runner.
+  # Deliberately no pull_request trigger: fork PRs must never execute on this machine.
   push:
     branches:
       - ci/ue56-native-validation
-    paths:
-      - "Unreal/**"
-      - ".github/workflows/ue56-native-validation.yml"
-  pull_request:
-    branches:
-      - main
     paths:
       - "Unreal/**"
       - ".github/workflows/ue56-native-validation.yml"
@@ -25,8 +21,6 @@ concurrency:
 jobs:
   ue56-windows:
     name: UE 5.6 Win64 native compile
-    # This is a self-hosted runner in a public repository. Never execute fork PR code on it.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Windows, UE5.6]
     timeout-minutes: 60
     steps:
