@@ -261,6 +261,38 @@ else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
 
+# Optional ONNX Runtime GenAI C++ provider. Keep the default build independent
+# from the preview SDK; users opt in with an explicit SDK root.
+option(AUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI
+    "Enable the optional ONNX Runtime GenAI local chat provider" OFF)
+set(AUTOMINDAI_ONNXRUNTIME_GENAI_ROOT "$ENV{ONNXRUNTIME_GENAI_ROOT}"
+    CACHE PATH "ONNX Runtime GenAI SDK installation root")
+if(AUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI)
+    find_path(AUTOMINDAI_ONNXRUNTIME_GENAI_INCLUDE_DIR
+        NAMES ort_genai.h
+        HINTS "${AUTOMINDAI_ONNXRUNTIME_GENAI_ROOT}"
+        PATH_SUFFIXES include)
+    find_library(AUTOMINDAI_ONNXRUNTIME_GENAI_LIBRARY
+        NAMES onnxruntime-genai onnxruntime_genai
+        HINTS "${AUTOMINDAI_ONNXRUNTIME_GENAI_ROOT}"
+        PATH_SUFFIXES lib lib/x64)
+    if(NOT AUTOMINDAI_ONNXRUNTIME_GENAI_INCLUDE_DIR OR
+       NOT AUTOMINDAI_ONNXRUNTIME_GENAI_LIBRARY)
+        message(FATAL_ERROR
+            "ONNX Runtime GenAI SDK not found. Set ONNXRUNTIME_GENAI_ROOT "
+            "to a package containing include/ort_genai.h and its import library.")
+    endif()
+    target_include_directories(automind_core PRIVATE
+        "${AUTOMINDAI_ONNXRUNTIME_GENAI_INCLUDE_DIR}")
+    target_link_libraries(automind_core PRIVATE
+        "${AUTOMINDAI_ONNXRUNTIME_GENAI_LIBRARY}")
+    target_compile_definitions(automind_core PRIVATE
+        AUTOMINDAI_HAS_ONNXRUNTIME_GENAI=1)
+    message(STATUS "ONNX Runtime GenAI provider enabled")
+else()
+    message(STATUS "ONNX Runtime GenAI provider disabled (optional SDK not requested)")
+endif()
+
 include(CTest)
 
 find_package(Python3 QUIET COMPONENTS Interpreter)
