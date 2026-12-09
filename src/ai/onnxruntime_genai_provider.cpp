@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdint>
 #include <exception>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 #include <sstream>
 #include <utility>
@@ -65,6 +67,7 @@ std::string serialize_messages(const std::vector<ChatMessage>& messages) {
 
 struct OnnxRuntimeGenAIProvider::Impl {
 #ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
+    std::unique_ptr<OgaHandle> runtime;
     std::unique_ptr<OgaModel> model;
     std::unique_ptr<OgaTokenizer> tokenizer;
 #endif
@@ -97,8 +100,9 @@ bool OnnxRuntimeGenAIProvider::initialize() {
     std::lock_guard lock(mutex_);
 #ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
     impl_->ready = false;
-    impl_->model.reset();
     impl_->tokenizer.reset();
+    impl_->model.reset();
+    impl_->runtime.reset();
     initialization_error_.clear();
 
     if (settings_.model_directory.empty()) {
@@ -110,13 +114,27 @@ bool OnnxRuntimeGenAIProvider::initialize() {
         return false;
     }
     try {
+        if (!std::filesystem::is_directory(settings_.model_directory) ||
+            !std::filesystem::is_regular_file(
+                std::filesystem::path(settings_.model_directory) / "genai_config.json")) {
+            initialization_error_ = "Model directory must contain genai_config.json";
+            return false;
+        }
+        impl_->runtime = std::make_unique<OgaHandle>();
         auto config = OgaConfig::Create(settings_.model_directory.c_str());
-        if (!settings_.execution_provider.empty()) {
+        if (!settings_.execution_provider.empty() &&
+            settings_.execution_provider != "follow_config") {
             config->ClearProviders();
-            config->AppendProvider(settings_.execution_provider.c_str());
-            if (settings_.execution_provider == "DirectML") {
-                config->SetProviderOption("DML", "device_id",
-                                          std::to_string(settings_.device_id).c_str());
+            if (settings_.execution_provider != "cpu") {
+                const std::string provider =
+                    settings_.execution_provider == "dml"
+                        ? "DmlExecutionProvider" : settings_.execution_provider;
+                config->AppendProvider(provider.c_str());
+                if (provider == "DmlExecutionProvider") {
+                    const auto device_id = std::to_string(settings_.device_id);
+                    config->SetProviderOption(provider.c_str(), "device_id",
+                                              device_id.c_str());
+                }
             }
         }
         impl_->model = OgaModel::Create(*config);
@@ -124,13 +142,15 @@ bool OnnxRuntimeGenAIProvider::initialize() {
         impl_->ready = true;
         return true;
     } catch (const std::exception& error) {
-        impl_->model.reset();
         impl_->tokenizer.reset();
+        impl_->model.reset();
+        impl_->runtime.reset();
         initialization_error_ = std::string("ONNX Runtime GenAI initialization failed: ") + error.what();
         return false;
     } catch (...) {
-        impl_->model.reset();
         impl_->tokenizer.reset();
+        impl_->model.reset();
+        impl_->runtime.reset();
         initialization_error_ = "ONNX Runtime GenAI initialization failed with an unknown error";
         return false;
     }
@@ -163,8 +183,20 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
 
     try {
         const auto serialized = serialize_messages(messages);
-        auto prompt = impl_->tokenizer->ApplyChatTemplate(nullptr, serialized.c_str(),
-                                                           nullptr, true);
+        std::string chat_template;
+        const auto template_path =
+            std::filesystem::path(settings_.model_directory) / "chat_template.jinja";
+        if (std::filesystem::is_regular_file(template_path)) {
+            std::ifstream input(template_path, std::ios::binary);
+            if (!input) {
+                return {false, {}, "Unable to read model chat_template.jinja"};
+            }
+            std::ostringstream template_buffer;
+            template_buffer << input.rdbuf();
+            chat_template = template_buffer.str();
+        }
+        const auto prompt = impl_->tokenizer->ApplyChatTemplate(
+            chat_template.c_str(), serialized.c_str(), "", true);
         auto sequences = OgaSequences::Create();
         impl_->tokenizer->Encode(prompt.c_str(), *sequences);
         if (sequences->Count() == 0 || sequences->SequenceCount(0) == 0) {
