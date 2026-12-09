@@ -48,7 +48,7 @@ if (-not $environmentPath) {
     Write-Host "Using existing MFA environment: $environmentPath"
 }
 
-$mfaRoot = Join-Path $env:LOCALAPPDATA "AutoMindAI\\MFA"
+$mfaRoot = Join-Path $env:LOCALAPPDATA "AutoMindAI\MFA"
 New-Item -ItemType Directory -Force -Path $mfaRoot | Out-Null
 $env:MFA_ROOT_DIR = $mfaRoot
 
