@@ -52,8 +52,8 @@ std::optional<double> findLoad(
     return result;
 }
 
-bool sustained(const std::deque<HardwareTelemetryAggregator::Sample>& history,
-               std::size_t metricIndex) {
+template <typename History>
+bool sustained(const History& history, std::size_t metricIndex) {
     std::size_t valid = 0;
     std::size_t pressured = 0;
     for (const auto& sample : history) {
