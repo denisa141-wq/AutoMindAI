@@ -61,7 +61,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build xvfb mesa-utils libgl1-mesa-dri libegl1
+          sudo apt-get install -y ninja-build xvfb mesa-utils libgl1-mesa-dri libegl1 libxcb-cursor0
 
       - name: Install Qt 6.8.3
         uses: jurplel/install-qt-action@v4
@@ -94,6 +94,10 @@ jobs:
         shell: bash
         run: |
           export LD_LIBRARY_PATH="$QT_ROOT_DIR/lib:$QT_ROOT_DIR/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+          # Balsam is a Qt GUI utility invoked during asset generation; it must
+          # use the offscreen platform on headless CI. The actual GUI/3D smoke
+          # test below explicitly uses Xvfb + xcb + Mesa OpenGL.
+          export QT_QPA_PLATFORM=offscreen
           cmake --build build --config Release --parallel
 
       - name: Build core and GUI (Windows)
