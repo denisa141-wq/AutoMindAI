@@ -20,6 +20,9 @@ public:
     UFUNCTION(BlueprintImplementableEvent, Category="AutoMindAI|Avatar|Performance")
     void ApplyProjectSpecificAvatarQuality(const FString& HairQuality, bool bEnableThreeDimensionalAvatar);
 
+    UFUNCTION(BlueprintImplementableEvent, Category="AutoMindAI|Avatar|Performance")
+    void RestoreProjectSpecificAvatarQuality();
+
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -33,6 +36,9 @@ private:
 
     UFUNCTION()
     void HandleAvatarQuality(const FString& Json);
+
+    UFUNCTION()
+    void HandleAvatarQualityReset();
 
 private:
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Head;
