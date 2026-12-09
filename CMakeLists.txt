@@ -319,6 +319,24 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
             target_compile_options(canora_voice_engine_qt_test PRIVATE -UNDEBUG)
         endif()
         add_test(NAME canora_voice_engine_qt_test COMMAND canora_voice_engine_qt_test)
+
+        add_executable(qwen3_tts_voice_engine_qt_test
+            tests/qwen3_tts_voice_engine_qt_test.cpp
+        )
+        target_link_libraries(qwen3_tts_voice_engine_qt_test PRIVATE
+            Qt6::Core automind_qt_voice
+        )
+        target_compile_definitions(qwen3_tts_voice_engine_qt_test PRIVATE
+            AUTOMINDAI_TEST_PYTHON_EXECUTABLE="${Python3_EXECUTABLE}"
+            AUTOMINDAI_TEST_FAKE_WORKER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/fake_qwen3_tts_worker.py"
+        )
+        automindai_enable_warnings(qwen3_tts_voice_engine_qt_test)
+        if(MSVC)
+            target_compile_options(qwen3_tts_voice_engine_qt_test PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(qwen3_tts_voice_engine_qt_test PRIVATE -UNDEBUG)
+        endif()
+        add_test(NAME qwen3_tts_voice_engine_qt_test COMMAND qwen3_tts_voice_engine_qt_test)
     endif()
 
     add_test(
