@@ -6,7 +6,7 @@ namespace automind::runtime {
 
 bool InferenceBackendRegistry::register_initialized(
     InitializedInferenceBackend backend) {
-    if (backend.id.empty()) {
+    if (backend.id.empty() || !backend.self_test_passed) {
         return false;
     }
 
