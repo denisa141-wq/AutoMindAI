@@ -59,7 +59,12 @@ int main(int argc, char* argv[]) {
         .filePath(QStringLiteral("hardware_sensor_worker/AutoMindAI.HardwareSensorWorker.exe"));
     const QString configuredHardwareWorker = hardwareSettings.value(
         QStringLiteral("hardware.sensor_worker_executable"), defaultHardwareWorker).toString().trimmed();
-    const QFileInfo hardwareWorkerInfo(configuredHardwareWorker);
+    const QFileInfo configuredWorkerInfo(configuredHardwareWorker);
+    const QString resolvedHardwareWorker = configuredWorkerInfo.isAbsolute()
+        ? configuredWorkerInfo.absoluteFilePath()
+        : QDir(QFileInfo(QString::fromStdString(configPath.string())).absolutePath())
+            .absoluteFilePath(configuredHardwareWorker);
+    const QFileInfo hardwareWorkerInfo(resolvedHardwareWorker);
     if (hardwareWorkerInfo.exists() && hardwareWorkerInfo.isFile()) {
         hardwareSensorWorker.configure(hardwareWorkerInfo.absoluteFilePath(),
             {QStringLiteral("--interval-ms"), QStringLiteral("1000")});
