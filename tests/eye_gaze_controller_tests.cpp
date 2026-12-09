@@ -94,5 +94,53 @@ int main() {
     assert(std::abs(idle_controller.state().left_yaw_degrees) < 0.001F);
     assert(std::abs(idle_controller.state().left_pitch_degrees) < 0.001F);
 
+    // Spontaneous blinks are deterministic, bilateral, bounded and naturally timed.
+    EyeGazeController blink_a;
+    EyeGazeController blink_b;
+    EyeTarget blink_target;
+    blink_target.micro_saccades_enabled = false;
+    float first_blink_frame = -1.0F;
+    float peak_blink = 0.0F;
+    for (int frame = 0; frame < 1800; ++frame) {
+        blink_a.update(blink_target, 1.0F / 60.0F);
+        blink_b.update(blink_target, 1.0F / 60.0F);
+        const auto& a = blink_a.state();
+        const auto& b = blink_b.state();
+        assert(std::abs(a.blink_left - b.blink_left) < 0.000001F);
+        assert(std::abs(a.blink_right - b.blink_right) < 0.000001F);
+        assert(std::isfinite(a.blink_left) && a.blink_left >= 0.0F && a.blink_left <= 1.0F);
+        assert(std::isfinite(a.blink_right) && a.blink_right >= 0.0F && a.blink_right <= 1.0F);
+        peak_blink = std::max(peak_blink, a.blink_left);
+        if (first_blink_frame < 0.0F && a.blink_left > 0.90F) {
+            first_blink_frame = static_cast<float>(frame);
+        }
+    }
+    assert(first_blink_frame >= 120.0F && first_blink_frame <= 360.0F);
+    assert(peak_blink > 0.90F);
+
+    // Suppression aborts an in-progress automatic blink; manual blink input remains available.
+    EyeGazeController suppressed_controller;
+    EyeTarget suppressed_target;
+    suppressed_target.micro_saccades_enabled = false;
+    for (int i = 0; i < 240; ++i) suppressed_controller.update(suppressed_target, 1.0F / 60.0F);
+    suppressed_target.suppress_automatic_blink = true;
+    suppressed_target.blink_left = 0.0F;
+    suppressed_target.blink_right = 0.0F;
+    for (int i = 0; i < 30; ++i) suppressed_controller.update(suppressed_target, 1.0F / 60.0F);
+    assert(suppressed_controller.state().blink_left < 0.01F);
+    assert(suppressed_controller.state().blink_right < 0.01F);
+    suppressed_target.blink_left = 0.6F;
+    suppressed_target.blink_right = 0.4F;
+    for (int i = 0; i < 30; ++i) suppressed_controller.update(suppressed_target, 1.0F / 60.0F);
+    assert(suppressed_controller.state().blink_left > 0.59F);
+    assert(suppressed_controller.state().blink_right > 0.39F);
+
+    // Disabling automatic blinking never disables externally requested blink values.
+    suppressed_target.automatic_blink_enabled = false;
+    suppressed_target.suppress_automatic_blink = false;
+    for (int i = 0; i < 30; ++i) suppressed_controller.update(suppressed_target, 1.0F / 60.0F);
+    assert(suppressed_controller.state().blink_left > 0.59F);
+    assert(suppressed_controller.state().blink_right > 0.39F);
+
     return 0;
 }
