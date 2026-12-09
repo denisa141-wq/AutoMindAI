@@ -32,6 +32,11 @@ settings or device configuration. It does not request elevation and does not
 install kernel drivers. It must not be used to automatically update or roll
 back drivers.
 
+At this stage the selected runtime tier is logged for diagnostics only. It
+does not yet force Qt/Unreal rendering quality, change inference backends or
+alter task concurrency. Those controls will be connected after inventory
+validation on supported Windows hardware.
+
 ## Validation
 
 The Windows CI test verifies CPU topology and physical-memory inventory, and
