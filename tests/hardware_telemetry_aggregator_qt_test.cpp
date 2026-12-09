@@ -50,6 +50,9 @@ int main() {
     assert(telemetry.ram_used_pct == 55.0);
     assert(telemetry.vram_used_pct == 20.0);
     assert(telemetry.sustained_pressure);
+    const auto assessment = assess_hardware_upgrades(telemetry, {});
+    assert(assessment.telemetry_sufficient);
+    assert(assessment.primary_bottleneck == ResourceBottleneck::Cpu);
 
     aggregator.reset();
     telemetry = aggregator.ingest(snapshot(now, 99.0, 30.0, 20.0, 10.0));
@@ -65,6 +68,16 @@ int main() {
         telemetry = aggregator.ingest(snapshot(
             now.addSecs(i), i < 7 ? 98.0 : 20.0, 20.0, 20.0, 20.0));
     }
+    assert(!telemetry.sustained_pressure);
+
+    // A long gap breaks the continuous window even if previous samples were high.
+    aggregator.reset();
+    for (int i = 0; i < 9; ++i) {
+        telemetry = aggregator.ingest(snapshot(
+            now.addSecs(i), 96.0, 20.0, 20.0, 20.0));
+    }
+    telemetry = aggregator.ingest(snapshot(
+        now.addSecs(20), 96.0, 20.0, 20.0, 20.0));
     assert(!telemetry.sustained_pressure);
 
     return 0;
