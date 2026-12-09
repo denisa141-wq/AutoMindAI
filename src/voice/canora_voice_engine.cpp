@@ -152,7 +152,12 @@ SynthesisResult CanoraVoiceEngine::synthesize(const VoiceRequest& request) {
     payload.insert(QStringLiteral("text"), QString::fromUtf8(request.text.data(),
         static_cast<qsizetype>(request.text.size())));
     payload.insert(QStringLiteral("speed"), request.speed);
-    process.write(QJsonDocument(payload).toJson(QJsonDocument::Compact));
+    const QByteArray requestJson = QJsonDocument(payload).toJson(QJsonDocument::Compact);
+    if (process.write(requestJson) != requestJson.size()) {
+        process.kill();
+        process.waitForFinished(5'000);
+        return {false, {}, "Could not send the complete request to the Canora worker."};
+    }
     process.closeWriteChannel();
 
     if (!process.waitForFinished(120'000)) {
