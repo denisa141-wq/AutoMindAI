@@ -135,7 +135,7 @@ bool OnnxRuntimeGenAIProvider::initialize_locked() {
         if (!std::filesystem::is_directory(settings_.model_directory) ||
             !std::filesystem::is_regular_file(
                 std::filesystem::path(settings_.model_directory) / "genai_config.json")) {
-            initialization_error_ = "Model directory must contain genai_config.json";
+            initialization_error_ = "model directory must contain genai_config.json";
             return false;
         }
         (void)process_runtime_handle();
@@ -185,6 +185,14 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
     (void)options;
     return {false, {}, "ONNX Runtime GenAI support was not enabled at build time"};
 #else
+    if (messages.empty()) return {false, {}, "At least one chat message is required"};
+    if (options.max_output_tokens == 0 || options.max_output_tokens > 131072) {
+        return {false, {}, "Output token limit must be between 1 and 131072"};
+    }
+    if (!std::isfinite(options.temperature) || options.temperature < 0.0 ||
+        options.temperature > 2.0) {
+        return {false, {}, "Temperature must be finite and between 0 and 2"};
+    }
     if (!impl_ || !impl_->ready) {
         if (!initialize_locked()) {
             return {false, {}, initialization_error_.empty()
@@ -193,14 +201,6 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
     }
     if (!impl_->model || !impl_->tokenizer) {
         return {false, {}, "ONNX Runtime GenAI provider is not ready"};
-    }
-    if (messages.empty()) return {false, {}, "At least one chat message is required"};
-    if (options.max_output_tokens == 0 || options.max_output_tokens > 131072) {
-        return {false, {}, "Output token limit must be between 1 and 131072"};
-    }
-    if (!std::isfinite(options.temperature) || options.temperature < 0.0 ||
-        options.temperature > 2.0) {
-        return {false, {}, "Temperature must be finite and between 0 and 2"};
     }
 
     try {
