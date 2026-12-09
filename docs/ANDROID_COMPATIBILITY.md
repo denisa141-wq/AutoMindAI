@@ -16,6 +16,9 @@
 - The local SQLite outbox/inbox must continue accepting diagnostic and knowledge events while offline. Background scheduling must comply with Android 8 background-execution limits; foreground work must be visible to the user when required by platform policy.
 - Use app-private storage and Android's supported file-selection/sharing mechanisms. Do not assume unrestricted access to shared storage.
 - Support arm64-v8a. Add armeabi-v7a when the selected native dependencies and build pipeline can produce and test it; do not claim support for an ABI that is not shipped.
+- A hardware-capability collector must report CPU cores, total/available RAM, GPU compute support, dedicated GPU memory when exposed, battery-saver/power state and thermal state when available. Unknown metrics remain unknown; they must not be guessed.
+- The portable runtime policy selects Minimal, Balanced or High mode. Minimal mode uses a 2D avatar, cloud-preferred inference, one heavy task at a time and no local model memory allocation. Balanced mode enables 3D only when GPU capability is detected and limits local inference resources. High mode permits local-first inference only when RAM, CPU and GPU thresholds are met.
+- Re-evaluate the runtime profile after memory pressure, battery-saver changes, power connection changes or thermal-state changes. Battery saver and thermal pressure disable heavy background tasks and reduce animation/workload.
 - The diagnostic and sync functions must remain usable when the device cannot render the 3D avatar. Use a lightweight 2D/status fallback and capability-gate 3D features.
 
 ## Required validation matrix
