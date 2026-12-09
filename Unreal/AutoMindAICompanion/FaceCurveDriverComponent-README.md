@@ -1,17 +1,28 @@
-# Face curve driver (archive integration)
+# MetaHuman face curve driver
 
-The archive's configurable face-curve mapping and smoothing idea has been adapted to the existing AutoMindAI companion protocol. It does not replace the current WebSocket client or protocol implementation.
+The Unreal companion has two facial output paths. The generic `UAvatarFaceAnimationComponent` writes ARKit-style morph targets and is intended for the generated GLB/test rig. For a MetaHuman, use `UFaceCurveDriverComponent` only and leave `bApplyAsMorphTargets` disabled. This avoids trying to write MetaHuman Control Rig channels as mesh morph targets.
 
-## Add to an avatar
+## Blueprint setup
 
-1. Add `UFaceCurveDriverComponent` to the avatar actor or MetaHuman character Blueprint.
-2. Ensure the face skeletal mesh component is named `Face`, or set `FaceMeshComponentName` to the actual component name.
-3. For MetaHuman, leave `bApplyAsMorphTargets` disabled. In the Face Animation Blueprint, read `GetFaceCurves()` and connect the values to a `Modify Curve` node.
-4. For a skeletal mesh that uses morph targets with the same names as the configured mappings, enable `bApplyAsMorphTargets`.
-5. Replace the suggested curve names and weights with names verified against the actual rig.
+1. Open the MetaHuman character Blueprint and add `UFaceCurveDriverComponent`.
+2. In the component, leave `bApplyAsMorphTargets = false`.
+3. Keep the eight emotion mappings or replace every curve name with the actual face-control curve names exported by the selected MetaHuman Face Animation Blueprint. The bundled names are suggestions, not a verified mapping for every MetaHuman version.
+4. In the MetaHuman Face Animation Blueprint, obtain the component with `Get Component by Class (FaceCurveDriverComponent)` from the owning actor. Read `GetFaceCurves()` on the game thread and pass the resulting curve values to the face animation graph's `Modify Curve` stage. Do not query actor components from worker-thread animation update code.
+5. Add the six speech curve names in `SpeechCurves` and map them to the rig's jaw-open, pucker, funnel, mouth-close and smile controls.
+6. Confirm the face graph does not overwrite these controls later in the same animation graph. If it does, place the curve modification after the facial Control Rig node or merge the values in that graph.
 
-## Data flow
+## Runtime behavior
 
-The component subscribes to `UCompanionClientSubsystem::OnAvatarState`, accepts only the current versioned envelope's `payload.emotion` object, requires all eight channels to be finite numbers, clamps values to [0, 1], and smooths changes with `FMath::FInterpTo`. Multiple channels targeting one curve are added and clamped to [0, 1].
+`UFaceCurveDriverComponent` consumes the authenticated companion's `avatar.state` emotion payload and `speech.started`, `speech.visemes` and `speech.ended` events. Emotion channels are smoothed, and speech-derived curve values have their own smoothing stage before both are combined into one curve map. Viseme batches are turn-scoped, ordered, limited to 64 events per packet and 512 queued events per turn; offsets are measured from the shared speech-start time. Stale turn IDs, invalid numbers, unsupported visemes and malformed batch metadata are rejected.
 
-The default MetaHuman curve names are unverified starting suggestions, not a guaranteed mapping for every MetaHuman version. The component unsubscribes during EndPlay. No alternate protocol or mock host is introduced.
+The curve map is exposed with `GetFaceCurves()`. The MetaHuman Face Animation Blueprint remains the final adapter to the exact rig curves. There is no claim of a completed live MetaHuman test until the plugin is built in UE 5.6 and the project is run with an actual licensed MetaHuman asset.
+
+## Validation checklist
+
+- UE 5.6 Win64 Development and Editor targets compile.
+- The Face Animation Blueprint receives all eight emotion curves.
+- A known `aa` viseme increases jaw-open; `PP` closes the lips; `ou` increases pucker.
+- `speech.ended` returns the speech-driven curves to neutral without clearing persistent emotion state.
+- Emotion and speech can overlap without one overwriting the other.
+- EndPlay removes both avatar-state and speech-event delegates.
+- The generated GLB path remains functional and does not require MetaHuman.
