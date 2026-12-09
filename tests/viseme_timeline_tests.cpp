@@ -102,12 +102,12 @@ int main() {
         {"ʑ", 320, 80, 1.0F}
     };
     const auto palatalizedVisemes = build_viseme_timeline(palatalizedIpa, 400, 400);
-    assert(palatalizedVisemes.size() == 5);
+    assert(palatalizedVisemes.size() == 4);
     assert(palatalizedVisemes[0].viseme == "kk");
-    assert(palatalizedVisemes[1].viseme == "kk");
-    assert(palatalizedVisemes[2].viseme == "DD");
-    assert(palatalizedVisemes[3].viseme == "kk");
-    assert(palatalizedVisemes[4].viseme == "CH");
+    assert(palatalizedVisemes[0].duration_ms == 160);
+    assert(palatalizedVisemes[1].viseme == "DD");
+    assert(palatalizedVisemes[2].viseme == "kk");
+    assert(palatalizedVisemes[3].viseme == "CH");
 
     std::string rejectionReason;
     assert(build_viseme_timeline(unknownPhoneme, 400, 800, 512, &rejectionReason).empty());
