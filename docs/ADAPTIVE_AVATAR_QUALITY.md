@@ -12,7 +12,7 @@ change operating-system settings.
 | Tier | Screen percentage | Texture pool budget | Shadows | Effects | Hair | Animation update |
 |---|---:|---:|---:|---:|---|---:|
 | Minimal | 60% | 512 MiB | Off | Low/off | Cards | 15 Hz |
-| Balanced | 80% | 1024 MiB | Medium | Medium | Cards | 30 Hz |
+| Balanced | 80% | 1024 MiB | Medium | Medium | Cards | 20 Hz |
 | High | 100% | 2048 MiB | High | High | Strands | 60 Hz |
 
 These are initial policy targets, not guaranteed frame-rate promises. The
