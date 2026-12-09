@@ -58,13 +58,8 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
     lipSyncTimer_->setInterval(30);
     connect(lipSyncTimer_, &QTimer::timeout, this, &VoicePlaybackController::updateLipSync);
 
-    const QString engineId = settings.value(QStringLiteral("voice.engine"),
+    preferredEngineId_ = settings.value(QStringLiteral("voice.engine"),
         QStringLiteral("canora")).toString().trimmed().toLower();
-    if (engineId != QStringLiteral("canora")) {
-        setStatus(QStringLiteral("Выбранный голосовой движок пока не подключён: ") + engineId);
-        return;
-    }
-
     const QString python = settings.value(QStringLiteral("voice.python"),
         QStringLiteral("python")).toString();
     const QString worker = resolveFromApplicationRoot(settings.value(
@@ -77,14 +72,37 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
         QStringLiteral("voice.onnx_model"),
         QStringLiteral("models/canora-russian/onnx/model_quantized.onnx")).toString(),
         applicationRoot);
+    const QString piperExecutable = settings.value(
+        QStringLiteral("voice.piper_executable"), QStringLiteral("piper")).toString();
+    const QString piperModel = resolveFromApplicationRoot(settings.value(
+        QStringLiteral("voice.piper_model"), QStringLiteral("models/piper/ru_RU-irina-medium.onnx")).toString(),
+        applicationRoot);
 
     engine_ = std::make_shared<automind::voice::CanoraVoiceEngine>(
         python, worker, modelDirectory, onnxModel);
+    piperEngine_ = std::make_shared<automind::voice::PiperVoiceEngine>(
+        piperExecutable, piperModel);
+    voiceManager_ = std::make_shared<automind::voice::VoiceManager>();
+    voiceManager_->add_engine(engine_);
+    voiceManager_->add_engine(piperEngine_);
+    voiceManager_->set_preferred_engine(preferredEngineId_.toStdString());
     if (!enabled_) setStatus(QStringLiteral("Голосовой вывод отключён в настройках."));
-    else if (!engine_->is_available()) {
-        setStatus(QStringLiteral("Canora не настроен. Установите модель по инструкции docs/CANORA_SETUP_RU.md."));
-    } else {
-        setStatus(QStringLiteral("Canora готов. Голос: vera."));
+    else if (voiceManager_->active_engine_id().empty())
+        setStatus(QStringLiteral("Голосовые движки не настроены. Установите Canora или Piper."));
+    else setStatus(QStringLiteral("Голосовой движок готов: ") +
+        QString::fromStdString(voiceManager_->active_engine_id()));
+
+    if (profile_) {
+        connect(profile_, &ProfileController::profileChanged, this, [this]() {
+            emit enabledChanged();
+            if (voiceManager_ && profile_) {
+                const QString voiceId = profile_->voiceId();
+                const bool maleVoice = voiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
+                    !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
+                voiceManager_->set_preferred_engine(
+                    (maleVoice ? QStringLiteral("piper") : preferredEngineId_).toStdString());
+            }
+        });
     }
 }
 
@@ -127,10 +145,11 @@ void VoicePlaybackController::setEnabled(bool enabled) {
     enabled_ = enabled;
     emit enabledChanged();
     if (!enabled()) stop();
-    else if (!engine_ || !engine_->is_available()) {
-        setStatus(QStringLiteral("Голос включён, но Canora ещё не установлен."));
+    else if (!voiceManager_ || voiceManager_->active_engine_id().empty()) {
+        setStatus(QStringLiteral("Голос включён, но Canora и Piper не настроены."));
     } else {
-        setStatus(QStringLiteral("Canora готов. Голос: vera."));
+        setStatus(QStringLiteral("Голосовой движок готов: ") +
+            QString::fromStdString(voiceManager_->active_engine_id()));
     }
 }
 
@@ -153,13 +172,8 @@ void VoicePlaybackController::testVoice() {
 
 void VoicePlaybackController::speak(const QString& text) {
     if (!enabled() || text.trimmed().isEmpty()) return;
-    if (profile_ && profile_->voiceId().contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
-        !profile_->voiceId().contains(QStringLiteral("female"), Qt::CaseInsensitive)) {
-        setStatus(QStringLiteral("Canora пока имеет только женский голос vera. Мужской движок будет добавлен отдельно."));
-        return;
-    }
-    if (!engine_ || !engine_->is_available()) {
-        setStatus(QStringLiteral("Голос недоступен: проверьте установку Canora."));
+    if (!voiceManager_ || voiceManager_->active_engine_id().empty()) {
+        setStatus(QStringLiteral("Голос недоступен: установите Canora или настройте локальный Piper."));
         return;
     }
     if (synthesisThread_) {
@@ -168,17 +182,20 @@ void VoicePlaybackController::speak(const QString& text) {
     }
 
     stop();
-    setStatus(QStringLiteral("Синтезирую речь Canora..."));
+    setStatus(QStringLiteral("Синтезирую речь..."));
     const std::string utf8 = text.toUtf8().toStdString();
     synthesisThread_ = QThread::create([this, utf8]() {
         automind::voice::VoiceRequest request;
         request.text = utf8;
-        request.voice_id = "vera";
+        const QString profileVoiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
+        const bool maleVoice = profileVoiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
+            !profileVoiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
+        request.voice_id = maleVoice ? std::string{} : std::string{"vera"};
         request.style = automind::voice::VoiceStyle::Neutral;
         request.speed = speed_;
-        auto result = engine_->synthesize(request);
+        auto result = voiceManager_->synthesize(request);
         QMetaObject::invokeMethod(this, [this, result = std::move(result)]() mutable {
-            if (!enabled_) return;
+            if (!enabled()) return;
             if (!result.success) {
                 setStatus(QStringLiteral("Ошибка синтеза речи: ") +
                     QString::fromStdString(result.error));
@@ -318,7 +335,7 @@ void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& 
         setStatus(QStringLiteral("Не удалось запустить аудиовывод: ") +
             QString::number(static_cast<int>(error)));
     } else {
-        setStatus(QStringLiteral("Говорю: Canora / vera."));
+        setStatus(QStringLiteral("Воспроизведение речи AutoMindAI."));
     }
 }
 
