@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Static contract checks for the Unreal companion client.
+
+These checks do not replace a native UE build or a live WebSocket runtime test.
+They guard critical source-level protocol and lifecycle invariants in CI.
+"""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp"
+HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h"
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def function_body(source: str, signature: str) -> str:
+    start = source.find(signature)
+    require(start >= 0, f"Missing function: {signature}")
+    opening = source.find("{", start)
+    require(opening >= 0, f"Missing body for function: {signature}")
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    raise AssertionError(f"Unclosed function body: {signature}")
+
+
+def main() -> int:
+    source = CPP.read_text(encoding="utf-8")
+    header = HEADER.read_text(encoding="utf-8")
+
+    connected = function_body(source, "void UCompanionClientSubsystem::HandleConnected()")
+    accepted = function_body(source, 'if (Type == TEXT("auth.accepted"))')
+    rejected = function_body(source, 'if (Type == TEXT("auth.rejected"))')
+    reconnect = function_body(source, "void UCompanionClientSubsystem::ScheduleReconnect()")
+    timeout = function_body(source, "bool UCompanionClientSubsystem::HandleHandshakeTimeout(float)")
+    stop = function_body(source, "void UCompanionClientSubsystem::StopCompanion()")
+    inbound = function_body(source, "void UCompanionClientSubsystem::HandleMessage(const FString& Message)")
+
+    # Authentication is the first application frame; readiness follows a
+    # validated host-issued session acknowledgement, never socket connect.
+    require('SetStringField(TEXT("type"), TEXT("auth"))' in connected,
+            "Socket connect must send the auth frame.")
+    require("SendReady();" not in connected,
+            "companion.ready must not be sent before auth.accepted.")
+    require("AcceptedSession.IsEmpty()" in accepted and "AcceptedSession.Len() > 128" in accepted,
+            "Host session id must be non-empty and length-bounded.")
+    require(accepted.find("SessionId = AcceptedSession;") < accepted.find("SendReady();"),
+            "The accepted session must be stored before companion.ready.")
+    require("StopCompanion();" in rejected,
+            "Rejected authentication must stop the companion and clear credentials.")
+
+    # Protocol envelope and replay/size protections.
+    require("Message.Len() > 65536" in inbound,
+            "Inbound WebSocket messages must be size-limited.")
+    for token in ('TEXT("protocol")', 'TEXT("session_id")', 'TEXT("sequence")',
+                  'TEXT("payload")'):
+        require(token in inbound, f"Inbound envelope validation missing {token}.")
+    require("Sequence > 9007199254740991.0" in inbound,
+            "Sequence values must stay within the exact JSON integer range.")
+    require("Sequence <= static_cast<double>(LastInboundSequence)" in inbound,
+            "Duplicate or replayed inbound sequence values must be rejected.")
+
+    # Reconnect and authentication timeout are bounded and cancellable.
+    require("FMath::Min(30.0f" in reconnect and "FMath::Pow(2.0f" in reconnect,
+            "Reconnect delay must use capped exponential backoff.")
+    require("bReconnectScheduled" in reconnect and "bStopping" in reconnect,
+            "Reconnect must be deduplicated and disabled during shutdown.")
+    require("ScheduleReconnect();" in timeout and "Socket->Close();" in timeout,
+            "Handshake timeout must close the unauthenticated socket and retry.")
+    require("ClearReconnectTicker();" in accepted,
+            "Successful authentication must cancel a pending reconnect.")
+    require("ClearHandshakeTicker();" in accepted,
+            "Successful authentication must cancel the handshake timeout.")
+
+    # Loopback-only endpoint and secret hygiene.
+    require('Host != TEXT("127.0.0.1")' in source,
+            "Companion endpoint must remain loopback-only.")
+    log_lines = [line for line in source.splitlines() if "UE_LOG" in line]
+    require(not any(re.search(r"AuthToken|\btoken\b", line, re.IGNORECASE)
+                    for line in log_lines),
+            "Authentication token must never be written to UE logs.")
+
+    # Shutdown must clear timers, delegates, socket and sensitive state.
+    for expected in ("ClearReconnectTicker();", "ClearHandshakeTicker();",
+                     "AuthToken.Reset();", "SessionId.Reset();",
+                     "Socket->OnMessage().Clear();", "Socket.Reset();"):
+        require(expected in stop, f"StopCompanion cleanup missing: {expected}")
+    require("void StopCompanion();" in header and "bool IsConnected() const;" in header,
+            "Public lifecycle API declarations are missing.")
+
+    print("Unreal companion client source contract checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except AssertionError as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        raise SystemExit(1)

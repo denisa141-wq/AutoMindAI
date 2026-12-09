@@ -1,0 +1,90 @@
+name: AutoMindAI Unreal Engine 5.6 native validation
+
+on:
+  push:
+    branches:
+      - ci/ue56-native-validation
+    paths:
+      - "Unreal/**"
+      - ".github/workflows/ue56-native-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ue56-native-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ue56-windows:
+    name: UE 5.6 Win64 native compile
+    runs-on: [self-hosted, Windows, UE5.6]
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate runner toolchain and project descriptors
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ([string]::IsNullOrWhiteSpace($env:UE_ROOT)) {
+            throw "UE_ROOT is not configured on this runner."
+          }
+          $build = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
+          $editor = Join-Path $env:UE_ROOT "Engine/Binaries/Win64/UnrealEditor.exe"
+          if (-not (Test-Path $build)) { throw "Unreal Build.bat not found: $build" }
+          if (-not (Test-Path $editor)) { throw "UnrealEditor.exe not found: $editor" }
+          $uproject = Get-Content "Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject" -Raw | ConvertFrom-Json
+          if ($uproject.EngineAssociation -ne "5.6") { throw "Sample project must target UE 5.6." }
+          $plugin = Get-Content "Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin" -Raw | ConvertFrom-Json
+          if (-not ($plugin.Modules | Where-Object { $_.Name -eq "AutoMindAICompanion" -and $_.Type -eq "Runtime" })) {
+            throw "Runtime module descriptor is missing or invalid."
+          }
+          & $editor -version
+          if ($LASTEXITCODE -ne 0) { throw "UnrealEditor version probe failed." }
+          Write-Host "UE_ROOT=$env:UE_ROOT"
+
+      - name: Install plugin into isolated sample project
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $project = Join-Path $PWD "Unreal/AutoMindAICompanionSample"
+          $source = Join-Path $PWD "Unreal/AutoMindAICompanion"
+          $target = Join-Path $project "Plugins/AutoMindAICompanion"
+          New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+          if (Test-Path $target) { Remove-Item -Recurse -Force $target }
+          Copy-Item -Recurse $source $target
+          if (-not (Test-Path (Join-Path $target "AutoMindAICompanion.uplugin"))) {
+            throw "Plugin descriptor missing after installation."
+          }
+
+      - name: Build Win64 Development game target
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $project = (Resolve-Path "Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject").Path
+          $build = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
+          & $build AutoMindAICompanionSample Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE 2>&1 | Tee-Object -FilePath ue56-game-build.log
+          if ($LASTEXITCODE -ne 0) { throw "UE 5.6 game target build failed: $LASTEXITCODE" }
+
+      - name: Build Win64 Development Editor target (UHT and editor module integration)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $project = (Resolve-Path "Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject").Path
+          $build = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
+          & $build AutoMindAICompanionSampleEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE 2>&1 | Tee-Object -FilePath ue56-editor-build.log
+          if ($LASTEXITCODE -ne 0) { throw "UE 5.6 editor target build failed: $LASTEXITCODE" }
+
+      - name: Upload native build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ue56-native-build-logs
+          path: |
+            ue56-game-build.log
+            ue56-editor-build.log
+          if-no-files-found: warn
+          retention-days: 14

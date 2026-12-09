@@ -30,6 +30,16 @@ int main(int argc, char** argv) {
     assert(!server.isAuthenticated());
 
     QWebSocket client;
+    bool authAckReceived = false;
+    QEventLoop authAckLoop;
+    QObject::connect(&client, &QWebSocket::textMessageReceived, &authAckLoop,
+                     [&](const QString& text) {
+        const auto ack = QJsonDocument::fromJson(text.toUtf8()).object();
+        authAckReceived = ack.value(QStringLiteral("type")).toString() ==
+                              QStringLiteral("auth.accepted") &&
+                          ack.value(QStringLiteral("session_id")).toString() == session;
+        if (authAckReceived) authAckLoop.quit();
+    });
     QEventLoop authenticatedLoop;
     QObject::connect(&server, &CompanionServer::authenticated,
                      &authenticatedLoop, &QEventLoop::quit);
@@ -42,6 +52,8 @@ int main(int argc, char** argv) {
     });
     waitFor(authenticatedLoop);
     assert(server.isAuthenticated());
+    waitFor(authAckLoop);
+    assert(authAckReceived);
 
     bool received = false;
     QEventLoop messageLoop;
@@ -60,6 +72,45 @@ int main(int argc, char** argv) {
     client.sendTextMessage(QString::fromUtf8(readyBytes));
     waitFor(messageLoop);
     assert(received);
+
+    // Exercise the host-to-companion avatar.state path with all eight
+    // normalized emotion channels and verify the exact v1 envelope.
+    QJsonObject emotion{
+        {QStringLiteral("joy"), 0.8},
+        {QStringLiteral("sadness"), 0.0},
+        {QStringLiteral("surprise"), 0.1},
+        {QStringLiteral("empathy"), 0.5},
+        {QStringLiteral("interest"), 0.7},
+        {QStringLiteral("fatigue"), 0.0},
+        {QStringLiteral("motivation"), 0.6},
+        {QStringLiteral("curiosity"), 0.9}
+    };
+    Message avatarState;
+    avatarState.type = QStringLiteral("avatar.state");
+    avatarState.session_id = session;
+    avatarState.sequence = 1;
+    avatarState.payload.insert(QStringLiteral("emotion"), emotion);
+
+    bool avatarStateReceived = false;
+    QEventLoop avatarStateLoop;
+    QObject::connect(&client, &QWebSocket::textMessageReceived, &avatarStateLoop,
+                     [&](const QString& text) {
+        const auto envelope = QJsonDocument::fromJson(text.toUtf8()).object();
+        const auto payload = envelope.value(QStringLiteral("payload")).toObject();
+        const auto receivedEmotion = payload.value(QStringLiteral("emotion")).toObject();
+        avatarStateReceived =
+            envelope.value(QStringLiteral("protocol")).toInt() == 1 &&
+            envelope.value(QStringLiteral("type")).toString() == QStringLiteral("avatar.state") &&
+            envelope.value(QStringLiteral("session_id")).toString() == session &&
+            envelope.value(QStringLiteral("sequence")).toInt() == 1 &&
+            receivedEmotion.size() == 8 &&
+            qFuzzyCompare(receivedEmotion.value(QStringLiteral("joy")).toDouble(), 0.8) &&
+            qFuzzyCompare(receivedEmotion.value(QStringLiteral("curiosity")).toDouble(), 0.9);
+        if (avatarStateReceived) avatarStateLoop.quit();
+    });
+    assert(server.send(avatarState, &error));
+    waitFor(avatarStateLoop);
+    assert(avatarStateReceived);
 
     bool rejected = false;
     QEventLoop rejectionLoop;
@@ -85,6 +136,23 @@ int main(int argc, char** argv) {
     client.open(QUrl(QStringLiteral("ws://127.0.0.1:%1").arg(server.port())));
     waitFor(reauthenticatedLoop);
     assert(server.isAuthenticated());
+
+    // Sequence numbers remain monotonic across a transport reconnect within
+    // the same host session; the host must accept sequence 2 after sequence 1.
+    bool postReconnectMessageReceived = false;
+    QEventLoop postReconnectLoop;
+    QObject::connect(&server, &CompanionServer::messageReceived,
+                     &postReconnectLoop, [&](const Message& message) {
+        postReconnectMessageReceived =
+            message.type == QStringLiteral("companion.ready") &&
+            message.sequence == 2 && message.session_id == session;
+        if (postReconnectMessageReceived) postReconnectLoop.quit();
+    });
+    Message readyAfterReconnect = ready;
+    readyAfterReconnect.sequence = 2;
+    client.sendTextMessage(QString::fromUtf8(encode(readyAfterReconnect)));
+    waitFor(postReconnectLoop);
+    assert(postReconnectMessageReceived);
 
     client.close();
     server.stop();
