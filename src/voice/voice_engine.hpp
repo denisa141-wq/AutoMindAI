@@ -22,10 +22,20 @@ struct AudioBuffer {
     std::uint8_t channels{1};
 };
 
+// Provider-supplied phoneme alignment, measured from the first sample of AudioBuffer.
+struct PhonemeTiming {
+    std::string phoneme;       // Canonical provider token (ARPABET-style, case-insensitive).
+    std::uint32_t offset_ms{0};
+    std::uint32_t duration_ms{0};
+    float confidence{1.0F};
+};
+
 struct SynthesisResult {
     bool success{false};
     AudioBuffer audio;
     std::string error;
+    // Empty means that this provider does not expose real phoneme timestamps.
+    std::vector<PhonemeTiming> phoneme_timings;
 };
 
 class IVoiceEngine {
