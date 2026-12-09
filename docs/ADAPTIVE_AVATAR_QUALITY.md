@@ -43,14 +43,29 @@ payload containing: policy version, tier, screen percentage, texture-pool
 budget, shadow/effect levels, hair mode, animation update rate, and the
 apply_changes/safety_limited flags.
 
-The UE side must:
-- apply the recommendation only when apply_changes is true;
-- preserve a user override and save it separately from automatically selected
-  quality;
-- avoid synchronous shader compilation or asset streaming during ECU work;
-- apply settings on the game thread and retain the previous settings for rollback;
-- report measured frame time, GPU memory pressure and applied profile;
-- reject unknown policy versions and out-of-range values.
+## Current adapter status
 
-This contract is not proof of a running Unreal Engine 5.6 integration. UE-side
-application and MetaHuman validation remain a separate required test.
+The desktop host sends this payload after the Unreal companion authenticates.
+The v1 protocol validates every required field and rejects unsupported versions,
+out-of-range values, unknown tiers and unknown hair modes.
+
+The Unreal C++ subsystem currently:
+- applies screen percentage, texture-pool budget, shadow, effects and
+  post-processing scalability console variables only when apply_changes is true;
+- snapshots each console variable's previous value once and restores those
+  values when the companion is stopped or deinitialized;
+- broadcasts the validated JSON recommendation to Blueprint through
+  OnAvatarQualityReceived so the project's MetaHuman Blueprint can map hair
+  cards/strands and avatar visibility to its actual groom/mesh assets;
+- leaves the current rendering settings untouched when apply_changes is false.
+
+Animation update rate and MetaHuman-specific hair/visibility are currently
+provided to Blueprint but are not automatically enforced by native C++.
+Diagnostic-transaction state is supported by the policy API, but the desktop
+application has not yet connected a live ECU transaction-state provider to it.
+The current startup recommendation therefore uses the non-transaction-active
+default. These are explicit follow-up integration items.
+
+The adapter is not yet validated in a native Unreal Engine 5.6 build or on a
+real MetaHuman asset. It also does not claim measured frame-rate improvements.
+The UE editor/build and runtime rollback checks remain required before release.
