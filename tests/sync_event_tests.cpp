@@ -1,6 +1,7 @@
 #include "sync/sync_event.hpp"
 #include <cassert>
 #include <string>
+#include <type_traits>
 using automind::sync::EventStatus;
 using automind::sync::SyncEvent;
 using automind::sync::SyncEventSecurityVerifier;
@@ -21,6 +22,8 @@ public:
         return consent_valid && e.consent_ref == "consent-knowledge-sharing";
     }
 };
+static_assert(!std::is_constructible_v<SyncInbox, TestVerifier&&>);
+static_assert(!std::is_constructible_v<SyncInbox, const TestVerifier&&>);
 SyncEvent make_event(const std::string& id, std::uint64_t seq) {
     SyncEvent e;
     e.event_id=id; e.device_id="workshop-pc"; e.device_sequence=seq;
