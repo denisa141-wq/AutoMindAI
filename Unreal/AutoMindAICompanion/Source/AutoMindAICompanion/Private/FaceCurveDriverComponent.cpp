@@ -85,7 +85,10 @@ void UFaceCurveDriverComponent::BeginPlay()
             if (UCompanionClientSubsystem* Client = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
             {
                 Client->OnAvatarState.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleAvatarState);
+                Client->OnSpeechEvent.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
                 Client->OnAvatarState.AddDynamic(this, &UFaceCurveDriverComponent::HandleAvatarState);
+                Client->OnSpeechEvent.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
+                Client->OnSpeechEvent.AddDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
             }
         }
     }
@@ -139,6 +142,117 @@ void UFaceCurveDriverComponent::HandleAvatarState(const FString& Json)
     }
 }
 
+
+void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
+{
+    if (!GetWorld()) return;
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+    FString Type;
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
+    if (!Root->TryGetStringField(TEXT("type"), Type) ||
+        !Root->TryGetObjectField(TEXT("payload"), Payload) || !Payload || !Payload->IsValid()) return;
+    FString TurnId;
+    if (!(*Payload)->TryGetStringField(TEXT("turn_id"), TurnId) || TurnId.IsEmpty() || TurnId.Len() > 128) return;
+
+    if (Type == TEXT("speech.started"))
+    {
+        ActiveSpeechTurnId = TurnId;
+        SpeechStartSeconds = GetWorld()->GetTimeSeconds();
+        SpeechQueue.Reset();
+        ExpectedSpeechBatchCount = 0;
+        LastSpeechBatchIndex = -1;
+        bSpeechActive = true;
+        return;
+    }
+    if (!bSpeechActive || TurnId != ActiveSpeechTurnId) return;
+    if (Type == TEXT("speech.ended"))
+    {
+        bSpeechActive = false;
+        SpeechQueue.Reset();
+        ExpectedSpeechBatchCount = 0;
+        LastSpeechBatchIndex = -1;
+        return;
+    }
+    if (Type != TEXT("speech.visemes")) return;
+
+    const TArray<TSharedPtr<FJsonValue>>* Events = nullptr;
+    if (!(*Payload)->TryGetArrayField(TEXT("events"), Events) || !Events || Events->Num() == 0 || Events->Num() > 64) return;
+    double BatchIndexValue = 0.0, BatchCountValue = 1.0;
+    const bool bHasIndex = (*Payload)->TryGetNumberField(TEXT("batch_index"), BatchIndexValue);
+    const bool bHasCount = (*Payload)->TryGetNumberField(TEXT("batch_count"), BatchCountValue);
+    if (bHasIndex != bHasCount || !FMath::IsFinite(BatchIndexValue) || !FMath::IsFinite(BatchCountValue) ||
+        FMath::FloorToDouble(BatchIndexValue) != BatchIndexValue || FMath::FloorToDouble(BatchCountValue) != BatchCountValue ||
+        BatchCountValue < 1.0 || BatchCountValue > 8.0 || BatchIndexValue < 0.0 || BatchIndexValue >= BatchCountValue) return;
+    const int32 BatchIndex = static_cast<int32>(BatchIndexValue);
+    const int32 BatchCount = static_cast<int32>(BatchCountValue);
+    if (ExpectedSpeechBatchCount == 0) ExpectedSpeechBatchCount = BatchCount;
+    if (BatchCount != ExpectedSpeechBatchCount || BatchIndex != LastSpeechBatchIndex + 1 || SpeechQueue.Num() + Events->Num() > 512) return;
+
+    static const TSet<FString> AllowedVisemes = {
+        TEXT("sil"), TEXT("PP"), TEXT("FF"), TEXT("TH"), TEXT("DD"), TEXT("kk"), TEXT("CH"), TEXT("SS"),
+        TEXT("nn"), TEXT("RR"), TEXT("aa"), TEXT("E"), TEXT("ih"), TEXT("oh"), TEXT("ou")
+    };
+    for (const TSharedPtr<FJsonValue>& Value : *Events)
+    {
+        if (!Value.IsValid() || !Value->AsObject().IsValid()) continue;
+        const TSharedPtr<FJsonObject> Event = Value->AsObject();
+        double Offset = 0.0, Duration = 0.0, Weight = 0.0;
+        FString Viseme;
+        if (!Event->TryGetNumberField(TEXT("offset_ms"), Offset) || !Event->TryGetNumberField(TEXT("duration_ms"), Duration) ||
+            !Event->TryGetNumberField(TEXT("weight"), Weight) || !Event->TryGetStringField(TEXT("viseme"), Viseme) ||
+            !FMath::IsFinite(Offset) || !FMath::IsFinite(Duration) || !FMath::IsFinite(Weight) ||
+            Offset < 0.0 || Offset > 30000.0 || Duration < 1.0 || Duration > 2000.0 ||
+            Weight < 0.0 || Weight > 1.0 || !AllowedVisemes.Contains(Viseme)) continue;
+        FQueuedSpeechViseme Queued;
+        Queued.StartSeconds = SpeechStartSeconds + static_cast<float>(Offset / 1000.0);
+        Queued.EndSeconds = Queued.StartSeconds + static_cast<float>(Duration / 1000.0);
+        Queued.Viseme = MoveTemp(Viseme);
+        Queued.Weight = static_cast<float>(Weight);
+        SpeechQueue.Add(MoveTemp(Queued));
+    }
+    SpeechQueue.Sort([](const FQueuedSpeechViseme& A, const FQueuedSpeechViseme& B)
+    { return A.StartSeconds < B.StartSeconds; });
+    LastSpeechBatchIndex = BatchIndex;
+}
+
+void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCurves) const
+{
+    if (!bSpeechActive || !GetWorld()) return;
+    const float Now = GetWorld()->GetTimeSeconds();
+    float Jaw = 0.f, Pucker = 0.f, Funnel = 0.f, Close = 0.f, Smile = 0.f;
+    for (const FQueuedSpeechViseme& Event : SpeechQueue)
+    {
+        if (Now < Event.StartSeconds || Now >= Event.EndSeconds) continue;
+        const float W = FMath::Clamp(Event.Weight, 0.f, 1.f);
+        const FString& V = Event.Viseme;
+        if (V == TEXT("PP")) Close = FMath::Max(Close, W);
+        else if (V == TEXT("FF")) { Pucker = FMath::Max(Pucker, 0.25f * W); Funnel = FMath::Max(Funnel, 0.2f * W); Jaw = FMath::Max(Jaw, 0.1f * W); }
+        else if (V == TEXT("TH")) { Jaw = FMath::Max(Jaw, 0.18f * W); Close = FMath::Max(Close, 0.08f * W); }
+        else if (V == TEXT("DD") || V == TEXT("nn")) Jaw = FMath::Max(Jaw, (V == TEXT("DD") ? 0.28f : 0.18f) * W);
+        else if (V == TEXT("kk")) Jaw = FMath::Max(Jaw, 0.32f * W);
+        else if (V == TEXT("CH")) { Jaw = FMath::Max(Jaw, 0.2f * W); Pucker = FMath::Max(Pucker, 0.18f * W); Funnel = FMath::Max(Funnel, 0.32f * W); }
+        else if (V == TEXT("SS")) Jaw = FMath::Max(Jaw, 0.12f * W);
+        else if (V == TEXT("RR")) { Jaw = FMath::Max(Jaw, 0.22f * W); Pucker = FMath::Max(Pucker, 0.35f * W); }
+        else if (V == TEXT("aa")) Jaw = FMath::Max(Jaw, 0.88f * W);
+        else if (V == TEXT("E")) { Jaw = FMath::Max(Jaw, 0.36f * W); Smile = FMath::Max(Smile, 0.24f * W); }
+        else if (V == TEXT("ih")) { Jaw = FMath::Max(Jaw, 0.25f * W); Smile = FMath::Max(Smile, 0.14f * W); }
+        else if (V == TEXT("oh")) { Jaw = FMath::Max(Jaw, 0.46f * W); Funnel = FMath::Max(Funnel, 0.78f * W); }
+        else if (V == TEXT("ou")) { Jaw = FMath::Max(Jaw, 0.25f * W); Pucker = FMath::Max(Pucker, 0.86f * W); }
+    }
+    auto Add = [&InOutCurves](FName Name, float Value)
+    {
+        if (!Name.IsNone()) InOutCurves.FindOrAdd(Name) += FMath::Clamp(Value, 0.f, 1.f);
+    };
+    Add(SpeechCurves.JawOpen, Jaw);
+    Add(SpeechCurves.MouthPucker, Pucker);
+    Add(SpeechCurves.MouthFunnel, Funnel);
+    Add(SpeechCurves.MouthClose, Close);
+    Add(SpeechCurves.MouthSmileLeft, Smile);
+    Add(SpeechCurves.MouthSmileRight, Smile);
+}
+
 float UFaceCurveDriverComponent::GetSmoothedEmotion(FName Channel) const
 {
     return SmoothedEmotion.FindRef(Channel);
@@ -168,6 +282,8 @@ void UFaceCurveDriverComponent::ApplyCurrentCurves()
             FMath::Clamp(Mapping.Weight, 0.0f, 1.0f);
         FaceCurves.FindOrAdd(Mapping.CurveName) += Contribution;
     }
+
+    EvaluateSpeechCurves(FaceCurves);
 
     for (TPair<FName, float>& Curve : FaceCurves)
     {
