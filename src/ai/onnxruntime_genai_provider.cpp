@@ -17,6 +17,7 @@
 namespace automind::ai {
 namespace {
 
+#ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
 std::string json_escape(const std::string& value) {
     std::ostringstream out;
     for (const unsigned char ch : value) {
@@ -62,6 +63,8 @@ std::string serialize_messages(const std::vector<ChatMessage>& messages) {
     out << ']';
     return out.str();
 }
+
+#endif // AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
 
 } // namespace
 
@@ -189,6 +192,10 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
 
     try {
         const auto serialized = serialize_messages(messages);
+        constexpr std::size_t kMaxSerializedPromptBytes = 8U * 1024U * 1024U;
+        if (serialized.size() > kMaxSerializedPromptBytes) {
+            return {false, {}, "Serialized conversation exceeds the 8 MiB limit"};
+        }
         std::string chat_template;
         const auto template_path =
             std::filesystem::path(settings_.model_directory) / "chat_template.jinja";
@@ -203,6 +210,9 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
         }
         const auto prompt = impl_->tokenizer->ApplyChatTemplate(
             chat_template.c_str(), serialized.c_str(), "", true);
+        if (!prompt || *prompt == '\0') {
+            return {false, {}, "ONNX Runtime GenAI chat template produced an empty prompt"};
+        }
         auto sequences = OgaSequences::Create();
         impl_->tokenizer->Encode(prompt.c_str(), *sequences);
         if (sequences->Count() == 0 || sequences->SequenceCount(0) == 0) {
