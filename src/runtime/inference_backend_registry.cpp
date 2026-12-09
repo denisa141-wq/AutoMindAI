@@ -1,19 +1,25 @@
 #include "runtime/inference_backend_registry.hpp"
 
-#include <utility>
-
 namespace automind::runtime {
 
-bool InferenceBackendRegistry::register_initialized(
-    InitializedInferenceBackend backend) {
-    if (backend.id.empty() || !backend.self_test_passed) {
+bool InferenceBackendRegistry::register_backend(InferenceBackendAdapter& adapter) {
+    // Do not hold the registry lock while invoking platform/runtime code.
+    // Adapter exceptions fail closed and never advertise GPU compute.
+    try {
+        const std::string backend_id = adapter.id();
+        if (backend_id.empty() || !adapter.initialize_and_self_test()) {
+            return false;
+        }
+
+        InitializedInferenceBackend backend{
+            backend_id, adapter.kind(), adapter.device_name()
+        };
+        std::lock_guard lock(mutex_);
+        backends_.insert_or_assign(backend_id, std::move(backend));
+        return true;
+    } catch (...) {
         return false;
     }
-
-    std::lock_guard lock(mutex_);
-    const std::string key = backend.id;
-    backends_.insert_or_assign(key, std::move(backend));
-    return true;
 }
 
 void InferenceBackendRegistry::unregister_backend(std::string_view id) {
