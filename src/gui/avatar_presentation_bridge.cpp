@@ -98,6 +98,7 @@ float AvatarPresentationBridge::mouthFrownRight() const { return controller_.sta
 float AvatarPresentationBridge::jawOpen() const { return controller_.state().face.jaw_open; }
 float AvatarPresentationBridge::mouthPucker() const { return controller_.state().face.mouth_pucker; }
 QString AvatarPresentationBridge::performanceTier() const { return performanceTier_; }
+QString AvatarPresentationBridge::avatarMode() const { return avatarMode_; }
 bool AvatarPresentationBridge::reduceAnimationRate() const { return reduceAnimationRate_; }
 quint32 AvatarPresentationBridge::maxParallelTasks() const { return maxParallelTasks_; }
 bool AvatarPresentationBridge::allowBackgroundHeavyTasks() const { return allowBackgroundHeavyTasks_; }
@@ -201,12 +202,25 @@ void AvatarPresentationBridge::refreshHardwareProfile() {
     case automind::runtime::PerformanceTier::High: tier = QStringLiteral("High"); break;
     }
 
+    QString avatarMode;
+    switch (runtime.avatar_mode) {
+    case automind::runtime::AvatarMode::Disabled:
+    case automind::runtime::AvatarMode::TwoDimensional:
+        avatarMode = QStringLiteral("TwoDimensional");
+        break;
+    case automind::runtime::AvatarMode::ThreeDimensional:
+        avatarMode = QStringLiteral("ThreeDimensional");
+        break;
+    }
+
     const bool changed = tier != performanceTier_ ||
+        avatarMode_ != avatarMode ||
         reduceAnimationRate_ != runtime.reduce_animation_rate ||
         maxParallelTasks_ != runtime.max_parallel_tasks ||
         allowBackgroundHeavyTasks_ != runtime.allow_background_heavy_tasks ||
         localModelMemoryBudgetMb_ != runtime.max_local_model_memory_mb;
     performanceTier_ = tier;
+    avatarMode_ = avatarMode;
     reduceAnimationRate_ = runtime.reduce_animation_rate;
     maxParallelTasks_ = runtime.max_parallel_tasks;
     allowBackgroundHeavyTasks_ = runtime.allow_background_heavy_tasks;
@@ -218,7 +232,9 @@ void AvatarPresentationBridge::synchronize() {
     refreshHardwareProfile();
     controller_.set_enabled(true);
     controller_.set_voice_enabled(profile_ ? profile_->speechEnabled() : false);
-    controller_.set_render_mode(automind::avatar::RenderMode::ThreeD);
+    controller_.set_render_mode(avatarMode_ == QStringLiteral("ThreeDimensional")
+        ? automind::avatar::RenderMode::ThreeD
+        : automind::avatar::RenderMode::StaticImage);
     if (profile_) {
         const auto modelUrl = profile_->avatarModelUrl();
         const bool accepted = controller_.set_asset_uri(
