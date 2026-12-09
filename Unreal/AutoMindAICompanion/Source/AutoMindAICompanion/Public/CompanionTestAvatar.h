@@ -17,6 +17,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Test Avatar")
     void ApplyEmotionJson(const FString& Json);
 
+    UFUNCTION(BlueprintImplementableEvent, Category="AutoMindAI|Avatar|Performance")
+    void ApplyProjectSpecificAvatarQuality(const FString& HairQuality, bool bEnableThreeDimensionalAvatar);
+
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -27,6 +30,9 @@ private:
 
     UFUNCTION()
     void HandleSpeechEvent(const FString& Json);
+
+    UFUNCTION()
+    void HandleAvatarQuality(const FString& Json);
 
 private:
     UPROPERTY() TObjectPtr<class UStaticMeshComponent> Head;
