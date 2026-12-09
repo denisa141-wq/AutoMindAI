@@ -1,0 +1,43 @@
+#include "runtime/hardware_upgrade_advisor.hpp"
+
+#include <cassert>
+#include <vector>
+
+using namespace automind::runtime;
+
+int main() {
+    ResourceTelemetry telemetry;
+    telemetry.cpu_utilization_pct = 42.0;
+    telemetry.gpu_utilization_pct = 96.0;
+    telemetry.ram_used_pct = 68.0;
+    telemetry.vram_used_pct = 94.0;
+    telemetry.storage_busy_pct = 12.0;
+    telemetry.sustained_pressure = true;
+
+    const std::vector<UpgradeCandidate> candidates{
+        {UpgradeKind::Gpu, "GPU upgrade", 35.0, 700.0, true, "PCIe and PSU verified"},
+        {UpgradeKind::Ram, "RAM upgrade", 8.0, 100.0, true, "Capacity verified"},
+        {UpgradeKind::Cpu, "CPU upgrade", 20.0, 400.0, true, "Socket and BIOS verified"},
+        {UpgradeKind::Gpu, "Unverified GPU", 70.0, 500.0, false, "Compatibility unknown"},
+        {UpgradeKind::Vram, "Unknown price", 25.0, 0.0, true, "No quote"}
+    };
+
+    const auto assessment = assess_hardware_upgrades(telemetry, candidates);
+    assert(assessment.telemetry_sufficient);
+    assert(assessment.primary_bottleneck == ResourceBottleneck::Gpu);
+    assert(assessment.recommendations.size() == 3U);
+    assert(assessment.recommendations.front().candidate.name == "GPU upgrade");
+    assert(assessment.recommendations.front().relevance == 1.0);
+
+    ResourceTelemetry unknown;
+    const auto insufficient = assess_hardware_upgrades(unknown, candidates);
+    assert(!insufficient.telemetry_sufficient);
+    assert(insufficient.primary_bottleneck == ResourceBottleneck::Unknown);
+
+    telemetry.sustained_pressure = false;
+    const auto transient = assess_hardware_upgrades(telemetry, candidates);
+    assert(transient.primary_bottleneck == ResourceBottleneck::Unknown);
+    assert(!transient.recommendations.empty());
+
+    return 0;
+}
