@@ -30,32 +30,49 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      # Cache the extracted toolchain: Blender is required by CMake to generate
+      # the rigged GLB, but downloading it on every CI run caused long stalls.
+      - name: Cache Blender 4.2.3
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/blender
+          key: blender-4.2.3-${{ runner.os }}-v1
+
       - name: Install Blender 4.2.3 on Linux
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.blender-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 10
         shell: bash
         run: |
+          set -euo pipefail
           URL="https://mirror.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz"
           ARCHIVE="$RUNNER_TEMP/blender.tar.xz"
-          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 --connect-timeout 30 --output "$ARCHIVE" "$URL"
+          curl --fail --location --retry 3 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 480 --output "$ARCHIVE" "$URL"
           test -s "$ARCHIVE"
           tar -tf "$ARCHIVE" >/dev/null
           mkdir -p "$RUNNER_TEMP/blender"
           tar -xf "$ARCHIVE" -C "$RUNNER_TEMP/blender" --strip-components=1
-          "$RUNNER_TEMP/blender/blender" --version
-          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+          test -x "$RUNNER_TEMP/blender/blender"
 
       - name: Install Blender 4.2.3 on Windows
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && steps.blender-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 15
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $url = "https://download.blender.org/release/Blender4.2/blender-4.2.3-windows-x64.zip"
           $archive = Join-Path $env:RUNNER_TEMP "blender.zip"
           $destination = Join-Path $env:RUNNER_TEMP "blender"
-          Invoke-WebRequest -Uri $url -OutFile $archive
+          Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 840
           Expand-Archive -Path $archive -DestinationPath $destination -Force
           $exe = Get-ChildItem -Path $destination -Filter blender.exe -Recurse | Select-Object -First 1
           if (-not $exe) { throw "Blender executable not found after extraction" }
-          Add-Content -Path $env:GITHUB_PATH -Value $exe.Directory.FullName
+
+      - name: Validate cached Blender installation
+        shell: ${{ runner.os == 'Windows' && 'pwsh' || 'bash' }}
+        run: |
+          ${{ runner.os == 'Windows' && '$exe = Get-ChildItem -Path "$env:RUNNER_TEMP\blender" -Filter blender.exe -Recurse | Select-Object -First 1; if (-not $exe) { throw "Cached Blender executable missing" }; & $exe.FullName --version' || 'test -x "$RUNNER_TEMP/blender/blender"; "$RUNNER_TEMP/blender/blender" --version' }}
+          ${{ runner.os == 'Windows' && 'Add-Content -Path $env:GITHUB_PATH -Value $exe.Directory.FullName' || 'echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"' }}
 
       - name: Install Linux virtual display and software OpenGL
         if: runner.os == 'Linux'
