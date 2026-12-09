@@ -7,6 +7,7 @@
 #include "ai/memory_reconciler.hpp"
 #include "ai/hybrid_model_provider.hpp"
 #include "ai/openai_compatible_provider.hpp"
+#include "ai/onnxruntime_genai_provider.hpp"
 #include "ai/qt_http_transport.hpp"
 
 #include <QDir>
@@ -52,6 +53,8 @@ ChatController::ChatController(QString configPath, QObject* parent)
     const bool cloudFallbackDefault = settings.value(
         QStringLiteral("ai.allow_cloud_fallback"), false).toBool();
 
+    const QString localProviderId = settings.value(
+        QStringLiteral("ai.local_provider"), QStringLiteral("ollama")).toString().trimmed().toLower();
     automind::ai::OpenAICompatibleSettings localSettings;
     localSettings.base_url = settings.value(
         QStringLiteral("ai.local_base_url"),
@@ -72,8 +75,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
     cloudProviderAvailable_ = !cloudSettings.api_key.empty() &&
         !cloudSettings.base_url.empty() && !cloudSettings.model.empty();
 
-    if (localSettings.base_url.empty() || localSettings.model.empty()) {
-        setStatus(QStringLiteral("Некорректные настройки локального AI: ai.local_base_url и ai.local_model обязательны."));
+    if (localProviderId != QStringLiteral("onnxruntime-genai") &&
+        (localSettings.base_url.empty() || localSettings.model.empty())) {
+        setStatus(QStringLiteral("Некорректные настройки Ollama: ai.local_base_url и ai.local_model обязательны."));
+        return;
+    }
+    if (localProviderId != QStringLiteral("ollama") &&
+        localProviderId != QStringLiteral("onnxruntime-genai")) {
+        setStatus(QStringLiteral("Неизвестный локальный AI-провайдер: ") + localProviderId);
         return;
     }
 
@@ -121,8 +130,39 @@ ChatController::ChatController(QString configPath, QObject* parent)
     }
 
     auto transport = std::make_shared<automind::ai::QtHttpTransport>();
-    auto localProvider = std::make_shared<automind::ai::OpenAICompatibleProvider>(
-        transport, std::move(localSettings));
+    std::shared_ptr<automind::ai::IModelProvider> localProvider;
+    QString localProviderLabel;
+    if (localProviderId == QStringLiteral("onnxruntime-genai")) {
+        automind::ai::OnnxRuntimeGenAISettings genaiSettings;
+        QString modelDirectory = settings.value(
+            QStringLiteral("ai.genai_model_directory"),
+            QStringLiteral("models/onnxruntime-genai")).toString().trimmed();
+        if (QDir::isRelativePath(modelDirectory)) {
+            modelDirectory = QDir(QFileInfo(configPath_).absolutePath())
+                .absoluteFilePath(modelDirectory);
+        }
+        genaiSettings.model_directory = modelDirectory.toStdString();
+        genaiSettings.execution_provider = settings.value(
+            QStringLiteral("ai.genai_execution_provider"),
+            QStringLiteral("follow_config")).toString().trimmed().toStdString();
+        genaiSettings.device_id = settings.value(
+            QStringLiteral("ai.genai_device_id"), 0).toInt();
+        auto genaiProvider = std::make_shared<automind::ai::OnnxRuntimeGenAIProvider>(
+            std::move(genaiSettings));
+        if (!genaiProvider->initialize()) {
+            setStatus(QStringLiteral("ONNX Runtime GenAI не запущен: ") +
+                QString::fromStdString(genaiProvider->initialization_error()));
+            return;
+        }
+        localProvider = std::move(genaiProvider);
+        localProviderLabel = QStringLiteral("ONNX Runtime GenAI");
+    } else {
+        localProvider = std::make_shared<automind::ai::OpenAICompatibleProvider>(
+            transport, std::move(localSettings));
+        localProviderLabel = QStringLiteral("Ollama (") +
+            settings.value(QStringLiteral("ai.local_model"),
+                QStringLiteral("qwen2.5:7b")).toString() + QStringLiteral(")");
+    }
     std::shared_ptr<automind::ai::IModelProvider> cloudProvider;
     if (cloudProviderAvailable_) {
         cloudProvider = std::make_shared<automind::ai::OpenAICompatibleProvider>(
@@ -146,9 +186,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
     configured_ = true;
     restoreEngineHistory();
     setStatus(QStringLiteral("Hybrid AI настроен: локальная модель ") +
-        QString::fromStdString(settings.value(QStringLiteral("ai.local_model"),
-            QStringLiteral("qwen2.5:7b")).toString().toStdString()) +
-        QStringLiteral(" через Ollama. Облачный резерв ") +
+        localProviderLabel + QStringLiteral(". Облачный резерв ") +
         (cloudFallbackEnabled_ && cloudProviderAvailable_
             ? QStringLiteral("разрешён.") : QStringLiteral("выключен.")) +
         QStringLiteral(" Доступность Ollama будет проверена при первом запросе; история хранится локально."));
