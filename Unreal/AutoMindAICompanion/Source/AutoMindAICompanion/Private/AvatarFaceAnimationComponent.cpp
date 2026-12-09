@@ -99,6 +99,75 @@ void UAvatarFaceAnimationComponent::ApplyAvatarStateJson(const FString& Json)
     }
 }
 
+void UAvatarFaceAnimationComponent::ApplySpeechEventJson(const FString& Json)
+{
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid() || !GetWorld()) return;
+
+    FString Type;
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
+    if (!Root->TryGetStringField(TEXT("type"), Type) ||
+        !Root->TryGetObjectField(TEXT("payload"), Payload) || !Payload || !Payload->IsValid()) return;
+
+    FString TurnId;
+    if (!(*Payload)->TryGetStringField(TEXT("turn_id"), TurnId) || TurnId.IsEmpty() || TurnId.Len() > 128) return;
+
+    if (Type == TEXT("speech.started"))
+    {
+        ActiveSpeechTurnId = TurnId;
+        SpeechStartTime = GetWorld()->GetTimeSeconds();
+        QueuedVisemes.Reset();
+        bSpeechActive = true;
+        SetSpeechPose(0.f, 0.f, 0.f, 0.f, 0.f);
+        return;
+    }
+
+    if (!bSpeechActive || TurnId != ActiveSpeechTurnId) return;
+    if (Type == TEXT("speech.ended"))
+    {
+        bSpeechActive = false;
+        QueuedVisemes.Reset();
+        SetSpeechPose(0.f, 0.f, 0.f, 0.f, 0.f);
+        return;
+    }
+    if (Type != TEXT("speech.visemes")) return;
+
+    const TArray<TSharedPtr<FJsonValue>>* Events = nullptr;
+    if (!(*Payload)->TryGetArrayField(TEXT("events"), Events) || !Events || Events->Num() == 0 || Events->Num() > 64) return;
+    const float Now = GetWorld()->GetTimeSeconds();
+    static const TSet<FString> AllowedVisemes = {
+        TEXT("sil"), TEXT("PP"), TEXT("FF"), TEXT("TH"), TEXT("DD"),
+        TEXT("kk"), TEXT("CH"), TEXT("SS"), TEXT("nn"), TEXT("RR"),
+        TEXT("aa"), TEXT("E"), TEXT("ih"), TEXT("oh"), TEXT("ou")
+    };
+
+    for (const TSharedPtr<FJsonValue>& Value : *Events)
+    {
+        if (!Value.IsValid() || !Value->AsObject().IsValid()) continue;
+        const TSharedPtr<FJsonObject> Event = Value->AsObject();
+        double OffsetMs = 0.0, DurationMs = 0.0, Weight = 0.0;
+        FString Viseme;
+        if (!Event->TryGetNumberField(TEXT("offset_ms"), OffsetMs) ||
+            !Event->TryGetNumberField(TEXT("duration_ms"), DurationMs) ||
+            !Event->TryGetNumberField(TEXT("weight"), Weight) ||
+            !Event->TryGetStringField(TEXT("viseme"), Viseme) ||
+            !FMath::IsFinite(OffsetMs) || !FMath::IsFinite(DurationMs) || !FMath::IsFinite(Weight) ||
+            OffsetMs < 0.0 || OffsetMs > 30000.0 || DurationMs < 1.0 || DurationMs > 2000.0 ||
+            Weight < 0.0 || Weight > 1.0 || !AllowedVisemes.Contains(Viseme)) continue;
+
+        FQueuedVisemeEvent Queued;
+        Queued.StartSeconds = SpeechStartTime + static_cast<float>(OffsetMs / 1000.0);
+        Queued.EndSeconds = Queued.StartSeconds + static_cast<float>(DurationMs / 1000.0);
+        Queued.Viseme = Viseme;
+        Queued.Weight = static_cast<float>(Weight);
+        if (Queued.EndSeconds > Now) QueuedVisemes.Add(MoveTemp(Queued));
+    }
+    QueuedVisemes.Sort([](const FQueuedVisemeEvent& A, const FQueuedVisemeEvent& B)
+    { return A.StartSeconds < B.StartSeconds; });
+    if (QueuedVisemes.Num() > 256)
+        QueuedVisemes.RemoveAt(0, QueuedVisemes.Num() - 256, EAllowShrinking::No);
+}
 void UAvatarFaceAnimationComponent::SetGaze(float Horizontal, float Vertical)
 {
     TargetInput.GazeHorizontal = SafeSigned(Horizontal);
@@ -188,9 +257,42 @@ void UAvatarFaceAnimationComponent::TickComponent(float DeltaTime, ELevelTick Ti
     if (!FaceMesh || !FMath::IsFinite(DeltaTime) || DeltaTime <= 0.f) return;
 
     UpdateAutomaticBlink(DeltaTime);
+    EvaluateSpeechVisemes();
     ApplySmoothedMorphs(DeltaTime);
 }
 
+void UAvatarFaceAnimationComponent::EvaluateSpeechVisemes()
+{
+    if (!bSpeechActive || !GetWorld()) return;
+    const float Now = GetWorld()->GetTimeSeconds();
+    float Jaw = 0.f, Pucker = 0.f, Funnel = 0.f, Close = 0.f, Smile = 0.f;
+    for (int32 Index = QueuedVisemes.Num() - 1; Index >= 0; --Index)
+    {
+        const FQueuedVisemeEvent& Event = QueuedVisemes[Index];
+        if (Event.EndSeconds <= Now) { QueuedVisemes.RemoveAt(Index, 1, EAllowShrinking::No); continue; }
+        if (Now < Event.StartSeconds) continue;
+        const float W = SafeUnit(Event.Weight);
+        const FString& V = Event.Viseme;
+        if (V == TEXT("PP")) Close = FMath::Max(Close, W);
+        else if (V == TEXT("FF")) { Pucker = FMath::Max(Pucker, 0.25f * W); Funnel = FMath::Max(Funnel, 0.2f * W); Jaw = FMath::Max(Jaw, 0.1f * W); }
+        else if (V == TEXT("TH")) { Jaw = FMath::Max(Jaw, 0.18f * W); Close = FMath::Max(Close, 0.08f * W); }
+        else if (V == TEXT("DD") || V == TEXT("nn")) Jaw = FMath::Max(Jaw, (V == TEXT("DD") ? 0.28f : 0.18f) * W);
+        else if (V == TEXT("kk")) Jaw = FMath::Max(Jaw, 0.32f * W);
+        else if (V == TEXT("CH")) { Jaw = FMath::Max(Jaw, 0.2f * W); Pucker = FMath::Max(Pucker, 0.18f * W); Funnel = FMath::Max(Funnel, 0.32f * W); }
+        else if (V == TEXT("SS")) Jaw = FMath::Max(Jaw, 0.12f * W);
+        else if (V == TEXT("RR")) { Jaw = FMath::Max(Jaw, 0.22f * W); Pucker = FMath::Max(Pucker, 0.35f * W); }
+        else if (V == TEXT("aa")) Jaw = FMath::Max(Jaw, 0.88f * W);
+        else if (V == TEXT("E")) { Jaw = FMath::Max(Jaw, 0.36f * W); Smile = FMath::Max(Smile, 0.24f * W); }
+        else if (V == TEXT("ih")) { Jaw = FMath::Max(Jaw, 0.25f * W); Smile = FMath::Max(Smile, 0.14f * W); }
+        else if (V == TEXT("oh")) { Jaw = FMath::Max(Jaw, 0.46f * W); Funnel = FMath::Max(Funnel, 0.78f * W); }
+        else if (V == TEXT("ou")) { Jaw = FMath::Max(Jaw, 0.25f * W); Pucker = FMath::Max(Pucker, 0.86f * W); }
+    }
+    TargetInput.JawOpen = Jaw;
+    TargetInput.MouthPucker = Pucker;
+    TargetInput.MouthFunnel = Funnel;
+    TargetInput.MouthClose = Close;
+    TargetInput.Smile = Smile;
+}
 void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
 {
     const float Speed = FMath::Clamp(MorphSmoothingSpeed, 0.1f, 30.f);
