@@ -65,6 +65,7 @@ private:
     std::shared_ptr<automind::voice::PiperVoiceEngine> piperMaleEngine_;
     std::shared_ptr<automind::voice::VoiceManager> voiceManager_;
     QString preferredEngineId_{QStringLiteral("canora")};
+    automind::voice::VoiceStyle voiceStyle_{automind::voice::VoiceStyle::Calm};
     QPointer<AvatarPresentationBridge> avatar_;
     QPointer<ProfileController> profile_;
     automind::companion::CompanionProcessManager* companion_{nullptr};
