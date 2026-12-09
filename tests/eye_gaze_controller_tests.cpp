@@ -122,7 +122,15 @@ int main() {
     EyeGazeController suppressed_controller;
     EyeTarget suppressed_target;
     suppressed_target.micro_saccades_enabled = false;
-    for (int i = 0; i < 240; ++i) suppressed_controller.update(suppressed_target, 1.0F / 60.0F);
+    bool observed_automatic_blink = false;
+    for (int i = 0; i < 600; ++i) {
+        suppressed_controller.update(suppressed_target, 1.0F / 60.0F);
+        if (suppressed_controller.state().blink_left > 0.20F) {
+            observed_automatic_blink = true;
+            break;
+        }
+    }
+    assert(observed_automatic_blink);
     suppressed_target.suppress_automatic_blink = true;
     suppressed_target.blink_left = 0.0F;
     suppressed_target.blink_right = 0.0F;
