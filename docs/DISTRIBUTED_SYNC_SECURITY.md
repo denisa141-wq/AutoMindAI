@@ -1,6 +1,6 @@
 # AutoMindAI distributed sync — security and privacy baseline
 
-> **Implementation status:** this document is a target security baseline, not a claim that the current C++ prototype enforces every control. The current `SyncInbox` is in-memory only. Its event validator checks the SHA-256 text format but does not calculate the digest over `payload_json`, parse JSON, verify consent against an authoritative record, authenticate the sender, or verify event signatures. Do not expose it as a network-facing trust boundary or use it to authorize shared-data imports until those checks are implemented and covered by integration tests.
+> **Implementation status:** the C++ inbox now has a fail-closed verifier boundary. A default-constructed SyncInbox rejects all events because no trusted verifier is configured. A configured verifier must independently validate JSON syntax, calculate SHA-256 over protocol-defined canonical payload bytes, verify the sender signature against a paired device key, and authorize the referenced consent against an authoritative account/device/scope record. The repository does not yet provide a production verifier backed by a cryptographic library, canonical JSON implementation, consent database/service, or device-key registration. The test verifier is a test double and is not suitable for production. The inbox also remains in-memory only. Do not connect this prototype to a network endpoint or use it as the final import authorization boundary until production adapters and integration tests exist.
 
 ## Threat model
 
