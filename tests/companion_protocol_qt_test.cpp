@@ -85,6 +85,19 @@ int main(int argc, char* argv[]) {
     assert(visemeDecoded.success);
     assert(visemeDecoded.message.type == QStringLiteral("speech.visemes"));
 
+    // Optional indexed batches remain backward-compatible with legacy single
+    // packets, while malformed or out-of-range batch metadata is rejected.
+    message.payload.insert(QStringLiteral("batch_index"), 0);
+    message.payload.insert(QStringLiteral("batch_count"), 2);
+    assert(!automind::companion::encode(message, &error).isEmpty());
+    message.payload.insert(QStringLiteral("batch_index"), 2);
+    assert(automind::companion::encode(message, &error).isEmpty());
+    message.payload.insert(QStringLiteral("batch_index"), 0);
+    message.payload.remove(QStringLiteral("batch_count"));
+    assert(automind::companion::encode(message, &error).isEmpty());
+    message.payload.remove(QStringLiteral("batch_index"));
+    message.payload.remove(QStringLiteral("batch_count"));
+
     message.payload.insert(QStringLiteral("events"), QJsonArray{
         QJsonObject{{QStringLiteral("offset_ms"), -1},
                     {QStringLiteral("duration_ms"), 90},

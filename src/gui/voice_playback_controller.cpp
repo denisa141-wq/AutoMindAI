@@ -8,6 +8,7 @@
 #endif
 
 #include <QAudioDevice>
+#include <QDebug>
 #include <QAudioSink>
 #include <QMediaDevices>
 #include <QDir>
@@ -390,16 +391,28 @@ void VoicePlaybackController::startPlayback(
                     const std::uint64_t sourceDurationMs =
                         (static_cast<std::uint64_t>(sourceFrames) * 1000ULL +
                          audio.sample_rate / 2U) / audio.sample_rate;
+                    std::string alignmentRejection;
                     auto timeline = automind::voice::build_viseme_timeline(
                         phonemeTimings,
                         static_cast<std::uint32_t>(std::min<std::uint64_t>(sourceDurationMs, 30000ULL)),
-                        static_cast<std::uint32_t>(durationMs));
+                        static_cast<std::uint32_t>(durationMs), 512, &alignmentRejection);
+                    QString timelineSource = QStringLiteral("MFA");
                     if (timeline.empty()) {
-                        // Existing Canora/Piper builds do not yet emit alignment metadata.
-                        // Keep the explicitly approximate text path as a safe fallback.
+                        // Preserve the explicit approximate fallback, but never hide why
+                        // the aligned path was rejected.
+                        timelineSource = QStringLiteral("text-fallback");
+                        if (alignmentRejection.empty())
+                            alignmentRejection = phonemeTimings.empty()
+                                ? "MFA alignment unavailable or returned no phone intervals"
+                                : "MFA timeline was rejected without a detailed reason";
                         timeline = automind::voice::build_viseme_timeline(
                             text.toUtf8().toStdString(), static_cast<std::uint32_t>(durationMs));
                     }
+                    qInfo().noquote()
+                        << "[VoiceViseme] source=" << timelineSource
+                        << " events=" << static_cast<qulonglong>(timeline.size())
+                        << " reason=" << QString::fromStdString(alignmentRejection);
+
                     QJsonArray events;
                     for (const auto& event : timeline) {
                         events.append(QJsonObject{
@@ -409,8 +422,28 @@ void VoicePlaybackController::startPlayback(
                             {QStringLiteral("weight"), event.weight}
                         });
                     }
-                    if (!events.isEmpty() &&
-                        !companion_->sendSpeechVisemes(activeTurnId_, events, &transportError)) {
+                    constexpr int kMaxEventsPerBatch = 64;
+                    const qsizetype batchCount = (events.size() + kMaxEventsPerBatch - 1) /
+                        kMaxEventsPerBatch;
+                    bool batchesSent = true;
+                    for (qsizetype batchIndex = 0; batchIndex < batchCount; ++batchIndex) {
+                        QJsonArray batch;
+                        const qsizetype first = batchIndex * kMaxEventsPerBatch;
+                        const qsizetype last = std::min<qsizetype>(
+                            first + kMaxEventsPerBatch, events.size());
+                        for (qsizetype index = first; index < last; ++index)
+                            batch.append(events.at(index));
+                        if (!companion_->sendSpeechVisemes(
+                                activeTurnId_, batch, static_cast<quint32>(batchIndex),
+                                static_cast<quint32>(batchCount), &transportError)) {
+                            batchesSent = false;
+                            qWarning().noquote()
+                                << "[VoiceViseme] batch delivery failed:"
+                                << batchIndex << "/" << batchCount << transportError;
+                            break;
+                        }
+                    }
+                    if (!batchesSent) {
                         (void)companion_->sendSpeechEnded(activeTurnId_);
                         activeTurnId_.clear();
                     }

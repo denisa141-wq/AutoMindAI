@@ -127,21 +127,30 @@ bool CompanionProcessManager::isConnected() const {
 }
 
 bool CompanionProcessManager::sendSpeechStarted(const QString& turnId, QString* error) {
-    return sendSpeechMessage(QStringLiteral("speech.started"), turnId, nullptr, error);
+    return sendSpeechMessage(QStringLiteral("speech.started"), turnId, nullptr, 0, 1, error);
 }
 
 bool CompanionProcessManager::sendSpeechVisemes(const QString& turnId,
                                                 const QJsonArray& events,
+                                                quint32 batchIndex,
+                                                quint32 batchCount,
                                                 QString* error) {
-    return sendSpeechMessage(QStringLiteral("speech.visemes"), turnId, &events, error);
+    if (events.isEmpty() || events.size() > 64 || batchCount == 0 ||
+        batchCount > 8 || batchIndex >= batchCount) {
+        if (error) *error = QStringLiteral("Invalid speech viseme batch bounds");
+        return false;
+    }
+    return sendSpeechMessage(QStringLiteral("speech.visemes"), turnId, &events,
+                             batchIndex, batchCount, error);
 }
 
 bool CompanionProcessManager::sendSpeechEnded(const QString& turnId, QString* error) {
-    return sendSpeechMessage(QStringLiteral("speech.ended"), turnId, nullptr, error);
+    return sendSpeechMessage(QStringLiteral("speech.ended"), turnId, nullptr, 0, 1, error);
 }
 
 bool CompanionProcessManager::sendSpeechMessage(const QString& type, const QString& turnId,
-                                                const QJsonArray* events, QString* error) {
+                                                const QJsonArray* events, quint32 batchIndex, quint32 batchCount,
+                                                QString* error) {
     if (!server_.isAuthenticated()) {
         if (error) *error = QStringLiteral("Unreal companion is not connected");
         return false;
@@ -155,7 +164,11 @@ bool CompanionProcessManager::sendSpeechMessage(const QString& type, const QStri
     message.session_id = sessionId_;
     message.sequence = ++outboundSequence_;
     message.payload.insert(QStringLiteral("turn_id"), turnId);
-    if (events) message.payload.insert(QStringLiteral("events"), *events);
+    if (events) {
+        message.payload.insert(QStringLiteral("events"), *events);
+        message.payload.insert(QStringLiteral("batch_index"), static_cast<int>(batchIndex));
+        message.payload.insert(QStringLiteral("batch_count"), static_cast<int>(batchCount));
+    }
     if (!server_.send(message, error)) {
         --outboundSequence_;
         return false;
