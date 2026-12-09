@@ -1,0 +1,52 @@
+#include "runtime/hardware_profile.hpp"
+
+#include <cassert>
+
+using namespace automind::runtime;
+
+int main() {
+    HardwareSnapshot unknown;
+    const auto safe = select_runtime_profile(unknown);
+    assert(safe.tier == PerformanceTier::Balanced);
+    assert(safe.avatar_mode == AvatarMode::TwoDimensional);
+    assert(safe.max_parallel_tasks == 2U);
+
+    HardwareSnapshot low_end;
+    low_end.logical_cpu_cores = 2;
+    low_end.total_ram_mb = 2048;
+    low_end.available_ram_mb = 512;
+    const auto minimal = select_runtime_profile(low_end);
+    assert(minimal.tier == PerformanceTier::Minimal);
+    assert(minimal.avatar_mode == AvatarMode::TwoDimensional);
+    assert(minimal.inference_mode == InferenceMode::CloudPreferred);
+    assert(minimal.max_local_model_memory_mb == 0U);
+    assert(!minimal.allow_background_heavy_tasks);
+
+    HardwareSnapshot capable;
+    capable.logical_cpu_cores = 12;
+    capable.total_ram_mb = 32768;
+    capable.available_ram_mb = 16384;
+    capable.dedicated_gpu_memory_mb = 8192;
+    capable.gpu_compute_available = true;
+    const auto high = select_runtime_profile(capable);
+    assert(high.tier == PerformanceTier::High);
+    assert(high.avatar_mode == AvatarMode::ThreeDimensional);
+    assert(high.inference_mode == InferenceMode::LocalPreferred);
+    assert(high.max_parallel_tasks == 6U);
+    assert(high.max_local_model_memory_mb == 8192U);
+    assert(high.allow_background_heavy_tasks);
+
+    capable.battery_saver_enabled = true;
+    const auto saver = select_runtime_profile(capable);
+    assert(saver.tier == PerformanceTier::High);
+    assert(!saver.allow_background_heavy_tasks);
+    assert(saver.reduce_animation_rate);
+    assert(saver.max_parallel_tasks == 2U);
+
+    capable.battery_saver_enabled = false;
+    capable.thermal_state = ThermalState::Critical;
+    const auto hot = select_runtime_profile(capable);
+    assert(hot.tier == PerformanceTier::Minimal);
+    assert(!hot.allow_background_heavy_tasks);
+    return 0;
+}
