@@ -6,6 +6,7 @@
 #include "CompanionClientSubsystem.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarStateReceived, const FString&, Json);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSpeechEventReceived, const FString&, Json);
 
 UCLASS()
 class AUTOMINDAICOMPANION_API UCompanionClientSubsystem : public UGameInstanceSubsystem
@@ -24,6 +25,9 @@ public:
 
     UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
     FAvatarStateReceived OnAvatarState;
+
+    UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
+    FSpeechEventReceived OnSpeechEvent;
 
 protected:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
