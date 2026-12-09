@@ -5,7 +5,6 @@
 #include "runtime/hardware_sensor_worker.hpp"
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
 #include "companion/companion_process_manager.hpp"
-#include <QSettings>
 #endif
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
 #include "voice_playback_controller.hpp"
@@ -62,7 +61,7 @@ int main(int argc, char* argv[]) {
     const QFileInfo configuredWorkerInfo(configuredHardwareWorker);
     const QString resolvedHardwareWorker = configuredWorkerInfo.isAbsolute()
         ? configuredWorkerInfo.absoluteFilePath()
-        : QDir(QFileInfo(QString::fromStdString(configPath.string())).absolutePath())
+        : QDir(QCoreApplication::applicationDirPath())
             .absoluteFilePath(configuredHardwareWorker);
     const QFileInfo hardwareWorkerInfo(resolvedHardwareWorker);
     if (hardwareWorkerInfo.exists() && hardwareWorkerInfo.isFile()) {
