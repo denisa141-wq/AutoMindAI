@@ -294,6 +294,20 @@ else()
 endif()
 
 include(CTest)
+if(BUILD_TESTING)
+    add_executable(onnxruntime_genai_provider_tests
+        tests/onnxruntime_genai_provider_tests.cpp)
+    target_link_libraries(onnxruntime_genai_provider_tests PRIVATE automind_core)
+    automindai_enable_warnings(onnxruntime_genai_provider_tests)
+    if(MSVC)
+        target_compile_options(onnxruntime_genai_provider_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(onnxruntime_genai_provider_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME onnxruntime_genai_provider_tests
+        COMMAND onnxruntime_genai_provider_tests)
+endif()
+
 
 find_package(Python3 QUIET COMPONENTS Interpreter)
 if(BUILD_TESTING AND Python3_Interpreter_FOUND)
