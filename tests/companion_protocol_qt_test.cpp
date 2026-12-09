@@ -64,6 +64,35 @@ int main(int argc, char* argv[]) {
     assert(!automind::companion::decode(unsupported).success);
     assert(!automind::companion::decode(QByteArray(automind::companion::kMaxMessageBytes + 1, 'x')).success);
 
+    message.type = QStringLiteral("speech.visemes");
+    message.sequence = 2;
+    message.payload = QJsonObject{
+        {QStringLiteral("turn_id"), QStringLiteral("turn-1")},
+        {QStringLiteral("events"), QJsonArray{
+            QJsonObject{{QStringLiteral("offset_ms"), 0},
+                        {QStringLiteral("duration_ms"), 90},
+                        {QStringLiteral("viseme"), QStringLiteral("PP")},
+                        {QStringLiteral("weight"), 1.0}},
+            QJsonObject{{QStringLiteral("offset_ms"), 90},
+                        {QStringLiteral("duration_ms"), 120},
+                        {QStringLiteral("viseme"), QStringLiteral("aa")},
+                        {QStringLiteral("weight"), 0.8}}
+        }}
+    };
+    const QByteArray visemeBytes = automind::companion::encode(message, &error);
+    assert(!visemeBytes.isEmpty() && error.isEmpty());
+    const auto visemeDecoded = automind::companion::decode(visemeBytes);
+    assert(visemeDecoded.success);
+    assert(visemeDecoded.message.type == QStringLiteral("speech.visemes"));
+
+    message.payload.insert(QStringLiteral("events"), QJsonArray{
+        QJsonObject{{QStringLiteral("offset_ms"), -1},
+                    {QStringLiteral("duration_ms"), 90},
+                    {QStringLiteral("viseme"), QStringLiteral("PP")},
+                    {QStringLiteral("weight"), 1.0}}
+    });
+    assert(automind::companion::encode(message, &error).isEmpty());
+
     std::cout << "Companion protocol tests passed\n";
     return 0;
 }
