@@ -227,7 +227,7 @@ void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& 
 
     playbackEnvelope_.resize(targetFrames);
     QByteArray pcm;
-    const auto bytesPerSample = format.bytesPerSample();
+    const auto bytesPerSample = format.bytesPerFrame() / format.channelCount();
     if (bytesPerSample <= 0) {
         setStatus(QStringLiteral("Не удалось определить формат аудиосэмпла."));
         playbackEnvelope_.clear();
