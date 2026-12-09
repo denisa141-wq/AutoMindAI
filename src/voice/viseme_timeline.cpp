@@ -194,6 +194,42 @@ std::vector<VisemeEvent> build_viseme_timeline(
         if (token == "SIL" || token == "SP" || token == "SPN" ||
             token == "PAUSE" || token == "HH")
             return "sil";
+        // Russian MFA v3.1 phone set (IPA): these labels come from acoustic alignment.
+        if (token == "a" || token == "æ" || token == "ɐ") return "aa";
+        if (token == "ə" || token == "e" || token == "ɛ") return "E";
+        if (token == "i" || token == "ɪ" || token == "ɨ") return "ih";
+        if (token == "o" || token == "ɵ") return "oh";
+        if (token == "u" || token == "ʉ" || token == "ʊ") return "ou";
+        if (token == "p" || token == "pʲ" || token == "pʲː" || token == "pː" ||
+            token == "b" || token == "bʲ" || token == "bʲː" || token == "bː" ||
+            token == "m" || token == "mʲ" || token == "mʲː" || token == "mː")
+            return "PP";
+        if (token == "f" || token == "fʲ" || token == "fʲː" || token == "fː" ||
+            token == "v" || token == "vʲ" || token == "vʲː" || token == "vː")
+            return "FF";
+        if (token == "t" || token == "tʲ" || token == "tʲː" || token == "t̪" ||
+            token == "t̪ː" || token == "d" || token == "dʲ" || token == "dʲː" ||
+            token == "d̪" || token == "d̪ː" || token == "n̪" || token == "n̪ː" ||
+            token == "ɲ" || token == "ɲː" || token == "l" || token == "lʲ" ||
+            token == "ɫ" || token == "ɫː" || token == "ʎ" || token == "ʎː")
+            return "DD";
+        if (token == "k" || token == "kː" || token == "g" || token == "gː" ||
+            token == "ɡ" || token == "ɡː" || token == "c" || token == "cː" ||
+            token == "ɟ" || token == "ɟː" || token == "x" || token == "xː" ||
+            token == "ç" || token == "ɣ")
+            return "kk";
+        if (token == "s" || token == "sʲ" || token == "sʲː" || token == "s̪" ||
+            token == "s̪ː" || token == "z" || token == "zʲ" || token == "zʲː" ||
+            token == "z̪" || token == "z̪ː" || token == "ts" || token == "tsʲ" ||
+            token == "t̪s̪" || token == "t̪s̪ː" || token == "d̪z̪" || token == "d̪z̪ː")
+            return "SS";
+        if (token == "tɕ" || token == "tɕː" || token == "tʂ" || token == "tʂː" ||
+            token == "ʂ" || token == "ʂː" || token == "ʐ" || token == "ʐː" ||
+            token == "ɕ" || token == "ɕː" || token == "ʑː")
+            return "CH";
+        if (token == "r" || token == "rʲ" || token == "rʲː" || token == "rː")
+            return "RR";
+        if (token == "j" || token == "jː") return "ih";
         return {};
     };
 
