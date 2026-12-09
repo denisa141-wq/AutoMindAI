@@ -277,6 +277,12 @@ void UAvatarFaceAnimationComponent::ResetFacePose()
     ScheduleNextBlink();
 }
 
+void UAvatarFaceAnimationComponent::SetQualityUpdateRate(int32 UpdatesPerSecond)
+{
+    const int32 SafeRate = FMath::Clamp(UpdatesPerSecond, 5, 120);
+    PrimaryComponentTick.TickInterval = 1.f / static_cast<float>(SafeRate);
+}
+
 void UAvatarFaceAnimationComponent::ScheduleNextBlink()
 {
     if (!GetWorld()) return;
