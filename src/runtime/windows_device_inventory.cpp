@@ -10,9 +10,10 @@
 #endif
 
 #include <windows.h>
+#include <devioctl.h>
+#include <winioctl.h>
 #include <setupapi.h>
 #include <ntddstor.h>
-#include <winioctl.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -105,7 +106,6 @@ std::string busTypeName(STORAGE_BUS_TYPE bus) {
     case BusTypeFileBackedVirtual: return "FileBackedVirtual";
     case BusTypeSpaces: return "StorageSpaces";
     case BusTypeNvme: return "NVMe";
-    case BusTypeRaid: return "RAID";
     default: return "Unknown";
     }
 }
