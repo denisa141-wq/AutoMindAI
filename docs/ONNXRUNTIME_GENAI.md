@@ -22,7 +22,7 @@ runtime DLLs must be available beside the application or on PATH.
 
 ## Model directory
 
-Set `model_directory` to a directory containing a valid
+The default config points to `../models/onnxruntime-genai` relative to the\nconfiguration file, which places models in the application-level `models`\ndirectory beside `config/`. Override this path with an absolute path when needed.\n\nSet `model_directory` to a directory containing a valid
 `genai_config.json` and all model, tokenizer and chat-template assets
 required by that model. A plain ONNX file is not a complete GenAI model
 package.
