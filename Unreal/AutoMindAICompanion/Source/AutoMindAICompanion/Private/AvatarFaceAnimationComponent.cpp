@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
+#include "Logging/LogMacros.h"
 
 namespace
 {
@@ -118,6 +119,8 @@ void UAvatarFaceAnimationComponent::ApplySpeechEventJson(const FString& Json)
         ActiveSpeechTurnId = TurnId;
         SpeechStartTime = GetWorld()->GetTimeSeconds();
         QueuedVisemes.Reset();
+        ExpectedSpeechBatchCount = 0;
+        LastSpeechBatchIndex = -1;
         bSpeechActive = true;
         SetSpeechPose(0.f, 0.f, 0.f, 0.f, 0.f);
         return;
@@ -128,13 +131,42 @@ void UAvatarFaceAnimationComponent::ApplySpeechEventJson(const FString& Json)
     {
         bSpeechActive = false;
         QueuedVisemes.Reset();
+        ExpectedSpeechBatchCount = 0;
+        LastSpeechBatchIndex = -1;
         SetSpeechPose(0.f, 0.f, 0.f, 0.f, 0.f);
         return;
     }
     if (Type != TEXT("speech.visemes")) return;
 
     const TArray<TSharedPtr<FJsonValue>>* Events = nullptr;
-    if (!(*Payload)->TryGetArrayField(TEXT("events"), Events) || !Events || Events->Num() == 0 || Events->Num() > 64) return;
+    if (!(*Payload)->TryGetArrayField(TEXT("events"), Events) ||
+        !Events || Events->Num() == 0 || Events->Num() > 64) return;
+
+    double BatchIndexNumber = 0.0;
+    double BatchCountNumber = 1.0;
+    const bool bHasBatchIndex = (*Payload)->TryGetNumberField(TEXT("batch_index"), BatchIndexNumber);
+    const bool bHasBatchCount = (*Payload)->TryGetNumberField(TEXT("batch_count"), BatchCountNumber);
+    if (bHasBatchIndex != bHasBatchCount ||
+        !FMath::IsFinite(BatchIndexNumber) || !FMath::IsFinite(BatchCountNumber) ||
+        FMath::FloorToDouble(BatchIndexNumber) != BatchIndexNumber ||
+        FMath::FloorToDouble(BatchCountNumber) != BatchCountNumber ||
+        BatchCountNumber < 1.0 || BatchCountNumber > 8.0 ||
+        BatchIndexNumber < 0.0 || BatchIndexNumber >= BatchCountNumber) {
+        UE_LOG(LogTemp, Warning, TEXT("AutoMindAI: rejected malformed speech viseme batch metadata."));
+        return;
+    }
+    const int32 BatchIndex = static_cast<int32>(BatchIndexNumber);
+    const int32 BatchCount = static_cast<int32>(BatchCountNumber);
+    if (ExpectedSpeechBatchCount == 0) ExpectedSpeechBatchCount = BatchCount;
+    if (BatchCount != ExpectedSpeechBatchCount || BatchIndex != LastSpeechBatchIndex + 1) {
+        UE_LOG(LogTemp, Warning, TEXT("AutoMindAI: rejected out-of-order speech viseme batch %d/%d for turn %s."),
+            BatchIndex, BatchCount, *TurnId);
+        return;
+    }
+    if (QueuedVisemes.Num() + Events->Num() > 512) {
+        UE_LOG(LogTemp, Warning, TEXT("AutoMindAI: speech viseme queue limit exceeded for turn %s."), *TurnId);
+        return;
+    }
     const float Now = GetWorld()->GetTimeSeconds();
     static const TSet<FString> AllowedVisemes = {
         TEXT("sil"), TEXT("PP"), TEXT("FF"), TEXT("TH"), TEXT("DD"),
@@ -165,8 +197,7 @@ void UAvatarFaceAnimationComponent::ApplySpeechEventJson(const FString& Json)
     }
     QueuedVisemes.Sort([](const FQueuedVisemeEvent& A, const FQueuedVisemeEvent& B)
     { return A.StartSeconds < B.StartSeconds; });
-    if (QueuedVisemes.Num() > 256)
-        QueuedVisemes.RemoveAt(0, QueuedVisemes.Num() - 256, EAllowShrinking::No);
+    LastSpeechBatchIndex = BatchIndex;
 }
 void UAvatarFaceAnimationComponent::SetGaze(float Horizontal, float Vertical)
 {
