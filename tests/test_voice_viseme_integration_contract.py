@@ -23,8 +23,9 @@ def main() -> int:
 
     require('#include "voice/viseme_timeline.hpp"' in playback,
             "Playback controller must use the viseme timeline generator.")
-    require("startPlayback(const automind::voice::AudioBuffer& audio, const QString& text)" in playback,
-            "Playback must retain the synthesized text for viseme generation.")
+    require("VoicePlaybackController::startPlayback(" in playback and
+            "const QString& text," in playback and "phonemeTimings" in playback,
+            "Playback must retain synthesized text and provider phoneme timings.")
     require("audioSink_->start(&playbackBuffer_);" in playback,
             "Audio must start before playback-relative viseme events are emitted.")
     start_audio = playback.find("audioSink_->start(&playbackBuffer_);")
