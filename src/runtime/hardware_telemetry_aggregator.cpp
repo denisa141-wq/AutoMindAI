@@ -75,9 +75,18 @@ ResourceTelemetry HardwareTelemetryAggregator::ingest(const QJsonObject& snapsho
         return telemetry;
 
     const qint64 ageMs = timestamp.msecsTo(QDateTime::currentDateTimeUtc());
-    if (ageMs > kMaximumSnapshotAgeMs || ageMs < -kMaximumFutureSkewMs ||
+    if (ageMs < -kMaximumFutureSkewMs ||
         (!lastTimestamp_.isNull() && timestamp <= lastTimestamp_)) {
         return telemetry;
+    }
+    if (ageMs > kMaximumSnapshotAgeMs) {
+        reset();
+        return telemetry;
+    }
+    if (!lastTimestamp_.isNull() &&
+        lastTimestamp_.msecsTo(timestamp) > 3'000) {
+        // A long sampling gap breaks the continuous-pressure window.
+        history_.clear();
     }
 
     const QJsonArray sensors = snapshot.value(QStringLiteral("sensors")).toArray();
