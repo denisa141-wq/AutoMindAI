@@ -80,6 +80,7 @@ find_package(Qt6 6.2 QUIET COMPONENTS Network)
 find_package(Qt6 6.2 QUIET COMPONENTS WebSockets)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
+find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
 
 # The built-in rigged avatar is generated offline by Qt's Balsam importer.
 # RuntimeLoader remains available for user-selected, unrigged GLB previews.
@@ -214,6 +215,17 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
         Qt6::Network automind_qt_transport automind_qt_voice
     )
+
+    if(Qt6Multimedia_FOUND)
+        target_sources(automindai_gui PRIVATE
+            src/gui/voice_playback_controller.cpp
+            src/gui/voice_playback_controller.hpp
+        )
+        target_link_libraries(automindai_gui PRIVATE Qt6::Multimedia)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QT_MULTIMEDIA=1)
+    else()
+        message(STATUS "Qt Multimedia not found: Canora synthesis adapter is available, audio playback is disabled")
+    endif()
     if(TARGET Qt6::Quick3D)
         target_link_libraries(automindai_gui PRIVATE Qt6::Quick3D)
         target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QUICK3D=1)
