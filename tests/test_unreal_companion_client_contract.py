@@ -183,8 +183,10 @@ def main() -> int:
             "void UAvatarFaceAnimationComponent::RestoreQualityUpdateRate()" in face and
             "PrimaryComponentTick.TickInterval = PreviousQualityTickInterval;" in face,
             "The facial animation component must enforce the recommended update rate.")
-    require("ApplyProjectSpecificAvatarQuality" in avatar and
-            "FaceAnimation->SetQualityUpdateRate" in avatar and
+    avatar_quality_handler = function_body(avatar, "void ACompanionTestAvatar::HandleAvatarQuality(const FString& Json)")
+    require("if (!bApplyChanges) return;" in avatar_quality_handler and
+            "ApplyProjectSpecificAvatarQuality" in avatar_quality_handler and
+            "FaceAnimation->SetQualityUpdateRate" in avatar_quality_handler and
             "FaceAnimation->RestoreQualityUpdateRate();" in avatar and
             "OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar and
             "OnAvatarQualityReset.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);" in avatar,
