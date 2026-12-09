@@ -185,9 +185,9 @@ std::vector<VisemeEvent> build_viseme_timeline(
         if (original == "s" || original == "sʲ" || original == "sʲː" || original == "s̪" ||
             original == "s̪ː" || original == "z" || original == "zʲ" || original == "zʲː" ||
             original == "z̪" || original == "z̪ː" || original == "ts" || original == "tsʲ" ||
-            original == "t̪s̪" || original == "t̪s̪ː" || original == "d̪z̪" || original == "d̪z̪ː")
+            original == "t̪s̪" || original == "t̪s̪ː" || original == "d̪z̪" || original == "d̪z̪ː" || original == "dzʲː")
             return "SS";
-        if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" ||
+        if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" || original == "dʐː" ||
             original == "ʂ" || original == "ʂː" || original == "ʐ" || original == "ʐː" ||
             original == "ɕ" || original == "ɕː" || original == "ʑː")
             return "CH";
