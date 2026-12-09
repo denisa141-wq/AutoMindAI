@@ -32,12 +32,14 @@ enum class InferenceMode {
 };
 
 // Platform adapters populate this snapshot from OS APIs. Unknown values must
-// remain zero/Unknown; policy decisions must not assume hardware is present.
+// remain zero/false/Unknown; policy decisions must not assume hardware exists.
 struct HardwareSnapshot {
     std::uint32_t logical_cpu_cores{0};
     std::uint64_t total_ram_mb{0};
     std::uint64_t available_ram_mb{0};
     std::uint64_t dedicated_gpu_memory_mb{0};
+    // Graphics presentation and AI compute are independent capabilities.
+    bool graphics_adapter_available{false};
     bool gpu_compute_available{false};
     bool battery_saver_enabled{false};
     bool on_battery{false};
