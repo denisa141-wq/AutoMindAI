@@ -296,6 +296,7 @@ ApplicationWindow {
                                                 when: avatar3dLoader.status === Loader.Ready
                                             }
                                             Binding { target: avatar3dLoader.item; property: "riggedModelSource"; value: avatarRiggedQmlUrl; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "motionAmount"; value: avatarController.reduceAnimationRate ? 0.35 : 1.0; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "eyeBlinkLeft"; value: avatarController.eyeBlinkLeft; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "eyeBlinkRight"; value: avatarController.eyeBlinkRight; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "browDownLeft"; value: avatarController.browDownLeft; when: avatar3dLoader.status === Loader.Ready }
@@ -374,6 +375,7 @@ ApplicationWindow {
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
                                         Text { text: "Фотопортрет подключён. Голосовой движок и синхронизация губ пока не подключены."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         Text { text: "Состояние ассистента: " + avatarController.activityText; color: "#91a0b2"; font.pixelSize: 10 }
+                                        Text { text: "Режим устройства: " + avatarController.performanceTier + " · анимация " + (avatarController.reduceAnimationRate ? "снижена" : "обычная"); color: "#91a0b2"; font.pixelSize: 10 }
                                         Text {
                                             text: !avatar3dLoader.active ? "3D-просмотр не выбран" :
                                                   avatar3dLoader.status === Loader.Ready ? avatar3dLoader.item.modelLoadStatus :
