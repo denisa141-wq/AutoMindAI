@@ -13,7 +13,7 @@ The Unreal companion has two facial output paths. The generic `UAvatarFaceAnimat
 
 ## Runtime behavior
 
-`UFaceCurveDriverComponent` consumes the authenticated companion's `avatar.state` emotion payload and `speech.started`, `speech.visemes` and `speech.ended` events. Emotion and speech channels are smoothed/combined into one curve map. Viseme batches are turn-scoped, ordered, limited to 64 events per packet and 512 queued events per turn; offsets are measured from the shared speech-start time. Stale turn IDs, invalid numbers, unsupported visemes and malformed batch metadata are rejected.
+`UFaceCurveDriverComponent` consumes the authenticated companion's `avatar.state` emotion payload and `speech.started`, `speech.visemes` and `speech.ended` events. Emotion channels are smoothed, and speech-derived curve values have their own smoothing stage before both are combined into one curve map. Viseme batches are turn-scoped, ordered, limited to 64 events per packet and 512 queued events per turn; offsets are measured from the shared speech-start time. Stale turn IDs, invalid numbers, unsupported visemes and malformed batch metadata are rejected.
 
 The curve map is exposed with `GetFaceCurves()`. The MetaHuman Face Animation Blueprint remains the final adapter to the exact rig curves. There is no claim of a completed live MetaHuman test until the plugin is built in UE 5.6 and the project is run with an actual licensed MetaHuman asset.
 
