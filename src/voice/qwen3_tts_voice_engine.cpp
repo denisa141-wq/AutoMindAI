@@ -99,7 +99,12 @@ QString style_instruction(const VoiceRequest& request) {
         style = QStringLiteral("Говори естественно и нейтрально, без театральной выразительности.");
         break;
     }
-    return voice + QLatin1Char(' ') + style;
+    QString pace;
+    if (request.speed < 0.9F)
+        pace = QStringLiteral("Темп речи немного медленнее обычного.");
+    else if (request.speed > 1.1F)
+        pace = QStringLiteral("Темп речи немного быстрее обычного, сохраняя чёткость.");
+    return voice + QLatin1Char(' ') + style + QLatin1Char(' ') + pace;
 }
 
 } // namespace
