@@ -28,6 +28,13 @@ int main() {
             return 1;
         }
     } else {
+        const auto empty_request = provider.generate({}, {});
+        if (empty_request.success ||
+            empty_request.error.find("At least one chat message") == std::string::npos ||
+            provider.initialized()) {
+            std::cerr << "Invalid request triggered model loading or returned an unexpected result\\n";
+            return 1;
+        }
         if (provider.initialize()) {
             std::cerr << "Provider initialized without a model directory\n";
             return 1;
