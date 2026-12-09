@@ -164,7 +164,6 @@ bool OnnxRuntimeGenAIProvider::initialize() {
     } catch (...) {
         impl_->tokenizer.reset();
         impl_->model.reset();
-        impl_->runtime.reset();
         initialization_error_ = "ONNX Runtime GenAI initialization failed with an unknown error";
         return false;
     }
