@@ -46,6 +46,9 @@ class FaceCurveDriverContractTests(unittest.TestCase):
     def test_meta_human_curve_path_subscribes_to_speech_events(self):
         self.assertIn("OnSpeechEvent.AddDynamic", self.cpp)
         self.assertIn("OnSpeechEvent.RemoveDynamic", self.cpp)
+        end_play = self.cpp.split("void UFaceCurveDriverComponent::EndPlay", 1)[1].split("bool UFaceCurveDriverComponent::ParseEmotionPayload", 1)[0]
+        self.assertIn("OnAvatarState.RemoveDynamic", end_play)
+        self.assertIn("OnSpeechEvent.RemoveDynamic", end_play)
         self.assertIn("HandleSpeechEvent", self.header)
         self.assertIn("EvaluateSpeechCurves(FaceCurves)", self.cpp)
         self.assertIn("bApplyAsMorphTargets = false", self.header)
@@ -56,6 +59,7 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn('Type != TEXT("speech.visemes")', self.cpp)
         self.assertIn("BatchIndex != LastSpeechBatchIndex + 1", self.cpp)
         self.assertIn("SpeechQueue.Num() + Events->Num() > 512", self.cpp)
+        self.assertIn("FMath::FInterpTo(Current, FMath::Clamp(Target.Value", self.cpp)
         self.assertIn("SpeechStartSeconds + static_cast<float>(Offset / 1000.0)", self.cpp)
 
     def test_speech_visemes_map_to_configurable_meta_human_curves(self):
