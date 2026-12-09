@@ -1,4 +1,3 @@
-
 #include "CompanionClientSubsystem.h"
 #include "WebSocketsModule.h"
 #include "Dom/JsonObject.h"
@@ -90,6 +89,10 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
         }
         SessionId = AcceptedSession;
         ClearHandshakeTicker();
+        // A delayed auth acknowledgement can arrive just after the timeout
+        // scheduled a reconnect. Cancel that pending ticker or it will close
+        // this now-authenticated socket and create an unnecessary reconnect.
+        ClearReconnectTicker();
         ReconnectAttempt = 0;
         bReconnectScheduled = false;
         bAuthenticated = true;
