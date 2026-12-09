@@ -39,7 +39,7 @@ std::vector<PhonemeTiming> parse_phoneme_timings(const QByteArray& response) {
     const auto document = QJsonDocument::fromJson(response);
     if (!document.isObject()) return {};
     const auto values = document.object().value(QStringLiteral("phoneme_timings")).toArray();
-    if (values.isEmpty() || values.size() > 64) return {};
+    if (values.isEmpty() || values.size() > 512) return {};
 
     std::vector<PhonemeTiming> timings;
     timings.reserve(static_cast<std::size_t>(values.size()));
