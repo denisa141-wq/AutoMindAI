@@ -46,6 +46,28 @@ Expose normalized, validated parameters for:
 
 Keep light response, gaze tracking and expression emotion as separate animation channels so one cannot overwrite another. All values must be finite, clamped and rate-limited. Unsupported rig controls must be reported as capability gaps, not silently ignored.
 
+### Companion gaze payload contract
+
+The existing `avatar.state` event may include an optional `gaze` object alongside the required eight-channel `emotion` object. Omitting `gaze` preserves compatibility with older hosts and leaves the companion at neutral gaze.
+
+Example:
+
+```json
+{
+  "gaze": {
+    "left_yaw_deg": -12.0,
+    "left_pitch_deg": 4.0,
+    "right_yaw_deg": -11.0,
+    "right_pitch_deg": 4.5,
+    "blink_left": 0.1,
+    "blink_right": 0.0,
+    "ambient_luminance": 0.65
+  }
+}
+```
+
+All six eye rotation/blink fields are required when `gaze` is present. Yaw is limited to -25..25 degrees, pitch to -15..15 degrees, and blink to 0..1. `ambient_luminance` is optional and, when supplied, must be 0..1. The host must provide an explicitly permitted luminance estimate; the Unreal companion never activates a camera or infers ambient light from screen pixels. Invalid gaze data rejects the complete `avatar.state` message rather than partially applying it.
+
 ## Validation / acceptance
 
 Create close-up preview and automated checks for:
