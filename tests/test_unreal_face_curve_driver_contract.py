@@ -124,15 +124,3 @@ class FaceCurveDriverContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-        self.assertIn("Event.StartSeconds - 0.035f", self.cpp)
-        self.assertIn("Event.EndSeconds + 0.045f", self.cpp)
-        self.assertIn("FMath::SmoothStep", self.cpp)
-        self.assertIn("const float W = FMath::Clamp(Event.Weight, 0.f, 1.f) * Envelope", self.cpp)
-
-    def test_viseme_queue_retains_events_through_release_tail(self):
-        self.assertIn("Event.EndSeconds + 0.045f <= Now", self.cpp)
-
-    def test_viseme_neutral_gaps_remain_bounded_by_transition_windows(self):
-        self.assertIn("Now < EnvelopeStart || Now >= EnvelopeEnd", self.cpp)
-        self.assertIn("if (Envelope <= KINDA_SMALL_NUMBER) continue;", self.cpp)
