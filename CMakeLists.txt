@@ -107,6 +107,8 @@ if(TARGET Qt6::Core)
     add_library(automind_qt_voice
         src/voice/canora_voice_engine.cpp
         src/voice/canora_voice_engine.hpp
+        src/voice/qwen3_tts_voice_engine.cpp
+        src/voice/qwen3_tts_voice_engine.hpp
         src/voice/piper_voice_engine.cpp
         src/voice/piper_voice_engine.hpp
     )
@@ -256,7 +258,10 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai_gui>/tools"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/canora_worker.py"
-            "$<TARGET_FILE_DIR:automindai_gui>/tools/canora_worker.py")
+            "$<TARGET_FILE_DIR:automindai_gui>/tools/canora_worker.py"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/qwen3_tts_worker.py"
+            "$<TARGET_FILE_DIR:automindai_gui>/tools/qwen3_tts_worker.py")
 else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
@@ -276,6 +281,13 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     add_test(
         NAME canora_worker_contract_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_canora_worker_contract.py
+    )
+    add_test(
+        NAME qwen3_tts_worker_contract_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_qwen3_tts_worker_contract.py
+    )
+    set_tests_properties(qwen3_tts_worker_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
     set_tests_properties(canora_worker_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
