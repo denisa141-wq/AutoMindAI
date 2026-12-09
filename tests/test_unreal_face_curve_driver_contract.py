@@ -43,6 +43,16 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("bApplyAsMorphTargets", self.header)
         self.assertIn("ResetMappingsToSuggestedDefaults", self.header)
 
+    def test_test_avatar_rejects_non_finite_emotion_values(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp").read_text(encoding="utf-8")
+        self.assertIn("FMath::IsFinite(N)", source)
+        self.assertIn("return 0.0f", source)
+
+    def test_emotion_component_rejects_non_finite_emotion_values(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EmotionAvatarComponent.cpp").read_text(encoding="utf-8")
+        self.assertIn("FMath::IsFinite(V)", source)
+        self.assertIn("Out = 0.0f", source)
+
     def test_additive_curve_math(self):
         contributions = (0.8 * 0.75, 0.4 * 0.5, 0.15 * 1.0)
         self.assertAlmostEqual(min(1.0, sum(contributions)), 0.95)
