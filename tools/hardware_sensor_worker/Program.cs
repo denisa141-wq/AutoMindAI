@@ -95,7 +95,8 @@ internal static class Program
 
         return new SensorSnapshot(
             SchemaVersion: 1,
-            TimestampUtc: DateTimeOffset.UtcNow,
+            TimestampUtc: DateTimeOffset.UtcNow.ToString(
+                "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
             Status: errors.Count == 0 ? "ok" : "degraded",
             Sensors: sensors,
             Errors: errors);
@@ -152,7 +153,7 @@ internal static class Program
 
     private sealed record SensorSnapshot(
         int SchemaVersion,
-        DateTimeOffset TimestampUtc,
+        string TimestampUtc,
         string Status,
         IReadOnlyList<SensorReading> Sensors,
         IReadOnlyList<string> Errors);
