@@ -11,7 +11,8 @@ bool InferenceBackendRegistry::register_initialized(
     }
 
     std::lock_guard lock(mutex_);
-    backends_.insert_or_assign(backend.id, std::move(backend));
+    const std::string key = backend.id;
+    backends_.insert_or_assign(key, std::move(backend));
     return true;
 }
 
