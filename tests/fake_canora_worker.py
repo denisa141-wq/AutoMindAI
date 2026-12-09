@@ -17,3 +17,7 @@ with wave.open(str(Path(args.output)), "wb") as wav:
     wav.setsampwidth(2)
     wav.setframerate(24000)
     wav.writeframes((b"\x00\x10") * 2400)
+
+print(json.dumps({"ok": True, "phoneme_timings": [
+    {"phoneme": "p", "offset_ms": 0, "duration_ms": 100}
+]}))

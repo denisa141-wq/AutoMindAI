@@ -154,9 +154,46 @@ std::vector<VisemeEvent> build_viseme_timeline(
         playback_duration_ms > 30000 || max_events == 0) return {};
 
     max_events = std::min<std::size_t>(max_events, 64);
-    if (phonemes.size() > max_events) return {};
+    if (phonemes.size() > 512) return {};
 
     const auto to_viseme = [](std::string token) -> std::string {
+        const std::string original = token;
+        // Russian MFA v3.1 phone set (IPA): these labels come from acoustic alignment.
+        if (original == "a" || original == "æ" || original == "ɐ") return "aa";
+        if (original == "ə" || original == "e" || original == "ɛ") return "E";
+        if (original == "i" || original == "ɪ" || original == "ɨ") return "ih";
+        if (original == "o" || original == "ɵ") return "oh";
+        if (original == "u" || original == "ʉ" || original == "ʊ") return "ou";
+        if (original == "p" || original == "pʲ" || original == "pʲː" || original == "pː" ||
+            original == "b" || original == "bʲ" || original == "bʲː" || original == "bː" ||
+            original == "m" || original == "mʲ" || original == "mʲː" || original == "mː")
+            return "PP";
+        if (original == "f" || original == "fʲ" || original == "fʲː" || original == "fː" ||
+            original == "v" || original == "vʲ" || original == "vʲː" || original == "vː")
+            return "FF";
+        if (original == "t" || original == "tʲ" || original == "tʲː" || original == "t̪" ||
+            original == "t̪ː" || original == "d" || original == "dʲ" || original == "dʲː" ||
+            original == "d̪" || original == "d̪ː" || original == "n̪" || original == "n̪ː" ||
+            original == "ɲ" || original == "ɲː" || original == "l" || original == "lʲ" ||
+            original == "ɫ" || original == "ɫː" || original == "ʎ" || original == "ʎː")
+            return "DD";
+        if (original == "k" || original == "kː" || original == "g" || original == "gː" ||
+            original == "ɡ" || original == "ɡː" || original == "c" || original == "cː" ||
+            original == "ɟ" || original == "ɟː" || original == "x" || original == "xː" ||
+            original == "ç" || original == "ɣ")
+            return "kk";
+        if (original == "s" || original == "sʲ" || original == "sʲː" || original == "s̪" ||
+            original == "s̪ː" || original == "z" || original == "zʲ" || original == "zʲː" ||
+            original == "z̪" || original == "z̪ː" || original == "ts" || original == "tsʲ" ||
+            original == "t̪s̪" || original == "t̪s̪ː" || original == "d̪z̪" || original == "d̪z̪ː" || original == "dzʲː")
+            return "SS";
+        if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" || original == "dʐː" ||
+            original == "ʂ" || original == "ʂː" || original == "ʐ" || original == "ʐː" ||
+            original == "ɕ" || original == "ɕː" || original == "ʑː")
+            return "CH";
+        if (original == "r" || original == "rʲ" || original == "rʲː" || original == "rː")
+            return "RR";
+        if (original == "j" || original == "jː") return "ih";
         std::transform(token.begin(), token.end(), token.begin(),
             [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
 
@@ -198,7 +235,7 @@ std::vector<VisemeEvent> build_viseme_timeline(
     };
 
     std::vector<VisemeEvent> events;
-    events.reserve(phonemes.size());
+    events.reserve(std::min<std::size_t>(phonemes.size(), max_events));
     std::uint32_t previous_offset = 0;
     bool first = true;
     for (const auto& phoneme : phonemes) {
@@ -228,12 +265,25 @@ std::vector<VisemeEvent> build_viseme_timeline(
             playback_duration_ms, scale(source_end));
         if (start >= end || end - start > 2000U || start > 30000U) return {};
 
-        events.push_back({
-            static_cast<std::uint32_t>(start),
-            static_cast<std::uint32_t>(end - start),
-            viseme,
-            phoneme.confidence
-        });
+        const auto startMs = static_cast<std::uint32_t>(start);
+        const auto endMs = static_cast<std::uint32_t>(end);
+        if (!events.empty() && events.back().viseme == viseme) {
+            const std::uint64_t previousEnd =
+                static_cast<std::uint64_t>(events.back().offset_ms) + events.back().duration_ms;
+            const std::uint64_t mergedEnd = std::max<std::uint64_t>(previousEnd, endMs);
+            if (startMs <= previousEnd + 20U &&
+                mergedEnd - events.back().offset_ms <= 2000U) {
+                events.back().duration_ms = static_cast<std::uint32_t>(
+                    mergedEnd - events.back().offset_ms);
+                events.back().weight = std::max(events.back().weight, phoneme.confidence);
+                previous_offset = phoneme.offset_ms;
+                first = false;
+                continue;
+            }
+        }
+        if (events.size() >= max_events) return {};
+        events.push_back({startMs, static_cast<std::uint32_t>(end - start), viseme,
+                          phoneme.confidence});
         previous_offset = phoneme.offset_ms;
         first = false;
     }

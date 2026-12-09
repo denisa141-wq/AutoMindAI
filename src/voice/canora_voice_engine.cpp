@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
@@ -32,6 +33,35 @@ std::uint32_t read_u32(const QByteArray& data, qsizetype offset) {
         (static_cast<std::uint32_t>(b) << 8U) |
         (static_cast<std::uint32_t>(c) << 16U) |
         (static_cast<std::uint32_t>(d) << 24U);
+}
+
+std::vector<PhonemeTiming> parse_phoneme_timings(const QByteArray& response) {
+    const auto document = QJsonDocument::fromJson(response);
+    if (!document.isObject()) return {};
+    const auto values = document.object().value(QStringLiteral("phoneme_timings")).toArray();
+    if (values.isEmpty() || values.size() > 512) return {};
+
+    std::vector<PhonemeTiming> timings;
+    timings.reserve(static_cast<std::size_t>(values.size()));
+    for (const auto& value : values) {
+        if (!value.isObject()) return {};
+        const auto object = value.toObject();
+        const auto phoneme = object.value(QStringLiteral("phoneme"));
+        const auto offset = object.value(QStringLiteral("offset_ms"));
+        const auto duration = object.value(QStringLiteral("duration_ms"));
+        if (!phoneme.isString() || !offset.isDouble() || !duration.isDouble()) return {};
+        const double offsetValue = offset.toDouble(-1.0);
+        const double durationValue = duration.toDouble(-1.0);
+        if (offsetValue < 0.0 || durationValue <= 0.0 ||
+            offsetValue > 30000.0 || durationValue > 2000.0) return {};
+        timings.push_back({
+            phoneme.toString().toUtf8().toStdString(),
+            static_cast<std::uint32_t>(offsetValue),
+            static_cast<std::uint32_t>(durationValue),
+            1.0F
+        });
+    }
+    return timings;
 }
 
 SynthesisResult read_pcm16_wav(const QString& path) {
@@ -160,10 +190,10 @@ SynthesisResult CanoraVoiceEngine::synthesize(const VoiceRequest& request) {
     }
     process.closeWriteChannel();
 
-    if (!process.waitForFinished(120'000)) {
+    if (!process.waitForFinished(240'000)) {
         process.kill();
         process.waitForFinished(5'000);
-        return {false, {}, "Canora synthesis timed out after 120 seconds."};
+        return {false, {}, "Canora synthesis and optional phoneme alignment timed out after 240 seconds."};
     }
     const QByteArray diagnostics = process.readAllStandardError();
     const QByteArray response = process.readAllStandardOutput();
@@ -171,7 +201,9 @@ SynthesisResult CanoraVoiceEngine::synthesize(const VoiceRequest& request) {
         const QByteArray detail = diagnostics.isEmpty() ? response : diagnostics;
         return {false, {}, "Canora worker failed: " + detail.left(1024).toStdString()};
     }
-    return read_pcm16_wav(outputPath);
+    auto result = read_pcm16_wav(outputPath);
+    if (result.success) result.phoneme_timings = parse_phoneme_timings(response);
+    return result;
 }
 
 } // namespace automind::voice
