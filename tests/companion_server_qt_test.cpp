@@ -113,37 +113,77 @@ int main(int argc, char** argv) {
     waitFor(avatarStateLoop);
     assert(avatarStateReceived);
 
-    // Verify that the authenticated host can send timestamped viseme batches.
-    Message speechVisemes;
-    speechVisemes.type = QStringLiteral("speech.visemes");
-    speechVisemes.session_id = session;
-    speechVisemes.sequence = 2;
-    speechVisemes.payload = QJsonObject{
-        {QStringLiteral("turn_id"), QStringLiteral("speech-turn-1")},
-        {QStringLiteral("events"), QJsonArray{
-            QJsonObject{{QStringLiteral("offset_ms"), 0},
-                        {QStringLiteral("duration_ms"), 100},
-                        {QStringLiteral("viseme"), QStringLiteral("PP")},
-                        {QStringLiteral("weight"), 1.0}}
-        }}
+    // Exercise a complete speech turn: one start event, two ordered
+    // viseme batches sharing a turn id, and one end event.
+    const QString speechTurnId = QStringLiteral("speech-turn-1");
+    auto waitForHostEvent = [&](const QString& expectedType, int expectedSequence,
+                                int expectedBatchIndex) {
+        bool eventReceived = false;
+        QEventLoop eventLoop;
+        const auto connection = QObject::connect(
+            &client, &QWebSocket::textMessageReceived, &eventLoop,
+            [&](const QString& text) {
+                const auto envelope = QJsonDocument::fromJson(text.toUtf8()).object();
+                const auto payload = envelope.value(QStringLiteral("payload")).toObject();
+                bool matches =
+                    envelope.value(QStringLiteral("type")).toString() == expectedType &&
+                    envelope.value(QStringLiteral("session_id")).toString() == session &&
+                    envelope.value(QStringLiteral("sequence")).toInt() == expectedSequence &&
+                    payload.value(QStringLiteral("turn_id")).toString() == speechTurnId;
+                if (expectedBatchIndex >= 0) {
+                    matches = matches &&
+                        payload.value(QStringLiteral("batch_index")).toInt() == expectedBatchIndex &&
+                        payload.value(QStringLiteral("batch_count")).toInt() == 2 &&
+                        payload.value(QStringLiteral("events")).toArray().size() == 1;
+                }
+                if (matches) {
+                    eventReceived = true;
+                    eventLoop.quit();
+                }
+            });
+        waitFor(eventLoop);
+        QObject::disconnect(connection);
+        assert(eventReceived);
     };
-    bool speechVisemesReceived = false;
-    QEventLoop speechVisemesLoop;
-    QObject::connect(&client, &QWebSocket::textMessageReceived, &speechVisemesLoop,
-                     [&](const QString& text) {
-        const auto envelope = QJsonDocument::fromJson(text.toUtf8()).object();
-        const auto payload = envelope.value(QStringLiteral("payload")).toObject();
-        const auto events = payload.value(QStringLiteral("events")).toArray();
-        speechVisemesReceived =
-            envelope.value(QStringLiteral("type")).toString() == QStringLiteral("speech.visemes") &&
-            payload.value(QStringLiteral("turn_id")).toString() == QStringLiteral("speech-turn-1") &&
-            events.size() == 1 &&
-            events.first().toObject().value(QStringLiteral("viseme")).toString() == QStringLiteral("PP");
-        if (speechVisemesReceived) speechVisemesLoop.quit();
-    });
-    assert(server.send(speechVisemes, &error));
-    waitFor(speechVisemesLoop);
-    assert(speechVisemesReceived);
+
+    Message speechStarted;
+    speechStarted.type = QStringLiteral("speech.started");
+    speechStarted.session_id = session;
+    speechStarted.sequence = 2;
+    speechStarted.payload.insert(QStringLiteral("turn_id"), speechTurnId);
+    assert(server.send(speechStarted, &error));
+    waitForHostEvent(QStringLiteral("speech.started"), 2, -1);
+
+    for (int batchIndex = 0; batchIndex < 2; ++batchIndex) {
+        Message speechVisemes;
+        speechVisemes.type = QStringLiteral("speech.visemes");
+        speechVisemes.session_id = session;
+        speechVisemes.sequence = 3 + batchIndex;
+        speechVisemes.payload = QJsonObject{
+            {QStringLiteral("turn_id"), speechTurnId},
+            {QStringLiteral("batch_index"), batchIndex},
+            {QStringLiteral("batch_count"), 2},
+            {QStringLiteral("events"), QJsonArray{
+                QJsonObject{
+                    {QStringLiteral("offset_ms"), batchIndex * 100},
+                    {QStringLiteral("duration_ms"), 100},
+                    {QStringLiteral("viseme"), batchIndex == 0
+                        ? QStringLiteral("PP") : QStringLiteral("aa")},
+                    {QStringLiteral("weight"), 1.0}
+                }
+            }}
+        };
+        assert(server.send(speechVisemes, &error));
+        waitForHostEvent(QStringLiteral("speech.visemes"), 3 + batchIndex, batchIndex);
+    }
+
+    Message speechEnded;
+    speechEnded.type = QStringLiteral("speech.ended");
+    speechEnded.session_id = session;
+    speechEnded.sequence = 5;
+    speechEnded.payload.insert(QStringLiteral("turn_id"), speechTurnId);
+    assert(server.send(speechEnded, &error));
+    waitForHostEvent(QStringLiteral("speech.ended"), 5, -1);
 
     bool rejected = false;
     QEventLoop rejectionLoop;
