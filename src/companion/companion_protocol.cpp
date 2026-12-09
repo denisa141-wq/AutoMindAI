@@ -71,6 +71,28 @@ bool validVisemePayload(const QJsonObject& payload, QString* error) {
         if (error) *error = QStringLiteral("speech.visemes event count must be between 1 and 64");
         return false;
     }
+    const bool hasBatchIndex = payload.contains(QStringLiteral("batch_index"));
+    const bool hasBatchCount = payload.contains(QStringLiteral("batch_count"));
+    if (hasBatchIndex != hasBatchCount) {
+        if (error) *error = QStringLiteral("speech.visemes batch_index and batch_count must be supplied together");
+        return false;
+    }
+    if (hasBatchIndex) {
+        const auto indexValue = payload.value(QStringLiteral("batch_index"));
+        const auto countValue = payload.value(QStringLiteral("batch_count"));
+        if (!indexValue.isDouble() || !countValue.isDouble()) {
+            if (error) *error = QStringLiteral("speech.visemes batch metadata must be numeric");
+            return false;
+        }
+        const double index = indexValue.toDouble();
+        const double count = countValue.toDouble();
+        if (!std::isfinite(index) || !std::isfinite(count) ||
+            std::floor(index) != index || std::floor(count) != count ||
+            count < 1.0 || count > 8.0 || index < 0.0 || index >= count) {
+            if (error) *error = QStringLiteral("speech.visemes batch metadata is outside supported bounds");
+            return false;
+        }
+    }
     static const QStringList allowed = {
         QStringLiteral("sil"), QStringLiteral("PP"), QStringLiteral("FF"),
         QStringLiteral("TH"), QStringLiteral("DD"), QStringLiteral("kk"),
