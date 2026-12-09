@@ -6,6 +6,8 @@
 #include <QJsonParseError>
 
 #include <algorithm>
+#include <cmath>
+#include <utility>
 
 namespace automind::runtime {
 namespace {
