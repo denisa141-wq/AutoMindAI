@@ -88,6 +88,8 @@ private:
 
     FCompanionFaceAnimationInput TargetInput;
     FCompanionFaceAnimationInput CurrentInput;
+    float ManualBlinkLeft = 0.f;
+    float ManualBlinkRight = 0.f;
     float BlinkPhase = 0.f;
     float BlinkDirection = 0.f;
     float NextBlinkTime = 0.f;
