@@ -5,6 +5,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include <dxgi.h>
 #endif
 
 namespace automind::runtime {
@@ -30,9 +31,45 @@ HardwareSnapshot collect_hardware_snapshot() {
         // is deliberately not treated as either mains or battery power.
         snapshot.on_battery = power_status.ACLineStatus == 0;
     }
+
+    // DXGI reports display adapters and dedicated video memory. This does
+    // not imply CUDA/DirectML/ONNX/Vulkan compute support; that is detected
+    // separately by the inference backend when it is initialized.
+    IDXGIFactory1* factory = nullptr;
+    if (SUCCEEDED(CreateDXGIFactory1(
+            __uuidof(IDXGIFactory1),
+            reinterpret_cast<void**>(&factory)))) {
+        std::uint64_t largest_dedicated_memory_mb = 0;
+        for (UINT index = 0; ; ++index) {
+            IDXGIAdapter1* adapter = nullptr;
+            const HRESULT result = factory->EnumAdapters1(index, &adapter);
+            if (result == DXGI_ERROR_NOT_FOUND) {
+                break;
+            }
+            if (FAILED(result) || adapter == nullptr) {
+                continue;
+            }
+
+            DXGI_ADAPTER_DESC1 description{};
+            if (SUCCEEDED(adapter->GetDesc1(&description)) &&
+                (description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0U) {
+                snapshot.graphics_adapter_available = true;
+                constexpr std::uint64_t bytes_per_mb = 1024ULL * 1024ULL;
+                const auto dedicated_mb =
+                    static_cast<std::uint64_t>(description.DedicatedVideoMemory) /
+                    bytes_per_mb;
+                if (dedicated_mb > largest_dedicated_memory_mb) {
+                    largest_dedicated_memory_mb = dedicated_mb;
+                }
+            }
+            adapter->Release();
+        }
+        snapshot.dedicated_gpu_memory_mb = largest_dedicated_memory_mb;
+        factory->Release();
+    }
 #endif
-    // GPU compute, dedicated VRAM, battery-saver and thermal state are left
-    // unknown until a validated backend/platform-specific adapter is present.
+    // GPU compute, battery-saver and thermal state remain unavailable until
+    // their respective runtime/platform adapters validate those capabilities.
     return snapshot;
 }
 
