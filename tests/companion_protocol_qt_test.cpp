@@ -38,6 +38,35 @@ int main(int argc, char* argv[]) {
     assert(decoded.message.type == message.type);
     assert(decoded.message.sequence == 1);
 
+    // Optional gaze state is backward-compatible and has strict anatomical bounds.
+    const QJsonObject validGaze{
+        {QStringLiteral("left_yaw_deg"), -12.0},
+        {QStringLiteral("left_pitch_deg"), 4.0},
+        {QStringLiteral("right_yaw_deg"), -11.0},
+        {QStringLiteral("right_pitch_deg"), 4.5},
+        {QStringLiteral("blink_left"), 0.1},
+        {QStringLiteral("blink_right"), 0.0},
+        {QStringLiteral("ambient_luminance"), 0.65}
+    };
+    message.payload.insert(QStringLiteral("gaze"), validGaze);
+    const QByteArray gazeBytes = automind::companion::encode(message, &error);
+    assert(!gazeBytes.isEmpty() && error.isEmpty());
+    assert(automind::companion::decode(gazeBytes).success);
+
+    auto invalidGaze = validGaze;
+    invalidGaze.insert(QStringLiteral("left_yaw_deg"), 26.0);
+    message.payload.insert(QStringLiteral("gaze"), invalidGaze);
+    assert(automind::companion::encode(message, &error).isEmpty());
+    invalidGaze = validGaze;
+    invalidGaze.insert(QStringLiteral("blink_right"), -0.1);
+    message.payload.insert(QStringLiteral("gaze"), invalidGaze);
+    assert(automind::companion::encode(message, &error).isEmpty());
+    invalidGaze = validGaze;
+    invalidGaze.insert(QStringLiteral("ambient_luminance"), 1.1);
+    message.payload.insert(QStringLiteral("gaze"), invalidGaze);
+    assert(automind::companion::encode(message, &error).isEmpty());
+    message.payload.insert(QStringLiteral("gaze"), validGaze);
+
     auto invalidEmotion = validEmotion();
     invalidEmotion.insert(QStringLiteral("joy"), 1.5);
     message.payload.insert(QStringLiteral("emotion"), invalidEmotion);
