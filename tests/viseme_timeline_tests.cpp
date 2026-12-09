@@ -45,6 +45,11 @@ int main() {
         {"AA", 80, 120, 0.9F},
         {"M", 200, 200, 0.8F}
     };
+    const automind::voice::SynthesisResult legacyResult{false, {}, "legacy result"};
+    assert(!legacyResult.success && legacyResult.phoneme_timings.empty());
+    const automind::voice::SynthesisResult alignedResult{true, {}, {}, aligned};
+    assert(alignedResult.success && alignedResult.phoneme_timings.size() == aligned.size());
+
     const auto exact = build_viseme_timeline(aligned, 400, 800);
     assert(exact.size() == 3);
     assert(exact[0].viseme == "PP" && exact[0].offset_ms == 0 &&
