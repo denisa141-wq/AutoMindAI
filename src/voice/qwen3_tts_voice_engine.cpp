@@ -130,7 +130,6 @@ Qwen3TtsVoiceEngine::~Qwen3TtsVoiceEngine() {
             if (process_) {
                 const QByteArray shutdown = "{\"command\":\"shutdown\"}\n";
                 (void)process_->write(shutdown);
-                process_->waitForBytesWritten(2'000);
                 if (!process_->waitForFinished(5'000)) {
                     process_->kill();
                     process_->waitForFinished(2'000);
@@ -244,7 +243,7 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
             }
         }
 
-        if (process_->write(json) != json.size() || !process_->waitForBytesWritten(10'000)) {
+        if (process_->write(json) != json.size()) {
             result = {false, {}, "Could not send request to the Qwen3-TTS worker."};
             process_->kill();
             process_->waitForFinished(2'000);
