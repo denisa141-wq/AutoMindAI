@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string] $EngineRoot = $env:UE56_ROOT,
+    [string] $EngineRoot = $env:UE_ROOT,
     [string] $PackageDirectory = (Join-Path $PSScriptRoot "BuildOutput\UE56-Win64"),
     [ValidateSet("Win64")]
     [string] $TargetPlatform = "Win64"
@@ -21,7 +21,7 @@ $runUat = Join-Path $EngineRoot "Engine\Build\BatchFiles\RunUAT.bat"
 if (-not (Test-Path -LiteralPath $runUat -PathType Leaf)) {
     throw @"
 Unreal Engine 5.6 RunUAT.bat was not found.
-Set UE56_ROOT to the Unreal Engine 5.6 installation directory.
+Set UE_ROOT to the Unreal Engine 5.6 installation directory.
 Expected file: $runUat
 "@
 }
