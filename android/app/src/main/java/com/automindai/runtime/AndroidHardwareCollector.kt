@@ -22,6 +22,7 @@ data class AndroidHardwareSnapshot(
     val graphicsApiAvailable: Boolean,
     val gpuComputeAvailable: Boolean,
     val batterySaverEnabled: Boolean,
+    val powerStateKnown: Boolean,
     val onBattery: Boolean,
     val thermalState: Int
 )
@@ -48,7 +49,8 @@ object AndroidHardwareCollector {
             IntentFilter(Intent.ACTION_BATTERY_CHANGED)
         )
         val plugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
-        val onBattery = plugged == 0
+        val powerStateKnown = batteryIntent != null && plugged >= 0
+        val onBattery = powerStateKnown && plugged == 0
 
         // Android's device configuration reports the maximum supported GLES.
         // Quick 3D rendering is enabled only when GLES 3.0+ is advertised.
@@ -81,6 +83,7 @@ object AndroidHardwareCollector {
             // is installed and initialized. Keep this false until verified.
             gpuComputeAvailable = false,
             batterySaverEnabled = powerManager.isPowerSaveMode,
+            powerStateKnown = powerStateKnown,
             onBattery = onBattery,
             thermalState = thermal
         )
