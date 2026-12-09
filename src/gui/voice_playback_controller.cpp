@@ -153,6 +153,7 @@ void VoicePlaybackController::speak(const QString& text) {
         request.speed = 1.0F;
         auto result = engine_->synthesize(request);
         QMetaObject::invokeMethod(this, [this, result = std::move(result)]() mutable {
+            if (!enabled_) return;
             if (!result.success) {
                 setStatus(QStringLiteral("Ошибка синтеза речи: ") +
                     QString::fromStdString(result.error));
@@ -172,7 +173,8 @@ void VoicePlaybackController::speak(const QString& text) {
 
 void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& audio) {
     if (audio.samples.empty() || audio.sample_rate == 0 ||
-        (audio.channels != 1 && audio.channels != 2)) {
+        (audio.channels != 1 && audio.channels != 2) ||
+        (audio.samples.size() % audio.channels) != 0) {
         setStatus(QStringLiteral("Голосовой движок вернул пустой или неподдерживаемый звук."));
         return;
     }
