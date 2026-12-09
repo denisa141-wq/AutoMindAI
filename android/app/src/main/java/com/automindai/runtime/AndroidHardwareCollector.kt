@@ -2,15 +2,16 @@ package com.automindai.runtime
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
-import android.content.pm.PackageManager
 
 /**
  * Android 8.0/API 26-compatible capability collector.
  *
- * It reports only values exposed by Android. Dedicated VRAM and a validated
+ * Reports only values exposed by Android. Dedicated VRAM and a validated
  * inference compute backend are intentionally not guessed from GPU presence.
  */
 data class AndroidHardwareSnapshot(
@@ -41,13 +42,14 @@ object AndroidHardwareCollector {
 
         val powerManager =
             appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
-        val batteryManager =
-            appContext.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        val batteryIntent = appContext.registerReceiver(
+            null,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        )
+        val plugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
+        val onBattery = plugged == 0
 
-        val onBattery = batteryManager.getIntProperty(
-            BatteryManager.BATTERY_PROPERTY_STATUS
-        ) != android.os.BatteryManager.BATTERY_STATUS_CHARGING
-
+        // Thermal APIs were added after Android 8. Guard all references by SDK.
         val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             when (powerManager.currentThermalStatus) {
                 PowerManager.THERMAL_STATUS_NONE,
@@ -63,19 +65,14 @@ object AndroidHardwareCollector {
             THERMAL_UNKNOWN
         }
 
-        val packageManager = appContext.packageManager
-        val hasVulkan = packageManager.hasSystemFeature(
-            PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL
-        )
-
         return AndroidHardwareSnapshot(
             logicalCpuCores = Runtime.getRuntime().availableProcessors(),
             totalRamMb = memory.totalMem / (1024L * 1024L),
             availableRamMb = memory.availMem / (1024L * 1024L),
             dedicatedGpuMemoryMb = 0L,
-            // Vulkan hardware feature is not proof that a supported inference
-            // runtime/model is installed and initialized. Keep this false.
-            gpuComputeAvailable = false && hasVulkan,
+            // A GPU's presence does not prove that an inference backend/model
+            // is installed and initialized. Keep this false until verified.
+            gpuComputeAvailable = false,
             batterySaverEnabled = powerManager.isPowerSaveMode,
             onBattery = onBattery,
             thermalState = thermal
