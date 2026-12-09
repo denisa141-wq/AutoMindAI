@@ -7,6 +7,7 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarStateReceived, const FString&, Json);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSpeechEventReceived, const FString&, Json);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarQualityReceived, const FString&, Json);
 
 UCLASS()
 class AUTOMINDAICOMPANION_API UCompanionClientSubsystem : public UGameInstanceSubsystem
@@ -29,6 +30,9 @@ public:
     UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
     FSpeechEventReceived OnSpeechEvent;
 
+    UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
+    FAvatarQualityReceived OnAvatarQualityReceived;
+
 protected:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
     virtual void Deinitialize() override;
@@ -48,6 +52,9 @@ private:
     void SendReady();
     void SendHealth();
     void SendEnvelope(const FString& Type, const TSharedRef<class FJsonObject>& Payload);
+    bool ApplyAvatarQualityRecommendation(const TSharedPtr<class FJsonObject>& Payload);
+    void ApplyQualityConsoleVariable(const TCHAR* Name, const FString& Value);
+    void RestoreAvatarQualitySettings();
     bool bAuthenticated = false;
     FString SessionId;
     FString AuthToken;
@@ -62,4 +69,5 @@ private:
     FTimerHandle HealthTimer;
     FDelegateHandle ReconnectTickerHandle;
     FDelegateHandle HandshakeTickerHandle;
+    TMap<FString, FString> PreviousQualityConsoleValues;
 };
