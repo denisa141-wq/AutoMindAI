@@ -181,19 +181,32 @@ void VoicePlaybackController::speak(const QString& text) {
         return;
     }
 
+    const QString profileVoiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
+    const bool maleVoice = profileVoiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
+        !profileVoiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
+    if (maleVoice && (!piperEngine_ || !piperEngine_->is_available())) {
+        setStatus(QStringLiteral("Для выбранного мужского голоса требуется установленная модель Piper."));
+        return;
+    }
+    const QString preferred = maleVoice ? QStringLiteral("piper") : preferredEngineId_;
+    const auto canoraEngine = engine_;
+    const auto piperEngine = piperEngine_;
+    const float requestedSpeed = speed_;
+
     stop();
     setStatus(QStringLiteral("Синтезирую речь..."));
     const std::string utf8 = text.toUtf8().toStdString();
-    synthesisThread_ = QThread::create([this, utf8]() {
+    synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, canoraEngine, piperEngine, requestedSpeed]() {
+        automind::voice::VoiceManager manager;
+        manager.add_engine(canoraEngine);
+        manager.add_engine(piperEngine);
+        manager.set_preferred_engine(preferred.toStdString());
         automind::voice::VoiceRequest request;
         request.text = utf8;
-        const QString profileVoiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
-        const bool maleVoice = profileVoiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
-            !profileVoiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
         request.voice_id = maleVoice ? std::string{} : std::string{"vera"};
         request.style = automind::voice::VoiceStyle::Neutral;
-        request.speed = speed_;
-        auto result = voiceManager_->synthesize(request);
+        request.speed = requestedSpeed;
+        auto result = manager.synthesize(request);
         QMetaObject::invokeMethod(this, [this, result = std::move(result)]() mutable {
             if (!enabled()) return;
             if (!result.success) {
