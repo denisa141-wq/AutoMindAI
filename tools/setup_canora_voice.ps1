@@ -24,6 +24,7 @@ from pathlib import Path
 model_dir = Path(sys.argv[1])
 spec = importlib.util.spec_from_file_location("canora_setup_g2p", model_dir / "g2p_ru.py")
 module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 module.RussianG2P()
 print("Canora G2P setup completed.")
