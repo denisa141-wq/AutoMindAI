@@ -19,10 +19,12 @@ int main() {
     balanced.logical_cpu_cores = 6;
     balanced.total_ram_mb = 16384;
     balanced.available_ram_mb = 8192;
+    balanced.gpu_adapter_available = true;
     const auto middle = select_avatar_quality(balanced);
     assert(middle.tier == PerformanceTier::Balanced);
     assert(middle.screen_percentage == 80);
     assert(middle.animation_update_hz == 20);
+    assert(middle.enable_three_dimensional_avatar);
 
     HardwareSnapshot capable;
     capable.logical_cpu_cores = 12;
