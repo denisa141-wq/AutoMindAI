@@ -72,6 +72,7 @@ bool CompanionProcessManager::start(const QString& executable,
         return false;
     }
 
+    outboundSequence_ = 0;
     sessionId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     token_ = QUuid::createUuid().toString(QUuid::WithoutBraces) +
              QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -123,6 +124,43 @@ bool CompanionProcessManager::isRunning() const {
 }
 bool CompanionProcessManager::isConnected() const {
     return server_.isAuthenticated();
+}
+
+bool CompanionProcessManager::sendSpeechStarted(const QString& turnId, QString* error) {
+    return sendSpeechMessage(QStringLiteral("speech.started"), turnId, nullptr, error);
+}
+
+bool CompanionProcessManager::sendSpeechVisemes(const QString& turnId,
+                                                const QJsonArray& events,
+                                                QString* error) {
+    return sendSpeechMessage(QStringLiteral("speech.visemes"), turnId, &events, error);
+}
+
+bool CompanionProcessManager::sendSpeechEnded(const QString& turnId, QString* error) {
+    return sendSpeechMessage(QStringLiteral("speech.ended"), turnId, nullptr, error);
+}
+
+bool CompanionProcessManager::sendSpeechMessage(const QString& type, const QString& turnId,
+                                                const QJsonArray* events, QString* error) {
+    if (!server_.isAuthenticated()) {
+        if (error) *error = QStringLiteral("Unreal companion is not connected");
+        return false;
+    }
+    if (turnId.isEmpty() || turnId.size() > 128) {
+        if (error) *error = QStringLiteral("Invalid speech turn id");
+        return false;
+    }
+    Message message;
+    message.type = type;
+    message.session_id = sessionId_;
+    message.sequence = ++outboundSequence_;
+    message.payload.insert(QStringLiteral("turn_id"), turnId);
+    if (events) message.payload.insert(QStringLiteral("events"), *events);
+    if (!server_.send(message, error)) {
+        --outboundSequence_;
+        return false;
+    }
+    return true;
 }
 
 void CompanionProcessManager::failAndStop(const QString& reason) {
