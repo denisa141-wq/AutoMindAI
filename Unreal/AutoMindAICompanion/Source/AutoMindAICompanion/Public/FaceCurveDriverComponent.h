@@ -105,6 +105,9 @@ private:
     UFUNCTION()
     void HandleSpeechEvent(const FString& Json);
 
+    UFUNCTION()
+    void HandleAvatarGaze(const FString& Json);
+
     void EvaluateSpeechCurves(TMap<FName, float>& InOutCurves, float DeltaTime);
     bool ParseEmotionPayload(const FString& Json, TMap<FName, float>& OutEmotion) const;
     void ApplyCurrentCurves(float DeltaTime);
@@ -131,4 +134,8 @@ private:
     TMap<FName, float> SmoothedEmotion;
     TMap<FName, float> FaceCurves;
     FCompanionBodyPoseParameters BodyPoseParameters;
+    float TargetGazeYaw = 0.0f;
+    float TargetGazePitch = 0.0f;
+    float TargetGazeConfidence = 0.0f;
+    float GazeExpiresAtSeconds = 0.0f;
 };
