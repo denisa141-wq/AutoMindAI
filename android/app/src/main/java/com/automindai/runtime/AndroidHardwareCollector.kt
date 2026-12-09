@@ -19,6 +19,7 @@ data class AndroidHardwareSnapshot(
     val totalRamMb: Long,
     val availableRamMb: Long,
     val dedicatedGpuMemoryMb: Long,
+    val graphicsApiAvailable: Boolean,
     val gpuComputeAvailable: Boolean,
     val batterySaverEnabled: Boolean,
     val onBattery: Boolean,
@@ -49,6 +50,11 @@ object AndroidHardwareCollector {
         val plugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
         val onBattery = plugged == 0
 
+        // Android's device configuration reports the maximum supported GLES.
+        // Quick 3D rendering is enabled only when GLES 3.0+ is advertised.
+        val graphicsApiAvailable =
+            activityManager.deviceConfigurationInfo.reqGlEsVersion >= 0x30000
+
         // Thermal APIs were added after Android 8. Guard all references by SDK.
         val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             when (powerManager.currentThermalStatus) {
@@ -70,6 +76,7 @@ object AndroidHardwareCollector {
             totalRamMb = memory.totalMem / (1024L * 1024L),
             availableRamMb = memory.availMem / (1024L * 1024L),
             dedicatedGpuMemoryMb = 0L,
+            graphicsApiAvailable = graphicsApiAvailable,
             // A GPU's presence does not prove that an inference backend/model
             // is installed and initialized. Keep this false until verified.
             gpuComputeAvailable = false,
