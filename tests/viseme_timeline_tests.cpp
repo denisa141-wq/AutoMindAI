@@ -29,6 +29,8 @@ int main() {
         [] { std::string text; for (int i = 0; i < 250; ++i) text += "ab"; return text; }(), 30000, 64);
     assert(!bounded.empty() && bounded.size() <= 64);
     assert(bounded.back().offset_ms + bounded.back().duration_ms == 30000);
+    for (const auto& event : bounded) assert(event.duration_ms <= 2000);
+    assert(build_viseme_timeline("a", 30000, 4).empty());
 
     assert(build_viseme_timeline("", 1000).empty());
     assert(build_viseme_timeline("text", 0).empty());
