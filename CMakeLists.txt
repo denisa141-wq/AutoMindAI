@@ -255,6 +255,26 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
 
+    if(TARGET automind_qt_voice)
+        add_executable(canora_voice_engine_qt_test
+            tests/canora_voice_engine_qt_test.cpp
+        )
+        target_link_libraries(canora_voice_engine_qt_test PRIVATE
+            Qt6::Core automind_qt_voice
+        )
+        target_compile_definitions(canora_voice_engine_qt_test PRIVATE
+            AUTOMINDAI_TEST_PYTHON_EXECUTABLE="${Python3_EXECUTABLE}"
+            AUTOMINDAI_TEST_FAKE_WORKER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/fake_canora_worker.py"
+        )
+        automindai_enable_warnings(canora_voice_engine_qt_test)
+        if(MSVC)
+            target_compile_options(canora_voice_engine_qt_test PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(canora_voice_engine_qt_test PRIVATE -UNDEBUG)
+        endif()
+        add_test(NAME canora_voice_engine_qt_test COMMAND canora_voice_engine_qt_test)
+    endif()
+
     add_test(
         NAME unreal_companion_client_contract_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_unreal_companion_client_contract.py
