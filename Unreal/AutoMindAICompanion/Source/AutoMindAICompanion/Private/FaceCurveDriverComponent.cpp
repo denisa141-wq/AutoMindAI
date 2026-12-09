@@ -134,13 +134,71 @@ bool UFaceCurveDriverComponent::ParseEmotionPayload(const FString& Json, TMap<FN
     return true;
 }
 
+bool UFaceCurveDriverComponent::ParseGazePayload(const FString& Json, FCompanionGazeParameters& OutGaze) const
+{
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return false;
+
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
+    if (!Root->TryGetObjectField(TEXT("payload"), Payload) || !Payload || !Payload->IsValid())
+        return false;
+
+    // A missing gaze object is a valid legacy state and explicitly targets neutral.
+    FCompanionGazeParameters Parsed;
+    const TSharedPtr<FJsonObject>* Gaze = nullptr;
+    if (!(*Payload)->HasField(TEXT("gaze")))
+    {
+        OutGaze = Parsed;
+        return true;
+    }
+    // A present but non-object gaze value is malformed, not a legacy omission.
+    if (!(*Payload)->TryGetObjectField(TEXT("gaze"), Gaze) || !Gaze || !Gaze->IsValid())
+        return false;
+
+    struct FGazeField { const TCHAR* Name; float Min; float Max; float* Destination; };
+    FGazeField Fields[] = {
+        {TEXT("left_yaw_deg"), -25.0f, 25.0f, &Parsed.LeftYawDegrees},
+        {TEXT("left_pitch_deg"), -15.0f, 15.0f, &Parsed.LeftPitchDegrees},
+        {TEXT("right_yaw_deg"), -25.0f, 25.0f, &Parsed.RightYawDegrees},
+        {TEXT("right_pitch_deg"), -15.0f, 15.0f, &Parsed.RightPitchDegrees},
+        {TEXT("blink_left"), 0.0f, 1.0f, &Parsed.BlinkLeft},
+        {TEXT("blink_right"), 0.0f, 1.0f, &Parsed.BlinkRight}
+    };
+    for (FGazeField& Field : Fields)
+    {
+        double Value = 0.0;
+        if (!(*Gaze)->TryGetNumberField(Field.Name, Value) || !FMath::IsFinite(Value) ||
+            Value < Field.Min || Value > Field.Max)
+            return false;
+        *Field.Destination = static_cast<float>(Value);
+    }
+
+    if ((*Gaze)->HasField(TEXT("ambient_luminance")))
+    {
+        double Luminance = 0.0;
+        if (!(*Gaze)->TryGetNumberField(TEXT("ambient_luminance"), Luminance) ||
+            !FMath::IsFinite(Luminance) || Luminance < 0.0 || Luminance > 1.0)
+            return false;
+        Parsed.AmbientLuminance = static_cast<float>(Luminance);
+        Parsed.bHasAmbientLuminance = true;
+    }
+
+    OutGaze = Parsed;
+    return true;
+}
+
 void UFaceCurveDriverComponent::HandleAvatarState(const FString& Json)
 {
-    TMap<FName, float> Parsed;
-    if (ParseEmotionPayload(Json, Parsed))
-    {
-        TargetEmotion = MoveTemp(Parsed);
-    }
+    TMap<FName, float> ParsedEmotion;
+    FCompanionGazeParameters ParsedGaze;
+    // Apply the complete avatar state atomically. A malformed gaze object must
+    // not update emotion while leaving the eye state stale (or vice versa).
+    if (!ParseEmotionPayload(Json, ParsedEmotion) || !ParseGazePayload(Json, ParsedGaze))
+        return;
+
+    TargetEmotion = MoveTemp(ParsedEmotion);
+    TargetGazeParameters = ParsedGaze;
 }
 
 
@@ -347,7 +405,34 @@ void UFaceCurveDriverComponent::TickComponent(float DeltaTime, ELevelTick TickTy
         const float Target = TargetEmotion.FindRef(Channel);
         SmoothedEmotion.Add(Channel, FMath::FInterpTo(Current, Target, FMath::Min(DeltaTime, 0.1f), FMath::Clamp(SmoothingSpeed, 0.1f, 30.0f)));
     }
+    EvaluateGaze(DeltaTime);
     ApplyCurrentCurves(DeltaTime);
+}
+
+void UFaceCurveDriverComponent::EvaluateGaze(float DeltaTime)
+{
+    const float Dt = FMath::Min(FMath::Max(DeltaTime, 0.0f), 0.1f);
+    const float Speed = FMath::Clamp(SmoothingSpeed, 0.1f, 30.0f);
+    auto Smooth = [Dt, Speed](float& Current, float Target)
+    {
+        Current = FMath::FInterpTo(Current, Target, Dt, Speed);
+    };
+
+    Smooth(GazeParameters.LeftYawDegrees, TargetGazeParameters.LeftYawDegrees);
+    Smooth(GazeParameters.LeftPitchDegrees, TargetGazeParameters.LeftPitchDegrees);
+    Smooth(GazeParameters.RightYawDegrees, TargetGazeParameters.RightYawDegrees);
+    Smooth(GazeParameters.RightPitchDegrees, TargetGazeParameters.RightPitchDegrees);
+    Smooth(GazeParameters.BlinkLeft, TargetGazeParameters.BlinkLeft);
+    Smooth(GazeParameters.BlinkRight, TargetGazeParameters.BlinkRight);
+    Smooth(GazeParameters.AmbientLuminance, TargetGazeParameters.AmbientLuminance);
+    GazeParameters.LeftYawDegrees = FMath::Clamp(GazeParameters.LeftYawDegrees, -25.0f, 25.0f);
+    GazeParameters.LeftPitchDegrees = FMath::Clamp(GazeParameters.LeftPitchDegrees, -15.0f, 15.0f);
+    GazeParameters.RightYawDegrees = FMath::Clamp(GazeParameters.RightYawDegrees, -25.0f, 25.0f);
+    GazeParameters.RightPitchDegrees = FMath::Clamp(GazeParameters.RightPitchDegrees, -15.0f, 15.0f);
+    GazeParameters.BlinkLeft = FMath::Clamp(GazeParameters.BlinkLeft, 0.0f, 1.0f);
+    GazeParameters.BlinkRight = FMath::Clamp(GazeParameters.BlinkRight, 0.0f, 1.0f);
+    GazeParameters.AmbientLuminance = FMath::Clamp(GazeParameters.AmbientLuminance, 0.0f, 1.0f);
+    GazeParameters.bHasAmbientLuminance = TargetGazeParameters.bHasAmbientLuminance;
 }
 
 void UFaceCurveDriverComponent::EvaluateBodyPose(float DeltaTime)

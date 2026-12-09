@@ -11,6 +11,13 @@ struct EyeTarget {
     float blink_right{0.0F};
     float ambient_luminance{0.5F};
     bool has_ambient_luminance{false};
+
+    // Optional normalized viewport target. Coordinates are in [-1,1], with
+    // positive X to the right and positive Y downward.
+    float screen_x{0.0F};
+    float screen_y{0.0F};
+    float convergence{0.0F}; // 0 = distant/parallel, 1 = near/max convergence.
+    bool use_screen_target{false};
 };
 
 struct EyeState {
@@ -25,7 +32,7 @@ struct EyeState {
 
 class EyeGazeController final {
 public:
-    // Applies bounded targets with frame-rate-independent smoothing.
+    // Applies bounded angular or normalized-screen targets with smoothing.
     void update(const EyeTarget& target, float delta_seconds) noexcept;
     [[nodiscard]] const EyeState& state() const noexcept;
 
