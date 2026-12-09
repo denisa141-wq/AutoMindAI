@@ -110,6 +110,8 @@ The host emits `speech.started` with `payload.turn_id`. It then emits one or mor
   "sequence": 13,
   "payload": {
     "turn_id": "tts-turn-42",
+    "batch_index": 0,
+    "batch_count": 1,
     "events": [
       { "offset_ms": 0, "duration_ms": 90, "viseme": "PP", "weight": 1.0 },
       { "offset_ms": 90, "duration_ms": 120, "viseme": "aa", "weight": 0.85 },
