@@ -381,13 +381,15 @@ void VoicePlaybackController::startPlayback(
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
         if (companion_ && companion_->isConnected()) {
             const std::uint64_t durationMs = static_cast<std::uint64_t>(
-                (targetFrames * 1000ULL) / static_cast<std::uint64_t>(format.sampleRate()));
+                (targetFrames * 1000ULL + static_cast<std::uint64_t>(format.sampleRate()) / 2U) /
+                static_cast<std::uint64_t>(format.sampleRate()));
             if (durationMs > 0 && durationMs <= 30000) {
                 activeTurnId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
                 QString transportError;
                 if (companion_->sendSpeechStarted(activeTurnId_, &transportError)) {
                     const std::uint64_t sourceDurationMs =
-                        (static_cast<std::uint64_t>(sourceFrames) * 1000ULL) / audio.sample_rate;
+                        (static_cast<std::uint64_t>(sourceFrames) * 1000ULL +
+                         audio.sample_rate / 2U) / audio.sample_rate;
                     auto timeline = automind::voice::build_viseme_timeline(
                         phonemeTimings,
                         static_cast<std::uint32_t>(std::min<std::uint64_t>(sourceDurationMs, 30000ULL)),
