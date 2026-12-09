@@ -22,11 +22,29 @@ int main() {
     assert(minimal.max_local_model_memory_mb == 0U);
     assert(!minimal.allow_background_heavy_tasks);
 
+    HardwareSnapshot graphics_only;
+    graphics_only.logical_cpu_cores = 6;
+    graphics_only.total_ram_mb = 8192;
+    graphics_only.available_ram_mb = 4096;
+    graphics_only.graphics_adapter_available = true;
+    const auto graphics_profile = select_runtime_profile(graphics_only);
+    assert(graphics_profile.tier == PerformanceTier::Balanced);
+    assert(graphics_profile.avatar_mode == AvatarMode::ThreeDimensional);
+    assert(graphics_profile.inference_mode == InferenceMode::CloudPreferred);
+
+    HardwareSnapshot compute_only = graphics_only;
+    compute_only.graphics_adapter_available = false;
+    compute_only.gpu_compute_available = true;
+    const auto compute_profile = select_runtime_profile(compute_only);
+    assert(compute_profile.avatar_mode == AvatarMode::TwoDimensional);
+    assert(compute_profile.inference_mode == InferenceMode::Hybrid);
+
     HardwareSnapshot capable;
     capable.logical_cpu_cores = 12;
     capable.total_ram_mb = 32768;
     capable.available_ram_mb = 16384;
     capable.dedicated_gpu_memory_mb = 8192;
+    capable.graphics_adapter_available = true;
     capable.gpu_compute_available = true;
     const auto high = select_runtime_profile(capable);
     assert(high.tier == PerformanceTier::High);
