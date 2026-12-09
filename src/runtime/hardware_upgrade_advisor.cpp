@@ -54,7 +54,13 @@ HardwareUpgradeAssessment assess_hardware_upgrades(
 
     if (!result.telemetry_sufficient) {
         result.explanation = "Недостаточно данных мониторинга для достоверного определения узкого места.";
-    } else if (telemetry.sustained_pressure) {
+        return result;
+    }
+    if (!telemetry.sustained_pressure) {
+        result.explanation = "Устойчивая нагрузка не подтверждена; обновление оборудования не рекомендуется по текущим данным.";
+        return result;
+    }
+    {
         double highest = 0.0;
         const auto consider = [&highest, &result](bool known, double value,
                                                    ResourceBottleneck bottleneck) {
