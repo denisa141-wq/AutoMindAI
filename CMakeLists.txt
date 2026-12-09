@@ -58,6 +58,12 @@ automindai_enable_warnings(automindai)
 add_executable(eye_gaze_controller_tests tests/eye_gaze_controller_tests.cpp)
 target_link_libraries(eye_gaze_controller_tests PRIVATE automind_core)
 automindai_enable_warnings(eye_gaze_controller_tests)
+# Keep assert-based controller checks active in Release CI builds.
+if(MSVC)
+    target_compile_options(eye_gaze_controller_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(eye_gaze_controller_tests PRIVATE -UNDEBUG)
+endif()
 add_test(NAME eye_gaze_controller_tests COMMAND eye_gaze_controller_tests)
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
