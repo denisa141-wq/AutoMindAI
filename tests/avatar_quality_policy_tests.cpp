@@ -31,6 +31,7 @@ int main() {
     capable.total_ram_mb = 32768;
     capable.available_ram_mb = 16384;
     capable.dedicated_gpu_memory_mb = 8192;
+    capable.gpu_adapter_available = true;
     capable.gpu_compute_available = true;
     const auto high = select_avatar_quality(capable);
     assert(high.tier == PerformanceTier::High);
