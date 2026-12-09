@@ -49,6 +49,12 @@ UAvatarFaceAnimationComponent::UAvatarFaceAnimationComponent()
     MorphNames.Add(TEXT("mouthClose"), TEXT("mouthClose"));
     MorphNames.Add(TEXT("mouthSmileLeft"), TEXT("mouthSmileLeft"));
     MorphNames.Add(TEXT("mouthSmileRight"), TEXT("mouthSmileRight"));
+    MorphNames.Add(TEXT("mouthFrownLeft"), TEXT("mouthFrownLeft"));
+    MorphNames.Add(TEXT("mouthFrownRight"), TEXT("mouthFrownRight"));
+    MorphNames.Add(TEXT("browInnerUpLeft"), TEXT("browInnerUpLeft"));
+    MorphNames.Add(TEXT("browInnerUpRight"), TEXT("browInnerUpRight"));
+    MorphNames.Add(TEXT("browDownLeft"), TEXT("browDownLeft"));
+    MorphNames.Add(TEXT("browDownRight"), TEXT("browDownRight"));
 }
 
 void UAvatarFaceAnimationComponent::BeginPlay()
@@ -83,7 +89,6 @@ void UAvatarFaceAnimationComponent::ApplyAvatarStateJson(const FString& Json)
         else if (GazeTarget.Equals(TEXT("camera"), ESearchCase::IgnoreCase) ||
                  GazeTarget.Equals(TEXT("center"), ESearchCase::IgnoreCase))
             SetGaze(0.f, 0.f);
-        return;
     }
 
     const TSharedPtr<FJsonObject>* GazeObject = nullptr;
@@ -97,6 +102,27 @@ void UAvatarFaceAnimationComponent::ApplyAvatarStateJson(const FString& Json)
         {
             SetGaze(static_cast<float>(Horizontal), static_cast<float>(Vertical));
         }
+    }
+
+    // Emotion channels share this component's morph writer with gaze and speech,
+    // preventing separate components from overwriting the same facial targets.
+    const TSharedPtr<FJsonObject>* Emotions = nullptr;
+    if ((*Payload)->TryGetObjectField(TEXT("emotion"), Emotions) && Emotions && Emotions->IsValid())
+    {
+        auto ReadEmotion = [&Emotions](const TCHAR* Key)
+        {
+            double Value = 0.0;
+            if (!(*Emotions)->TryGetNumberField(Key, Value) || !FMath::IsFinite(Value)) return 0.f;
+            return FMath::Clamp(static_cast<float>(Value), 0.f, 1.f);
+        };
+        TargetInput.Joy = ReadEmotion(TEXT("joy"));
+        TargetInput.Sadness = ReadEmotion(TEXT("sadness"));
+        TargetInput.Surprise = ReadEmotion(TEXT("surprise"));
+        TargetInput.Empathy = ReadEmotion(TEXT("empathy"));
+        TargetInput.Interest = ReadEmotion(TEXT("interest"));
+        TargetInput.Fatigue = ReadEmotion(TEXT("fatigue"));
+        TargetInput.Motivation = ReadEmotion(TEXT("motivation"));
+        TargetInput.Curiosity = ReadEmotion(TEXT("curiosity"));
     }
 }
 
@@ -341,6 +367,14 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Smooth(CurrentInput.MouthFunnel, TargetInput.MouthFunnel);
     Smooth(CurrentInput.MouthClose, TargetInput.MouthClose);
     Smooth(CurrentInput.Smile, TargetInput.Smile);
+    Smooth(CurrentInput.Joy, TargetInput.Joy);
+    Smooth(CurrentInput.Sadness, TargetInput.Sadness);
+    Smooth(CurrentInput.Surprise, TargetInput.Surprise);
+    Smooth(CurrentInput.Empathy, TargetInput.Empathy);
+    Smooth(CurrentInput.Interest, TargetInput.Interest);
+    Smooth(CurrentInput.Fatigue, TargetInput.Fatigue);
+    Smooth(CurrentInput.Motivation, TargetInput.Motivation);
+    Smooth(CurrentInput.Curiosity, TargetInput.Curiosity);
 
     TMap<FName, float> Desired;
     auto Add = [&Desired](const TCHAR* Key, float Weight)
@@ -366,8 +400,18 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Add(TEXT("mouthPucker"), CurrentInput.MouthPucker);
     Add(TEXT("mouthFunnel"), CurrentInput.MouthFunnel);
     Add(TEXT("mouthClose"), CurrentInput.MouthClose);
-    Add(TEXT("mouthSmileLeft"), CurrentInput.Smile);
-    Add(TEXT("mouthSmileRight"), CurrentInput.Smile);
+    Add(TEXT("mouthSmileLeft"), FMath::Max(CurrentInput.Smile, CurrentInput.Joy));
+    Add(TEXT("mouthSmileRight"), FMath::Max(CurrentInput.Smile, CurrentInput.Joy));
+    Add(TEXT("mouthFrownLeft"), CurrentInput.Sadness);
+    Add(TEXT("mouthFrownRight"), CurrentInput.Sadness);
+    Add(TEXT("jawOpen"), CurrentInput.Surprise);
+    Add(TEXT("browInnerUpLeft"), FMath::Max(CurrentInput.Surprise, FMath::Max(CurrentInput.Empathy, CurrentInput.Interest)));
+    Add(TEXT("browInnerUpRight"), FMath::Max3(CurrentInput.Surprise, CurrentInput.Empathy, CurrentInput.Interest));
+    Add(TEXT("eyeBlinkLeft"), CurrentInput.Fatigue);
+    Add(TEXT("eyeBlinkRight"), CurrentInput.Fatigue);
+    Add(TEXT("browDownLeft"), CurrentInput.Motivation);
+    Add(TEXT("browDownRight"), CurrentInput.Motivation);
+    Add(TEXT("mouthPucker"), CurrentInput.Curiosity);
 
     for (const TPair<FName, float>& Pair : Desired)
     {
