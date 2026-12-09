@@ -17,6 +17,8 @@ constexpr float kVerticalHalfFovRadians = 0.5235987755982988F;   // 30 degrees
 constexpr float kMaxConvergenceDegrees = 4.0F;
 constexpr float kMaxMicroSaccadeYawDegrees = 0.35F;
 constexpr float kMaxMicroSaccadePitchDegrees = 0.20F;
+constexpr float kMinBlinkIntervalSeconds = 2.5F;
+constexpr float kBlinkIntervalVariationSeconds = 3.5F;
 constexpr float kPi = 3.1415926535897932F;
 
 float finite_or_zero(float value) noexcept {
@@ -100,10 +102,65 @@ void EyeGazeController::update_micro_saccades(bool enabled, float delta_seconds)
     }
 }
 
+void EyeGazeController::update_automatic_blink(
+    bool enabled, bool suppressed, float delta_seconds) noexcept {
+    if (!enabled || suppressed) {
+        if (automatic_blink_active_) {
+            automatic_blink_active_ = false;
+            blink_age_seconds_ = 0.0F;
+            automatic_blink_weight_ = 0.0F;
+            blink_elapsed_seconds_ = 0.0F;
+            next_blink_seconds_ = kMinBlinkIntervalSeconds +
+                random_unit(random_state_) * kBlinkIntervalVariationSeconds;
+        }
+        return;
+    }
+
+    if (!automatic_blink_active_) {
+        blink_elapsed_seconds_ += delta_seconds;
+        if (blink_elapsed_seconds_ >= next_blink_seconds_) {
+            automatic_blink_active_ = true;
+            blink_age_seconds_ = 0.0F;
+            blink_close_seconds_ = 0.075F + random_unit(random_state_) * 0.045F;
+            blink_hold_seconds_ = 0.015F + random_unit(random_state_) * 0.035F;
+            blink_open_seconds_ = 0.10F + random_unit(random_state_) * 0.065F;
+        }
+    }
+
+    if (!automatic_blink_active_) {
+        automatic_blink_weight_ = 0.0F;
+        return;
+    }
+
+    blink_age_seconds_ += delta_seconds;
+    const float close_end = blink_close_seconds_;
+    const float hold_end = close_end + blink_hold_seconds_;
+    const float open_end = hold_end + blink_open_seconds_;
+    if (blink_age_seconds_ < close_end) {
+        const float t = clamp(blink_age_seconds_ / close_end, 0.0F, 1.0F);
+        automatic_blink_weight_ = t * t * (3.0F - 2.0F * t);
+    } else if (blink_age_seconds_ < hold_end) {
+        automatic_blink_weight_ = 1.0F;
+    } else if (blink_age_seconds_ < open_end) {
+        const float t = clamp((blink_age_seconds_ - hold_end) / blink_open_seconds_, 0.0F, 1.0F);
+        const float smooth = t * t * (3.0F - 2.0F * t);
+        automatic_blink_weight_ = 1.0F - smooth;
+    } else {
+        automatic_blink_weight_ = 0.0F;
+        automatic_blink_active_ = false;
+        blink_age_seconds_ = 0.0F;
+        blink_elapsed_seconds_ = 0.0F;
+        next_blink_seconds_ = kMinBlinkIntervalSeconds +
+            random_unit(random_state_) * kBlinkIntervalVariationSeconds;
+    }
+}
+
 void EyeGazeController::update(const EyeTarget& target, float delta_seconds) noexcept {
     if (!std::isfinite(delta_seconds) || delta_seconds <= 0.0F) return;
     const float dt = clamp(delta_seconds, 0.0F, 0.1F);
     update_micro_saccades(target.micro_saccades_enabled, dt);
+    update_automatic_blink(target.automatic_blink_enabled,
+                           target.suppress_automatic_blink, dt);
 
     auto angles = resolve_angles(target);
     float micro_envelope = 0.0F;
@@ -119,8 +176,10 @@ void EyeGazeController::update(const EyeTarget& target, float delta_seconds) noe
     angles.left_pitch = clamp(angles.left_pitch + micro_pitch, -kMaxPitch, kMaxPitch);
     angles.right_pitch = clamp(angles.right_pitch + micro_pitch, -kMaxPitch, kMaxPitch);
 
-    const float blink_left = clamp(finite_or_zero(target.blink_left), 0.0F, 1.0F);
-    const float blink_right = clamp(finite_or_zero(target.blink_right), 0.0F, 1.0F);
+    const float blink_left = std::max(
+        clamp(finite_or_zero(target.blink_left), 0.0F, 1.0F), automatic_blink_weight_);
+    const float blink_right = std::max(
+        clamp(finite_or_zero(target.blink_right), 0.0F, 1.0F), automatic_blink_weight_);
 
     state_.left_yaw_degrees = approach(state_.left_yaw_degrees, angles.left_yaw, kGazeSpeed, dt);
     state_.left_pitch_degrees = approach(state_.left_pitch_degrees, angles.left_pitch, kGazeSpeed, dt);
