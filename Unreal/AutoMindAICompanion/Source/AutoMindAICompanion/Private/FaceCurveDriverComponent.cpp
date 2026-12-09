@@ -282,17 +282,25 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
 {
     const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
 
-    // Expired visemes must not occupy the bounded queue for the entire speech turn.
+    // Keep events until their coarticulation release tail has fully elapsed.
     SpeechQueue.RemoveAll([Now](const FQueuedSpeechViseme& Event)
     {
-        return Event.EndSeconds <= Now;
+        return Event.EndSeconds + 0.045f <= Now;
     });
 
     float Jaw = 0.f, Pucker = 0.f, Funnel = 0.f, Close = 0.f, Smile = 0.f;
     for (const FQueuedSpeechViseme& Event : SpeechQueue)
     {
-        if (Now < Event.StartSeconds || Now >= Event.EndSeconds) continue;
-        const float W = FMath::Clamp(Event.Weight, 0.f, 1.f);
+        // Anticipate the next shape slightly and retain the previous shape briefly.
+        // Overlapping envelopes produce coarticulation instead of hard mouth-shape cuts.
+        const float EnvelopeStart = Event.StartSeconds - 0.035f;
+        const float EnvelopeEnd = Event.EndSeconds + 0.045f;
+        if (Now < EnvelopeStart || Now >= EnvelopeEnd) continue;
+        const float Attack = FMath::SmoothStep(0.0f, 0.035f, Now - EnvelopeStart);
+        const float Release = 1.0f - FMath::SmoothStep(Event.EndSeconds, EnvelopeEnd, Now);
+        const float Envelope = FMath::Clamp(FMath::Min(Attack, Release), 0.0f, 1.0f);
+        if (Envelope <= KINDA_SMALL_NUMBER) continue;
+        const float W = FMath::Clamp(Event.Weight, 0.f, 1.f) * Envelope;
         const FString& V = Event.Viseme;
         if (V == TEXT("PP")) Close = FMath::Max(Close, W);
         else if (V == TEXT("FF")) { Pucker = FMath::Max(Pucker, 0.25f * W); Funnel = FMath::Max(Funnel, 0.2f * W); Jaw = FMath::Max(Jaw, 0.1f * W); }
