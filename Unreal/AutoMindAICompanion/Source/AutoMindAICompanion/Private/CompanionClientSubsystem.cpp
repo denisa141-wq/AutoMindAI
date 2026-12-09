@@ -127,7 +127,10 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     else if (Type == TEXT("avatar.quality.recommendation"))
     {
         if (ApplyAvatarQualityRecommendation(*PayloadPtr))
+        {
+            LatestAvatarQualityJson = Message;
             OnAvatarQualityReceived.Broadcast(Message);
+        }
     }
     else if (Type == TEXT("host.shutdown")) StopCompanion();
 }
@@ -255,9 +258,16 @@ bool UCompanionClientSubsystem::IsConnected() const
     return bAuthenticated && Socket.IsValid() && Socket->IsConnected();
 }
 
+bool UCompanionClientSubsystem::GetLatestAvatarQualityRecommendation(FString& Json) const
+{
+    Json = LatestAvatarQualityJson;
+    return !Json.IsEmpty();
+}
+
 void UCompanionClientSubsystem::StopCompanion()
 {
     RestoreAvatarQualitySettings();
+    LatestAvatarQualityJson.Reset();
     bStopping = true;
     bAuthenticated = false;
     ClearReconnectTicker();
