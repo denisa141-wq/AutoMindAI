@@ -86,6 +86,28 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertAlmostEqual(min(1.0, sum(contributions)), 0.95)
         self.assertEqual(min(1.0, 0.8 + 0.7), 1.0)
 
+    def test_viseme_batches_are_validated_atomically(self):
+        batch = self.cpp.split("TArray<FQueuedSpeechViseme> ParsedBatch", 1)[1].split("LastSpeechBatchIndex = BatchIndex", 1)[0]
+        self.assertIn("return;", batch)
+        self.assertIn("SpeechQueue.Append(MoveTemp(ParsedBatch))", batch)
+        self.assertNotIn("continue;", batch)
+
+    def test_viseme_queue_overflow_aborts_turn_without_stalling_batch_sequence(self):
+        overflow = self.cpp.split("if (SpeechQueue.Num() + Events->Num() > 512)", 1)[1].split("static const TSet<FString> AllowedVisemes", 1)[0]
+        self.assertIn("bSpeechActive = false", overflow)
+        self.assertIn("ActiveSpeechTurnId.Reset()", overflow)
+        self.assertIn("SpeechQueue.Reset()", overflow)
+        self.assertIn("LastSpeechBatchIndex = -1", overflow)
+
+    def test_fatigue_does_not_hold_blink_curve_and_curiosity_is_symmetric(self):
+        defaults = self.cpp.split("// Suggested starter map.", 1)[1].split("void UFaceCurveDriverComponent::BeginPlay", 1)[0]
+        self.assertNotIn('Add(TEXT("fatigue"), TEXT("CTRL_expressions_eyeBlink', defaults)
+        self.assertIn('Add(TEXT("curiosity"), TEXT("CTRL_expressions_browRaiseOuterL")', defaults)
+        self.assertIn('Add(TEXT("curiosity"), TEXT("CTRL_expressions_browRaiseOuterR")', defaults)
+
+    def test_emotion_smoothing_clamps_frame_delta_and_speed(self):
+        self.assertIn("FMath::Min(DeltaTime, 0.1f), FMath::Clamp(SmoothingSpeed, 0.1f, 30.0f)", self.cpp)
+
 
 if __name__ == "__main__":
     unittest.main()
