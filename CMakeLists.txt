@@ -94,6 +94,16 @@ endif()
 
 # Keep the HTTPS adapter as an optional Qt-backed library. The AI provider
 # interface and its tests remain usable without Qt or a network stack.
+if(TARGET Qt6::Core)
+    add_library(automind_qt_voice
+        src/voice/canora_voice_engine.cpp
+        src/voice/canora_voice_engine.hpp
+    )
+    target_include_directories(automind_qt_voice PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_qt_voice PUBLIC automind_core Qt6::Core)
+    automindai_enable_warnings(automind_qt_voice)
+endif()
+
 if(Qt6Network_FOUND)
     add_library(automind_qt_transport src/ai/qt_http_transport.cc)
     target_include_directories(automind_qt_transport PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -234,6 +244,14 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_validate_avatar_glb.py
     )
     set_tests_properties(avatar_glb_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(
+        NAME canora_worker_contract_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_canora_worker_contract.py
+    )
+    set_tests_properties(canora_worker_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
 
