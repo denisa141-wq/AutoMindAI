@@ -15,6 +15,7 @@ endfunction()
 
 add_library(automind_core
     src/avatar/avatar_controller.cpp
+    src/avatar/eye_gaze_controller.cpp
     src/core/application.cpp
     src/core/config.cpp
     src/core/assistant_profile.cpp
@@ -53,6 +54,11 @@ add_executable(automindai src/main.cpp)
 target_link_libraries(automindai PRIVATE automind_core)
 target_compile_definitions(automindai PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
 automindai_enable_warnings(automindai)
+
+add_executable(eye_gaze_controller_tests tests/eye_gaze_controller_tests.cpp)
+target_link_libraries(eye_gaze_controller_tests PRIVATE automind_core)
+automindai_enable_warnings(eye_gaze_controller_tests)
+add_test(NAME eye_gaze_controller_tests COMMAND eye_gaze_controller_tests)
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
