@@ -4,7 +4,15 @@ This runner is required by `.github/workflows/ue56-native-validation.yml`. It co
 
 ## Security first
 
-This repository is public. A self-hosted runner is a machine on your network, so never allow workflows from untrusted fork pull requests to execute on it. The UE workflow must keep the same-repository pull-request guard. Prefer a dedicated Windows machine or disposable VM, not a workstation containing personal files, saved browser sessions, SSH keys, signing keys, or production credentials.
+This repository is public. A self-hosted runner is a machine on your network. **Do not trigger this workflow from `pull_request` events.** Fork pull requests can modify workflow files, so a job-level condition inside a pull-request workflow is not a sufficient security boundary: the proposed workflow itself may remove that condition.
+
+The UE 5.6 workflow therefore accepts only:
+- pushes to the dedicated trusted branch `ci/ue56-native-validation`;
+- manual `workflow_dispatch` runs initiated by an authorized repository user.
+
+Keep write access to the repository and the dedicated validation branch restricted to trusted maintainers. Protect `main` and `ci/ue56-native-validation` with repository rulesets/branch protection, require review for workflow changes under `.github/workflows/**`, and do not allow untrusted users to push to the validation branch. Manual dispatch requires repository write access. Review workflow changes before merging them into the default branch.
+
+Prefer a dedicated Windows machine or disposable VM, not a workstation containing personal files, saved browser sessions, SSH keys, signing keys, or production credentials. Run the runner under a dedicated least-privilege Windows account.
 
 Do not publish or paste the runner registration token into issues, pull requests, chat, source files, or logs. It is short-lived and must be obtained directly from the repository's GitHub Actions runner settings when configuring the machine.
 
@@ -46,7 +54,7 @@ Do not commit the downloaded runner package or its `.credentials` files to this 
 ## Run and verify
 
 - In GitHub, open **Actions → AutoMindAI Unreal Engine 5.6 native validation**.
-- Run the workflow manually with **Run workflow**, or push a change under `Unreal/**` to the dedicated validation branch configured in the workflow.
+- Run the workflow manually with **Run workflow** from an authorized account, or push a change under `Unreal/**` to `ci/ue56-native-validation`.
 - Confirm that the runner is shown as **Idle** before dispatch.
 - The job must complete both `AutoMindAICompanionSample Win64 Development` and `AutoMindAICompanionSampleEditor Win64 Development` builds.
 - Inspect the uploaded `ue56-native-build-logs` artifact if a build fails.
