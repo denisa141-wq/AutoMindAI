@@ -220,6 +220,13 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
 void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCurves, float DeltaTime)
 {
     const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+
+    // Expired visemes must not occupy the bounded queue for the entire speech turn.
+    SpeechQueue.RemoveAll([Now](const FQueuedSpeechViseme& Event)
+    {
+        return Event.EndSeconds <= Now;
+    });
+
     float Jaw = 0.f, Pucker = 0.f, Funnel = 0.f, Close = 0.f, Smile = 0.f;
     for (const FQueuedSpeechViseme& Event : SpeechQueue)
     {
