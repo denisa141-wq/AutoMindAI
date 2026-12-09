@@ -30,9 +30,16 @@ def main() -> int:
             "Audio must start before playback-relative viseme events are emitted.")
     start_audio = playback.find("audioSink_->start(&playbackBuffer_);")
     start_event = playback.find("companion_->sendSpeechStarted(activeTurnId_", start_audio)
-    batch_event = playback.find("companion_->sendSpeechVisemes(activeTurnId_, events", start_audio)
+    batch_event = playback.find("companion_->sendSpeechVisemes(", start_audio)
     require(start_event > start_audio and batch_event > start_event,
-            "speech.started must precede the viseme batch after audio playback begins.")
+            "speech.started must precede viseme batches after audio playback begins.")
+    require("kMaxEventsPerBatch = 64" in playback and "batchCount" in playback and
+            "batchIndex" in playback,
+            "Long viseme timelines must be split into indexed batches of at most 64.")
+    require("build_viseme_timeline(" in playback and "512, &alignmentRejection" in playback,
+            "MFA timeline generation must preserve up to 512 events and expose rejection diagnostics.")
+    require("[VoiceViseme] source=" in playback and "events=" in playback and "reason=" in playback,
+            "Playback must log timeline source, event count and fallback reason.")
     require("build_viseme_timeline(" in playback and "durationMs" in playback,
             "Viseme offsets must be derived from the converted playback duration.")
     require("result.phoneme_timings" in playback and "phonemeTimings," in playback,
@@ -49,6 +56,11 @@ def main() -> int:
                 f"Companion manager is missing {method}.")
     require("server_.isAuthenticated()" in manager,
             "Speech events must only be sent over an authenticated companion connection.")
+    require('QStringLiteral("batch_index")' in manager and
+            'QStringLiteral("batch_count")' in manager,
+            "Viseme packet metadata must include batch index and total batch count.")
+    require("events.size() > 64" in manager and "batchCount > 8" in manager,
+            "Companion transport must enforce the 64-event packet and 512-event turn limits.")
 
     print("TTS-to-Unreal viseme integration contract checks passed.")
     return 0
