@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <mutex>
+#include <system_error>
 #include <utility>
 
 #if defined(AUTOMINDAI_HAS_ONNXRUNTIME_DIRECTML)
