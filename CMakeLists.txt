@@ -306,6 +306,13 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME onnxruntime_genai_provider_tests
         COMMAND onnxruntime_genai_provider_tests)
+
+    if(AUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI)
+        add_executable(onnxruntime_genai_model_smoke
+            tests/onnxruntime_genai_model_smoke.cpp)
+        target_link_libraries(onnxruntime_genai_model_smoke PRIVATE automind_core)
+        automindai_enable_warnings(onnxruntime_genai_model_smoke)
+    endif()
 endif()
 
 
