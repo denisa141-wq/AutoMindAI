@@ -58,6 +58,7 @@ Initial host-to-companion events:
 - `avatar.state`: activity, eight bounded emotion channels, gaze target and presentation preferences
 - `speech.started`: speech turn identifier and audio format metadata
 - `speech.audio`: bounded audio frame payload or negotiated local audio-stream channel
+- `speech.visemes`: timestamped viseme events aligned to the playback audio
 - `speech.ended`: speech turn identifier
 - `host.shutdown`: graceful exit request
 
@@ -96,6 +97,29 @@ Example state event:
 ```
 
 All floating-point animation values must be finite and clamped to [0, 1]. Unknown event types are ignored with a structured warning. The host must enforce message-size and rate limits. Reconnection creates a new session token and sends a complete state snapshot rather than replaying stale animation events.
+
+### Timestamped viseme event contract
+
+The host emits `speech.started` with `payload.turn_id`. It then emits one or more `speech.visemes` messages for that same turn:
+
+```json
+{
+  "protocol": 1,
+  "type": "speech.visemes",
+  "session_id": "ephemeral-session",
+  "sequence": 13,
+  "payload": {
+    "turn_id": "tts-turn-42",
+    "events": [
+      { "offset_ms": 0, "duration_ms": 90, "viseme": "PP", "weight": 1.0 },
+      { "offset_ms": 90, "duration_ms": 120, "viseme": "aa", "weight": 0.85 },
+      { "offset_ms": 210, "duration_ms": 80, "viseme": "oh", "weight": 0.9 }
+    ]
+  }
+}
+```
+
+`offset_ms` is measured from the playback start announced by `speech.started`, not from message arrival. `duration_ms` is the viseme active interval. The supported viseme set is `sil`, `PP`, `FF`, `TH`, `DD`, `kk`, `CH`, `SS`, `nn`, `RR`, `aa`, `E`, `ih`, `oh`, `ou`; weights are finite values in [0,1]. Each batch contains 1–64 events, offsets are limited to 30 seconds, and durations to 1–2000 ms. Events from a stale or different `turn_id` are discarded. The Qt producer must derive these timestamps from the same audio playback timeline; the Unreal receiver schedules them against the start event and blends their mapped jaw/lip controls. The current mapping is a rig-neutral first pass and must be tuned against the final face rig.
 
 ## Audio and facial animation
 
@@ -164,6 +188,6 @@ Microphone and camera are opt-in, visibly active only while permission is grante
 
 Implemented in this branch: a Qt Core JSON protocol codec for the versioned companion event envelope, an allowlist of presentation-only event types, an eight-channel emotion validator, a 64 KiB message limit, numeric/session/sequence validation, and focused Qt tests. CMake includes the codec in the desktop target and registers its test when the Qt desktop dependencies are available. The test has not yet been executed in this environment; GitHub Actions must provide the build/test result.
 
-Not yet implemented: WebSocket listener/client, companion process manager, session-token handshake, UE5 project, MetaHuman asset, Audio2Face runtime, voice streaming or installer. These require separate code, dependency and runtime validation steps.
+Not yet implemented: TTS/audio playback producer, timestamp extraction from the actual playback clock, WebSocket listener/client, companion process manager, session-token handshake, UE5 project, MetaHuman asset, Audio2Face runtime or installer. The Unreal receiver and Qt protocol validator now accept the timestamped `speech.visemes` event contract, but no speech engine currently produces those events. These require separate code, dependency and runtime validation steps.
 
 The existing Qt avatar controller and eight-channel expression state remain in place. The semantic GLB morph manifest work is useful for the existing Qt path, but it is not a substitute for mapping the MetaHuman rig in Unreal Engine.
