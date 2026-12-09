@@ -113,6 +113,10 @@ std::string OnnxRuntimeGenAIProvider::initialization_error() const {
 
 bool OnnxRuntimeGenAIProvider::initialize() {
     std::lock_guard lock(mutex_);
+    return initialize_locked();
+}
+
+bool OnnxRuntimeGenAIProvider::initialize_locked() {
 #ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
     impl_->ready = false;
     impl_->tokenizer.reset();
@@ -181,9 +185,14 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
     (void)options;
     return {false, {}, "ONNX Runtime GenAI support was not enabled at build time"};
 #else
-    if (!impl_ || !impl_->ready || !impl_->model || !impl_->tokenizer) {
-        return {false, {}, initialization_error_.empty()
-            ? "ONNX Runtime GenAI provider is not initialized" : initialization_error_};
+    if (!impl_ || !impl_->ready) {
+        if (!initialize_locked()) {
+            return {false, {}, initialization_error_.empty()
+                ? "ONNX Runtime GenAI provider initialization failed" : initialization_error_};
+        }
+    }
+    if (!impl_->model || !impl_->tokenizer) {
+        return {false, {}, "ONNX Runtime GenAI provider is not ready"};
     }
     if (messages.empty()) return {false, {}, "At least one chat message is required"};
     if (options.max_output_tokens == 0 || options.max_output_tokens > 131072) {
