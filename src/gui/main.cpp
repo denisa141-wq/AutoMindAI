@@ -58,11 +58,15 @@ int main(int argc, char* argv[]) {
     ProfileController profile(configPath);
     ChatController chat(QString::fromStdString(configPath.string()));
     AvatarPresentationBridge avatar(&profile);
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
     automind::runtime::HardwareSnapshot hardwareSnapshot;
+#endif
 
 #ifdef AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY
     const auto windowsHardware = automind::runtime::collect_windows_hardware_inventory();
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
     hardwareSnapshot = windowsHardware.runtime_snapshot;
+#endif
     const auto startupRuntimeProfile =
         automind::runtime::select_runtime_profile(windowsHardware.runtime_snapshot);
     qInfo() << "AutoMindAI Windows hardware inventory:"
