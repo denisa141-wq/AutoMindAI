@@ -9,7 +9,7 @@ using automind::sync::SyncEvent;
 using automind::sync::SyncEventSecurityVerifier;
 using automind::sync::SyncInbox;
 namespace {
-constexpr const char* kPayload = "{\\"category\\":\\"diagnostic_case\\"}";
+constexpr const char* kPayload = R"({"category":"diagnostic_case"})";
 class TestVerifier final : public SyncEventSecurityVerifier {
 public:
     bool digest_valid{true}, json_valid{true}, signature_valid{true}, consent_valid{true};
@@ -68,7 +68,7 @@ int main() {
     auto second=make_event("00000000-0000-4000-8000-000000000012",2);
     assert(inbox.accept(second).status==EventStatus::Accepted);
     auto tampered=make_event("00000000-0000-4000-8000-000000000014",3);
-    tampered.payload_json="{\\"category\\":\\"changed\\"}";
+    tampered.payload_json=R"({"category":"changed"})";
     assert(inbox.accept(tampered).status==EventStatus::Invalid);
     auto malformed=make_event("00000000-0000-4000-8000-000000000015",3);
     malformed.payload_json="{not-json}"; verifier->json_valid=false;
