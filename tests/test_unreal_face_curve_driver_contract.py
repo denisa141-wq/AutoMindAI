@@ -96,6 +96,39 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("FMath::Min(DeltaTime, 0.1f)", self.cpp)
         self.assertIn("EvaluateBodyPose(DeltaTime)", self.cpp)
 
+    def test_gaze_parameters_are_exposed_and_consumed(self):
+        self.assertIn("FCompanionGazeParameters", self.header)
+        self.assertIn("GetGazeParameters() const", self.header)
+        for name in ("LeftYawDegrees", "LeftPitchDegrees", "RightYawDegrees",
+                     "RightPitchDegrees", "BlinkLeft", "BlinkRight", "AmbientLuminance"):
+            self.assertIn(name, self.header)
+            self.assertIn(f"GazeParameters.{name}", self.cpp)
+        self.assertIn('TryGetObjectField(TEXT("gaze")', self.cpp)
+        self.assertIn("EvaluateGaze(DeltaTime)", self.cpp)
+
+    def test_gaze_values_are_validated_and_clamped(self):
+        for field in ("left_yaw_deg", "left_pitch_deg", "right_yaw_deg",
+                      "right_pitch_deg", "blink_left", "blink_right"):
+            self.assertIn(f'TEXT("{field}")', self.cpp)
+        self.assertIn("Value < Field.Min || Value > Field.Max", self.cpp)
+        self.assertIn("Luminance < 0.0 || Luminance > 1.0", self.cpp)
+        self.assertIn("FMath::Clamp(GazeParameters.LeftYawDegrees, -25.0f, 25.0f)", self.cpp)
+
+    def test_missing_gaze_targets_neutral_but_malformed_present_gaze_is_rejected(self):
+        parser = self.cpp.split("bool UFaceCurveDriverComponent::ParseGazePayload", 1)[1].split(
+            "void UFaceCurveDriverComponent::HandleAvatarState", 1)[0]
+        self.assertIn('if (!(*Payload)->HasField(TEXT("gaze")))', parser)
+        self.assertIn("OutGaze = Parsed", parser)
+        self.assertIn('TryGetObjectField(TEXT("gaze"), Gaze)', parser)
+        self.assertIn("return false", parser)
+
+    def test_avatar_state_applies_emotion_and_gaze_atomically(self):
+        handler = self.cpp.split("void UFaceCurveDriverComponent::HandleAvatarState", 1)[1].split(
+            "void UFaceCurveDriverComponent::HandleSpeechEvent", 1)[0]
+        self.assertIn("!ParseEmotionPayload(Json, ParsedEmotion) || !ParseGazePayload(Json, ParsedGaze)", handler)
+        self.assertIn("TargetEmotion = MoveTemp(ParsedEmotion)", handler)
+        self.assertIn("TargetGazeParameters = ParsedGaze", handler)
+
     def test_body_pose_outputs_are_intent_signals_not_hardcoded_bone_rotations(self):
         self.assertIn("not direct bone rotations", self.cpp)
         self.assertIn("AnimBP", self.cpp)
