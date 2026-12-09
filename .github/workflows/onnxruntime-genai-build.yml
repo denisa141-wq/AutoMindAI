@@ -57,7 +57,7 @@ jobs:
           cmake -S . -B build-genai -A x64 -DBUILD_TESTING=ON -DAUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI=ON "-DAUTOMINDAI_ONNXRUNTIME_GENAI_INCLUDE_DIR=$env:GENAI_INCLUDE" "-DAUTOMINDAI_ONNXRUNTIME_GENAI_LIBRARY=$env:GENAI_LIBRARY"
 
       - name: Build provider against the pinned C++ API
-        run: cmake --build build-genai --config Release --target onnxruntime_genai_provider_tests automindai
+        run: cmake --build build-genai --config Release --target onnxruntime_genai_provider_tests onnxruntime_genai_model_smoke automindai
         shell: pwsh
 
       - name: Stage SDK runtime DLLs beside test executable
