@@ -2,6 +2,10 @@
 
 #include "avatar_presentation_bridge.hpp"
 #include "profile_controller.hpp"
+#include "voice/viseme_timeline.hpp"
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+#include "companion/companion_process_manager.hpp"
+#endif
 
 #include <QAudioDevice>
 #include <QAudioSink>
@@ -13,6 +17,9 @@
 #include <QStandardPaths>
 #include <QThread>
 #include <QTimer>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QUuid>
 
 #include <algorithm>
 #include <cmath>
@@ -37,8 +44,9 @@ void appendNative(QByteArray& target, T value) {
 VoicePlaybackController::VoicePlaybackController(QString configPath,
                                                  ProfileController* profile,
                                                  AvatarPresentationBridge* avatar,
+                                                 automind::companion::CompanionProcessManager* companion,
                                                  QObject* parent)
-    : QObject(parent), avatar_(avatar), profile_(profile), playbackBuffer_(this) {
+    : QObject(parent), avatar_(avatar), profile_(profile), companion_(companion), playbackBuffer_(this) {
     const QFileInfo configInfo(configPath);
     const QString applicationRoot = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
     QSettings settings(configPath, QSettings::IniFormat);
@@ -169,6 +177,13 @@ void VoicePlaybackController::setEnabled(bool enabled) {
 
 void VoicePlaybackController::stop() {
     if (lipSyncTimer_) lipSyncTimer_->stop();
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+    if (!activeTurnId_.isEmpty() && companion_) {
+        QString ignored;
+        (void)companion_->sendSpeechEnded(activeTurnId_, &ignored);
+    }
+#endif
+    activeTurnId_.clear();
     if (audioSink_) audioSink_->stop();
     if (playbackBuffer_.isOpen()) playbackBuffer_.close();
     playbackEnvelope_.clear();
@@ -233,7 +248,7 @@ void VoicePlaybackController::speak(const QString& text) {
                     QString::fromStdString(result.error));
                 return;
             }
-            startPlayback(result.audio);
+            startPlayback(result.audio, QString::fromUtf8(utf8.c_str()));
         }, Qt::QueuedConnection);
     });
 
@@ -245,7 +260,7 @@ void VoicePlaybackController::speak(const QString& text) {
     startedThread->start();
 }
 
-void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& audio) {
+void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& audio, const QString& text) {
     if (audio.samples.empty() || audio.sample_rate == 0 ||
         (audio.channels != 1 && audio.channels != 2) ||
         (audio.samples.size() % audio.channels) != 0) {
@@ -360,7 +375,39 @@ void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& 
 
     setSpeaking(true);
     audioSink_->start(&playbackBuffer_);
-    if (audioSink_->error() == QAudio::NoError && lipSyncTimer_) lipSyncTimer_->start();
+    if (audioSink_->error() == QAudio::NoError) {
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+        if (companion_ && companion_->isConnected()) {
+            const std::uint64_t durationMs = static_cast<std::uint64_t>(
+                (targetFrames * 1000ULL) / static_cast<std::uint64_t>(format.sampleRate()));
+            if (durationMs > 0 && durationMs <= 30000) {
+                activeTurnId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
+                QString transportError;
+                if (companion_->sendSpeechStarted(activeTurnId_, &transportError)) {
+                    const auto timeline = automind::voice::build_viseme_timeline(
+                        text.toUtf8().toStdString(), static_cast<std::uint32_t>(durationMs));
+                    QJsonArray events;
+                    for (const auto& event : timeline) {
+                        events.append(QJsonObject{
+                            {QStringLiteral("offset_ms"), static_cast<int>(event.offset_ms)},
+                            {QStringLiteral("duration_ms"), static_cast<int>(event.duration_ms)},
+                            {QStringLiteral("viseme"), QString::fromStdString(event.viseme)},
+                            {QStringLiteral("weight"), event.weight}
+                        });
+                    }
+                    if (!events.isEmpty() &&
+                        !companion_->sendSpeechVisemes(activeTurnId_, events, &transportError)) {
+                        (void)companion_->sendSpeechEnded(activeTurnId_);
+                        activeTurnId_.clear();
+                    }
+                } else {
+                    activeTurnId_.clear();
+                }
+            }
+        }
+#endif
+        if (lipSyncTimer_) lipSyncTimer_->start();
+    }
     if (audioSink_->error() != QAudio::NoError) {
         const auto error = audioSink_->error();
         stop();
