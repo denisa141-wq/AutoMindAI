@@ -33,11 +33,12 @@ int main() {
     const auto insufficient = assess_hardware_upgrades(unknown, candidates);
     assert(!insufficient.telemetry_sufficient);
     assert(insufficient.primary_bottleneck == ResourceBottleneck::Unknown);
+    assert(insufficient.recommendations.empty());
 
     telemetry.sustained_pressure = false;
     const auto transient = assess_hardware_upgrades(telemetry, candidates);
     assert(transient.primary_bottleneck == ResourceBottleneck::Unknown);
-    assert(!transient.recommendations.empty());
+    assert(transient.recommendations.empty());
 
     return 0;
 }
