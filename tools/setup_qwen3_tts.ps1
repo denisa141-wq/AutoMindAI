@@ -30,7 +30,7 @@ New-Item -ItemType Directory -Force -Path $ModelDirectory | Out-Null
 Write-Host "Downloading Qwen3-TTS 1.7B VoiceDesign model explicitly requested by the user..."
 & $VenvPython -m pip install --upgrade "huggingface_hub[cli]"
 if ($LASTEXITCODE -ne 0) { throw "huggingface_hub installation failed." }
-& $VenvPython -m huggingface_hub.cli download Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign --local-dir $ModelDirectory
+& (Join-Path $EnvironmentDirectory "Scripts\hf.exe") download Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign --local-dir $ModelDirectory
 if ($LASTEXITCODE -ne 0) { throw "Qwen3-TTS model download failed." }
 
 Write-Host ""
