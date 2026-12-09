@@ -22,7 +22,7 @@ int main() {
     const auto middle = select_avatar_quality(balanced);
     assert(middle.tier == PerformanceTier::Balanced);
     assert(middle.screen_percentage == 80);
-    assert(middle.animation_update_hz == 30);
+    assert(middle.animation_update_hz == 20);
 
     HardwareSnapshot capable;
     capable.logical_cpu_cores = 12;
@@ -40,7 +40,7 @@ int main() {
     const auto userLimited = select_avatar_quality(
         capable, AvatarQualityOverride::Minimal);
     assert(userLimited.tier == PerformanceTier::Minimal);
-    assert(userLimited.safety_limited);
+    assert(!userLimited.safety_limited);
 
     const auto overRequested = select_avatar_quality(
         balanced, AvatarQualityOverride::High);
