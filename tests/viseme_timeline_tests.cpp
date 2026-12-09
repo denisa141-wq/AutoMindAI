@@ -26,7 +26,7 @@ int main() {
     }
 
     const auto bounded = build_viseme_timeline(
-        std::string(500, 'a'), 30000, 64);
+        [] { std::string text; for (int i = 0; i < 250; ++i) text += "ab"; return text; }(), 30000, 64);
     assert(!bounded.empty() && bounded.size() <= 64);
     assert(bounded.back().offset_ms + bounded.back().duration_ms == 30000);
 
