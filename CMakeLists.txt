@@ -86,6 +86,19 @@ find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
 
+# Optional LibreHardwareMonitor process bridge. The portable core remains
+# independent of Qt; only the Qt-enabled desktop build supervises the worker.
+if(TARGET Qt6::Core)
+    add_library(automind_qt_hardware
+        src/runtime/hardware_sensor_worker.cpp
+        src/runtime/hardware_sensor_worker.hpp
+    )
+    set_target_properties(automind_qt_hardware PROPERTIES AUTOMOC ON)
+    target_include_directories(automind_qt_hardware PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_qt_hardware PUBLIC automind_core Qt6::Core)
+    automindai_enable_warnings(automind_qt_hardware)
+endif()
+
 # The built-in rigged avatar is generated offline by Qt's Balsam importer.
 # RuntimeLoader remains available for user-selected, unrigged GLB previews.
 find_package(Python3 QUIET COMPONENTS Interpreter)
@@ -320,6 +333,20 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     set_tests_properties(voice_viseme_integration_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+endif()
+
+if(BUILD_TESTING AND TARGET automind_qt_hardware)
+    add_executable(hardware_sensor_worker_qt_test
+        tests/hardware_sensor_worker_qt_test.cpp
+    )
+    target_link_libraries(hardware_sensor_worker_qt_test PRIVATE automind_qt_hardware Qt6::Core)
+    automindai_enable_warnings(hardware_sensor_worker_qt_test)
+    if(MSVC)
+        target_compile_options(hardware_sensor_worker_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(hardware_sensor_worker_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME hardware_sensor_worker_qt_test COMMAND hardware_sensor_worker_qt_test)
 endif()
 
 if(BUILD_TESTING AND TARGET Qt6::Core)
