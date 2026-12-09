@@ -248,7 +248,7 @@ void VoicePlaybackController::speak(const QString& text) {
                     QString::fromStdString(result.error));
                 return;
             }
-            startPlayback(result.audio, text);
+            startPlayback(result.audio, text, result.phoneme_timings);
         }, Qt::QueuedConnection);
     });
 
@@ -260,7 +260,9 @@ void VoicePlaybackController::speak(const QString& text) {
     startedThread->start();
 }
 
-void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& audio, const QString& text) {
+void VoicePlaybackController::startPlayback(
+    const automind::voice::AudioBuffer& audio, const QString& text,
+    const std::vector<automind::voice::PhonemeTiming>& phonemeTimings) {
     if (audio.samples.empty() || audio.sample_rate == 0 ||
         (audio.channels != 1 && audio.channels != 2) ||
         (audio.samples.size() % audio.channels) != 0) {
@@ -379,13 +381,25 @@ void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& 
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
         if (companion_ && companion_->isConnected()) {
             const std::uint64_t durationMs = static_cast<std::uint64_t>(
-                (targetFrames * 1000ULL) / static_cast<std::uint64_t>(format.sampleRate()));
+                (targetFrames * 1000ULL + static_cast<std::uint64_t>(format.sampleRate()) / 2U) /
+                static_cast<std::uint64_t>(format.sampleRate()));
             if (durationMs > 0 && durationMs <= 30000) {
                 activeTurnId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
                 QString transportError;
                 if (companion_->sendSpeechStarted(activeTurnId_, &transportError)) {
-                    const auto timeline = automind::voice::build_viseme_timeline(
-                        text.toUtf8().toStdString(), static_cast<std::uint32_t>(durationMs));
+                    const std::uint64_t sourceDurationMs =
+                        (static_cast<std::uint64_t>(sourceFrames) * 1000ULL +
+                         audio.sample_rate / 2U) / audio.sample_rate;
+                    auto timeline = automind::voice::build_viseme_timeline(
+                        phonemeTimings,
+                        static_cast<std::uint32_t>(std::min<std::uint64_t>(sourceDurationMs, 30000ULL)),
+                        static_cast<std::uint32_t>(durationMs));
+                    if (timeline.empty()) {
+                        // Existing Canora/Piper builds do not yet emit alignment metadata.
+                        // Keep the explicitly approximate text path as a safe fallback.
+                        timeline = automind::voice::build_viseme_timeline(
+                            text.toUtf8().toStdString(), static_cast<std::uint32_t>(durationMs));
+                    }
                     QJsonArray events;
                     for (const auto& event : timeline) {
                         events.append(QJsonObject{
