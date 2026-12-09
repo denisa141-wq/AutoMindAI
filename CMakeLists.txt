@@ -15,6 +15,7 @@ endfunction()
 
 add_library(automind_core
     src/voice/voice_engine.cpp
+    src/voice/viseme_timeline.cpp
     src/avatar/avatar_controller.cpp
     src/avatar/eye_gaze_controller.cpp
     src/core/application.cpp
