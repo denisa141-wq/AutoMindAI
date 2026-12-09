@@ -86,6 +86,33 @@ find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
 
+# The sensor worker is optional at configure time. If the .NET SDK is present,
+# publish a self-contained Windows worker beside the desktop application.
+if(WIN32)
+    find_program(AUTOMINDAI_DOTNET_EXECUTABLE NAMES dotnet dotnet.exe)
+    if(AUTOMINDAI_DOTNET_EXECUTABLE)
+        set(AUTOMINDAI_HARDWARE_WORKER_OUTPUT
+            "${CMAKE_CURRENT_BINARY_DIR}/hardware_sensor_worker")
+        add_custom_target(automindai_hardware_sensor_worker
+            COMMAND ${AUTOMINDAI_DOTNET_EXECUTABLE} publish
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/HardwareSensorWorker.csproj"
+                --configuration $<CONFIG>
+                --runtime win-x64
+                --self-contained true
+                --output "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}"
+            BYPRODUCTS
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}/AutoMindAI.HardwareSensorWorker.exe"
+            DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/HardwareSensorWorker.csproj"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/Program.cs"
+            VERBATIM
+            COMMENT "Publishing optional AutoMindAI hardware sensor worker"
+        )
+    else()
+        message(STATUS "dotnet SDK not found: hardware sensor worker publish is disabled")
+    endif()
+endif()
+
 # Optional LibreHardwareMonitor process bridge. The portable core remains
 # independent of Qt; only the Qt-enabled desktop build supervises the worker.
 if(TARGET Qt6::Core)
@@ -232,7 +259,7 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
-        Qt6::Network automind_qt_transport automind_qt_voice
+        Qt6::Network automind_qt_transport automind_qt_voice automind_qt_hardware
     )
 
     if(Qt6Multimedia_FOUND)
@@ -266,6 +293,15 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/canora_worker.py"
             "$<TARGET_FILE_DIR:automindai_gui>/tools/canora_worker.py")
+    if(TARGET automindai_hardware_sensor_worker)
+        add_dependencies(automindai_gui automindai_hardware_sensor_worker)
+        add_custom_command(TARGET automindai_gui POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}"
+                "$<TARGET_FILE_DIR:automindai_gui>/hardware_sensor_worker"
+            COMMENT "Copying the self-contained hardware sensor worker"
+        )
+    endif()
 else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
