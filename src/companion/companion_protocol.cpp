@@ -58,6 +58,49 @@ bool validEmotionPayload(const QJsonObject& payload, QString* error) {
     return true;
 }
 
+bool validGazePayload(const QJsonObject& payload, QString* error) {
+    if (!payload.contains(QStringLiteral("gaze"))) return true;
+    const auto value = payload.value(QStringLiteral("gaze"));
+    if (!value.isObject()) {
+        if (error) *error = QStringLiteral("avatar.state gaze must be an object");
+        return false;
+    }
+
+    const auto gaze = value.toObject();
+    struct FieldLimit { const char* name; double low; double high; };
+    static const FieldLimit fields[] = {
+        {"left_yaw_deg", -25.0, 25.0},
+        {"left_pitch_deg", -15.0, 15.0},
+        {"right_yaw_deg", -25.0, 25.0},
+        {"right_pitch_deg", -15.0, 15.0},
+        {"blink_left", 0.0, 1.0},
+        {"blink_right", 0.0, 1.0}
+    };
+    for (const auto& field : fields) {
+        const auto key = QString::fromLatin1(field.name);
+        const auto component = gaze.value(key);
+        if (!component.isDouble()) {
+            if (error) *error = QStringLiteral("Gaze field must be numeric: ") + key;
+            return false;
+        }
+        const double number = component.toDouble();
+        if (!std::isfinite(number) || number < field.low || number > field.high) {
+            if (error) *error = QStringLiteral("Gaze field outside supported range: ") + key;
+            return false;
+        }
+    }
+
+    if (gaze.contains(QStringLiteral("ambient_luminance"))) {
+        const auto luminance = gaze.value(QStringLiteral("ambient_luminance"));
+        if (!luminance.isDouble() || !std::isfinite(luminance.toDouble()) ||
+            luminance.toDouble() < 0.0 || luminance.toDouble() > 1.0) {
+            if (error) *error = QStringLiteral("Gaze ambient_luminance must be numeric in [0,1]");
+            return false;
+        }
+    }
+    return true;
+}
+
 bool validVisemePayload(const QJsonObject& payload, QString* error) {
     const auto turnId = payload.value(QStringLiteral("turn_id"));
     const auto eventsValue = payload.value(QStringLiteral("events"));
@@ -145,11 +188,13 @@ bool validate(const Message& message, QString* error) {
     }
     if (message.type == QStringLiteral("speech.visemes") &&
         !validVisemePayload(message.payload, error)) return false;
-    if (message.type == QStringLiteral("avatar.state") &&
-        (!message.payload.contains(QStringLiteral("emotion")) ||
-         !validEmotionPayload(message.payload, error))) {
-        if (error && error->isEmpty()) *error = QStringLiteral("avatar.state requires all eight emotion channels");
-        return false;
+    if (message.type == QStringLiteral("avatar.state")) {
+        if (!message.payload.contains(QStringLiteral("emotion")) ||
+            !validEmotionPayload(message.payload, error)) {
+            if (error && error->isEmpty()) *error = QStringLiteral("avatar.state requires all eight emotion channels");
+            return false;
+        }
+        if (!validGazePayload(message.payload, error)) return false;
     }
     return true;
 }
