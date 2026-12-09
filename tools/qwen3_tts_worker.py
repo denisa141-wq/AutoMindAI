@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline Qwen3-TTS worker for AutoMindAI. Model files must be installed locally."""
+"""Resident offline Qwen3-TTS worker for AutoMindAI (newline-delimited JSON)."""
 
 from __future__ import annotations
 
@@ -8,24 +8,22 @@ import json
 import math
 import os
 import sys
-import wave
 from pathlib import Path
 from typing import Any
-
 
 MAX_TEXT_BYTES = 16_384
 MAX_INSTRUCTION_BYTES = 2_048
 MAX_AUDIO_SECONDS = 120
 
 
-def _json_error(message: str) -> None:
-    print(json.dumps({"ok": False, "error": message[:1024]}, ensure_ascii=False), flush=True)
+def _reply(payload: dict[str, Any]) -> None:
+    print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), flush=True)
 
 
 def _load_model(model_dir: Path, device: str):
     if not (model_dir / "config.json").is_file():
         raise RuntimeError(f"Model config.json not found: {model_dir}")
-    if not (model_dir / "speech_tokenizer").exists():
+    if not (model_dir / "speech_tokenizer").is_dir():
         raise RuntimeError("The model folder is incomplete: speech_tokenizer assets are missing.")
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
@@ -39,13 +37,12 @@ def _load_model(model_dir: Path, device: str):
     if selected.startswith("cuda") and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but PyTorch cannot access a CUDA device.")
     dtype = torch.float16 if selected.startswith("cuda") else torch.float32
-    model = Qwen3TTSModel.from_pretrained(
+    return Qwen3TTSModel.from_pretrained(
         str(model_dir),
         device_map=selected,
         dtype=dtype,
         local_files_only=True,
     )
-    return model
 
 
 def _write_wav(path: Path, samples: Any, sample_rate: int) -> None:
@@ -100,23 +97,24 @@ def main() -> int:
     try:
         model = _load_model(args.model_dir.resolve(), args.device)
     except Exception as exc:
-        _json_error(f"Qwen3-TTS model initialization failed: {exc}")
+        _reply({"ready": False, "error": f"Model initialization failed: {exc}"})
         return 2
 
-    line = sys.stdin.readline(MAX_TEXT_BYTES + MAX_INSTRUCTION_BYTES + 8192)
-    if not line:
-        _json_error("No synthesis request received.")
-        return 2
-    try:
-        request = json.loads(line)
-        if not isinstance(request, dict):
-            raise ValueError("Request must be a JSON object.")
-        result = _handle(model, request)
-        print(json.dumps(result, ensure_ascii=False), flush=True)
-        return 0
-    except Exception as exc:
-        _json_error(f"Qwen3-TTS synthesis failed: {exc}")
-        return 3
+    _reply({"ready": True})
+    for line in sys.stdin:
+        if len(line.encode("utf-8")) > MAX_TEXT_BYTES + MAX_INSTRUCTION_BYTES + 8192:
+            _reply({"ok": False, "error": "Request line exceeds the maximum size."})
+            continue
+        try:
+            request = json.loads(line)
+            if not isinstance(request, dict):
+                raise ValueError("Request must be a JSON object.")
+            if request.get("command") == "shutdown":
+                break
+            _reply(_handle(model, request))
+        except Exception as exc:
+            _reply({"ok": False, "error": f"Synthesis failed: {exc}"})
+    return 0
 
 
 if __name__ == "__main__":
