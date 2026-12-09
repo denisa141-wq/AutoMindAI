@@ -21,7 +21,7 @@ Windows 10/11
   '-- AutoMindAI C++20 / Qt Core bridge
           |-- QProcess supervisor (direct process launch; no shell)
           |-- NDJSON validation, schema and timestamp checks
-          '-- Hardware Upgrade Advisor (next: semantic sensor aggregation)
+          '-- Hardware Upgrade Advisor (fed by validated semantic telemetry)
 ```
 
 The worker is an isolated optional process. Failure to start it must not prevent
