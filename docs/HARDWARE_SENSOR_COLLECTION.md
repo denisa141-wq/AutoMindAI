@@ -54,7 +54,28 @@ publish the worker for win-x64, compile the Qt bridge and run protocol tests
 before the collector is considered production-ready. No physical hardware
 sensor test is claimed by this source-only change.
 
-Semantic mapping from vendor sensor labels into CPU/GPU/RAM/VRAM percentages
-remains a separate, evidence-based adapter task. In particular, storage capacity
-must never be misrepresented as storage busy time, and VRAM capacity must never
-be misrepresented as VRAM usage.
+## Semantic telemetry mapping
+
+The C++ aggregator currently accepts only documented LibreHardwareMonitor
+load-sensor identities:
+
+- CPU: hardware type `Cpu`, sensor type `Load`, sensor name `CPU Total`.
+- GPU: hardware type beginning with `Gpu`, sensor type `Load`, sensor name
+  `GPU Core`.
+- RAM: hardware type `Memory`, sensor type `Load`, sensor name `Memory`.
+- VRAM: hardware type beginning with `Gpu`, sensor type `Load`, sensor name
+  `GPU Memory`.
+
+Unknown labels and missing values remain unavailable. For systems with multiple
+matching devices, the highest valid load is retained so a busy device is not
+hidden by an idle one. Storage busy percentage is intentionally not inferred
+from capacity, throughput or SMART values.
+
+Sustained pressure is evaluated over a rolling window of ten one-second samples.
+At least eight valid samples for the same metric must be at or above 85 percent.
+A gap longer than three seconds resets the window. Duplicate, out-of-order,
+stale and malformed snapshots cannot build sustained pressure.
+
+This mapping is a conservative first adapter. Physical hardware tests across
+Intel, AMD and NVIDIA devices are still required before treating sensor
+availability as universal.
