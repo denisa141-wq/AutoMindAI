@@ -8,6 +8,7 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarStateReceived, const FString&, Json);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSpeechEventReceived, const FString&, Json);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarQualityReceived, const FString&, Json);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAvatarQualityReset);
 
 UCLASS()
 class AUTOMINDAICOMPANION_API UCompanionClientSubsystem : public UGameInstanceSubsystem
@@ -35,6 +36,9 @@ public:
 
     UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
     FAvatarQualityReceived OnAvatarQualityReceived;
+
+    UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
+    FAvatarQualityReset OnAvatarQualityReset;
 
 protected:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
