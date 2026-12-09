@@ -38,6 +38,7 @@ struct HardwareSnapshot {
     std::uint64_t total_ram_mb{0};
     std::uint64_t available_ram_mb{0};
     std::uint64_t dedicated_gpu_memory_mb{0};
+    bool gpu_adapter_available{false};
     bool gpu_compute_available{false};
     bool battery_saver_enabled{false};
     bool on_battery{false};
