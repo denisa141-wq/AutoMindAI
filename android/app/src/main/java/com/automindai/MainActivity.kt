@@ -18,6 +18,7 @@ class MainActivity : Activity() {
             appendLine("RAM total: ${hardware.totalRamMb} MB")
             appendLine("RAM available: ${hardware.availableRamMb} MB")
             appendLine("Battery saver: ${hardware.batterySaverEnabled}")
+            appendLine("Power source known: ${hardware.powerStateKnown}")
             appendLine("On battery: ${hardware.onBattery}")
             appendLine("Thermal state: ${hardware.thermalState}")
             appendLine("GPU inference: not yet validated")
