@@ -1,6 +1,13 @@
 name: ONNX Runtime GenAI real CPU model smoke test
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/ai/onnxruntime_genai_provider.*"
+      - "tests/onnxruntime_genai_model_smoke.cpp"
+      - "CMakeLists.txt"
+      - ".github/workflows/onnxruntime-genai-model-smoke.yml"
   workflow_dispatch:
 
 permissions:
