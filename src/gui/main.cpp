@@ -2,6 +2,7 @@
 #include "chat_controller.hpp"
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
+#include "runtime/hardware_sensor_worker.hpp"
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
 #include "companion/companion_process_manager.hpp"
 #include <QSettings>
@@ -19,6 +20,8 @@
 #include <QUrl>
 #include <QByteArray>
 #include <QDebug>
+#include <QSettings>
+#include <QJsonArray>
 
 #include <filesystem>
 
@@ -47,6 +50,34 @@ int main(int argc, char* argv[]) {
     ProfileController profile(configPath);
     ChatController chat(QString::fromStdString(configPath.string()));
     AvatarPresentationBridge avatar(&profile);
+
+    // Optional read-only hardware telemetry. Missing worker binaries never
+    // prevent the desktop application from starting.
+    automind::runtime::HardwareSensorWorker hardwareSensorWorker(&app);
+    QSettings hardwareSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
+    const QString defaultHardwareWorker = QDir(QCoreApplication::applicationDirPath())
+        .filePath(QStringLiteral("hardware_sensor_worker/AutoMindAI.HardwareSensorWorker.exe"));
+    const QString configuredHardwareWorker = hardwareSettings.value(
+        QStringLiteral("hardware.sensor_worker_executable"), defaultHardwareWorker).toString().trimmed();
+    const QFileInfo hardwareWorkerInfo(configuredHardwareWorker);
+    if (hardwareWorkerInfo.exists() && hardwareWorkerInfo.isFile()) {
+        hardwareSensorWorker.configure(hardwareWorkerInfo.absoluteFilePath(),
+            {QStringLiteral("--interval-ms"), QStringLiteral("1000")});
+        QObject::connect(&hardwareSensorWorker, &automind::runtime::HardwareSensorWorker::diagnostic,
+            &app, [](const QString& message) {
+                qWarning() << "AutoMindAI hardware sensor worker:" << message;
+            });
+        QObject::connect(&hardwareSensorWorker,
+            &automind::runtime::HardwareSensorWorker::snapshotReceived,
+            &app, [](const QJsonObject& snapshot) {
+                const int sensorCount = snapshot.value(QStringLiteral("sensors")).toArray().size();
+                qInfo() << "AutoMindAI hardware telemetry snapshot received:"
+                        << sensorCount << "sensor readings";
+            });
+        hardwareSensorWorker.start();
+    } else {
+        qInfo() << "AutoMindAI hardware sensor worker is not installed; continuing without sensor telemetry.";
+    }
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
     automind::companion::CompanionProcessManager companion;
     QObject::connect(&companion, &automind::companion::CompanionProcessManager::failed,
