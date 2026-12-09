@@ -103,7 +103,8 @@ void ACompanionTestAvatar::ApplyEmotionJson(const FString& Json)
     auto V = [&Emotions](const TCHAR* Key)
     {
         double N = 0.0;
-        (*Emotions)->TryGetNumberField(Key, N);
+        if (!(*Emotions)->TryGetNumberField(Key, N) || !FMath::IsFinite(N))
+            return 0.0f;
         return FMath::Clamp(static_cast<float>(N), 0.f, 1.f);
     };
 
