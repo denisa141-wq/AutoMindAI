@@ -70,6 +70,8 @@ void ACompanionTestAvatar::ConnectToCompanion()
             {
                 Client->OnAvatarState.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnAvatarState.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
+                Client->OnSpeechEvent.RemoveDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
+                Client->OnSpeechEvent.AddDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
             }
         }
     }
@@ -82,7 +84,10 @@ void ACompanionTestAvatar::EndPlay(const EEndPlayReason::Type EndPlayReason)
         if (UGameInstance* GameInstance = World->GetGameInstance())
         {
             if (UCompanionClientSubsystem* Client = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
+            {
                 Client->OnAvatarState.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
+                Client->OnSpeechEvent.RemoveDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
+            }
         }
     }
     Super::EndPlay(EndPlayReason);
@@ -93,6 +98,12 @@ void ACompanionTestAvatar::HandleAvatarState(const FString& Json)
     ApplyEmotionJson(Json);
     if (FaceAnimation)
         FaceAnimation->ApplyAvatarStateJson(Json);
+}
+
+void ACompanionTestAvatar::HandleSpeechEvent(const FString& Json)
+{
+    if (FaceAnimation)
+        FaceAnimation->ApplySpeechEventJson(Json);
 }
 
 void ACompanionTestAvatar::ApplyEmotionJson(const FString& Json)
