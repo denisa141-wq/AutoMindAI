@@ -1,0 +1,146 @@
+#include "voice/viseme_timeline.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace automind::voice {
+namespace {
+
+std::vector<std::uint32_t> decode_utf8(const std::string& text) {
+    std::vector<std::uint32_t> out;
+    for (std::size_t i = 0; i < text.size();) {
+        const auto first = static_cast<unsigned char>(text[i]);
+        std::uint32_t cp = 0;
+        std::size_t count = 0;
+        if (first < 0x80) { cp = first; count = 1; }
+        else if ((first & 0xE0) == 0xC0) { cp = first & 0x1F; count = 2; }
+        else if ((first & 0xF0) == 0xE0) { cp = first & 0x0F; count = 3; }
+        else if ((first & 0xF8) == 0xF0) { cp = first & 0x07; count = 4; }
+        else { out.push_back(0xFFFD); ++i; continue; }
+        if (i + count > text.size()) { out.push_back(0xFFFD); break; }
+        bool valid = true;
+        for (std::size_t j = 1; j < count; ++j) {
+            const auto next = static_cast<unsigned char>(text[i + j]);
+            if ((next & 0xC0) != 0x80) { valid = false; break; }
+            cp = (cp << 6) | (next & 0x3F);
+        }
+        const bool overlong = (count == 2 && cp < 0x80) ||
+            (count == 3 && cp < 0x800) || (count == 4 && cp < 0x10000);
+        if (!valid || overlong || cp > 0x10FFFF ||
+            (cp >= 0xD800 && cp <= 0xDFFF)) {
+            out.push_back(0xFFFD);
+            ++i;
+        } else {
+            out.push_back(cp);
+            i += count;
+        }
+    }
+    return out;
+}
+
+struct WeightedViseme { std::string name; float weight; };
+
+WeightedViseme classify(std::uint32_t cp) {
+    // ASCII is normalized to lowercase; Cyrillic uppercase is mapped explicitly.
+    if (cp >= 'A' && cp <= 'Z') cp += 'a' - 'A';
+    if (cp >= 0x410 && cp <= 0x42F) cp += 0x20;
+    switch (cp) {
+    case 'a': return {"aa", 1.35F};
+    case 'e': return {"E", 1.25F};
+    case 'i': case 'y': return {"ih", 1.15F};
+    case 'o': return {"oh", 1.3F};
+    case 'u': return {"ou", 1.2F};
+    case 0x430: case 0x44F: return {"aa", 1.35F}; // а я
+    case 0x44D: case 0x435: return {"E", 1.25F}; // э е
+    case 0x438: case 0x44B: case 0x439: return {"ih", 1.15F}; // и ы й
+    case 0x43E: return {"oh", 1.3F}; // о
+    case 0x443: case 0x44E: return {"ou", 1.2F}; // у ю
+    case 0x431: case 0x43F: case 0x43C: case 'b': case 'p': case 'm':
+        return {"PP", 0.9F};
+    case 0x444: case 0x432: case 'f': case 'v': return {"FF", 0.85F};
+    case 0x442: case 0x434: case 0x43D: case 0x43B:
+    case 't': case 'd': case 'n': case 'l': return {"DD", 0.8F};
+    case 0x43A: case 0x433: case 0x445: case 'k': case 'g': case 'h':
+        return {"kk", 0.82F};
+    case 0x447: case 0x448: case 0x449: case 0x436:
+    case 'j': case 'c': return {"CH", 0.95F};
+    case 0x441: case 0x437: case 0x446: case 's': case 'z':
+        return {"SS", 0.8F};
+    case 0x440: case 'r': return {"RR", 0.9F};
+    case 0x44A: case 0x44C: return {"sil", 0.25F};
+    default:
+        if (cp == ' ' || cp == '\t' || cp == '\n' || cp == '\r' ||
+            cp == '.' || cp == ',' || cp == '!' || cp == '?' ||
+            cp == ':' || cp == ';') return {"sil", 0.45F};
+        if (cp < 0x80 && (cp < 'a' || cp > 'z')) return {"sil", 0.3F};
+        return {"DD", 0.75F};
+    }
+}
+
+} // namespace
+
+std::vector<VisemeEvent> build_viseme_timeline(
+    const std::string& utf8_text, std::uint32_t audio_duration_ms,
+    std::size_t max_events) {
+    if (utf8_text.empty() || audio_duration_ms == 0 || max_events == 0) return {};
+    const std::uint32_t duration = std::min<std::uint32_t>(audio_duration_ms, 30000);
+    max_events = std::min<std::size_t>(max_events, 64);
+    const std::size_t minimumSlots = (duration + 1999U) / 2000U;
+    if (max_events < minimumSlots) return {};
+
+    const auto codepoints = decode_utf8(utf8_text);
+    std::vector<WeightedViseme> raw;
+    raw.reserve(codepoints.size());
+    for (const auto cp : codepoints) {
+        auto item = classify(cp);
+        if (!raw.empty() && raw.back().name == item.name) {
+            raw.back().weight = std::max(raw.back().weight, item.weight);
+        } else {
+            raw.push_back(std::move(item));
+        }
+    }
+    if (raw.empty()) return {};
+
+    // Compact long utterances before distributing the audio duration. The
+    // output remains within the companion protocol's 64-event/2-second limits.
+    if (raw.size() > max_events) {
+        std::vector<WeightedViseme> compact;
+        compact.reserve(max_events);
+        for (std::size_t bucket = 0; bucket < max_events; ++bucket) {
+            const std::size_t begin = bucket * raw.size() / max_events;
+            const std::size_t end = (bucket + 1) * raw.size() / max_events;
+            WeightedViseme selected = raw[begin];
+            for (std::size_t i = begin + 1; i < end; ++i) {
+                if (raw[i].weight > selected.weight) selected = raw[i];
+            }
+            if (!compact.empty() && compact.back().name == selected.name)
+                compact.back().weight = std::max(compact.back().weight, selected.weight);
+            else compact.push_back(std::move(selected));
+        }
+        raw = std::move(compact);
+    }
+
+    const std::size_t slots = std::min<std::size_t>(
+        duration, std::min(max_events, std::max(raw.size(), minimumSlots)));
+    std::vector<VisemeEvent> events;
+    events.reserve(slots);
+    std::uint32_t offset = 0;
+    for (std::size_t i = 0; i < slots; ++i) {
+        const auto remaining = duration - offset;
+        const std::uint32_t slice = i + 1 == slots
+            ? remaining
+            : duration / static_cast<std::uint32_t>(slots);
+        const std::size_t sourceIndex = std::min(
+            raw.size() - 1, i * raw.size() / slots);
+        events.push_back({offset, slice, raw[sourceIndex].name, 1.0F});
+        offset += slice;
+    }
+    return events;
+}
+
+} // namespace automind::voice

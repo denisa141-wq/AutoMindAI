@@ -15,6 +15,7 @@ endfunction()
 
 add_library(automind_core
     src/voice/voice_engine.cpp
+    src/voice/viseme_timeline.cpp
     src/avatar/avatar_controller.cpp
     src/avatar/eye_gaze_controller.cpp
     src/core/application.cpp
@@ -298,6 +299,14 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_unreal_companion_client_contract.py
     )
     set_tests_properties(unreal_companion_client_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(
+        NAME voice_viseme_integration_contract_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_voice_viseme_integration_contract.py
+    )
+    set_tests_properties(voice_viseme_integration_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
 endif()

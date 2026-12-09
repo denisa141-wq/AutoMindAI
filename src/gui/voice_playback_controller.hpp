@@ -3,11 +3,12 @@
 #include <QAudioFormat>
 #include <QBuffer>
 #include <QObject>
-#include <QPointer>
 #include <QString>
+#include <QPointer>
 #include <QVector>
 #include <QTimer>
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -18,6 +19,7 @@ class QAudioSink;
 class QThread;
 class AvatarPresentationBridge;
 class ProfileController;
+namespace automind::companion { class CompanionProcessManager; }
 
 class VoicePlaybackController final : public QObject {
     Q_OBJECT
@@ -29,6 +31,7 @@ public:
     explicit VoicePlaybackController(QString configPath,
                                      ProfileController* profile,
                                      AvatarPresentationBridge* avatar,
+                                     automind::companion::CompanionProcessManager* companion = nullptr,
                                      QObject* parent = nullptr);
     ~VoicePlaybackController() override;
 
@@ -51,7 +54,7 @@ signals:
 private:
     void setStatus(QString status);
     void setSpeaking(bool speaking);
-    void startPlayback(const automind::voice::AudioBuffer& audio);
+    void startPlayback(const automind::voice::AudioBuffer& audio, const QString& text);
     void updateLipSync();
 
     std::shared_ptr<automind::voice::CanoraVoiceEngine> engine_;
@@ -61,6 +64,8 @@ private:
     QString preferredEngineId_{QStringLiteral("canora")};
     QPointer<AvatarPresentationBridge> avatar_;
     QPointer<ProfileController> profile_;
+    automind::companion::CompanionProcessManager* companion_{nullptr};
+    QString activeTurnId_;
     QThread* synthesisThread_{nullptr};
     QAudioSink* audioSink_{nullptr};
     QTimer* lipSyncTimer_{nullptr};
