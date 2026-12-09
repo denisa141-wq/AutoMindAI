@@ -28,8 +28,11 @@ required by that model. A plain ONNX file is not a complete GenAI model
 package.
 
 The configured execution provider is passed to the GenAI model configuration.
-For DirectML, the default provider name is `DirectML`; device selection is
-configured through the GenAI execution-provider options. If the installed SDK
+The default is `follow_config`, which preserves the provider declared by the
+model package. To override it, use `dml` (mapped to the ONNX Runtime name
+`DmlExecutionProvider`), `cpu`, or another provider name supported by the
+installed GenAI build. DirectML device selection is passed as the `device_id`
+provider option. The DirectML GenAI runtime must be built with DML support. If the installed SDK
 or model package uses a different provider option contract, initialization
 fails and the provider reports the error rather than silently selecting a
 different backend.
