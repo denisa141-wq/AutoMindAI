@@ -1,0 +1,211 @@
+#include "ai/onnxruntime_genai_provider.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <exception>
+#include <limits>
+#include <sstream>
+#include <utility>
+
+#ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
+#include <ort_genai.h>
+#endif
+
+namespace automind::ai {
+namespace {
+
+std::string json_escape(const std::string& value) {
+    std::ostringstream out;
+    for (const unsigned char ch : value) {
+        switch (ch) {
+        case '"': out << "\\\""; break;
+        case '\\': out << "\\\\"; break;
+        case '\b': out << "\\b"; break;
+        case '\f': out << "\\f"; break;
+        case '\n': out << "\\n"; break;
+        case '\r': out << "\\r"; break;
+        case '\t': out << "\\t"; break;
+        default:
+            if (ch < 0x20) {
+                constexpr char digits[] = "0123456789abcdef";
+                out << "\\u00" << digits[(ch >> 4) & 0x0f] << digits[ch & 0x0f];
+            } else {
+                out << static_cast<char>(ch);
+            }
+        }
+    }
+    return out.str();
+}
+
+const char* role_name(MessageRole role) noexcept {
+    switch (role) {
+    case MessageRole::System: return "system";
+    case MessageRole::Assistant: return "assistant";
+    case MessageRole::User: return "user";
+    }
+    return "user";
+}
+
+std::string serialize_messages(const std::vector<ChatMessage>& messages) {
+    std::ostringstream out;
+    out << '[';
+    bool first = true;
+    for (const auto& message : messages) {
+        if (!first) out << ',';
+        first = false;
+        out << "{\"role\":\"" << role_name(message.role)
+            << "\",\"content\":\"" << json_escape(message.content) << "\"}";
+    }
+    out << ']';
+    return out.str();
+}
+
+} // namespace
+
+struct OnnxRuntimeGenAIProvider::Impl {
+#ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
+    std::unique_ptr<OgaModel> model;
+    std::unique_ptr<OgaTokenizer> tokenizer;
+#endif
+    bool ready{false};
+};
+
+OnnxRuntimeGenAIProvider::OnnxRuntimeGenAIProvider(OnnxRuntimeGenAISettings settings)
+    : settings_(std::move(settings)), impl_(std::make_unique<Impl>()) {}
+
+OnnxRuntimeGenAIProvider::~OnnxRuntimeGenAIProvider() = default;
+
+std::string_view OnnxRuntimeGenAIProvider::id() const noexcept {
+    return "onnxruntime-genai";
+}
+
+bool OnnxRuntimeGenAIProvider::runtime_compiled_in() noexcept {
+#ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool OnnxRuntimeGenAIProvider::initialized() const noexcept {
+    std::lock_guard lock(mutex_);
+    return impl_ && impl_->ready;
+}
+
+bool OnnxRuntimeGenAIProvider::initialize() {
+    std::lock_guard lock(mutex_);
+#ifdef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
+    impl_->ready = false;
+    impl_->model.reset();
+    impl_->tokenizer.reset();
+    initialization_error_.clear();
+
+    if (settings_.model_directory.empty()) {
+        initialization_error_ = "ONNX Runtime GenAI model directory is not configured";
+        return false;
+    }
+    if (settings_.device_id < 0) {
+        initialization_error_ = "ONNX Runtime GenAI device ID must not be negative";
+        return false;
+    }
+    try {
+        auto config = OgaConfig::Create(settings_.model_directory.c_str());
+        if (!settings_.execution_provider.empty()) {
+            config->ClearProviders();
+            config->AppendProvider(settings_.execution_provider.c_str());
+            if (settings_.execution_provider == "DirectML") {
+                config->SetProviderOption("DML", "device_id",
+                                          std::to_string(settings_.device_id).c_str());
+            }
+        }
+        impl_->model = OgaModel::Create(*config);
+        impl_->tokenizer = OgaTokenizer::Create(*impl_->model);
+        impl_->ready = true;
+        return true;
+    } catch (const std::exception& error) {
+        impl_->model.reset();
+        impl_->tokenizer.reset();
+        initialization_error_ = std::string("ONNX Runtime GenAI initialization failed: ") + error.what();
+        return false;
+    } catch (...) {
+        impl_->model.reset();
+        impl_->tokenizer.reset();
+        initialization_error_ = "ONNX Runtime GenAI initialization failed with an unknown error";
+        return false;
+    }
+#else
+    initialization_error_ = "ONNX Runtime GenAI support was not enabled at build time";
+    return false;
+#endif
+}
+
+GenerationResult OnnxRuntimeGenAIProvider::generate(
+    const std::vector<ChatMessage>& messages, const GenerationOptions& options) {
+    std::lock_guard lock(mutex_);
+#ifndef AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
+    (void)messages;
+    (void)options;
+    return {false, {}, "ONNX Runtime GenAI support was not enabled at build time"};
+#else
+    if (!impl_ || !impl_->ready || !impl_->model || !impl_->tokenizer) {
+        return {false, {}, initialization_error_.empty()
+            ? "ONNX Runtime GenAI provider is not initialized" : initialization_error_};
+    }
+    if (messages.empty()) return {false, {}, "At least one chat message is required"};
+    if (options.max_output_tokens == 0 || options.max_output_tokens > 131072) {
+        return {false, {}, "Output token limit must be between 1 and 131072"};
+    }
+    if (!std::isfinite(options.temperature) || options.temperature < 0.0 ||
+        options.temperature > 2.0) {
+        return {false, {}, "Temperature must be finite and between 0 and 2"};
+    }
+
+    try {
+        const auto serialized = serialize_messages(messages);
+        auto prompt = impl_->tokenizer->ApplyChatTemplate(nullptr, serialized.c_str(),
+                                                           nullptr, true);
+        auto sequences = OgaSequences::Create();
+        impl_->tokenizer->Encode(prompt.c_str(), *sequences);
+        if (sequences->Count() == 0 || sequences->SequenceCount(0) == 0) {
+            return {false, {}, "ONNX Runtime GenAI tokenizer produced no prompt tokens"};
+        }
+
+        const auto prompt_tokens = sequences->SequenceCount(0);
+        if (prompt_tokens > static_cast<std::size_t>(std::numeric_limits<int>::max()) -
+                                options.max_output_tokens) {
+            return {false, {}, "Prompt and output token limits exceed supported range"};
+        }
+        const auto max_length = prompt_tokens + options.max_output_tokens;
+        auto params = OgaGeneratorParams::Create(*impl_->model);
+        params->SetSearchOption("max_length", static_cast<double>(max_length));
+        params->SetSearchOptionBool("do_sample", options.temperature > 0.0);
+        if (options.temperature > 0.0) {
+            params->SetSearchOption("temperature", options.temperature);
+        }
+        auto generator = OgaGenerator::Create(*impl_->model, *params);
+        generator->AppendTokenSequences(*sequences);
+        auto stream = OgaTokenizerStream::Create(*impl_->tokenizer);
+
+        std::string response;
+        while (!generator->IsDone()) {
+            generator->GenerateNextToken();
+            const auto count = generator->GetSequenceCount(0);
+            if (count <= prompt_tokens) continue;
+            const auto* token_data = generator->GetSequenceData(0);
+            const auto* chunk = stream->Decode(token_data[count - 1]);
+            if (chunk) response += chunk;
+        }
+        if (response.empty()) {
+            return {false, {}, "ONNX Runtime GenAI returned an empty response"};
+        }
+        return {true, std::move(response), {}};
+    } catch (const std::exception& error) {
+        return {false, {}, std::string("ONNX Runtime GenAI generation failed: ") + error.what()};
+    } catch (...) {
+        return {false, {}, "ONNX Runtime GenAI generation failed with an unknown error"};
+    }
+#endif
+}
+
+} // namespace automind::ai
