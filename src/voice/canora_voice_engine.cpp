@@ -7,6 +7,7 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QTemporaryFile>
+#include <QStandardPaths>
 
 #include <algorithm>
 #include <cmath>
@@ -99,12 +100,14 @@ std::string CanoraVoiceEngine::engine_id() const { return "canora"; }
 
 bool CanoraVoiceEngine::is_available() const noexcept {
     const QFileInfo python(python_executable_);
+    const bool pythonAvailable = python.isFile() ||
+        !QStandardPaths::findExecutable(python_executable_).isEmpty();
     const QFileInfo worker(worker_script_);
     const QFileInfo model(onnx_model_path_);
     const QFileInfo config(model_directory_ + QStringLiteral("/config.json"));
     const QFileInfo g2p(model_directory_ + QStringLiteral("/g2p_ru.py"));
     const QFileInfo voice(model_directory_ + QStringLiteral("/voices/vera.bin"));
-    return python.exists() && python.isFile() && worker.exists() && worker.isFile() &&
+    return pythonAvailable && worker.exists() && worker.isFile() &&
         model.exists() && model.isFile() && config.exists() && g2p.exists() &&
         voice.exists() && voice.isFile();
 }
