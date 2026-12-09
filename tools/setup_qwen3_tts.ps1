@@ -16,6 +16,8 @@ if (-not (Test-Path $EnvironmentDirectory)) {
 }
 $VenvPython = Join-Path $EnvironmentDirectory "Scripts\python.exe"
 if (-not (Test-Path $VenvPython)) { throw "Python environment is incomplete: $VenvPython" }
+& $VenvPython --version
+if ($LASTEXITCODE -ne 0) { throw "The isolated Python runtime did not start." }
 
 & $VenvPython -m pip install --upgrade pip
 if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed." }
