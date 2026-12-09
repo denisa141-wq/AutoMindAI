@@ -31,8 +31,9 @@ target is achieved.
    the hardware tier currently allowed by select_runtime_profile.
 4. Battery and thermal constraints disable heavy background rendering and
    reduce animation update rate.
-5. Unknown hardware data is not treated as proof of high-end capability.
-6. The policy is advisory and reversible. It does not install drivers, change
+5. A detected graphics adapter is distinct from a supported GPU compute runtime: graphics presence can enable 3D avatar rendering, while local AI inference still requires a separate compute probe.
+6. Unknown hardware data is not treated as proof of high-end capability.
+7. The policy is advisory and reversible. It does not install drivers, change
    firmware, overclock, modify power plans, or alter diagnostic/ECU data.
 
 ## Unreal Engine integration contract
