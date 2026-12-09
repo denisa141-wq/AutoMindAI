@@ -196,7 +196,7 @@ void VoicePlaybackController::setEnabled(bool enabled) {
             !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
         if (maleVoice) {
             if (preferredEngineId_ == QStringLiteral("qwen3") && qwen3Engine_ && qwen3Engine_->is_available())
-                setStatus(QStringLiteral("Мужской голос Qwen3-TTS готов."));
+                setStatus(QStringLiteral("Мужской голос Qwen3-TTS настроен; модель загрузится при первом синтезе."));
             else
                 setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
                     ? QStringLiteral("Мужская модель Piper готова.")
