@@ -154,7 +154,7 @@ std::vector<VisemeEvent> build_viseme_timeline(
         playback_duration_ms > 30000 || max_events == 0) return {};
 
     max_events = std::min<std::size_t>(max_events, 64);
-    if (phonemes.size() > max_events) return {};
+    if (phonemes.size() > 512) return {};
 
     const auto to_viseme = [](std::string token) -> std::string {
         const std::string original = token;
@@ -235,7 +235,7 @@ std::vector<VisemeEvent> build_viseme_timeline(
     };
 
     std::vector<VisemeEvent> events;
-    events.reserve(phonemes.size());
+    events.reserve(std::min<std::size_t>(phonemes.size(), max_events));
     std::uint32_t previous_offset = 0;
     bool first = true;
     for (const auto& phoneme : phonemes) {
@@ -265,12 +265,25 @@ std::vector<VisemeEvent> build_viseme_timeline(
             playback_duration_ms, scale(source_end));
         if (start >= end || end - start > 2000U || start > 30000U) return {};
 
-        events.push_back({
-            static_cast<std::uint32_t>(start),
-            static_cast<std::uint32_t>(end - start),
-            viseme,
-            phoneme.confidence
-        });
+        const auto startMs = static_cast<std::uint32_t>(start);
+        const auto endMs = static_cast<std::uint32_t>(end);
+        if (!events.empty() && events.back().viseme == viseme) {
+            const std::uint64_t previousEnd =
+                static_cast<std::uint64_t>(events.back().offset_ms) + events.back().duration_ms;
+            const std::uint64_t mergedEnd = std::max<std::uint64_t>(previousEnd, endMs);
+            if (startMs <= previousEnd + 20U &&
+                mergedEnd - events.back().offset_ms <= 2000U) {
+                events.back().duration_ms = static_cast<std::uint32_t>(
+                    mergedEnd - events.back().offset_ms);
+                events.back().weight = std::max(events.back().weight, phoneme.confidence);
+                previous_offset = phoneme.offset_ms;
+                first = false;
+                continue;
+            }
+        }
+        if (events.size() >= max_events) return {};
+        events.push_back({startMs, static_cast<std::uint32_t>(end - start), viseme,
+                          phoneme.confidence});
         previous_offset = phoneme.offset_ms;
         first = false;
     }
