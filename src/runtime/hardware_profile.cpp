@@ -53,7 +53,9 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         profile.max_parallel_tasks = 2U;
         profile.max_local_model_memory_mb = 512U;
         profile.allow_background_heavy_tasks = false;
-        profile.reduce_animation_rate = true;
+        // Balanced mode remains fully animated unless power or thermal pressure
+        // is explicitly reported by the platform collector.
+        profile.reduce_animation_rate = false;
         break;
     case PerformanceTier::High:
         profile.avatar_mode = hardware.graphics_adapter_available
