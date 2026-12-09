@@ -62,6 +62,10 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("FMath::FInterpTo(Current, FMath::Clamp(Target.Value", self.cpp)
         self.assertIn("SpeechStartSeconds + static_cast<float>(Offset / 1000.0)", self.cpp)
 
+    def test_expired_speech_visemes_are_pruned_from_bounded_queue(self):
+        self.assertIn("SpeechQueue.RemoveAll", self.cpp)
+        self.assertIn("return Event.EndSeconds <= Now", self.cpp)
+
     def test_speech_visemes_map_to_configurable_meta_human_curves(self):
         for name in ("JawOpen", "MouthPucker", "MouthFunnel", "MouthClose", "MouthSmileLeft", "MouthSmileRight"):
             self.assertIn(f"SpeechCurves.{name}", self.cpp)
