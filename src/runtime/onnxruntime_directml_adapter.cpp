@@ -82,6 +82,10 @@ bool OnnxRuntimeDirectMlAdapter::initialize_and_self_test() {
 #if defined(AUTOMINDAI_HAS_ONNXRUNTIME_DIRECTML)
     try {
         Ort::SessionOptions options;
+        // DirectML requires sequential execution and disabled memory-pattern
+        // optimization; these settings are provider requirements.
+        options.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
+        options.DisableMemPattern();
         options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
         Ort::ThrowOnError(OrtSessionOptionsAppendExecutionProvider_DML(options, config.device_id));
 
@@ -90,10 +94,11 @@ bool OnnxRuntimeDirectMlAdapter::initialize_and_self_test() {
 
         Ort::MemoryInfo memory_info =
             Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+        std::vector<float> input_values = config.input_values;
         Ort::Value input_tensor = Ort::Value::CreateTensor<float>(
             memory_info,
-            const_cast<float*>(config.input_values.data()),
-            config.input_values.size(),
+            input_values.data(),
+            input_values.size(),
             config.input_shape.data(),
             config.input_shape.size());
 
