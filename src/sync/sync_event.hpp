@@ -44,6 +44,9 @@ class SyncInbox final {
 public:
     SyncInbox() = default;
     explicit SyncInbox(const SyncEventSecurityVerifier& verifier) : verifier_(&verifier) {}
+    // Prevent storing a pointer to a temporary verifier that would immediately dangle.
+    SyncInbox(SyncEventSecurityVerifier&&) = delete;
+    SyncInbox(const SyncEventSecurityVerifier&&) = delete;
     [[nodiscard]] EventResult accept(const SyncEvent& event);
     [[nodiscard]] std::uint64_t last_sequence(const std::string& device_id) const;
     [[nodiscard]] std::size_t event_count() const;
