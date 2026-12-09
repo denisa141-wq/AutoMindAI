@@ -400,12 +400,12 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Add(TEXT("mouthPucker"), CurrentInput.MouthPucker);
     Add(TEXT("mouthFunnel"), CurrentInput.MouthFunnel);
     Add(TEXT("mouthClose"), CurrentInput.MouthClose);
-    Add(TEXT("mouthSmileLeft"), CurrentInput.Smile);
+    Add(TEXT("mouthSmileLeft"), FMath::Max(CurrentInput.Smile, CurrentInput.Joy));
     Add(TEXT("mouthSmileRight"), FMath::Max(CurrentInput.Smile, CurrentInput.Joy));
     Add(TEXT("mouthFrownLeft"), CurrentInput.Sadness);
     Add(TEXT("mouthFrownRight"), CurrentInput.Sadness);
     Add(TEXT("jawOpen"), CurrentInput.Surprise);
-    Add(TEXT("browInnerUpLeft"), FMath::Max3(CurrentInput.Surprise, CurrentInput.Empathy, CurrentInput.Interest));
+    Add(TEXT("browInnerUpLeft"), FMath::Max(CurrentInput.Surprise, FMath::Max(CurrentInput.Empathy, CurrentInput.Interest)));
     Add(TEXT("browInnerUpRight"), FMath::Max3(CurrentInput.Surprise, CurrentInput.Empathy, CurrentInput.Interest));
     Add(TEXT("eyeBlinkLeft"), CurrentInput.Fatigue);
     Add(TEXT("eyeBlinkRight"), CurrentInput.Fatigue);
