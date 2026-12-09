@@ -15,7 +15,7 @@ The branch contains the provider-neutral C++20 synthesis contract, a Canora ONNX
 
 1. Canora Russian (vera) as the initial default candidate. Its model package and phonemizer/runtime dependencies must be installed explicitly; first-run downloads must be visible to the user.
 2. Piper Russian as a lightweight offline fallback.
-3. Optional Qwen3-TTS or cloud TTS as a separately configured expressive backend. It must not be required for offline operation.
+3. Optional Qwen3-TTS as a separately configured local expressive backend. It is not required for offline operation; Canora/Piper remain independent fallbacks.
 
 The Canora adapter must use the model's actual license and voice metadata and must not claim emotion control that the model does not expose. VoiceStyle is a backend-neutral hint; adapters may report that a style is unsupported rather than silently pretending to apply it.
 
@@ -30,3 +30,27 @@ The voice.* keys in config/default.ini define the preferred backend, voice, spee
 3. Implemented: optional Qt audio playback is connected to ChatController::assistantResponseReceived.
 4. Implemented in source: the Qt playback controller can feed Canora audio through optional Russian MFA, convert IPA intervals into viseme events and stream long timelines in indexed 64-event packets to the Unreal face component. The component accumulates packets under one speech turn and one playback time origin. The text-timed approximation remains the fallback.
 5. GUI voice settings and test/mute controls still need completion. Configure `voice.piper_executable`, `voice.piper_model` (female Russian voice) and `voice.piper_male_model` for a separate male Russian Piper voice. The male model setting is empty by default: install a compatible male ONNX model and matching `.json` metadata, then set its path. AutoMindAI does not assume that a model filename corresponds to a particular voice. Canora setup is described in [CANORA_SETUP_RU.md](CANORA_SETUP_RU.md).
+
+
+## Qwen3-TTS (optional)
+
+The first Qwen backend uses the official Qwen3-TTS 1.7B VoiceDesign model. The official model card lists Russian among its supported languages and supports natural-language voice/style instructions. The model is published under Apache-2.0; retain the upstream license and notices when redistributing it. The model download is approximately 4.5 GB, excluding the Python/PyTorch runtime and caches.
+
+Install from a new PowerShell window at the repository root:
+
+    .\tools\setup_qwen3_tts.ps1 -ModelDirectory ".\models\qwen3-tts-1.7b-voicedesign"
+
+The script creates a separate Python 3.12 environment, installs PyTorch and qwen-tts, and downloads the model only because the user explicitly started the setup script. It does not modify the Canora/Piper environment. GPU mode is selected automatically when PyTorch detects CUDA; set voice.qwen3.device = cpu to force CPU mode or cuda:0 to require CUDA. CPU inference for a 1.7B model can be slow and memory-intensive.
+
+After setup, set these values in config/default.ini:
+
+- voice.qwen3.enabled = true
+- voice.qwen3.python = .venv-qwen3/Scripts/python.exe
+- voice.qwen3.worker = tools/qwen3_tts_worker.py
+- voice.qwen3.model_dir = models/qwen3-tts-1.7b-voicedesign
+- voice.qwen3.device = auto
+- voice.engine = qwen3
+
+The Qwen worker loads the model once and keeps its Python process alive for subsequent requests. Model loading happens on the first synthesis request and can take several minutes; synthesis runs away from the GUI thread. If Qwen fails, VoiceManager can fall back to Canora/Piper. Male and female presentation are requested as voice-design instructions, not guaranteed fixed speaker identities; test the resulting voice before selecting it as the default. The current adapter maps Neutral/Calm/Technical/Friendly and speed hints to natural-language instructions. It does not yet produce phoneme timestamps, so the existing text-timed viseme fallback is used for lip sync.
+
+Qwen remains disabled by default. No model is downloaded at application startup, and the worker sets Hugging Face/Transformers offline mode after model setup.
