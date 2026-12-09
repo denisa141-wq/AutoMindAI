@@ -17,8 +17,12 @@ cmake --build build --config Release
 ```
 
 The SDK root must contain `include/ort_genai.h` and a compatible import
-library named `onnxruntime-genai` (or `onnxruntime_genai`). The corresponding
-runtime DLLs must be available beside the application or on PATH.
+library named `onnxruntime-genai` (or `onnxruntime_genai`). GenAI 0.20.0
+also requires the matching ONNX Runtime 1.32.0 native runtime; deploy
+`onnxruntime.dll` and the GenAI runtime DLL together beside the application.
+For DirectML, use an ONNX Runtime distribution that includes the DirectML
+execution provider and its runtime dependencies. Do not mix GenAI and ONNX
+Runtime versions from different release baselines.
 
 ## Model directory
 
