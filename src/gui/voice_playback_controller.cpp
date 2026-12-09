@@ -11,6 +11,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QThread>
+#include <QTimer>
 
 #include <algorithm>
 #include <cmath>
@@ -40,6 +41,9 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
     const QString applicationRoot = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
     QSettings settings(configPath, QSettings::IniFormat);
     enabled_ = settings.value(QStringLiteral("voice.enabled"), false).toBool();
+    lipSyncTimer_ = new QTimer(this);
+    lipSyncTimer_->setInterval(30);
+    connect(lipSyncTimer_, &QTimer::timeout, this, &VoicePlaybackController::updateLipSync);
 
     const QString engineId = settings.value(QStringLiteral("voice.engine"),
         QStringLiteral("canora")).toString().trimmed().toLower();
@@ -116,6 +120,7 @@ void VoicePlaybackController::setEnabled(bool enabled) {
 }
 
 void VoicePlaybackController::stop() {
+    if (lipSyncTimer_) lipSyncTimer_->stop();
     if (audioSink_) audioSink_->stop();
     if (playbackBuffer_.isOpen()) playbackBuffer_.close();
     playbackEnvelope_.clear();
@@ -272,8 +277,6 @@ void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& 
     }
 
     audioSink_ = new QAudioSink(device, format, this);
-    audioSink_->setNotifyInterval(30);
-    connect(audioSink_, &QAudioSink::notify, this, &VoicePlaybackController::updateLipSync);
     connect(audioSink_, &QAudioSink::stateChanged, this, [this](QAudio::State state) {
         if (state == QAudio::IdleState) {
             stop();
@@ -288,6 +291,7 @@ void VoicePlaybackController::startPlayback(const automind::voice::AudioBuffer& 
 
     setSpeaking(true);
     audioSink_->start(&playbackBuffer_);
+    if (audioSink_->error() == QAudio::NoError && lipSyncTimer_) lipSyncTimer_->start();
     if (audioSink_->error() != QAudio::NoError) {
         const auto error = audioSink_->error();
         stop();
