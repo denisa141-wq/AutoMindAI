@@ -54,7 +54,7 @@ Install Miniforge/Conda first, then run from the repository root:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\\tools\\setup_russian_aligner.ps1
+.\tools\setup_russian_aligner.ps1
 ```
 
 The setup creates an isolated `automindai-aligner` environment, installs MFA 3.3.8, downloads the Russian acoustic model and pronunciation dictionary, and stores the executable/model settings in the current Windows user's environment. Restart AutoMindAI after installation. The setup downloads several model packages and therefore requires an internet connection and additional disk space.
