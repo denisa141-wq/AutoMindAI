@@ -54,13 +54,14 @@ The Unreal C++ subsystem currently:
   post-processing scalability console variables only when apply_changes is true;
 - snapshots each console variable's previous value once and restores those
   values when the companion is stopped or deinitialized;
+- applies the recommended update interval to the facial animation component;
 - broadcasts the validated JSON recommendation to Blueprint through
   OnAvatarQualityReceived so the project's MetaHuman Blueprint can map hair
   cards/strands and avatar visibility to its actual groom/mesh assets;
 - leaves the current rendering settings untouched when apply_changes is false.
 
-Animation update rate and MetaHuman-specific hair/visibility are currently
-provided to Blueprint but are not automatically enforced by native C++.
+MetaHuman-specific hair/visibility still requires project Blueprint mapping;
+the repository does not yet include a real MetaHuman groom asset to switch.
 Diagnostic-transaction state is supported by the policy API, but the desktop
 application has not yet connected a live ECU transaction-state provider to it.
 The current startup recommendation therefore uses the non-transaction-active
