@@ -16,7 +16,7 @@ class Qwen3TtsWorkerContractTests(unittest.TestCase):
             "Qwen3TTSModel.from_pretrained",
             "local_files_only=True",
             "generate_voice_design",
-            'language="Russian"',
+            'request.get("language", "Russian")',
             "HF_HUB_OFFLINE",
             "TRANSFORMERS_OFFLINE",
             "speech_tokenizer",
