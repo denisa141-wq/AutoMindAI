@@ -17,12 +17,12 @@ int main() {
     assert(snapshot.dedicated_gpu_memory_mb == 4096U);
 
     assert(!registry.register_initialized(
-        {"", InferenceBackendKind::Gpu, "Invalid"}));
+        {"", InferenceBackendKind::Gpu, "Invalid", true}));
     assert(registry.size() == 0U);
 
     // CPU execution is valid but must never advertise GPU compute.
     assert(registry.register_initialized(
-        {"onnxruntime-cpu", InferenceBackendKind::Cpu, "CPU"}));
+        {"onnxruntime-cpu", InferenceBackendKind::Cpu, "CPU", true}));
     registry.apply_to(snapshot);
     assert(!snapshot.gpu_compute_available);
     assert(registry.size() == 1U);
@@ -30,7 +30,12 @@ int main() {
     // A GPU backend becomes available only after its adapter has created and
     // self-tested a working inference session and explicitly registers it.
     assert(registry.register_initialized(
-        {"onnxruntime-directml", InferenceBackendKind::Gpu, "Validated GPU"}));
+        {"onnxruntime-directml", InferenceBackendKind::Gpu, "GPU without successful self-test", false}));
+    assert(!snapshot.gpu_compute_available);
+    assert(registry.size() == 1U);
+
+    assert(registry.register_initialized(
+        {"onnxruntime-directml", InferenceBackendKind::Gpu, "Validated GPU", true}));
     registry.apply_to(snapshot);
     assert(snapshot.gpu_compute_available);
     assert(snapshot.graphics_adapter_available);
