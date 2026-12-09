@@ -30,7 +30,7 @@ int main() {
     target.ambient_luminance = 0.0F;
     for (int i = 0; i < 100; ++i) controller.update(target, 1.0F / 60.0F);
     assert(controller.state().pupil_diameter > 0.80F);
-    
+
     target.has_ambient_luminance = false;
     for (int i = 0; i < 100; ++i) controller.update(target, 1.0F / 60.0F);
     assert(std::abs(controller.state().pupil_diameter - 0.55F) < 0.001F);
@@ -46,5 +46,26 @@ int main() {
     assert(std::isfinite(controller.state().left_pitch_degrees));
     assert(controller.state().left_yaw_degrees <= 25.0F);
     assert(controller.state().left_pitch_degrees >= -15.0F);
+
+    // Screen-space gaze maps the selected UI point to bounded eye rotations.
+    EyeTarget screen_target;
+    screen_target.use_screen_target = true;
+    screen_target.screen_x = 0.5F;
+    screen_target.screen_y = -0.7F;
+    screen_target.convergence = 1.0F;
+    for (int i = 0; i < 100; ++i) controller.update(screen_target, 1.0F / 60.0F);
+    const auto& screen = controller.state();
+    assert(screen.left_yaw_degrees > screen.right_yaw_degrees);
+    assert(screen.left_yaw_degrees > 24.0F && screen.left_yaw_degrees <= 25.0F);
+    assert(screen.right_yaw_degrees > 24.0F && screen.right_yaw_degrees < 25.0F);
+    assert(screen.left_pitch_degrees > 14.0F && screen.left_pitch_degrees <= 15.0F);
+
+    screen_target.screen_x = std::numeric_limits<float>::quiet_NaN();
+    screen_target.screen_y = std::numeric_limits<float>::infinity();
+    screen_target.convergence = std::numeric_limits<float>::quiet_NaN();
+    for (int i = 0; i < 100; ++i) controller.update(screen_target, 1.0F / 60.0F);
+    assert(std::abs(controller.state().left_yaw_degrees) < 0.001F);
+    assert(std::abs(controller.state().right_yaw_degrees) < 0.001F);
+    assert(std::abs(controller.state().left_pitch_degrees) < 0.001F);
     return 0;
 }
