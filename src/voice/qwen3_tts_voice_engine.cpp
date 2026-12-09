@@ -170,7 +170,8 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
         !std::isfinite(request.speed) || request.speed < 0.5F || request.speed > 2.0F) {
         return {false, {}, "Invalid Qwen3-TTS request."};
     }
-    if (request.voice_id != "male" && request.voice_id != "female") {
+    if (request.voice_id != "male" && request.voice_id != "female" &&
+        request.voice_id != "vera" && !request.voice_id.empty()) {
         return {false, {}, "Qwen3-TTS voice_id must be male or female."};
     }
 
