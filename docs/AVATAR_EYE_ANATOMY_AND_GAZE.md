@@ -48,7 +48,7 @@ Keep light response, gaze tracking and expression emotion as separate animation 
 
 ### Companion gaze payload contract
 
-The existing `avatar.state` event may include an optional `gaze` object alongside the required eight-channel `emotion` object. Omitting `gaze` preserves compatibility with older hosts and leaves the companion at neutral gaze.
+The existing `avatar.state` event may include an optional `gaze` object alongside the required eight-channel `emotion` object. Omitting `gaze` preserves compatibility with older hosts. The current protocol layer simply accepts the absent field; the host/animation consumer must explicitly retain or restore neutral gaze.
 
 Example:
 
