@@ -2,6 +2,7 @@
 #include "CompanionClientSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
@@ -43,6 +44,14 @@ ACompanionTestAvatar::ACompanionTestAvatar()
     if (Cube.Succeeded()) Mouth->SetStaticMesh(Cube.Object);
     Mouth->SetRelativeLocation(FVector(0.98f, 0, -0.28f));
     Mouth->SetRelativeScale3D(FVector(0.035f, 0.22f, 0.035f));
+
+    // Optional skeletal face rig: assign the project's approved avatar mesh in a Blueprint.
+    FaceMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FaceMesh"));
+    FaceMesh->SetupAttachment(RootComponent);
+    FaceMesh->SetRelativeLocation(FVector::ZeroVector);
+
+    FaceAnimation = CreateDefaultSubobject<UAvatarFaceAnimationComponent>(TEXT("FaceAnimation"));
+    FaceAnimation->FaceMesh = FaceMesh;
 }
 
 void ACompanionTestAvatar::BeginPlay()
@@ -82,6 +91,8 @@ void ACompanionTestAvatar::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ACompanionTestAvatar::HandleAvatarState(const FString& Json)
 {
     ApplyEmotionJson(Json);
+    if (FaceAnimation)
+        FaceAnimation->ApplyAvatarStateJson(Json);
 }
 
 void ACompanionTestAvatar::ApplyEmotionJson(const FString& Json)
