@@ -55,6 +55,8 @@ The Unreal C++ subsystem currently:
 - snapshots each console variable's previous value once and restores those
   values when the companion is stopped or deinitialized;
 - applies the recommended update interval to the facial animation component;
+- caches the latest recommendation and replays it to avatar actors that bind
+  after the first network event, avoiding a startup-order race;
 - broadcasts the validated JSON recommendation to Blueprint through
   OnAvatarQualityReceived so the project's MetaHuman Blueprint can map hair
   cards/strands and avatar visibility to its actual groom/mesh assets;
