@@ -53,4 +53,11 @@ DirectML driver, GPU, or device can run it. Validate the selected model on the
 target Windows hardware before enabling it as the default local provider.
 
 The ONNX Runtime GenAI C++ API is currently documented as preview and may
-change between SDK versions. Pin the SDK version used for release builds.
+change between SDK versions. The repository CI pins GenAI 0.20.0 and compiles
+the provider against its Windows x64 C++ SDK. That CPU SDK job validates API
+compatibility only; it does not validate the DirectML provider or GPU inference.
+Pin the SDK version used for release builds.
+
+The runtime handle is process-wide in ONNX Runtime GenAI. AutoMindAI keeps one
+shared handle for the process; provider instances must not create or shut down
+independent GenAI runtimes.
