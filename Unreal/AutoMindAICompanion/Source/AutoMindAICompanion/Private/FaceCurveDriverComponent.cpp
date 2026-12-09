@@ -6,6 +6,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Misc/DateTime.h"
 #include "Serialization/JsonSerializer.h"
 
 namespace
@@ -159,7 +160,20 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
     if (Type == TEXT("speech.started"))
     {
         ActiveSpeechTurnId = TurnId;
-        SpeechStartSeconds = GetWorld()->GetTimeSeconds();
+        const double WorldNow = GetWorld()->GetTimeSeconds();
+        double PlaybackStartUnixMs = 0.0;
+        const bool bHasScheduledStart = (*Payload)->TryGetNumberField(
+            TEXT("playback_start_unix_ms"), PlaybackStartUnixMs);
+        const FDateTime UtcNow = FDateTime::UtcNow();
+        const int64 UnixEpochTicks = FDateTime(1970, 1, 1).GetTicks();
+        const double UtcNowUnixMs = static_cast<double>(UtcNow.GetTicks() - UnixEpochTicks) / 10000.0;
+        const double StartDeltaMs = PlaybackStartUnixMs - UtcNowUnixMs;
+        // Both the host and Unreal schedule against UTC. A bounded fallback keeps
+        // older clients working and rejects malformed or stale clock values.
+        SpeechStartSeconds = bHasScheduledStart && FMath::IsFinite(PlaybackStartUnixMs) &&
+            StartDeltaMs >= -1000.0 && StartDeltaMs <= 5000.0
+            ? static_cast<float>(WorldNow + StartDeltaMs / 1000.0)
+            : static_cast<float>(WorldNow);
         SpeechQueue.Reset();
         ExpectedSpeechBatchCount = 0;
         LastSpeechBatchIndex = -1;
