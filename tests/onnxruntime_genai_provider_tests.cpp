@@ -22,7 +22,8 @@ int main() {
             return 1;
         }
         const auto result = provider.generate({{MessageRole::User, "test"}}, {});
-        if (result.success || result.error.find("not enabled") == std::string::npos) {
+        if (result.success || result.error.find("not enabled") == std::string::npos ||
+            provider.initialization_error().find("not enabled") == std::string::npos) {
             std::cerr << "Disabled provider did not fail closed\n";
             return 1;
         }
@@ -33,6 +34,10 @@ int main() {
         }
         if (provider.initialized()) {
             std::cerr << "Provider reported initialized after invalid configuration\n";
+            return 1;
+        }
+        if (provider.initialization_error().find("model directory") == std::string::npos) {
+            std::cerr << "Invalid model configuration did not expose a diagnostic\n";
             return 1;
         }
     }
