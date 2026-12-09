@@ -1,7 +1,9 @@
 #include "companion_protocol.hpp"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonValue>
+#include <QStringList>
 
 #include <cmath>
 #include <limits>
