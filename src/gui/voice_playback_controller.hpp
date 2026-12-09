@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "voice/canora_voice_engine.hpp"
+#include "voice/piper_voice_engine.hpp"
 
 class QAudioSink;
 class QThread;
@@ -54,6 +55,8 @@ private:
     void updateLipSync();
 
     std::shared_ptr<automind::voice::CanoraVoiceEngine> engine_;
+    std::shared_ptr<automind::voice::PiperVoiceEngine> piperEngine_;
+    std::shared_ptr<automind::voice::VoiceManager> voiceManager_;
     QPointer<AvatarPresentationBridge> avatar_;
     QPointer<ProfileController> profile_;
     QThread* synthesisThread_{nullptr};
