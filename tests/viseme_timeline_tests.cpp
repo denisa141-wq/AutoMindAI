@@ -79,5 +79,27 @@ int main() {
     auto unknownPhoneme = aligned;
     unknownPhoneme[1].phoneme = "UNMAPPED";
     assert(build_viseme_timeline(unknownPhoneme, 400, 800).empty());
+
+    // Russian MFA IPA labels must be preserved (ASCII labels are case-sensitive).
+    const std::vector<automind::voice::PhonemeTiming> russianIpa = {
+        {"p", 0, 40, 1.0F},
+        {"ɐ", 40, 80, 1.0F},
+        {"tɕ", 120, 60, 1.0F}
+    };
+    const auto russianVisemes = build_viseme_timeline(russianIpa, 200, 200);
+    assert(russianVisemes.size() == 3);
+    assert(russianVisemes[0].viseme == "PP");
+    assert(russianVisemes[1].viseme == "aa");
+    assert(russianVisemes[2].viseme == "CH");
+
+    std::vector<automind::voice::PhonemeTiming> repeatedPhones;
+    repeatedPhones.reserve(90);
+    for (std::uint32_t i = 0; i < 90; ++i) {
+        repeatedPhones.push_back({"p", i * 10U, 10U, 1.0F});
+    }
+    const auto compacted = build_viseme_timeline(repeatedPhones, 900, 900);
+    assert(compacted.size() == 1);
+    assert(compacted.front().viseme == "PP");
+    assert(compacted.front().duration_ms == 900);
     return 0;
 }

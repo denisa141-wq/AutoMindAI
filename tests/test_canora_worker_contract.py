@@ -20,6 +20,10 @@ class CanoraWorkerContractTests(unittest.TestCase):
             "style",
             "speed",
             "CPUExecutionProvider",
+            "_run_russian_forced_alignment",
+            "AUTOMINDAI_MFA_EXECUTABLE",
+            "phoneme_timings",
+            "alignment_source",
         ):
             self.assertIn(token, source)
 

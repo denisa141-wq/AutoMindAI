@@ -46,6 +46,10 @@ int main(int argc, char* argv[]) {
     assert(result.audio.sample_rate == 24'000);
     assert(result.audio.channels == 1);
     assert(result.audio.samples.size() == 2400);
+    assert(result.phoneme_timings.size() == 1);
+    assert(result.phoneme_timings.front().phoneme == "p");
+    assert(result.phoneme_timings.front().offset_ms == 0);
+    assert(result.phoneme_timings.front().duration_ms == 100);
     assert(std::abs(result.audio.samples.front() - (4096.0F / 32768.0F)) < 0.001F);
 
     request.voice_id = "unknown";

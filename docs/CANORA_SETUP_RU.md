@@ -46,6 +46,23 @@ The vera.bin file must contain 510 × 256 float32 values. Select the ONNX file u
 
 Paths should be absolute in the application configuration. The configured Python executable may be a full path or a command resolved through PATH.
 
+## Optional Russian phoneme alignment
+
+AutoMindAI can use Montreal Forced Aligner (MFA) to locate Russian phones in the generated Canora WAV. This is a separate, local CPU process; the TTS model itself does not provide phone durations. If MFA is not installed or an utterance cannot be aligned, synthesis still succeeds and the avatar uses the existing approximate text-timed fallback.
+
+Install Miniforge/Conda first, then run from the repository root:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\tools\setup_russian_aligner.ps1
+```
+
+The setup creates an isolated `automindai-aligner` environment, installs MFA 3.3.8, downloads the Russian acoustic model and pronunciation dictionary, and stores the executable/model settings in the current Windows user's environment. Restart AutoMindAI after installation. The setup downloads several model packages and therefore requires an internet connection and additional disk space.
+
+The Russian MFA acoustic model and dictionary use the MFA IPA phone set. The phone-to-viseme adapter maps supported Russian phones into the existing avatar viseme groups. MFA provides interval boundaries, not calibrated per-phone confidence probabilities; AutoMindAI uses a neutral viseme weight for these aligned intervals.
+
+MFA is a forced aligner: it assumes the supplied transcript matches the generated audio. It can produce poor boundaries for unusual names, numbers, foreign words, or pronunciations absent from the dictionary. A missing or invalid alignment is rejected and falls back safely; it is not silently treated as exact.
+
 ## Limitations
 
 Canora Russian has only the vera voice. The model card documents no emotion or emphasis controls; VoiceStyle therefore does not alter its prosody yet. Long responses are divided into sentences and shorter phoneme chunks, with a short pause between chunks.
