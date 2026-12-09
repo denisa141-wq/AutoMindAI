@@ -2,17 +2,20 @@
 
 ## Objective
 
-AutoMindAI must adapt its workload to the actual capabilities and current operating conditions of each Windows PC, Android phone or tablet. A single fixed graphics/model configuration is not acceptable. Diagnostics, data safety and synchronization take priority over avatar quality and optional local AI workloads.
+AutoMindAI adapts its workload to the actual capabilities and current operating conditions of each Windows PC, Android phone or tablet. A single fixed graphics/model configuration is not acceptable. Diagnostics, data safety and synchronization take priority over avatar quality and optional local AI workloads.
 
 ## Capability discovery
 
 Platform-specific collectors produce a HardwareSnapshot containing:
 - logical CPU core count;
 - total and currently available RAM;
+- display/graphics adapter availability;
 - dedicated GPU memory when the operating system exposes it;
-- whether a supported GPU compute backend is available (not merely whether a GPU exists);
+- whether a supported AI GPU-compute backend is installed and initialized;
 - battery-saver state and whether the device is on battery;
 - thermal state when the operating system exposes a reliable signal.
+
+Graphics presentation and AI compute are independent capabilities. A display adapter or OpenGL/DirectX graphics API can render the 3D avatar without providing a usable AI inference backend. Conversely, an inference backend does not prove that the selected 3D renderer can initialize. The runtime policy must not substitute one capability for the other.
 
 Unknown values remain unknown. A missing sensor, permission or driver must not be interpreted as unlimited capacity. The portable C++ policy consumes a snapshot and selects a RuntimeProfile; it does not probe hardware itself or change operating-system settings.
 
@@ -26,13 +29,14 @@ Unknown values remain unknown. A missing sensor, permission or driver must not b
 - Preserve diagnostics, local storage, sync and safety-critical notifications.
 
 ### Balanced
-- 3D avatar only when a supported GPU compute/graphics capability is detected; otherwise use 2D.
-- Hybrid inference when acceleration is available; otherwise cloud-preferred.
+- 3D avatar only when a display graphics capability is reported; otherwise use 2D.
+- Hybrid inference only when a supported GPU-compute backend is verified; otherwise use cloud-preferred inference.
 - Limit parallel heavy tasks and local model memory.
 - Keep optional heavy background jobs paused.
 
 ### High
-- 3D avatar and local-preferred inference only when CPU, RAM, available memory and GPU thresholds are satisfied.
+- Local-preferred inference only when CPU, RAM, available memory and a validated AI compute backend satisfy the policy thresholds.
+- Select 3D presentation separately, based on graphics capability.
 - Bound parallel tasks and local model memory; never allocate all available RAM/VRAM.
 - Permit heavy background work only when not on battery saver and not thermally constrained.
 
@@ -44,10 +48,10 @@ Re-evaluate the profile when:
 - available memory changes materially or the OS reports memory pressure;
 - battery saver is enabled/disabled or power source changes;
 - thermal state becomes warm/hot/critical;
-- GPU backend initialization fails;
+- graphics or AI backend initialization fails;
 - the user changes performance, data or battery preferences.
 
-On thermal or power pressure, reduce avatar frame rate and animation, pause nonessential background inference/training, reduce concurrency and release optional caches. Never kill or delay an active diagnostic transaction or corrupt an in-progress file write. If GPU initialization fails, fall back to CPU/cloud and 2D presentation.
+On thermal or power pressure, reduce avatar frame rate and animation, pause nonessential background inference/training, reduce concurrency and release optional caches. Never kill or delay an active diagnostic transaction or corrupt an in-progress file write. If graphics initialization fails, use the 2D presentation fallback. If AI compute initialization fails, fall back to CPU/cloud inference.
 
 ## Safety and user control
 
@@ -58,25 +62,27 @@ On thermal or power pressure, reduce avatar frame rate and animation, pause none
 - Hardware inventory stays local by default. Share only coarse capability information when needed for support and only with consent.
 - Adaptation must not reduce diagnostic data integrity, ECU read/write verification, backup behavior or security checks.
 
-## Platform implementation
+## Platform implementation status
 
-- Windows: query CPU/RAM through supported OS APIs; detect GPU/VRAM and compute backends through their respective vendor/runtime APIs. Handle hybrid graphics and missing drivers.
-- Android 8.0/API 26+: use API-26-compatible system services and runtime checks for newer thermal/performance APIs. Use ActivityManager memory information, supported hardware feature/graphics capability checks, battery/power broadcasts and supported thermal signals when available. Android background execution limits still apply.
-- Shared C++20 layer: deterministic policy maps HardwareSnapshot to RuntimeProfile. Native collectors remain platform-specific and must not leak Android/Windows APIs into the portable core.
-- Unreal/3D: quality levels, render scale, effects and animation rate are selected from the runtime profile. A 2D fallback remains available.
+- Windows: CPU/RAM and AC/battery state are collected through Windows APIs. DXGI now enumerates non-software display adapters and reports the largest dedicated video-memory value exposed by an adapter. This is display-adapter discovery only; it does not validate CUDA, DirectML, ONNX Runtime, TensorRT or Vulkan compute. Generic thermal temperature and battery-saver state remain unavailable in this adapter.
+- Android 8.0/API 26+: the Kotlin hardware probe collects CPU/RAM, battery/power and supported thermal state. It now reports whether Android advertises OpenGL ES 3.0 or newer as a graphics capability. Dedicated VRAM remains unknown and GPU compute remains false until a real inference backend is initialized. The Kotlin snapshot is not yet bridged into the shared C++ HardwareSnapshot/runtime policy.
+- Shared C++20 layer: deterministic policy maps HardwareSnapshot to RuntimeProfile. Graphics adapter availability controls 3D presentation eligibility; validated GPU compute controls inference acceleration eligibility.
+- Unreal/3D: the profile exposes a presentation mode and animation reduction, but full render-scale, LOD, shadow, effect and frame-rate management still requires renderer integration.
 - AI inference: select among cloud, CPU and GPU backends only after verifying that the backend is actually installed and initialized. The presence of CUDA/Vulkan/DirectX hardware alone is not proof that a model can run.
 
-## Initial code status
+## Current implementation limits
 
-The portable C++ runtime policy and unit tests are an initial deterministic foundation. Hardware collection adapters, live monitoring, actual renderer quality switching, inference backend discovery and Android UI integration are not yet implemented. Those require platform-specific code and device/emulator validation.
+The portable C++ policy, unit tests, Windows CPU/RAM/power collector and Windows DXGI adapter/VRAM discovery are implemented. The Android Kotlin probe reports graphics API capability, but it is not yet connected to the shared C++ policy. GPU compute backend discovery, generic Windows thermal monitoring, live GPU telemetry, actual renderer quality switching, inference scheduler integration and persistent Android sync remain incomplete. Device/emulator runtime validation is still required.
 
 ## Acceptance tests
 
 - Unknown/incomplete hardware data selects a safe non-accelerated fallback.
 - Low RAM or low CPU selects Minimal mode.
+- A graphics-only adapter permits 3D presentation but does not enable AI GPU inference.
+- A compute backend without graphics capability does not enable 3D presentation.
 - A capable device can select High mode without consuming all available RAM.
 - Battery saver and thermal pressure stop heavy background work and reduce animation.
-- GPU backend initialization failure falls back without crashing diagnostics.
+- Graphics or GPU-compute initialization failure falls back without crashing diagnostics.
 - Profile changes do not interrupt an active diagnostic operation or partially committed file.
-- API-26 Android device runs core diagnostics/sync with the 2D fallback.
+- API-26 Android device runs core diagnostics/sync with the 2D fallback; newer GLES-capable devices can expose graphics eligibility.
 - Windows integrated-GPU and discrete-GPU configurations are both tested.
