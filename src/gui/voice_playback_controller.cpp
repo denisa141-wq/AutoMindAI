@@ -1,6 +1,7 @@
 #include "voice_playback_controller.hpp"
 
 #include "avatar_presentation_bridge.hpp"
+#include "profile_controller.hpp"
 
 #include <QAudioDevice>
 #include <QAudioSink>
@@ -34,13 +35,25 @@ void appendNative(QByteArray& target, T value) {
 } // namespace
 
 VoicePlaybackController::VoicePlaybackController(QString configPath,
+                                                 ProfileController* profile,
                                                  AvatarPresentationBridge* avatar,
                                                  QObject* parent)
-    : QObject(parent), avatar_(avatar), playbackBuffer_(this) {
+    : QObject(parent), avatar_(avatar), profile_(profile), playbackBuffer_(this) {
     const QFileInfo configInfo(configPath);
     const QString applicationRoot = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
     QSettings settings(configPath, QSettings::IniFormat);
     enabled_ = settings.value(QStringLiteral("voice.enabled"), false).toBool();
+    speed_ = settings.value(QStringLiteral("voice.speed"), 1.0).toFloat();
+    if (!std::isfinite(speed_) || speed_ < 0.5F || speed_ > 2.0F) speed_ = 1.0F;
+    if (profile_) {
+        connect(profile_, &ProfileController::profileChanged, this, [this]() {
+            emit enabledChanged();
+            if (profile_ && profile_->voiceId().contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
+                !profile_->voiceId().contains(QStringLiteral("female"), Qt::CaseInsensitive)) {
+                setStatus(QStringLiteral("Canora сейчас поддерживает только женский голос vera."));
+            }
+        });
+    }
     lipSyncTimer_ = new QTimer(this);
     lipSyncTimer_->setInterval(30);
     connect(lipSyncTimer_, &QTimer::timeout, this, &VoicePlaybackController::updateLipSync);
@@ -84,7 +97,9 @@ VoicePlaybackController::~VoicePlaybackController() {
     }
 }
 
-bool VoicePlaybackController::enabled() const noexcept { return enabled_; }
+bool VoicePlaybackController::enabled() const noexcept {
+    return enabled_ && (!profile_ || profile_->speechEnabled());
+}
 bool VoicePlaybackController::speaking() const noexcept { return speaking_; }
 QString VoicePlaybackController::status() const { return status_; }
 
@@ -111,7 +126,7 @@ void VoicePlaybackController::setEnabled(bool enabled) {
     if (enabled_ == enabled) return;
     enabled_ = enabled;
     emit enabledChanged();
-    if (!enabled_) stop();
+    if (!enabled()) stop();
     else if (!engine_ || !engine_->is_available()) {
         setStatus(QStringLiteral("Голос включён, но Canora ещё не установлен."));
     } else {
@@ -137,7 +152,12 @@ void VoicePlaybackController::testVoice() {
 }
 
 void VoicePlaybackController::speak(const QString& text) {
-    if (!enabled_ || text.trimmed().isEmpty()) return;
+    if (!enabled() || text.trimmed().isEmpty()) return;
+    if (profile_ && profile_->voiceId().contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
+        !profile_->voiceId().contains(QStringLiteral("female"), Qt::CaseInsensitive)) {
+        setStatus(QStringLiteral("Canora пока имеет только женский голос vera. Мужской движок будет добавлен отдельно."));
+        return;
+    }
     if (!engine_ || !engine_->is_available()) {
         setStatus(QStringLiteral("Голос недоступен: проверьте установку Canora."));
         return;
@@ -155,7 +175,7 @@ void VoicePlaybackController::speak(const QString& text) {
         request.text = utf8;
         request.voice_id = "vera";
         request.style = automind::voice::VoiceStyle::Neutral;
-        request.speed = 1.0F;
+        request.speed = speed_;
         auto result = engine_->synthesize(request);
         QMetaObject::invokeMethod(this, [this, result = std::move(result)]() mutable {
             if (!enabled_) return;
