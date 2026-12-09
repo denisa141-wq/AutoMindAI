@@ -156,7 +156,7 @@ def _run_russian_forced_alignment(audio_path: Path, text: str) -> list[dict[str,
                 existing = [str(item) for item in runtime_dirs if item.is_dir()]
                 child_env["PATH"] = os.pathsep.join(existing + [child_env.get("PATH", "")])
             completed = subprocess.run(
-                command, capture_output=True, text=True, timeout=60, check=False,
+                command, capture_output=True, text=True, timeout=180, check=False,
                 env=child_env,
             )
             if completed.returncode != 0 or not output.is_file():
