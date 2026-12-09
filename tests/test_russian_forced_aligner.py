@@ -53,7 +53,7 @@ class RussianForcedAlignerTests(unittest.TestCase):
             WORKER._extract_phone_timings({"tiers": {"phones": {"entries": [[0.2, 0.1, "a"]]}}}),
             [],
         )
-        entries = [[i * 0.02, (i + 1) * 0.02, "a"] for i in range(65)]
+        entries = [[i * 0.02, (i + 1) * 0.02, "a"] for i in range(513)]
         self.assertEqual(
             WORKER._extract_phone_timings({"tiers": {"phones": {"entries": entries}}}),
             [],
