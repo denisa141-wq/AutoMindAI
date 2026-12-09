@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Offline Canora Russian ONNX worker. Receives one JSON object on stdin."""
+"""Offline Canora Russian ONNX worker with optional MFA phone-level alignment."""
 
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 import wave
 from pathlib import Path
+from typing import Any
 
 
 def _load_g2p(model_dir: Path):
@@ -73,6 +77,83 @@ def _synthesize_text(text: str, g2p, session, vocab: dict, voice, speed: float):
     return np.asarray(outputs[0], dtype=np.float32).reshape(-1)
 
 
+def _extract_phone_timings(alignment: dict[str, Any], max_events: int = 64) -> list[dict[str, Any]]:
+    """Read MFA JSON phone intervals. MFA emits IPA labels and seconds, not confidence."""
+    tiers = alignment.get("tiers")
+    if not isinstance(tiers, dict):
+        return []
+
+    phone_entries = []
+    for tier_name, tier in tiers.items():
+        if "phone" not in str(tier_name).lower() or not isinstance(tier, dict):
+            continue
+        entries = tier.get("entries")
+        if isinstance(entries, list):
+            phone_entries.extend(entries)
+
+    timings: list[dict[str, Any]] = []
+    previous_start = -1
+    for entry in sorted(phone_entries, key=lambda item: item[0] if isinstance(item, list) and item else -1):
+        if not isinstance(entry, list) or len(entry) != 3:
+            return []
+        begin, end, label = entry
+        if not isinstance(begin, (int, float)) or not isinstance(end, (int, float)):
+            return []
+        if not isinstance(label, str) or not label.strip():
+            continue
+        if label.strip().lower() in {"sil", "sp", "spn", "<eps>", "silence"}:
+            continue
+        start_ms = int(round(begin * 1000.0))
+        end_ms = int(round(end * 1000.0))
+        duration_ms = end_ms - start_ms
+        if start_ms < 0 or start_ms < previous_start or duration_ms <= 0 or duration_ms > 2000:
+            return []
+        timings.append({
+            "phoneme": label.strip(),
+            "offset_ms": start_ms,
+            "duration_ms": duration_ms,
+        })
+        previous_start = start_ms
+        if len(timings) > max_events:
+            return []
+    return timings
+
+
+def _run_russian_forced_alignment(audio_path: Path, text: str) -> list[dict[str, Any]]:
+    """Run optional local Montreal Forced Aligner; failure deliberately falls back to text timing."""
+    executable = os.environ.get("AUTOMINDAI_MFA_EXECUTABLE", "").strip()
+    if not executable:
+        return []
+
+    dictionary = os.environ.get("AUTOMINDAI_MFA_DICTIONARY", "russian_mfa").strip()
+    acoustic_model = os.environ.get("AUTOMINDAI_MFA_ACOUSTIC_MODEL", "russian_mfa").strip()
+    if not dictionary or not acoustic_model:
+        return []
+
+    try:
+        with tempfile.TemporaryDirectory(prefix="automindai_mfa_") as temporary:
+            work = Path(temporary)
+            transcript = work / "transcript.txt"
+            output = work / "alignment.json"
+            transcript.write_text(text, encoding="utf-8")
+            command = [
+                executable, "align_one", str(audio_path), str(transcript),
+                dictionary, acoustic_model, str(output),
+                "--output_format", "json", "--clean",
+            ]
+            completed = subprocess.run(
+                command, capture_output=True, text=True, timeout=45, check=False,
+                env={**os.environ, "MFA_ROOT_DIR": os.environ.get(
+                    "MFA_ROOT_DIR", str(Path.home() / "Documents" / "MFA"))},
+            )
+            if completed.returncode != 0 or not output.is_file():
+                return []
+            alignment = json.loads(output.read_text(encoding="utf-8"))
+            return _extract_phone_timings(alignment)
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError, ValueError):
+        return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", required=True, type=Path)
@@ -112,9 +193,7 @@ def main() -> int:
         options.intra_op_num_threads = 2
         options.inter_op_num_threads = 1
         session = ort.InferenceSession(
-            str(onnx_path),
-            sess_options=options,
-            providers=["CPUExecutionProvider"],
+            str(onnx_path), sess_options=options, providers=["CPUExecutionProvider"],
         )
 
         chunks = [
@@ -126,7 +205,14 @@ def main() -> int:
         for chunk in chunks[1:]:
             combined = np.concatenate((combined, silence, chunk))
         _write_pcm16(args.output, combined)
-        print(json.dumps({"ok": True, "sample_rate": 24000}))
+
+        phoneme_timings = _run_russian_forced_alignment(args.output, text.strip())
+        print(json.dumps({
+            "ok": True,
+            "sample_rate": 24000,
+            "phoneme_timings": phoneme_timings,
+            "alignment_source": "montreal-forced-aligner" if phoneme_timings else "unavailable",
+        }, ensure_ascii=False))
         return 0
     except Exception as error:
         print(json.dumps({"ok": False, "error": str(error)[:1000]}, ensure_ascii=False))
