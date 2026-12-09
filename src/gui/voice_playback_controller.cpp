@@ -148,12 +148,22 @@ void VoicePlaybackController::setEnabled(bool enabled) {
     if (enabled_ == enabled) return;
     enabled_ = enabled;
     emit enabledChanged();
-    if (!enabled()) stop();
-    else if (!voiceManager_ || voiceManager_->active_engine_id().empty()) {
-        setStatus(QStringLiteral("Голос включён, но Canora и Piper не настроены."));
+    if (!enabled()) {
+        stop();
     } else {
-        setStatus(QStringLiteral("Голосовой движок готов: ") +
-            QString::fromStdString(voiceManager_->active_engine_id()));
+        const QString voiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
+        const bool maleVoice = voiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
+            !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
+        if (maleVoice) {
+            setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
+                ? QStringLiteral("Мужская модель Piper готова.")
+                : QStringLiteral("Мужской голос не настроен: укажите модель в voice.piper_male_model."));
+        } else if (!voiceManager_ || voiceManager_->active_engine_id().empty()) {
+            setStatus(QStringLiteral("Голос включён, но Canora и Piper не настроены."));
+        } else {
+            setStatus(QStringLiteral("Голосовой движок готов: ") +
+                QString::fromStdString(voiceManager_->active_engine_id()));
+        }
     }
 }
 
