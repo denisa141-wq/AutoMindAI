@@ -158,6 +158,42 @@ std::vector<VisemeEvent> build_viseme_timeline(
 
     const auto to_viseme = [](std::string token) -> std::string {
         const std::string original = token;
+        // Russian MFA v3.1 phone set (IPA): these labels come from acoustic alignment.
+        if (original == "a" || original == "æ" || original == "ɐ") return "aa";
+        if (original == "ə" || original == "e" || original == "ɛ") return "E";
+        if (original == "i" || original == "ɪ" || original == "ɨ") return "ih";
+        if (original == "o" || original == "ɵ") return "oh";
+        if (original == "u" || original == "ʉ" || original == "ʊ") return "ou";
+        if (original == "p" || original == "pʲ" || original == "pʲː" || original == "pː" ||
+            original == "b" || original == "bʲ" || original == "bʲː" || original == "bː" ||
+            original == "m" || original == "mʲ" || original == "mʲː" || original == "mː")
+            return "PP";
+        if (original == "f" || original == "fʲ" || original == "fʲː" || original == "fː" ||
+            original == "v" || original == "vʲ" || original == "vʲː" || original == "vː")
+            return "FF";
+        if (original == "t" || original == "tʲ" || original == "tʲː" || original == "t̪" ||
+            original == "t̪ː" || original == "d" || original == "dʲ" || original == "dʲː" ||
+            original == "d̪" || original == "d̪ː" || original == "n̪" || original == "n̪ː" ||
+            original == "ɲ" || original == "ɲː" || original == "l" || original == "lʲ" ||
+            original == "ɫ" || original == "ɫː" || original == "ʎ" || original == "ʎː")
+            return "DD";
+        if (original == "k" || original == "kː" || original == "g" || original == "gː" ||
+            original == "ɡ" || original == "ɡː" || original == "c" || original == "cː" ||
+            original == "ɟ" || original == "ɟː" || original == "x" || original == "xː" ||
+            original == "ç" || original == "ɣ")
+            return "kk";
+        if (original == "s" || original == "sʲ" || original == "sʲː" || original == "s̪" ||
+            original == "s̪ː" || original == "z" || original == "zʲ" || original == "zʲː" ||
+            original == "z̪" || original == "z̪ː" || original == "ts" || original == "tsʲ" ||
+            original == "t̪s̪" || original == "t̪s̪ː" || original == "d̪z̪" || original == "d̪z̪ː")
+            return "SS";
+        if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" ||
+            original == "ʂ" || original == "ʂː" || original == "ʐ" || original == "ʐː" ||
+            original == "ɕ" || original == "ɕː" || original == "ʑː")
+            return "CH";
+        if (original == "r" || original == "rʲ" || original == "rʲː" || original == "rː")
+            return "RR";
+        if (original == "j" || original == "jː") return "ih";
         std::transform(token.begin(), token.end(), token.begin(),
             [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
 
@@ -195,42 +231,6 @@ std::vector<VisemeEvent> build_viseme_timeline(
         if (token == "SIL" || token == "SP" || token == "SPN" ||
             token == "PAUSE" || token == "HH")
             return "sil";
-        // Russian MFA v3.1 phone set (IPA): these labels come from acoustic alignment.
-        if (original == "a" || original == "æ" || original == "ɐ") return "aa";
-        if (original == "ə" || original == "e" || original == "ɛ") return "E";
-        if (original == "i" || original == "ɪ" || original == "ɨ") return "ih";
-        if (original == "o" || original == "ɵ") return "oh";
-        if (original == "u" || original == "ʉ" || original == "ʊ") return "ou";
-        if (original == "p" || original == "pʲ" || original == "pʲː" || original == "pː" ||
-            original == "b" || original == "bʲ" || original == "bʲː" || original == "bː" ||
-            original == "m" || original == "mʲ" || original == "mʲː" || original == "mː")
-            return "PP";
-        if (original == "f" || original == "fʲ" || original == "fʲː" || original == "fː" ||
-            original == "v" || original == "vʲ" || original == "vʲː" || original == "vː")
-            return "FF";
-        if (original == "t" || original == "tʲ" || original == "tʲː" || original == "t̪" ||
-            original == "t̪ː" || original == "d" || original == "dʲ" || original == "dʲː" ||
-            original == "d̪" || original == "d̪ː" || original == "n̪" || original == "n̪ː" ||
-            original == "ɲ" || original == "ɲː" || original == "l" || original == "lʲ" ||
-            original == "ɫ" || original == "ɫː" || original == "ʎ" || original == "ʎː")
-            return "DD";
-        if (original == "k" || original == "kː" || original == "g" || original == "gː" ||
-            original == "ɡ" || original == "ɡː" || original == "c" || original == "cː" ||
-            original == "ɟ" || original == "ɟː" || original == "x" || original == "xː" ||
-            original == "ç" || original == "ɣ")
-            return "kk";
-        if (original == "s" || original == "sʲ" || original == "sʲː" || original == "s̪" ||
-            original == "s̪ː" || original == "z" || original == "zʲ" || original == "zʲː" ||
-            original == "z̪" || original == "z̪ː" || original == "ts" || original == "tsʲ" ||
-            original == "t̪s̪" || original == "t̪s̪ː" || original == "d̪z̪" || original == "d̪z̪ː")
-            return "SS";
-        if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" ||
-            original == "ʂ" || original == "ʂː" || original == "ʐ" || original == "ʐː" ||
-            original == "ɕ" || original == "ɕː" || original == "ʑː")
-            return "CH";
-        if (original == "r" || original == "rʲ" || original == "rʲː" || original == "rː")
-            return "RR";
-        if (original == "j" || original == "jː") return "ih";
         return {};
     };
 
