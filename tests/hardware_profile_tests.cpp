@@ -34,8 +34,15 @@ int main() {
     assert(!graphics_profile.reduce_animation_rate);
     assert(!graphics_profile.allow_background_heavy_tasks);
 
+    HardwareSnapshot unknown_power = graphics_only;
+    unknown_power.power_state_known = false;
+    unknown_power.on_battery = false;
+    const auto unknown_power_profile = select_runtime_profile(unknown_power);
+    assert(!unknown_power_profile.reduce_animation_rate);
+
     HardwareSnapshot balanced_on_battery = graphics_only;
     balanced_on_battery.on_battery = true;
+    balanced_on_battery.power_state_known = true;
     const auto battery_profile = select_runtime_profile(balanced_on_battery);
     assert(battery_profile.tier == PerformanceTier::Balanced);
     assert(battery_profile.reduce_animation_rate);
