@@ -20,6 +20,13 @@
 namespace automind::security {
 namespace fs = std::filesystem;
 namespace {
+// Repository instances may target the same account directory. Serialize their
+// in-process writes so Windows ACL updates and atomic replacement do not race.
+std::mutex& process_write_mutex() {
+    static std::mutex mutex;
+    return mutex;
+}
+
 common::Error make_error(common::ErrorCode code, std::string message) {
     return common::Error::make(code, std::move(message));
 }
@@ -216,6 +223,7 @@ common::Result<void> AvatarProfileRepository::save(
     if (!profile.validate())
         return common::Result<void>::failure(
             make_error(common::ErrorCode::InvalidArgument, "Avatar profile fields are invalid"));
+    std::lock_guard process_lock(process_write_mutex());
     std::lock_guard lock(mutex_);
     std::error_code ec;
     fs::create_directories(root_, ec);
