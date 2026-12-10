@@ -70,10 +70,19 @@ int main() {
         bytes.assign(std::istreambuf_iterator<char>(input), {});
     }
     assert(!bytes.empty());
-    bytes[bytes.find("backups.stage")] = 'X';
+    // Corrupt the authenticated MAC bytes directly. This avoids relying on
+    // path encoding/normalization when exercising the tamper-rejection path.
+    const auto mac_marker = bytes.rfind("HMAC-SHA256 ");
+    assert(mac_marker != std::string::npos);
+    const auto mac_offset = mac_marker + std::string("HMAC-SHA256 ").size();
+    assert(mac_offset < bytes.size() && bytes[mac_offset] != '\\n');
+    bytes[mac_offset] = bytes[mac_offset] == '0' ? '1' : '0';
     {
         std::ofstream output(journal_path, std::ios::binary | std::ios::trunc);
+        assert(output.is_open());
         output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        output.flush();
+        assert(output.good());
     }
     assert(!store.load(journal_path, old_key, crypto, error));
 
