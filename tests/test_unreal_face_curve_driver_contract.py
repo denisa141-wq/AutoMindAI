@@ -71,6 +71,23 @@ class FaceCurveDriverContractTests(unittest.TestCase):
             self.assertIn(f"SpeechCurves.{name}", self.cpp)
             self.assertIn(f"FName {name}", self.header)
 
+    def test_russian_visemes_map_to_seven_configurable_meta_human_curves(self):
+        channels = {
+            "RU_DENTAL": "RussianDental",
+            "RU_PALATAL": "RussianPalatal",
+            "RU_SIBILANT": "RussianSibilant",
+            "RU_POSTALVEOLAR": "RussianPostalveolar",
+            "RU_VELAR": "RussianVelar",
+            "RU_TRILL": "RussianTrill",
+            "RU_LATERAL": "RussianLateral",
+        }
+        speech = self.cpp.split("void UFaceCurveDriverComponent::EvaluateSpeechCurves", 1)[1]
+        for viseme, channel in channels.items():
+            with self.subTest(viseme=viseme):
+                self.assertIn('TEXT("' + '{viseme}' + '")', self.cpp)
+                self.assertIn("FName " + channel, self.header)
+                self.assertIn("SpeechCurves." + channel, speech)
+
     def test_test_avatar_rejects_non_finite_emotion_values(self):
         source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp").read_text(encoding="utf-8")
         self.assertIn("FMath::IsFinite(N)", source)
