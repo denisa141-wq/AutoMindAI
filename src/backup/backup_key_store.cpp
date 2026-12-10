@@ -218,4 +218,82 @@ std::optional<std::vector<std::uint8_t>> PlatformBackupKeyStore::load_or_create(
     return key;
 #endif
 }
+
+bool PlatformBackupKeyStore::store_protected(const std::filesystem::path& key_file,
+    std::span<const std::uint8_t> key, std::string& error) const {
+    error.clear();
+    if (key.size() != kKeyBytes || key_file.parent_path().empty()) {
+        error = "Imported backup key must be exactly 32 bytes and use a private directory";
+        return false;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(key_file.parent_path(), ec);
+    if (ec) { error = "Cannot create key directory: " + ec.message(); return false; }
+#ifndef _WIN32
+    const auto parent_status = std::filesystem::symlink_status(key_file.parent_path(), ec);
+    if (ec || std::filesystem::is_symlink(parent_status) || !std::filesystem::is_directory(parent_status)) {
+        error = "Backup key directory must be a real directory, not a symlink";
+        return false;
+    }
+    std::filesystem::permissions(key_file.parent_path(), std::filesystem::perms::owner_all,
+                                 std::filesystem::perm_options::replace, ec);
+    if (ec) { error = "Cannot restrict key directory permissions"; return false; }
+    struct stat directory_info{};
+    if (::stat(key_file.parent_path().c_str(), &directory_info) != 0 ||
+        directory_info.st_uid != ::getuid() || (directory_info.st_mode & 0077) != 0) {
+        error = "Backup key directory must be owned by this user and have mode 0700";
+        return false;
+    }
+    const int fd = ::open(key_file.c_str(), O_WRONLY | O_CREAT | O_EXCL
+#ifdef O_NOFOLLOW
+                          | O_NOFOLLOW
+#endif
+                          , 0600);
+    if (fd < 0) { error = errno == EEXIST ? "Destination key already exists" : "Cannot create imported key file"; return false; }
+    std::size_t offset = 0;
+    while (offset < key.size()) {
+        const auto count = ::write(fd, key.data() + offset, key.size() - offset);
+        if (count <= 0) break;
+        offset += static_cast<std::size_t>(count);
+    }
+    const bool synced = ::fsync(fd) == 0;
+    ::close(fd);
+    if (offset != key.size() || !synced) {
+        ::unlink(key_file.c_str());
+        error = "Cannot persist imported key safely";
+        return false;
+    }
+    return true;
+#else
+    if (std::filesystem::exists(key_file, ec)) { error = "Destination key already exists"; return false; }
+    DATA_BLOB plain{static_cast<DWORD>(key.size()), const_cast<BYTE*>(key.data())};
+    DATA_BLOB encrypted{};
+    if (!CryptProtectData(&plain, L"AutoMindAI imported backup key", nullptr, nullptr, nullptr,
+                          CRYPTPROTECT_UI_FORBIDDEN, &encrypted)) {
+        error = "Windows DPAPI could not protect imported key";
+        return false;
+    }
+    auto temporary = key_file;
+    temporary += L".import-" + std::to_wstring(GetCurrentProcessId());
+    bool written = false;
+    {
+        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+        if (output) {
+            output.write(reinterpret_cast<const char*>(kMagic.data()), static_cast<std::streamsize>(kMagic.size()));
+            output.write(reinterpret_cast<const char*>(encrypted.pbData), static_cast<std::streamsize>(encrypted.cbData));
+            output.flush();
+            written = output.good();
+        }
+    }
+    SecureZeroMemory(encrypted.pbData, encrypted.cbData);
+    LocalFree(encrypted.pbData);
+    if (!written || !MoveFileExW(temporary.c_str(), key_file.c_str(), MOVEFILE_WRITE_THROUGH)) {
+        std::filesystem::remove(temporary, ec);
+        error = "Cannot atomically publish imported DPAPI key";
+        return false;
+    }
+    return true;
+#endif
+}
+
 } // namespace automind::backup
