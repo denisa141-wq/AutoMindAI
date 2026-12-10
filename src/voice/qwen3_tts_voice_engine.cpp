@@ -2,6 +2,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMetaObject>
@@ -33,6 +34,37 @@ std::uint32_t read_u32(const QByteArray& data, qsizetype offset) {
     const auto d = static_cast<std::uint8_t>(data.at(offset + 3));
     return static_cast<std::uint32_t>(a) | (static_cast<std::uint32_t>(b) << 8U) |
         (static_cast<std::uint32_t>(c) << 16U) | (static_cast<std::uint32_t>(d) << 24U);
+}
+
+
+std::vector<PhonemeTiming> parse_phoneme_timings(const QJsonObject& response) {
+    const auto values = response.value(QStringLiteral("phoneme_timings")).toArray();
+    if (values.isEmpty() || values.size() > 512) return {};
+    std::vector<PhonemeTiming> timings;
+    timings.reserve(static_cast<std::size_t>(values.size()));
+    std::uint32_t previousEndMs = 0;
+    for (const auto& value : values) {
+        if (!value.isObject()) return {};
+        const auto object = value.toObject();
+        const auto phoneme = object.value(QStringLiteral("phoneme"));
+        const auto offset = object.value(QStringLiteral("offset_ms"));
+        const auto duration = object.value(QStringLiteral("duration_ms"));
+        if (!phoneme.isString() || !offset.isDouble() || !duration.isDouble()) return {};
+        const double start = offset.toDouble(-1.0);
+        const double length = duration.toDouble(-1.0);
+        if (!std::isfinite(start) || !std::isfinite(length) ||
+            start < static_cast<double>(previousEndMs) || start < 0.0 ||
+            start > 30000.0 || length <= 0.0 || length > 2000.0 ||
+            start + length > 30000.0) return {};
+        const auto startMs = static_cast<std::uint32_t>(start);
+        const auto durationMs = static_cast<std::uint32_t>(length);
+        if (durationMs == 0) return {};
+        previousEndMs = startMs + durationMs;
+        const QString label = phoneme.toString().trimmed();
+        if (label.isEmpty()) return {};
+        timings.push_back({label.toUtf8().toStdString(), startMs, durationMs, 1.0F});
+    }
+    return timings;
 }
 
 SynthesisResult read_pcm16_wav(const QString& path) {
@@ -275,6 +307,8 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
             return;
         }
         result = read_pcm16_wav(outputPath);
+        if (result.success)
+            result.phoneme_timings = parse_phoneme_timings(response.object());
     }, Qt::BlockingQueuedConnection);
 
     if (!invoked) return {false, {}, "Could not dispatch synthesis to the Qwen3-TTS worker thread."};
