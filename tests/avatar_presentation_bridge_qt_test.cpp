@@ -25,6 +25,13 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
     AvatarPresentationBridge bridge(&profile);
 
     CHECK(bridge.enabled());
+    const QJsonObject companionState = bridge.companionState();
+    CHECK(companionState.value(QStringLiteral("emotion")).toObject().size() == 8);
+    const QJsonObject initialGaze = companionState.value(QStringLiteral("gaze")).toObject();
+    CHECK(initialGaze.size() == 6);
+    CHECK(initialGaze.contains(QStringLiteral("blink_left")));
+    CHECK(initialGaze.value(QStringLiteral("blink_left")).toDouble() >= 0.0);
+    CHECK(initialGaze.value(QStringLiteral("blink_left")).toDouble() <= 1.0);
     CHECK(bridge.voiceEnabled());
     CHECK(bridge.activity() == QStringLiteral("idle"));
     CHECK(bridge.activityText() == QStringLiteral("Ожидает"));

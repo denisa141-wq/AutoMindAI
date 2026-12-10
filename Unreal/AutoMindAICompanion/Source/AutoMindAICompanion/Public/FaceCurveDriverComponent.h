@@ -6,6 +6,21 @@
 
 class USkeletalMeshComponent;
 
+/** Validated eye controls consumed by a MetaHuman Animation Blueprint. Angles are degrees; blink is normalized. */
+USTRUCT(BlueprintType)
+struct AUTOMINDAICOMPANION_API FCompanionGazeParameters
+{
+    GENERATED_BODY()
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Gaze") float LeftYawDegrees = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Gaze") float LeftPitchDegrees = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Gaze") float RightYawDegrees = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Gaze") float RightPitchDegrees = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Gaze") float BlinkLeft = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Gaze") float BlinkRight = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Gaze") float AmbientLuminance = 0.0f;
+    UPROPERTY(BlueprintReadOnly, Category="AutoMindAI|Gaze") bool bHasAmbientLuminance = false;
+};
+
 /** Normalized body-animation controls for the MetaHuman Animation Blueprint. */
 USTRUCT(BlueprintType)
 struct AUTOMINDAICOMPANION_API FCompanionBodyPoseParameters
@@ -88,6 +103,10 @@ public:
     UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
     TMap<FName, float> GetFaceCurves() const { return FaceCurves; }
 
+    /** Read smoothed, bounded eye controls from the AnimBP. Missing gaze returns to neutral. */
+    UFUNCTION(BlueprintPure, Category="AutoMindAI|Gaze")
+    FCompanionGazeParameters GetGazeParameters() const { return GazeParameters; }
+
     /** Read normalized values from the AnimBP and drive additive pose/gesture layers. */
     UFUNCTION(BlueprintPure, Category="AutoMindAI|Body")
     FCompanionBodyPoseParameters GetBodyPoseParameters() const { return BodyPoseParameters; }
@@ -107,6 +126,8 @@ private:
 
     void EvaluateSpeechCurves(TMap<FName, float>& InOutCurves, float DeltaTime);
     bool ParseEmotionPayload(const FString& Json, TMap<FName, float>& OutEmotion) const;
+    bool ParseGazePayload(const FString& Json, FCompanionGazeParameters& OutGaze) const;
+    void EvaluateGaze(float DeltaTime);
     void ApplyCurrentCurves(float DeltaTime);
     void EvaluateBodyPose(float DeltaTime);
 
@@ -131,4 +152,6 @@ private:
     TMap<FName, float> SmoothedEmotion;
     TMap<FName, float> FaceCurves;
     FCompanionBodyPoseParameters BodyPoseParameters;
+    FCompanionGazeParameters TargetGazeParameters;
+    FCompanionGazeParameters GazeParameters;
 };

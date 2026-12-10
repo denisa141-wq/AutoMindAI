@@ -14,6 +14,32 @@ ApplicationWindow {
     }
 
 
+    FileDialog {
+        id: backupFilesDialog
+        title: "Выберите файлы для резервирования внутри исходной папки"
+        fileMode: FileDialog.OpenFiles
+        nameFilters: ["Все файлы (*)"]
+        onAccepted: backupController.addFiles(selectedFiles)
+    }
+    FolderDialog {
+        id: backupSourceFolderDialog
+        title: "Выберите исходную папку данных"
+        onAccepted: backupController.setSourceRoot(selectedFolder.toLocalFile())
+    }
+    FolderDialog {
+        id: backupDestinationFolderDialog
+        title: "Выберите папку для резервных копий"
+        onAccepted: backupController.setBackupRoot(selectedFolder.toLocalFile())
+    }
+    MessageDialog {
+        id: restoreConfirmDialog
+        property string snapshotId: ""
+        title: "Подтверждение восстановления"
+        text: "Файлы из выбранной резервной копии заменят текущие файлы. Продолжить?"
+        buttons: MessageDialog.Yes | MessageDialog.No
+        onAccepted: backupController.restoreSnapshot(snapshotId, true)
+    }
+
     id: window
     width: 1280
     height: 820
@@ -84,6 +110,7 @@ ApplicationWindow {
                 NavButton { label: "Диагностика"; symbol: "⌁"; selected: page === "diagnostics"; onClicked: page = "diagnostics" }
                 NavButton { label: "ECU / Прошивки"; symbol: "▤"; selected: page === "ecu"; onClicked: page = "ecu" }
                 NavButton { label: "База знаний"; symbol: "▧"; selected: page === "knowledge"; onClicked: page = "knowledge" }
+                NavButton { label: "Резервные копии"; symbol: "▣"; selected: page === "backup"; onClicked: page = "backup" }
                 Item { Layout.fillHeight: true }
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#26384b" }
                 NavButton { label: "AI-ассистент"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
@@ -127,10 +154,41 @@ ApplicationWindow {
                         }
                     }
                     Button {
+                        visible: voiceController !== null && voiceController.speaking
+                        text: "Остановить речь"
+                        onClicked: voiceController.stop()
+                    }
+                    Button {
                         visible: voiceController !== null
                         text: voiceController !== null && voiceController.speaking ? "Говорит" : "Проверить голос"
-                        enabled: voiceController !== null && voiceController.enabled
+                        enabled: voiceController !== null && voiceController.enabled && !voiceController.speaking
                         onClicked: voiceController.testVoice()
+                    }
+                    Button {
+                        visible: speechRecognitionController !== null
+                        text: speechRecognitionController.listening ? "Остановить запись" : "🎙 Говорить"
+                        enabled: speechRecognitionController !== null && (!speechRecognitionController.busy || speechRecognitionController.listening) && !chatController.busy
+                        highlighted: speechRecognitionController !== null && speechRecognitionController.listening
+                        onClicked: {
+                            if (speechRecognitionController.listening) {
+                                speechRecognitionController.stopListening()
+                            } else {
+                                if (voiceController !== null) voiceController.stop()
+                                speechRecognitionController.startListening()
+                            }
+                        }
+                    }
+                    Rectangle {
+                        visible: speechRecognitionController !== null
+                        radius: 8; color: "#172333"; border.color: "#2a4055"
+                        width: 190; height: 32
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 12
+                            text: speechRecognitionController !== null ? speechRecognitionController.status : ""
+                            color: "#aebccc"; font.pixelSize: 9
+                            elide: Text.ElideRight
+                        }
                     }
                     Button {
                         text: "В системный трей"
@@ -241,7 +299,7 @@ ApplicationWindow {
                                     FieldLabel { text: "Манера общения" }
                                     ComboBox { Layout.fillWidth: true; model: ["Техническая", "Краткая", "Подробная", "Дружелюбная"]; currentIndex: communicationIndex(); onActivated: profileController.communicationStyle = ["technical", "concise", "detailed", "friendly"][currentIndex] }
                                     FieldLabel { text: "Стиль голоса" }
-                                    ComboBox { Layout.fillWidth: true; model: ["Спокойный", "Нейтральный", "Энергичный", "Мягкий"]; currentIndex: voiceStyleIndex(); onActivated: profileController.voiceStyle = ["calm", "neutral", "energetic", "soft"][currentIndex] }
+                                    ComboBox { Layout.fillWidth: true; model: ["Спокойный", "Нейтральный", "Технический", "Дружелюбный"]; currentIndex: voiceStyleIndex(); onActivated: profileController.voiceStyle = ["calm", "neutral", "technical", "friendly"][currentIndex] }
                                     FieldLabel { text: "Голосовой режим" }
                                     Switch { checked: profileController.speechEnabled; onToggled: profileController.speechEnabled = checked; text: checked ? "Включён" : "Выключен" }
                                     FieldLabel { text: "Голосовой профиль" }
@@ -373,7 +431,7 @@ ApplicationWindow {
                                     ColumnLayout { Layout.fillWidth: true; spacing: 7
                                         Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
-                                        Text { text: "Фотопортрет подключён. Голосовой движок и синхронизация губ пока не подключены."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { text: "Голосовой ввод и вывод доступны при установленных локальных моделях. Синхронизация речи с 3D-аватаром работает при подключённом Unreal-компаньоне."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         Text { text: "Состояние ассистента: " + avatarController.activityText; color: "#91a0b2"; font.pixelSize: 10 }
                                         Text { text: "Режим устройства: " + avatarController.performanceTier + " · аватар " + (avatarController.avatarMode === "ThreeDimensional" ? "3D" : "2D") + " · нагрузка " + avatarController.resourcePressure + " · анимация " + (avatarController.reduceAnimationRate ? "снижена" : "обычная"); color: "#91a0b2"; font.pixelSize: 10 }
                                         Text {
@@ -753,6 +811,7 @@ ApplicationWindow {
                                             text: page === "diagnostics" ? "Рабочее место диагностики электронных систем автомобиля"
                                                 : page === "ecu" ? "Анализ блоков управления, Flash и EEPROM"
                                                 : page === "knowledge" ? "Техническая документация и накопленные материалы"
+                                                : page === "backup" ? "Зашифрованные копии, проверка целостности и восстановление"
                                                 : "Параметры приложения и персонализация"
                                             color: "#91a0b2"; font.pixelSize: 11
                                         }
@@ -856,12 +915,181 @@ ApplicationWindow {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 14
+                                    visible: page === "backup"
+
+                                    FeatureCard {
+                                        title: "Защита резервных копий"
+                                        subtitle: "Новые снимки шифруются AES-256-GCM. На Windows ключ защищён DPAPI текущего пользователя. Старые V2-копии остаются доступными для восстановления."
+                                        status: backupController.status
+                                        Layout.preferredHeight: 128
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Исходная папка"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: backupController.sourceRoot
+                                            color: "#91a0b2"; font.pixelSize: 10
+                                            elide: Text.ElideMiddle
+                                        }
+                                        Button { text: "Выбрать"; onClicked: backupSourceFolderDialog.open() }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Папка копий"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: backupController.backupRoot
+                                            color: "#91a0b2"; font.pixelSize: 10
+                                            elide: Text.ElideMiddle
+                                        }
+                                        Button { text: "Выбрать"; onClicked: backupDestinationFolderDialog.open() }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12; color: "#162333"; border.color: "#2a4055"
+                                        implicitHeight: backupFilesColumn.implicitHeight + 28
+                                        ColumnLayout {
+                                            id: backupFilesColumn
+                                            anchors.fill: parent; anchors.margins: 14; spacing: 8
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                Text { text: "Файлы в списке резервирования"; color: "#f1f5fa"; font.pixelSize: 13; font.bold: true }
+                                                Item { Layout.fillWidth: true }
+                                                Button { text: "Добавить"; onClicked: backupFilesDialog.open() }
+                                            }
+                                            Repeater {
+                                                model: backupController.files
+                                                delegate: RowLayout {
+                                                    Layout.fillWidth: true
+                                                    Text { Layout.fillWidth: true; text: modelData; color: "#aebccc"; font.pixelSize: 10; elide: Text.ElideMiddle }
+                                                    Button { text: "Удалить"; onClicked: backupController.removeFile(index) }
+                                                }
+                                            }
+                                            Text {
+                                                visible: backupController.files.length === 0
+                                                text: "Файлы не выбраны. Добавляйте только нужные данные; исходные файлы не удаляются."
+                                                color: "#d3a65c"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Button {
+                                            text: "Создать копию сейчас"
+                                            highlighted: true
+                                            enabled: backupController.files.length > 0
+                                            onClicked: backupController.createSnapshot()
+                                        }
+                                        Button { text: "Обновить список"; onClicked: backupController.refreshSnapshots() }
+                                        Item { Layout.fillWidth: true }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "Автоматическое резервирование"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                            Text { text: "Проверка выбранных файлов каждые 2 секунды. После изменения создаётся новая копия с небольшой задержкой."; color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                                        }
+                                        Switch {
+                                            checked: backupController.autoBackupEnabled
+                                            enabled: backupController.files.length > 0
+                                            onToggled: {
+                                                if (!backupController.setAutoBackupEnabled(checked))
+                                                    checked = backupController.autoBackupEnabled
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Хранить последних проверенных копий"; color: "#e5ebf3"; font.pixelSize: 11 }
+                                        SpinBox {
+                                            from: 1; to: 1000
+                                            value: backupController.retentionCount
+                                            onValueModified: backupController.setRetentionCount(value)
+                                        }
+                                        Text { text: "Повреждённые копии автоматически не удаляются."; color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                    }
+
+                                    Text { text: "История резервных копий"; color: "#f1f5fa"; font.pixelSize: 15; font.bold: true }
+                                    Repeater {
+                                        model: backupController.snapshots
+                                        delegate: Rectangle {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 62
+                                            radius: 10; color: "#162333"; border.color: modelData.valid ? "#2a4055" : "#805b3d"
+                                            RowLayout {
+                                                anchors.fill: parent; anchors.margins: 10; spacing: 8
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true; spacing: 3
+                                                    Text { text: modelData.id; color: "#e5ebf3"; font.pixelSize: 10; elide: Text.ElideMiddle }
+                                                    Text { text: modelData.valid ? ("Проверена · формат V" + modelData.version) : ("Ошибка проверки · " + modelData.errors); color: modelData.valid ? "#63c7a6" : "#d3a65c"; font.pixelSize: 9; elide: Text.ElideRight }
+                                                }
+                                                Button { text: "Проверить"; onClicked: backupController.verifySnapshot(modelData.id) }
+                                                Button {
+                                                    text: "Восстановить"
+                                                    enabled: modelData.valid
+                                                    onClicked: { restoreConfirmDialog.snapshotId = modelData.id; restoreConfirmDialog.open() }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        visible: backupController.snapshots.length === 0
+                                        text: "Пока нет резервных копий."
+                                        color: "#91a0b2"; font.pixelSize: 10
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 14
                                     visible: page === "settings"
                                     FeatureCard {
                                         title: "Профиль ИИ-ассистента"
                                         subtitle: "Имя, внешний вид, язык, манера общения и голосовой профиль."
                                         status: "НАСТРОЙКИ ДОСТУПНЫ"
                                         Layout.preferredHeight: 118
+                                    }
+                                    FeatureCard {
+                                        title: "Голосовой движок"
+                                        subtitle: "Выбор локального синтезатора. Qwen3 доступен после отдельной установки модели."
+                                        status: voiceController !== null ? voiceController.status : "АУДИО МОДУЛЬ НЕДОСТУПЕН"
+                                        Layout.preferredHeight: 118
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Движок"; color: "#e5ebf3"; font.pixelSize: 12 }
+                                        ComboBox {
+                                            Layout.preferredWidth: 180
+                                            model: ["Canora", "Piper", "Qwen3-TTS"]
+                                            currentIndex: voiceController === null ? 0 : (voiceController.engine === "piper" ? 1 : voiceController.engine === "qwen3" ? 2 : 0)
+                                            onActivated: if (voiceController !== null) voiceController.setEngine(["canora", "piper", "qwen3"][currentIndex])
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Button {
+                                            text: "Проверить"
+                                            enabled: voiceController !== null && voiceController.enabled && !voiceController.speaking
+                                            onClicked: voiceController.testVoice()
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Скорость речи"; color: "#e5ebf3"; font.pixelSize: 12 }
+                                        Slider {
+                                            Layout.fillWidth: true
+                                            from: 0.5; to: 2.0; stepSize: 0.1
+                                            value: voiceController !== null ? voiceController.speed : 1.0
+                                            enabled: voiceController !== null
+                                            onMoved: if (voiceController !== null) voiceController.setSpeed(value)
+                                        }
+                                        Text { text: voiceController !== null ? voiceController.speed.toFixed(1) + "x" : "1.0x"; color: "#91a0b2"; font.pixelSize: 11 }
                                     }
                                     RowLayout {
                                         Layout.fillWidth: true
@@ -1128,6 +1356,7 @@ ApplicationWindow {
         if (page === "diagnostics") return "Диагностика"
         if (page === "ecu") return "ECU / Прошивки"
         if (page === "knowledge") return "База знаний"
+        if (page === "backup") return "Резервные копии"
         if (page === "memory") return "Память ассистента"
         if (page === "settings") return "Настройки"
         return "Обзор"
@@ -1135,7 +1364,7 @@ ApplicationWindow {
     function styleIndex() { return ["realistic-3d", "stylized-3d", "2d", "minimal"].indexOf(profileController.avatarStyle) }
     function languageIndex() { return ["ru-RU", "en-US", "lv-LV", "de-DE"].indexOf(profileController.language) }
     function communicationIndex() { return ["technical", "concise", "detailed", "friendly"].indexOf(profileController.communicationStyle) }
-    function voiceStyleIndex() { return ["calm", "neutral", "energetic", "soft"].indexOf(profileController.voiceStyle) }
+    function voiceStyleIndex() { return ["calm", "neutral", "technical", "friendly"].indexOf(profileController.voiceStyle) }
 
 
 component NavButton: Button {

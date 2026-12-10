@@ -19,6 +19,10 @@ AvatarPresentationBridge::AvatarPresentationBridge(ProfileController* profile,
     connect(&hardwareRefreshTimer_, &QTimer::timeout,
             this, &AvatarPresentationBridge::refreshHardwareProfile);
     hardwareRefreshTimer_.start(5000);
+    eyeUpdateTimer_.setInterval(33);
+    eyeUpdateClock_.start();
+    connect(&eyeUpdateTimer_, &QTimer::timeout, this, &AvatarPresentationBridge::refreshEyeState);
+    eyeUpdateTimer_.start();
 }
 
 QString AvatarPresentationBridge::activity() const {
@@ -184,6 +188,42 @@ bool AvatarPresentationBridge::setSpeechLevel(float level) {
     const bool accepted = controller_.set_speech_level(level);
     if (accepted) emit stateChanged();
     return accepted;
+}
+
+QJsonObject AvatarPresentationBridge::companionState() const {
+    const auto& expression = controller_.state().expression;
+    const auto& gaze = eyeGazeController_.state();
+    const QJsonObject emotion{
+        {QStringLiteral("joy"), expression.joy},
+        {QStringLiteral("sadness"), expression.sadness},
+        {QStringLiteral("surprise"), expression.surprise},
+        {QStringLiteral("empathy"), expression.empathy},
+        {QStringLiteral("interest"), expression.interest},
+        {QStringLiteral("fatigue"), expression.fatigue},
+        {QStringLiteral("motivation"), expression.motivation},
+        {QStringLiteral("curiosity"), expression.curiosity}
+    };
+    const QJsonObject gazeObject{
+        {QStringLiteral("left_yaw_deg"), gaze.left_yaw_degrees},
+        {QStringLiteral("left_pitch_deg"), gaze.left_pitch_degrees},
+        {QStringLiteral("right_yaw_deg"), gaze.right_yaw_degrees},
+        {QStringLiteral("right_pitch_deg"), gaze.right_pitch_degrees},
+        {QStringLiteral("blink_left"), gaze.blink_left},
+        {QStringLiteral("blink_right"), gaze.blink_right}
+    };
+    return QJsonObject{{QStringLiteral("emotion"), emotion}, {QStringLiteral("gaze"), gazeObject}};
+}
+
+void AvatarPresentationBridge::refreshEyeState() {
+    const qint64 elapsedNanoseconds = eyeUpdateClock_.nsecsElapsed();
+    eyeUpdateClock_.restart();
+    const float deltaSeconds = static_cast<float>(
+        static_cast<double>(elapsedNanoseconds) / 1'000'000'000.0);
+    eyeTarget_.speech_active = controller_.state().activity == Activity::Speaking &&
+        controller_.state().voice_enabled;
+    eyeTarget_.speech_emphasis = controller_.state().speech_level;
+    eyeGazeController_.update(eyeTarget_, deltaSeconds);
+    emit stateChanged();
 }
 
 void AvatarPresentationBridge::setActivity(Activity activity) {

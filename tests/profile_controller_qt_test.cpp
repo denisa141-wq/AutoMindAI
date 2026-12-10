@@ -59,8 +59,9 @@ int main(int argc, char* argv[]) {
             std::cerr << "Avatar model was not copied into app-private storage\n";
             return 1;
         }
+        profile.setVoiceStyle(QStringLiteral("technical"));
         if (!profile.saveProfile()) {
-            std::cerr << "Imported GLB model could not be saved: "
+            std::cerr << "Imported GLB model and technical voice style could not be saved: "
                       << profile.lastError().toStdString() << '\n';
             return 1;
         }
@@ -73,6 +74,22 @@ int main(int argc, char* argv[]) {
             std::cerr << "Avatar model URL was not persisted and restored\n";
             return 1;
         }
+        if (reloaded.voiceStyle() != QStringLiteral("technical")) {
+            std::cerr << "Technical voice style was not persisted and restored\n";
+            return 1;
+        }
+        reloaded.setVoiceStyle(QStringLiteral("friendly"));
+        if (!reloaded.saveProfile()) {
+            std::cerr << "Friendly voice style could not be saved\n";
+            return 1;
+        }
+        reloaded.setVoiceStyle(QStringLiteral("energetic"));
+        if (reloaded.saveProfile()) {
+            std::cerr << "Unsupported voice style was accepted\n";
+            return 1;
+        }
+        // Restore a supported value after the negative validation test.
+        reloaded.setVoiceStyle(QStringLiteral("friendly"));
         if (reloaded.importAvatarModel(QUrl::fromLocalFile(
                 directory.filePath(QStringLiteral("missing.glb"))))) {
             std::cerr << "Non-existent avatar model file was accepted\n";
