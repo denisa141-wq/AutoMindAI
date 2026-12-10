@@ -60,6 +60,9 @@ int main(){
  const std::vector<std::uint8_t> short_key(16U,0x5aU);
  BackupManager no_key(source,backup,digest,short_key);
  assert(!no_key.create_snapshot({"config/assistant.ini"}).success);
+ const std::vector<std::uint8_t> wrong_key(32U,0xa5U);
+ BackupManager wrong_key_manager(source,backup,digest,wrong_key);
+ assert(!wrong_key_manager.verify_snapshot(created.snapshot_id).valid);
  BackupManager nested(source,source/"nested-backups",digest,manifest_key);
  assert(!nested.create_snapshot({"config/assistant.ini"}).success);
  fs::remove_all(temp);return 0;
