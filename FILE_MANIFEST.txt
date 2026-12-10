@@ -3,6 +3,7 @@ Historical archives, legacy snapshots, and generated release archives are intent
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
 
+
 .github/workflows/ci.yml
 .github/workflows/ue56-native-validation.yml
 .gitignore
@@ -239,6 +240,7 @@ src/runtime/resource_task_scheduler.cpp
 src/runtime/resource_task_scheduler.hpp
 src/runtime/windows_device_inventory.cpp
 src/runtime/windows_device_inventory.hpp
+src/security/authenticated_principal.hpp
 src/sync/sync_event.cpp
 src/sync/sync_event.hpp
 src/voice/canora_voice_engine.cpp
@@ -255,6 +257,7 @@ tests/agent_orchestrator_tests.cpp
 tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
+tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
 tests/avatar_quality_policy_tests.cpp
