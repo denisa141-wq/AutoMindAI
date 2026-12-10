@@ -21,6 +21,10 @@ struct FCompanionFaceAnimationInput
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float MouthPucker = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float MouthFunnel = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float MouthClose = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float TongueOut = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float TongueUp = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float TongueDown = 0.f;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite) float TongueCurl = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float Smile = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float Joy = 0.f;
     UPROPERTY(EditAnywhere, BlueprintReadWrite) float Sadness = 0.f;
