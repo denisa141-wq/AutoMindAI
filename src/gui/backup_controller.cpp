@@ -146,6 +146,7 @@ bool BackupController::setSourceRoot(const QString& path) {
     sourceRoot_ = from_path(canonical);
     files_.clear();
     autoBackupEnabled_ = false;
+    debounceTimer_.stop();
     rebuildManager();
     rebuildWatcher();
     saveSettings();
@@ -204,6 +205,7 @@ bool BackupController::addFiles(const QVariantList& paths) {
     saveSettings();
     rebuildWatcher();
     emit filesChanged();
+    if (autoBackupEnabled_) debounceTimer_.start();
     setStatus(QStringLiteral("Список файлов для резервирования обновлён."));
     return true;
 }
@@ -211,10 +213,14 @@ bool BackupController::addFiles(const QVariantList& paths) {
 bool BackupController::removeFile(int index) {
     if (index < 0 || index >= files_.size()) return false;
     files_.removeAt(index);
-    if (files_.isEmpty()) autoBackupEnabled_ = false;
+    if (files_.isEmpty()) {
+        autoBackupEnabled_ = false;
+        debounceTimer_.stop();
+    }
     saveSettings();
     emit settingsChanged();
     rebuildWatcher();
+    if (autoBackupEnabled_) debounceTimer_.start();
     emit filesChanged();
     return true;
 }
@@ -277,6 +283,7 @@ bool BackupController::restoreSnapshot(const QString& id, bool userConfirmed) {
     if (!manager_) return false;
     const auto result = manager_->restore_snapshot(id.toStdString());
     refreshSnapshots();
+    if (result.success) rebuildWatcher();
     setStatus(result.success ? QStringLiteral("Восстановление завершено. Файлы восстановлены из проверенной копии.")
                              : QStringLiteral("Ошибка восстановления: ") + QString::fromStdString(result.error));
     return result.success;
@@ -288,6 +295,8 @@ bool BackupController::setAutoBackupEnabled(bool enabled) {
         return false;
     }
     autoBackupEnabled_ = enabled;
+    if (enabled) debounceTimer_.start();
+    else debounceTimer_.stop();
     saveSettings();
     emit settingsChanged();
     setStatus(enabled ? QStringLiteral("Автоматическое резервирование включено. Проверка изменений каждые 2 секунды.")
