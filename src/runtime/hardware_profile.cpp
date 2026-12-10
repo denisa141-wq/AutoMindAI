@@ -20,8 +20,11 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
          hardware.cpu_usage_percent < 0.0 || hardware.cpu_usage_percent > 100.0);
     const bool cpu_saturated = hardware.cpu_usage_known &&
         (cpu_metric_invalid || hardware.cpu_usage_percent >= 90.0);
+    const bool disk_metric_invalid = hardware.system_drive_space_known &&
+        (hardware.system_drive_total_mb == 0U ||
+         hardware.system_drive_free_mb > hardware.system_drive_total_mb);
     const bool disk_constrained = hardware.system_drive_space_known &&
-        hardware.system_drive_free_mb < 2048U;
+        (disk_metric_invalid || hardware.system_drive_free_mb < 2048U);
     const bool thermally_constrained =
         hardware.thermal_state == ThermalState::Warm ||
         hardware.thermal_state == ThermalState::Hot ||
