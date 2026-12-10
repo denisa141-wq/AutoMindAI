@@ -58,10 +58,10 @@ int main(){
  const auto legacy_digest=digest.sha256_file(legacy_file);
  assert(legacy_digest);
  std::ostringstream legacy_body;
- legacy_body<<"AUTOMINDAI_BACKUP_V2\\n"<<*legacy_digest<<' '<<fs::file_size(legacy_file)<<' '<<std::quoted(std::string("config/legacy.ini"))<<'\\n';
+ legacy_body<<"AUTOMINDAI_BACKUP_V2\n"<<*legacy_digest<<' '<<fs::file_size(legacy_file)<<' '<<std::quoted(std::string("config/legacy.ini"))<<'\n';
  const auto legacy_mac=digest.hmac_sha256(legacy_body.str(),manifest_key);
  assert(legacy_mac);
- write_file(backup/"0000000000000001-1"/"manifest.txt",legacy_body.str()+"HMAC-SHA256 "+*legacy_mac+"\\n");
+ write_file(backup/"0000000000000001-1"/"manifest.txt",legacy_body.str()+"HMAC-SHA256 "+*legacy_mac+"\n");
  const auto legacy_verified=manager.verify_snapshot("0000000000000001-1");
  assert(legacy_verified.valid&&legacy_verified.format_version==2U);
  write_file(source/"config"/"legacy.ini","overwritten");
@@ -92,7 +92,7 @@ int main(){
  assert(!wrong_key_manager.verify_snapshot(created.snapshot_id).valid);
  const auto second=manager.create_snapshot({"config/assistant.ini"});
  assert(second.success);
- write_file(source/"config"/"assistant.ini","voice=fr\\n");
+ write_file(source/"config"/"assistant.ini","voice=fr\n");
  const auto third=manager.create_snapshot({"config/assistant.ini"});
  assert(third.success);
  const auto listing=manager.list_snapshots();
