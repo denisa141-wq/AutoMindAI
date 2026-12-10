@@ -43,3 +43,10 @@ HMAC authenticates the manifest; AES-GCM encrypts new V3 payloads. This is not y
 BackupManager::rekey_snapshot_store(destination_root, new_master_key) now provides a non-destructive staging operation. It first verifies every recognized source snapshot, rejects the entire operation if any snapshot is invalid, and writes a separate destination store while preserving snapshot IDs. Authenticated V2 plaintext payloads are upgraded to encrypted V3; V3 payloads are authenticated with the old key and re-encrypted with the new key. Every plaintext payload is checked against its original size and SHA-256 digest, and every destination snapshot is reopened and verified with the new key before success is returned. The original store is never modified by this API.
 
 This is only the data-store re-encryption stage. It does not swap the active snapshot directory or platform-protected key, does not create a transaction journal, and must not be presented as complete key rotation. Cross-device restore remains disabled until the coordinated swap, durable journal, crash recovery, and fault-injection tests are implemented.
+
+
+## Transaction journal foundation
+
+The new BackupRotationJournalStore writes a versioned, HMAC-SHA-256 authenticated journal using the old master key. The journal records the transaction phase, active/staged/rollback snapshot-store paths, active/staged/rollback protected-key paths, and fingerprints for both keys. Journal updates use an exclusive temporary file, file flush, atomic replacement, and parent-directory flush on POSIX. The parser is size-bounded and rejects malformed records, invalid phases, non-sibling swap paths, wrong keys, and tampering.
+
+This is a journal storage primitive only. It does not execute swaps or recover a partially completed transaction. Do not enable automatic key rotation or cross-device restore until the coordinator, recovery state machine, operation lock, and crash-injection tests are complete.

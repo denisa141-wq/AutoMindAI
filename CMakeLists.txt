@@ -41,7 +41,10 @@ add_library(automind_core
     src/runtime/inference_backend_registry.cpp
     src/runtime/onnxruntime_directml_adapter.cpp
     src/backup/backup_manager.cpp
+    src/backup/backup_rotation_journal.cpp
+    src/backup/backup_rotation_coordinator.cpp
     src/backup/backup_key_store.cpp
+    src/backup/backup_key_store_recovery.cpp
     src/backup/backup_key_migration.cpp
     src/backup/backup_change_watcher.cpp
     src/backup/platform_crypto.cpp
@@ -472,6 +475,8 @@ if(BUILD_TESTING)
     # not registered with CTest. Keep them in every portable core CI build.
     foreach(backup_test IN ITEMS
         backup_manager_tests
+        backup_rotation_journal_tests
+        backup_rotation_coordinator_tests
         backup_key_store_tests
         backup_key_migration_tests
         backup_change_watcher_tests
