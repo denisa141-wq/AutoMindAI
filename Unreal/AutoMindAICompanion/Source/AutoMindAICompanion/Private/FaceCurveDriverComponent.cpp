@@ -329,7 +329,9 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
 
     static const TSet<FString> AllowedVisemes = {
         TEXT("sil"), TEXT("PP"), TEXT("FF"), TEXT("TH"), TEXT("DD"), TEXT("kk"), TEXT("CH"), TEXT("SS"),
-        TEXT("nn"), TEXT("RR"), TEXT("aa"), TEXT("E"), TEXT("ih"), TEXT("oh"), TEXT("ou")
+        TEXT("nn"), TEXT("RR"), TEXT("aa"), TEXT("E"), TEXT("ih"), TEXT("oh"), TEXT("ou"),
+        TEXT("RU_DENTAL"), TEXT("RU_PALATAL"), TEXT("RU_SIBILANT"),
+        TEXT("RU_POSTALVEOLAR"), TEXT("RU_VELAR"), TEXT("RU_TRILL"), TEXT("RU_LATERAL")
     };
     TArray<FQueuedSpeechViseme> ParsedBatch;
     ParsedBatch.Reserve(Events->Num());
@@ -380,6 +382,8 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
 
     float Jaw = 0.f, Pucker = 0.f, Funnel = 0.f, Close = 0.f, Smile = 0.f;
     float TongueOut = 0.f, TongueUp = 0.f, TongueDown = 0.f, TongueCurl = 0.f;
+    float TongueTipRaise = 0.f, TongueFrontRaise = 0.f, TongueMidRaise = 0.f;
+    float TongueBackRaise = 0.f, TongueGroove = 0.f, TongueLateral = 0.f, TongueTrill = 0.f;
     for (const FQueuedSpeechViseme& Event : SpeechQueue)
     {
         // Anticipate the next shape slightly and retain the previous shape briefly.
@@ -406,13 +410,24 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
         else if (V == TEXT("ih")) { Jaw = FMath::Max(Jaw, 0.25f * W); Smile = FMath::Max(Smile, 0.14f * W); }
         else if (V == TEXT("oh")) { Jaw = FMath::Max(Jaw, 0.46f * W); Funnel = FMath::Max(Funnel, 0.78f * W); }
         else if (V == TEXT("ou")) { Jaw = FMath::Max(Jaw, 0.25f * W); Pucker = FMath::Max(Pucker, 0.86f * W); }
+        else if (V == TEXT("RU_DENTAL")) { TongueTipRaise = FMath::Max(TongueTipRaise, 0.78f * W); TongueFrontRaise = FMath::Max(TongueFrontRaise, 0.22f * W); Jaw = FMath::Max(Jaw, 0.18f * W); }
+        else if (V == TEXT("RU_PALATAL")) { TongueFrontRaise = FMath::Max(TongueFrontRaise, 0.82f * W); TongueMidRaise = FMath::Max(TongueMidRaise, 0.35f * W); Jaw = FMath::Max(Jaw, 0.20f * W); }
+        else if (V == TEXT("RU_SIBILANT")) { TongueTipRaise = FMath::Max(TongueTipRaise, 0.42f * W); TongueGroove = FMath::Max(TongueGroove, 0.88f * W); Jaw = FMath::Max(Jaw, 0.12f * W); }
+        else if (V == TEXT("RU_POSTALVEOLAR")) { TongueFrontRaise = FMath::Max(TongueFrontRaise, 0.68f * W); TongueMidRaise = FMath::Max(TongueMidRaise, 0.42f * W); TongueCurl = FMath::Max(TongueCurl, 0.18f * W); Jaw = FMath::Max(Jaw, 0.18f * W); }
+        else if (V == TEXT("RU_VELAR")) { TongueBackRaise = FMath::Max(TongueBackRaise, 0.82f * W); Jaw = FMath::Max(Jaw, 0.22f * W); }
+        else if (V == TEXT("RU_TRILL")) { TongueTipRaise = FMath::Max(TongueTipRaise, 0.72f * W); TongueTrill = FMath::Max(TongueTrill, W); Jaw = FMath::Max(Jaw, 0.20f * W); }
+        else if (V == TEXT("RU_LATERAL")) { TongueTipRaise = FMath::Max(TongueTipRaise, 0.58f * W); TongueLateral = FMath::Max(TongueLateral, 0.72f * W); Jaw = FMath::Max(Jaw, 0.18f * W); }
     }
     const TPair<FName, float> Targets[] = {
         {SpeechCurves.JawOpen, Jaw}, {SpeechCurves.MouthPucker, Pucker},
         {SpeechCurves.MouthFunnel, Funnel}, {SpeechCurves.MouthClose, Close},
         {SpeechCurves.MouthSmileLeft, Smile}, {SpeechCurves.MouthSmileRight, Smile},
         {SpeechCurves.TongueOut, TongueOut}, {SpeechCurves.TongueUp, TongueUp},
-        {SpeechCurves.TongueDown, TongueDown}, {SpeechCurves.TongueCurl, TongueCurl}
+        {SpeechCurves.TongueDown, TongueDown}, {SpeechCurves.TongueCurl, TongueCurl},
+        {SpeechCurves.TongueTipRaise, TongueTipRaise}, {SpeechCurves.TongueFrontRaise, TongueFrontRaise},
+        {SpeechCurves.TongueMidRaise, TongueMidRaise}, {SpeechCurves.TongueBackRaise, TongueBackRaise},
+        {SpeechCurves.TongueGroove, TongueGroove}, {SpeechCurves.TongueLateral, TongueLateral},
+        {SpeechCurves.TongueTrill, TongueTrill}
     };
     for (const TPair<FName, float>& Target : Targets)
     {

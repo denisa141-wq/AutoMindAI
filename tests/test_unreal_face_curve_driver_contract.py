@@ -219,6 +219,14 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("TongueOut = FMath::Max", speech)
         self.assertIn("TongueUp = FMath::Max", speech)
         self.assertIn("TongueCurl = FMath::Max", speech)
+        for channel in ("TongueTipRaise", "TongueFrontRaise", "TongueMidRaise",
+                        "TongueBackRaise", "TongueGroove", "TongueLateral", "TongueTrill"):
+            self.assertIn(f"FName {channel}", self.header)
+            self.assertIn(f"SpeechCurves.{channel}", self.cpp)
+            self.assertIn(f"SpeechCurves.{channel}", speech)
+        for viseme in ("RU_DENTAL", "RU_PALATAL", "RU_SIBILANT",
+                       "RU_POSTALVEOLAR", "RU_VELAR", "RU_TRILL", "RU_LATERAL"):
+            self.assertIn(f'TEXT("{viseme}")', speech)
         self.assertIn('V == TEXT("aa")', speech)
         self.assertIn("TongueDown = FMath::Max", speech)
 
