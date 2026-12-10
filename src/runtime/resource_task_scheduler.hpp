@@ -68,7 +68,8 @@ private:
     mutable std::mutex mutex_;
     std::condition_variable changed_;
     AiTaskPolicy policy_{};
-    std::deque<std::uint64_t> waiters_;
+    struct Waiter { std::uint64_t ticket; AiTaskRequest request; };
+    std::deque<Waiter> waiters_;
     std::uint64_t next_ticket_{1U};
     std::uint32_t active_tasks_{0U};
     std::uint64_t reserved_memory_mb_{0U};
