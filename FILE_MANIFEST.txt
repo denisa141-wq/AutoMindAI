@@ -1,10 +1,6 @@
-AutoMindAI current mainline source manifest (maintenance branch snapshot)
-Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
+AutoMindAI current mainline source manifest — synchronized 2026-12-10
+Historical archives, legacy snapshots, and generated release archives are intentionally excluded. Removed GitHub Actions workflow files are not listed.
 
-.github/workflows/avatar-glb.yml
-.github/workflows/import-project.yml
-.github/workflows/qt-build.yml
-.github/workflows/source-archive.yml
 .gitignore
 CMakeLists.txt
 FILE_MANIFEST.txt
@@ -169,3 +165,9 @@ tools/validate_avatar_geometry.py
 tools/validate_avatar_glb.py
 tools/validate_balsam_avatar.py
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
+tests/security/test_secure_backup.py
+tools/backup/README_RU.md
+tools/backup/requirements.txt
+tools/backup/secure_backup.py
+tools/hardware/README_RU.md
+tools/hardware/check-smart.ps1
