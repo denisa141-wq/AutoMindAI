@@ -49,7 +49,7 @@ This is a locking primitive and its contention test only. The transactional coor
 
 ## Transaction journal storage
 
-BackupRotationJournalStore is implemented as a durable, versioned, HMAC-authenticated journal primitive. It stores transaction phase, active/staged/rollback paths for the snapshot store and protected key, plus old/new key fingerprints. It rejects unsafe path layouts and tampering. The coordinator and idempotent crash-recovery state machine are still outstanding; the primitive alone does not make rotation safe to run.
+BackupRotationJournalStore is implemented as a durable, versioned, HMAC-authenticated journal primitive. It stores transaction phase, active/staged/rollback paths for the snapshot store and protected key, plus old/new key fingerprints. It rejects unsafe path layouts and tampering. The coordinator and idempotent crash-recovery state machine are still outstanding; the primitive alone does not make rotation safe.
 
 
 ## In-process operation coordination
@@ -57,3 +57,9 @@ BackupRotationJournalStore is implemented as a durable, versioned, HMAC-authenti
 BackupOperationGate provides a recursive in-process mutex for backup manager operations and watcher scans. Every BackupManager operation acquires the gate, including create, verify, restore, list, prune, and rekey. BackupChangeWatcher::poll and reset acquire it as well. Pass manager.operation_gate() to the watcher constructor so both components participate in the same critical section. Recursive acquisition is intentional because restore, prune, and rekey call other manager operations internally.
 
 The gate serializes threads in one process only. Cross-process exclusion remains the responsibility of BackupRotationLock; a future rotation coordinator must acquire both locks before staging or swapping stores and keys. Existing callers that construct a watcher without the shared gate receive a private gate and therefore do not coordinate with a separate manager instance.
+
+## Recovery prerequisite — non-creating key reads
+
+`BackupKeyStore::load_existing` and its platform implementation read a protected key only when the file already exists. Unlike `load_or_create`, this operation never creates a random replacement key. This distinction is mandatory during crash recovery: a missing rollback key must be reported as missing, not silently replaced with a new key. Linux validates ownership, regular-file type, link count, and private permissions; Windows decrypts the existing DPAPI-protected blob. Cross-platform tests cover both successful reads and the missing-file no-create guarantee.
+
+This is a recovery prerequisite, not the transaction coordinator. Store/key swaps, idempotent recovery decisions, and injected crash-boundary tests remain required.
