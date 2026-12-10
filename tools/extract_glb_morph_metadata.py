@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         document = load_gltf_document(args.asset)
         result = extract_morph_metadata(document, manifest)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     except (OSError, json.JSONDecodeError, ValidationError, AttributeError) as exc:
         print(f"Morph metadata extraction failed: {exc}", file=sys.stderr)
         return 2
