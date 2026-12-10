@@ -19,8 +19,8 @@ public:
         if (existing) return existing;
         error.clear();
         std::vector<std::uint8_t> key(32U, 0x11U);
-        return store_protected(path, key, error)
-            ? std::optional<std::vector<std::uint8_t>>(key) : std::nullopt;
+        if (!store_protected(path, key, error)) return std::nullopt;
+        return key;
     }
 
     std::optional<std::vector<std::uint8_t>> load_existing(
