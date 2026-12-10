@@ -1,0 +1,55 @@
+#include "backup/backup_rotation_lock.hpp"
+
+#include <cassert>
+#include <filesystem>
+#include <string>
+
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
+
+namespace fs = std::filesystem;
+using automind::backup::BackupRotationLock;
+
+int main() {
+    const auto root = fs::temp_directory_path() / "automindai-rotation-lock-tests";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    fs::create_directories(root);
+#ifndef _WIN32
+    fs::permissions(root, fs::perms::owner_all, fs::perm_options::replace, ec);
+    assert(!ec);
+#endif
+
+    const auto lock_path = root / "backup-rotation.lock";
+    std::string error;
+    BackupRotationLock first;
+    BackupRotationLock second;
+
+    assert(first.acquire(lock_path, error));
+    assert(error.empty());
+    assert(first.is_held());
+    assert(fs::is_regular_file(lock_path));
+
+    // A second independent lock object models another process attempting to
+    // enter the same critical section.
+    assert(!second.acquire(lock_path, error));
+    assert(!error.empty());
+    assert(!second.is_held());
+
+    first.release();
+    assert(!first.is_held());
+    assert(second.acquire(lock_path, error));
+    assert(error.empty());
+    assert(second.is_held());
+
+    second.release();
+    assert(!second.is_held());
+
+    BackupRotationLock invalid;
+    assert(!invalid.acquire(fs::path("relative.lock"), error));
+    assert(!invalid.is_held());
+
+    fs::remove_all(root, ec);
+    return 0;
+}
