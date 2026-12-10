@@ -116,8 +116,10 @@ bool BackupRotationCoordinator::rotate(std::span<const std::uint8_t> old_key,
     journal.active_key_file = active_key_file_;
     journal.staged_key_file = active_key_file_;
     journal.staged_key_file += ".stage-" + journal.transaction_id;
+    // Fixed rollback-key location allows recovery to authenticate the
+    // journal even when the active key path already contains the new key.
     journal.rollback_key_file = active_key_file_;
-    journal.rollback_key_file += ".rollback-" + journal.transaction_id;
+    journal.rollback_key_file += ".rotation-rollback";
 
     bool staged_store_exists = false, staged_key_exists = false;
     if (!exists_without_error(journal.staged_store, staged_store_exists, error) ||
