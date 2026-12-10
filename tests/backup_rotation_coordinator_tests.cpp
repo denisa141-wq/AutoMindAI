@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <iostream>
 #include <vector>
 
 using namespace automind::backup;
@@ -104,7 +105,10 @@ int main() {
 
     BackupRotationCoordinator coordinator(manager, keys, crypto, root / "backups",
         root / "keys" / "master.key", root / "rotation.journal", root / "rotation.lock");
-    assert(coordinator.rotate(old_key, new_key, error));
+    if (!coordinator.rotate(old_key, new_key, error)) {
+        std::cerr << "Backup rotation failed: " << error << '\n';
+        return 1;
+    }
     assert(error.empty());
     assert(!fs::exists(root / "rotation.journal"));
     assert(!fs::exists(root / "backups.rotation-rollback"));
