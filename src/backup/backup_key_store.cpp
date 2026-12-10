@@ -279,23 +279,29 @@ bool PlatformBackupKeyStore::store_protected(const std::filesystem::path& key_fi
         error = "Windows DPAPI could not protect imported key";
         return false;
     }
-    auto temporary = key_file;
-    temporary += L".import-" + std::to_wstring(GetCurrentProcessId());
-    bool written = false;
-    {
-        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
-        if (output) {
-            output.write(reinterpret_cast<const char*>(kMagic.data()), static_cast<std::streamsize>(kMagic.size()));
-            output.write(reinterpret_cast<const char*>(encrypted.pbData), static_cast<std::streamsize>(encrypted.cbData));
-            output.flush();
-            written = output.good();
-        }
+    HANDLE output = CreateFileW(key_file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                               FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
+    if (output == INVALID_HANDLE_VALUE) {
+        SecureZeroMemory(encrypted.pbData, encrypted.cbData);
+        LocalFree(encrypted.pbData);
+        error = GetLastError() == ERROR_FILE_EXISTS ? "Destination key already exists" : "Cannot create imported DPAPI key file";
+        return false;
     }
+    bool written = true;
+    DWORD count = 0;
+    written = WriteFile(output, kMagic.data(), static_cast<DWORD>(kMagic.size()), &count, nullptr) != 0 &&
+              count == kMagic.size();
+    if (written) {
+        written = WriteFile(output, encrypted.pbData, encrypted.cbData, &count, nullptr) != 0 &&
+                  count == encrypted.cbData;
+    }
+    written = written && FlushFileBuffers(output) != 0;
+    CloseHandle(output);
     SecureZeroMemory(encrypted.pbData, encrypted.cbData);
     LocalFree(encrypted.pbData);
-    if (!written || !MoveFileExW(temporary.c_str(), key_file.c_str(), MOVEFILE_WRITE_THROUGH)) {
-        std::filesystem::remove(temporary, ec);
-        error = "Cannot atomically publish imported DPAPI key";
+    if (!written) {
+        DeleteFileW(key_file.c_str());
+        error = "Cannot persist imported DPAPI key safely";
         return false;
     }
     return true;
