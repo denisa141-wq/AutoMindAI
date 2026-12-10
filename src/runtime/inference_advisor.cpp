@@ -41,12 +41,12 @@ InferenceRecommendation recommend_inference_device(
     }
 
     if (hardware.gpu_compute_available &&
-        hardware.dedicated_gpu_memory_mb > 0U &&
-        can_fit(hardware.dedicated_gpu_memory_mb,
+        hardware.available_dedicated_gpu_memory_mb > 0U &&
+        can_fit(hardware.available_dedicated_gpu_memory_mb,
                 recommendation.estimated_working_memory_mb,
                 gpu_safety_margin_mb)) {
         recommendation.device = InferenceDevice::DirectML;
-        recommendation.available_memory_mb = hardware.dedicated_gpu_memory_mb;
+        recommendation.available_memory_mb = hardware.available_dedicated_gpu_memory_mb;
         recommendation.reason = "Validated GPU compute capability and sufficient dedicated memory";
         return recommendation;
     }
