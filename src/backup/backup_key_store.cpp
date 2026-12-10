@@ -227,17 +227,21 @@ bool PlatformBackupKeyStore::store_protected(const std::filesystem::path& key_fi
         return false;
     }
     std::error_code ec;
-    std::filesystem::create_directories(key_file.parent_path(), ec);
-    if (ec) { error = "Cannot create key directory: " + ec.message(); return false; }
 #ifndef _WIN32
+    const bool parent_existed = std::filesystem::exists(key_file.parent_path(), ec);
+    if (ec) { error = "Cannot inspect key directory"; return false; }
+    if (!parent_existed) std::filesystem::create_directories(key_file.parent_path(), ec);
+    if (ec) { error = "Cannot create key directory: " + ec.message(); return false; }
     const auto parent_status = std::filesystem::symlink_status(key_file.parent_path(), ec);
     if (ec || std::filesystem::is_symlink(parent_status) || !std::filesystem::is_directory(parent_status)) {
         error = "Backup key directory must be a real directory, not a symlink";
         return false;
     }
-    std::filesystem::permissions(key_file.parent_path(), std::filesystem::perms::owner_all,
-                                 std::filesystem::perm_options::replace, ec);
-    if (ec) { error = "Cannot restrict key directory permissions"; return false; }
+    if (!parent_existed) {
+        std::filesystem::permissions(key_file.parent_path(), std::filesystem::perms::owner_all,
+                                     std::filesystem::perm_options::replace, ec);
+        if (ec) { error = "Cannot restrict key directory permissions"; return false; }
+    }
     struct stat directory_info{};
     if (::stat(key_file.parent_path().c_str(), &directory_info) != 0 ||
         directory_info.st_uid != ::getuid() || (directory_info.st_mode & 0077) != 0) {
@@ -265,7 +269,9 @@ bool PlatformBackupKeyStore::store_protected(const std::filesystem::path& key_fi
     }
     return true;
 #else
-    if (std::filesystem::exists(key_file, ec)) { error = "Destination key already exists"; return false; }
+    std::filesystem::create_directories(key_file.parent_path(), ec);
+    if (ec) { error = "Cannot create key directory: " + ec.message(); return false; }
+    if (std::filesystem::exists(key_file, ec) || ec) { error = "Destination key already exists or cannot be inspected"; return false; }
     DATA_BLOB plain{static_cast<DWORD>(key.size()), const_cast<BYTE*>(key.data())};
     DATA_BLOB encrypted{};
     if (!CryptProtectData(&plain, L"AutoMindAI imported backup key", nullptr, nullptr, nullptr,
