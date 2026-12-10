@@ -142,9 +142,14 @@ ApplicationWindow {
                         text: speechRecognitionController.listening ? "Остановить запись" : "🎙 Говорить"
                         enabled: speechRecognitionController !== null && (!speechRecognitionController.busy || speechRecognitionController.listening) && !chatController.busy
                         highlighted: speechRecognitionController !== null && speechRecognitionController.listening
-                        onClicked: speechRecognitionController.listening
-                            ? speechRecognitionController.stopListening()
-                            : speechRecognitionController.startListening()
+                        onClicked: {
+                            if (speechRecognitionController.listening) {
+                                speechRecognitionController.stopListening()
+                            } else {
+                                if (voiceController !== null) voiceController.stop()
+                                speechRecognitionController.startListening()
+                            }
+                        }
                     }
                     Rectangle {
                         visible: speechRecognitionController !== null
