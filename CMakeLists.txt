@@ -47,6 +47,7 @@ add_library(automind_core
     src/voice/voice_engine.cpp
     src/voice/viseme_timeline.cpp
     src/avatar/avatar_controller.cpp
+    src/avatar/glb_morph_adapter.cpp
     src/avatar/eye_gaze_controller.cpp
     src/core/application.cpp
     src/core/config.cpp
@@ -814,6 +815,16 @@ if(BUILD_TESTING)
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/throwing_destroy_plugins"
     )
     automindai_enable_warnings(throwing_destroy_test_plugin)
+
+    add_executable(glb_morph_adapter_tests tests/glb_morph_adapter_tests.cpp)
+    target_link_libraries(glb_morph_adapter_tests PRIVATE automind_core)
+    automindai_enable_warnings(glb_morph_adapter_tests)
+    if(MSVC)
+        target_compile_options(glb_morph_adapter_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(glb_morph_adapter_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME glb_morph_adapter_tests COMMAND glb_morph_adapter_tests)
 
     add_executable(avatar_controller_tests tests/avatar_controller_tests.cpp)
     target_link_libraries(avatar_controller_tests PRIVATE automind_core)
