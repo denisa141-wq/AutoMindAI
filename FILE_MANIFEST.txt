@@ -239,6 +239,8 @@ src/runtime/resource_task_scheduler.cpp
 src/runtime/resource_task_scheduler.hpp
 src/runtime/windows_device_inventory.cpp
 src/runtime/windows_device_inventory.hpp
+src/security/account_session_coordinator.cpp
+src/security/account_session_coordinator.hpp
 src/security/authenticated_principal.hpp
 src/security/avatar_profile_repository.cpp
 src/security/avatar_profile_repository.hpp
@@ -261,6 +263,7 @@ tests/agent_orchestrator_tests.cpp
 tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
+tests/account_session_coordinator_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
