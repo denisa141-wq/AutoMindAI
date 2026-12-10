@@ -75,6 +75,8 @@ std::string serialize_messages(const std::vector<ChatMessage>& messages) {
 
 bool serialized_messages_exceed_limit(const std::vector<ChatMessage>& messages,
                                       std::size_t limit) noexcept {
+    constexpr std::string_view object_prefix = R"({"role":")";
+    constexpr std::string_view content_prefix = R"(","content":")";
     std::size_t bytes = 1U; // opening '['
     const auto add = [&bytes, limit](std::size_t amount) {
         if (bytes > limit || amount > limit - bytes) return false;
@@ -85,15 +87,16 @@ bool serialized_messages_exceed_limit(const std::vector<ChatMessage>& messages,
     for (const auto& message : messages) {
         if (!first && !add(1U)) return true;
         first = false;
-        if (!add(std::string_view("{\\\"role\\\":\\\"").size()) ||
+        if (!add(object_prefix.size()) ||
             !add(std::string_view(role_name(message.role)).size()) ||
-            !add(std::string_view("\\\",\\\"content\\\":\\\"").size())) {
+            !add(content_prefix.size())) {
             return true;
         }
         for (const unsigned char ch : message.content) {
-            const std::size_t escaped_size =
-                (ch == '"' || ch == '\\\\' || ch == '\\b' || ch == '\\f' ||
-                 ch == '\\n' || ch == '\\r' || ch == '\\t') ? 2U :
+            const bool escaped = ch == 0x22U || ch == 0x5cU ||
+                ch == 0x08U || ch == 0x0cU || ch == 0x0aU ||
+                ch == 0x0dU || ch == 0x09U;
+            const std::size_t escaped_size = escaped ? 2U :
                 (ch < 0x20U ? 6U : 1U);
             if (!add(escaped_size)) return true;
         }
