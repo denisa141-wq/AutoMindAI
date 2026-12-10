@@ -53,7 +53,7 @@ int main(){
  const auto restored=manager.restore_snapshot(created.snapshot_id);assert(restored.success);
  {std::ifstream in(source/"config"/"assistant.ini",std::ios::binary);const std::string text((std::istreambuf_iterator<char>(in)),{});assert(text=="voice=ru\n");}
  {std::ifstream in(source/"knowledge"/"notes.db",std::ios::binary);const std::string text((std::istreambuf_iterator<char>(in)),{});assert(text=="sample-data");}
- const auto legacy_file=backup/"legacy-1"/"files"/"config"/"legacy.ini";
+ const auto legacy_file=backup/"0000000000000001-1"/"files"/"config"/"legacy.ini";
  write_file(legacy_file,"legacy-v2-data");
  const auto legacy_digest=digest.sha256_file(legacy_file);
  assert(legacy_digest);
@@ -61,11 +61,11 @@ int main(){
  legacy_body<<"AUTOMINDAI_BACKUP_V2\\n"<<*legacy_digest<<' '<<fs::file_size(legacy_file)<<' '<<std::quoted(std::string("config/legacy.ini"))<<'\\n';
  const auto legacy_mac=digest.hmac_sha256(legacy_body.str(),manifest_key);
  assert(legacy_mac);
- write_file(backup/"legacy-1"/"manifest.txt",legacy_body.str()+"HMAC-SHA256 "+*legacy_mac+"\\n");
- const auto legacy_verified=manager.verify_snapshot("legacy-1");
+ write_file(backup/"0000000000000001-1"/"manifest.txt",legacy_body.str()+"HMAC-SHA256 "+*legacy_mac+"\\n");
+ const auto legacy_verified=manager.verify_snapshot("0000000000000001-1");
  assert(legacy_verified.valid&&legacy_verified.format_version==2U);
  write_file(source/"config"/"legacy.ini","overwritten");
- assert(manager.restore_snapshot("legacy-1").success);
+ assert(manager.restore_snapshot("0000000000000001-1").success);
  {std::ifstream in(source/"config"/"legacy.ini",std::ios::binary);const std::string text((std::istreambuf_iterator<char>(in)),{});assert(text=="legacy-v2-data");}
  const auto manifest=backup/created.snapshot_id/"manifest.txt";std::string original_manifest;
  {std::ifstream in(manifest,std::ios::binary);original_manifest.assign(std::istreambuf_iterator<char>(in),{});}
