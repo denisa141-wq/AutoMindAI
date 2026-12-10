@@ -48,7 +48,7 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
                                                  AvatarPresentationBridge* avatar,
                                                  automind::companion::CompanionProcessManager* companion,
                                                  QObject* parent)
-    : QObject(parent), avatar_(avatar), profile_(profile), companion_(companion), playbackBuffer_(this), configPath_(configPath) {
+    : QObject(parent), configPath_(configPath), avatar_(avatar), profile_(profile), companion_(companion), playbackBuffer_(this) {
     const QFileInfo configInfo(configPath);
     const QString applicationRoot = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
     QSettings settings(configPath, QSettings::IniFormat);
