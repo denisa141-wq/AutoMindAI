@@ -101,6 +101,8 @@ def main() -> int:
     # Loopback-only endpoint and secret hygiene.
     require('Host != TEXT("127.0.0.1")' in source,
             "Companion endpoint must remain loopback-only.")
+    require('environment.remove(QStringLiteral("AUTOMINDAI_API_KEY"));' in process,
+            "The Unreal companion must not inherit the host cloud API key.")
     log_lines = [line for line in source.splitlines() if "UE_LOG" in line]
     require(not any(re.search(r"AuthToken|\btoken\b", line, re.IGNORECASE)
                     for line in log_lines),
