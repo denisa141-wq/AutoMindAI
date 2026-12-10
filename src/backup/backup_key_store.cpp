@@ -70,7 +70,7 @@ std::optional<std::vector<std::uint8_t>> PlatformBackupKeyStore::load_or_create(
     const std::filesystem::path& key_file, std::string& error) const {
     error.clear();
     std::error_code ec;
-    std::filesystem::create_directories(key_file.parent_path(), ec);
+    if (!key_file.parent_path().empty()) std::filesystem::create_directories(key_file.parent_path(), ec);
     if (ec) { error = "Cannot create key directory: " + ec.message(); return std::nullopt; }
 
 #ifdef _WIN32
