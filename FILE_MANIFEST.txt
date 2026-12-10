@@ -162,6 +162,7 @@ src/backup/backup_manager.cpp
 src/backup/backup_manager.hpp
 src/backup/backup_rotation_journal.cpp
 src/backup/backup_rotation_journal.hpp
+src/backup/backup_rotation_lock.hpp
 src/backup/platform_crypto.cpp
 src/backup/platform_crypto.hpp
 src/common/error.hpp
@@ -265,6 +266,7 @@ tests/backup_key_migration_tests.cpp
 tests/backup_key_store_tests.cpp
 tests/backup_manager_tests.cpp
 tests/backup_rotation_journal_tests.cpp
+tests/backup_rotation_lock_tests.cpp
 tests/canora_voice_engine_qt_test.cpp
 tests/chat_controller_qt_test.cpp
 tests/companion_protocol_qt_test.cpp
