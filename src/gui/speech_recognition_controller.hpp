@@ -39,6 +39,7 @@ private:
     void finishCapture();
     void handleWorkerOutput();
     bool writeWaveFile(const QString& path, const QByteArray& pcm) const;
+    [[nodiscard]] QByteArray normalizeCapture() const;
 
     QString pythonExecutable_;
     QString workerPath_;
