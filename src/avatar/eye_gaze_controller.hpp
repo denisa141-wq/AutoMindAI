@@ -70,6 +70,7 @@ private:
     float blink_open_seconds_{0.13F};
     float automatic_blink_weight_{0.0F};
     bool automatic_blink_active_{false};
+    bool automatic_blink_disabled_{false};
 };
 
 } // namespace automind::avatar
