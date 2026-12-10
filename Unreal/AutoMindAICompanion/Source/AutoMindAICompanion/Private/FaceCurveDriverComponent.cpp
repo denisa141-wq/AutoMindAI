@@ -379,6 +379,7 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
     });
 
     float Jaw = 0.f, Pucker = 0.f, Funnel = 0.f, Close = 0.f, Smile = 0.f;
+    float TongueOut = 0.f, TongueUp = 0.f, TongueDown = 0.f, TongueCurl = 0.f;
     for (const FQueuedSpeechViseme& Event : SpeechQueue)
     {
         // Anticipate the next shape slightly and retain the previous shape briefly.
@@ -394,12 +395,12 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
         const FString& V = Event.Viseme;
         if (V == TEXT("PP")) Close = FMath::Max(Close, W);
         else if (V == TEXT("FF")) { Pucker = FMath::Max(Pucker, 0.25f * W); Funnel = FMath::Max(Funnel, 0.2f * W); Jaw = FMath::Max(Jaw, 0.1f * W); }
-        else if (V == TEXT("TH")) { Jaw = FMath::Max(Jaw, 0.18f * W); Close = FMath::Max(Close, 0.08f * W); }
-        else if (V == TEXT("DD") || V == TEXT("nn")) Jaw = FMath::Max(Jaw, (V == TEXT("DD") ? 0.28f : 0.18f) * W);
+        else if (V == TEXT("TH")) { Jaw = FMath::Max(Jaw, 0.18f * W); Close = FMath::Max(Close, 0.08f * W); TongueOut = FMath::Max(TongueOut, 0.28f * W); }
+        else if (V == TEXT("DD") || V == TEXT("nn")) { Jaw = FMath::Max(Jaw, (V == TEXT("DD") ? 0.28f : 0.18f) * W); TongueUp = FMath::Max(TongueUp, 0.62f * W); }
         else if (V == TEXT("kk")) Jaw = FMath::Max(Jaw, 0.32f * W);
         else if (V == TEXT("CH")) { Jaw = FMath::Max(Jaw, 0.2f * W); Pucker = FMath::Max(Pucker, 0.18f * W); Funnel = FMath::Max(Funnel, 0.32f * W); }
         else if (V == TEXT("SS")) Jaw = FMath::Max(Jaw, 0.12f * W);
-        else if (V == TEXT("RR")) { Jaw = FMath::Max(Jaw, 0.22f * W); Pucker = FMath::Max(Pucker, 0.35f * W); }
+        else if (V == TEXT("RR")) { Jaw = FMath::Max(Jaw, 0.22f * W); Pucker = FMath::Max(Pucker, 0.35f * W); TongueCurl = FMath::Max(TongueCurl, 0.55f * W); }
         else if (V == TEXT("aa")) Jaw = FMath::Max(Jaw, 0.88f * W);
         else if (V == TEXT("E")) { Jaw = FMath::Max(Jaw, 0.36f * W); Smile = FMath::Max(Smile, 0.24f * W); }
         else if (V == TEXT("ih")) { Jaw = FMath::Max(Jaw, 0.25f * W); Smile = FMath::Max(Smile, 0.14f * W); }
@@ -409,7 +410,9 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
     const TPair<FName, float> Targets[] = {
         {SpeechCurves.JawOpen, Jaw}, {SpeechCurves.MouthPucker, Pucker},
         {SpeechCurves.MouthFunnel, Funnel}, {SpeechCurves.MouthClose, Close},
-        {SpeechCurves.MouthSmileLeft, Smile}, {SpeechCurves.MouthSmileRight, Smile}
+        {SpeechCurves.MouthSmileLeft, Smile}, {SpeechCurves.MouthSmileRight, Smile},
+        {SpeechCurves.TongueOut, TongueOut}, {SpeechCurves.TongueUp, TongueUp},
+        {SpeechCurves.TongueDown, TongueDown}, {SpeechCurves.TongueCurl, TongueCurl}
     };
     for (const TPair<FName, float>& Target : Targets)
     {
