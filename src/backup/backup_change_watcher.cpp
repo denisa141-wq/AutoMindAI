@@ -38,8 +38,10 @@ bool contains_symlink(const fs::path& root, const fs::path& relative) {
 }
 
 BackupChangeWatcher::BackupChangeWatcher(fs::path source_root,
-    std::vector<fs::path> allowlist, const Sha256Provider& crypto_provider)
-    : source_root_(std::move(source_root)), crypto_provider_(crypto_provider) {
+    std::vector<fs::path> allowlist, const Sha256Provider& crypto_provider,
+    std::shared_ptr<BackupOperationGate> operation_gate)
+    : source_root_(std::move(source_root)), crypto_provider_(crypto_provider),
+      operation_gate_(operation_gate ? std::move(operation_gate) : std::make_shared<BackupOperationGate>()) {
     std::unordered_set<std::string> seen;
     for (auto& path : allowlist) {
         if (!safe_watch_path(path)) continue;
@@ -49,6 +51,7 @@ BackupChangeWatcher::BackupChangeWatcher(fs::path source_root,
 }
 
 std::vector<BackupChange> BackupChangeWatcher::poll(bool force_hash_scan) {
+    auto operation_guard = operation_gate_->acquire();
     std::vector<BackupChange> changes;
     std::error_code ec;
     const auto root = fs::weakly_canonical(source_root_, ec);
@@ -108,6 +111,7 @@ std::vector<BackupChange> BackupChangeWatcher::poll(bool force_hash_scan) {
 }
 
 void BackupChangeWatcher::reset() noexcept {
+    auto operation_guard = operation_gate_->acquire();
     previous_.clear();
     initialized_ = false;
 }
