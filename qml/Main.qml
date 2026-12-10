@@ -241,7 +241,7 @@ ApplicationWindow {
                                     FieldLabel { text: "Манера общения" }
                                     ComboBox { Layout.fillWidth: true; model: ["Техническая", "Краткая", "Подробная", "Дружелюбная"]; currentIndex: communicationIndex(); onActivated: profileController.communicationStyle = ["technical", "concise", "detailed", "friendly"][currentIndex] }
                                     FieldLabel { text: "Стиль голоса" }
-                                    ComboBox { Layout.fillWidth: true; model: ["Спокойный", "Нейтральный", "Энергичный", "Мягкий"]; currentIndex: voiceStyleIndex(); onActivated: profileController.voiceStyle = ["calm", "neutral", "energetic", "soft"][currentIndex] }
+                                    ComboBox { Layout.fillWidth: true; model: ["Спокойный", "Нейтральный", "Технический", "Дружелюбный"]; currentIndex: voiceStyleIndex(); onActivated: profileController.voiceStyle = ["calm", "neutral", "technical", "friendly"][currentIndex] }
                                     FieldLabel { text: "Голосовой режим" }
                                     Switch { checked: profileController.speechEnabled; onToggled: profileController.speechEnabled = checked; text: checked ? "Включён" : "Выключен" }
                                     FieldLabel { text: "Голосовой профиль" }
@@ -1135,7 +1135,7 @@ ApplicationWindow {
     function styleIndex() { return ["realistic-3d", "stylized-3d", "2d", "minimal"].indexOf(profileController.avatarStyle) }
     function languageIndex() { return ["ru-RU", "en-US", "lv-LV", "de-DE"].indexOf(profileController.language) }
     function communicationIndex() { return ["technical", "concise", "detailed", "friendly"].indexOf(profileController.communicationStyle) }
-    function voiceStyleIndex() { return ["calm", "neutral", "energetic", "soft"].indexOf(profileController.voiceStyle) }
+    function voiceStyleIndex() { return ["calm", "neutral", "technical", "friendly"].indexOf(profileController.voiceStyle) }
 
 
 component NavButton: Button {
