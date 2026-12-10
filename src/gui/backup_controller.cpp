@@ -84,7 +84,7 @@ BackupController::~BackupController() {
     debounceTimer_.stop();
     watcher_.reset();
     manager_.reset();
-    secure_clear_key(masterKey_);
+    automind::backup::secure_clear_key(masterKey_);
 }
 
 QString BackupController::status() const { return status_; }
