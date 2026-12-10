@@ -343,7 +343,7 @@ QByteArray SpeechRecognitionController::normalizeCapture() const {
             case QAudioFormat::Float: {
                 float v{}; std::memcpy(&v, ptr, sizeof(v)); value = std::isfinite(v) ? v : 0.0; break;
             }
-            case QAudioFormat::Unknown: return 0.0;
+            default: return 0.0;
             }
             mono += value;
         }

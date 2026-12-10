@@ -1,0 +1,64 @@
+name: AutoMindAI Qt build
+
+on:
+  push:
+    branches: [main, develop, 'release/**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }} / Qt 6.8.3
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            qt_arch: linux_gcc_64
+            generator: Ninja
+          - os: windows-2022
+            qt_arch: win64_msvc2022_64
+            generator: Visual Studio 17 2022
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6.8.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+          modules: 'qtmultimedia qtwebsockets qtquick3d'
+          # Required Qt declarative, multimedia and WebSockets archives are included in the base desktop installation.
+          cache: true
+
+      - name: Configure
+        shell: bash
+        run: >-
+          cmake -S . -B build
+          -G "${{ matrix.generator }}"
+          ${{ runner.os == 'Windows' && '-A x64' || '' }}
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=ON
+
+      - name: Build core, GUI and QML module
+        run: cmake --build build --config Release --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Smoke-test Qt Quick startup (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set +e
+          QT_QPA_PLATFORM=offscreen timeout 10s ./build/automindai_gui
+          result=$?
+          if [ "$result" -ne 124 ]; then
+            echo "GUI exited before the smoke-test timeout (exit code $result)"
+            exit "$result"
+          fi
+          echo "Qt Quick UI started and remained running for 10 seconds."

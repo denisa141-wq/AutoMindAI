@@ -84,6 +84,7 @@ BackupController::BackupController(QString configPath, QObject* parent)
         if (autoBackupEnabled_) createSnapshot();
     });
     watcherTimer_.start();
+    if (autoBackupEnabled_ && !sourceMatchesLatestSnapshot()) debounceTimer_.start();
 }
 
 BackupController::~BackupController() {
@@ -135,6 +136,55 @@ void BackupController::rebuildWatcher() {
     watcher_ = std::make_unique<automind::backup::BackupChangeWatcher>(
         to_path(sourceRoot_), std::move(allowlist), crypto_);
     (void)watcher_->poll();
+}
+
+bool BackupController::sourceMatchesLatestSnapshot() const {
+    if (!manager_ || files_.isEmpty()) return true;
+
+    const auto snapshots = manager_->list_snapshots();
+    if (snapshots.empty() || !snapshots.front().valid) return false;
+    const auto verified = manager_->verify_snapshot(snapshots.front().id);
+    if (!verified.valid) return false;
+
+    std::error_code ec;
+    const auto source = fs::weakly_canonical(to_path(sourceRoot_), ec);
+    if (ec || !fs::is_directory(source)) return false;
+
+    std::size_t current_file_count = 0;
+    for (const auto& file : files_) {
+        const auto relative = to_path(file);
+        if (relative.empty() || relative.is_absolute() ||
+            relative.has_root_name() || relative.has_root_directory()) return false;
+
+        const auto candidate = source / relative;
+        const auto status = fs::symlink_status(candidate, ec);
+        if (ec == std::errc::no_such_file_or_directory ||
+            (!ec && status.type() == fs::file_type::not_found)) {
+            ec.clear();
+            continue;
+        }
+        if (ec || fs::is_symlink(status) || !fs::is_regular_file(status)) return false;
+
+        const auto canonical = fs::canonical(candidate, ec);
+        if (ec || !is_within(source, canonical)) return false;
+        const auto size = fs::file_size(candidate, ec);
+        if (ec) return false;
+        const auto digest = crypto_.sha256_file(candidate);
+        if (!digest) return false;
+
+        const auto previous = std::find_if(
+            verified.files.begin(), verified.files.end(),
+            [&relative](const automind::backup::BackupFile& item) {
+                return item.relative_path == relative;
+            });
+        if (previous == verified.files.end() ||
+            previous->size_bytes != size || previous->sha256 != *digest) return false;
+        ++current_file_count;
+    }
+
+    // An entirely missing allowlist cannot produce a valid empty snapshot.
+    if (current_file_count == 0U) return true;
+    return current_file_count == verified.files.size();
 }
 
 bool BackupController::setSourceRoot(const QString& path) {
