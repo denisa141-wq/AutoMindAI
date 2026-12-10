@@ -539,7 +539,7 @@ if(BUILD_TESTING AND TARGET automindai_gui)
     add_test(NAME profile_controller_qt_test COMMAND profile_controller_qt_test)
 endif()
 
-if(BUILD_TESTING AND TARGET automindai_gui)
+if(BUILD_TESTING AND TARGET automindai_gui AND TARGET Qt6::Core AND TARGET Qt6::Widgets)
     add_executable(backup_controller_qt_tests
         tests/backup_controller_qt_test.cpp
         src/gui/backup_controller.cpp
@@ -551,7 +551,7 @@ if(BUILD_TESTING AND TARGET automindai_gui)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
     )
     target_link_libraries(backup_controller_qt_tests PRIVATE
-        Qt6::Core automind_core
+        Qt6::Core Qt6::Widgets automind_core
     )
     automindai_enable_warnings(backup_controller_qt_tests)
     if(MSVC)
