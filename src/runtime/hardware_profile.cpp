@@ -9,9 +9,10 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
     RuntimeProfile profile;
 
     const bool memory_known = hardware.total_ram_mb > 0;
-    const bool memory_constrained =
-        (memory_known && hardware.total_ram_mb < 4096U) ||
-        (hardware.available_ram_mb > 0 && hardware.available_ram_mb < 768U);
+    const bool memory_constrained = memory_known &&
+        (hardware.total_ram_mb < 4096U ||
+         hardware.available_ram_mb < 768U ||
+         hardware.available_ram_mb > hardware.total_ram_mb);
     const bool cpu_constrained =
         hardware.logical_cpu_cores > 0 && hardware.logical_cpu_cores < 4U;
     const bool cpu_metric_invalid = hardware.cpu_usage_known &&
@@ -83,7 +84,7 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         break;
     }
 
-    // Power and thermal pressure override expensive background work without
+    // Resource pressure overrides expensive background work without
     // confusing display graphics capability with AI compute capability.
     if (power_constrained || thermally_constrained || cpu_saturated || disk_constrained) {
         profile.allow_background_heavy_tasks = false;
