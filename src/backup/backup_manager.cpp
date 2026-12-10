@@ -75,7 +75,7 @@ bool constant_time_equal(const std::string& left,const std::string& right){
 bool write_manifest(const fs::path& path,const std::vector<BackupFile>& entries,
  const Sha256Provider& crypto,std::span<const std::uint8_t> key){
  std::ostringstream body;
- body<<"AUTOMINDAI_BACKUP_V2\n";
+ body<<"AUTOMINDAI_BACKUP_V3\n";
  for(const auto& item:entries)body<<item.sha256<<' '<<item.size_bytes<<' '<<std::quoted(item.relative_path.generic_string())<<'\n';
  const auto canonical=body.str();
  const auto mac=crypto.hmac_sha256(canonical,key);
@@ -114,7 +114,7 @@ std::optional<ManifestData> read_manifest(const fs::path& path,
   if(!(row>>digest>>size>>std::quoted(name)))return std::nullopt;
   row>>std::ws;if(!row.eof())return std::nullopt;
   fs::path relative(name);
-  if(!valid_digest(digest)||!safe_relative(relative)||!seen.insert(relative.generic_string()).second||result.size()>=100000U)return std::nullopt;
+  if(!valid_digest(digest)||!safe_relative(relative)||!seen.insert(relative.generic_string()).second||result.files.size()>=100000U)return std::nullopt;
   result.files.push_back({relative,size,digest});
  }
  if(in.bad()||result.files.empty())return std::nullopt;
