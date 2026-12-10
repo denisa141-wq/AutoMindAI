@@ -321,6 +321,7 @@ tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_tongue_asset_contract.py
+tests/test_extract_glb_morph_metadata.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
 tests/test_generate_avatar_morph_manifest.py
@@ -361,6 +362,7 @@ tools/setup_russian_aligner.ps1
 tools/setup_whisper_stt.ps1
 tools/update_file_manifest.py
 tools/validate_avatar_geometry.py
+tools/extract_glb_morph_metadata.py
 tools/validate_avatar_glb.py
 tools/validate_balsam_avatar.py
 tools/validate_voice_pipeline.py
