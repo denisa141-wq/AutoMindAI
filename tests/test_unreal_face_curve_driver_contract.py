@@ -129,6 +129,28 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("TargetEmotion = MoveTemp(ParsedEmotion)", handler)
         self.assertIn("TargetGazeParameters = ParsedGaze", handler)
 
+    def test_gaze_event_is_authenticated_and_dispatched_to_avatar_component(self):
+        subsystem = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp").read_text(encoding="utf-8")
+        header = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h").read_text(encoding="utf-8")
+        self.assertIn('Type == TEXT("avatar.gaze")', subsystem)
+        self.assertIn("OnAvatarGaze.Broadcast(Message)", subsystem)
+        self.assertIn("FAvatarGazeReceived OnAvatarGaze", header)
+
+    def test_gaze_payload_is_bounded_and_expires_to_neutral(self):
+        handler = self.cpp.split("void UFaceCurveDriverComponent::HandleAvatarGaze", 1)[1].split("void UFaceCurveDriverComponent::HandleSpeechEvent", 1)[0]
+        for field in ("target_yaw", "target_pitch", "confidence", "ttl_ms"):
+            self.assertIn(f'TEXT("{field}")', handler)
+        self.assertIn("Yaw < -1.0 || Yaw > 1.0", handler)
+        self.assertIn("TtlMs < 100.0 || TtlMs > 5000.0", handler)
+        self.assertIn("Now < GazeExpiresAtSeconds ? TargetGazeConfidence : 0.0f", self.cpp)
+        self.assertIn("Targets.HeadYaw = FMath::Clamp(0.65f * TargetGazeYaw * GazeWeight", self.cpp)
+
+    def test_gaze_delegate_is_removed_on_end_play(self):
+        self.assertIn("OnAvatarGaze.AddDynamic", self.cpp)
+        self.assertIn("OnAvatarGaze.RemoveDynamic", self.cpp)
+        end_play = self.cpp.split("void UFaceCurveDriverComponent::EndPlay", 1)[1].split("bool UFaceCurveDriverComponent::ParseEmotionPayload", 1)[0]
+        self.assertIn("OnAvatarGaze.RemoveDynamic", end_play)
+
     def test_body_pose_outputs_are_intent_signals_not_hardcoded_bone_rotations(self):
         self.assertIn("not direct bone rotations", self.cpp)
         self.assertIn("AnimBP", self.cpp)

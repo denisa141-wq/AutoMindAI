@@ -35,9 +35,14 @@ enum class InferenceMode {
 // remain zero/false/Unknown; policy decisions must not assume hardware exists.
 struct HardwareSnapshot {
     std::uint32_t logical_cpu_cores{0};
+    double cpu_usage_percent{0.0};
+    bool cpu_usage_known{false};
     std::uint64_t total_ram_mb{0};
     std::uint64_t available_ram_mb{0};
     std::uint64_t dedicated_gpu_memory_mb{0};
+    std::uint64_t system_drive_total_mb{0};
+    std::uint64_t system_drive_free_mb{0};
+    bool system_drive_space_known{false};
     // DXGI budget minus current usage; zero means unavailable/unknown.
     std::uint64_t available_dedicated_gpu_memory_mb{0};
     // Graphics presentation and AI compute are independent capabilities.
