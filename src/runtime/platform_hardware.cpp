@@ -5,7 +5,8 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
-#include <dxgi.h>
+#include <dxgi1_4.h>
+#include <algorithm>
 #endif
 
 namespace automind::runtime {
@@ -63,6 +64,24 @@ HardwareSnapshot collect_hardware_snapshot() {
                     bytes_per_mb;
                 if (dedicated_mb > largest_dedicated_memory_mb) {
                     largest_dedicated_memory_mb = dedicated_mb;
+                }
+
+                IDXGIAdapter3* adapter3 = nullptr;
+                if (SUCCEEDED(adapter->QueryInterface(
+                        __uuidof(IDXGIAdapter3),
+                        reinterpret_cast<void**>(&adapter3)))) {
+                    DXGI_QUERY_VIDEO_MEMORY_INFO memory_info{};
+                    if (SUCCEEDED(adapter3->QueryVideoMemoryInfo(
+                            0U, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memory_info))) {
+                        const auto available_bytes =
+                            memory_info.Budget > memory_info.CurrentUsage
+                                ? memory_info.Budget - memory_info.CurrentUsage : 0ULL;
+                        const auto available_mb = static_cast<std::uint64_t>(
+                            available_bytes / bytes_per_mb);
+                        snapshot.available_dedicated_gpu_memory_mb = std::max(
+                            snapshot.available_dedicated_gpu_memory_mb, available_mb);
+                    }
+                    adapter3->Release();
                 }
             }
             adapter->Release();
