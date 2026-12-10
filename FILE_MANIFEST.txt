@@ -320,6 +320,7 @@ tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
 tests/test_avatar_runtime_morph_contract.py
+tests/test_avatar_tongue_asset_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
 tests/test_generate_avatar_morph_manifest.py
