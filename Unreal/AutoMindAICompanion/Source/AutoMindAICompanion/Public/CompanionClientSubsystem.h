@@ -10,8 +10,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSpeechEventReceived, const FString&
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarQualityReceived, const FString&, Json);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAvatarQualityReset);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarGazeReceived, const FString&, Json);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FSpeechAudioChunkReceived,
-    const TArray<uint8>&, PcmS16Le, int32, SampleRate, int32, ChunkIndex, int32, ChunkCount);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FSpeechAudioChunkReceived,
+    const FString&, TurnId, const TArray<uint8>&, PcmS16Le, int32, SampleRate,
+    int32, ChunkIndex, int32, ChunkCount);
 
 UCLASS()
 class AUTOMINDAICOMPANION_API UCompanionClientSubsystem : public UGameInstanceSubsystem
