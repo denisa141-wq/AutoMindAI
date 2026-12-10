@@ -5,6 +5,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QUrl>
+#include <QVariantMap>
 
 #include <algorithm>
 #include <system_error>
