@@ -27,6 +27,8 @@ public:
     [[nodiscard]] bool sendSpeechVisemes(const QString& turnId, const QJsonArray& events,
                                           quint32 batchIndex, quint32 batchCount,
                                           QString* error = nullptr);
+    [[nodiscard]] bool sendSpeechAudio(const QString& turnId, const QByteArray& pcmS16le,
+                                       quint32 sampleRate, QString* error = nullptr);
     [[nodiscard]] bool sendSpeechEnded(const QString& turnId, QString* error = nullptr);
     [[nodiscard]] bool sendAvatarQualityRecommendation(
         const automind::runtime::AvatarQualitySettings& settings, QString* error = nullptr);
