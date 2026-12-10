@@ -235,9 +235,9 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
             const auto ready = QJsonDocument::fromJson(readLine(600'000));
             if (!ready.isObject() || !ready.object().value(QStringLiteral("ready")).toBool()) {
                 const QString detail = ready.object().value(QStringLiteral("error")).toString();
-                const QByteArray stderr = process_->readAllStandardError();
+                const QByteArray stderrOutput = process_->readAllStandardError();
                 result = {false, {}, "Qwen3-TTS model initialization failed: " +
-                    (!detail.isEmpty() ? detail.toStdString() : stderr.left(1024).toStdString())};
+                    (!detail.isEmpty() ? detail.toStdString() : stderrOutput.left(1024).toStdString())};
                 process_->kill();
                 process_->waitForFinished(2'000);
                 delete process_;
