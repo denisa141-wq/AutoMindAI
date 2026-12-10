@@ -9,6 +9,7 @@
 #include "HAL/PlatformMisc.h"
 #include "Containers/Ticker.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/Base64.h"
 
 void UCompanionClientSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -124,6 +125,30 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     if (Type == TEXT("avatar.state")) OnAvatarState.Broadcast(Message);
     else if (Type == TEXT("speech.started") || Type == TEXT("speech.visemes") ||
              Type == TEXT("speech.ended")) OnSpeechEvent.Broadcast(Message);
+    else if (Type == TEXT("speech.audio"))
+    {
+        FString Encoding, TurnId, EncodedData;
+        double SampleRate = 0.0, ChunkIndex = -1.0, ChunkCount = 0.0, ByteCount = -1.0;
+        if (!(*PayloadPtr)->TryGetStringField(TEXT("encoding"), Encoding) ||
+            Encoding != TEXT("pcm_s16le") ||
+            !(*PayloadPtr)->TryGetStringField(TEXT("turn_id"), TurnId) ||
+            TurnId.IsEmpty() || TurnId.Len() > 128 ||
+            !(*PayloadPtr)->TryGetStringField(TEXT("data"), EncodedData) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("sample_rate"), SampleRate) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("chunk_index"), ChunkIndex) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("chunk_count"), ChunkCount) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("byte_count"), ByteCount) ||
+            SampleRate != 16000.0 || ChunkIndex < 0.0 || ChunkIndex >= ChunkCount ||
+            ChunkCount < 1.0 || ChunkCount > 128.0 || ByteCount < 2.0 ||
+            ByteCount > 12288.0 || FMath::FloorToDouble(ChunkIndex) != ChunkIndex ||
+            FMath::FloorToDouble(ChunkCount) != ChunkCount ||
+            FMath::FloorToDouble(ByteCount) != ByteCount) return;
+        TArray<uint8> Pcm;
+        if (!FBase64::Decode(EncodedData, Pcm) || Pcm.Num() != static_cast<int32>(ByteCount) ||
+            (Pcm.Num() % 2) != 0) return;
+        OnSpeechAudioChunk.Broadcast(Pcm, static_cast<int32>(SampleRate),
+                                     static_cast<int32>(ChunkIndex), static_cast<int32>(ChunkCount));
+    }
     else if (Type == TEXT("avatar.quality.recommendation"))
     {
         if (ApplyAvatarQualityRecommendation(*PayloadPtr))
@@ -141,7 +166,7 @@ void UCompanionClientSubsystem::SendReady()
     TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
     Payload->SetStringField(TEXT("runtime"), TEXT("UnrealEngine"));
     Payload->SetStringField(TEXT("runtime_version"), FEngineVersion::Current().ToString());
-    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes,gaze-intent"));
+    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes,speech-pcm-s16le-16khz,gaze-intent"));
     SendEnvelope(TEXT("companion.ready"), Payload);
 }
 
