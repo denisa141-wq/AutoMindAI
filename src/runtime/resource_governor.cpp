@@ -76,7 +76,7 @@ RuntimeProfile ResourceGovernor::apply_pressure(
         break;
     case ResourcePressure::Critical:
         profile.tier = PerformanceTier::Minimal;
-        profile.avatar_mode = AvatarMode::Disabled;
+        profile.avatar_mode = AvatarMode::TwoDimensional;
         profile.inference_mode = InferenceMode::CloudPreferred;
         profile.max_parallel_tasks = 1U;
         profile.max_local_model_memory_mb = 0U;
