@@ -1,38 +1,33 @@
 # Backup and recovery core
 
-Status: authenticated snapshot foundation. The manager uses a real platform SHA-256 implementation and authenticates each manifest with HMAC-SHA-256.
+Status: encrypted snapshot foundation. New snapshots use chunked AES-256-GCM payload encryption and HMAC-SHA-256 authenticated manifests. The reader retains support for authenticated V2 plaintext snapshots created by the previous release.
 
 ## Implemented
 
-- Explicit caller-selected relative files only; absolute paths, traversal, duplicate entries and symbolic links are rejected.
+- Explicit caller-selected relative-file allowlists; absolute/traversal paths, duplicate entries and symbolic links are rejected.
 - Backup destination must be outside the source root.
-- Snapshots are assembled in a staging directory and published only after copied files pass size and SHA-256 verification.
-- Version 2 manifests record relative path, byte size and SHA-256 digest, then append an HMAC-SHA-256 over the complete canonical manifest body.
-- Manifest authentication is checked before records are parsed or used for restore.
-- HMAC comparison is constant-time.
-- Windows uses the operating-system CNG/BCrypt cryptographic provider. Linux uses OpenSSL EVP and HMAC.
-- Restore verifies the authenticated snapshot and stages every file before replacement. Existing files are moved to a rollback tree.
-- If replacement fails, already replaced files are rolled back. If rollback itself fails, recovery files are deliberately preserved and their path is returned.
-- Snapshot creation does not delete source files or modify ECU/firmware/calibration data.
-- Tests verify the standard SHA-256 and HMAC-SHA-256 known-answer vectors, manifest tampering, malformed records, file corruption and restore behavior.
+- New V3 snapshots encrypt every payload in independently authenticated 1 MiB AES-256-GCM chunks. Each chunk has a fresh 96-bit nonce; associated data binds the format, chunk index and plaintext length.
+- Windows encryption uses CNG/BCrypt. Linux encryption uses OpenSSL EVP. Authentication failure aborts decryption and removes partial plaintext output.
+- A per-snapshot encryption key is derived from the caller's 32-byte master key using HMAC-SHA-256 with a dedicated context label; the manifest HMAC uses the master key directly.
+- The V3 manifest records the original relative path, plaintext byte size and SHA-256 digest, and is authenticated with HMAC-SHA-256 before parsing.
+- Snapshot creation decrypts its own staged encrypted files and verifies their plaintext size and digest before publishing the snapshot.
+- Restore authenticates the manifest, decrypts to a staging tree, checks size and digest, then uses rollback-aware replacement.
+- Authenticated V2 snapshots remain readable and restorable for backward compatibility.
+- Snapshot creation never deletes source files and does not modify ECU/firmware/calibration data.
 
-## Key management contract
+## Key storage
 
-The caller must supply a random secret key of at least 32 bytes to the manager. The key is held by the caller and passed as a non-owning byte span; its storage must outlive the manager. Do not write the key into the snapshot, manifest, source tree, logs or repository. Production integration must load/create it through a protected OS facility (Windows DPAPI/CNG-backed storage; an equivalent protected secret store on other platforms), restrict access to the application identity, and provide a deliberate key-rotation/recovery procedure. Losing the key makes authenticated snapshots unverifiable.
+PlatformBackupKeyStore creates or loads a random 32-byte master key. On Windows it uses DPAPI current-user protection; on Linux it creates an owner-only mode-0600 key file and rejects group/world-readable key files and symlinks. secure_clear_key wipes a key vector when the caller is finished with it.
 
-The core deliberately does not generate or persist a key because secure provisioning depends on the application's identity and platform deployment model.
+The application must keep the key file in a private per-user application-data directory, never in the repository or inside the backup directory. Windows DPAPI keys are bound to the current Windows user profile. Losing or changing that profile without exporting a recovery mechanism can make backups unrecoverable. A future key export/rotation workflow is required before cross-device restore is supported.
 
 ## Not yet implemented
 
-- Protected OS key provisioning and rotation UI.
-- Encryption at rest (HMAC authenticates; it does not encrypt).
-- Automatic file-change watcher and debounce.
-- Retention policies, incremental/deduplicated snapshots and scheduling.
-- UI controls, status notifications and cloud replication.
-- Windows crash/power-loss and real-storage validation.
+- User-facing key recovery/export/rotation and multi-device key provisioning.
+- Retention policies and scheduled pruning.
+- Automatic file watching and UI-triggered backup scheduling.
+- Recovery UI and restore confirmation flow.
+- Encryption of legacy V2 snapshots; they remain authenticated but stored as plaintext.
+- Windows crash/power-loss and physical-disk failure validation.
 
-This is a hardened core, not yet a complete unattended backup product.
-
-## API
-
-Construct the manager with a trusted source root, a backup root outside that source root, a production crypto provider (normally PlatformCryptoProvider) and a caller-owned random key of at least 32 bytes. Call create_snapshot with an explicit allowlist of relative files. restore_snapshot verifies the HMAC and file digests before replacing any file.
+HMAC authenticates the manifest; AES-GCM encrypts the new V3 payloads. This is not yet a complete unattended backup product.
