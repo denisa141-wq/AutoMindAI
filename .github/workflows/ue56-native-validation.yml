@@ -1,0 +1,57 @@
+name: AutoMindAI Unreal Engine 5.6 native validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/ue56-native-validation]
+    paths:
+      - "Unreal/**"
+      - ".github/workflows/ue56-native-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ue56-win64:
+    # Never run untrusted pull-request code on a self-hosted machine.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/ci/ue56-native-validation')
+    runs-on: [self-hosted, Windows, UE5.6]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify UE 5.6 installation
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:UE_ROOT)) { throw "UE_ROOT is not configured on this runner." }
+          $build = Join-Path $env:UE_ROOT "Engine\Build\BatchFiles\Build.bat"
+          $editor = Join-Path $env:UE_ROOT "Engine\Binaries\Win64\UnrealEditor.exe"
+          if (!(Test-Path $build) -or !(Test-Path $editor)) { throw "UE_ROOT does not point to a complete engine installation." }
+          $version = (& $editor -version 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch "5\.6") { throw "Expected UE 5.6, got: $version" }
+      - name: Build sample game target
+        shell: pwsh
+        run: |
+          $project = Join-Path $PWD "Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject"
+          $target = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
+          & $target AutoMindAICompanionSample Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE
+          if ($LASTEXITCODE -ne 0) { throw "Sample game target failed: $LASTEXITCODE" }
+      - name: Build sample editor target
+        shell: pwsh
+        run: |
+          $project = Join-Path $PWD "Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject"
+          $target = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/Build.bat"
+          & $target AutoMindAICompanionSampleEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE
+          if ($LASTEXITCODE -ne 0) { throw "Sample editor target failed: $LASTEXITCODE" }
+      - name: Package companion plugin
+        shell: pwsh
+        run: ./Unreal/AutoMindAICompanion/Build-UE56.ps1 -EngineRoot "$env:UE_ROOT"
+      - name: Upload build output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ue56-native-build-logs
+          path: |
+            Unreal/AutoMindAICompanion/BuildOutput
+            Unreal/AutoMindAICompanionSample/Saved/Logs
+          if-no-files-found: ignore
+          retention-days: 7
