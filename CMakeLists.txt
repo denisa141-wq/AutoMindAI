@@ -17,6 +17,7 @@ add_library(automind_core
     src/runtime/hardware_profile.cpp
     src/runtime/platform_hardware.cpp
     src/runtime/inference_advisor.cpp
+    src/runtime/resource_governor.cpp
     src/runtime/inference_backend_registry.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
