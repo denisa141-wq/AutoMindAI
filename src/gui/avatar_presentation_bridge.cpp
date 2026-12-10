@@ -88,8 +88,13 @@ float AvatarPresentationBridge::interest() const { return controller_.state().ex
 float AvatarPresentationBridge::fatigue() const { return controller_.state().expression.fatigue; }
 float AvatarPresentationBridge::motivation() const { return controller_.state().expression.motivation; }
 float AvatarPresentationBridge::curiosity() const { return controller_.state().expression.curiosity; }
-float AvatarPresentationBridge::eyeBlinkLeft() const { return controller_.state().face.eye_blink_left; }
-float AvatarPresentationBridge::eyeBlinkRight() const { return controller_.state().face.eye_blink_right; }
+float AvatarPresentationBridge::eyeBlinkLeft() const {
+    // The dedicated eye controller owns natural and externally requested blinks.
+    return eyeGazeController_.state().blink_left;
+}
+float AvatarPresentationBridge::eyeBlinkRight() const {
+    return eyeGazeController_.state().blink_right;
+}
 float AvatarPresentationBridge::browDownLeft() const { return controller_.state().face.brow_down_left; }
 float AvatarPresentationBridge::browDownRight() const { return controller_.state().face.brow_down_right; }
 float AvatarPresentationBridge::browInnerUpLeft() const { return controller_.state().face.brow_inner_up_left; }
