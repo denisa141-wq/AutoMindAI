@@ -11,6 +11,7 @@
 #include "backup/backup_manager.hpp"
 #include "backup/platform_crypto.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <vector>
