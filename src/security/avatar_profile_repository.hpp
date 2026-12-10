@@ -2,6 +2,7 @@
 
 #include "security/authenticated_principal.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <mutex>
 #include <optional>
