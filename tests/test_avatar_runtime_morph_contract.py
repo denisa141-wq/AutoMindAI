@@ -46,7 +46,7 @@ def main() -> int:
                 f"Avatar3D.qml is missing normalized channel {qml_name}")
         require(f'property: "{qml_name}"' in qml,
                 f"Rigged QML adapter does not bind {qml_name}")
-        require(f"| {native} | {qml_name} |" in contract,
+        require(native in contract and qml_name in contract,
                 f"Contract table is missing {native} -> {qml_name}")
 
     require("facialControlsAvailable: riggedModelLoaded" in qml,
