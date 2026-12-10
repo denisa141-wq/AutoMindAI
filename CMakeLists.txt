@@ -18,6 +18,7 @@ add_library(automind_core
     src/runtime/platform_hardware.cpp
     src/runtime/inference_backend_registry.cpp
     src/backup/backup_manager.cpp
+    src/backup/backup_key_store.cpp
     src/backup/platform_crypto.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
@@ -57,7 +58,7 @@ target_include_directories(automind_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(automind_core PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
 target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS})
 if(WIN32)
-    target_link_libraries(automind_core PRIVATE dxgi bcrypt)
+    target_link_libraries(automind_core PRIVATE dxgi bcrypt crypt32)
 else()
     find_package(OpenSSL 1.1.1 REQUIRED COMPONENTS Crypto)
     target_link_libraries(automind_core PRIVATE OpenSSL::Crypto)
