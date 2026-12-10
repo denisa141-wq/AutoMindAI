@@ -3,6 +3,7 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QJsonObject>
 #include <cstdint>
 
@@ -110,6 +111,7 @@ private:
     automind::avatar::EyeTarget eyeTarget_{};
     QTimer hardwareRefreshTimer_;
     QTimer eyeUpdateTimer_;
+    QElapsedTimer eyeUpdateClock_;
     QString performanceTier_{QStringLiteral("Minimal")};
     QString avatarMode_{QStringLiteral("TwoDimensional")};
     bool reduceAnimationRate_{true};

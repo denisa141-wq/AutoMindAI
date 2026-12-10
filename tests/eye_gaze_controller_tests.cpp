@@ -178,5 +178,26 @@ int main() {
         if (accent_controller.state().blink_left > 0.90F) blink_after_accent = true;
     }
     assert(blink_after_accent);
+
+    // Disabling automatic blinking for different durations must not consume
+    // additional random values or alter the schedule after it is re-enabled.
+    EyeGazeController short_disabled_controller;
+    EyeGazeController long_disabled_controller;
+    EyeTarget disabled_target;
+    disabled_target.micro_saccades_enabled = false;
+    disabled_target.automatic_blink_enabled = false;
+    short_disabled_controller.update(disabled_target, 1.0F / 60.0F);
+    for (int i = 0; i < 600; ++i) {
+        long_disabled_controller.update(disabled_target, 1.0F / 60.0F);
+    }
+    disabled_target.automatic_blink_enabled = true;
+    for (int i = 0; i < 600; ++i) {
+        short_disabled_controller.update(disabled_target, 1.0F / 60.0F);
+        long_disabled_controller.update(disabled_target, 1.0F / 60.0F);
+        assert(std::abs(short_disabled_controller.state().blink_left -
+                        long_disabled_controller.state().blink_left) < 0.000001F);
+        assert(std::abs(short_disabled_controller.state().blink_right -
+                        long_disabled_controller.state().blink_right) < 0.000001F);
+    }
     return 0;
 }
