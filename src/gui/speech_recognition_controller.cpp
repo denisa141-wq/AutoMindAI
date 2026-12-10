@@ -47,6 +47,7 @@ SpeechRecognitionController::SpeechRecognitionController(const QString& configPa
     const QFileInfo configInfo(configPath);
     const QString root = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
     QSettings settings(configPath, QSettings::IniFormat);
+    sttEnabled_ = settings.value(QStringLiteral("voice.stt.enabled"), true).toBool();
     pythonExecutable_ = settings.value(QStringLiteral("voice.stt.python"), QStringLiteral(".venv-whisper/Scripts/python.exe")).toString();
     pythonExecutable_ = resolvePath(pythonExecutable_, root);
     workerPath_ = resolvePath(settings.value(QStringLiteral("voice.stt.worker"),
@@ -76,7 +77,8 @@ void SpeechRecognitionController::setStatus(QString status) {
 }
 
 void SpeechRecognitionController::startListening() {
-    if (listening_) return;
+    if (!sttEnabled_) { setStatus(QStringLiteral("Распознавание речи отключено в настройках.")); return; }
+    if (listening_ || waitingForWorker_) return;
     const auto input = QMediaDevices::defaultAudioInput();
     if (input.isNull()) {
         setStatus(QStringLiteral("Микрофон не найден."));
@@ -169,7 +171,10 @@ void SpeechRecognitionController::handleWorkerOutput() {
             continue;
         }
         if (!object.value(QStringLiteral("ok")).toBool()) {
-            audioFile_ = nullptr;
+            if (audioFile_) {
+                const QString path = audioFile_->fileName();
+                audioFile_->close(); QFile::remove(path); audioFile_->deleteLater(); audioFile_ = nullptr;
+            }
             setStatus(object.value(QStringLiteral("error")).toString(QStringLiteral("Ошибка распознавания речи.")));
             continue;
         }
@@ -345,15 +350,18 @@ void SpeechRecognitionController::finishCapture() {
     }
     audioFile_ = new QTemporaryFile(QDir::tempPath() + QStringLiteral("/automindai-stt-XXXXXX"), this);
     audioFile_->setAutoRemove(false);
-    if (!audioFile_->open() || !writeWaveFile(audioFile_->fileName(), normalizedPcm)) {
-        setStatus(QStringLiteral("Не удалось сохранить временную аудиозапись."));
-        audioFile_->deleteLater();
-        audioFile_ = nullptr;
-        capturedPcm_.clear();
+    if (!audioFile_->open()) {
+        setStatus(QStringLiteral("Не удалось создать временную аудиозапись."));
+        audioFile_->deleteLater(); audioFile_ = nullptr; capturedPcm_.clear();
         return;
     }
     const QString wavPath = audioFile_->fileName();
     audioFile_->close();
+    if (!writeWaveFile(wavPath, normalizedPcm)) {
+        setStatus(QStringLiteral("Не удалось записать временную аудиозапись."));
+        QFile::remove(wavPath); audioFile_->deleteLater(); audioFile_ = nullptr; capturedPcm_.clear();
+        return;
+    }
     capturedPcm_.clear();
     if (!worker_ || worker_->state() != QProcess::Running) {
         const QString path = audioFile_->fileName();
