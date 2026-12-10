@@ -49,6 +49,13 @@ int main(){
  {std::ifstream stored(backup/created.snapshot_id/"files"/"config"/"assistant.ini.amenc",std::ios::binary);
   const std::string bytes((std::istreambuf_iterator<char>(stored)),{});assert(bytes!="voice=ru\n");}
  const auto verified=manager.verify_snapshot(created.snapshot_id);assert(verified.valid&&verified.files.size()==2U);
+ const fs::path unicode_path(u8"knowledge/память.txt");
+ write_file(source/unicode_path,"данные на русском");
+ const auto unicode_snapshot=manager.create_snapshot({unicode_path});
+ assert(unicode_snapshot.success&&manager.verify_snapshot(unicode_snapshot.snapshot_id).valid);
+ write_file(source/unicode_path,"changed");
+ assert(manager.restore_snapshot(unicode_snapshot.snapshot_id).success);
+ {std::ifstream in(source/unicode_path,std::ios::binary);const std::string text((std::istreambuf_iterator<char>(in)),{});assert(text=="данные на русском");}
  fs::copy(backup/created.snapshot_id,backup/"moved-snapshot",fs::copy_options::recursive);
  assert(!manager.verify_snapshot("moved-snapshot").valid);
  fs::remove_all(backup/"moved-snapshot");
