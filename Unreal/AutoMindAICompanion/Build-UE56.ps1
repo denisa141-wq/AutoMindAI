@@ -18,6 +18,15 @@ if ([string]::IsNullOrWhiteSpace($EngineRoot)) {
 }
 
 $runUat = Join-Path $EngineRoot "Engine\Build\BatchFiles\RunUAT.bat"
+$editor = Join-Path $EngineRoot "Engine\Binaries\Win64\UnrealEditor.exe"
+if (-not (Test-Path -LiteralPath $editor -PathType Leaf)) {
+    throw "UnrealEditor.exe was not found: $editor"
+}
+$engineVersion = (& $editor -version 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or $engineVersion -notmatch "5\.6") {
+    throw "The selected engine must be Unreal Engine 5.6. Detected: $engineVersion"
+}
+
 if (-not (Test-Path -LiteralPath $runUat -PathType Leaf)) {
     throw @"
 Unreal Engine 5.6 RunUAT.bat was not found.
