@@ -232,7 +232,7 @@ void AvatarPresentationBridge::setActivity(Activity activity) {
 }
 
 void AvatarPresentationBridge::refreshHardwareProfile() {
-    const auto hardware = automind::runtime::collect_hardware_snapshot();
+    const auto hardware = hardwareMonitor_.sample();
     const auto decision = resourceGovernor_.update(hardware);
     const auto& runtime = decision.profile;
 
