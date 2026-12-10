@@ -1,0 +1,81 @@
+# Universal Avatar Manager (UAM)
+
+Status: architecture contract / implementation plan. This document does not claim that runtime import, retargeting, or lip-sync is already implemented.
+
+## Goal
+Allow the user to select any supported and validated avatar without coupling the character to AutoMindAI's intelligence, memory, voice, or emotion state. The avatar is a presentation endpoint. The conversation engine and persistent profile remain independent of the selected mesh.
+
+## Supported asset strategy
+Unreal Engine does not natively guarantee that arbitrary FBX/GLB files can be imported at runtime. Use two explicit paths:
+1. Installed avatar: import FBX/GLB in the Unreal Editor using the matching importer/plugin, validate it, create a UAvatarProfile data asset, and package the resulting Skeletal Mesh, Anim Blueprint, materials, and textures. Runtime selection loads only packaged/approved assets.
+2. User-supplied avatar: copy the source file into a quarantine/import workspace, validate format, size, skeleton, materials, morph targets and licensing metadata, then run an editor-side or external conversion pipeline. Do not execute scripts or shaders embedded in an asset. Do not advertise arbitrary runtime import until a separately tested importer exists.
+Initial target formats: FBX and glTF 2.0/GLB through editor-side import. Runtime selection uses Unreal assets, not raw source files.
+
+## Architecture boundaries
+- UAvatarProfile (UPrimaryDataAsset): stable ID, display name, asset references, skeleton family, semantic face-control map, viseme map, eye-control map, capability flags, source/license metadata and validation report.
+- UAvatarManagerSubsystem (UGameInstanceSubsystem): enumerate profiles, select profile, asynchronously load approved assets, activate/deactivate presentation actor, preserve selection, and broadcast state changes.
+- UAvatarCompatibilityValidator: validate required components and capability claims before activation. Missing optional capabilities degrade gracefully; invalid skeleton/mesh references reject activation.
+- UAvatarRetargetingAdapter: use IK Rig/IK Retargeter assets per supported skeleton family. Never assume one animation skeleton fits every character.
+- UAvatarFaceAdapter: map semantic controls (blink_left, blink_right, jaw_open, smile, brow_inner_up, etc.) to each avatar's morph targets or animation curves.
+- UAvatarSpeechAdapter: convert audio/phoneme/viseme events into semantic mouth controls. Audio amplitude is only a fallback, not accurate phoneme lip-sync.
+- UAvatarGazeAdapter: drive eye aim and blink controls where the rig supports them.
+- UAvatarEmotionAdapter: map the existing eight AutoMindAI emotion channels to face/body controls. Emotion values remain owned by the host; the avatar adapter only renders them.
+
+## Independence contract
+The selected avatar ID may be stored in presentation settings. It must not be stored as part of conversational memory or used as a key for memory, personality, voice identity, diagnostics, or vehicle data. Replacing an avatar must not reset or migrate those systems.
+
+## Capability levels
+| Level | Requirements | Expected behavior |
+|---|---|---|
+| A - Preview | valid mesh/materials | render and rotate; no animation guarantee |
+| B - Body | compatible skeleton + retarget profile | idle, gestures, head/body pose |
+| C - Face | face rig + semantic curve/morph map | blink, gaze, emotion expressions |
+| D - Speech | jaw + viseme map and timed speech events | phoneme/viseme lip-sync |
+| E - Full | B+C+D plus validated hair/cloth secondary motion | complete presentation |
+Do not silently label an avatar as fully compatible when it only meets Preview level.
+
+## Selection lifecycle
+1. Read profile and validation report.
+2. Check asset references and required capability level.
+3. Load required assets asynchronously.
+4. Spawn a staging actor off-screen.
+5. Verify skeletal mesh, animation instance, face component and adapters.
+6. Apply current emotion/gaze/speech state to staging actor.
+7. Swap active actor only after successful validation.
+8. Persist selected profile ID atomically.
+9. Release previous actor/assets when no longer referenced.
+10. On failure, keep the previous avatar active and report a user-readable reason.
+
+## Security and reliability
+- Accept only supported extensions and bounded file sizes.
+- Import into a quarantine directory; never execute asset-provided scripts.
+- Treat textures/materials as untrusted input and use safe import settings.
+- Record source hash, importer version, engine version, license/source and validation report.
+- Do not overwrite the currently active avatar during import.
+- Keep a last-known-good profile and atomic settings backup.
+- Never download/import assets from arbitrary URLs without explicit user action.
+- Do not redistribute MetaHuman or marketplace assets unless their licenses permit it.
+
+## Initial implementation sequence
+1. Add profile schema and capability enums.
+2. Add profile registry/subsystem for packaged Unreal assets.
+3. Add compatibility validation and a test avatar profile.
+4. Add selection UI and persistent profile ID.
+5. Connect existing eight-channel emotion driver through semantic mappings.
+6. Add skeleton-family retarget assets and validate idle/gesture playback.
+7. Add viseme event bridge and speech curve mapping.
+8. Add editor-side import/validation tooling for FBX and GLB.
+9. Add end-to-end Windows build, asset validation, selection rollback and regression tests.
+
+## Acceptance criteria
+- Selecting a packaged test avatar changes only the presentation actor.
+- Conversation, memory, voice configuration and emotion source remain unchanged.
+- Failed selection leaves the previous avatar active.
+- Unsupported or malformed assets are rejected with a reason.
+- Every avatar reports its actual capability level.
+- A face-capable test avatar blinks and responds to all eight emotion channels.
+- A speech-capable test avatar consumes timestamped viseme events; waveform-only mouth motion is reported as approximate.
+- Windows CI compiles the Unreal plugin with the documented UE version before the feature is called build-verified.
+
+## Current repository integration
+The repository already contains an Unreal companion plugin, an eight-channel emotion contract, face-curve/morph-target mapping and gaze/body/speech parameter structures. These are reusable foundations, but they do not yet constitute a general avatar registry, arbitrary file importer, universal retargeter, or proven end-to-end MetaHuman pipeline. Keep this distinction explicit in release notes.
