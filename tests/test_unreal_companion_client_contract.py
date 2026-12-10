@@ -89,6 +89,7 @@ def main() -> int:
     # Audio payloads are decoded only after metadata and exact byte-size checks.
     require('Type == TEXT("speech.audio")' in inbound and
             'FBase64::Decode(EncodedData, Pcm)' in inbound and
+            'TEXT("channels"), Channels' in inbound and "Channels != 1.0" in inbound and
             "OnSpeechAudioChunk.Broadcast" in inbound,
             "The Unreal client must validate and broadcast decoded PCM audio chunks.")
     require('FSpeechAudioChunkReceived OnSpeechAudioChunk' in header and
