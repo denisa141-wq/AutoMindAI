@@ -2,6 +2,7 @@
 #include "chat_controller.hpp"
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
+#include "backup_controller.hpp"
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
 #include "companion/companion_process_manager.hpp"
 #include <QSettings>
@@ -101,7 +102,9 @@ int main(int argc, char* argv[]) {
     avatar.setThinking(chat.busy());
     QQmlApplicationEngine engine;
     TrayController trayController(&app);
+    BackupController backupController(QString::fromStdString(configPath.string()));
     engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
+    engine.rootContext()->setContextProperty(QStringLiteral("backupController"), &backupController);
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);

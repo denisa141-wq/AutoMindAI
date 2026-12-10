@@ -10,10 +10,52 @@
 #include <system_error>
 #include <utility>
 #include <unordered_set>
+#include <array>
 namespace automind::backup {
 namespace fs=std::filesystem;
 namespace {
+std::string path_to_utf8(const fs::path& path) {
+ const auto encoded=path.generic_u8string();
+ return std::string(reinterpret_cast<const char*>(encoded.data()),encoded.size());
+}
+fs::path path_from_utf8(const std::string& value) {
+ std::u8string encoded;
+ encoded.reserve(value.size());
+ for(const unsigned char byte:value)encoded.push_back(static_cast<char8_t>(byte));
+ try { return fs::path(encoded); }
+ catch (...) { return fs::path(value); }
+}
+struct SecretBuffer {
+ std::vector<std::uint8_t> bytes;
+ ~SecretBuffer() {
+  volatile std::uint8_t* data=bytes.data();
+  for(std::size_t i=0;i<bytes.size();++i)data[i]=0;
+ }
+};
+struct ManifestData { unsigned int version{2U}; std::vector<BackupFile> files; };
 std::atomic<unsigned long long> sequence{0};
+
+std::optional<std::vector<std::uint8_t>> derive_encryption_key(
+    const Sha256Provider& crypto, std::span<const std::uint8_t> master_key,
+    std::string_view snapshot_id) {
+    const std::string label = "AutoMindAI backup file encryption key v1:" + std::string(snapshot_id);
+    const auto hex = crypto.hmac_sha256(label, master_key);
+    if (!hex || hex->size() != 64U) return std::nullopt;
+    std::vector<std::uint8_t> result;
+    result.reserve(32U);
+    for (std::size_t i = 0; i < hex->size(); i += 2U) {
+        const auto digit = [](char value) -> int {
+            if (value >= '0' && value <= '9') return value - '0';
+            if (value >= 'a' && value <= 'f') return value - 'a' + 10;
+            if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+            return -1;
+        };
+        const int high = digit((*hex)[i]), low = digit((*hex)[i + 1U]);
+        if (high < 0 || low < 0) return std::nullopt;
+        result.push_back(static_cast<std::uint8_t>((high << 4) | low));
+    }
+    return result;
+}
 bool valid_digest(const std::string& value){
  return value.size()==64U&&std::all_of(value.begin(),value.end(),[](unsigned char c){return std::isxdigit(c)!=0;});
 }
@@ -23,7 +65,7 @@ bool valid_id(const std::string& id){
 bool safe_relative(const fs::path& path){
  if(path.empty()||path.is_absolute()||path.has_root_name()||path.has_root_directory())return false;
  for(const auto& part:path)if(part==".."||part=="."||part.empty())return false;
- const auto text=path.generic_string();
+ const auto text=path_to_utf8(path);
  return text.find('\n')==std::string::npos&&text.find('\r')==std::string::npos&&
   text.find('\\')==std::string::npos&&text.find(':')==std::string::npos&&text.find('\0')==std::string::npos;
 }
@@ -52,8 +94,8 @@ bool constant_time_equal(const std::string& left,const std::string& right){
 bool write_manifest(const fs::path& path,const std::vector<BackupFile>& entries,
  const Sha256Provider& crypto,std::span<const std::uint8_t> key){
  std::ostringstream body;
- body<<"AUTOMINDAI_BACKUP_V2\n";
- for(const auto& item:entries)body<<item.sha256<<' '<<item.size_bytes<<' '<<std::quoted(item.relative_path.generic_string())<<'\n';
+ body<<"AUTOMINDAI_BACKUP_V3\n";
+ for(const auto& item:entries)body<<item.sha256<<' '<<item.size_bytes<<' '<<std::quoted(path_to_utf8(item.relative_path))<<'\n';
  const auto canonical=body.str();
  const auto mac=crypto.hmac_sha256(canonical,key);
  if(!mac||!valid_digest(*mac))return false;
@@ -63,7 +105,7 @@ bool write_manifest(const fs::path& path,const std::vector<BackupFile>& entries,
  out.flush();
  return out.good();
 }
-std::optional<std::vector<BackupFile>> read_manifest(const fs::path& path,
+std::optional<ManifestData> read_manifest(const fs::path& path,
  const Sha256Provider& crypto,std::span<const std::uint8_t> key){
  std::error_code ec;const auto bytes=fs::file_size(path,ec);
  if(ec||bytes>16U*1024U*1024U)return std::nullopt;
@@ -79,18 +121,22 @@ std::optional<std::vector<BackupFile>> read_manifest(const fs::path& path,
  const auto expected=crypto.hmac_sha256(body,key);
  if(!expected||!valid_digest(*expected)||!constant_time_equal(mac_line,*expected))return std::nullopt;
  std::istringstream in(body);std::string magic;
- if(!std::getline(in,magic)||magic!="AUTOMINDAI_BACKUP_V2")return std::nullopt;
- std::vector<BackupFile> result;std::unordered_set<std::string> seen;std::string line;
+ if(!std::getline(in,magic))return std::nullopt;
+ ManifestData result;
+ if(magic=="AUTOMINDAI_BACKUP_V2")result.version=2U;
+ else if(magic=="AUTOMINDAI_BACKUP_V3")result.version=3U;
+ else return std::nullopt;
+ std::unordered_set<std::string> seen;std::string line;
  while(std::getline(in,line)){
   if(line.empty())return std::nullopt;
   std::istringstream row(line);std::string digest,name;std::uintmax_t size=0;
   if(!(row>>digest>>size>>std::quoted(name)))return std::nullopt;
   row>>std::ws;if(!row.eof())return std::nullopt;
-  fs::path relative(name);
-  if(!valid_digest(digest)||!safe_relative(relative)||!seen.insert(relative.generic_string()).second||result.size()>=100000U)return std::nullopt;
-  result.push_back({relative,size,digest});
+  fs::path relative=path_from_utf8(name);
+  if(!valid_digest(digest)||!safe_relative(relative)||!seen.insert(path_to_utf8(relative)).second||result.files.size()>=100000U)return std::nullopt;
+  result.files.push_back({relative,size,digest});
  }
- if(in.bad()||result.empty())return std::nullopt;
+ if(in.bad()||result.files.empty())return std::nullopt;
  return result;
 }
 }
@@ -110,7 +156,14 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
  if(files.empty())return {false,{},"No files selected"};
  const auto id=new_id();const auto stage=backup/(".staging-"+id);const auto published=backup/id;
  fs::create_directory(stage,ec);if(ec)return {false,{},"Cannot create staging directory"};
+#ifndef _WIN32
+ fs::permissions(stage,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec){std::error_code ignored;fs::remove_all(stage,ignored);return {false,{},"Cannot restrict staging directory permissions"};}
+#endif
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(stage,ignored);};
+ auto derived_key=derive_encryption_key(crypto_provider_,manifest_key_,id);
+ if(!derived_key){cleanup();return {false,{},"Cannot derive encryption key"};}
+ SecretBuffer encryption_key{std::move(*derived_key)};
  std::vector<BackupFile> entries;
  for(const auto& relative:files){
   if(!safe_relative(relative)||has_symlink(source,relative)){cleanup();return {false,{},"Unsafe path or symbolic link"};}
@@ -122,13 +175,30 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
   const auto digest=crypto_provider_.sha256_file(input);
   if(!digest||!valid_digest(*digest)){cleanup();return {false,{},"SHA-256 provider failed"};}
   const auto size=fs::file_size(input,ec);if(ec){cleanup();return {false,{},"Cannot read input size"};}
-  const auto output=stage/"files"/relative;fs::create_directories(output.parent_path(),ec);
-  if(ec){cleanup();return {false,{},"Cannot create snapshot tree"};}
-  fs::copy_file(input,output,fs::copy_options::none,ec);if(ec){cleanup();return {false,{},"File copy failed"};}
-  const auto copied_size=fs::file_size(output,ec);const auto copied_digest=crypto_provider_.sha256_file(output);
-  if(ec||copied_size!=size||!copied_digest||*copied_digest!=*digest){cleanup();return {false,{},"Copied file integrity check failed"};}
+  auto encrypted_relative=relative;
+  encrypted_relative+=fs::path(".amenc");
+  const auto output=stage/"files"/encrypted_relative;
+  fs::create_directories(output.parent_path(),ec);
+  if(ec){cleanup();return {false,{},"Cannot create encrypted snapshot tree"};}
+  const bool encrypted=crypto_provider_.encrypt_file(input,output,encryption_key.bytes);
+  if(!encrypted){cleanup();return {false,{},"AES-256-GCM encryption failed"};}
+  const auto verify_dir=stage/".verify";fs::create_directories(verify_dir,ec);
+  if(ec){cleanup();return {false,{},"Cannot create verification staging directory"};}
+  const auto plaintext_check=verify_dir/relative;
+  fs::create_directories(plaintext_check.parent_path(),ec);
+  if(ec||!crypto_provider_.decrypt_file(output,plaintext_check,encryption_key.bytes)){
+   cleanup();return {false,{},"Encrypted snapshot authentication failed"};
+  }
+  const auto copied_size=fs::file_size(plaintext_check,ec);
+  const auto copied_digest=crypto_provider_.sha256_file(plaintext_check);
+  fs::remove(plaintext_check,ec);
+  if(ec||copied_size!=size||!copied_digest||*copied_digest!=*digest){
+   cleanup();return {false,{},"Encrypted snapshot integrity check failed"};
+  }
   entries.push_back({relative,size,*digest});
  }
+ fs::remove_all(stage/".verify",ec);
+ if(ec){cleanup();return {false,{},"Cannot remove plaintext verification staging"};}
  if(!write_manifest(stage/"manifest.txt",entries,crypto_provider_,manifest_key_)){cleanup();return {false,{},"Cannot write authenticated manifest"};}
  fs::rename(stage,published,ec);if(ec){cleanup();return {false,{},"Cannot publish snapshot atomically"};}
  return {true,id,{}};
@@ -137,20 +207,54 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
  VerificationResult result;
  if(manifest_key_.size()<32U){result.errors.push_back("Manifest key must contain at least 32 bytes");return result;}
  if(!valid_id(id)){result.errors.push_back("Invalid snapshot ID");return result;}
+ std::error_code ec;
  const auto snapshot=backup_root_/id;
  if(has_symlink(backup_root_,id)){result.errors.push_back("Snapshot path contains a symbolic link");return result;}
- const auto entries=read_manifest(snapshot/"manifest.txt",crypto_provider_,manifest_key_);
- if(!entries){result.errors.push_back("Manifest missing, unauthenticated or malformed");return result;}
- for(const auto& item:*entries){
-  const auto file=snapshot/"files"/item.relative_path;std::error_code ec;
-  if(has_symlink(snapshot,fs::path("files")/item.relative_path)||!fs::is_regular_file(fs::symlink_status(file,ec))||ec){
-   result.errors.push_back("Missing or unsafe snapshot file: "+item.relative_path.generic_string());continue;
-  }
-  const auto size=fs::file_size(file,ec);const auto digest=crypto_provider_.sha256_file(file);
-  if(ec||size!=item.size_bytes||!digest||*digest!=item.sha256){result.errors.push_back("Integrity mismatch: "+item.relative_path.generic_string());continue;}
-  result.files.push_back(item);
+ if(has_symlink(snapshot,"manifest.txt")){result.errors.push_back("Manifest path contains a symbolic link");return result;}
+ const auto manifest_status=fs::symlink_status(snapshot/"manifest.txt",ec);
+ if(ec||!fs::is_regular_file(manifest_status)){result.errors.push_back("Manifest is missing or not a regular file");return result;}
+ const auto manifest=read_manifest(snapshot/"manifest.txt",crypto_provider_,manifest_key_);
+ if(!manifest){result.errors.push_back("Manifest missing, unauthenticated or malformed");return result;}
+ result.format_version=manifest->version;
+ const auto verify_root=fs::temp_directory_path(ec)/("automindai-verify-"+new_id());
+ if(ec){result.errors.push_back("Cannot locate temporary verification directory");return result;}
+ fs::create_directory(verify_root,ec);
+ if(ec){result.errors.push_back("Cannot create temporary verification directory");return result;}
+#ifndef _WIN32
+ fs::permissions(verify_root,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec){std::error_code ignored;fs::remove_all(verify_root,ignored);result.errors.push_back("Cannot secure temporary verification directory");return result;}
+#endif
+ const auto cleanup=[&]{std::error_code ignored;fs::remove_all(verify_root,ignored);};
+ SecretBuffer encryption_key;
+ if(manifest->version==3U){
+  auto derived=derive_encryption_key(crypto_provider_,manifest_key_,id);
+  if(!derived){cleanup();result.errors.push_back("Cannot derive encryption key");return result;}
+  encryption_key.bytes=std::move(*derived);
  }
- result.valid=result.errors.empty()&&result.files.size()==entries->size();return result;
+ for(const auto& item:manifest->files){
+  auto stored_relative=item.relative_path;
+  if(manifest->version==3U)stored_relative+=fs::path(".amenc");
+  const auto stored=snapshot/"files"/stored_relative;
+  if(has_symlink(snapshot,fs::path("files")/stored_relative)||
+     !fs::is_regular_file(fs::symlink_status(stored,ec))||ec){
+   ec.clear();result.errors.push_back("Missing or unsafe snapshot file: "+path_to_utf8(item.relative_path));continue;
+  }
+  fs::path content=stored;
+  if(manifest->version==3U){
+   content=verify_root/item.relative_path;
+   fs::create_directories(content.parent_path(),ec);
+   if(ec||!crypto_provider_.decrypt_file(stored,content,encryption_key.bytes)){
+    ec.clear();result.errors.push_back("Encrypted file authentication failed: "+path_to_utf8(item.relative_path));continue;
+   }
+  }
+  const auto size=fs::file_size(content,ec);const auto digest=crypto_provider_.sha256_file(content);
+  if(ec||size!=item.size_bytes||!digest||*digest!=item.sha256){
+   ec.clear();result.errors.push_back("Integrity mismatch: "+path_to_utf8(item.relative_path));
+  }else result.files.push_back(item);
+ }
+ cleanup();
+ result.valid=result.errors.empty()&&result.files.size()==manifest->files.size();
+ return result;
 }
 BackupResult BackupManager::restore_snapshot(const std::string& id)const{
  const auto verified=verify_snapshot(id);if(!verified.valid)return {false,id,"Snapshot verification failed"};
@@ -160,15 +264,37 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
  if(fs::exists(stage)||fs::exists(rollback))return {false,id,"Restore staging path exists"};
  fs::create_directory(stage,ec);if(ec)return {false,id,"Cannot create restore stage"};
  fs::create_directory(rollback,ec);if(ec){fs::remove_all(stage);return {false,id,"Cannot create rollback directory"};}
+#ifndef _WIN32
+ fs::permissions(stage,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(!ec)fs::permissions(rollback,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec){std::error_code ignored;fs::remove_all(stage,ignored);fs::remove_all(rollback,ignored);return {false,id,"Cannot secure restore staging directories"};}
+#endif
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(stage,ignored);fs::remove_all(rollback,ignored);};
  const auto snapshot_files=backup_root_/id/"files";
+ SecretBuffer encryption_key;
+ if(verified.format_version==3U){
+  auto derived=derive_encryption_key(crypto_provider_,manifest_key_,id);
+  if(!derived){cleanup();return {false,id,"Cannot derive encryption key"};}
+  encryption_key.bytes=std::move(*derived);
+ }
  for(const auto& item:verified.files){
   const auto staged=stage/item.relative_path;fs::create_directories(staged.parent_path(),ec);
   if(ec){cleanup();return {false,id,"Cannot prepare restore tree"};}
-  fs::copy_file(snapshot_files/item.relative_path,staged,fs::copy_options::none,ec);
-  if(ec){cleanup();return {false,id,"Cannot stage restore file"};}
+  if(verified.format_version==3U){
+   auto encrypted_relative=item.relative_path;
+   encrypted_relative+=fs::path(".amenc");
+   if(!crypto_provider_.decrypt_file(snapshot_files/encrypted_relative,staged,encryption_key.bytes)){
+    cleanup();return {false,id,"Cannot authenticate/decrypt snapshot file"};
+   }
+  }else{
+   fs::copy_file(snapshot_files/item.relative_path,staged,fs::copy_options::none,ec);
+   if(ec){cleanup();return {false,id,"Cannot stage legacy snapshot file"};}
+  }
   const auto digest=crypto_provider_.sha256_file(staged);
-  if(!digest||*digest!=item.sha256){cleanup();return {false,id,"Staged restore integrity failure"};}
+  const auto size=fs::file_size(staged,ec);
+  if(ec||size!=item.size_bytes||!digest||*digest!=item.sha256){
+   cleanup();return {false,id,"Staged restore integrity failure"};
+  }
  }
  std::vector<fs::path> committed;bool immediate_rollback_failed=false;
  for(const auto& item:verified.files){
@@ -200,4 +326,51 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
  }
  cleanup();return {true,id,{}};
 }
+
+std::vector<SnapshotInfo> BackupManager::list_snapshots() const {
+ std::vector<SnapshotInfo> snapshots;
+ std::error_code ec;
+ if(!fs::exists(backup_root_,ec)||ec)return snapshots;
+ for(fs::directory_iterator it(backup_root_,ec),end;!ec&&it!=end;it.increment(ec)){
+  const auto name=it->path().filename().string();
+  if(!valid_id(name))continue;
+  const auto status=it->symlink_status(ec);
+  if(ec){ec.clear();continue;}
+  if(fs::is_symlink(status)||!fs::is_directory(status))continue;
+  const auto verified=verify_snapshot(name);
+  snapshots.push_back({name,verified.valid,verified.format_version,verified.errors});
+ }
+ std::sort(snapshots.begin(),snapshots.end(),[](const SnapshotInfo& a,const SnapshotInfo& b){
+  return a.id>b.id;
+ });
+ return snapshots;
+}
+
+PruneResult BackupManager::prune_snapshots(std::size_t keep_last,bool dry_run) const {
+ PruneResult result;
+ if(keep_last==0U){result.errors.push_back("Retention must preserve at least one verified snapshot");return result;}
+ const auto snapshots=list_snapshots();
+ std::size_t valid_kept=0;
+ for(const auto& snapshot:snapshots){
+  if(!snapshot.valid){result.preserved.push_back(snapshot.id);continue;}
+  if(valid_kept<keep_last){result.preserved.push_back(snapshot.id);++valid_kept;}
+  else result.candidates.push_back(snapshot.id);
+ }
+ if(dry_run)return result;
+ for(const auto& id:result.candidates){
+  const auto check=verify_snapshot(id);
+  if(!check.valid){result.preserved.push_back(id);result.errors.push_back("Snapshot changed during prune; preserved: "+id);continue;}
+  std::error_code ec;
+  const auto path=backup_root_/id;
+  const auto status=fs::symlink_status(path,ec);
+  if(ec||fs::is_symlink(status)||!fs::is_directory(status)){
+   result.preserved.push_back(id);result.errors.push_back("Unsafe snapshot path; preserved: "+id);continue;
+  }
+  fs::remove_all(path,ec);
+  if(ec){result.preserved.push_back(id);result.errors.push_back("Cannot remove snapshot "+id+": "+ec.message());}
+  else result.removed.push_back(id);
+ }
+ return result;
+}
+
 } // namespace automind::backup
