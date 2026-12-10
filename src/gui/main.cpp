@@ -55,8 +55,18 @@ int main(int argc, char* argv[]) {
             qWarning() << "AutoMindAI Unreal companion:" << reason;
         });
     QObject::connect(&companion, &automind::companion::CompanionProcessManager::ready,
-        &app, []() {
+        &app, [&companion, &avatar]() {
             qInfo() << "AutoMindAI Unreal companion authenticated.";
+            QString error;
+            if (!companion.sendAvatarState(avatar.companionState(), &error) && !error.isEmpty())
+                qWarning() << "AutoMindAI initial avatar state:" << error;
+        });
+    QObject::connect(&avatar, &AvatarPresentationBridge::stateChanged,
+        &app, [&companion, &avatar]() {
+            if (!companion.isConnected()) return;
+            QString error;
+            if (!companion.sendAvatarState(avatar.companionState(), &error) && !error.isEmpty())
+                qWarning() << "AutoMindAI avatar state update:" << error;
         });
     QSettings companionSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
     const QString companionExecutable = companionSettings.value(

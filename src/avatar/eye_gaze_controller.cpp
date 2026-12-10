@@ -104,14 +104,22 @@ void EyeGazeController::update_micro_saccades(bool enabled, float delta_seconds)
 
 void EyeGazeController::update_automatic_blink(
     bool enabled, bool suppressed, float delta_seconds) noexcept {
-    if (!enabled || suppressed) {
+    if (!enabled) {
+        automatic_blink_active_ = false;
+        blink_age_seconds_ = 0.0F;
+        automatic_blink_weight_ = 0.0F;
+        blink_elapsed_seconds_ = 0.0F;
+        next_blink_seconds_ = kMinBlinkIntervalSeconds +
+            random_unit(random_state_) * kBlinkIntervalVariationSeconds;
+        return;
+    }
+    if (suppressed) {
+        // Defer a pending blink during a short speech accent without resetting
+        // the interval; prolonged speech cannot postpone blinking indefinitely.
         if (automatic_blink_active_) {
             automatic_blink_active_ = false;
             blink_age_seconds_ = 0.0F;
             automatic_blink_weight_ = 0.0F;
-            blink_elapsed_seconds_ = 0.0F;
-            next_blink_seconds_ = kMinBlinkIntervalSeconds +
-                random_unit(random_state_) * kBlinkIntervalVariationSeconds;
         }
         return;
     }
@@ -158,11 +166,17 @@ void EyeGazeController::update_automatic_blink(
 void EyeGazeController::update(const EyeTarget& target, float delta_seconds) noexcept {
     if (!std::isfinite(delta_seconds) || delta_seconds <= 0.0F) return;
     const float dt = clamp(delta_seconds, 0.0F, 0.1F);
-    update_micro_saccades(target.micro_saccades_enabled, dt);
-    update_automatic_blink(target.automatic_blink_enabled,
-                           target.suppress_automatic_blink, dt);
-
     auto angles = resolve_angles(target);
+    const bool large_gaze_shift =
+        std::abs(angles.left_yaw - state_.left_yaw_degrees) > 4.0F ||
+        std::abs(angles.left_pitch - state_.left_pitch_degrees) > 3.0F ||
+        std::abs(angles.right_yaw - state_.right_yaw_degrees) > 4.0F ||
+        std::abs(angles.right_pitch - state_.right_pitch_degrees) > 3.0F;
+    update_micro_saccades(target.micro_saccades_enabled && !large_gaze_shift, dt);
+    const float emphasis = clamp(finite_or_zero(target.speech_emphasis), 0.0F, 1.0F);
+    const bool speech_accent = target.speech_active && emphasis >= 0.82F;
+    update_automatic_blink(target.automatic_blink_enabled,
+                           target.suppress_automatic_blink || speech_accent, dt);
     float micro_envelope = 0.0F;
     if (target.micro_saccades_enabled &&
         micro_saccade_age_seconds_ < micro_saccade_duration_seconds_) {
