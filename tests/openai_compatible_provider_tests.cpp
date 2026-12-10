@@ -53,6 +53,16 @@ void supports_custom_compatible_endpoint() {
     CHECK(transport->request.url == "https://example.test/api/v1/chat/completions");
 }
 
+void preserves_full_chat_completions_endpoint() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.base_url = "https://example.test/v1/chat/completions";
+    settings.api_key = "key";
+    OpenAICompatibleProvider provider(transport, settings);
+    CHECK(provider.generate({{MessageRole::User, "Hi"}}, {}).success);
+    CHECK(transport->request.url == "https://example.test/v1/chat/completions");
+}
+
 void keyless_loopback_provider_sends_without_authorization_header() {
     auto transport = std::make_shared<FakeTransport>();
     OpenAICompatibleSettings settings;
@@ -172,6 +182,7 @@ void rejects_oversized_response() {
 int main() {
     sends_openai_compatible_request();
     supports_custom_compatible_endpoint();
+    preserves_full_chat_completions_endpoint();
     missing_key_does_not_send();
     keyless_loopback_provider_sends_without_authorization_header();
     keyless_remote_http_endpoint_is_rejected();
