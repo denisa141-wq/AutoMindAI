@@ -99,3 +99,35 @@ Avatar choice is persisted per authenticated AutoMindAI account, not globally pe
 - A missing/corrupt owner avatar falls back without changing any other user's profile.
 - Cloud sync conflict, offline login, account removal and backup restore preserve account boundaries.
 - Automated tests cover account switching, authorization checks, persistence, rollback and corrupted profile data.
+
+## Repository audit: prerequisites for multi-user implementation
+
+The current source does not yet expose an authenticated AutoMindAI end-user identity or an owner-role service. The existing mechanisms must not be mistaken for either:
+
+- `ProfileController` persists assistant and avatar settings in one installation configuration file. It has no authenticated account key, so its current avatar selection is installation-wide rather than per account.
+- `CompanionServer` validates an ephemeral token issued to the local Unreal companion process. This authenticates the companion connection, not the human user, and carries no owner role.
+- `avatar_quality_policy` selects a reversible quality tier from hardware and safety conditions. It is suitable as the hardware-safety ceiling, not as an owner authorization mechanism.
+
+Consequently, do not implement per-user selection by adding an `isOwner` Boolean to QML, the companion payload, or a locally editable INI value. Such a flag would be client-controlled and would not establish ownership.
+
+### Required host-side implementation order
+
+1. Introduce a host-owned authentication boundary that returns an immutable internal account UUID only after successful authentication. UI display names, email strings, client payloads and Unreal process tokens are not identity keys.
+2. Introduce an owner authorization service. Owner enrollment must be an explicit, authenticated setup/recovery operation; normal account creation and first login must not silently acquire ownership. Owner claims must be generated and checked by the host, never accepted from QML or Unreal.
+3. Add a per-account avatar profile repository behind that identity boundary. Persist selected profile ID, quality preference, expression/animation preferences, last-known-good profile ID and schema version. Use atomic writes or transactional storage, OS-protected per-user data directories, and a recoverable backup.
+4. Bind the active account to the application session. On logout, account change, authentication expiry or account deletion, stop applying the previous account's profile, clear transient presentation state, then load the newly authenticated account's profile.
+5. Apply owner presentation as a preference, then clamp it through the existing hardware/thermal/battery/diagnostic safety policy. Owner status must never bypass hardware limits or asset licensing.
+6. Keep the Unreal companion presentation-only. If it receives an account-scoped avatar selection, that selection must be sent by the authenticated host after account authorization; the companion must not choose or promote an owner account.
+
+### Required tests before enabling the feature
+
+- A and B have different stable account IDs and independent avatar preferences; logout/login restores the correct selection.
+- An expired or missing authentication context cannot read or write an account profile.
+- QML and Unreal payloads cannot grant owner status or change the active account identity.
+- Only the host's owner authorization service can enable the owner presentation preference.
+- A high owner quality request is reduced by the hardware safety ceiling during thermal pressure, battery saver and active vehicle diagnostics.
+- Corrupt profile data falls back to last-known-good/default without overwriting another account's data.
+- Profile writes survive process interruption and restore from backup.
+- No account switch can briefly display the previous user's private avatar selection.
+
+Implementation status: this audit is a source-backed design gate. The multi-user behavior is not yet implemented and must not be advertised as available until the host authentication boundary, profile repository and tests are merged and verified.
