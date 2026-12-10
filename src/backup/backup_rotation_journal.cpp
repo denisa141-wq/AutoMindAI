@@ -178,11 +178,17 @@ bool safe_journal_path(const fs::path& path, std::string& error) {
     }
 #endif
     const auto existing = fs::symlink_status(path, ec);
-    if (!ec && (fs::is_symlink(existing) || !fs::is_regular_file(existing))) {
+    const bool missing = ec == std::errc::no_such_file_or_directory ||
+        (!ec && existing.type() == fs::file_type::not_found);
+    if (missing) {
+        ec.clear();
+    } else if (ec) {
+        error = "Cannot inspect journal path"; return false;
+    } else if (fs::is_symlink(existing) || !fs::is_regular_file(existing)) {
         error = "Existing journal path is not a regular file"; return false;
     }
 #ifndef _WIN32
-    if (!ec) {
+    if (!missing) {
         struct stat file_info{};
         if (::lstat(path.c_str(), &file_info) != 0 || !S_ISREG(file_info.st_mode) ||
             file_info.st_uid != ::getuid() || file_info.st_nlink != 1 ||
@@ -191,9 +197,6 @@ bool safe_journal_path(const fs::path& path, std::string& error) {
         }
     }
 #endif
-    if (ec != std::errc::no_such_file_or_directory && ec) {
-        error = "Cannot inspect journal path"; return false;
-    }
     error.clear();
     return true;
 }
