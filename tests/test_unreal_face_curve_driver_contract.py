@@ -219,6 +219,8 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("TongueOut = FMath::Max", speech)
         self.assertIn("TongueUp = FMath::Max", speech)
         self.assertIn("TongueCurl = FMath::Max", speech)
+        self.assertIn('V == TEXT("aa")', speech)
+        self.assertIn("TongueDown = FMath::Max", speech)
 
     def test_tongue_viseme_mapping_uses_russian_articulation_groups(self):
         source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
