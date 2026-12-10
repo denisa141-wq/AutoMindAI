@@ -367,6 +367,10 @@ ApplicationWindow {
                                             Binding { target: avatar3dLoader.item; property: "mouthFrownRight"; value: avatarController.mouthFrownRight; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "jawOpen"; value: avatarController.jawOpen; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "mouthPucker"; value: avatarController.mouthPucker; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "tongueOut"; value: avatarController.tongueOut; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "tongueUp"; value: avatarController.tongueUp; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "tongueDown"; value: avatarController.tongueDown; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "tongueCurl"; value: avatarController.tongueCurl; when: avatar3dLoader.status === Loader.Ready }
                                             Binding {
                                                 target: avatar3dLoader.item
                                                 property: "activity"

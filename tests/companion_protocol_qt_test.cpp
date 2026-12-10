@@ -127,7 +127,11 @@ int main(int argc, char* argv[]) {
             QJsonObject{{QStringLiteral("offset_ms"), 90},
                         {QStringLiteral("duration_ms"), 120},
                         {QStringLiteral("viseme"), QStringLiteral("aa")},
-                        {QStringLiteral("weight"), 0.8}}
+                        {QStringLiteral("weight"), 0.8}},
+            QJsonObject{{QStringLiteral("offset_ms"), 210},
+                        {QStringLiteral("duration_ms"), 70},
+                        {QStringLiteral("viseme"), QStringLiteral("RU_PALATAL")},
+                        {QStringLiteral("weight"), 1.0}}
         }}
     };
     const QByteArray visemeBytes = automind::companion::encode(message, &error);

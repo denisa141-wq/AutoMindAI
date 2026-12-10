@@ -33,11 +33,13 @@ The speech aligner must emit time-aligned phoneme intervals from the actual synt
 |---|---|---|
 | п, б, м | PP | Lips visibly close, then release |
 | ф, в | FF | Lower lip approaches upper teeth |
-| т, д, н, л | DD / nn | Small jaw opening; tongue articulation should not be faked with lip movement |
-| к, г, х | kk | Moderate jaw opening |
-| с, з, ш, ж, щ | SS / CH | Narrow or slightly rounded mouth; validate sibilant grouping against the rig |
-| ч, ц | CH / SS | Brief constriction, no exaggerated jaw drop |
-| р | RR | Moderate opening, neutral-to-rounded lips |
+| т, д, н | RU_DENTAL | Tongue tip approaches upper teeth/alveolar ridge |
+| л | RU_LATERAL | Tongue tip raised with lateral airflow shaping |
+| мягкие согласные, й | RU_PALATAL | Tongue front/body raises toward the hard palate |
+| к, г, х | RU_VELAR | Back of tongue raises toward the soft palate |
+| с, з, ц | RU_SIBILANT | Narrow central groove; no exaggerated jaw drop |
+| ш, ж, ч, щ | RU_POSTALVEOLAR | Raised/retracted tongue front; verify exact curve response on the rig |
+| р | RU_TRILL | Tongue tip set for alveolar vibration |
 | а, я (after phonological normalization) | aa | Largest jaw opening |
 | э, е | E | Mid opening, slight spread |
 | и, ы | ih | Narrow opening, slight spread |
@@ -62,7 +64,8 @@ Use the exact same WAV and transcript for each run. Include silence at the start
 
 - Native plugin compiles for Win64 Development and Editor configurations.
 - The real MetaHuman Face Animation Blueprint receives the curve map during PIE.
-- The six speech curves visibly follow the Russian WAV; curve timestamps and audio playback share the same time origin.
+- All 17 configured speech curves visibly follow the Russian WAV; curve timestamps and audio playback share the same time origin.
+- RU_DENTAL, RU_PALATAL, RU_SIBILANT, RU_POSTALVEOLAR, RU_VELAR, RU_TRILL and RU_LATERAL each drive distinct, bounded tongue-control channels.
 - `PP`, `FF`, `aa`, `oh`, and `ou` produce the expected closure, lip/teeth contact, jaw opening, rounding and pucker.
 - Sibilants and consonant clusters do not cause rapid, unstable mouth flicker.
 - Emotion curves remain visible while speech is active; speech does not erase the emotion state.

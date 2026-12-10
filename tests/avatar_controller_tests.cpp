@@ -87,6 +87,18 @@ void speech_level_drives_jaw_and_resets_outside_speaking() {
     avatar.set_emotion(Emotion::Happy); CHECK(avatar.state().face.mouth_smile_left > 0.0F);
     avatar.set_enabled(false); CHECK(avatar.state().face.mouth_smile_left == 0.0F);
 }
+void tongue_pose_rejects_invalid_values_and_updates_all_channels() {
+    AvatarController avatar;
+    CHECK(avatar.set_tongue_pose(0.1F, 0.2F, 0.3F, 0.4F));
+    CHECK(std::abs(avatar.state().face.tongue_out - 0.1F) < 0.0001F);
+    CHECK(std::abs(avatar.state().face.tongue_up - 0.2F) < 0.0001F);
+    CHECK(std::abs(avatar.state().face.tongue_down - 0.3F) < 0.0001F);
+    CHECK(std::abs(avatar.state().face.tongue_curl - 0.4F) < 0.0001F);
+    CHECK(!avatar.set_tongue_pose(-0.1F, 0.0F, 0.0F, 0.0F));
+    CHECK(!avatar.set_tongue_pose(0.0F, 1.1F, 0.0F, 0.0F));
+    CHECK(!avatar.set_tongue_pose(0.0F, 0.0F, std::nanf(""), 0.0F));
+    CHECK(!avatar.set_tongue_pose(0.0F, 0.0F, 0.0F, 2.0F));
+}
 void asset_uri_is_bounded() {
     AvatarController avatar; CHECK(!avatar.set_asset_uri(std::string(2049, 'a')));
     CHECK(avatar.set_asset_uri("file:///avatar.glb"));
@@ -97,6 +109,7 @@ int main() {
     invalid_audio_levels_are_rejected(); disabling_voice_or_avatar_silences_lip_sync();
     emotion_and_wind_state_are_bounded(); all_eight_emotion_channels_are_independent_and_reset();
     emotions_map_to_bounded_facial_morph_channels(); speech_level_drives_jaw_and_resets_outside_speaking();
+    tongue_pose_rejects_invalid_values_and_updates_all_channels();
     asset_uri_is_bounded();
     if (failures != 0) { std::cerr << failures << " avatar tests failed\n"; return 1; }
     std::cout << "All avatar controller tests passed\n"; return 0;

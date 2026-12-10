@@ -19,12 +19,12 @@ int main() {
         assert(event.offset_ms <= 30000);
         assert(event.viseme == "sil" || event.viseme == "PP" ||
             event.viseme == "FF" || event.viseme == "TH" ||
-            event.viseme == "DD" || event.viseme == "kk" ||
-            event.viseme == "CH" || event.viseme == "SS" ||
-            event.viseme == "nn" || event.viseme == "RR" ||
             event.viseme == "aa" || event.viseme == "E" ||
             event.viseme == "ih" || event.viseme == "oh" ||
-            event.viseme == "ou");
+            event.viseme == "ou" || event.viseme == "RU_DENTAL" ||
+            event.viseme == "RU_PALATAL" || event.viseme == "RU_SIBILANT" ||
+            event.viseme == "RU_POSTALVEOLAR" || event.viseme == "RU_VELAR" ||
+            event.viseme == "RU_TRILL" || event.viseme == "RU_LATERAL");
     }
 
     const auto bounded = build_viseme_timeline(
@@ -90,7 +90,7 @@ int main() {
     assert(russianVisemes.size() == 3);
     assert(russianVisemes[0].viseme == "PP");
     assert(russianVisemes[1].viseme == "aa");
-    assert(russianVisemes[2].viseme == "CH");
+    assert(russianVisemes[2].viseme == "RU_POSTALVEOLAR");
 
     // IPA phones that were previously missing must map instead of rejecting
     // the entire aligned utterance.
@@ -102,12 +102,10 @@ int main() {
         {"ʑ", 320, 80, 1.0F}
     };
     const auto palatalizedVisemes = build_viseme_timeline(palatalizedIpa, 400, 400);
-    assert(palatalizedVisemes.size() == 4);
-    assert(palatalizedVisemes[0].viseme == "kk");
-    assert(palatalizedVisemes[0].duration_ms == 160);
-    assert(palatalizedVisemes[1].viseme == "DD");
-    assert(palatalizedVisemes[2].viseme == "kk");
-    assert(palatalizedVisemes[3].viseme == "CH");
+    assert(palatalizedVisemes.size() == 2);
+    assert(palatalizedVisemes[0].viseme == "RU_PALATAL");
+    assert(palatalizedVisemes[0].duration_ms == 320);
+    assert(palatalizedVisemes[1].viseme == "RU_POSTALVEOLAR");
 
     std::string rejectionReason;
     assert(build_viseme_timeline(unknownPhoneme, 400, 800, 512, &rejectionReason).empty());

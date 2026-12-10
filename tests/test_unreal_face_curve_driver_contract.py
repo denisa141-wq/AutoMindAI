@@ -71,6 +71,23 @@ class FaceCurveDriverContractTests(unittest.TestCase):
             self.assertIn(f"SpeechCurves.{name}", self.cpp)
             self.assertIn(f"FName {name}", self.header)
 
+    def test_russian_visemes_map_to_seven_configurable_meta_human_curves(self):
+        channels = {
+            "RU_DENTAL": "RussianDental",
+            "RU_PALATAL": "RussianPalatal",
+            "RU_SIBILANT": "RussianSibilant",
+            "RU_POSTALVEOLAR": "RussianPostalveolar",
+            "RU_VELAR": "RussianVelar",
+            "RU_TRILL": "RussianTrill",
+            "RU_LATERAL": "RussianLateral",
+        }
+        speech = self.cpp.split("void UFaceCurveDriverComponent::EvaluateSpeechCurves", 1)[1]
+        for viseme, channel in channels.items():
+            with self.subTest(viseme=viseme):
+                self.assertIn(f'TEXT("{viseme}")', self.cpp)
+                self.assertIn("FName " + channel, self.header)
+                self.assertIn("SpeechCurves." + channel, speech)
+
     def test_test_avatar_rejects_non_finite_emotion_values(self):
         source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp").read_text(encoding="utf-8")
         self.assertIn("FMath::IsFinite(N)", source)
@@ -198,6 +215,38 @@ class FaceCurveDriverContractTests(unittest.TestCase):
     def test_viseme_neutral_gaps_remain_bounded_by_transition_windows(self):
         self.assertIn("Now < EnvelopeStart || Now >= EnvelopeEnd", self.cpp)
         self.assertIn("if (Envelope <= KINDA_SMALL_NUMBER) continue;", self.cpp)
+
+    def test_avatar_face_component_exposes_and_smooths_tongue_morphs(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
+        header = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h").read_text(encoding="utf-8")
+        for channel in ("TongueOut", "TongueUp", "TongueDown", "TongueCurl"):
+            self.assertIn(f"float {channel} = 0.f", header)
+            self.assertIn(f'TEXT("{channel[0].lower() + channel[1:]}")', source)
+            self.assertIn(f"TargetInput.{channel}", source)
+            self.assertIn(f"CurrentInput.{channel}", source)
+
+    def test_metahuman_speech_curves_expose_configurable_tongue_channels(self):
+        for name in ("TongueOut", "TongueUp", "TongueDown", "TongueCurl"):
+            self.assertIn(f"FName {name}", self.header)
+            self.assertIn(f"SpeechCurves.{name}", self.cpp)
+        speech = self.cpp.split("void UFaceCurveDriverComponent::EvaluateSpeechCurves", 1)[1]
+        self.assertIn('V == TEXT("TH")', speech)
+        self.assertIn('V == TEXT("DD") || V == TEXT("nn")', speech)
+        self.assertIn('V == TEXT("RR")', speech)
+        self.assertIn("TongueOut = FMath::Max", speech)
+        self.assertIn("TongueUp = FMath::Max", speech)
+        self.assertIn("TongueCurl = FMath::Max", speech)
+        self.assertIn('V == TEXT("aa")', speech)
+        self.assertIn("TongueDown = FMath::Max", speech)
+
+    def test_tongue_viseme_mapping_uses_russian_articulation_groups(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
+        self.assertIn('V == TEXT("TH")', source)
+        self.assertIn('V == TEXT("DD") || V == TEXT("nn")', source)
+        self.assertIn('V == TEXT("RR")', source)
+        self.assertIn("TongueOut = FMath::Max", source)
+        self.assertIn("TongueUp = FMath::Max", source)
+        self.assertIn("TongueCurl = FMath::Max", source)
 
 
 if __name__ == "__main__":
