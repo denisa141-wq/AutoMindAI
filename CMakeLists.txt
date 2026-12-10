@@ -307,6 +307,17 @@ if(BUILD_TESTING)
     add_test(NAME onnxruntime_genai_provider_tests
         COMMAND onnxruntime_genai_provider_tests)
 
+    add_executable(local_model_catalog_tests
+        tests/local_model_catalog_tests.cpp)
+    target_link_libraries(local_model_catalog_tests PRIVATE automind_core)
+    automindai_enable_warnings(local_model_catalog_tests)
+    if(MSVC)
+        target_compile_options(local_model_catalog_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(local_model_catalog_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME local_model_catalog_tests COMMAND local_model_catalog_tests)
+
     if(AUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI)
         add_executable(onnxruntime_genai_model_smoke
             tests/onnxruntime_genai_model_smoke.cpp)
