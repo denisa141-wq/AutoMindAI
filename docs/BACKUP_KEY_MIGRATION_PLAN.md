@@ -50,3 +50,10 @@ This is a locking primitive and its contention test only. The transactional coor
 ## Transaction journal storage
 
 BackupRotationJournalStore is implemented as a durable, versioned, HMAC-authenticated journal primitive. It stores transaction phase, active/staged/rollback paths for the snapshot store and protected key, plus old/new key fingerprints. It rejects unsafe path layouts and tampering. The coordinator and idempotent crash-recovery state machine are still outstanding; the primitive alone does not make rotation safe to run.
+
+
+## In-process operation coordination
+
+BackupOperationGate provides a recursive in-process mutex for backup manager operations and watcher scans. Every BackupManager operation acquires the gate, including create, verify, restore, list, prune, and rekey. BackupChangeWatcher::poll and reset acquire it as well. Pass manager.operation_gate() to the watcher constructor so both components participate in the same critical section. Recursive acquisition is intentional because restore, prune, and rekey call other manager operations internally.
+
+The gate serializes threads in one process only. Cross-process exclusion remains the responsibility of BackupRotationLock; a future rotation coordinator must acquire both locks before staging or swapping stores and keys. Existing callers that construct a watcher without the shared gate receive a private gate and therefore do not coordinate with a separate manager instance.
