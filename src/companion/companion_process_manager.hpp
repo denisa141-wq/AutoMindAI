@@ -1,6 +1,7 @@
 #pragma once
 
 #include "companion_server.hpp"
+#include "runtime/avatar_quality_policy.hpp"
 
 #include <QObject>
 #include <QProcess>
@@ -24,6 +25,8 @@ public:
                                           quint32 batchIndex, quint32 batchCount,
                                           QString* error = nullptr);
     [[nodiscard]] bool sendSpeechEnded(const QString& turnId, QString* error = nullptr);
+    [[nodiscard]] bool sendAvatarQualityRecommendation(
+        const automind::runtime::AvatarQualitySettings& settings, QString* error = nullptr);
 
 signals:
     void ready();

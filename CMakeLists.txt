@@ -30,6 +30,7 @@ endif()
 
 add_library(automind_core
     src/runtime/hardware_profile.cpp
+    src/runtime/avatar_quality_policy.cpp
     src/runtime/hardware_upgrade_advisor.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
@@ -85,6 +86,16 @@ else()
     target_compile_options(eye_gaze_controller_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME eye_gaze_controller_tests COMMAND eye_gaze_controller_tests)
+
+add_executable(avatar_quality_policy_tests tests/avatar_quality_policy_tests.cpp)
+target_link_libraries(avatar_quality_policy_tests PRIVATE automind_core)
+automindai_enable_warnings(avatar_quality_policy_tests)
+if(MSVC)
+    target_compile_options(avatar_quality_policy_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(avatar_quality_policy_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME avatar_quality_policy_tests COMMAND avatar_quality_policy_tests)
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
