@@ -128,17 +128,18 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     else if (Type == TEXT("speech.audio"))
     {
         FString Encoding, TurnId, EncodedData;
-        double SampleRate = 0.0, ChunkIndex = -1.0, ChunkCount = 0.0, ByteCount = -1.0;
+        double SampleRate = 0.0, Channels = 0.0, ChunkIndex = -1.0, ChunkCount = 0.0, ByteCount = -1.0;
         if (!(*PayloadPtr)->TryGetStringField(TEXT("encoding"), Encoding) ||
             Encoding != TEXT("pcm_s16le") ||
             !(*PayloadPtr)->TryGetStringField(TEXT("turn_id"), TurnId) ||
             TurnId.IsEmpty() || TurnId.Len() > 128 ||
             !(*PayloadPtr)->TryGetStringField(TEXT("data"), EncodedData) ||
             !(*PayloadPtr)->TryGetNumberField(TEXT("sample_rate"), SampleRate) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("channels"), Channels) ||
             !(*PayloadPtr)->TryGetNumberField(TEXT("chunk_index"), ChunkIndex) ||
             !(*PayloadPtr)->TryGetNumberField(TEXT("chunk_count"), ChunkCount) ||
             !(*PayloadPtr)->TryGetNumberField(TEXT("byte_count"), ByteCount) ||
-            SampleRate != 16000.0 || ChunkIndex < 0.0 || ChunkIndex >= ChunkCount ||
+            SampleRate != 16000.0 || Channels != 1.0 || ChunkIndex < 0.0 || ChunkIndex >= ChunkCount ||
             ChunkCount < 1.0 || ChunkCount > 128.0 || ByteCount < 2.0 ||
             ByteCount > 12288.0 || FMath::FloorToDouble(ChunkIndex) != ChunkIndex ||
             FMath::FloorToDouble(ChunkCount) != ChunkCount ||
