@@ -541,7 +541,7 @@ endif()
 
 if(BUILD_TESTING AND TARGET automindai_gui)
     add_executable(backup_controller_qt_tests
-        tests/backup_controller_qt_tests.cpp
+        tests/backup_controller_qt_test.cpp
         src/gui/backup_controller.cpp
         src/gui/backup_controller.hpp
     )
