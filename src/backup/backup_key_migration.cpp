@@ -86,13 +86,18 @@ std::uint32_t get_u32(const unsigned char* b){
 bool publish_private(const std::filesystem::path& temporary,const std::filesystem::path& destination,std::string& error){
     std::error_code ec;
     if(std::filesystem::exists(destination,ec)||ec){error="Export destination already exists or cannot be inspected";return false;}
+    auto adjacent=destination;
+    adjacent += ".tmp-" + std::to_string(++sequence);
+    if(!std::filesystem::copy_file(temporary,adjacent,std::filesystem::copy_options::none,ec)||ec){
+        error="Cannot stage encrypted envelope beside destination";return false;
+    }
 #ifndef _WIN32
-    std::filesystem::permissions(temporary,std::filesystem::perms::owner_read|std::filesystem::perms::owner_write,
+    std::filesystem::permissions(adjacent,std::filesystem::perms::owner_read|std::filesystem::perms::owner_write,
         std::filesystem::perm_options::replace,ec);
-    if(ec){error="Cannot restrict exported envelope permissions";return false;}
+    if(ec){std::filesystem::remove(adjacent,ec);error="Cannot restrict exported envelope permissions";return false;}
 #endif
-    std::filesystem::rename(temporary,destination,ec);
-    if(ec){error="Cannot atomically publish encrypted key envelope";return false;}
+    std::filesystem::rename(adjacent,destination,ec);
+    if(ec){std::filesystem::remove(adjacent,ec);error="Cannot atomically publish encrypted key envelope";return false;}
     return true;
 }
 }
