@@ -47,6 +47,14 @@ int main() {
     assert(disk_limited.reduce_animation_rate);
     assert(!disk_limited.allow_background_heavy_tasks);
 
+    HardwareSnapshot invalid_disk = capable;
+    invalid_disk.system_drive_space_known = true;
+    invalid_disk.system_drive_total_mb = 1000U;
+    invalid_disk.system_drive_free_mb = 2000U;
+    const auto invalid_disk_profile = select_runtime_profile(invalid_disk);
+    assert(invalid_disk_profile.max_parallel_tasks <= 2U);
+    assert(!invalid_disk_profile.allow_background_heavy_tasks);
+
     HardwareSnapshot invalid_metrics = capable;
     invalid_metrics.cpu_usage_known = true;
     invalid_metrics.cpu_usage_percent = std::numeric_limits<double>::quiet_NaN();
