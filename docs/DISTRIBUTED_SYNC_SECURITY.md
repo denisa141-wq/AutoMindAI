@@ -1,5 +1,7 @@
 # AutoMindAI distributed sync — security and privacy baseline
 
+> **Implementation status:** the C++ inbox now has a fail-closed verifier boundary. A default-constructed SyncInbox rejects all events because no trusted verifier is configured. A configured verifier must independently validate JSON syntax, calculate SHA-256 over protocol-defined canonical payload bytes, verify the sender signature against a paired device key, and authorize the referenced consent against an authoritative account/device/scope record. The repository does not yet provide a production verifier backed by a cryptographic library, canonical JSON implementation, consent database/service, or device-key registration. The inbox now retains a shared reference to its configured verifier, avoiding a dangling verifier pointer when the caller releases its own reference. The test verifier is a test double and is not suitable for production. The inbox also remains in-memory only. Do not connect this prototype to a network endpoint or use it as the final import authorization boundary until production adapters and integration tests exist.
+
 ## Threat model
 
 Assume a device may be lost, stolen, rooted, compromised by malware, offline for long periods, or running an old client. Networks may be hostile. A paired device may be revoked while offline. Incoming knowledge, documents, logs and model updates are untrusted input.
