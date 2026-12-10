@@ -7,7 +7,6 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ue56-native-validation.yml
 .gitignore
 CMakeLists.txt
-FILE_MANIFEST.txt
 README.md
 TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
@@ -71,6 +70,7 @@ docs/AVATAR_ORAL_ANATOMY.md
 docs/AVATAR_RIGGING_GUIDE.md
 docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
 docs/AVATAR_VISUAL_REFERENCE.md
+docs/BACKUP_APPLICATION_INTEGRATION.md
 docs/BACKUP_FOLLOWUP.md
 docs/BACKUP_KEY_MIGRATION_PLAN.md
 docs/BACKUP_RECOVERY.md
@@ -390,3 +390,4 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
+FILE_MANIFEST.txt
