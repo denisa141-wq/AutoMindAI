@@ -127,9 +127,14 @@ ApplicationWindow {
                         }
                     }
                     Button {
+                        visible: voiceController !== null && voiceController.speaking
+                        text: "Остановить речь"
+                        onClicked: voiceController.stop()
+                    }
+                    Button {
                         visible: voiceController !== null
                         text: voiceController !== null && voiceController.speaking ? "Говорит" : "Проверить голос"
-                        enabled: voiceController !== null && voiceController.enabled
+                        enabled: voiceController !== null && voiceController.enabled && !voiceController.speaking
                         onClicked: voiceController.testVoice()
                     }
                     Button {
@@ -862,6 +867,40 @@ ApplicationWindow {
                                         subtitle: "Имя, внешний вид, язык, манера общения и голосовой профиль."
                                         status: "НАСТРОЙКИ ДОСТУПНЫ"
                                         Layout.preferredHeight: 118
+                                    }
+                                    FeatureCard {
+                                        title: "Голосовой движок"
+                                        subtitle: "Выбор локального синтезатора. Qwen3 доступен после отдельной установки модели."
+                                        status: voiceController !== null ? voiceController.status : "АУДИО МОДУЛЬ НЕДОСТУПЕН"
+                                        Layout.preferredHeight: 118
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Движок"; color: "#e5ebf3"; font.pixelSize: 12 }
+                                        ComboBox {
+                                            Layout.preferredWidth: 180
+                                            model: ["Canora", "Piper", "Qwen3-TTS"]
+                                            currentIndex: voiceController === null ? 0 : (voiceController.engine === "piper" ? 1 : voiceController.engine === "qwen3" ? 2 : 0)
+                                            onActivated: if (voiceController !== null) voiceController.setEngine(["canora", "piper", "qwen3"][currentIndex])
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Button {
+                                            text: "Проверить"
+                                            enabled: voiceController !== null && voiceController.enabled && !voiceController.speaking
+                                            onClicked: voiceController.testVoice()
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Скорость речи"; color: "#e5ebf3"; font.pixelSize: 12 }
+                                        Slider {
+                                            Layout.fillWidth: true
+                                            from: 0.5; to: 2.0; stepSize: 0.1
+                                            value: voiceController !== null ? voiceController.speed : 1.0
+                                            enabled: voiceController !== null
+                                            onMoved: if (voiceController !== null) voiceController.setSpeed(value)
+                                        }
+                                        Text { text: voiceController !== null ? voiceController.speed.toFixed(1) + "x" : "1.0x"; color: "#91a0b2"; font.pixelSize: 11 }
                                     }
                                     RowLayout {
                                         Layout.fillWidth: true
