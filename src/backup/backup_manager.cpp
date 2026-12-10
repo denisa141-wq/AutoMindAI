@@ -209,7 +209,7 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
  if(!valid_id(id)){result.errors.push_back("Invalid snapshot ID");return result;}
  std::error_code ec;
  const auto snapshot=backup_root_/id;
- if(has_symlink(backup_root_,id){result.errors.push_back("Snapshot path contains a symbolic link");return result;}
+ if(has_symlink(backup_root_,id)){result.errors.push_back("Snapshot path contains a symbolic link");return result;}
  if(has_symlink(snapshot,"manifest.txt")){result.errors.push_back("Manifest path contains a symbolic link");return result;}
  const auto manifest_status=fs::symlink_status(snapshot/"manifest.txt",ec);
  if(ec||!fs::is_regular_file(manifest_status)){result.errors.push_back("Manifest is missing or not a regular file");return result;}
