@@ -29,6 +29,12 @@ struct ResourceTelemetry {
     double ram_used_pct{-1.0};
     double vram_used_pct{-1.0};
     double storage_busy_pct{-1.0};
+    // Raw hardware-sensor telemetry. Negative values mean unavailable.
+    double cpu_temperature_c{-1.0};
+    double gpu_temperature_c{-1.0};
+    double storage_temperature_c{-1.0};
+    // Vendor-reported remaining-life/health percentage; never inferred from capacity.
+    double storage_health_pct{-1.0};
     bool sustained_pressure{false};
 };
 
