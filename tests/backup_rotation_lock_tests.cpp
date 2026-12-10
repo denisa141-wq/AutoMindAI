@@ -2,7 +2,8 @@
 
 #include <cassert>
 #include <filesystem>
-#include <string>\n#include <fstream>
+#include <fstream>
+#include <string>
 
 #ifndef _WIN32
 #include <sys/stat.h>
