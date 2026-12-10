@@ -2,7 +2,7 @@
 
 #include <cassert>
 #include <filesystem>
-#include <string>
+#include <string>\n#include <fstream>
 
 #ifndef _WIN32
 #include <sys/stat.h>
@@ -30,6 +30,18 @@ int main() {
     assert(error.empty());
     assert(first.is_held());
     assert(fs::is_regular_file(lock_path));
+#ifdef _WIN32
+    const auto replacement_path = root / "replacement.lock";
+    {
+        std::ofstream replacement(replacement_path, std::ios::binary);
+        replacement << "replacement";
+    }
+    // A held lock must prevent another process from renaming a replacement
+    // over the lock path and silently creating a second lock domain.
+    assert(!MoveFileExW(replacement_path.c_str(), lock_path.c_str(),
+                       MOVEFILE_REPLACE_EXISTING));
+    assert(fs::exists(replacement_path));
+#endif
 
     // A second independent lock object models another process attempting to
     // enter the same critical section.
