@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Static checks for the normalized avatar channel contract and truthful asset status."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HEADER = ROOT / "src/avatar/avatar_controller.hpp"
+BRIDGE = ROOT / "src/gui/avatar_presentation_bridge.hpp"
+QML = ROOT / "qml/Avatar3D.qml"
+CONTRACT = ROOT / "docs/AVATAR_RUNTIME_MORPH_CONTRACT.md"
+
+CHANNELS = {
+    "eye_blink_left": "eyeBlinkLeft",
+    "eye_blink_right": "eyeBlinkRight",
+    "brow_down_left": "browDownLeft",
+    "brow_down_right": "browDownRight",
+    "brow_inner_up_left": "browInnerUpLeft",
+    "brow_inner_up_right": "browInnerUpRight",
+    "mouth_smile_left": "mouthSmileLeft",
+    "mouth_smile_right": "mouthSmileRight",
+    "mouth_frown_left": "mouthFrownLeft",
+    "mouth_frown_right": "mouthFrownRight",
+    "jaw_open": "jawOpen",
+    "mouth_pucker": "mouthPucker",
+    "tongue_out": "tongueOut",
+    "tongue_up": "tongueUp",
+    "tongue_down": "tongueDown",
+    "tongue_curl": "tongueCurl",
+}
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def main() -> int:
+    header = HEADER.read_text(encoding="utf-8")
+    bridge = BRIDGE.read_text(encoding="utf-8")
+    qml = QML.read_text(encoding="utf-8")
+    contract = CONTRACT.read_text(encoding="utf-8")
+
+    for native, qml_name in CHANNELS.items():
+        require(native in header, f"Native controller is missing {native}")
+        require(qml_name in bridge, f"Qt bridge is missing {qml_name}")
+        require(f'property real {qml_name}:' in qml,
+                f"Avatar3D.qml is missing normalized channel {qml_name}")
+        require(f'property: "{qml_name}"' in qml,
+                f"Rigged QML adapter does not bind {qml_name}")
+        require(f"| {native} | {qml_name} |" in contract,
+                f"Contract table is missing {native} -> {qml_name}")
+
+    require("facialControlsAvailable: riggedModelLoaded" in qml,
+            "Raw GLB must not be reported as facially controllable without an adapter")
+    require("управление мимикой и языком пока не подключено" in qml,
+            "Raw GLB status must disclose that live facial control is not connected")
+    require("Raw GLB loaded by RuntimeLoader: currently display-only" in contract,
+            "Contract must document the RuntimeLoader capability boundary")
+
+    print("Avatar runtime morph contract checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
