@@ -84,7 +84,7 @@ void keyless_remote_http_endpoint_is_rejected() {
     OpenAICompatibleProvider provider(transport, settings);
     const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
     CHECK(!result.success);
-    CHECK(result.error.find("API key") != std::string::npos);
+    CHECK(result.error.find("HTTPS") != std::string::npos);
     CHECK(transport->calls == 0);
 }
 
