@@ -2,7 +2,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
-#include <string>\n#include <span>
+#include <string>
+#include <span>
 #include <vector>
 
 namespace automind::backup {
