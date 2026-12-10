@@ -61,6 +61,7 @@ private:
     void saveSettings() const;
     void rebuildManager();
     void rebuildWatcher();
+    [[nodiscard]] bool sourceMatchesLatestSnapshot() const;
     void pollChanges();
 
     QString configPath_;
