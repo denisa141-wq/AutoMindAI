@@ -55,6 +55,8 @@ Item {
     readonly property bool narrowedEyes: emotion === "happy" || emotion === "frown"
     readonly property bool modelLoaded: modelSource.toString().length > 0 && runtimeModel.status === RuntimeLoader.Success
     readonly property bool riggedModelLoaded: riggedModel.status === Loader3D.Ready
+    // Raw RuntimeLoader GLB assets are display-only until a named morph adapter is available.
+    readonly property bool facialControlsAvailable: riggedModelLoaded
     readonly property bool modelFailed: runtimeModel.status === RuntimeLoader.Error
     readonly property string modelLoadError: modelFailed ? runtimeModel.errorString : ""
     readonly property string modelLoadStatus: {
@@ -64,7 +66,7 @@ Item {
             if (riggedModel.status === Loader3D.Loading)
                 return "Загрузка встроенного ригованного аватара…"
             if (root.riggedModelLoaded)
-                return "Встроенный ригованный аватар загружен"
+                return "Встроенный ригованный аватар загружен; каналы лица подключены"
             if (riggedModel.status === Loader3D.Error)
                 return "Ошибка загрузки встроенного аватара — используется макет"
             return "Подготовка встроенного 3D-аватара…"
@@ -72,7 +74,7 @@ Item {
         if (runtimeModel.status === RuntimeLoader.Loading)
             return "Загрузка 3D-модели…"
         if (root.modelLoaded)
-            return "3D-модель загружена"
+            return "GLB загружена; управление мимикой и языком пока не подключено"
         return "Не удалось загрузить модель — используется встроенный макет"
     }
 
