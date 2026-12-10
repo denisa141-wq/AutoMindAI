@@ -9,8 +9,8 @@ The resource governor adds a deterministic, stateful policy layer over
   and pauses heavy background work.
 - Severe pressure switches to the minimal profile, disables local-model memory
   allocation, and limits work to one task.
-- Critical thermal or memory pressure immediately disables the avatar workload
-  and retains only the minimal runtime profile.
+- Critical thermal or memory pressure immediately disables 3D rendering, falls
+  back to the lightweight 2D presentation, and retains the minimal profile.
 - Degradation is debounced (two consecutive samples by default); recovery
   requires four consecutive healthy samples. Critical pressure is immediate.
 - Unknown telemetry is not treated as a measured zero. Existing conservative
