@@ -49,6 +49,18 @@ common::Result<std::optional<std::string>>
 ProtectedOwnerAccountStore::owner_account_id() const {
     std::lock_guard lock(mutex_);
     std::error_code ec;
+    const auto parent = file_.parent_path().empty() ? fs::current_path() : file_.parent_path();
+    const auto parent_status = fs::symlink_status(parent, ec);
+    if (ec == std::errc::no_such_file_or_directory ||
+        (!ec && parent_status.type() == fs::file_type::not_found))
+        return common::Result<std::optional<std::string>>::success(std::nullopt);
+    if (ec || fs::is_symlink(parent_status) || !fs::is_directory(parent_status))
+        return common::Result<std::optional<std::string>>::failure(
+            make_error(common::ErrorCode::InvalidState, "Owner record directory is unsafe"));
+
+    // Inspect the parent before touching the record path. symlink_status on
+    // the record alone does not protect a record reached through a symlinked
+    // parent directory.
     const auto status = fs::symlink_status(file_, ec);
     if (ec == std::errc::no_such_file_or_directory ||
         (!ec && status.type() == fs::file_type::not_found))
@@ -56,10 +68,6 @@ ProtectedOwnerAccountStore::owner_account_id() const {
     if (ec || fs::is_symlink(status) || !fs::is_regular_file(status))
         return common::Result<std::optional<std::string>>::failure(
             make_error(common::ErrorCode::InvalidState, "Owner record file is unsafe"));
-    const auto parent = file_.parent_path().empty() ? fs::current_path() : file_.parent_path();
-    if (!safe_directory(parent))
-        return common::Result<std::optional<std::string>>::failure(
-            make_error(common::ErrorCode::InvalidState, "Owner record directory is unsafe"));
     const auto size = fs::file_size(file_, ec);
     if (ec || size == 0U || size > 4096U)
         return common::Result<std::optional<std::string>>::failure(
@@ -105,9 +113,15 @@ common::Result<void> ProtectedOwnerAccountStore::initialize_owner(
             make_error(common::ErrorCode::Io, "Cannot create a safe owner record directory"));
     auto directory_acl = detail::restrict_private_directory(parent);
     if (!directory_acl) return directory_acl;
-    if (fs::exists(file_, ec) || ec)
+    const auto existing_status = fs::symlink_status(file_, ec);
+    if (ec && ec != std::errc::no_such_file_or_directory)
         return common::Result<void>::failure(
-            make_error(common::ErrorCode::AlreadyExists, "Owner account has already been initialized"));
+            make_error(common::ErrorCode::Io, "Cannot inspect owner record destination"));
+    if (!ec && existing_status.type() != fs::file_type::not_found)
+        return common::Result<void>::failure(
+            make_error(common::ErrorCode::AlreadyExists,
+                       "Owner record destination already exists or is a symbolic link"));
+    ec.clear();
 
     const std::string payload = "AUTOMINDAI_OWNER_1\n" + principal.account_id();
     const auto* begin = reinterpret_cast<const std::uint8_t*>(payload.data());
