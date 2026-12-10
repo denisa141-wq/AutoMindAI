@@ -23,11 +23,12 @@ plans, CPU/GPU clocks, process priority, drivers, cooling controls, or files.
 It does not claim that GPU inference is available: only a separately validated
 inference backend may set `gpu_compute_available`.
 
-The current Windows collector reports CPU count, system RAM, power source,
-DXGI adapter inventory and available local video-memory budget. Thermal state,
-battery-saver state and GPU compute remain unknown until their platform/runtime
-probes are implemented and validated. Android telemetry is not yet bridged into
-the shared C++ snapshot.
+The Windows collector reports CPU count, system RAM, power source, battery-saver
+state, DXGI adapter inventory and available local video-memory budget. Thermal
+state and GPU compute remain unknown until their platform/runtime probes are
+implemented and validated. The Qt avatar bridge now consumes the governor
+output and exposes resource pressure to the UI. Android telemetry is not yet
+bridged into the shared C++ snapshot.
 
 ## Validation
 
