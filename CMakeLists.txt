@@ -16,6 +16,7 @@ endfunction()
 add_library(automind_core
     src/runtime/hardware_profile.cpp
     src/runtime/platform_hardware.cpp
+    src/runtime/inference_advisor.cpp
     src/runtime/inference_backend_registry.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
@@ -317,6 +318,17 @@ if(BUILD_TESTING)
         target_compile_options(local_model_catalog_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME local_model_catalog_tests COMMAND local_model_catalog_tests)
+
+    add_executable(inference_advisor_tests
+        tests/inference_advisor_tests.cpp)
+    target_link_libraries(inference_advisor_tests PRIVATE automind_core)
+    automindai_enable_warnings(inference_advisor_tests)
+    if(MSVC)
+        target_compile_options(inference_advisor_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(inference_advisor_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME inference_advisor_tests COMMAND inference_advisor_tests)
 
     if(AUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI)
         add_executable(onnxruntime_genai_model_smoke
