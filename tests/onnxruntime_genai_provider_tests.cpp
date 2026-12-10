@@ -35,6 +35,15 @@ int main() {
             std::cerr << "Invalid request triggered model loading or returned an unexpected result\\n";
             return 1;
         }
+        const std::string oversized_prompt(8U * 1024U * 1024U, 'x');
+        const auto oversized_request = provider.generate(
+            {{MessageRole::User, oversized_prompt}}, {});
+        if (oversized_request.success ||
+            oversized_request.error.find("8 MiB limit") == std::string::npos ||
+            provider.initialized()) {
+            std::cerr << "Oversized request was not rejected before model loading\n";
+            return 1;
+        }
         if (provider.initialize()) {
             std::cerr << "Provider initialized without a model directory\n";
             return 1;
