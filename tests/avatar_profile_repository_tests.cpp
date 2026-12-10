@@ -111,6 +111,30 @@ int main() {
         std::filesystem::remove_all(outside, ec);
     }
 
+#ifndef _WIN32
+    // Dangling symlinks must be rejected, not mistaken for missing profiles.
+    const auto dangling_root = root.parent_path() / "automindai-avatar-profile-dangling-root";
+    std::filesystem::remove_all(dangling_root, ec);
+    std::filesystem::create_symlink(dangling_root / "missing-target", dangling_root, ec);
+    if (!ec && first) {
+        AvatarProfileRepository dangling_root_repository(dangling_root, protector);
+        CHECK(!dangling_root_repository.load(first.value(), now));
+    }
+    std::filesystem::remove(dangling_root, ec);
+
+    const auto dangling_account_root = root.parent_path() / "automindai-avatar-profile-dangling-account";
+    std::filesystem::remove_all(dangling_account_root, ec);
+    std::filesystem::create_directories(dangling_account_root, ec);
+    const auto dangling_account = dangling_account_root / "123e4567-e89b-12d3-a456-426614174000";
+    std::filesystem::create_symlink(dangling_account_root / "missing-account-target",
+                                    dangling_account, ec);
+    if (!ec && first) {
+        AvatarProfileRepository dangling_account_repository(dangling_account_root, protector);
+        CHECK(!dangling_account_repository.load(first.value(), now));
+    }
+    std::filesystem::remove_all(dangling_account_root, ec);
+#endif
+
     AvatarAccountProfile invalid{"../other-account", "E", true, true, ""};
     CHECK(first && !repository.save(first.value(), invalid, now));
     if (first) {
