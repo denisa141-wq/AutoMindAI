@@ -138,16 +138,24 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
  if(ec||!fs::is_directory(source))return {false,{},"Source root unavailable"};
  fs::create_directories(backup_root_,ec);if(ec)return {false,{},"Cannot create backup root"};
  const auto backup=fs::weakly_canonical(backup_root_,ec);if(ec)return {false,{},"Cannot resolve backup root"};
+#ifndef _WIN32
+ fs::permissions(backup,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec)return {false,{},"Cannot restrict backup root permissions"};
+#endif
  auto s=source.begin();auto b=backup.begin();bool nested=true;
  for(;s!=source.end();++s){if(b==backup.end()||*s!=*b){nested=false;break;}++b;}
  if(nested)return {false,{},"Backup root must be outside source root"};
  if(files.empty())return {false,{},"No files selected"};
  const auto id=new_id();const auto stage=backup/(".staging-"+id);const auto published=backup/id;
  fs::create_directory(stage,ec);if(ec)return {false,{},"Cannot create staging directory"};
+#ifndef _WIN32
+ fs::permissions(stage,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec){std::error_code ignored;fs::remove_all(stage,ignored);return {false,{},"Cannot restrict staging directory permissions"};}
+#endif
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(stage,ignored);};
- const auto derived_key=derive_encryption_key(crypto_provider_,manifest_key_);
+ auto derived_key=derive_encryption_key(crypto_provider_,manifest_key_);
  if(!derived_key)return {false,{},"Cannot derive encryption key"};
- SecretBuffer encryption_key{*derived_key};
+ SecretBuffer encryption_key{std::move(*derived_key)};
  std::vector<BackupFile> entries;
  for(const auto& relative:files){
   if(!safe_relative(relative)||has_symlink(source,relative)){cleanup();return {false,{},"Unsafe path or symbolic link"};}
@@ -199,12 +207,16 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
  if(ec){result.errors.push_back("Cannot locate temporary verification directory");return result;}
  fs::create_directory(verify_root,ec);
  if(ec){result.errors.push_back("Cannot create temporary verification directory");return result;}
+#ifndef _WIN32
+ fs::permissions(verify_root,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec){std::error_code ignored;fs::remove_all(verify_root,ignored);result.errors.push_back("Cannot secure temporary verification directory");return result;}
+#endif
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(verify_root,ignored);};
  SecretBuffer encryption_key;
  if(manifest->version==3U){
-  const auto derived=derive_encryption_key(crypto_provider_,manifest_key_);
+  auto derived=derive_encryption_key(crypto_provider_,manifest_key_);
   if(!derived){cleanup();result.errors.push_back("Cannot derive encryption key");return result;}
-  encryption_key.bytes=*derived;
+  encryption_key.bytes=std::move(*derived);
  }
  for(const auto& item:manifest->files){
   const fs::path stored_relative = manifest->version==3U
@@ -239,13 +251,18 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
  if(fs::exists(stage)||fs::exists(rollback))return {false,id,"Restore staging path exists"};
  fs::create_directory(stage,ec);if(ec)return {false,id,"Cannot create restore stage"};
  fs::create_directory(rollback,ec);if(ec){fs::remove_all(stage);return {false,id,"Cannot create rollback directory"};}
+#ifndef _WIN32
+ fs::permissions(stage,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(!ec)fs::permissions(rollback,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec){std::error_code ignored;fs::remove_all(stage,ignored);fs::remove_all(rollback,ignored);return {false,id,"Cannot secure restore staging directories"};}
+#endif
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(stage,ignored);fs::remove_all(rollback,ignored);};
  const auto snapshot_files=backup_root_/id/"files";
  SecretBuffer encryption_key;
  if(verified.format_version==3U){
-  const auto derived=derive_encryption_key(crypto_provider_,manifest_key_);
+  auto derived=derive_encryption_key(crypto_provider_,manifest_key_);
   if(!derived){cleanup();return {false,id,"Cannot derive encryption key"};}
-  encryption_key.bytes=*derived;
+  encryption_key.bytes=std::move(*derived);
  }
  for(const auto& item:verified.files){
   const auto staged=stage/item.relative_path;fs::create_directories(staged.parent_path(),ec);
