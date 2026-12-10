@@ -39,18 +39,22 @@ bool is_within(const fs::path& parent, const fs::path& child) {
 BackupController::BackupController(QString configPath, QObject* parent)
     : QObject(parent), configPath_(std::move(configPath)) {
     QSettings settings(configPath_, QSettings::IniFormat);
-    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (appData.isEmpty())
+        appData = QDir(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)).filePath(QStringLiteral(".automindai-data"));
     const QString documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    const QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
     sourceRoot_ = settings.value(QStringLiteral("backup.source_root"), appData).toString();
     backupRoot_ = settings.value(QStringLiteral("backup.root"),
-        QDir(documents.isEmpty() ? appData : documents).filePath(QStringLiteral("AutoMindAI Backups"))).toString();
+        QDir(documents.isEmpty() ? home : documents).filePath(QStringLiteral("AutoMindAI Backups"))).toString();
     files_ = settings.value(QStringLiteral("backup.files")).toStringList();
     autoBackupEnabled_ = settings.value(QStringLiteral("backup.auto_enabled"), false).toBool();
     retentionCount_ = std::clamp(settings.value(QStringLiteral("backup.keep_last"), 10).toInt(), 1, 1000);
 
     QDir().mkpath(sourceRoot_);
-    const QString keyDirectory = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
-        + QStringLiteral("/backup");
+    QString appConfig = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if (appConfig.isEmpty()) appConfig = appData;
+    const QString keyDirectory = appConfig + QStringLiteral("/backup");
     QDir().mkpath(keyDirectory);
     std::string keyError;
     auto key = keyStore_.load_or_create(to_path(keyDirectory + QStringLiteral("/master.key")), keyError);
@@ -140,11 +144,14 @@ bool BackupController::setSourceRoot(const QString& path) {
         return false;
     }
     sourceRoot_ = from_path(canonical);
+    files_.clear();
+    autoBackupEnabled_ = false;
     rebuildManager();
     rebuildWatcher();
     saveSettings();
     emit settingsChanged();
-    setStatus(QStringLiteral("Папка исходных данных изменена."));
+    emit filesChanged();
+    setStatus(QStringLiteral("Папка исходных данных изменена. Список файлов очищен — выберите файлы заново."));
     return true;
 }
 
@@ -204,7 +211,9 @@ bool BackupController::addFiles(const QVariantList& paths) {
 bool BackupController::removeFile(int index) {
     if (index < 0 || index >= files_.size()) return false;
     files_.removeAt(index);
+    if (files_.isEmpty()) autoBackupEnabled_ = false;
     saveSettings();
+    emit settingsChanged();
     rebuildWatcher();
     emit filesChanged();
     return true;
