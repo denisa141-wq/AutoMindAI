@@ -1,5 +1,6 @@
 #include "backup/backup_rotation_coordinator.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <system_error>
@@ -248,26 +249,28 @@ bool BackupRotationCoordinator::recover(std::string& error) {
     if (!exists_without_error(journal_file_, journal_exists, error)) return false;
     if (!journal_exists) return true;
 
-    // The old key is retained at rollback_key_file after the key swap. Before
-    // that rename it remains at active_key_file. Never use load_or_create here.
+    // The old key is at rollback_key_file after its atomic rename; before
+    // that point it remains at active_key_file. Never create a key in recovery.
     std::string key_error;
-    auto old_key = key_store_.load_existing(active_key_file_, key_error);
-    if (!old_key) {
-        error = "Cannot recover journal authentication key from active key path: " + key_error;
+    // Rotation rollback key uses a fixed sibling path so recovery can find it
+    // before authenticating the journal that contains its transaction paths.
+    auto fixed_rollback_key = active_key_file_;
+    fixed_rollback_key += ".rotation-rollback";
+    bool has_rollback_key = false;
+    if (!exists_without_error(fixed_rollback_key, has_rollback_key, error)) return false;
+    auto journal_key = key_store_.load_existing(
+        has_rollback_key ? fixed_rollback_key : active_key_file_, key_error);
+    if (!journal_key) {
+        error = "Cannot read the old journal authentication key: " + key_error;
         return false;
     }
     std::string load_error;
-    auto journal = journal_store_.load(journal_file_, *old_key, crypto_, load_error);
+    auto journal = journal_store_.load(journal_file_, *journal_key, crypto_, load_error);
+    secure_clear_key(*journal_key);
     if (!journal) {
-        secure_clear_key(*old_key);
         error = "Cannot authenticate rotation journal: " + load_error;
         return false;
     }
-    secure_clear_key(*old_key);
-
-    // If the old key has already moved to rollback, active_key_file_ may hold
-    // the new key. Retry authentication with the retained old key.
-    if (!journal) return false;
     if (journal->phase == BackupRotationPhase::Committed) {
         auto new_key = key_store_.load_existing(journal->active_key_file, key_error);
         const bool valid = new_key && journal_store_.verify_new_key(*journal, *new_key, crypto_);
