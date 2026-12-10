@@ -401,7 +401,7 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
         else if (V == TEXT("CH")) { Jaw = FMath::Max(Jaw, 0.2f * W); Pucker = FMath::Max(Pucker, 0.18f * W); Funnel = FMath::Max(Funnel, 0.32f * W); }
         else if (V == TEXT("SS")) Jaw = FMath::Max(Jaw, 0.12f * W);
         else if (V == TEXT("RR")) { Jaw = FMath::Max(Jaw, 0.22f * W); Pucker = FMath::Max(Pucker, 0.35f * W); TongueCurl = FMath::Max(TongueCurl, 0.55f * W); }
-        else if (V == TEXT("aa")) Jaw = FMath::Max(Jaw, 0.88f * W);
+        else if (V == TEXT("aa")) { Jaw = FMath::Max(Jaw, 0.88f * W); TongueDown = FMath::Max(TongueDown, 0.30f * W); }
         else if (V == TEXT("E")) { Jaw = FMath::Max(Jaw, 0.36f * W); Smile = FMath::Max(Smile, 0.24f * W); }
         else if (V == TEXT("ih")) { Jaw = FMath::Max(Jaw, 0.25f * W); Smile = FMath::Max(Smile, 0.14f * W); }
         else if (V == TEXT("oh")) { Jaw = FMath::Max(Jaw, 0.46f * W); Funnel = FMath::Max(Funnel, 0.78f * W); }
