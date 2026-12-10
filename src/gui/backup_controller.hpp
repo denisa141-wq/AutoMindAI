@@ -69,6 +69,7 @@ private:
     QString status_;
     bool autoBackupEnabled_{false};
     int retentionCount_{10};
+    std::uint32_t watcherPollCount_{0};
 
     PlatformBackupKeyStore keyStore_;
     PlatformCryptoProvider crypto_;
