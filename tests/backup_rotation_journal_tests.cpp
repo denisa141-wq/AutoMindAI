@@ -1,10 +1,12 @@
 #include "backup/backup_rotation_journal.hpp"
 #include "backup/platform_crypto.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
 #include <vector>
 
 #ifdef _WIN32
