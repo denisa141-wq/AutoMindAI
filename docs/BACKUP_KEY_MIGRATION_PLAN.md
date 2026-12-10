@@ -1,0 +1,36 @@
+# Backup key migration and rotation
+
+Status: **not implemented; cross-device restore remains disabled**.
+
+The current key store protects a 32-byte master key with Windows DPAPI (current-user scope) or a private Linux key file. Raw key files must never be copied between devices. The snapshot format derives per-snapshot AES-256-GCM keys from the master key and authenticates manifests with HMAC-SHA-256.
+
+## Required encrypted export/import protocol
+
+1. Export is an explicit user action and requires re-authentication. Never export automatically during sync.
+2. Generate a random 256-bit transfer key, or derive one from a user-supplied high-entropy passphrase using a memory-hard KDF (Argon2id preferred; PBKDF2-HMAC-SHA-256 only as a documented compatibility fallback with a high iteration count).
+3. Encrypt the 32-byte master key using authenticated encryption (AES-256-GCM). The envelope must contain a versioned magic value, KDF identifier and parameters, random salt, unique nonce, ciphertext, and authentication tag.
+4. Bind the envelope version and KDF parameters as authenticated associated data. Reject unknown versions, weak KDF parameters, truncated envelopes, oversized inputs, and authentication failures.
+5. Import decrypts into locked/short-lived memory, verifies the exact key length, and stores the key using the destination platform's native protection. Never persist the passphrase or plaintext key.
+6. Verify import by authenticating at least one selected snapshot before enabling restore. Do not silently overwrite an existing destination key.
+
+## Required rotation protocol
+
+1. Acquire an exclusive backup-store lock and stop the change watcher.
+2. Verify every snapshot using the old key. Abort without modifying the source store if any snapshot is invalid or unreadable.
+3. Decrypt and re-encrypt all snapshots into a new staging directory using a newly generated master key. Preserve snapshot IDs and file metadata; regenerate authenticated manifests.
+4. Verify every staged snapshot with the new key and compare every restored file's size and SHA-256 digest with the original manifest.
+5. Flush staged files and directory metadata. Keep the old key and original store intact until verification succeeds.
+6. Atomically switch the snapshot directory and key store where the filesystem permits. Otherwise use a journaled two-phase swap with crash recovery and rollback.
+7. Re-open and verify the new store after the swap. Only then mark rotation successful and securely remove obsolete staging material. Retain a protected rollback copy until the next successful backup.
+
+## Acceptance tests required before enabling migration
+
+- Wrong passphrase, altered envelope, wrong tag, truncated file, oversized parameters, and unsupported version all fail closed.
+- Export/import round-trip on Windows-to-Windows, Linux-to-Linux, and Windows-to-Linux.
+- Imported key authenticates existing V3 snapshots; an unrelated key does not.
+- Rotation across mixed V2/V3 stores preserves all data and never modifies the original store on failure.
+- Injected process termination at each swap boundary recovers either the complete old store or complete new store.
+- Concurrent watcher/snapshot operations cannot race key rotation.
+- Memory buffers containing key material are cleared on all success and error paths.
+
+Until these tests pass, do not enable cross-device restore, key export, or key rotation in the UI. Do not treat copying a DPAPI blob or a Linux key file as migration.
