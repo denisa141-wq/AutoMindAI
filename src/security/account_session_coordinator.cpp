@@ -50,8 +50,9 @@ common::Result<void> AccountSessionCoordinator::sign_in(
 
 common::Result<void> AccountSessionCoordinator::sign_out() {
     std::lock_guard lock(mutex_);
-    if (!active_principal_) return common::Result<void>::success();
-
+    // Sign-out is also a cleanup boundary for state restored before this
+    // coordinator established a principal. Never leave account data active
+    // merely because the coordinator's local session is already empty.
     auto cleared = observer_.clear_account_state();
     active_principal_.reset();
     return cleared;
