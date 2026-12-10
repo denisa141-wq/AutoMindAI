@@ -116,6 +116,62 @@ int main() {
     assert(coordinator.recover(error));
     assert(error.empty());
 
+    // Simulate a process crash after both active paths were swapped but before
+    // the transaction was committed. Recovery must restore the complete old pair.
+    const auto crash_root = root / "crash-recovery";
+    fs::create_directories(crash_root / "source");
+    fs::create_directories(crash_root / "backups");
+    fs::create_directories(crash_root / "backups.rollback-crash");
+    fs::create_directories(crash_root / "keys");
+#ifndef _WIN32
+    fs::permissions(crash_root, fs::perms::owner_all, fs::perm_options::replace, ec);
+    assert(!ec);
+    fs::permissions(crash_root / "keys", fs::perms::owner_all, fs::perm_options::replace, ec);
+    assert(!ec);
+#endif
+    {
+        std::ofstream active(crash_root / "backups" / "generation.txt");
+        active << "new-store";
+        std::ofstream rollback_store(crash_root / "backups.rollback-crash" / "generation.txt");
+        rollback_store << "old-store";
+    }
+    assert(keys.store_protected(crash_root / "keys" / "master.key", new_key, error));
+    auto rollback_key_path = crash_root / "keys" / "master.key";
+    rollback_key_path += ".rotation-rollback";
+    assert(keys.store_protected(rollback_key_path, old_key, error));
+
+    BackupRotationJournal interrupted;
+    interrupted.transaction_id = "crash-recovery-001";
+    interrupted.phase = BackupRotationPhase::KeyStoreSwapped;
+    interrupted.active_store = crash_root / "backups";
+    interrupted.staged_store = crash_root / "backups.stage-crash";
+    interrupted.rollback_store = crash_root / "backups.rollback-crash";
+    interrupted.active_key_file = crash_root / "keys" / "master.key";
+    interrupted.staged_key_file = crash_root / "keys" / "master.key.stage-crash";
+    interrupted.rollback_key_file = rollback_key_path;
+    BackupRotationJournalStore journal_store;
+    assert(journal_store.save_atomic(crash_root / "rotation.journal", interrupted,
+        old_key, new_key, crypto, error));
+
+    BackupManager recovery_manager(crash_root / "source", crash_root / "backups",
+        crypto, old_key);
+    BackupRotationCoordinator recovery(recovery_manager, keys, crypto,
+        crash_root / "backups", crash_root / "keys" / "master.key",
+        crash_root / "rotation.journal", crash_root / "rotation.lock");
+    assert(recovery.recover(error));
+    assert(error.empty());
+    assert(!fs::exists(crash_root / "rotation.journal"));
+    assert(!fs::exists(rollback_key_path));
+    {
+        std::ifstream restored_store(crash_root / "backups" / "generation.txt");
+        std::string generation;
+        restored_store >> generation;
+        assert(generation == "old-store");
+    }
+    auto restored_key = keys.load_existing(crash_root / "keys" / "master.key", error);
+    assert(restored_key && *restored_key == old_key);
+    secure_clear_key(*restored_key);
+
     fs::remove_all(root, ec);
     return 0;
 }
