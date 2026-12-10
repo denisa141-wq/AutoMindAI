@@ -142,3 +142,12 @@ The current branch now contains an initial C++ host-side identity boundary in `s
 - `authenticated_principal_tests` covers invalid credentials, malformed account IDs, missing session IDs, expired sessions, owner/non-owner decisions and constructor access restrictions.
 
 This is a tested domain boundary, not a complete production login system. The repository still needs a real identity-provider adapter and an OS-protected owner-account store. The owner store must not be backed by an editable INI/QML value. The account-scoped avatar profile repository, persistent storage adapter, logout/account-switch integration and Unreal host-session wiring are not implemented yet. Do not enable multi-user avatar selection until those pieces and their integration tests are complete.
+
+
+## Account-scoped avatar profile repository implementation
+
+The host core now has an `AvatarProfileRepository` keyed only by the authenticated immutable account UUID. It validates the principal on every read/write, rejects unsafe IDs and symlinked account directories, validates capability values, and writes through a temporary file followed by an atomic rename. The profile stores the selected avatar, capability preference, expression/animation toggles, and last-known-good avatar ID.
+
+On Windows, `PlatformAvatarProfileProtector` uses current-user DPAPI to protect profile contents. Other platforms deliberately fail closed until a native secure-storage provider is implemented; the test protector is only a test double and must never be used in production. The repository does not yet switch the Qt UI or Unreal session to this store, and does not claim that cross-account lifecycle integration is complete.
+
+Automated tests cover save/load, account isolation, invalid profile identifiers, and expired sessions. Additional production gates remain: multi-process write coordination, authenticated logout/account-switch invalidation, OS-specific permission/ACL review, crash-recovery testing, and end-to-end Windows application integration.
