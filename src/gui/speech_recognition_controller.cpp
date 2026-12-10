@@ -99,6 +99,7 @@ void SpeechRecognitionController::startListening() {
         return;
     }
     waitingForWorker_ = true;
+    emit busyChanged();
     setStatus(QStringLiteral("Запускаю локальное распознавание речи..."));
     ensureWorker();
 }
@@ -108,6 +109,7 @@ void SpeechRecognitionController::ensureWorker() {
         !QFileInfo::exists(pythonExecutable_) || !QFileInfo::exists(workerPath_) ||
         !QFileInfo(modelDirectory_).isDir()) {
         waitingForWorker_ = false;
+        emit busyChanged();
         setStatus(QStringLiteral("Whisper не настроен. Запустите tools/setup_whisper_stt.ps1 и проверьте voice.stt.*."));
         return;
     }
@@ -128,11 +130,14 @@ void SpeechRecognitionController::ensureWorker() {
     });
     connect(worker_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
         waitingForWorker_ = false;
+        emit busyChanged();
         setStatus(QStringLiteral("Не удалось запустить локальный Whisper: ") + worker_->errorString());
     });
     connect(worker_, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
         [this](int code, QProcess::ExitStatus) {
             waitingForWorker_ = false;
+            transcribing_ = false;
+            emit busyChanged();
             if (listening_) {
                 listening_ = false;
                 recording_ = false;
@@ -171,6 +176,8 @@ void SpeechRecognitionController::handleWorkerOutput() {
             continue;
         }
         if (!object.value(QStringLiteral("ok")).toBool()) {
+            transcribing_ = false;
+            emit busyChanged();
             if (audioFile_) {
                 const QString path = audioFile_->fileName();
                 audioFile_->close(); QFile::remove(path); audioFile_->deleteLater(); audioFile_ = nullptr;
@@ -178,6 +185,8 @@ void SpeechRecognitionController::handleWorkerOutput() {
             setStatus(object.value(QStringLiteral("error")).toString(QStringLiteral("Ошибка распознавания речи.")));
             continue;
         }
+        transcribing_ = false;
+        emit busyChanged();
         const QString transcript = object.value(QStringLiteral("text")).toString().trimmed();
         if (transcript.toUtf8().size() > kMaxTranscriptBytes) {
             setStatus(QStringLiteral("Распознанный текст превышает допустимый размер."));
@@ -227,6 +236,7 @@ void SpeechRecognitionController::beginCapture() {
     if (!listening_) {
         listening_ = true;
         emit listeningChanged();
+        emit busyChanged();
     }
     recordingLimit_->start();
     setStatus(QStringLiteral("Слушаю... Нажмите «Остановить», когда закончите."));
@@ -246,6 +256,8 @@ void SpeechRecognitionController::cancel() {
     audioInput_ = nullptr;
     recording_ = false;
     waitingForWorker_ = false;
+    transcribing_ = false;
+    emit busyChanged();
     capturedPcm_.clear();
     if (audioFile_) {
         const QString path = audioFile_->fileName();
@@ -326,6 +338,10 @@ QByteArray SpeechRecognitionController::normalizeCapture() const {
 void SpeechRecognitionController::finishCapture() {
     if (!recording_) return;
     recordingLimit_->stop();
+    if (audioInput_) {
+        const QByteArray tail = audioInput_->readAll();
+        if (capturedPcm_.size() + tail.size() <= kMaxPcmBytes) capturedPcm_ += tail;
+    }
     if (audioSource_) {
         audioSource_->stop();
         audioSource_->deleteLater();
@@ -336,6 +352,7 @@ void SpeechRecognitionController::finishCapture() {
     if (listening_) {
         listening_ = false;
         emit listeningChanged();
+        emit busyChanged();
     }
     if (capturedPcm_.size() < 3200) {
         capturedPcm_.clear();
@@ -371,6 +388,15 @@ void SpeechRecognitionController::finishCapture() {
     }
     const QJsonObject request{{QStringLiteral("command"), QStringLiteral("transcribe")},
                               {QStringLiteral("wav_path"), wavPath}};
-    worker_->write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+    transcribing_ = true;
+    emit busyChanged();
+    const QByteArray payload = QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n';
+    if (worker_->write(payload) != payload.size()) {
+        transcribing_ = false; emit busyChanged();
+        const QString path = audioFile_->fileName();
+        audioFile_->close(); QFile::remove(path); audioFile_->deleteLater(); audioFile_ = nullptr;
+        setStatus(QStringLiteral("Не удалось передать запись в Whisper."));
+        return;
+    }
     setStatus(QStringLiteral("Распознаю речь..."));
 }
