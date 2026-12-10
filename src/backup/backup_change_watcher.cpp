@@ -75,9 +75,11 @@ std::vector<BackupChange> BackupChangeWatcher::poll(bool force_hash_scan) {
                         if (digest) {
                             fingerprint.digest = *digest;
                         } else {
-                            const auto old = previous_.find(key);
-                            if (old != previous_.end()) fingerprint = old->second;
-                            else fingerprint.exists = false;
+                            const auto previous_fingerprint = previous_.find(key);
+                            if (previous_fingerprint != previous_.end())
+                                fingerprint = previous_fingerprint->second;
+                            else
+                                fingerprint.exists = false;
                         }
                     } else {
                         fingerprint.digest = old->second.digest;
