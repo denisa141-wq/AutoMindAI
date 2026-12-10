@@ -40,6 +40,7 @@ add_library(automind_core
     src/runtime/onnxruntime_directml_adapter.cpp
     src/backup/backup_manager.cpp
     src/backup/backup_key_store.cpp
+    src/backup/backup_key_migration.cpp
     src/backup/backup_change_watcher.cpp
     src/backup/platform_crypto.cpp
     src/sync/sync_event.cpp
