@@ -240,6 +240,8 @@ src/runtime/resource_task_scheduler.hpp
 src/runtime/windows_device_inventory.cpp
 src/runtime/windows_device_inventory.hpp
 src/security/authenticated_principal.hpp
+src/security/avatar_profile_repository.cpp
+src/security/avatar_profile_repository.hpp
 src/sync/sync_event.cpp
 src/sync/sync_event.hpp
 src/voice/canora_voice_engine.cpp
@@ -257,6 +259,7 @@ tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
 tests/authenticated_principal_tests.cpp
+tests/avatar_profile_repository_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
 tests/avatar_quality_policy_tests.cpp
