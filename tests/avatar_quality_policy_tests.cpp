@@ -23,7 +23,7 @@ int main() {
     const auto middle = select_avatar_quality(balanced);
     assert(middle.tier == PerformanceTier::Balanced);
     assert(middle.screen_percentage == 80);
-    assert(middle.animation_update_hz == 20);
+    assert(middle.animation_update_hz == 30);
     assert(middle.enable_three_dimensional_avatar);
 
     HardwareSnapshot capable;
