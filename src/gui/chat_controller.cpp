@@ -10,6 +10,7 @@
 #include "ai/onnxruntime_genai_provider.hpp"
 #include "ai/local_model_catalog.hpp"
 #include "runtime/inference_advisor.hpp"
+#include "runtime/resource_task_scheduler.hpp"
 #include "runtime/platform_hardware.hpp"
 #include "ai/qt_http_transport.hpp"
 
@@ -32,6 +33,8 @@
 #include <QPointer>
 
 #include <filesystem>
+#include <chrono>
+#include <limits>
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -152,6 +155,11 @@ ChatController::ChatController(QString configPath, QObject* parent)
                 QString::fromStdString(modelInspection.diagnostic));
             return;
         }
+        localModelIsOnnx_ = true;
+        const std::uint64_t packageMb = modelInspection.size_bytes / (1024ULL * 1024ULL) +
+            (modelInspection.size_bytes % (1024ULL * 1024ULL) == 0U ? 0U : 1U);
+        localModelMemoryEstimateMb_ = packageMb > std::numeric_limits<std::uint64_t>::max() / 2U
+            ? std::numeric_limits<std::uint64_t>::max() : packageMb * 2U;
 
         QString executionProvider = settings.value(
             QStringLiteral("ai.genai_execution_provider"),
@@ -168,6 +176,8 @@ ChatController::ChatController(QString configPath, QObject* parent)
             executionProvider = recommendation.device == automind::runtime::InferenceDevice::DirectML
                 ? QStringLiteral("dml") : QStringLiteral("cpu");
         }
+        localModelUsesGpu_ = executionProvider == QStringLiteral("dml") ||
+            executionProvider == QStringLiteral("directml");
         genaiSettings.execution_provider = executionProvider.toStdString();
         genaiSettings.device_id = settings.value(
             QStringLiteral("ai.genai_device_id"), 0).toInt();
@@ -593,13 +603,45 @@ void ChatController::sendMessage(const QString& message) {
     emit messagesChanged();
     if (!saveHistory()) setStatus(QStringLiteral("Не удалось сохранить историю чата на диск."));
 
+    const auto hardware = automind::runtime::collect_hardware_snapshot();
+    const auto resourceDecision = resourceGovernor_.update(hardware);
+    automind::runtime::AiTaskPolicy taskPolicy;
+    taskPolicy.max_parallel_tasks = resourceDecision.profile.max_parallel_tasks;
+    taskPolicy.allow_background_heavy_tasks =
+        resourceDecision.profile.allow_background_heavy_tasks;
+    if (localModelIsOnnx_ &&
+        resourceDecision.pressure != automind::runtime::ResourcePressure::Severe &&
+        resourceDecision.pressure != automind::runtime::ResourcePressure::Critical) {
+        if (localModelUsesGpu_) {
+            taskPolicy.memory_budget_known = hardware.gpu_compute_available &&
+                hardware.available_dedicated_gpu_memory_mb > 512U;
+            taskPolicy.available_task_memory_mb = taskPolicy.memory_budget_known
+                ? hardware.available_dedicated_gpu_memory_mb - 512U : 0U;
+        } else {
+            taskPolicy.memory_budget_known = hardware.available_ram_mb > 1024U;
+            taskPolicy.available_task_memory_mb = taskPolicy.memory_budget_known
+                ? hardware.available_ram_mb - 1024U : 0U;
+        }
+    }
+    taskScheduler_.update_policy(taskPolicy);
+
+    automind::runtime::AiTaskRequest taskRequest;
+    taskRequest.task_class = automind::runtime::AiTaskClass::ForegroundInference;
+    taskRequest.requires_memory_budget = localModelIsOnnx_;
+    taskRequest.estimated_memory_mb = localModelMemoryEstimateMb_;
+
     setBusy(true);
-    setStatus(QStringLiteral("Ожидание ответа модели…"));
+    setStatus(QStringLiteral("Ожидание ресурса AI-планировщика…"));
 
     const QPointer<ChatController> guard(this);
     const auto engine = engine_;
-    thread_ = QThread::create([guard, engine, trimmed]() {
-        const auto result = engine->send(trimmed.toStdString());
+    auto* scheduler = &taskScheduler_;
+    thread_ = QThread::create([guard, engine, scheduler, taskRequest, trimmed]() {
+        std::string admissionError;
+        auto lease = scheduler->acquire(taskRequest, std::chrono::seconds(30), &admissionError);
+        const auto result = lease
+            ? engine->send(trimmed.toStdString())
+            : automind::ai::ConversationResult{false, {}, std::move(admissionError)};
         if (!guard) return;
         QMetaObject::invokeMethod(guard, [guard, result]() {
             if (!guard) return;
