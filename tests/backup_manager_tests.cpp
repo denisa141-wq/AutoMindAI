@@ -49,6 +49,9 @@ int main(){
  {std::ifstream stored(backup/created.snapshot_id/"files"/"config"/"assistant.ini.amenc",std::ios::binary);
   const std::string bytes((std::istreambuf_iterator<char>(stored)),{});assert(bytes!="voice=ru\n");}
  const auto verified=manager.verify_snapshot(created.snapshot_id);assert(verified.valid&&verified.files.size()==2U);
+ fs::copy(backup/created.snapshot_id,backup/"moved-snapshot",fs::copy_options::recursive);
+ assert(!manager.verify_snapshot("moved-snapshot").valid);
+ fs::remove_all(backup/"moved-snapshot");
  write_file(source/"config"/"assistant.ini","voice=en\n");fs::remove(source/"knowledge"/"notes.db");fs::remove(source/"knowledge");
  const auto restored=manager.restore_snapshot(created.snapshot_id);assert(restored.success);
  {std::ifstream in(source/"config"/"assistant.ini",std::ios::binary);const std::string text((std::istreambuf_iterator<char>(in)),{});assert(text=="voice=ru\n");}
