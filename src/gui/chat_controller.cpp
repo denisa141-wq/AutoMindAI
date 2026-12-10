@@ -148,11 +148,6 @@ ChatController::ChatController(QString configPath, QObject* parent)
                 .absoluteFilePath(modelDirectory);
         }
         genaiSettings.model_directory = modelDirectory.toStdString();
-        localModelIsOnnx_ = true;
-        const std::uint64_t packageMb = modelInspection.size_bytes / (1024ULL * 1024ULL) +
-            (modelInspection.size_bytes % (1024ULL * 1024ULL) == 0U ? 0U : 1U);
-        localModelMemoryEstimateMb_ = packageMb > std::numeric_limits<std::uint64_t>::max() / 2U
-            ? std::numeric_limits<std::uint64_t>::max() : packageMb * 2U;
         const auto modelInspection = automind::ai::LocalModelCatalog::inspect(
             std::filesystem::path(genaiSettings.model_directory));
         if (!modelInspection.valid) {
@@ -160,6 +155,11 @@ ChatController::ChatController(QString configPath, QObject* parent)
                 QString::fromStdString(modelInspection.diagnostic));
             return;
         }
+        localModelIsOnnx_ = true;
+        const std::uint64_t packageMb = modelInspection.size_bytes / (1024ULL * 1024ULL) +
+            (modelInspection.size_bytes % (1024ULL * 1024ULL) == 0U ? 0U : 1U);
+        localModelMemoryEstimateMb_ = packageMb > std::numeric_limits<std::uint64_t>::max() / 2U
+            ? std::numeric_limits<std::uint64_t>::max() : packageMb * 2U;
 
         QString executionProvider = settings.value(
             QStringLiteral("ai.genai_execution_provider"),
