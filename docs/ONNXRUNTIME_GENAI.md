@@ -11,7 +11,7 @@ The provider is disabled by default. To enable it, install a matching ONNX
 Runtime GenAI C++ SDK and its runtime dependencies, then configure CMake with:
 
 ```powershell
-$env:ONNXRUNTIME_GENAI_ROOT = "C:\\path\\to\\onnxruntime-genai"
+$env:ONNXRUNTIME_GENAI_ROOT = "C:\path\to\onnxruntime-genai"
 cmake -S . -B build -DAUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI=ON
 cmake --build build --config Release
 ```
@@ -26,20 +26,27 @@ Runtime versions from different release baselines.
 
 ## Model directory
 
-The default config points to `../models/onnxruntime-genai` relative to the\nconfiguration file, which places models in the application-level `models`\ndirectory beside `config/`. Override this path with an absolute path when needed.\n\nSet `model_directory` to a directory containing a valid
+The default config points to `../models/onnxruntime-genai` relative to the
+configuration file. This places models in the application-level `models`
+directory beside `config/`. Override this path with an absolute path when
+needed.
+
+Set `model_directory` to a directory containing a valid
 `genai_config.json` and all model, tokenizer and chat-template assets
 required by that model. A plain ONNX file is not a complete GenAI model
 package.
+
+## Execution provider
 
 The configured execution provider is passed to the GenAI model configuration.
 The default is `follow_config`, which preserves the provider declared by the
 model package. To override it, use `dml` (mapped to the ONNX Runtime name
 `DmlExecutionProvider`), `cpu`, or another provider name supported by the
 installed GenAI build. DirectML device selection is passed as the `device_id`
-provider option. The DirectML GenAI runtime must be built with DML support. If the installed SDK
-or model package uses a different provider option contract, initialization
-fails and the provider reports the error rather than silently selecting a
-different backend.
+provider option. The DirectML GenAI runtime must be built with DML support. If
+the installed SDK or model package uses a different provider option contract,
+initialization fails and the provider reports the error rather than silently
+selecting a different backend.
 
 ## Safety and fallback
 
