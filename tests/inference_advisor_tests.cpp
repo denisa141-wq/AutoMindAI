@@ -18,14 +18,16 @@ int main() {
     HardwareSnapshot gpu{};
     gpu.available_ram_mb = 4096U;
     gpu.gpu_compute_available = true;
-    gpu.dedicated_gpu_memory_mb = 4096U;
+    gpu.dedicated_gpu_memory_mb = 8192U;
+    gpu.available_dedicated_gpu_memory_mb = 4096U;
     recommendation = recommend_inference_device(gpu, model_bytes);
     if (recommendation.device != InferenceDevice::DirectML) {
         std::cerr << "Validated GPU recommendation failed\n";
         return 1;
     }
 
-    gpu.dedicated_gpu_memory_mb = 1024U;
+    gpu.dedicated_gpu_memory_mb = 8192U;
+    gpu.available_dedicated_gpu_memory_mb = 1024U;
     recommendation = recommend_inference_device(gpu, model_bytes);
     if (recommendation.device != InferenceDevice::Cpu) {
         std::cerr << "GPU-to-CPU fallback recommendation failed\n";
