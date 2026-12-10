@@ -1,15 +1,8 @@
 #include "security/account_session_coordinator.hpp"
 
-#include "common/error.hpp"
-
 #include <utility>
 
 namespace automind::security {
-namespace {
-common::Error session_error(std::string message) {
-    return common::Error::make(common::ErrorCode::InvalidState, std::move(message));
-}
-}
 
 AccountSessionCoordinator::AccountSessionCoordinator(
     HostAuthenticationService& authentication,
