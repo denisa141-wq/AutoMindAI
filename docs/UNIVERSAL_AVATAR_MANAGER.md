@@ -79,3 +79,23 @@ Do not silently label an avatar as fully compatible when it only meets Preview l
 
 ## Current repository integration
 The repository already contains an Unreal companion plugin, an eight-channel emotion contract, face-curve/morph-target mapping and gaze/body/speech parameter structures. These are reusable foundations, but they do not yet constitute a general avatar registry, arbitrary file importer, universal retargeter, or proven end-to-end MetaHuman pipeline. Keep this distinction explicit in release notes.
+## Multi-user avatar profiles and owner presentation
+
+Avatar choice is persisted per authenticated AutoMindAI account, not globally per installation. The local profile key must be an immutable internal user ID from the authentication system; never key preferences by display name, email text, or an unverified client-supplied role.
+
+- Each account stores its own selected avatar profile ID, capability preference, expression/animation preferences, and last-known-good selection.
+- On sign-in, load that account's profile. On sign-out or account switch, clear the active user's private presentation state before loading the next account. Never leak one user's avatar preference or private avatar files into another account.
+- Store per-user preferences in the local database with account-scoped access controls. If cloud sync is enabled, encrypt data in transit and at rest and resolve conflicts by version/timestamp with a recoverable previous value.
+- The installation owner is designated only during a trusted first-run ownership setup or by an authenticated owner recovery flow. Do not infer ownership from the first account that happens to log in on a shared device.
+- The owner receives a distinct Owner presentation profile: the highest-quality avatar asset and visual configuration licensed and installed for this product, plus the highest safe rendering preset supported by the current hardware. This is a presentation entitlement, not a bypass of security, licensing, or hardware limits.
+- Other users retain their own avatar choice and settings. They must not be silently switched to the owner's avatar. The owner may choose to share an avatar asset with them, but each account's selection remains independent.
+- If the owner's preferred high-quality avatar cannot load or exceeds hardware limits, fall back to the last-known-good owner avatar and then a safe quality preset; do not crash or alter other accounts.
+- Owner status and avatar selection are separate concepts: changing the owner's avatar does not transfer ownership, and changing account role does not overwrite that account's saved avatar preference.
+
+### Multi-user acceptance tests
+- User A selects Avatar A, signs out, and User B selects Avatar B; switching back restores A and B independently.
+- A standard user cannot read or overwrite another account's avatar preference or owner-only profile.
+- An authenticated owner receives the configured best-quality owner presentation profile; a non-owner never receives owner status from a local UI flag.
+- A missing/corrupt owner avatar falls back without changing any other user's profile.
+- Cloud sync conflict, offline login, account removal and backup restore preserve account boundaries.
+- Automated tests cover account switching, authorization checks, persistence, rollback and corrupted profile data.
