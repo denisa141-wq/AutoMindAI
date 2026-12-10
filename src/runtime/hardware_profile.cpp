@@ -1,6 +1,7 @@
 #include "runtime/hardware_profile.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace automind::runtime {
 
@@ -13,8 +14,11 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         (hardware.available_ram_mb > 0 && hardware.available_ram_mb < 768U);
     const bool cpu_constrained =
         hardware.logical_cpu_cores > 0 && hardware.logical_cpu_cores < 4U;
+    const bool cpu_metric_invalid = hardware.cpu_usage_known &&
+        (!std::isfinite(hardware.cpu_usage_percent) ||
+         hardware.cpu_usage_percent < 0.0 || hardware.cpu_usage_percent > 100.0);
     const bool cpu_saturated = hardware.cpu_usage_known &&
-        hardware.cpu_usage_percent >= 90.0;
+        (cpu_metric_invalid || hardware.cpu_usage_percent >= 90.0);
     const bool disk_constrained = hardware.system_drive_space_known &&
         hardware.system_drive_free_mb < 2048U;
     const bool thermally_constrained =
