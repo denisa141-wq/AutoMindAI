@@ -7,6 +7,8 @@
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarStateReceived, const FString&, Json);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSpeechEventReceived, const FString&, Json);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarQualityReceived, const FString&, Json);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAvatarQualityReset);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarGazeReceived, const FString&, Json);
 
 UCLASS()
@@ -24,11 +26,20 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Companion")
     bool IsConnected() const;
 
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Companion")
+    bool GetLatestAvatarQualityRecommendation(FString& Json) const;
+
     UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
     FAvatarStateReceived OnAvatarState;
 
     UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
     FSpeechEventReceived OnSpeechEvent;
+
+    UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
+    FAvatarQualityReceived OnAvatarQualityReceived;
+
+    UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
+    FAvatarQualityReset OnAvatarQualityReset;
 
     UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
     FAvatarGazeReceived OnAvatarGaze;
@@ -52,6 +63,9 @@ private:
     void SendReady();
     void SendHealth();
     void SendEnvelope(const FString& Type, const TSharedRef<class FJsonObject>& Payload);
+    bool ApplyAvatarQualityRecommendation(const TSharedPtr<class FJsonObject>& Payload);
+    void ApplyQualityConsoleVariable(const TCHAR* Name, const FString& Value);
+    void RestoreAvatarQualitySettings();
     bool bAuthenticated = false;
     FString SessionId;
     FString AuthToken;
@@ -66,4 +80,7 @@ private:
     FTimerHandle HealthTimer;
     FDelegateHandle ReconnectTickerHandle;
     FDelegateHandle HandshakeTickerHandle;
+    TMap<FString, FString> PreviousQualityConsoleValues;
+    FString LatestAvatarQualityJson;
+    bool bAvatarQualityApplied = false;
 };

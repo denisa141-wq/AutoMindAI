@@ -185,6 +185,43 @@ int main(int argc, char** argv) {
     assert(server.send(speechEnded, &error));
     waitForHostEvent(QStringLiteral("speech.ended"), 5, -1);
 
+    Message quality;
+    quality.type = QStringLiteral("avatar.quality.recommendation");
+    quality.session_id = session;
+    quality.sequence = 6;
+    quality.payload = QJsonObject{
+        {QStringLiteral("policy_version"), 1},
+        {QStringLiteral("tier"), QStringLiteral("Balanced")},
+        {QStringLiteral("screen_percentage"), 80},
+        {QStringLiteral("texture_pool_mb"), 1024},
+        {QStringLiteral("shadow_quality"), 1},
+        {QStringLiteral("effects_quality"), 1},
+        {QStringLiteral("animation_update_hz"), 20},
+        {QStringLiteral("hair_quality"), QStringLiteral("cards")},
+        {QStringLiteral("enable_post_processing"), true},
+        {QStringLiteral("enable_three_dimensional_avatar"), true},
+        {QStringLiteral("apply_changes"), true},
+        {QStringLiteral("safety_limited"), false}
+    };
+    bool qualityReceived = false;
+    QEventLoop qualityLoop;
+    QObject::connect(&client, &QWebSocket::textMessageReceived, &qualityLoop,
+                     [&](const QString& text) {
+        const auto envelope = QJsonDocument::fromJson(text.toUtf8()).object();
+        const auto payload = envelope.value(QStringLiteral("payload")).toObject();
+        qualityReceived =
+            envelope.value(QStringLiteral("type")).toString() ==
+                QStringLiteral("avatar.quality.recommendation") &&
+            envelope.value(QStringLiteral("sequence")).toInt() == 6 &&
+            payload.value(QStringLiteral("policy_version")).toInt() == 1 &&
+            payload.value(QStringLiteral("screen_percentage")).toInt() == 80 &&
+            payload.value(QStringLiteral("hair_quality")).toString() == QStringLiteral("cards");
+        if (qualityReceived) qualityLoop.quit();
+    });
+    assert(server.send(quality, &error));
+    waitFor(qualityLoop);
+    assert(qualityReceived);
+
     bool rejected = false;
     QEventLoop rejectionLoop;
     QObject::connect(&server, &CompanionServer::protocolError,
