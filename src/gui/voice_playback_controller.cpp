@@ -51,10 +51,19 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
     : QObject(parent), configPath_(configPath), avatar_(avatar), profile_(profile), companion_(companion), playbackBuffer_(this) {
     const QFileInfo configInfo(configPath);
     const QString applicationRoot = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
+    const QString userConfigDirectory = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if (!userConfigDirectory.isEmpty() && QDir().mkpath(userConfigDirectory))
+        voiceSettingsPath_ = QDir(userConfigDirectory).filePath(QStringLiteral("voice.ini"));
     QSettings settings(configPath, QSettings::IniFormat);
     enabled_ = settings.value(QStringLiteral("voice.enabled"), false).toBool();
     speed_ = settings.value(QStringLiteral("voice.speed"), 1.0).toFloat();
     if (!std::isfinite(speed_) || speed_ < 0.5F || speed_ > 2.0F) speed_ = 1.0F;
+    if (!voiceSettingsPath_.isEmpty()) {
+        QSettings userVoiceSettings(voiceSettingsPath_, QSettings::IniFormat);
+        const float savedSpeed = userVoiceSettings.value(QStringLiteral("voice.speed"), speed_).toFloat();
+        if (std::isfinite(savedSpeed) && savedSpeed >= 0.5F && savedSpeed <= 2.0F)
+            speed_ = savedSpeed;
+    }
     const QString configuredVoiceStyle = settings.value(
         QStringLiteral("assistant.voice_style"), QStringLiteral("calm")).toString().trimmed().toLower();
     if (configuredVoiceStyle == QStringLiteral("technical"))
@@ -71,6 +80,14 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
 
     preferredEngineId_ = settings.value(QStringLiteral("voice.engine"),
         QStringLiteral("canora")).toString().trimmed().toLower();
+    if (!voiceSettingsPath_.isEmpty()) {
+        QSettings userVoiceSettings(voiceSettingsPath_, QSettings::IniFormat);
+        const QString savedEngine = userVoiceSettings.value(
+            QStringLiteral("voice.engine"), preferredEngineId_).toString().trimmed().toLower();
+        if (savedEngine == QStringLiteral("canora") || savedEngine == QStringLiteral("piper") ||
+            savedEngine == QStringLiteral("qwen3"))
+            preferredEngineId_ = savedEngine;
+    }
     const QString python = settings.value(QStringLiteral("voice.python"),
         QStringLiteral("python")).toString();
     const QString worker = resolveFromApplicationRoot(settings.value(
@@ -171,7 +188,7 @@ void VoicePlaybackController::setSpeed(float speed) {
     if (!std::isfinite(speed) || speed < 0.5F || speed > 2.0F) return;
     if (std::abs(speed_ - speed) < 0.001F) return;
     speed_ = speed;
-    QSettings settings(configPath_, QSettings::IniFormat);
+    QSettings settings(voiceSettingsPath_.isEmpty() ? configPath_ : voiceSettingsPath_, QSettings::IniFormat);
     settings.setValue(QStringLiteral("voice.speed"), speed_);
     settings.sync();
     setStatus(settings.status() == QSettings::NoError
@@ -186,7 +203,7 @@ void VoicePlaybackController::setEngine(const QString& engineId) {
         normalized != QStringLiteral("qwen3")) return;
     if (normalized == preferredEngineId_) return;
     preferredEngineId_ = normalized;
-    QSettings settings(configPath_, QSettings::IniFormat);
+    QSettings settings(voiceSettingsPath_.isEmpty() ? configPath_ : voiceSettingsPath_, QSettings::IniFormat);
     settings.setValue(QStringLiteral("voice.engine"), preferredEngineId_);
     settings.sync();
     if (normalized == QStringLiteral("qwen3") && !qwen3Engine_)
