@@ -35,6 +35,10 @@ struct FacialMorphWeights {
     float mouth_frown_right{0.0F};
     float jaw_open{0.0F};
     float mouth_pucker{0.0F};
+    float tongue_out{0.0F};
+    float tongue_up{0.0F};
+    float tongue_down{0.0F};
+    float tongue_curl{0.0F};
 };
 
 struct Snapshot {
@@ -62,6 +66,7 @@ public:
     [[nodiscard]] bool set_wind_strength(float strength) noexcept;
     [[nodiscard]] bool set_asset_uri(std::string uri);
     [[nodiscard]] bool set_speech_level(float level) noexcept;
+    [[nodiscard]] bool set_tongue_pose(float out, float up, float down, float curl) noexcept;
     [[nodiscard]] bool should_render_3d() const noexcept;
     [[nodiscard]] float lip_sync_level() const noexcept;
 
