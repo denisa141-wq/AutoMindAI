@@ -144,6 +144,7 @@ void SpeechRecognitionController::ensureWorker() {
                 if (audioSource_) audioSource_->stop();
                 emit listeningChanged();
             }
+            emit busyChanged();
             setStatus(QStringLiteral("Процесс Whisper завершился (код ") + QString::number(code) + QStringLiteral(")."));
             if (worker_) worker_->deleteLater();
             worker_ = nullptr;
@@ -189,6 +190,10 @@ void SpeechRecognitionController::handleWorkerOutput() {
         emit busyChanged();
         const QString transcript = object.value(QStringLiteral("text")).toString().trimmed();
         if (transcript.toUtf8().size() > kMaxTranscriptBytes) {
+            if (audioFile_) {
+                const QString path = audioFile_->fileName();
+                audioFile_->close(); QFile::remove(path); audioFile_->deleteLater(); audioFile_ = nullptr;
+            }
             setStatus(QStringLiteral("Распознанный текст превышает допустимый размер."));
             continue;
         }
@@ -259,7 +264,6 @@ void SpeechRecognitionController::cancel() {
     recording_ = false;
     waitingForWorker_ = false;
     transcribing_ = false;
-    emit busyChanged();
     capturedPcm_.clear();
     if (audioFile_) {
         const QString path = audioFile_->fileName();
@@ -272,6 +276,7 @@ void SpeechRecognitionController::cancel() {
         listening_ = false;
         emit listeningChanged();
     }
+    emit busyChanged();
     setStatus(QStringLiteral("Запись отменена."));
 }
 
