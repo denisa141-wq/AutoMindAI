@@ -242,6 +242,8 @@ src/runtime/windows_device_inventory.hpp
 src/security/authenticated_principal.hpp
 src/security/avatar_profile_repository.cpp
 src/security/avatar_profile_repository.hpp
+src/security/owner_account_store.cpp
+src/security/owner_account_store.hpp
 src/sync/sync_event.cpp
 src/sync/sync_event.hpp
 src/voice/canora_voice_engine.cpp
@@ -306,6 +308,7 @@ tests/onnxruntime_directml_adapter_tests.cpp
 tests/onnxruntime_genai_model_smoke.cpp
 tests/onnxruntime_genai_provider_tests.cpp
 tests/openai_compatible_provider_tests.cpp
+tests/owner_account_store_tests.cpp
 tests/persistent_vector_index_tests.cpp
 tests/platform_crypto_tests.cpp
 tests/platform_hardware_tests.cpp
