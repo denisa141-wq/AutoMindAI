@@ -150,5 +150,33 @@ int main() {
     assert(suppressed_controller.state().blink_left > 0.59F);
     assert(suppressed_controller.state().blink_right > 0.39F);
 
+    // Ordinary speech preserves spontaneous blinking.
+    EyeGazeController speaking_controller;
+    EyeTarget speaking_target;
+    speaking_target.micro_saccades_enabled = false;
+    speaking_target.speech_active = true;
+    speaking_target.speech_emphasis = 0.35F;
+    bool blink_during_speech = false;
+    for (int i = 0; i < 1800; ++i) {
+        speaking_controller.update(speaking_target, 1.0F / 60.0F);
+        if (speaking_controller.state().blink_left > 0.90F) blink_during_speech = true;
+    }
+    assert(blink_during_speech);
+
+    // A sustained emphasis window defers blinking, then the scheduler resumes.
+    EyeGazeController accent_controller;
+    EyeTarget accent_target;
+    accent_target.micro_saccades_enabled = false;
+    accent_target.speech_active = true;
+    accent_target.speech_emphasis = 1.0F;
+    for (int i = 0; i < 360; ++i) accent_controller.update(accent_target, 1.0F / 60.0F);
+    assert(accent_controller.state().blink_left < 0.01F);
+    accent_target.speech_emphasis = 0.0F;
+    bool blink_after_accent = false;
+    for (int i = 0; i < 360; ++i) {
+        accent_controller.update(accent_target, 1.0F / 60.0F);
+        if (accent_controller.state().blink_left > 0.90F) blink_after_accent = true;
+    }
+    assert(blink_after_accent);
     return 0;
 }
