@@ -72,6 +72,13 @@ std::optional<std::vector<std::uint8_t>> PlatformBackupKeyStore::load_or_create(
     std::error_code ec;
     if (!key_file.parent_path().empty()) std::filesystem::create_directories(key_file.parent_path(), ec);
     if (ec) { error = "Cannot create key directory: " + ec.message(); return std::nullopt; }
+#ifndef _WIN32
+    if (!key_file.parent_path().empty()) {
+        std::filesystem::permissions(key_file.parent_path(), std::filesystem::perms::owner_all,
+                                     std::filesystem::perm_options::replace, ec);
+        if (ec) { error = "Cannot restrict backup key directory permissions"; return std::nullopt; }
+    }
+#endif
 
 #ifdef _WIN32
     if (std::filesystem::exists(key_file, ec) && !ec) return load_windows(key_file, error);
