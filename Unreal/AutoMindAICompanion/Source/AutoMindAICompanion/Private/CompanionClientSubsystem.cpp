@@ -146,7 +146,7 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
         TArray<uint8> Pcm;
         if (!FBase64::Decode(EncodedData, Pcm) || Pcm.Num() != static_cast<int32>(ByteCount) ||
             (Pcm.Num() % 2) != 0) return;
-        OnSpeechAudioChunk.Broadcast(Pcm, static_cast<int32>(SampleRate),
+        OnSpeechAudioChunk.Broadcast(TurnId, Pcm, static_cast<int32>(SampleRate),
                                      static_cast<int32>(ChunkIndex), static_cast<int32>(ChunkCount));
     }
     else if (Type == TEXT("avatar.quality.recommendation"))
