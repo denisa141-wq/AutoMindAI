@@ -8,6 +8,7 @@
 #endif
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
 #include "voice_playback_controller.hpp"
+#include "speech_recognition_controller.hpp"
 #endif
 
 #include <QApplication>
@@ -79,6 +80,9 @@ int main(int argc, char* argv[]) {
 #endif
     QObject::connect(&chat, &ChatController::assistantResponseReceived,
         &voice, &VoicePlaybackController::speak);
+    SpeechRecognitionController speech(QString::fromStdString(configPath.string()));
+    QObject::connect(&speech, &SpeechRecognitionController::transcriptReady,
+        &chat, &ChatController::sendMessage);
 #endif
     QObject::connect(&chat, &ChatController::busyChanged, &avatar,
         [&avatar, &chat]() { avatar.setThinking(chat.busy()); });
@@ -93,8 +97,10 @@ int main(int argc, char* argv[]) {
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
     engine.rootContext()->setContextProperty(QStringLiteral("voiceController"), &voice);
+    engine.rootContext()->setContextProperty(QStringLiteral("speechRecognitionController"), &speech);
 #else
     engine.rootContext()->setContextProperty(QStringLiteral("voiceController"), nullptr);
+    engine.rootContext()->setContextProperty(QStringLiteral("speechRecognitionController"), nullptr);
 #endif
 #ifdef AUTOMINDAI_HAS_RIGGED_AVATAR
     const QString riggedAvatarPath = QDir(QCoreApplication::applicationDirPath())
