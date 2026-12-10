@@ -46,6 +46,10 @@ struct AUTOMINDAICOMPANION_API FCompanionSpeechCurveNames
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName MouthClose = TEXT("CTRL_expressions_mouthClose");
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName MouthSmileLeft = TEXT("CTRL_expressions_mouthCornerPullL");
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName MouthSmileRight = TEXT("CTRL_expressions_mouthCornerPullR");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueOut = TEXT("CTRL_expressions_tongueOut");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueUp = TEXT("CTRL_expressions_tongueUp");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueDown = TEXT("CTRL_expressions_tongueDown");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueCurl = TEXT("CTRL_expressions_tongueCurl");
 };
 
 /** Maps a host emotion channel to a MetaHuman face curve or skeletal-mesh morph target. */
