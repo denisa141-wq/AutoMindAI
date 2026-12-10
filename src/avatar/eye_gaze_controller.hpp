@@ -22,6 +22,11 @@ struct EyeTarget {
     // Adds subtle, bounded idle eye movements when enabled. Disable while
     // a cinematic/animation system owns the eyes.
     bool micro_saccades_enabled{true};
+
+    // Automatic spontaneous blinking. Suppress during speech emphasis,
+    // emotion-driven facial animation or externally owned/cinematic shots.
+    bool automatic_blink_enabled{true};
+    bool suppress_automatic_blink{false};
 };
 
 struct EyeState {
@@ -42,6 +47,7 @@ public:
 
 private:
     void update_micro_saccades(bool enabled, float delta_seconds) noexcept;
+    void update_automatic_blink(bool enabled, bool suppressed, float delta_seconds) noexcept;
 
     EyeState state_{};
     float idle_elapsed_seconds_{0.0F};
@@ -51,6 +57,15 @@ private:
     float micro_saccade_yaw_degrees_{0.0F};
     float micro_saccade_pitch_degrees_{0.0F};
     unsigned int random_state_{0xA17E5EEDU};
+
+    float blink_elapsed_seconds_{0.0F};
+    float next_blink_seconds_{3.2F};
+    float blink_age_seconds_{0.0F};
+    float blink_close_seconds_{0.09F};
+    float blink_hold_seconds_{0.03F};
+    float blink_open_seconds_{0.13F};
+    float automatic_blink_weight_{0.0F};
+    bool automatic_blink_active_{false};
 };
 
 } // namespace automind::avatar
