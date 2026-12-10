@@ -34,7 +34,11 @@ int main(int argc, char** argv) {
     assert(first.success);
     assert(first.audio.sample_rate == 24'000);
     assert(first.audio.channels == 1);
-    assert(first.audio.samples.size() == 6);\n    assert(first.phoneme_timings.size() == 2);\n    assert(first.phoneme_timings[0].phoneme == "p");\n    assert(first.phoneme_timings[0].offset_ms == 0);\n    assert(first.phoneme_timings[1].offset_ms == 40);
+    assert(first.audio.samples.size() == 6);
+    assert(first.phoneme_timings.size() == 2);
+    assert(first.phoneme_timings[0].phoneme == "p");
+    assert(first.phoneme_timings[0].offset_ms == 0);
+    assert(first.phoneme_timings[1].offset_ms == 40);
 
     request.voice_id = "male";
     request.style = automind::voice::VoiceStyle::Technical;
