@@ -59,7 +59,7 @@ int main(){
  fs::copy(backup/created.snapshot_id,backup/"moved-snapshot",fs::copy_options::recursive);
  assert(!manager.verify_snapshot("moved-snapshot").valid);
  fs::remove_all(backup/"moved-snapshot");
- write_file(source/"config"/"assistant.ini","voice=en\n");fs::remove(source/"knowledge"/"notes.db");fs::remove(source/"knowledge");
+ write_file(source/"config"/"assistant.ini","voice=en\n");fs::remove(source/"knowledge"/"notes.db");fs::remove_all(source/"knowledge");
  const auto restored=manager.restore_snapshot(created.snapshot_id);assert(restored.success);
  {std::ifstream in(source/"config"/"assistant.ini",std::ios::binary);const std::string text((std::istreambuf_iterator<char>(in)),{});assert(text=="voice=ru\n");}
  {std::ifstream in(source/"knowledge"/"notes.db",std::ios::binary);const std::string text((std::istreambuf_iterator<char>(in)),{});assert(text=="sample-data");}
