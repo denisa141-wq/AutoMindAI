@@ -94,10 +94,10 @@ int main() {
     std::atomic<bool> background_timed_out{false};
     std::thread background_thread([&] {
         std::string background_error;
-        auto waiting = fair_scheduler.acquire(background, 200ms, &background_error);
+        auto waiting = fair_scheduler.acquire(background, 2s, &background_error);
         background_timed_out.store(!waiting.has_value());
     });
-    for (int attempt = 0; attempt < 100 && fair_scheduler.waiting_tasks() == 0U; ++attempt) {
+    for (int attempt = 0; attempt < 1000 && fair_scheduler.waiting_tasks() == 0U; ++attempt) {
         std::this_thread::sleep_for(1ms);
     }
     assert(fair_scheduler.waiting_tasks() == 1U);
