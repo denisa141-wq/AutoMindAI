@@ -70,13 +70,30 @@ std::optional<std::vector<std::uint8_t>> PlatformBackupKeyStore::load_or_create(
     const std::filesystem::path& key_file, std::string& error) const {
     error.clear();
     std::error_code ec;
-    if (!key_file.parent_path().empty()) std::filesystem::create_directories(key_file.parent_path(), ec);
+    if (key_file.parent_path().empty()) {
+        error = "Backup key must be stored inside a dedicated private directory";
+        return std::nullopt;
+    }
+    const bool parent_existed = std::filesystem::exists(key_file.parent_path(), ec);
+    if (ec) { error = "Cannot inspect backup key directory"; return std::nullopt; }
+    if (!parent_existed) std::filesystem::create_directories(key_file.parent_path(), ec);
     if (ec) { error = "Cannot create key directory: " + ec.message(); return std::nullopt; }
 #ifndef _WIN32
-    if (!key_file.parent_path().empty()) {
+    const auto parent_status = std::filesystem::symlink_status(key_file.parent_path(), ec);
+    if (ec || std::filesystem::is_symlink(parent_status) || !std::filesystem::is_directory(parent_status)) {
+        error = "Backup key directory must be a real directory, not a symlink";
+        return std::nullopt;
+    }
+    if (!parent_existed) {
         std::filesystem::permissions(key_file.parent_path(), std::filesystem::perms::owner_all,
                                      std::filesystem::perm_options::replace, ec);
         if (ec) { error = "Cannot restrict backup key directory permissions"; return std::nullopt; }
+    }
+    struct stat directory_info{};
+    if (::stat(key_file.parent_path().c_str(), &directory_info) != 0 ||
+        directory_info.st_uid != ::getuid() || (directory_info.st_mode & 0077) != 0) {
+        error = "Backup key directory must be owned by this user and have mode 0700";
+        return std::nullopt;
     }
 #endif
 
@@ -143,7 +160,7 @@ std::optional<std::vector<std::uint8_t>> PlatformBackupKeyStore::load_or_create(
     if (existing >= 0) {
         struct stat info{};
         if (::fstat(existing, &info) != 0 || !S_ISREG(info.st_mode) ||
-            info.st_uid != ::getuid() || (info.st_mode & 0077) != 0) {
+            info.st_uid != ::getuid() || info.st_nlink != 1 || (info.st_mode & 0077) != 0) {
             ::close(existing);
             error = "Backup key file must be owned by this user and have mode 0600";
             return std::nullopt;
