@@ -251,6 +251,11 @@ void UAvatarFaceAnimationComponent::SetSpeechPose(float InJawOpen, float InMouth
     TargetInput.MouthFunnel = SafeUnit(InMouthFunnel);
     TargetInput.MouthClose = SafeUnit(InMouthClose);
     TargetInput.Smile = SafeUnit(InSmile);
+    // Manual/start/end speech poses must also clear residual tongue articulation.
+    TargetInput.TongueOut = 0.f;
+    TargetInput.TongueUp = 0.f;
+    TargetInput.TongueDown = 0.f;
+    TargetInput.TongueCurl = 0.f;
 }
 
 void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
