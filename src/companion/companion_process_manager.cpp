@@ -126,6 +126,23 @@ bool CompanionProcessManager::isConnected() const {
     return server_.isAuthenticated();
 }
 
+bool CompanionProcessManager::sendAvatarState(const QJsonObject& payload, QString* error) {
+    if (!server_.isAuthenticated()) {
+        if (error) *error = QStringLiteral("Unreal companion is not connected");
+        return false;
+    }
+    Message message;
+    message.type = QStringLiteral("avatar.state");
+    message.session_id = sessionId_;
+    message.sequence = ++outboundSequence_;
+    message.payload = payload;
+    if (!server_.send(message, error)) {
+        --outboundSequence_;
+        return false;
+    }
+    return true;
+}
+
 bool CompanionProcessManager::sendSpeechStarted(const QString& turnId, qint64 playbackStartUnixMs,
                                                  QString* error) {
     if (playbackStartUnixMs <= 0) {

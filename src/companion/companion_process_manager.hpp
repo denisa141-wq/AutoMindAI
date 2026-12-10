@@ -6,6 +6,7 @@
 #include <QProcess>
 #include <QTimer>
 #include <QJsonArray>
+#include <QJsonObject>
 
 namespace automind::companion {
 
@@ -19,6 +20,7 @@ public:
     void stop();
     [[nodiscard]] bool isRunning() const;
     [[nodiscard]] bool isConnected() const;
+    [[nodiscard]] bool sendAvatarState(const QJsonObject& payload, QString* error = nullptr);
     [[nodiscard]] bool sendSpeechStarted(const QString& turnId, qint64 playbackStartUnixMs,
                                          QString* error = nullptr);
     [[nodiscard]] bool sendSpeechVisemes(const QString& turnId, const QJsonArray& events,
