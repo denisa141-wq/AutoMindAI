@@ -105,14 +105,20 @@ void EyeGazeController::update_micro_saccades(bool enabled, float delta_seconds)
 void EyeGazeController::update_automatic_blink(
     bool enabled, bool suppressed, float delta_seconds) noexcept {
     if (!enabled) {
-        automatic_blink_active_ = false;
-        blink_age_seconds_ = 0.0F;
-        automatic_blink_weight_ = 0.0F;
-        blink_elapsed_seconds_ = 0.0F;
-        next_blink_seconds_ = kMinBlinkIntervalSeconds +
-            random_unit(random_state_) * kBlinkIntervalVariationSeconds;
+        // Reset and reschedule only on the enabled -> disabled transition.
+        // Repeated disabled updates must not consume RNG or shift the schedule.
+        if (!automatic_blink_disabled_) {
+            automatic_blink_active_ = false;
+            blink_age_seconds_ = 0.0F;
+            automatic_blink_weight_ = 0.0F;
+            blink_elapsed_seconds_ = 0.0F;
+            next_blink_seconds_ = kMinBlinkIntervalSeconds +
+                random_unit(random_state_) * kBlinkIntervalVariationSeconds;
+            automatic_blink_disabled_ = true;
+        }
         return;
     }
+    automatic_blink_disabled_ = false;
     if (suppressed) {
         // Defer a pending blink during a short speech accent without resetting
         // the interval; prolonged speech cannot postpone blinking indefinitely.

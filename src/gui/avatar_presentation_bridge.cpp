@@ -21,6 +21,7 @@ AvatarPresentationBridge::AvatarPresentationBridge(ProfileController* profile,
             this, &AvatarPresentationBridge::refreshHardwareProfile);
     hardwareRefreshTimer_.start(5000);
     eyeUpdateTimer_.setInterval(33);
+    eyeUpdateClock_.start();
     connect(&eyeUpdateTimer_, &QTimer::timeout, this, &AvatarPresentationBridge::refreshEyeState);
     eyeUpdateTimer_.start();
 }
@@ -214,10 +215,14 @@ QJsonObject AvatarPresentationBridge::companionState() const {
 }
 
 void AvatarPresentationBridge::refreshEyeState() {
+    const qint64 elapsedNanoseconds = eyeUpdateClock_.nsecsElapsed();
+    eyeUpdateClock_.restart();
+    const float deltaSeconds = static_cast<float>(
+        static_cast<double>(elapsedNanoseconds) / 1'000'000'000.0);
     eyeTarget_.speech_active = controller_.state().activity == Activity::Speaking &&
         controller_.state().voice_enabled;
     eyeTarget_.speech_emphasis = controller_.state().speech_level;
-    eyeGazeController_.update(eyeTarget_, 0.033F);
+    eyeGazeController_.update(eyeTarget_, deltaSeconds);
     emit stateChanged();
 }
 
