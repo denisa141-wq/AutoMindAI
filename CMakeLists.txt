@@ -1,4 +1,12 @@
-cmake_minimum_required(VERSION 3.20)
+cmake
+    
+    add_test(
+        NAME avatar_tongue_asset_contract_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_avatar_tongue_asset_contract.py
+    )
+    set_tests_properties(avatar_tongue_asset_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )_minimum_required(VERSION 3.20)
 project(AutoMindAI VERSION 0.28.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
