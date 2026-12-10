@@ -76,6 +76,9 @@ common::Result<SupportedPidRange> decode_mode01_supported_pid_range(
     SupportedPidRange range;
     range.first_pid = static_cast<std::uint8_t>(range_base_pid + 1U);
     for (unsigned int bit_index = 0; bit_index < 32U; ++bit_index) {
+        // Bit 32 is the continuation flag, not a PID. In the final 0xE0
+        // range it is reserved; converting 0x100 to uint8_t would wrap to 0.
+        if (bit_index == 31U) continue;
         const unsigned int byte_index = bit_index / 8U;
         const unsigned int bit_in_byte = 7U - (bit_index % 8U);
         if ((data[byte_index] & (1U << bit_in_byte)) == 0U) continue;
