@@ -26,4 +26,4 @@ for line in __import__("sys").stdin:
         wav.setsampwidth(2)
         wav.setframerate(24_000)
         wav.writeframes(struct.pack("<6h", 0, 1000, -1000, 500, -500, 0))
-    print(json.dumps({"ok": True, "sample_rate": 24000, "channels": 1}), flush=True)
+    print(json.dumps({"ok": True, "sample_rate": 24000, "channels": 1, "phoneme_timings": [\n        {"phoneme": "p", "offset_ms": 0, "duration_ms": 40},\n        {"phoneme": "a", "offset_ms": 40, "duration_ms": 60}\n    ]}), flush=True)
