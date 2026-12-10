@@ -154,7 +154,7 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
 #endif
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(stage,ignored);};
  auto derived_key=derive_encryption_key(crypto_provider_,manifest_key_);
- if(!derived_key)return {false,{},"Cannot derive encryption key"};
+ if(!derived_key){cleanup();return {false,{},"Cannot derive encryption key"};}
  SecretBuffer encryption_key{std::move(*derived_key)};
  std::vector<BackupFile> entries;
  for(const auto& relative:files){
