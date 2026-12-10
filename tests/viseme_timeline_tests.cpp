@@ -90,7 +90,7 @@ int main() {
     assert(russianVisemes.size() == 3);
     assert(russianVisemes[0].viseme == "PP");
     assert(russianVisemes[1].viseme == "aa");
-    assert(russianVisemes[2].viseme == "CH");
+    assert(russianVisemes[2].viseme == "RU_POSTALVEOLAR");
 
     // IPA phones that were previously missing must map instead of rejecting
     // the entire aligned utterance.
