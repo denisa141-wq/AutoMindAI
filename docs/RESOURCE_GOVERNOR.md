@@ -5,10 +5,10 @@ The resource governor adds a deterministic, stateful policy layer over
 
 ## Behavior
 
-- Moderate pressure reduces animation rate, caps parallel work at two tasks,
-  and pauses heavy background work.
-- Severe pressure switches to the minimal profile, disables local-model memory
-  allocation, and limits work to one task.
+- Moderate pressure reduces avatar animation and publishes a two-task limit
+  with heavy background work disallowed in the runtime policy.
+- Severe pressure selects the minimal profile and publishes a one-task limit
+  with no local-model memory budget.
 - Critical thermal or memory pressure immediately disables 3D rendering, falls
   back to the lightweight 2D presentation, and retains the minimal profile.
 - Degradation is debounced (two consecutive samples by default); recovery
@@ -18,8 +18,10 @@ The resource governor adds a deterministic, stateful policy layer over
 
 ## Safety boundary
 
-This module only returns a policy decision. It does not change Windows power
-plans, CPU/GPU clocks, process priority, drivers, cooling controls, or files.
+This module only returns a policy decision. The Qt bridge currently applies
+avatar mode and animation changes; the AI worker scheduler does not yet enforce
+the published task-count or model-memory limits. It does not change Windows
+power plans, CPU/GPU clocks, process priority, drivers, cooling controls, or files.
 It does not claim that GPU inference is available: only a separately validated
 inference backend may set `gpu_compute_available`.
 
