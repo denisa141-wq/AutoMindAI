@@ -39,10 +39,14 @@ package.
 ## Execution provider
 
 The configured execution provider is passed to the GenAI model configuration.
-The default is `follow_config`, which preserves the provider declared by the
-model package. To override it, use `dml` (mapped to the ONNX Runtime name
-`DmlExecutionProvider`), `cpu`, or another provider name supported by the
-installed GenAI build. DirectML device selection is passed as the `device_id`
+The default is `auto`. AutoMindAI validates the model package, checks available
+system RAM and only selects DirectML when a platform adapter has positively
+validated GPU compute support and the dedicated GPU memory meets the safety
+margin. Otherwise it selects CPU when system RAM is sufficient. If neither
+path meets the safety margin, startup is rejected with a diagnostic. To
+preserve the provider declared by the model package, set `follow_config`.
+You can also explicitly select `dml` (mapped to `DmlExecutionProvider`),
+`cpu`, or another provider name supported by the installed GenAI build. DirectML device selection is passed as the `device_id`
 provider option. The DirectML GenAI runtime must be built with DML support. If
 the installed SDK or model package uses a different provider option contract,
 initialization fails and the provider reports the error rather than silently
@@ -50,7 +54,11 @@ selecting a different backend.
 
 ## Safety and fallback
 
-The provider never uploads prompts or conversation history. It is local-only.
+The local model catalog discovers candidate packages and validates the presence
+of `genai_config.json`, tokenizer assets and at least one ONNX graph. It reports
+package size and validation diagnostics; it does not download, overwrite or
+delete model files. The provider never uploads prompts or conversation history.
+It is local-only.
 Use it as the local provider supplied to `HybridModelProvider`; keep cloud
 fallback disabled unless the user explicitly authorizes sending conversation
 context to a remote service. Ollama remains an independent local provider and
