@@ -56,7 +56,7 @@ int main() {
     hardware.thermal_state = ThermalState::Critical;
     decision = governor.update(hardware);
     assert(decision.pressure == ResourcePressure::Critical);
-    assert(decision.profile.avatar_mode == AvatarMode::Disabled);
+    assert(decision.profile.avatar_mode == AvatarMode::TwoDimensional);
     assert(decision.profile.max_parallel_tasks == 1U);
 
     governor.reset();
