@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <iterator>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -22,10 +23,6 @@ std::uint64_t file_time_value(const FILETIME& value) {
     return converted.QuadPart;
 }
 
-void collect_cpu_usage(PlatformHardwareMonitor& monitor, HardwareSnapshot& snapshot) {
-    (void)monitor;
-    (void)snapshot;
-}
 #endif
 
 } // namespace
@@ -75,7 +72,7 @@ HardwareSnapshot PlatformHardwareMonitor::sample() {
     if (windows_length >= 3U && windows_length < std::size(windows_directory) &&
         windows_directory[1] == L':') {
         wchar_t system_root[] = {
-            windows_directory[0], L':', L'\\', L'\\0'
+            windows_directory[0], L':', L'\\', L'\0'
         };
         ULARGE_INTEGER available_bytes{}, total_bytes{}, total_free_bytes{};
         if (GetDiskFreeSpaceExW(system_root, &available_bytes, &total_bytes,
