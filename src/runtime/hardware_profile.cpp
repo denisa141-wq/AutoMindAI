@@ -13,6 +13,10 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         (hardware.available_ram_mb > 0 && hardware.available_ram_mb < 768U);
     const bool cpu_constrained =
         hardware.logical_cpu_cores > 0 && hardware.logical_cpu_cores < 4U;
+    const bool cpu_saturated = hardware.cpu_usage_known &&
+        hardware.cpu_usage_percent >= 90.0;
+    const bool disk_constrained = hardware.system_drive_space_known &&
+        hardware.system_drive_free_mb < 2048U;
     const bool thermally_constrained =
         hardware.thermal_state == ThermalState::Warm ||
         hardware.thermal_state == ThermalState::Hot ||
@@ -77,9 +81,12 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
 
     // Power and thermal pressure override expensive background work without
     // confusing display graphics capability with AI compute capability.
-    if (power_constrained || thermally_constrained) {
+    if (power_constrained || thermally_constrained || cpu_saturated || disk_constrained) {
         profile.allow_background_heavy_tasks = false;
         profile.reduce_animation_rate = true;
+        if (cpu_saturated || disk_constrained) {
+            profile.max_parallel_tasks = std::min(profile.max_parallel_tasks, 2U);
+        }
         if (profile.tier == PerformanceTier::High) {
             profile.max_parallel_tasks = std::min(profile.max_parallel_tasks, 2U);
         }
