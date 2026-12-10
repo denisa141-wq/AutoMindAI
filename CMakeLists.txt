@@ -616,6 +616,14 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     set_tests_properties(avatar_tongue_asset_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+
+    add_test(
+        NAME glb_morph_metadata_extraction_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_extract_glb_morph_metadata.py
+    )
+    set_tests_properties(glb_morph_metadata_extraction_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
 endif()
 
 if(BUILD_TESTING AND TARGET automind_qt_hardware)
