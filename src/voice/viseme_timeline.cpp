@@ -58,8 +58,9 @@ WeightedViseme classify(std::uint32_t cp) {
     case 'u': return {"ou", 1.2F};
     case 0x430: case 0x44F: return {"aa", 1.35F}; // а я
     case 0x44D: case 0x435: return {"E", 1.25F}; // э е
-    case 0x438: case 0x44B: case 0x439: return {"ih", 1.15F}; // и ы й
-    case 0x43E: return {"oh", 1.3F}; // о
+    case 0x438: case 0x44B: return {"ih", 1.15F}; // и ы
+    case 0x439: return {"RU_PALATAL", 0.9F}; // й
+    case 0x43E: case 0x451: return {"oh", 1.3F}; // о ё (fallback approximation)
     case 0x443: case 0x44E: return {"ou", 1.2F}; // у ю
     case 0x431: case 0x43F: case 0x43C: case 'b': case 'p': case 'm':
         return {"PP", 0.9F};
@@ -67,8 +68,8 @@ WeightedViseme classify(std::uint32_t cp) {
     case 0x442: case 0x434: case 0x43D: case 't': case 'd': case 'n': return {"RU_DENTAL", 0.8F};
     case 0x43B: case 'l': return {"RU_LATERAL", 0.8F};
     case 0x43A: case 0x433: case 0x445: case 'k': case 'g': case 'h': return {"RU_VELAR", 0.82F};
-    case 0x447: case 0x448: case 0x449: case 0x436: case 'j': case 'c': return {"RU_POSTALVEOLAR", 0.95F};
-    case 0x441: case 0x437: case 0x446: case 's': case 'z': return {"RU_SIBILANT", 0.8F};
+    case 0x447: case 0x448: case 0x449: case 0x436: case 'j': return {"RU_POSTALVEOLAR", 0.95F};
+    case 0x441: case 0x437: case 0x446: case 's': case 'z': case 'c': return {"RU_SIBILANT", 0.8F};
     case 0x440: case 'r': return {"RU_TRILL", 0.9F};
     case 0x44A: case 0x44C: return {"sil", 0.25F};
     default:
