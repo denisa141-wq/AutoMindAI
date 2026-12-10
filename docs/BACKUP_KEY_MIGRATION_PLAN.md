@@ -43,7 +43,7 @@ The core now exposes BackupManager::rekey_snapshot_store. It creates a separate 
 
 ## Exclusive rotation operation lock
 
-`BackupRotationLock` now provides a process-wide, non-blocking exclusive lock. Windows uses `LockFileEx`; POSIX uses `flock` on a private, no-follow regular file. The lock file remains on disk by design: ownership is represented by the kernel lock, so a process crash releases the lock without stale-lock cleanup. The coordinator must hold this lock across preparation, journal transitions, both store/key swaps, verification, and recovery.
+`BackupRotationLock` now provides a process-wide, non-blocking exclusive lock. Windows uses `LockFileEx` and opens the lock without delete sharing so its path cannot be replaced while held; POSIX uses `flock` on a private, no-follow regular file. The lock file remains on disk by design: ownership is represented by the kernel lock, so a process crash releases the lock without stale-lock cleanup. The coordinator must hold this lock across preparation, journal transitions, both store/key swaps, verification, and recovery.
 
 This is a locking primitive and its contention test only. The transactional coordinator, safe swap/recovery algorithm, and crash/fault-injection tests remain outstanding.
 
