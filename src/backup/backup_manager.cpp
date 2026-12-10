@@ -33,7 +33,7 @@ bool safe_relative(const fs::path& path) {
            text.find('\r') == std::string::npos &&
            text.find('\\') == std::string::npos &&
            text.find(':') == std::string::npos &&
-           text.find('\\0') == std::string::npos;
+           text.find('\0') == std::string::npos;
 }
 bool has_symlink(const fs::path& root, const fs::path& relative) {
     fs::path current = root;
