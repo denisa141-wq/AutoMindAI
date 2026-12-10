@@ -153,10 +153,6 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
  auto s=source.begin();auto b=backup.begin();bool nested=true;
  for(;s!=source.end();++s){if(b==backup.end()||*s!=*b){nested=false;break;}++b;}
  if(nested)return {false,{},"Backup root must be outside source root"};
-#ifndef _WIN32
- fs::permissions(backup,fs::perms::owner_all,fs::perm_options::replace,ec);
- if(ec)return {false,{},"Cannot restrict backup root permissions"};
-#endif
  if(files.empty())return {false,{},"No files selected"};
  const auto id=new_id();const auto stage=backup/(".staging-"+id);const auto published=backup/id;
  fs::create_directory(stage,ec);if(ec)return {false,{},"Cannot create staging directory"};
