@@ -18,10 +18,12 @@
 #include <QDebug>
 
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <utility>
 
 namespace {
-constexpr qsizetype kMaxPcmBytes = 16'000 * 2 * 30;
+constexpr qsizetype kMaxPcmBytes = 96'000 * 2 * 4 * 30;
 constexpr int kMaxTranscriptBytes = 16'384;
 
 QString resolvePath(const QString& value, const QString& root) {
@@ -57,9 +59,6 @@ SpeechRecognitionController::SpeechRecognitionController(const QString& configPa
     recordingLimit_->setInterval(30'000);
     connect(recordingLimit_, &QTimer::timeout, this, &SpeechRecognitionController::finishCapture);
 
-    captureFormat_.setSampleRate(16'000);
-    captureFormat_.setChannelCount(1);
-    captureFormat_.setSampleFormat(QAudioFormat::Int16);
 }
 
 SpeechRecognitionController::~SpeechRecognitionController() {
@@ -83,8 +82,14 @@ void SpeechRecognitionController::startListening() {
         setStatus(QStringLiteral("Микрофон не найден."));
         return;
     }
-    if (!input.isFormatSupported(captureFormat_)) {
-        setStatus(QStringLiteral("Микрофон не поддерживает PCM 16 кГц, mono. Выберите совместимое устройство."));
+    captureFormat_ = input.preferredFormat();
+    const auto sampleFormat = captureFormat_.sampleFormat();
+    if (captureFormat_.sampleRate() < 8'000 || captureFormat_.sampleRate() > 96'000 ||
+        captureFormat_.channelCount() < 1 || captureFormat_.channelCount() > 2 ||
+        (sampleFormat != QAudioFormat::UInt8 && sampleFormat != QAudioFormat::Int16 &&
+         sampleFormat != QAudioFormat::Int32 && sampleFormat != QAudioFormat::Float) ||
+        !input.isFormatSupported(captureFormat_)) {
+        setStatus(QStringLiteral("Формат микрофона не поддерживается. Требуется PCM 8–96 кГц, 1–2 канала."));
         return;
     }
     if (worker_ && worker_->state() == QProcess::Running) {
@@ -264,6 +269,55 @@ bool SpeechRecognitionController::writeWaveFile(const QString& path, const QByte
     return file.open(QIODevice::WriteOnly) && file.write(wav) == wav.size();
 }
 
+QByteArray SpeechRecognitionController::normalizeCapture() const {
+    const int rate = captureFormat_.sampleRate();
+    const int channels = captureFormat_.channelCount();
+    const int bytesPerFrame = captureFormat_.bytesPerFrame();
+    const int bytesPerSample = channels > 0 ? bytesPerFrame / channels : 0;
+    if (rate <= 0 || channels <= 0 || bytesPerSample <= 0 ||
+        capturedPcm_.isEmpty() || capturedPcm_.size() % bytesPerFrame != 0)
+        return {};
+    const std::size_t sourceFrames = static_cast<std::size_t>(capturedPcm_.size() / bytesPerFrame);
+    const std::size_t targetFrames = static_cast<std::size_t>(
+        std::ceil(static_cast<double>(sourceFrames) * 16'000.0 / rate));
+    if (targetFrames == 0 || targetFrames > 16'000U * 30U) return {};
+    const auto sample = [this, channels, bytesPerFrame, bytesPerSample](std::size_t frame) {
+        double mono = 0.0;
+        for (int channel = 0; channel < channels; ++channel) {
+            const char* ptr = capturedPcm_.constData() +
+                static_cast<qsizetype>(frame * bytesPerFrame + channel * bytesPerSample);
+            double value = 0.0;
+            switch (captureFormat_.sampleFormat()) {
+            case QAudioFormat::UInt8: value = (static_cast<unsigned char>(*ptr) - 128) / 128.0; break;
+            case QAudioFormat::Int16: {
+                qint16 v{}; std::memcpy(&v, ptr, sizeof(v)); value = static_cast<double>(v) / 32768.0; break;
+            }
+            case QAudioFormat::Int32: {
+                qint32 v{}; std::memcpy(&v, ptr, sizeof(v)); value = static_cast<double>(v) / 2147483648.0; break;
+            }
+            case QAudioFormat::Float: {
+                float v{}; std::memcpy(&v, ptr, sizeof(v)); value = std::isfinite(v) ? v : 0.0; break;
+            }
+            case QAudioFormat::Unknown: return 0.0;
+            }
+            mono += value;
+        }
+        return std::clamp(mono / channels, -1.0, 1.0);
+    };
+    QByteArray normalized;
+    normalized.reserve(static_cast<qsizetype>(targetFrames * 2U));
+    for (std::size_t frame = 0; frame < targetFrames; ++frame) {
+        const double position = static_cast<double>(frame) * rate / 16'000.0;
+        const auto first = std::min(static_cast<std::size_t>(position), sourceFrames - 1);
+        const auto second = std::min(first + 1, sourceFrames - 1);
+        const double fraction = position - static_cast<double>(first);
+        const double value = sample(first) + (sample(second) - sample(first)) * fraction;
+        const auto pcm = static_cast<qint16>(std::lround(std::clamp(value, -1.0, 1.0) * 32767.0));
+        appendLe16(normalized, static_cast<quint16>(pcm));
+    }
+    return normalized;
+}
+
 void SpeechRecognitionController::finishCapture() {
     if (!recording_) return;
     recordingLimit_->stop();
@@ -283,9 +337,15 @@ void SpeechRecognitionController::finishCapture() {
         setStatus(QStringLiteral("Слишком короткая запись."));
         return;
     }
-    audioFile_ = new QTemporaryFile(QDir::tempPath() + QStringLiteral("/automindai-stt-XXXXXX.wav"), this);
+    const QByteArray normalizedPcm = normalizeCapture();
+    if (normalizedPcm.size() < 3200) {
+        capturedPcm_.clear();
+        setStatus(QStringLiteral("Не удалось преобразовать аудиоформат микрофона."));
+        return;
+    }
+    audioFile_ = new QTemporaryFile(QDir::tempPath() + QStringLiteral("/automindai-stt-XXXXXX"), this);
     audioFile_->setAutoRemove(false);
-    if (!audioFile_->open() || !writeWaveFile(audioFile_->fileName(), capturedPcm_)) {
+    if (!audioFile_->open() || !writeWaveFile(audioFile_->fileName(), normalizedPcm)) {
         setStatus(QStringLiteral("Не удалось сохранить временную аудиозапись."));
         audioFile_->deleteLater();
         audioFile_ = nullptr;
@@ -296,6 +356,8 @@ void SpeechRecognitionController::finishCapture() {
     audioFile_->close();
     capturedPcm_.clear();
     if (!worker_ || worker_->state() != QProcess::Running) {
+        const QString path = audioFile_->fileName();
+        audioFile_->close(); QFile::remove(path); audioFile_->deleteLater(); audioFile_ = nullptr;
         setStatus(QStringLiteral("Процесс Whisper недоступен."));
         return;
     }
