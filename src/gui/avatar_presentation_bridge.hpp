@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "avatar/avatar_controller.hpp"
+#include "runtime/platform_hardware.hpp"
 
 class ProfileController;
 
@@ -101,6 +102,7 @@ private:
 
     ProfileController* profile_{nullptr};
     automind::avatar::AvatarController controller_;
+    automind::runtime::PlatformHardwareMonitor hardwareMonitor_;
     QTimer hardwareRefreshTimer_;
     QString performanceTier_{QStringLiteral("Minimal")};
     QString avatarMode_{QStringLiteral("TwoDimensional")};
