@@ -20,6 +20,8 @@ int main() {
     struct stat info{};
     assert(::stat((root / "private" / "backup.key").c_str(), &info) == 0);
     assert((info.st_mode & 0777) == 0600);
+    assert(::stat((root / "private").c_str(), &info) == 0);
+    assert((info.st_mode & 0777) == 0700);
 #endif
     secure_clear_key(*first);
     secure_clear_key(*second);
