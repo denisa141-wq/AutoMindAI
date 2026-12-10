@@ -1,8 +1,8 @@
 #include "security/owner_account_store.hpp"
 
 #include "common/error.hpp"
+#include "security/secure_file_io.hpp"
 
-#include <array>
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -49,19 +49,17 @@ common::Result<std::optional<std::string>>
 ProtectedOwnerAccountStore::owner_account_id() const {
     std::lock_guard lock(mutex_);
     std::error_code ec;
-    if (!fs::exists(file_, ec)) {
-        if (ec) return common::Result<std::optional<std::string>>::failure(
-            make_error(common::ErrorCode::Io, "Cannot inspect protected owner record"));
-        return common::Result<std::optional<std::string>>::success(std::nullopt);
-    }
-    const auto parent = file_.parent_path();
-    if (!safe_directory(parent))
-        return common::Result<std::optional<std::string>>::failure(
-            make_error(common::ErrorCode::InvalidState, "Owner record directory is unsafe"));
     const auto status = fs::symlink_status(file_, ec);
+    if (ec == std::errc::no_such_file_or_directory ||
+        (!ec && status.type() == fs::file_type::not_found))
+        return common::Result<std::optional<std::string>>::success(std::nullopt);
     if (ec || fs::is_symlink(status) || !fs::is_regular_file(status))
         return common::Result<std::optional<std::string>>::failure(
             make_error(common::ErrorCode::InvalidState, "Owner record file is unsafe"));
+    const auto parent = file_.parent_path().empty() ? fs::current_path() : file_.parent_path();
+    if (!safe_directory(parent))
+        return common::Result<std::optional<std::string>>::failure(
+            make_error(common::ErrorCode::InvalidState, "Owner record directory is unsafe"));
     const auto size = fs::file_size(file_, ec);
     if (ec || size == 0U || size > 4096U)
         return common::Result<std::optional<std::string>>::failure(
@@ -100,15 +98,13 @@ common::Result<void> ProtectedOwnerAccountStore::initialize_owner(
 
     std::lock_guard lock(mutex_);
     std::error_code ec;
-    fs::create_directories(file_.parent_path(), ec);
-    if (ec || !safe_directory(file_.parent_path()))
+    const auto parent = file_.parent_path().empty() ? fs::current_path() : file_.parent_path();
+    fs::create_directories(parent, ec);
+    if (ec || !safe_directory(parent))
         return common::Result<void>::failure(
             make_error(common::ErrorCode::Io, "Cannot create a safe owner record directory"));
-#ifndef _WIN32
-    fs::permissions(file_.parent_path(), fs::perms::owner_all, fs::perm_options::replace, ec);
-    if (ec) return common::Result<void>::failure(
-        make_error(common::ErrorCode::Io, "Cannot restrict owner record directory permissions"));
-#endif
+    auto directory_acl = detail::restrict_private_directory(parent);
+    if (!directory_acl) return directory_acl;
     if (fs::exists(file_, ec) || ec)
         return common::Result<void>::failure(
             make_error(common::ErrorCode::AlreadyExists, "Owner account has already been initialized"));
@@ -118,21 +114,10 @@ common::Result<void> ProtectedOwnerAccountStore::initialize_owner(
     auto encrypted = protector_.protect(std::span<const std::uint8_t>(begin, payload.size()));
     if (!encrypted) return common::Result<void>::failure(encrypted.error());
 
-    const fs::path temporary = file_.parent_path() / (file_.filename().string() + ".pending");
-    {
-        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
-        if (!output) return common::Result<void>::failure(
-            make_error(common::ErrorCode::Io, "Cannot create temporary owner record"));
-        output.write(reinterpret_cast<const char*>(encrypted.value().data()),
-                     static_cast<std::streamsize>(encrypted.value().size()));
-        output.flush();
-        if (!output.good()) {
-            output.close();
-            fs::remove(temporary, ec);
-            return common::Result<void>::failure(
-                make_error(common::ErrorCode::Io, "Cannot write temporary owner record"));
-        }
-    }
+    auto temporary_result = detail::write_unique_temporary(
+        parent, file_.filename().string() + ".owner", encrypted.value());
+    if (!temporary_result) return common::Result<void>::failure(temporary_result.error());
+    const auto temporary = temporary_result.value();
 #ifdef _WIN32
     if (!MoveFileExW(temporary.c_str(), file_.c_str(), MOVEFILE_WRITE_THROUGH)) {
         fs::remove(temporary, ec);
