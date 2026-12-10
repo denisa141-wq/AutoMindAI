@@ -21,12 +21,12 @@ common::Result<void> AccountSessionCoordinator::sign_in(
     std::string_view credentials, TimePoint now) {
     std::lock_guard lock(mutex_);
 
-    // Never let the next account observe the previous account's runtime state.
-    if (active_principal_) {
-        auto cleared = observer_.clear_account_state();
-        active_principal_.reset();
-        if (!cleared) return cleared;
-    }
+    // Clear unconditionally: the observer may contain state restored by startup,
+    // a partially completed activation, or another host component even when this
+    // coordinator has no active principal. Never authenticate into dirty state.
+    auto cleared = observer_.clear_account_state();
+    active_principal_.reset();
+    if (!cleared) return cleared;
 
     auto authenticated = authentication_.authenticate(credentials, now);
     if (!authenticated)
