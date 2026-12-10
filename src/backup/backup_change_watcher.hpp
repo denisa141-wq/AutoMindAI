@@ -21,7 +21,7 @@ public:
                         const Sha256Provider& crypto_provider,
                         std::shared_ptr<BackupOperationGate> operation_gate = {});
     [[nodiscard]] std::vector<BackupChange> poll(bool force_hash_scan = false);
-    void reset() noexcept;
+    void reset();
 
 private:
     struct Fingerprint {
