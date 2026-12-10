@@ -13,7 +13,8 @@ UEmotionAvatarComponent::UEmotionAvatarComponent()
     SemanticToMorphs.Add(TEXT("surprise"), {TEXT("jawOpen")});
     SemanticToMorphs.Add(TEXT("empathy"), {TEXT("browInnerUpLeft"), TEXT("browInnerUpRight")});
     SemanticToMorphs.Add(TEXT("interest"), {TEXT("browInnerUpLeft"), TEXT("browInnerUpRight")});
-    SemanticToMorphs.Add(TEXT("fatigue"), {TEXT("eyeBlinkLeft"), TEXT("eyeBlinkRight")});
+    // Fatigue is a behavioral signal, not a persistent blink command.
+    // Eye closure is owned by the dedicated eye-gaze/blink controller.
     SemanticToMorphs.Add(TEXT("motivation"), {TEXT("browDownLeft"), TEXT("browDownRight")});
     SemanticToMorphs.Add(TEXT("curiosity"), {TEXT("mouthPucker")});
 }
