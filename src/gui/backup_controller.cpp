@@ -53,12 +53,12 @@ BackupController::BackupController(QString configPath, QObject* parent)
         + QStringLiteral("/backup");
     QDir().mkpath(keyDirectory);
     std::string keyError;
-    const auto key = keyStore_.load_or_create(to_path(keyDirectory + QStringLiteral("/master.key")), keyError);
+    auto key = keyStore_.load_or_create(to_path(keyDirectory + QStringLiteral("/master.key")), keyError);
     if (!key) {
         setStatus(QStringLiteral("Хранилище ключа недоступно: ") + QString::fromStdString(keyError));
         autoBackupEnabled_ = false;
     } else {
-        masterKey_ = *key;
+        masterKey_ = std::move(*key);
         rebuildManager();
         rebuildWatcher();
         refreshSnapshots();
@@ -134,6 +134,11 @@ bool BackupController::setSourceRoot(const QString& path) {
         setStatus(QStringLiteral("Папка исходных данных не существует или недоступна."));
         return false;
     }
+    const auto backup = fs::weakly_canonical(to_path(backupRoot_), ec);
+    if (!ec && (canonical == backup || is_within(canonical, backup))) {
+        setStatus(QStringLiteral("Папка резервных копий должна находиться вне исходной папки."));
+        return false;
+    }
     sourceRoot_ = from_path(canonical);
     rebuildManager();
     rebuildWatcher();
@@ -146,16 +151,16 @@ bool BackupController::setSourceRoot(const QString& path) {
 bool BackupController::setBackupRoot(const QString& path) {
     const fs::path candidate = to_path(path);
     std::error_code ec;
-    fs::create_directories(candidate, ec);
-    if (ec) {
-        setStatus(QStringLiteral("Не удалось создать папку резервных копий."));
-        return false;
-    }
     const auto source = fs::weakly_canonical(to_path(sourceRoot_), ec);
     if (ec) return false;
     const auto backup = fs::weakly_canonical(candidate, ec);
-    if (ec || is_within(source, backup)) {
+    if (ec || source == backup || is_within(source, backup)) {
         setStatus(QStringLiteral("Папка резервных копий должна находиться вне исходной папки."));
+        return false;
+    }
+    fs::create_directories(backup, ec);
+    if (ec) {
+        setStatus(QStringLiteral("Не удалось создать папку резервных копий."));
         return false;
     }
     backupRoot_ = from_path(backup);
