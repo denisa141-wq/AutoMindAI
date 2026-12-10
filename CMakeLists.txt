@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(Threads REQUIRED)
+
 function(automindai_enable_warnings target)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive-)
@@ -81,7 +83,7 @@ target_sources(automind_core PRIVATE
 
 target_include_directories(automind_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(automind_core PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
-target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS})
+target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS} PUBLIC Threads::Threads)
 if(WIN32)
     target_link_libraries(automind_core PRIVATE dxgi bcrypt crypt32 advapi32)
 else()
