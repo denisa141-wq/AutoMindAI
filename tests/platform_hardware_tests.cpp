@@ -2,7 +2,7 @@
 #include "runtime/platform_hardware.hpp"
 
 #include <cassert>
-#include <cmath>
+#include <limits>
 
 using namespace automind::runtime;
 
@@ -43,7 +43,7 @@ int main() {
 
     HardwareSnapshot invalid_metrics = capable;
     invalid_metrics.cpu_usage_known = true;
-    invalid_metrics.cpu_usage_percent = 150.0;
+    invalid_metrics.cpu_usage_percent = std::numeric_limits<double>::quiet_NaN();
     // Out-of-range telemetry is treated conservatively by the policy.
     const auto invalid_profile = select_runtime_profile(invalid_metrics);
     assert(invalid_profile.max_parallel_tasks <= 2U);
