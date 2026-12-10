@@ -327,6 +327,139 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
  cleanup();return {true,id,{}};
 }
 
+
+BackupResult BackupManager::rekey_snapshot_store(const fs::path& destination_root,
+    std::span<const std::uint8_t> new_master_key) const {
+ if(manifest_key_.size()!=32U||new_master_key.size()!=32U)
+  return {false,{},"Old and new master keys must be exactly 32 bytes"};
+ if(destination_root.empty()||destination_root.filename().empty())
+  return {false,{},"A dedicated destination directory is required"};
+ std::error_code ec;
+ const auto source_root=fs::weakly_canonical(backup_root_,ec);
+ if(ec||!fs::is_directory(source_root))
+  return {false,{},"Source snapshot store is unavailable"};
+ const auto parent=destination_root.parent_path().empty()?fs::current_path(ec):destination_root.parent_path();
+ if(ec)return {false,{},"Cannot resolve destination parent"};
+ fs::create_directories(parent,ec);
+ if(ec)return {false,{},"Cannot create destination parent"};
+ const auto canonical_parent=fs::weakly_canonical(parent,ec);
+ if(ec)return {false,{},"Cannot resolve destination parent"};
+ const auto target=(canonical_parent/destination_root.filename()).lexically_normal();
+ const auto is_within=[](const fs::path& outer,const fs::path& inner){
+  auto a=outer.begin(),b=inner.begin();
+  for(;a!=outer.end();++a,++b)if(b==inner.end()||*a!=*b)return false;
+  return true;
+ };
+ if(target==source_root||is_within(source_root,target)||is_within(target,source_root))
+  return {false,{},"Destination store must be separate from the source store"};
+ if(fs::exists(target,ec)||ec)
+  return {false,{},"Destination store already exists or cannot be inspected"};
+
+ for(fs::directory_iterator it(source_root,ec),end;!ec&&it!=end;it.increment(ec)){
+  const auto name=it->path().filename().string();
+  if(!valid_id(name))continue;
+  const auto status=it->symlink_status(ec);
+  if(ec||fs::is_symlink(status)||!fs::is_directory(status))
+   return {false,name,"Rotation aborted: unsafe snapshot-store entry"};
+ }
+ if(ec)return {false,{},"Cannot enumerate source snapshot store"};
+ const auto snapshots=list_snapshots();
+ if(snapshots.empty())return {false,{},"No snapshots are available to rotate"};
+ for(const auto& item:snapshots)
+  if(!item.valid)return {false,item.id,"Rotation aborted: an existing snapshot is invalid"};
+ if(!fs::create_directory(target,ec)||ec)
+  return {false,{},"Cannot create destination snapshot store"};
+#ifndef _WIN32
+ fs::permissions(target,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec){std::error_code ignored;fs::remove_all(target,ignored);return {false,{},"Cannot secure destination snapshot store"};}
+#endif
+ const auto cleanup=[&]{std::error_code ignored;fs::remove_all(target,ignored);};
+ const auto work=target/".rekey-work";
+ if(!fs::create_directory(work,ec)||ec){cleanup();return {false,{},"Cannot create private rekey workspace"};}
+#ifndef _WIN32
+ fs::permissions(work,fs::perms::owner_all,fs::perm_options::replace,ec);
+ if(ec){cleanup();return {false,{},"Cannot secure rekey workspace"};}
+#endif
+ std::size_t converted=0U;
+ for(const auto& snapshot_info:snapshots){
+  const auto id=snapshot_info.id;
+  const auto old_snapshot=source_root/id;
+  const auto new_snapshot=target/id;
+  if(!fs::create_directory(new_snapshot,ec)||ec){cleanup();return {false,id,"Cannot stage rotated snapshot"};}
+  const auto manifest=read_manifest(old_snapshot/"manifest.txt",crypto_provider_,manifest_key_);
+  if(!manifest){cleanup();return {false,id,"Cannot authenticate source snapshot manifest"};}
+  SecretBuffer old_file_key;
+  if(manifest->version==3U){
+   auto derived=derive_encryption_key(crypto_provider_,manifest_key_,id);
+   if(!derived){cleanup();return {false,id,"Cannot derive source snapshot key"};}
+   old_file_key.bytes=std::move(*derived);
+  }
+  auto new_derived=derive_encryption_key(crypto_provider_,new_master_key,id);
+  if(!new_derived){cleanup();return {false,id,"Cannot derive destination snapshot key"};}
+  SecretBuffer new_file_key{std::move(*new_derived)};
+  std::vector<BackupFile> entries;
+  entries.reserve(manifest->files.size());
+  for(const auto& item:manifest->files){
+   auto old_relative=item.relative_path;
+   if(manifest->version==3U)old_relative+=fs::path(".amenc");
+   const auto old_file=old_snapshot/"files"/old_relative;
+   if(has_symlink(old_snapshot,fs::path("files")/old_relative)){
+    cleanup();return {false,id,"Source snapshot contains a symbolic link"};
+   }
+   const auto old_status=fs::symlink_status(old_file,ec);
+   if(ec||!fs::is_regular_file(old_status)){
+    cleanup();return {false,id,"Source snapshot file is missing or unsafe"};
+   }
+   const auto plaintext=work/item.relative_path;
+   fs::create_directories(plaintext.parent_path(),ec);
+   if(ec){cleanup();return {false,id,"Cannot prepare private plaintext staging"};}
+   bool recovered=false;
+   if(manifest->version==3U)recovered=crypto_provider_.decrypt_file(old_file,plaintext,old_file_key.bytes);
+   else {recovered=fs::copy_file(old_file,plaintext,fs::copy_options::none,ec)&&!ec;}
+   if(!recovered){cleanup();return {false,id,"Cannot authenticate or stage source snapshot payload"};}
+   const auto plain_size=fs::file_size(plaintext,ec);
+   const auto plain_digest=crypto_provider_.sha256_file(plaintext);
+   if(ec||plain_size!=item.size_bytes||!plain_digest||*plain_digest!=item.sha256){
+    cleanup();return {false,id,"Source snapshot payload integrity check failed"};
+   }
+   auto new_relative=item.relative_path;
+   new_relative+=fs::path(".amenc");
+   const auto encrypted_output=new_snapshot/"files"/new_relative;
+   fs::create_directories(encrypted_output.parent_path(),ec);
+   if(ec||!crypto_provider_.encrypt_file(plaintext,encrypted_output,new_file_key.bytes)){
+    cleanup();return {false,id,"Cannot encrypt rotated snapshot payload"};
+   }
+   const auto checked=work/"verify-new"/item.relative_path;
+   fs::create_directories(checked.parent_path(),ec);
+   if(ec||!crypto_provider_.decrypt_file(encrypted_output,checked,new_file_key.bytes)){
+    cleanup();return {false,id,"Rotated payload authentication check failed"};
+   }
+   const auto checked_size=fs::file_size(checked,ec);
+   const auto checked_digest=crypto_provider_.sha256_file(checked);
+   std::error_code remove_error;
+   fs::remove(checked,remove_error);
+   fs::remove(plaintext,remove_error);
+   if(ec||remove_error||checked_size!=item.size_bytes||!checked_digest||*checked_digest!=item.sha256){
+    cleanup();return {false,id,"Rotated payload integrity check failed"};
+   }
+   entries.push_back(item);
+  }
+  if(!write_manifest(new_snapshot/"manifest.txt",entries,crypto_provider_,new_master_key)){
+   cleanup();return {false,id,"Cannot write rotated authenticated manifest"};
+  }
+  ++converted;
+ }
+ fs::remove_all(work,ec);
+ if(ec){cleanup();return {false,{},"Cannot remove plaintext rekey workspace"};}
+ BackupManager verifier(source_root_,target,crypto_provider_,new_master_key);
+ for(const auto& item:snapshots){
+  const auto checked=verifier.verify_snapshot(item.id);
+  if(!checked.valid){cleanup();return {false,item.id,"Post-rotation snapshot verification failed"};}
+ }
+ return {true,"rotated-"+std::to_string(converted),{}};
+}
+
+
 std::vector<SnapshotInfo> BackupManager::list_snapshots() const {
  std::vector<SnapshotInfo> snapshots;
  std::error_code ec;

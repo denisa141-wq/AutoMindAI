@@ -462,6 +462,27 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+
+    # Backup security and recovery tests were present in the repository but were
+    # not registered with CTest. Keep them in every portable core CI build.
+    foreach(backup_test IN ITEMS
+        backup_manager_tests
+        backup_key_store_tests
+        backup_key_migration_tests
+        backup_change_watcher_tests
+        platform_crypto_tests
+    )
+        add_executable(${backup_test} tests/${backup_test}.cpp)
+        target_link_libraries(${backup_test} PRIVATE automind_core)
+        automindai_enable_warnings(${backup_test})
+        if(MSVC)
+            target_compile_options(${backup_test} PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${backup_test} PRIVATE -UNDEBUG)
+        endif()
+        add_test(NAME ${backup_test} COMMAND ${backup_test})
+    endforeach()
+
     add_executable(onnxruntime_genai_provider_tests
         tests/onnxruntime_genai_provider_tests.cpp)
     target_link_libraries(onnxruntime_genai_provider_tests PRIVATE automind_core)

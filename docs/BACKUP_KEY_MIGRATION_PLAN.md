@@ -34,3 +34,8 @@ The current key store protects a 32-byte master key with Windows DPAPI (current-
 - Memory buffers containing key material are cleared on all success and error paths.
 
 Until these tests pass, do not enable cross-device restore, key export, or key rotation in the UI. Do not treat copying a DPAPI blob or a Linux key file as migration.
+
+
+## Implementation progress — non-destructive re-encryption primitive
+
+The core now exposes BackupManager::rekey_snapshot_store. It creates a separate destination store, preserves snapshot IDs, upgrades V2 snapshots to V3 encrypted snapshots, re-encrypts V3 snapshots, verifies plaintext size/SHA-256 before and after encryption, and reopens every staged snapshot with the new key. The source store is not modified. This primitive is not yet a coordinated key rotation: transaction journaling, atomic store/key swap, rollback, and crash recovery remain required before rotation can be enabled.
