@@ -174,6 +174,37 @@ bool validVisemePayload(const QJsonObject& payload, QString* error) {
     return true;
 }
 
+bool validSpeechAudioPayload(const QJsonObject& payload, QString* error) {
+    const auto turnId = payload.value(QStringLiteral("turn_id"));
+    const auto encoding = payload.value(QStringLiteral("encoding"));
+    const auto rate = payload.value(QStringLiteral("sample_rate"));
+    const auto channels = payload.value(QStringLiteral("channels"));
+    const auto index = payload.value(QStringLiteral("chunk_index"));
+    const auto count = payload.value(QStringLiteral("chunk_count"));
+    const auto byteCount = payload.value(QStringLiteral("byte_count"));
+    const auto data = payload.value(QStringLiteral("data"));
+    if (!turnId.isString() || turnId.toString().isEmpty() || turnId.toString().size() > 128 ||
+        encoding.toString() != QStringLiteral("pcm_s16le") ||
+        !rate.isDouble() || rate.toInt() != 16000 ||
+        !channels.isDouble() || channels.toInt() != 1 ||
+        !index.isDouble() || !count.isDouble() || !byteCount.isDouble() || !data.isString()) {
+        if (error) *error = QStringLiteral("Invalid speech.audio metadata");
+        return false;
+    }
+    const int chunkIndex = index.toInt(-1);
+    const int chunkCount = count.toInt(0);
+    const int bytes = byteCount.toInt(-1);
+    const QByteArray encoded = data.toString().toLatin1();
+    const QByteArray decoded = QByteArray::fromBase64(encoded);
+    if (chunkCount < 1 || chunkCount > 128 || chunkIndex < 0 || chunkIndex >= chunkCount ||
+        bytes < 2 || bytes > 12 * 1024 || (bytes % 2) != 0 ||
+        decoded.size() != bytes || decoded.toBase64() != encoded) {
+        if (error) *error = QStringLiteral("speech.audio chunk bounds or Base64 payload are invalid");
+        return false;
+    }
+    return true;
+}
+
 bool validAvatarQualityPayload(const QJsonObject& payload, QString* error) {
     const auto version = payload.value(QStringLiteral("policy_version"));
     const auto tier = payload.value(QStringLiteral("tier"));
@@ -235,6 +266,8 @@ bool validate(const Message& message, QString* error) {
     }
     if (message.type == QStringLiteral("speech.visemes") &&
         !validVisemePayload(message.payload, error)) return false;
+    if (message.type == QStringLiteral("speech.audio") &&
+        !validSpeechAudioPayload(message.payload, error)) return false;
     if (message.type == QStringLiteral("avatar.quality.recommendation") &&
         !validAvatarQualityPayload(message.payload, error)) return false;
     if (message.type == QStringLiteral("avatar.state")) {
