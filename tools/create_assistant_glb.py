@@ -434,6 +434,27 @@ skin_to(upper_lip, "Head")
 lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.026, 0.028), LIPS)
 
 skin_to(lower_lip, "Head")
+
+# Dedicated tongue mesh with independent oral articulation shape keys.
+# The mesh is exported as its own skinned GLB primitive; downstream importers
+# must bind these semantic names rather than relying on morph-target indices.
+tongue = uv_sphere("Tongue_Morphs", (0.0, -0.430, 1.785), (0.061, 0.090, 0.024), LIPS, 48, 32)
+skin_to(tongue, "Head")
+tongue.shape_key_add(name="Basis")
+tongue_controls = {
+    "tongueOut": (0.0, -0.060, 0.000),
+    "tongueUp": (0.0, 0.000, 0.026),
+    "tongueDown": (0.0, 0.000, -0.020),
+    "tongueCurl": (0.0, -0.010, 0.018),
+}
+for morph_name, delta in tongue_controls.items():
+    key = tongue.shape_key_add(name=morph_name)
+    for index, vertex in enumerate(tongue.data.vertices):
+        x, y, z = vertex.co
+        # Bias the deformation toward the tip (negative local Y).
+        tip_weight = max(0.0, min(1.0, (-y / 0.090 + 0.15) / 0.85))
+        key.data[index].co += Vector(delta) * tip_weight
+
 def add_smile_corner_morphs(obj):
     """Lift and slightly pull outward the lip corner for each unilateral smile."""
     bpy.context.view_layer.objects.active = obj
