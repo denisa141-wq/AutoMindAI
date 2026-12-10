@@ -23,6 +23,15 @@ public:
   std::ostringstream out;out<<std::hex<<std::setfill('0')<<std::setw(16)<<hash;
   const auto block=out.str();return block+block+block+block;
  }
+ bool encrypt_file(const fs::path& input,const fs::path& output,std::span<const std::uint8_t> key)const override{
+  if(key.size()!=32U)return false;std::ifstream in(input,std::ios::binary);std::ofstream out(output,std::ios::binary|std::ios::trunc);
+  if(!in||!out)return false;char value{};std::size_t index=0;
+  while(in.get(value)){out.put(static_cast<char>(static_cast<unsigned char>(value)^key[index%key.size()]));++index;}
+  return in.eof()&&out.good();
+ }
+ bool decrypt_file(const fs::path& input,const fs::path& output,std::span<const std::uint8_t> key)const override{
+  return encrypt_file(input,output,key);
+ }
 };
 static void write_file(const fs::path& path,const std::string& value){
  fs::create_directories(path.parent_path());std::ofstream out(path,std::ios::binary);out<<value;
@@ -49,7 +58,7 @@ int main(){
   std::ofstream out(manifest,std::ios::binary|std::ios::trunc);out<<altered;}
  assert(!manager.verify_snapshot(created.snapshot_id).valid);
  {std::ofstream out(manifest,std::ios::binary|std::ios::trunc);out<<original_manifest;}
- write_file(backup/created.snapshot_id/"files"/"knowledge"/"notes.db","tampered");
+ write_file(backup/created.snapshot_id/"files"/"knowledge"/"notes.db.amenc","tampered");
  assert(!manager.verify_snapshot(created.snapshot_id).valid);
  assert(!manager.restore_snapshot(created.snapshot_id).success);
  assert(!manager.create_snapshot({"../outside.txt"}).success);
