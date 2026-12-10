@@ -33,6 +33,8 @@ int main() {
     capable.dedicated_gpu_memory_mb = 8192;
     capable.graphics_adapter_available = true;
     capable.gpu_compute_available = true;
+    capable.power_state_known = true;
+    capable.battery_saver_state_known = true;
     const auto high = select_avatar_quality(capable);
     assert(high.tier == PerformanceTier::High);
     assert(high.screen_percentage == 100);
