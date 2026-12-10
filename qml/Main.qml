@@ -999,7 +999,10 @@ ApplicationWindow {
                                         Switch {
                                             checked: backupController.autoBackupEnabled
                                             enabled: backupController.files.length > 0
-                                            onToggled: backupController.setAutoBackupEnabled(checked)
+                                            onToggled: {
+                                                if (!backupController.setAutoBackupEnabled(checked))
+                                                    checked = backupController.autoBackupEnabled
+                                            }
                                         }
                                     }
 
