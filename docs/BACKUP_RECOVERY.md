@@ -36,3 +36,10 @@ The desktop application stores the key under the per-user application configurat
 - Windows crash/power-loss and physical-disk failure validation remain outstanding.
 
 HMAC authenticates the manifest; AES-GCM encrypts new V3 payloads. This is not yet a full disaster-recovery or cross-device backup system. Cross-device restore must remain disabled until encrypted key provisioning and re-encryption-based rotation are implemented and tested.
+
+
+## Verified snapshot-store re-encryption foundation
+
+BackupManager::rekey_snapshot_store(destination_root, new_master_key) now provides a non-destructive staging operation. It first verifies every recognized source snapshot, rejects the entire operation if any snapshot is invalid, and writes a separate destination store while preserving snapshot IDs. Authenticated V2 plaintext payloads are upgraded to encrypted V3; V3 payloads are authenticated with the old key and re-encrypted with the new key. Every plaintext payload is checked against its original size and SHA-256 digest, and every destination snapshot is reopened and verified with the new key before success is returned. The original store is never modified by this API.
+
+This is only the data-store re-encryption stage. It does not swap the active snapshot directory or platform-protected key, does not create a transaction journal, and must not be presented as complete key rotation. Cross-device restore remains disabled until the coordinated swap, durable journal, crash recovery, and fault-injection tests are implemented.
