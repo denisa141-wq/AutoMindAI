@@ -102,7 +102,7 @@ void collectGpuAdapters(WindowsHardwareInventory& inventory) {
             return left.dedicated_memory_mb > right.dedicated_memory_mb;
         });
 
-    inventory.runtime_snapshot.gpu_adapter_available = !inventory.gpu_adapters.empty();
+    inventory.runtime_snapshot.graphics_adapter_available = !inventory.gpu_adapters.empty();
 
     if (!inventory.gpu_adapters.empty()) {
         inventory.runtime_snapshot.dedicated_gpu_memory_mb =
