@@ -115,7 +115,8 @@ std::optional<std::vector<std::uint8_t>> PlatformBackupKeyStore::load_or_create(
         error = "Windows DPAPI could not protect the backup key";
         return std::nullopt;
     }
-    const auto temporary = key_file.string() + ".new";
+    auto temporary = key_file;
+    temporary += ".new";
     {
         std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
         if (!output) {
