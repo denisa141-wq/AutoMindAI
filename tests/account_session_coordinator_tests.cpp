@@ -39,7 +39,7 @@ public:
         return automind::common::Result<VerifiedAuthentication>::success({
             account, "session-" + std::string(credentials), expiry});
     }
-    TimePoint expiry = TimePoint{} + std::chrono::hours(24);
+    TimePoint expiry = TimePoint{} + std::chrono::hours(25);
 };
 
 class TestObserver final : public IAccountSessionObserver {
