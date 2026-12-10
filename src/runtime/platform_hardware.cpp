@@ -78,7 +78,7 @@ HardwareSnapshot collect_hardware_snapshot() {
                                 ? memory_info.Budget - memory_info.CurrentUsage : 0ULL;
                         const auto available_mb = static_cast<std::uint64_t>(
                             available_bytes / bytes_per_mb);
-                        snapshot.available_dedicated_gpu_memory_mb = std::max(
+                        snapshot.available_dedicated_gpu_memory_mb = (std::max)(
                             snapshot.available_dedicated_gpu_memory_mb, available_mb);
                     }
                     adapter3->Release();
