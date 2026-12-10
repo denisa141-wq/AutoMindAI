@@ -185,9 +185,14 @@ bool validSpeechAudioPayload(const QJsonObject& payload, QString* error) {
     const auto data = payload.value(QStringLiteral("data"));
     if (!turnId.isString() || turnId.toString().isEmpty() || turnId.toString().size() > 128 ||
         encoding.toString() != QStringLiteral("pcm_s16le") ||
-        !rate.isDouble() || rate.toInt() != 16000 ||
-        !channels.isDouble() || channels.toInt() != 1 ||
-        !index.isDouble() || !count.isDouble() || !byteCount.isDouble() || !data.isString()) {
+        !rate.isDouble() || !std::isfinite(rate.toDouble()) || rate.toDouble() != 16000.0 ||
+        !channels.isDouble() || !std::isfinite(channels.toDouble()) || channels.toDouble() != 1.0 ||
+        !index.isDouble() || !count.isDouble() || !byteCount.isDouble() || !data.isString() ||
+        !std::isfinite(index.toDouble()) || !std::isfinite(count.toDouble()) ||
+        !std::isfinite(byteCount.toDouble()) ||
+        std::floor(index.toDouble()) != index.toDouble() ||
+        std::floor(count.toDouble()) != count.toDouble() ||
+        std::floor(byteCount.toDouble()) != byteCount.toDouble()) {
         if (error) *error = QStringLiteral("Invalid speech.audio metadata");
         return false;
     }
