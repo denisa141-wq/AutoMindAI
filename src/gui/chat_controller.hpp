@@ -7,7 +7,10 @@
 
 #include "ai/local_knowledge_store.hpp"
 #include "ai/memory_reconciler.hpp"
+#include "runtime/resource_governor.hpp"
+#include "runtime/resource_task_scheduler.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -69,6 +72,11 @@ private:
 
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
     std::shared_ptr<automind::ai::HybridModelProvider> hybridProvider_;
+    automind::runtime::ResourceGovernor resourceGovernor_;
+    automind::runtime::ResourceTaskScheduler taskScheduler_;
+    bool localModelIsOnnx_{false};
+    bool localModelUsesGpu_{false};
+    std::uint64_t localModelMemoryEstimateMb_{0U};
     struct PendingMemoryEntry {
         QString id;
         automind::ai::MemoryCandidate candidate;
