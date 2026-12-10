@@ -306,7 +306,9 @@ bool BackupController::setRetentionCount(int count) {
 
 void BackupController::pollChanges() {
     if (!autoBackupEnabled_ || !watcher_) return;
-    const auto changes = watcher_->poll();
+    ++watcherPollCount_;
+    const bool force_hash_scan = (watcherPollCount_ % 30U) == 0U;
+    const auto changes = watcher_->poll(force_hash_scan);
     bool should_backup = false;
     bool removed = false;
     for (const auto& change : changes) {
