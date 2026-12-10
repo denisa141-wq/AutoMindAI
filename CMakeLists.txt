@@ -13,6 +13,19 @@ function(automindai_enable_warnings target)
     endif()
 endfunction()
 
+if(WIN32)
+    add_library(automind_windows_hardware
+        src/runtime/hardware_inventory_windows.cpp
+        src/runtime/hardware_inventory_windows.hpp
+    )
+    target_include_directories(automind_windows_hardware PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_windows_hardware PRIVATE dxgi advapi32)
+    target_compile_definitions(automind_windows_hardware PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00
+    )
+    automindai_enable_warnings(automind_windows_hardware)
+endif()
+
 add_library(automind_core
     src/runtime/hardware_profile.cpp
     src/runtime/hardware_upgrade_advisor.cpp
@@ -86,9 +99,8 @@ find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
 
-# The sensor worker is optional at configure time. If the .NET SDK is present,
-# the published payload carries its third-party notice beside the worker binary.
-# publish a self-contained Windows worker beside the desktop application.
+# The sensor worker is optional at configure time. When the .NET 10 SDK is
+# present, publish the self-contained Windows worker beside the desktop app.
 if(WIN32)
     find_program(AUTOMINDAI_DOTNET_EXECUTABLE NAMES dotnet dotnet.exe)
     if(AUTOMINDAI_DOTNET_EXECUTABLE)
@@ -273,6 +285,10 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         RESOURCES ${AUTOMINDAI_AVATAR_RESOURCES}
     )
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
+    if(WIN32)
+        target_link_libraries(automindai_gui PRIVATE automind_windows_hardware)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY=1)
+    endif()
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
         Qt6::Network automind_qt_transport automind_qt_voice automind_qt_hardware
@@ -411,6 +427,20 @@ if(BUILD_TESTING AND TARGET automind_qt_hardware)
         target_compile_options(hardware_telemetry_aggregator_qt_test PRIVATE -UNDEBUG)
     endif()
     add_test(NAME hardware_telemetry_aggregator_qt_test COMMAND hardware_telemetry_aggregator_qt_test)
+endif()
+
+if(BUILD_TESTING AND WIN32)
+    add_executable(windows_hardware_inventory_test
+        tests/windows_hardware_inventory_test.cpp
+    )
+    target_link_libraries(windows_hardware_inventory_test PRIVATE automind_windows_hardware)
+    automindai_enable_warnings(windows_hardware_inventory_test)
+    if(MSVC)
+        target_compile_options(windows_hardware_inventory_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(windows_hardware_inventory_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME windows_hardware_inventory_test COMMAND windows_hardware_inventory_test)
 endif()
 
 if(BUILD_TESTING AND TARGET Qt6::Core)
