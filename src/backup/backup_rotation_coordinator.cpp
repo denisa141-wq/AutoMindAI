@@ -6,6 +6,18 @@
 #include <system_error>
 #include <utility>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 namespace automind::backup {
 namespace fs = std::filesystem;
 namespace {
@@ -21,6 +33,60 @@ bool exists_without_error(const fs::path& path, bool& present, std::string& erro
     return true;
 }
 
+#ifndef _WIN32
+bool flush_directory(const fs::path& directory, std::string& error) {
+    const int fd = ::open(directory.c_str(), O_RDONLY
+#ifdef O_DIRECTORY
+        | O_DIRECTORY
+#endif
+#ifdef O_CLOEXEC
+        | O_CLOEXEC
+#endif
+    );
+    if (fd < 0) {
+        error = "Cannot open directory for durability sync: " + directory.string();
+        return false;
+    }
+    const bool ok = ::fsync(fd) == 0;
+    const int saved_errno = errno;
+    ::close(fd);
+    if (!ok) {
+        error = "Cannot sync directory metadata: " + directory.string() +
+            ": " + std::error_code(saved_errno, std::generic_category()).message();
+        return false;
+    }
+    return true;
+}
+
+bool remove_tree_durable(const fs::path& path, std::string& error) {
+    struct stat info {};
+    if (::lstat(path.c_str(), &info) != 0) {
+        if (errno == ENOENT) return true;
+        error = "Cannot inspect rotation artifact: " + path.string();
+        return false;
+    }
+    if (S_ISDIR(info.st_mode)) {
+        std::error_code ec;
+        for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec)) {
+            if (!remove_tree_durable(it->path(), error)) return false;
+        }
+        if (ec) {
+            error = "Cannot enumerate rotation artifact: " + path.string() +
+                ": " + ec.message();
+            return false;
+        }
+        if (::rmdir(path.c_str()) != 0) {
+            error = "Cannot remove rotation directory: " + path.string();
+            return false;
+        }
+    } else if (::unlink(path.c_str()) != 0) {
+        error = "Cannot remove rotation file: " + path.string();
+        return false;
+    }
+    return flush_directory(path.parent_path(), error);
+}
+#endif
+
 bool rename_absent_target(const fs::path& from, const fs::path& to, std::string& error) {
     bool source_exists = false;
     bool target_exists = false;
@@ -30,12 +96,29 @@ bool rename_absent_target(const fs::path& from, const fs::path& to, std::string&
         error = "Rotation rename precondition failed: " + from.string() + " -> " + to.string();
         return false;
     }
-    std::error_code ec;
-    fs::rename(from, to, ec);
-    if (ec) {
-        error = "Rotation rename failed: " + ec.message();
+#ifdef _WIN32
+    // WRITE_THROUGH asks Windows not to return until the move is persisted.
+    if (!MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_WRITE_THROUGH)) {
+        error = "Durable rotation rename failed: " +
+            std::error_code(static_cast<int>(GetLastError()), std::system_category()).message();
         return false;
     }
+#else
+    if (::rename(from.c_str(), to.c_str()) != 0) {
+        error = "Rotation rename failed: " +
+            std::error_code(errno, std::generic_category()).message();
+        return false;
+    }
+    if (!flush_directory(from.parent_path(), error)) {
+        error = "Rename completed but directory durability is uncertain: " + error;
+        return false;
+    }
+    if (from.parent_path() != to.parent_path() &&
+        !flush_directory(to.parent_path(), error)) {
+        error = "Rename completed but destination directory durability is uncertain: " + error;
+        return false;
+    }
+#endif
     return true;
 }
 
@@ -43,6 +126,7 @@ bool remove_if_present(const fs::path& path, std::string& error) {
     bool present = false;
     if (!exists_without_error(path, present, error)) return false;
     if (!present) return true;
+#ifdef _WIN32
     std::error_code ec;
     fs::remove_all(path, ec);
     if (ec) {
@@ -50,6 +134,9 @@ bool remove_if_present(const fs::path& path, std::string& error) {
         return false;
     }
     return true;
+#else
+    return remove_tree_durable(path, error);
+#endif
 }
 
 fs::path absolute_normal(const fs::path& path) {
