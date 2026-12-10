@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QTemporaryDir>
+#include <QStandardPaths>
 #include <QVariantList>
 
 #include <cassert>
@@ -19,6 +20,7 @@ static void write_file(const fs::path& path, const char* value) {
 
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
+    QStandardPaths::setTestModeEnabled(true);
     QTemporaryDir temporary;
     assert(temporary.isValid());
 
@@ -32,6 +34,11 @@ int main(int argc, char** argv) {
 
     BackupController controller(
         QString::fromStdString((root / "settings.ini").string()));
+    assert(controller.includeApplicationData());
+    assert(controller.files().contains(QStringLiteral("data/chat_history.json")));
+    assert(controller.files().contains(QStringLiteral("data/memory.bin")));
+    assert(controller.files().contains(QStringLiteral("avatar_models/assistant_avatar.glb")));
+    assert(!controller.autoBackupEnabled()); // Seeding the list must not silently enable writes.
     assert(controller.setSourceRoot(QString::fromStdString(source.string())));
     assert(controller.setBackupRoot(QString::fromStdString(backups.string())));
 
