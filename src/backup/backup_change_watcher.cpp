@@ -3,6 +3,7 @@
 #include <cctype>
 #include <system_error>
 #include <unordered_set>
+#include <utility>
 
 namespace automind::backup {
 namespace fs = std::filesystem;
@@ -67,8 +68,13 @@ std::vector<BackupChange> BackupChangeWatcher::poll(bool force_hash_scan) {
                         old->second.modified != fingerprint.modified;
                     if (!initialized_ || force_hash_scan || metadata_changed) {
                         const auto digest = crypto_provider_.sha256_file(path);
-                        if (digest) fingerprint.digest = *digest;
-                        else fingerprint.exists = false;
+                        if (digest) {
+                            fingerprint.digest = *digest;
+                        } else {
+                            const auto old = previous_.find(key);
+                            if (old != previous_.end()) fingerprint = old->second;
+                            else fingerprint.exists = false;
+                        }
                     } else {
                         fingerprint.digest = old->second.digest;
                     }
