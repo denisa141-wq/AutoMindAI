@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <thread>
+#include <atomic>
 #include <vector>
 
 namespace {
@@ -72,6 +74,41 @@ int main() {
     if (second) {
         auto isolated = repository.load(second.value(), now);
         CHECK(isolated && !isolated.value().has_value());
+    }
+
+    // Independent repository instances must not collide on a shared temporary filename.
+    std::atomic<int> concurrent_successes{0};
+    std::vector<std::thread> writers;
+    for (int i = 0; i < 8; ++i) {
+        writers.emplace_back([&, i] {
+            AvatarProfileRepository concurrent_repository(root, protector);
+            AvatarAccountProfile concurrent_profile{
+                "avatar-" + std::to_string(i), "E", true, true, "avatar-" + std::to_string(i)};
+            if (first && concurrent_repository.save(first.value(), concurrent_profile, now))
+                concurrent_successes.fetch_add(1, std::memory_order_relaxed);
+        });
+    }
+    for (auto& writer : writers) writer.join();
+    CHECK(concurrent_successes == 8);
+    if (first) {
+        auto after_concurrent_writes = repository.load(first.value(), now);
+        CHECK(after_concurrent_writes && after_concurrent_writes.value().has_value());
+        if (after_concurrent_writes && after_concurrent_writes.value())
+            CHECK(after_concurrent_writes.value()->selected_avatar_id.starts_with("avatar-"));
+    }
+
+    // A symlinked account directory must never be treated as another account's store.
+    if (second) {
+        const auto outside = root.parent_path() / "automindai-avatar-profile-outside";
+        std::filesystem::create_directories(outside, ec);
+        const auto linked = root / second.value().account_id();
+        std::filesystem::create_directory_symlink(outside, linked, ec);
+        if (!ec) {
+            auto symlink_profile = repository.load(second.value(), now);
+            CHECK(!symlink_profile);
+            std::filesystem::remove(linked, ec);
+        }
+        std::filesystem::remove_all(outside, ec);
     }
 
     AvatarAccountProfile invalid{"../other-account", "E", true, true, ""};
