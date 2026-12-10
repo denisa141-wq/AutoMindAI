@@ -60,6 +60,22 @@ int main() {
     assert(canora->calls == 1);
     assert(piper->calls == 1);
 
+    // A configured Qwen backend may fail at runtime (for example, CUDA/model load).
+    // The manager must then use the next available local backend without losing audio.
+    VoiceManager qwen_fallback_manager;
+    auto qwen = std::make_shared<FakeVoiceEngine>("qwen3", true, false);
+    auto canora_fallback = std::make_shared<FakeVoiceEngine>("canora", true, true);
+    auto piper_fallback = std::make_shared<FakeVoiceEngine>("piper", true, true);
+    qwen_fallback_manager.add_engine(qwen);
+    qwen_fallback_manager.add_engine(canora_fallback);
+    qwen_fallback_manager.add_engine(piper_fallback);
+    qwen_fallback_manager.set_preferred_engine("qwen3");
+    const auto fallback_result = qwen_fallback_manager.synthesize(request);
+    assert(fallback_result.success);
+    assert(qwen->calls == 1);
+    assert(canora_fallback->calls == 1);
+    assert(piper_fallback->calls == 0);
+
     auto unavailable = std::make_shared<FakeVoiceEngine>("offline", false, true);
     VoiceManager offline_manager;
     offline_manager.add_engine(unavailable);
