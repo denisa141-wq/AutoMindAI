@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "avatar/avatar_controller.hpp"
+#include "runtime/resource_governor.hpp"
 
 class ProfileController;
 
@@ -39,6 +40,7 @@ class AvatarPresentationBridge final : public QObject {
     Q_PROPERTY(float jawOpen READ jawOpen NOTIFY stateChanged)
     Q_PROPERTY(float mouthPucker READ mouthPucker NOTIFY stateChanged)
     Q_PROPERTY(QString performanceTier READ performanceTier NOTIFY stateChanged)
+    Q_PROPERTY(QString resourcePressure READ resourcePressure NOTIFY stateChanged)
     Q_PROPERTY(QString avatarMode READ avatarMode NOTIFY stateChanged)
     Q_PROPERTY(bool reduceAnimationRate READ reduceAnimationRate NOTIFY stateChanged)
     Q_PROPERTY(quint32 maxParallelTasks READ maxParallelTasks NOTIFY stateChanged)
@@ -77,6 +79,7 @@ public:
     float jawOpen() const;
     float mouthPucker() const;
     QString performanceTier() const;
+    QString resourcePressure() const;
     QString avatarMode() const;
     bool reduceAnimationRate() const;
     quint32 maxParallelTasks() const;
@@ -101,8 +104,10 @@ private:
 
     ProfileController* profile_{nullptr};
     automind::avatar::AvatarController controller_;
+    automind::runtime::ResourceGovernor resourceGovernor_;
     QTimer hardwareRefreshTimer_;
     QString performanceTier_{QStringLiteral("Minimal")};
+    QString resourcePressure_{QStringLiteral("Normal")};
     QString avatarMode_{QStringLiteral("TwoDimensional")};
     bool reduceAnimationRate_{true};
     quint32 maxParallelTasks_{1};
