@@ -19,7 +19,7 @@ int main() {
     balanced.logical_cpu_cores = 6;
     balanced.total_ram_mb = 16384;
     balanced.available_ram_mb = 8192;
-    balanced.gpu_adapter_available = true;
+    balanced.graphics_adapter_available = true;
     const auto middle = select_avatar_quality(balanced);
     assert(middle.tier == PerformanceTier::Balanced);
     assert(middle.screen_percentage == 80);
@@ -31,7 +31,7 @@ int main() {
     capable.total_ram_mb = 32768;
     capable.available_ram_mb = 16384;
     capable.dedicated_gpu_memory_mb = 8192;
-    capable.gpu_adapter_available = true;
+    capable.graphics_adapter_available = true;
     capable.gpu_compute_available = true;
     const auto high = select_avatar_quality(capable);
     assert(high.tier == PerformanceTier::High);
