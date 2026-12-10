@@ -170,10 +170,27 @@ bool safe_journal_path(const fs::path& path, std::string& error) {
     if (ec || fs::is_symlink(parent_status) || !fs::is_directory(parent_status)) {
         error = "Journal parent must be an existing real directory"; return false;
     }
+#ifndef _WIN32
+    struct stat parent_info{};
+    if (::stat(path.parent_path().c_str(), &parent_info) != 0 ||
+        parent_info.st_uid != ::getuid() || (parent_info.st_mode & 0077) != 0) {
+        error = "Journal directory must be owned by this user and have mode 0700"; return false;
+    }
+#endif
     const auto existing = fs::symlink_status(path, ec);
     if (!ec && (fs::is_symlink(existing) || !fs::is_regular_file(existing))) {
         error = "Existing journal path is not a regular file"; return false;
     }
+#ifndef _WIN32
+    if (!ec) {
+        struct stat file_info{};
+        if (::lstat(path.c_str(), &file_info) != 0 || !S_ISREG(file_info.st_mode) ||
+            file_info.st_uid != ::getuid() || file_info.st_nlink != 1 ||
+            (file_info.st_mode & 0077) != 0) {
+            error = "Existing journal must be owned by this user and have mode 0600"; return false;
+        }
+    }
+#endif
     if (ec != std::errc::no_such_file_or_directory && ec) {
         error = "Cannot inspect journal path"; return false;
     }
