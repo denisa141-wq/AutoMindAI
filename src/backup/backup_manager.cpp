@@ -237,19 +237,19 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
   const auto stored=snapshot/"files"/stored_relative;
   if(has_symlink(snapshot,fs::path("files")/stored_relative)||
      !fs::is_regular_file(fs::symlink_status(stored,ec))||ec){
-   ec.clear();result.errors.push_back("Missing or unsafe snapshot file: "+item.relative_path.generic_string());continue;
+   ec.clear();result.errors.push_back("Missing or unsafe snapshot file: "+path_to_utf8(item.relative_path));continue;
   }
   fs::path content=stored;
   if(manifest->version==3U){
    content=verify_root/item.relative_path;
    fs::create_directories(content.parent_path(),ec);
    if(ec||!crypto_provider_.decrypt_file(stored,content,encryption_key.bytes)){
-    ec.clear();result.errors.push_back("Encrypted file authentication failed: "+item.relative_path.generic_string());continue;
+    ec.clear();result.errors.push_back("Encrypted file authentication failed: "+path_to_utf8(item.relative_path));continue;
    }
   }
   const auto size=fs::file_size(content,ec);const auto digest=crypto_provider_.sha256_file(content);
   if(ec||size!=item.size_bytes||!digest||*digest!=item.sha256){
-   ec.clear();result.errors.push_back("Integrity mismatch: "+item.relative_path.generic_string());
+   ec.clear();result.errors.push_back("Integrity mismatch: "+path_to_utf8(item.relative_path));
   }else result.files.push_back(item);
  }
  cleanup();
@@ -281,8 +281,9 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
   const auto staged=stage/item.relative_path;fs::create_directories(staged.parent_path(),ec);
   if(ec){cleanup();return {false,id,"Cannot prepare restore tree"};}
   if(verified.format_version==3U){
-   if(!crypto_provider_.decrypt_file(
-       snapshot_files/[&](){auto path=item.relative_path;path+=fs::path(".amenc");return path;}(),staged,encryption_key.bytes)){
+   auto encrypted_relative=item.relative_path;
+   encrypted_relative+=fs::path(".amenc");
+   if(!crypto_provider_.decrypt_file(snapshot_files/encrypted_relative,staged,encryption_key.bytes)){
     cleanup();return {false,id,"Cannot authenticate/decrypt snapshot file"};
    }
   }else{
