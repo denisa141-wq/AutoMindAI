@@ -92,6 +92,17 @@ def main() -> int:
             'TEXT("channels"), Channels' in inbound and "Channels != 1.0" in inbound and
             "OnSpeechAudioChunk.Broadcast" in inbound,
             "The Unreal client must validate and broadcast decoded PCM audio chunks.")
+    require("SpeechAudioAssembly.Append(Pcm);" in inbound and
+            "Index != NextSpeechAudioChunkIndex" in inbound and
+            "ExpectedSpeechAudioChunkCount != Count" in inbound,
+            "PCM chunks must be assembled in strict order for one consistent turn.")
+    require("MaxAssembledAudioBytes = 1024 * 1024" in inbound and
+            "AssemblyTimeoutSeconds = 10.0" in inbound and
+            "OnSpeechAudioReady.Broadcast(TurnId, SpeechAudioAssembly);" in inbound,
+            "Completed PCM turns must be emitted once with bounded size and timeout.")
+    require("SpeechAudioAssembly.Reset();" in stop and
+            "ActiveSpeechAudioTurnId.Reset();" in stop,
+            "Companion shutdown must discard incomplete PCM assembly state.")
     require('FSpeechAudioChunkReceived OnSpeechAudioChunk' in header and
             'const FString&, TurnId' in header and
             'OnSpeechAudioChunk.Broadcast(TurnId, Pcm' in source and
