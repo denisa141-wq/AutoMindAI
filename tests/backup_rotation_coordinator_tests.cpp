@@ -176,6 +176,94 @@ int main() {
     assert(restored_key && *restored_key == old_key);
     secure_clear_key(*restored_key);
 
+    // Exercise recovery at each observable rename boundary, including the
+    // crash windows where the journal phase still describes the prior step.
+    struct RecoveryCase {
+        const char* name;
+        BackupRotationPhase phase;
+        bool active_store;
+        bool staged_store;
+        bool rollback_store;
+        bool active_key;
+        bool staged_key;
+        bool rollback_key;
+        bool committed;
+    };
+    const std::vector<RecoveryCase> recovery_cases{
+        {"prepared-before-rename", BackupRotationPhase::Prepared, true, true, false, true, true, false, false},
+        {"prepared-after-store-backup", BackupRotationPhase::Prepared, false, true, true, true, true, false, false},
+        {"prepared-after-store-publish", BackupRotationPhase::Prepared, true, false, true, true, true, false, false},
+        {"store-swapped-after-key-backup", BackupRotationPhase::SnapshotStoreSwapped, true, false, true, false, true, true, false},
+        {"store-swapped-after-key-publish", BackupRotationPhase::SnapshotStoreSwapped, true, false, true, true, false, true, false},
+        {"committed-cleanup-retry", BackupRotationPhase::Committed, true, false, true, true, false, true, true}
+    };
+    for (const auto& test_case : recovery_cases) {
+        const auto case_root = root / test_case.name;
+        const auto active_store = case_root / "backups";
+        const auto staged_store = case_root / "backups.stage-tx";
+        const auto rollback_store = case_root / "backups.rollback-tx";
+        const auto active_key = case_root / "keys" / "master.key";
+        const auto staged_key = case_root / "keys" / "master.key.stage-tx";
+        const auto rollback_key = case_root / "keys" / "master.key.rotation-rollback";
+        fs::create_directories(case_root / "source");
+        fs::create_directories(case_root / "keys");
+#ifndef _WIN32
+        fs::permissions(case_root, fs::perms::owner_all, fs::perm_options::replace, ec);
+        assert(!ec);
+        fs::permissions(case_root / "keys", fs::perms::owner_all, fs::perm_options::replace, ec);
+        assert(!ec);
+#endif
+        const auto write_store = [&](const fs::path& path, const char* value) {
+            fs::create_directories(path);
+            std::ofstream output(path / "generation.txt");
+            output << value;
+            assert(output.good());
+        };
+        if (test_case.active_store) write_store(active_store,
+            test_case.committed ? "new" : (test_case.rollback_store ? "new" : "old"));
+        if (test_case.staged_store) write_store(staged_store, "new");
+        if (test_case.rollback_store) write_store(rollback_store, "old");
+        if (test_case.active_key) assert(keys.store_protected(active_key,
+            test_case.committed || test_case.rollback_key ? new_key : old_key, error));
+        if (test_case.staged_key) assert(keys.store_protected(staged_key, new_key, error));
+        if (test_case.rollback_key) assert(keys.store_protected(rollback_key, old_key, error));
+
+        BackupRotationJournal journal;
+        journal.transaction_id = "recovery-boundary-test";
+        journal.phase = test_case.phase;
+        journal.active_store = active_store;
+        journal.staged_store = staged_store;
+        journal.rollback_store = rollback_store;
+        journal.active_key_file = active_key;
+        journal.staged_key_file = staged_key;
+        journal.rollback_key_file = rollback_key;
+        assert(journal_store.save_atomic(case_root / "rotation.journal", journal,
+            old_key, new_key, crypto, error));
+
+        BackupManager case_manager(case_root / "source", active_store, crypto,
+            old_key);
+        BackupRotationCoordinator case_coordinator(case_manager, keys, crypto,
+            active_store, active_key, case_root / "rotation.journal",
+            case_root / "rotation.lock");
+        assert(case_coordinator.recover(error));
+        assert(error.empty());
+        assert(!fs::exists(case_root / "rotation.journal"));
+        {
+            std::ifstream generation(active_store / "generation.txt");
+            std::string value;
+            generation >> value;
+            assert(value == (test_case.committed ? "new" : "old"));
+        }
+        auto recovered_key = keys.load_existing(active_key, error);
+        assert(recovered_key && *recovered_key ==
+            (test_case.committed ? new_key : old_key));
+        secure_clear_key(*recovered_key);
+        assert(!fs::exists(rollback_store));
+        assert(!fs::exists(staged_store));
+        assert(!fs::exists(staged_key));
+        assert(!fs::exists(rollback_key));
+    }
+
     fs::remove_all(root, ec);
     return 0;
 }
