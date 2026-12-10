@@ -45,7 +45,7 @@ int main(){
  {std::ofstream out(manifest,std::ios::binary|std::ios::app);out<<"truncated malformed manifest record";}
  assert(!manager.verify_snapshot(created.snapshot_id).valid);
  {std::ofstream out(manifest,std::ios::binary|std::ios::trunc);out<<original_manifest;}
- {auto altered=original_manifest;const auto pos=altered.find("voice");assert(pos!=std::string::npos);altered[pos]='V';
+ {auto altered=original_manifest;const auto pos=altered.find("assistant.ini");assert(pos!=std::string::npos);altered[pos]='V';
   std::ofstream out(manifest,std::ios::binary|std::ios::trunc);out<<altered;}
  assert(!manager.verify_snapshot(created.snapshot_id).valid);
  {std::ofstream out(manifest,std::ios::binary|std::ios::trunc);out<<original_manifest;}
