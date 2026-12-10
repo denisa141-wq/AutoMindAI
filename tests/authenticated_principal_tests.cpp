@@ -14,12 +14,12 @@ using namespace automind::security;
 
 class FakeProvider final : public IAuthenticationProvider {
 public:
-    common::Result<VerifiedAuthentication> verify(std::string_view credentials) override {
+    automind::common::Result<VerifiedAuthentication> verify(std::string_view credentials) override {
         if (credentials != "valid-test-credential") {
-            return common::Result<VerifiedAuthentication>::failure(
-                common::Error::make(common::ErrorCode::InvalidArgument, "rejected"));
+            return automind::common::Result<VerifiedAuthentication>::failure(
+                automind::common::Error::make(automind::automind::common::ErrorCode::InvalidArgument, "rejected"));
         }
-        return common::Result<VerifiedAuthentication>::success(claims);
+        return automind::common::Result<VerifiedAuthentication>::success(claims);
     }
     VerifiedAuthentication claims{
         "123e4567-e89b-12d3-a456-426614174000",
@@ -30,8 +30,8 @@ public:
 
 class FakeOwnerStore final : public IOwnerAccountStore {
 public:
-    common::Result<std::optional<std::string>> owner_account_id() const override {
-        return common::Result<std::optional<std::string>>::success(owner);
+    automind::common::Result<std::optional<std::string>> owner_account_id() const override {
+        return automind::common::Result<std::optional<std::string>>::success(owner);
     }
     std::optional<std::string> owner;
 };
