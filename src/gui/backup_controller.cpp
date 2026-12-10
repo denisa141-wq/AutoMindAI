@@ -236,7 +236,44 @@ bool BackupController::createSnapshot() {
     }
     std::vector<fs::path> allowlist;
     allowlist.reserve(static_cast<std::size_t>(files_.size()));
-    for (const auto& file : files_) allowlist.emplace_back(to_path(file));
+    QStringList missingFiles;
+    std::error_code ec;
+    const auto source = fs::weakly_canonical(to_path(sourceRoot_), ec);
+    if (ec || !fs::is_directory(source)) {
+        setStatus(QStringLiteral("Папка исходных данных недоступна."));
+        return false;
+    }
+
+    // A deleted allowlisted file must not block a snapshot of the remaining files.
+    // Keep it in the configured allowlist so the watcher can detect its recreation.
+    for (const auto& file : files_) {
+        const fs::path relative = to_path(file);
+        const auto candidate = source / relative;
+        const auto status = fs::symlink_status(candidate, ec);
+        if (ec == std::errc::no_such_file_or_directory ||
+            (!ec && status.type() == fs::file_type::not_found)) {
+            missingFiles.append(file);
+            ec.clear();
+            continue;
+        }
+        if (ec) {
+            setStatus(QStringLiteral("Не удалось проверить файл: ") + file);
+            return false;
+        }
+        if (fs::is_symlink(status) || !fs::is_regular_file(status)) {
+            setStatus(QStringLiteral("Резервирование остановлено: обнаружена ссылка или не обычный файл: ") + file);
+            return false;
+        }
+        allowlist.push_back(relative);
+    }
+
+    if (allowlist.empty()) {
+        setStatus(missingFiles.isEmpty()
+            ? QStringLiteral("Нет файлов для резервирования.")
+            : QStringLiteral("Все выбранные файлы отсутствуют. Старые резервные копии сохранены."));
+        return false;
+    }
+
     const auto result = manager_->create_snapshot(allowlist);
     if (!result.success) {
         setStatus(QStringLiteral("Ошибка создания копии: ") + QString::fromStdString(result.error));
@@ -245,6 +282,11 @@ bool BackupController::createSnapshot() {
     const auto pruned = manager_->prune_snapshots(static_cast<std::size_t>(retentionCount_), false);
     refreshSnapshots();
     QString message = QStringLiteral("Создана зашифрованная копия: ") + QString::fromStdString(result.snapshot_id);
+    if (!missingFiles.isEmpty()) {
+        message += QStringLiteral(". Пропущено отсутствующих файлов: ") +
+                   QString::number(missingFiles.size()) +
+                   QStringLiteral(". Предыдущие копии сохранены.");
+    }
     if (!pruned.errors.empty()) message += QStringLiteral(". Очистка пропущена: ") + QString::fromStdString(pruned.errors.front());
     setStatus(message);
     return true;
