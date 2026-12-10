@@ -30,7 +30,7 @@ jobs:
           host: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
-          modules: 'qtmultimedia qtwebsockets qtquick3d qtquick3dassetutils'
+          modules: 'qtmultimedia qtwebsockets qtquick3d'
           # Required Qt declarative, multimedia and WebSockets archives are included in the base desktop installation.
           cache: true
 
