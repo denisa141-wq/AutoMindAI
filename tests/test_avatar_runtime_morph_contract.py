@@ -7,6 +7,10 @@ HEADER = ROOT / "src/avatar/avatar_controller.hpp"
 BRIDGE = ROOT / "src/gui/avatar_presentation_bridge.hpp"
 QML = ROOT / "qml/Avatar3D.qml"
 CONTRACT = ROOT / "docs/AVATAR_RUNTIME_MORPH_CONTRACT.md"
+UNREAL_EMOTION_COMPONENT = (
+    ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/"
+    "EmotionAvatarComponent.cpp"
+)
 
 CHANNELS = {
     "eye_blink_left": "eyeBlinkLeft",
@@ -38,6 +42,7 @@ def main() -> int:
     bridge = BRIDGE.read_text(encoding="utf-8")
     qml = QML.read_text(encoding="utf-8")
     contract = CONTRACT.read_text(encoding="utf-8")
+    unreal_emotion = UNREAL_EMOTION_COMPONENT.read_text(encoding="utf-8")
 
     for native, qml_name in CHANNELS.items():
         require(native in header, f"Native controller is missing {native}")
@@ -55,6 +60,9 @@ def main() -> int:
             "Raw GLB status must disclose that live facial control is not connected")
     require("Raw GLB loaded by RuntimeLoader: currently display-only" in contract,
             "Contract must document the RuntimeLoader capability boundary")
+
+    require('SemanticToMorphs.Add(TEXT("fatigue")' not in unreal_emotion,
+            "Fatigue must not be mapped to persistent eye-blink morphs")
 
     print("Avatar runtime morph contract checks passed.")
     return 0
