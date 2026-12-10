@@ -138,6 +138,27 @@ ApplicationWindow {
                         onClicked: voiceController.testVoice()
                     }
                     Button {
+                        visible: speechRecognitionController !== null
+                        text: speechRecognitionController.listening ? "Остановить запись" : "🎙 Говорить"
+                        enabled: speechRecognitionController !== null && !chatController.busy
+                        highlighted: speechRecognitionController !== null && speechRecognitionController.listening
+                        onClicked: speechRecognitionController.listening
+                            ? speechRecognitionController.stopListening()
+                            : speechRecognitionController.startListening()
+                    }
+                    Rectangle {
+                        visible: speechRecognitionController !== null
+                        radius: 8; color: "#172333"; border.color: "#2a4055"
+                        width: 190; height: 32
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 12
+                            text: speechRecognitionController !== null ? speechRecognitionController.status : ""
+                            color: "#aebccc"; font.pixelSize: 9
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Button {
                         text: "В системный трей"
                         enabled: trayController.available
                         onClicked: trayController.hideToTray()
