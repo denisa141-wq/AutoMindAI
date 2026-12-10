@@ -6,6 +6,9 @@
 #include <limits>
 #include <sstream>
 #include <vector>
+#ifndef _WIN32
+#include <openssl/rand.h>
+#endif
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
