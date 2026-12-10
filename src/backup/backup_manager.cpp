@@ -8,6 +8,7 @@
 #include <iomanip>
 #include <sstream>
 #include <system_error>
+#include <utility>
 #include <unordered_set>
 
 namespace automind::backup {
@@ -28,7 +29,11 @@ bool safe_relative(const fs::path& path) {
         return false;
     for (const auto& part : path) if (part == ".." || part == "." || part.empty()) return false;
     const auto text = path.generic_string();
-    return text.find('\n') == std::string::npos && text.find('\r') == std::string::npos;
+    return text.find('\n') == std::string::npos &&
+           text.find('\r') == std::string::npos &&
+           text.find('\\\\') == std::string::npos &&
+           text.find(':') == std::string::npos &&
+           text.find('\\0') == std::string::npos;
 }
 bool has_symlink(const fs::path& root, const fs::path& relative) {
     fs::path current = root;
