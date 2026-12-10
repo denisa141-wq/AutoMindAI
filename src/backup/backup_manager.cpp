@@ -142,7 +142,8 @@ std::optional<ManifestData> read_manifest(const fs::path& path,
 }
 }
 BackupManager::BackupManager(fs::path source_root,fs::path backup_root,const Sha256Provider& crypto_provider,
- std::span<const std::uint8_t> manifest_key)
+ std::span<const std::uint8_t> manifest_key,
+ std::shared_ptr<BackupOperationGate> operation_gate)
  :source_root_(std::move(source_root)),backup_root_(std::move(backup_root)),
   crypto_provider_(crypto_provider),manifest_key_(manifest_key),
   operation_gate_(operation_gate ? std::move(operation_gate) : std::make_shared<BackupOperationGate>()){}
