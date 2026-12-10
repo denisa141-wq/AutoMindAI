@@ -18,6 +18,8 @@ public:
 struct BackupFile { std::filesystem::path relative_path; std::uintmax_t size_bytes{0}; std::string sha256; };
 struct BackupResult { bool success{false}; std::string snapshot_id; std::string error; };
 struct VerificationResult { bool valid{false}; unsigned int format_version{2U}; std::vector<std::string> errors; std::vector<BackupFile> files; };
+struct SnapshotInfo { std::string id; bool valid{false}; unsigned int format_version{0U}; std::vector<std::string> errors; };
+struct PruneResult { std::vector<std::string> candidates; std::vector<std::string> removed; std::vector<std::string> preserved; std::vector<std::string> errors; };
 class BackupManager final {
 public:
  BackupManager(std::filesystem::path source_root, std::filesystem::path backup_root,
@@ -25,6 +27,8 @@ public:
  [[nodiscard]] BackupResult create_snapshot(const std::vector<std::filesystem::path>& relative_files) const;
  [[nodiscard]] VerificationResult verify_snapshot(const std::string& snapshot_id) const;
  [[nodiscard]] BackupResult restore_snapshot(const std::string& snapshot_id) const;
+ [[nodiscard]] std::vector<SnapshotInfo> list_snapshots() const;
+ [[nodiscard]] PruneResult prune_snapshots(std::size_t keep_last, bool dry_run = true) const;
 private:
  std::filesystem::path source_root_;
  std::filesystem::path backup_root_;
