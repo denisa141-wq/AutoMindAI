@@ -1,5 +1,6 @@
 #include "backup/backup_key_store.hpp"
 
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <iterator>
