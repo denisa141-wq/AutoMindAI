@@ -131,3 +131,14 @@ Consequently, do not implement per-user selection by adding an `isOwner` Boolean
 - No account switch can briefly display the previous user's private avatar selection.
 
 Implementation status: this audit is a source-backed design gate. The multi-user behavior is not yet implemented and must not be advertised as available until the host authentication boundary, profile repository and tests are merged and verified.
+
+## Host identity boundary implementation status
+
+The current branch now contains an initial C++ host-side identity boundary in `src/security/authenticated_principal.hpp`:
+
+- `HostAuthenticationService` accepts claims only from an injected trusted `IAuthenticationProvider`, validates the immutable account UUID, session identifier and expiry, then issues an `AuthenticatedPrincipal`.
+- The principal has no public/default constructor. UI and Unreal code cannot construct one from a display name or a client-supplied owner flag.
+- `OwnerAuthorizationService` compares the authenticated account UUID with the owner UUID returned by an injected `IOwnerAccountStore`, and rejects expired sessions.
+- `authenticated_principal_tests` covers invalid credentials, malformed account IDs, missing session IDs, expired sessions, owner/non-owner decisions and constructor access restrictions.
+
+This is a tested domain boundary, not a complete production login system. The repository still needs a real identity-provider adapter and an OS-protected owner-account store. The owner store must not be backed by an editable INI/QML value. The account-scoped avatar profile repository, persistent storage adapter, logout/account-switch integration and Unreal host-session wiring are not implemented yet. Do not enable multi-user avatar selection until those pieces and their integration tests are complete.
