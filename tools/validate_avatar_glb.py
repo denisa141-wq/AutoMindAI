@@ -177,6 +177,20 @@ def validate_document(document: dict[str, Any], manifest: dict[str, Any]) -> lis
     return errors
 
 
+SUPPORTED_MANIFEST_SCHEMA_VERSIONS = frozenset({1, 2})
+
+
+def validate_manifest_schema(manifest: Any) -> None:
+    """Reject unknown manifest formats while accepting current and legacy contracts."""
+    if not isinstance(manifest, dict):
+        raise ValidationError("Rig manifest root must be a JSON object")
+    version = manifest.get("schema_version")
+    if not isinstance(version, int) or isinstance(version, bool) or version not in SUPPORTED_MANIFEST_SCHEMA_VERSIONS:
+        supported = ", ".join(str(value) for value in sorted(SUPPORTED_MANIFEST_SCHEMA_VERSIONS))
+        raise ValidationError(f"Unsupported or invalid rig manifest schema: {version!r}; supported versions: {supported}")
+
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("asset", type=Path, help="Avatar .glb or .gltf file")
@@ -190,8 +204,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-        if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
-            raise ValidationError("Unsupported or invalid rig manifest schema")
+        validate_manifest_schema(manifest)
         document = load_gltf_document(args.asset)
         errors = validate_document(document, manifest)
     except (OSError, json.JSONDecodeError, ValidationError) as exc:
