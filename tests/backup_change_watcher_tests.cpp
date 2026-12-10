@@ -16,9 +16,10 @@ int main() {
     std::error_code ec;
     fs::remove_all(root, ec);
     write_file(root / "config" / "assistant.ini", "language=ru\n");
+    write_file(root / "config" / "same-size.txt", "1111");
     PlatformCryptoProvider crypto;
     BackupChangeWatcher watcher(root,
-        {"config/assistant.ini", "knowledge/notes.db", "../outside.txt", "config/assistant.ini"},
+        {"config/assistant.ini", "config/same-size.txt", "knowledge/notes.db", "../outside.txt", "config/assistant.ini"},
         crypto);
     assert(watcher.poll().empty());
     write_file(root / "config" / "assistant.ini", "language=en-US\n");
@@ -33,6 +34,13 @@ int main() {
     changes = watcher.poll();
     assert(changes.size() == 1U && changes[0].kind == BackupChangeKind::removed);
     assert(watcher.poll(true).empty());
+    const auto same_path = root / "config" / "same-size.txt";
+    const auto original_time = fs::last_write_time(same_path);
+    write_file(same_path, "2222");
+    fs::last_write_time(same_path, original_time);
+    assert(watcher.poll().empty());
+    changes = watcher.poll(true);
+    assert(changes.size() == 1U && changes[0].kind == BackupChangeKind::modified);
     watcher.reset();
     assert(watcher.poll().empty());
     fs::remove_all(root, ec);
