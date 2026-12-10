@@ -14,6 +14,13 @@
 namespace automind::backup {
 namespace fs=std::filesystem;
 namespace {
+struct SecretBuffer {
+ std::vector<std::uint8_t> bytes;
+ ~SecretBuffer() {
+  volatile std::uint8_t* data=bytes.data();
+  for(std::size_t i=0;i<bytes.size();++i)data[i]=0;
+ }
+};
 struct ManifestData { unsigned int version{2U}; std::vector<BackupFile> files; };
 std::atomic<unsigned long long> sequence{0};
 
@@ -138,6 +145,9 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
  const auto id=new_id();const auto stage=backup/(".staging-"+id);const auto published=backup/id;
  fs::create_directory(stage,ec);if(ec)return {false,{},"Cannot create staging directory"};
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(stage,ignored);};
+ const auto derived_key=derive_encryption_key(crypto_provider_,manifest_key_);
+ if(!derived_key)return {false,{},"Cannot derive encryption key"};
+ SecretBuffer encryption_key{*derived_key};
  std::vector<BackupFile> entries;
  for(const auto& relative:files){
   if(!safe_relative(relative)||has_symlink(source,relative)){cleanup();return {false,{},"Unsafe path or symbolic link"};}
@@ -152,15 +162,13 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
   const auto output=stage/"files"/fs::path(relative.generic_string()+".amenc");
   fs::create_directories(output.parent_path(),ec);
   if(ec){cleanup();return {false,{},"Cannot create encrypted snapshot tree"};}
-  const auto encryption_key=derive_encryption_key(crypto_provider_,manifest_key_);
-  if(!encryption_key){cleanup();return {false,{},"Cannot derive encryption key"};}
-  const bool encrypted=crypto_provider_.encrypt_file(input,output,*encryption_key);
+  const bool encrypted=crypto_provider_.encrypt_file(input,output,encryption_key.bytes);
   if(!encrypted){cleanup();return {false,{},"AES-256-GCM encryption failed"};}
   const auto verify_dir=stage/".verify";fs::create_directories(verify_dir,ec);
   if(ec){cleanup();return {false,{},"Cannot create verification staging directory"};}
   const auto plaintext_check=verify_dir/relative;
   fs::create_directories(plaintext_check.parent_path(),ec);
-  if(ec||!crypto_provider_.decrypt_file(output,plaintext_check,*encryption_key)){
+  if(ec||!crypto_provider_.decrypt_file(output,plaintext_check,encryption_key.bytes)){
    cleanup();return {false,{},"Encrypted snapshot authentication failed"};
   }
   const auto copied_size=fs::file_size(plaintext_check,ec);
@@ -171,6 +179,8 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
   }
   entries.push_back({relative,size,*digest});
  }
+ fs::remove_all(stage/".verify",ec);
+ if(ec){cleanup();return {false,{},"Cannot remove plaintext verification staging"};}
  if(!write_manifest(stage/"manifest.txt",entries,crypto_provider_,manifest_key_)){cleanup();return {false,{},"Cannot write authenticated manifest"};}
  fs::rename(stage,published,ec);if(ec){cleanup();return {false,{},"Cannot publish snapshot atomically"};}
  return {true,id,{}};
@@ -190,10 +200,11 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
  fs::create_directory(verify_root,ec);
  if(ec){result.errors.push_back("Cannot create temporary verification directory");return result;}
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(verify_root,ignored);};
- std::optional<std::vector<std::uint8_t>> encryption_key;
+ SecretBuffer encryption_key;
  if(manifest->version==3U){
-  encryption_key=derive_encryption_key(crypto_provider_,manifest_key_);
-  if(!encryption_key){cleanup();result.errors.push_back("Cannot derive encryption key");return result;}
+  const auto derived=derive_encryption_key(crypto_provider_,manifest_key_);
+  if(!derived){cleanup();result.errors.push_back("Cannot derive encryption key");return result;}
+  encryption_key.bytes=*derived;
  }
  for(const auto& item:manifest->files){
   const fs::path stored_relative = manifest->version==3U
@@ -207,7 +218,7 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
   if(manifest->version==3U){
    content=verify_root/item.relative_path;
    fs::create_directories(content.parent_path(),ec);
-   if(ec||!crypto_provider_.decrypt_file(stored,content,*encryption_key)){
+   if(ec||!crypto_provider_.decrypt_file(stored,content,encryption_key.bytes)){
     ec.clear();result.errors.push_back("Encrypted file authentication failed: "+item.relative_path.generic_string());continue;
    }
   }
@@ -230,13 +241,18 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
  fs::create_directory(rollback,ec);if(ec){fs::remove_all(stage);return {false,id,"Cannot create rollback directory"};}
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(stage,ignored);fs::remove_all(rollback,ignored);};
  const auto snapshot_files=backup_root_/id/"files";
+ SecretBuffer encryption_key;
+ if(verified.format_version==3U){
+  const auto derived=derive_encryption_key(crypto_provider_,manifest_key_);
+  if(!derived){cleanup();return {false,id,"Cannot derive encryption key"};}
+  encryption_key.bytes=*derived;
+ }
  for(const auto& item:verified.files){
   const auto staged=stage/item.relative_path;fs::create_directories(staged.parent_path(),ec);
   if(ec){cleanup();return {false,id,"Cannot prepare restore tree"};}
   if(verified.format_version==3U){
-   const auto encryption_key=derive_encryption_key(crypto_provider_,manifest_key_);
-   if(!encryption_key||!crypto_provider_.decrypt_file(
-       snapshot_files/fs::path(item.relative_path.generic_string()+".amenc"),staged,*encryption_key)){
+   if(!crypto_provider_.decrypt_file(
+       snapshot_files/fs::path(item.relative_path.generic_string()+".amenc"),staged,encryption_key.bytes)){
     cleanup();return {false,id,"Cannot authenticate/decrypt snapshot file"};
    }
   }else{
