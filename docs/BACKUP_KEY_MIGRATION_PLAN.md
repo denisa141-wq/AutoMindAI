@@ -63,3 +63,10 @@ The gate serializes threads in one process only. Cross-process exclusion remains
 `BackupKeyStore::load_existing` and its platform implementation read a protected key only when the file already exists. Unlike `load_or_create`, this operation never creates a random replacement key. This distinction is mandatory during crash recovery: a missing rollback key must be reported as missing, not silently replaced with a new key. Linux validates ownership, regular-file type, link count, and private permissions; Windows decrypts the existing DPAPI-protected blob. Cross-platform tests cover both successful reads and the missing-file no-create guarantee.
 
 This is a recovery prerequisite, not the transaction coordinator. Store/key swaps, idempotent recovery decisions, and injected crash-boundary tests remain required.
+
+
+## Transactional rotation coordinator
+
+BackupRotationCoordinator coordinates the snapshot store and protected key as one journaled operation. It acquires the inter-process rotation lock and the manager's shared in-process operation gate, prepares and verifies a re-encrypted staging store, stages the replacement key, then performs the store and key renames with a durable journal phase update after each boundary. An unfinished transaction is rolled back using the retained old key; a committed transaction completes cleanup. Recovery uses only non-creating key reads and fails closed when the journal cannot be authenticated.
+
+The rollback key is kept at a deterministic sibling path so recovery can locate the old journal-authentication key before parsing the authenticated journal. The key rollback artifact is removed only after the journal is removed. The manager supplied to the coordinator must point at the same active snapshot directory passed to the coordinator, and any change watcher must share the manager's operation gate.
