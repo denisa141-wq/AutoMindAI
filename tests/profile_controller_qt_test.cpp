@@ -73,7 +73,8 @@ int main(int argc, char* argv[]) {
         if (restoredPath.isEmpty() || !QFileInfo::exists(restoredPath)) {
             std::cerr << "Avatar model URL was not persisted and restored\n";
             return 1;
-        }        if (reloaded.voiceStyle() != QStringLiteral("technical")) {
+        }
+        if (reloaded.voiceStyle() != QStringLiteral("technical")) {
             std::cerr << "Technical voice style was not persisted and restored\n";
             return 1;
         }
