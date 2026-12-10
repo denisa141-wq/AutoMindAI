@@ -5,10 +5,6 @@
 namespace automind::runtime {
 namespace {
 
-std::uint32_t at_least_one(std::uint32_t value) noexcept {
-    return value == 0U ? 1U : value;
-}
-
 int severity(ResourcePressure pressure) noexcept {
     return static_cast<int>(pressure);
 }
@@ -17,8 +13,8 @@ int severity(ResourcePressure pressure) noexcept {
 
 ResourceGovernor::ResourceGovernor(ResourceGovernorConfig config)
     : config_(config) {
-    config_.samples_to_degrade = at_least_one(config_.samples_to_degrade);
-    config_.samples_to_recover = at_least_one(config_.samples_to_recover);
+    config_.samples_to_degrade = std::clamp(config_.samples_to_degrade, 1U, 1000U);
+    config_.samples_to_recover = std::clamp(config_.samples_to_recover, 1U, 1000U);
     if (config_.critical_available_ram_mb > config_.low_available_ram_mb) {
         config_.critical_available_ram_mb = config_.low_available_ram_mb;
     }
