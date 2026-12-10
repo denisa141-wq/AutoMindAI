@@ -151,3 +151,10 @@ The host core now has an `AvatarProfileRepository` keyed only by the authenticat
 On Windows, `PlatformAvatarProfileProtector` uses current-user DPAPI to protect profile contents. Other platforms deliberately fail closed until a native secure-storage provider is implemented; the test protector is only a test double and must never be used in production. The repository does not yet switch the Qt UI or Unreal session to this store, and does not claim that cross-account lifecycle integration is complete.
 
 Automated tests cover save/load, account isolation, invalid profile identifiers, and expired sessions. Additional production gates remain: multi-process write coordination, authenticated logout/account-switch invalidation, OS-specific permission/ACL review, crash-recovery testing, and end-to-end Windows application integration.
+
+
+## Protected one-time owner enrollment
+
+`ProtectedOwnerAccountStore` implements the host-side owner account store. The owner UUID is persisted only after an `IInitialOwnerEnrollmentAuthorizer` approves the trusted first-run/recovery proof. The record is protected by the configured OS-backed data protector and published with create-if-absent semantics; an existing owner record cannot be overwritten by a second account. The implementation rejects expired principals, malformed UUIDs, symlinked storage directories, malformed records, and unsupported/unprotectable data.
+
+The enrollment authorizer is an integration boundary, not a finished identity or recovery provider. Production must implement it using a trusted local setup/recovery mechanism that is unavailable to QML and the Unreal companion. The current portable tests use a test-only identity protector and must not be used in production. Windows production protection uses the current Windows user's DPAPI through `PlatformAvatarProfileProtector`; cross-platform production protection remains fail-closed. Account logout/switch wiring and a secure recovery UX remain separate integration tasks.
