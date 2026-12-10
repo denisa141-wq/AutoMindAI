@@ -199,6 +199,24 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("Now < EnvelopeStart || Now >= EnvelopeEnd", self.cpp)
         self.assertIn("if (Envelope <= KINDA_SMALL_NUMBER) continue;", self.cpp)
 
+    def test_avatar_face_component_exposes_and_smooths_tongue_morphs(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
+        header = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h").read_text(encoding="utf-8")
+        for channel in ("TongueOut", "TongueUp", "TongueDown", "TongueCurl"):
+            self.assertIn(f"float {channel} = 0.f", header)
+            self.assertIn(f'TEXT("{channel[0].lower() + channel[1:]}")', source)
+            self.assertIn(f"TargetInput.{channel}", source)
+            self.assertIn(f"CurrentInput.{channel}", source)
+
+    def test_tongue_viseme_mapping_uses_russian_articulation_groups(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
+        self.assertIn('V == TEXT("TH")', source)
+        self.assertIn('V == TEXT("DD") || V == TEXT("nn")', source)
+        self.assertIn('V == TEXT("RR")', source)
+        self.assertIn("TongueOut = FMath::Max", source)
+        self.assertIn("TongueUp = FMath::Max", source)
+        self.assertIn("TongueCurl = FMath::Max", source)
+
 
 if __name__ == "__main__":
     unittest.main()
