@@ -48,6 +48,7 @@ public:
     Q_INVOKABLE bool restoreSnapshot(const QString& id, bool userConfirmed);
     Q_INVOKABLE bool setAutoBackupEnabled(bool enabled);
     Q_INVOKABLE bool setRetentionCount(int count);
+    Q_INVOKABLE bool includeApplicationData();
 
 signals:
     void statusChanged();
