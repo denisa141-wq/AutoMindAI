@@ -56,7 +56,6 @@ BackupController::BackupController(QString configPath, QObject* parent)
     QString appConfig = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     if (appConfig.isEmpty()) appConfig = appData;
     const QString keyDirectory = appConfig + QStringLiteral("/backup");
-    QDir().mkpath(keyDirectory);
     std::string keyError;
     auto key = keyStore_.load_or_create(to_path(keyDirectory + QStringLiteral("/master.key")), keyError);
     if (!key) {
