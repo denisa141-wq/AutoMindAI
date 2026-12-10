@@ -34,6 +34,16 @@ Item {
     property real mouthFrownRight: 0.0
     property real jawOpen: 0.0
     property real mouthPucker: 0.0
+    // Schema v2 oral / eye / tongue
+    property real tongueOut: 0.0
+    property real tongueUp: 0.0
+    property real tongueDown: 0.0
+    property real tongueCurl: 0.0
+    property real cheekPuffLeft: 0.0
+    property real cheekPuffRight: 0.0
+    property real pupilDilate: 0.5
+    property real gazeYaw: 0.0
+    property real gazePitch: 0.0
     property real modelScale: 112.0
     property real modelYOffset: -85.0
 
@@ -128,6 +138,13 @@ Item {
                 Binding { target: riggedModel.item; property: "mouthFrownRight"; value: root.mouthFrownRight; when: riggedModel.status === Loader3D.Ready }
                 Binding { target: riggedModel.item; property: "jawOpen"; value: root.jawOpen; when: riggedModel.status === Loader3D.Ready }
                 Binding { target: riggedModel.item; property: "mouthPucker"; value: root.mouthPucker; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "tongueOut"; value: root.tongueOut; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "tongueUp"; value: root.tongueUp; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "tongueDown"; value: root.tongueDown; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "tongueCurl"; value: root.tongueCurl; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "pupilDilate"; value: root.pupilDilate; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "gazeYaw"; value: root.gazeYaw; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "gazePitch"; value: root.gazePitch; when: riggedModel.status === Loader3D.Ready }
             }
 
             Node {
@@ -195,24 +212,53 @@ Item {
                     materials: PrincipledMaterial { baseColor: root.skinColor; roughness: 0.72 }
                 }
 
-                // Eye whites and irises.
+                // Layered eyes: sclera + iris + pupil (proxy quality)
                 Repeater3D {
                     model: [-1, 1]
-                    delegate: Model {
-                        source: "#Sphere"
-                        position: Qt.vector3d(modelData * 29, 47, 60)
-                        scale: Qt.vector3d(0.15, (root.surprise > 0.5 || root.curiosity > 0.5 ? 0.09 : root.narrowedEyes || root.fatigue > 0.5 ? 0.045 : 0.075) * (1.0 - root.blinkAmount) + 0.004, 0.035)
-                        materials: PrincipledMaterial { baseColor: "#f4f4ef"; roughness: 0.3 }
-                    }
-                }
-                Repeater3D {
-                    model: [-1, 1]
-                    delegate: Model {
-                        source: "#Sphere"
-                        position: Qt.vector3d(modelData * 29 + root.gazeOffset, 47, 64)
-                        visible: root.blinkAmount < 0.82
-                        scale: Qt.vector3d(0.052, root.narrowedEyes ? 0.035 : 0.052, 0.022)
-                        materials: PrincipledMaterial { baseColor: "#4b8aa9"; roughness: 0.25 }
+                    delegate: Node {
+                        // Sclera
+                        Model {
+                            source: "#Sphere"
+                            position: Qt.vector3d(modelData * 29, 47, 60)
+                            scale: Qt.vector3d(
+                                0.15,
+                                (root.surprise > 0.5 || root.curiosity > 0.5 ? 0.09 :
+                                 root.narrowedEyes || root.fatigue > 0.5 ? 0.045 : 0.075)
+                                * (1.0 - Math.max(root.blinkAmount, root.eyeBlinkLeft, root.eyeBlinkRight)) + 0.004,
+                                0.035)
+                            materials: PrincipledMaterial { baseColor: "#f2f1ec"; roughness: 0.35 }
+                        }
+                        // Iris (canonical blue)
+                        Model {
+                            source: "#Sphere"
+                            position: Qt.vector3d(
+                                modelData * 29 + root.gazeYaw * 6 + root.gazeOffset,
+                                47 + root.gazePitch * 4,
+                                64)
+                            visible: Math.max(root.blinkAmount, root.eyeBlinkLeft, root.eyeBlinkRight) < 0.82
+                            scale: Qt.vector3d(
+                                0.055 * (0.85 + root.pupilDilate * 0.15),
+                                root.narrowedEyes ? 0.032 : 0.055,
+                                0.022)
+                            materials: PrincipledMaterial {
+                                baseColor: "#3d7eb8"   // blue iris
+                                roughness: 0.22
+                            }
+                        }
+                        // Pupil
+                        Model {
+                            source: "#Sphere"
+                            position: Qt.vector3d(
+                                modelData * 29 + root.gazeYaw * 6 + root.gazeOffset,
+                                47 + root.gazePitch * 4,
+                                66)
+                            visible: Math.max(root.blinkAmount, root.eyeBlinkLeft, root.eyeBlinkRight) < 0.82
+                            scale: Qt.vector3d(
+                                0.018 * (0.55 + root.pupilDilate * 0.9),
+                                root.narrowedEyes ? 0.012 : 0.018 * (0.55 + root.pupilDilate * 0.9),
+                                0.012)
+                            materials: PrincipledMaterial { baseColor: "#0a0a0c"; roughness: 0.6 }
+                        }
                     }
                 }
 
@@ -236,22 +282,99 @@ Item {
                     materials: PrincipledMaterial { baseColor: "#87909b"; roughness: 0.8 }
                 }
 
-                // Mouth: smile, neutral, downturned, or open happy/crying shape.
-                Model {
-                    source: "#Sphere"
-                    position: Qt.vector3d(0, 16, 68)
-                    scale: Qt.vector3d(
-                               root.emotion === "happy" ? 0.16 : root.emotion === "crying" ? 0.12 : 0.17,
-                               (root.emotion === "happy" ? 0.12 : root.emotion === "crying" ? 0.09 : root.surprise > 0.5 ? 0.075 : 0.035) +
-                                   Math.max(0.0, Math.min(1.0, root.lipSyncLevel)) * 0.18,
-                               0.035)
-                    eulerRotation.z: root.smiling ? 0 : sadExpression ? 180 : 0
-                    materials: PrincipledMaterial {
-                        baseColor: root.emotion === "happy" || root.emotion === "crying"
-                                   ? "#552d35" : "#8e4d58"
-                        roughness: 0.55
+                    // Oral cavity: proxy geometry only; production asset uses a skinned face mesh.
+                    Node {
+                        id: mouthNode
+                        property real openAmount: Math.max(root.jawOpen, Math.min(1.0, root.lipSyncLevel))
+                        property real smile: Math.max(root.mouthSmileLeft, root.mouthSmileRight)
+                        property real frown: Math.max(root.mouthFrownLeft, root.mouthFrownRight)
+
+                        // Dark oral cavity gives depth behind the teeth.
+                        Model {
+                            source: "#Sphere"
+                            position: Qt.vector3d(0, 16 - mouthNode.openAmount * 5, 68)
+                            scale: Qt.vector3d(0.145, 0.018 + mouthNode.openAmount * 0.105, 0.018)
+                            materials: PrincipledMaterial { baseColor: "#321b22"; roughness: 0.9 }
+                        }
+
+                        // Upper lip.
+                        Model {
+                            source: "#Sphere"
+                            position: Qt.vector3d(0, 17 - mouthNode.openAmount * 5, 70)
+                            scale: Qt.vector3d(0.17 + mouthNode.smile * 0.035 - mouthNode.frown * 0.025,
+                                               0.028 + mouthNode.openAmount * 0.12, 0.035)
+                            materials: PrincipledMaterial { baseColor: "#a05a64"; roughness: 0.42 }
+                        }
+
+                        // Eight individually modelled upper incisors/canines in a compact proxy arc.
+                        Repeater3D {
+                            model: [-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5]
+                            delegate: Model {
+                                source: "#Cube"
+                                visible: mouthNode.openAmount > 0.08
+                                position: Qt.vector3d(modelData * 0.018,
+                                                     19 - mouthNode.openAmount * 2,
+                                                     72 - Math.abs(modelData) * 0.0008)
+                                scale: Qt.vector3d(0.015, 0.026 + mouthNode.openAmount * 0.008, 0.018)
+                                materials: PrincipledMaterial { baseColor: "#e8e4d9"; roughness: 0.24 }
+                            }
+                        }
+
+                        // Lower teeth move down with jaw opening.
+                        Repeater3D {
+                            model: [-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5]
+                            delegate: Model {
+                                source: "#Cube"
+                                visible: mouthNode.openAmount > 0.08
+                                position: Qt.vector3d(modelData * 0.017,
+                                                     13 - mouthNode.openAmount * 10,
+                                                     71 - Math.abs(modelData) * 0.0008)
+                                scale: Qt.vector3d(0.014, 0.022, 0.017)
+                                materials: PrincipledMaterial { baseColor: "#e0dcd0"; roughness: 0.27 }
+                            }
+                        }
+
+                        // Upper/lower gum lines.
+                        Model {
+                            source: "#Sphere"
+                            visible: mouthNode.openAmount > 0.15
+                            position: Qt.vector3d(0, 20.5 - mouthNode.openAmount * 1.5, 70)
+                            scale: Qt.vector3d(0.13, 0.012, 0.014)
+                            materials: PrincipledMaterial { baseColor: "#c47a7a"; roughness: 0.55 }
+                        }
+                        Model {
+                            source: "#Sphere"
+                            visible: mouthNode.openAmount > 0.15
+                            position: Qt.vector3d(0, 11 - mouthNode.openAmount * 8, 69)
+                            scale: Qt.vector3d(0.12, 0.01, 0.012)
+                            materials: PrincipledMaterial { baseColor: "#b86f75"; roughness: 0.58 }
+                        }
+
+                        // Tongue body and tip are separate volumes so the proxy reads as a tongue,
+                        // while the production rig uses tongueOut/Up/Down/Curl morph targets.
+                        Model {
+                            source: "#Sphere"
+                            visible: mouthNode.openAmount > 0.12 || root.tongueOut > 0.05
+                            position: Qt.vector3d(0,
+                                14 - mouthNode.openAmount * 7 + root.tongueUp * 4 - root.tongueDown * 3,
+                                69 + root.tongueOut * 12)
+                            scale: Qt.vector3d(0.064 + root.tongueCurl * 0.014,
+                                               0.027 + root.tongueOut * 0.018,
+                                               0.052 + root.tongueOut * 0.07)
+                            materials: PrincipledMaterial { baseColor: "#c97b84"; roughness: 0.34 }
+                        }
+                        Model {
+                            source: "#Sphere"
+                            visible: mouthNode.openAmount > 0.16 || root.tongueOut > 0.05
+                            position: Qt.vector3d(0,
+                                13 - mouthNode.openAmount * 6 + root.tongueUp * 5 - root.tongueDown * 4,
+                                73 + root.tongueOut * 19)
+                            scale: Qt.vector3d(0.038 + root.tongueCurl * 0.01,
+                                               0.018,
+                                               0.032 + root.tongueOut * 0.04)
+                            materials: PrincipledMaterial { baseColor: "#d68b92"; roughness: 0.32 }
+                        }
                     }
-                }
 
                 // Tears appear only for the crying expression.
                 Repeater3D {
