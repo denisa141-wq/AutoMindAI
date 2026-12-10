@@ -177,14 +177,15 @@ std::vector<VisemeEvent> build_viseme_timeline(
             original == "v" || original == "vʲ" || original == "vʲː" || original == "vː")
             return "FF";
         if (original == "t" || original == "t̪" || original == "t̪ː" || original == "d" ||
-            original == "d̪" || original == "d̪ː" || original == "n̪" || original == "n̪ː") return "RU_DENTAL";
+            original == "d̪" || original == "d̪ː" || original == "n" || original == "n̪" || original == "n̪ː") return "RU_DENTAL";
         if (original == "tʲ" || original == "tʲː" || original == "dʲ" || original == "dʲː" ||
             original == "ɲ" || original == "ɲː" || original == "nʲ" || original == "nʲː" ||
             original == "lʲ" || original == "ʎ" || original == "ʎː") return "RU_PALATAL";
         if (original == "l" || original == "ɫ" || original == "ɫː") return "RU_LATERAL";
         if (original == "k" || original == "kː" || original == "g" || original == "gː" ||
             original == "ɡ" || original == "ɡː" || original == "x" || original == "xː" || original == "ɣ") return "RU_VELAR";
-        if (original == "kʲ" || original == "kʲː" || original == "ɡʲ" || original == "ɡʲː" ||
+        if (original == "kʲ" || original == "kʲː" || original == "gʲ" || original == "gʲː" ||
+            original == "ɡʲ" || original == "ɡʲː" ||
             original == "c" || original == "cː" || original == "ɟ" || original == "ɟː" ||
             original == "xʲ" || original == "xʲː" || original == "ç") return "RU_PALATAL";
         if (original == "s" || original == "s̪" || original == "s̪ː" || original == "z" ||
