@@ -78,7 +78,7 @@ void SpeechRecognitionController::setStatus(QString status) {
 
 void SpeechRecognitionController::startListening() {
     if (!sttEnabled_) { setStatus(QStringLiteral("Распознавание речи отключено в настройках.")); return; }
-    if (listening_ || waitingForWorker_) return;
+    if (listening_ || waitingForWorker_ || transcribing_) return;
     const auto input = QMediaDevices::defaultAudioInput();
     if (input.isNull()) {
         setStatus(QStringLiteral("Микрофон не найден."));
@@ -209,6 +209,7 @@ void SpeechRecognitionController::beginCapture() {
     const auto input = QMediaDevices::defaultAudioInput();
     if (input.isNull()) {
         waitingForWorker_ = false;
+        emit busyChanged();
         setStatus(QStringLiteral("Микрофон отключён."));
         return;
     }
@@ -219,6 +220,7 @@ void SpeechRecognitionController::beginCapture() {
         audioSource_->deleteLater();
         audioSource_ = nullptr;
         waitingForWorker_ = false;
+        emit busyChanged();
         setStatus(QStringLiteral("Не удалось открыть микрофон."));
         return;
     }
@@ -291,7 +293,7 @@ QByteArray SpeechRecognitionController::normalizeCapture() const {
     const int channels = captureFormat_.channelCount();
     const int bytesPerFrame = captureFormat_.bytesPerFrame();
     const int bytesPerSample = channels > 0 ? bytesPerFrame / channels : 0;
-    if (rate <= 0 || channels <= 0 || bytesPerSample <= 0 ||
+    if (rate <= 0 || channels <= 0 || bytesPerFrame <= 0 || bytesPerSample <= 0 ||
         capturedPcm_.isEmpty() || capturedPcm_.size() % bytesPerFrame != 0)
         return {};
     const std::size_t sourceFrames = static_cast<std::size_t>(capturedPcm_.size() / bytesPerFrame);
