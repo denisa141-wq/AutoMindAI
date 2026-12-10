@@ -72,11 +72,11 @@ private:
     int retentionCount_{10};
     std::uint32_t watcherPollCount_{0};
 
-    PlatformBackupKeyStore keyStore_;
-    PlatformCryptoProvider crypto_;
+    automind::backup::PlatformBackupKeyStore keyStore_;
+    automind::backup::PlatformCryptoProvider crypto_;
     std::vector<std::uint8_t> masterKey_;
-    std::unique_ptr<BackupManager> manager_;
-    std::unique_ptr<BackupChangeWatcher> watcher_;
+    std::unique_ptr<automind::backup::BackupManager> manager_;
+    std::unique_ptr<automind::backup::BackupChangeWatcher> watcher_;
     QTimer watcherTimer_;
     QTimer debounceTimer_;
 };
