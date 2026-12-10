@@ -44,6 +44,9 @@ int main(){
  BackupManager manager(source,backup,digest,manifest_key);
  const auto created=manager.create_snapshot({"config/assistant.ini","knowledge/notes.db"});
  assert(created.success&&!created.snapshot_id.empty());
+ assert(fs::exists(backup/created.snapshot_id/"files"/"config"/"assistant.ini.amenc"));
+ {std::ifstream stored(backup/created.snapshot_id/"files"/"config"/"assistant.ini.amenc",std::ios::binary);
+  const std::string bytes((std::istreambuf_iterator<char>(stored)),{});assert(bytes!="voice=ru\n");}
  const auto verified=manager.verify_snapshot(created.snapshot_id);assert(verified.valid&&verified.files.size()==2U);
  write_file(source/"config"/"assistant.ini","voice=en\n");fs::remove(source/"knowledge"/"notes.db");fs::remove(source/"knowledge");
  const auto restored=manager.restore_snapshot(created.snapshot_id);assert(restored.success);
