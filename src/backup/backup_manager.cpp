@@ -22,7 +22,8 @@ fs::path path_from_utf8(const std::string& value) {
  std::u8string encoded;
  encoded.reserve(value.size());
  for(const unsigned char byte:value)encoded.push_back(static_cast<char8_t>(byte));
- return fs::path(encoded);
+ try { return fs::path(encoded); }
+ catch (...) { return fs::path(value); }
 }
 struct SecretBuffer {
  std::vector<std::uint8_t> bytes;
