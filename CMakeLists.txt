@@ -424,7 +424,7 @@ if(BUILD_TESTING AND Qt6WebSockets_FOUND AND TARGET Qt6::Core)
     add_test(NAME companion_server_qt_test COMMAND companion_server_qt_test)
 endif()
 
-if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
+if(BUILD_TESTING AND TARGET automindai_gui)
     add_executable(avatar_presentation_bridge_qt_test
         tests/avatar_presentation_bridge_qt_test.cpp
         src/gui/avatar_presentation_bridge.cpp
@@ -446,7 +446,7 @@ endif()
 
 
 
-if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
+if(BUILD_TESTING AND TARGET automindai_gui)
     add_executable(profile_controller_qt_test
         tests/profile_controller_qt_test.cpp
         src/gui/profile_controller.cpp
@@ -461,7 +461,7 @@ if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
     add_test(NAME profile_controller_qt_test COMMAND profile_controller_qt_test)
 endif()
 
-if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
+if(BUILD_TESTING AND TARGET automindai_gui)
     add_executable(backup_controller_qt_tests
         tests/backup_controller_qt_tests.cpp
         src/gui/backup_controller.cpp
