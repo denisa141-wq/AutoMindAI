@@ -100,6 +100,10 @@ float AvatarPresentationBridge::mouthFrownLeft() const { return controller_.stat
 float AvatarPresentationBridge::mouthFrownRight() const { return controller_.state().face.mouth_frown_right; }
 float AvatarPresentationBridge::jawOpen() const { return controller_.state().face.jaw_open; }
 float AvatarPresentationBridge::mouthPucker() const { return controller_.state().face.mouth_pucker; }
+float AvatarPresentationBridge::tongueOut() const { return controller_.state().face.tongue_out; }
+float AvatarPresentationBridge::tongueUp() const { return controller_.state().face.tongue_up; }
+float AvatarPresentationBridge::tongueDown() const { return controller_.state().face.tongue_down; }
+float AvatarPresentationBridge::tongueCurl() const { return controller_.state().face.tongue_curl; }
 QString AvatarPresentationBridge::performanceTier() const { return performanceTier_; }
 QString AvatarPresentationBridge::resourcePressure() const { return resourcePressure_; }
 QString AvatarPresentationBridge::avatarMode() const { return avatarMode_; }
@@ -186,6 +190,12 @@ bool AvatarPresentationBridge::setWindStrength(float strength) {
 
 bool AvatarPresentationBridge::setSpeechLevel(float level) {
     const bool accepted = controller_.set_speech_level(level);
+    if (accepted) emit stateChanged();
+    return accepted;
+}
+
+bool AvatarPresentationBridge::setTonguePose(float out, float up, float down, float curl) {
+    const bool accepted = controller_.set_tongue_pose(out, up, down, curl);
     if (accepted) emit stateChanged();
     return accepted;
 }
