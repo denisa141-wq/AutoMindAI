@@ -122,10 +122,14 @@ bool BackupRotationCoordinator::rotate(std::span<const std::uint8_t> old_key,
     journal.rollback_key_file += ".rotation-rollback";
 
     bool staged_store_exists = false, staged_key_exists = false;
+    bool rollback_store_exists = false, rollback_key_exists = false;
     if (!exists_without_error(journal.staged_store, staged_store_exists, error) ||
-        !exists_without_error(journal.staged_key_file, staged_key_exists, error)) return false;
-    if (staged_store_exists || staged_key_exists) {
-        error = "A generated rotation staging path already exists";
+        !exists_without_error(journal.staged_key_file, staged_key_exists, error) ||
+        !exists_without_error(journal.rollback_store, rollback_store_exists, error) ||
+        !exists_without_error(journal.rollback_key_file, rollback_key_exists, error)) return false;
+    if (staged_store_exists || staged_key_exists ||
+        rollback_store_exists || rollback_key_exists) {
+        error = "A generated rotation staging or rollback path already exists";
         return false;
     }
 
