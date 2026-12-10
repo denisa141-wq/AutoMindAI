@@ -26,6 +26,13 @@ int main() {
     }
     { std::ofstream out(empty, std::ios::binary); }
     PlatformCryptoProvider crypto;
+    const auto vector_file = root / "sha256-vector.txt";
+    { std::ofstream out(vector_file, std::ios::binary); out << "abc"; }
+    const auto known_digest = crypto.sha256_file(vector_file);
+    assert(known_digest && *known_digest == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    const std::vector<std::uint8_t> hmac_key(20U, 0x0bU);
+    const auto known_mac = crypto.hmac_sha256("Hi There", hmac_key);
+    assert(known_mac && *known_mac == "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7");
     const auto digest = crypto.sha256_file(source);
     assert(digest && digest->size() == 64U);
     const std::vector<std::uint8_t> key(32U, 0x4bU);
