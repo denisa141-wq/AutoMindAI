@@ -73,3 +73,12 @@ Historical archives and legacy snapshots are retained for reference. `tools/clea
 Do not use the current build to write to an ECU or alter vehicle calibrations. Future programming workflows must include ECU identification, compatibility checks, verified backups, power-stability checks, explicit user confirmation and recovery procedures. AI-generated calibration changes must never be applied automatically.
 
 See [the multi-agent architecture](docs/agents.md), `docs/AUDIT_0.26.1.md`, `docs/ARCHITECTURE.md`, `docs/AI_CORE.md` and `docs/OBD2_FOUNDATION.md` for detailed status and limitations.
+
+
+## Secure backup transfer and SMART inventory
+
+The optional Python utility in `tools/backup/` encrypts backup files with AES-256-GCM and PBKDF2-HMAC-SHA256. It supports authenticated decryption and verified passphrase rotation through a temporary file followed by atomic replacement. Install its dependency with `python -m pip install -r tools/backup/requirements.txt`. The passphrase is entered interactively and is not stored by the utility.
+
+The Windows read-only disk inventory script is `tools/hardware/check-smart.ps1`. It queries Windows physical-disk reliability counters and optionally records the smartmontools adapter scan. Missing counters are reported as unavailable, not as a healthy result. Physical SATA/NVMe validation is still required.
+
+These utilities are not yet integrated into the application's automatic backup scheduler or cross-device key-management UI.
