@@ -16,6 +16,9 @@ endfunction()
 add_library(automind_core
     src/runtime/hardware_profile.cpp
     src/runtime/platform_hardware.cpp
+    src/runtime/inference_advisor.cpp
+    src/runtime/resource_governor.cpp
+    src/runtime/resource_task_scheduler.cpp
     src/runtime/inference_backend_registry.cpp
     src/backup/backup_manager.cpp
     src/backup/backup_key_store.cpp
@@ -280,7 +283,82 @@ else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
 
+# Optional ONNX Runtime GenAI C++ provider. Keep the default build independent
+# from the preview SDK; users opt in with an explicit SDK root.
+option(AUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI
+    "Enable the optional ONNX Runtime GenAI local chat provider" OFF)
+set(AUTOMINDAI_ONNXRUNTIME_GENAI_ROOT "$ENV{ONNXRUNTIME_GENAI_ROOT}"
+    CACHE PATH "ONNX Runtime GenAI SDK installation root")
+if(AUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI)
+    find_path(AUTOMINDAI_ONNXRUNTIME_GENAI_INCLUDE_DIR
+        NAMES ort_genai.h
+        HINTS "${AUTOMINDAI_ONNXRUNTIME_GENAI_ROOT}"
+        PATH_SUFFIXES include)
+    find_library(AUTOMINDAI_ONNXRUNTIME_GENAI_LIBRARY
+        NAMES onnxruntime-genai onnxruntime_genai
+        HINTS "${AUTOMINDAI_ONNXRUNTIME_GENAI_ROOT}"
+        PATH_SUFFIXES lib lib/x64)
+    if(NOT AUTOMINDAI_ONNXRUNTIME_GENAI_INCLUDE_DIR OR
+       NOT AUTOMINDAI_ONNXRUNTIME_GENAI_LIBRARY)
+        message(FATAL_ERROR
+            "ONNX Runtime GenAI SDK not found. Set ONNXRUNTIME_GENAI_ROOT "
+            "to a package containing include/ort_genai.h and its import library.")
+    endif()
+    target_include_directories(automind_core PRIVATE
+        "${AUTOMINDAI_ONNXRUNTIME_GENAI_INCLUDE_DIR}")
+    target_link_libraries(automind_core PRIVATE
+        "${AUTOMINDAI_ONNXRUNTIME_GENAI_LIBRARY}")
+    target_compile_definitions(automind_core PRIVATE
+        AUTOMINDAI_HAS_ONNXRUNTIME_GENAI=1)
+    message(STATUS "ONNX Runtime GenAI provider enabled")
+else()
+    message(STATUS "ONNX Runtime GenAI provider disabled (optional SDK not requested)")
+endif()
+
 include(CTest)
+if(BUILD_TESTING)
+    add_executable(onnxruntime_genai_provider_tests
+        tests/onnxruntime_genai_provider_tests.cpp)
+    target_link_libraries(onnxruntime_genai_provider_tests PRIVATE automind_core)
+    automindai_enable_warnings(onnxruntime_genai_provider_tests)
+    if(MSVC)
+        target_compile_options(onnxruntime_genai_provider_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(onnxruntime_genai_provider_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME onnxruntime_genai_provider_tests
+        COMMAND onnxruntime_genai_provider_tests)
+
+    add_executable(local_model_catalog_tests
+        tests/local_model_catalog_tests.cpp)
+    target_link_libraries(local_model_catalog_tests PRIVATE automind_core)
+    automindai_enable_warnings(local_model_catalog_tests)
+    if(MSVC)
+        target_compile_options(local_model_catalog_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(local_model_catalog_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME local_model_catalog_tests COMMAND local_model_catalog_tests)
+
+    add_executable(inference_advisor_tests
+        tests/inference_advisor_tests.cpp)
+    target_link_libraries(inference_advisor_tests PRIVATE automind_core)
+    automindai_enable_warnings(inference_advisor_tests)
+    if(MSVC)
+        target_compile_options(inference_advisor_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(inference_advisor_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME inference_advisor_tests COMMAND inference_advisor_tests)
+
+    if(AUTOMINDAI_ENABLE_ONNXRUNTIME_GENAI)
+        add_executable(onnxruntime_genai_model_smoke
+            tests/onnxruntime_genai_model_smoke.cpp)
+        target_link_libraries(onnxruntime_genai_model_smoke PRIVATE automind_core)
+        automindai_enable_warnings(onnxruntime_genai_model_smoke)
+    endif()
+endif()
+
 
 find_package(Python3 QUIET COMPONENTS Interpreter)
 if(BUILD_TESTING AND Python3_Interpreter_FOUND)

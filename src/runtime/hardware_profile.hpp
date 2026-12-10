@@ -38,6 +38,8 @@ struct HardwareSnapshot {
     std::uint64_t total_ram_mb{0};
     std::uint64_t available_ram_mb{0};
     std::uint64_t dedicated_gpu_memory_mb{0};
+    // DXGI budget minus current usage; zero means unavailable/unknown.
+    std::uint64_t available_dedicated_gpu_memory_mb{0};
     // Graphics presentation and AI compute are independent capabilities.
     bool graphics_adapter_available{false};
     bool gpu_compute_available{false};

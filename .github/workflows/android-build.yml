@@ -22,5 +22,7 @@ jobs:
           gradle-version: "8.9"
       - name: Install Android SDK 35
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Run Android telemetry unit tests
+        run: gradle -p android :app:testDebugUnitTest
       - name: Assemble Android app (minSdk 26)
         run: gradle -p android :app:assembleDebug

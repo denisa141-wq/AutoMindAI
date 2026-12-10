@@ -39,6 +39,10 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
     CHECK(bridge.windStrength() == 0.0F);
     CHECK(bridge.avatarMode() == QStringLiteral("TwoDimensional") ||
           bridge.avatarMode() == QStringLiteral("ThreeDimensional"));
+    CHECK(bridge.resourcePressure() == QStringLiteral("Normal") ||
+          bridge.resourcePressure() == QStringLiteral("Moderate") ||
+          bridge.resourcePressure() == QStringLiteral("Severe") ||
+          bridge.resourcePressure() == QStringLiteral("Critical"));
     CHECK(bridge.performanceTier() == QStringLiteral("Minimal") ||
           bridge.performanceTier() == QStringLiteral("Balanced") ||
           bridge.performanceTier() == QStringLiteral("High"));
