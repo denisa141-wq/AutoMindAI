@@ -140,7 +140,7 @@ ApplicationWindow {
                     Button {
                         visible: speechRecognitionController !== null
                         text: speechRecognitionController.listening ? "Остановить запись" : "🎙 Говорить"
-                        enabled: speechRecognitionController !== null && !chatController.busy
+                        enabled: speechRecognitionController !== null && (!speechRecognitionController.busy || speechRecognitionController.listening) && !chatController.busy
                         highlighted: speechRecognitionController !== null && speechRecognitionController.listening
                         onClicked: speechRecognitionController.listening
                             ? speechRecognitionController.stopListening()
