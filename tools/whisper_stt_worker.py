@@ -29,8 +29,9 @@ def _validate_wav(path: Path) -> None:
 
 
 def main() -> int:
-    model_dir = Path(os.environ.get("AUTOMINDAI_WHISPER_MODEL", "")).expanduser()
-    if not str(model_dir) or len(str(model_dir)) > MAX_MODEL_PATH or not model_dir.is_dir():
+    raw_model_dir = os.environ.get("AUTOMINDAI_WHISPER_MODEL", "").strip()
+    model_dir = Path(raw_model_dir).expanduser()
+    if not raw_model_dir or len(raw_model_dir) > MAX_MODEL_PATH or not model_dir.is_dir():
         _reply({"ok": False, "error": "Whisper model directory is not configured"})
         return 2
 
