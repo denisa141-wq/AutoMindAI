@@ -8,6 +8,9 @@
 #include "ai/hybrid_model_provider.hpp"
 #include "ai/openai_compatible_provider.hpp"
 #include "ai/onnxruntime_genai_provider.hpp"
+#include "ai/local_model_catalog.hpp"
+#include "runtime/inference_advisor.hpp"
+#include "runtime/platform_hardware.hpp"
 #include "ai/qt_http_transport.hpp"
 
 #include <QDir>
@@ -142,9 +145,30 @@ ChatController::ChatController(QString configPath, QObject* parent)
                 .absoluteFilePath(modelDirectory);
         }
         genaiSettings.model_directory = modelDirectory.toStdString();
-        genaiSettings.execution_provider = settings.value(
+        const auto modelInspection = automind::ai::LocalModelCatalog::inspect(
+            std::filesystem::path(genaiSettings.model_directory));
+        if (!modelInspection.valid) {
+            setStatus(QStringLiteral("Локальная модель не прошла проверку: ") +
+                QString::fromStdString(modelInspection.diagnostic));
+            return;
+        }
+
+        QString executionProvider = settings.value(
             QStringLiteral("ai.genai_execution_provider"),
-            QStringLiteral("follow_config")).toString().trimmed().toStdString();
+            QStringLiteral("auto")).toString().trimmed().toLower();
+        if (executionProvider.isEmpty() || executionProvider == QStringLiteral("auto")) {
+            const auto hardware = automind::runtime::collect_hardware_snapshot();
+            const auto recommendation = automind::runtime::recommend_inference_device(
+                hardware, modelInspection.size_bytes);
+            if (recommendation.device == automind::runtime::InferenceDevice::InsufficientMemory) {
+                setStatus(QStringLiteral("Недостаточно подтверждённой памяти для запуска локальной модели: ") +
+                    QString::fromStdString(recommendation.reason));
+                return;
+            }
+            executionProvider = recommendation.device == automind::runtime::InferenceDevice::DirectML
+                ? QStringLiteral("dml") : QStringLiteral("cpu");
+        }
+        genaiSettings.execution_provider = executionProvider.toStdString();
         genaiSettings.device_id = settings.value(
             QStringLiteral("ai.genai_device_id"), 0).toInt();
         auto genaiProvider = std::make_shared<automind::ai::OnnxRuntimeGenAIProvider>(
