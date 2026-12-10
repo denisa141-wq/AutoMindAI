@@ -127,10 +127,41 @@ ApplicationWindow {
                         }
                     }
                     Button {
+                        visible: voiceController !== null && voiceController.speaking
+                        text: "Остановить речь"
+                        onClicked: voiceController.stop()
+                    }
+                    Button {
                         visible: voiceController !== null
                         text: voiceController !== null && voiceController.speaking ? "Говорит" : "Проверить голос"
-                        enabled: voiceController !== null && voiceController.enabled
+                        enabled: voiceController !== null && voiceController.enabled && !voiceController.speaking
                         onClicked: voiceController.testVoice()
+                    }
+                    Button {
+                        visible: speechRecognitionController !== null
+                        text: speechRecognitionController.listening ? "Остановить запись" : "🎙 Говорить"
+                        enabled: speechRecognitionController !== null && (!speechRecognitionController.busy || speechRecognitionController.listening) && !chatController.busy
+                        highlighted: speechRecognitionController !== null && speechRecognitionController.listening
+                        onClicked: {
+                            if (speechRecognitionController.listening) {
+                                speechRecognitionController.stopListening()
+                            } else {
+                                if (voiceController !== null) voiceController.stop()
+                                speechRecognitionController.startListening()
+                            }
+                        }
+                    }
+                    Rectangle {
+                        visible: speechRecognitionController !== null
+                        radius: 8; color: "#172333"; border.color: "#2a4055"
+                        width: 190; height: 32
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 12
+                            text: speechRecognitionController !== null ? speechRecognitionController.status : ""
+                            color: "#aebccc"; font.pixelSize: 9
+                            elide: Text.ElideRight
+                        }
                     }
                     Button {
                         text: "В системный трей"
@@ -241,7 +272,7 @@ ApplicationWindow {
                                     FieldLabel { text: "Манера общения" }
                                     ComboBox { Layout.fillWidth: true; model: ["Техническая", "Краткая", "Подробная", "Дружелюбная"]; currentIndex: communicationIndex(); onActivated: profileController.communicationStyle = ["technical", "concise", "detailed", "friendly"][currentIndex] }
                                     FieldLabel { text: "Стиль голоса" }
-                                    ComboBox { Layout.fillWidth: true; model: ["Спокойный", "Нейтральный", "Энергичный", "Мягкий"]; currentIndex: voiceStyleIndex(); onActivated: profileController.voiceStyle = ["calm", "neutral", "energetic", "soft"][currentIndex] }
+                                    ComboBox { Layout.fillWidth: true; model: ["Спокойный", "Нейтральный", "Технический", "Дружелюбный"]; currentIndex: voiceStyleIndex(); onActivated: profileController.voiceStyle = ["calm", "neutral", "technical", "friendly"][currentIndex] }
                                     FieldLabel { text: "Голосовой режим" }
                                     Switch { checked: profileController.speechEnabled; onToggled: profileController.speechEnabled = checked; text: checked ? "Включён" : "Выключен" }
                                     FieldLabel { text: "Голосовой профиль" }
@@ -373,7 +404,7 @@ ApplicationWindow {
                                     ColumnLayout { Layout.fillWidth: true; spacing: 7
                                         Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
-                                        Text { text: "Фотопортрет подключён. Голосовой движок и синхронизация губ пока не подключены."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { text: "Голосовой ввод и вывод доступны при установленных локальных моделях. Синхронизация речи с 3D-аватаром работает при подключённом Unreal-компаньоне."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         Text { text: "Состояние ассистента: " + avatarController.activityText; color: "#91a0b2"; font.pixelSize: 10 }
                                         Text { text: "Режим устройства: " + avatarController.performanceTier + " · аватар " + (avatarController.avatarMode === "ThreeDimensional" ? "3D" : "2D") + " · анимация " + (avatarController.reduceAnimationRate ? "снижена" : "обычная"); color: "#91a0b2"; font.pixelSize: 10 }
                                         Text {
@@ -863,6 +894,40 @@ ApplicationWindow {
                                         status: "НАСТРОЙКИ ДОСТУПНЫ"
                                         Layout.preferredHeight: 118
                                     }
+                                    FeatureCard {
+                                        title: "Голосовой движок"
+                                        subtitle: "Выбор локального синтезатора. Qwen3 доступен после отдельной установки модели."
+                                        status: voiceController !== null ? voiceController.status : "АУДИО МОДУЛЬ НЕДОСТУПЕН"
+                                        Layout.preferredHeight: 118
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Движок"; color: "#e5ebf3"; font.pixelSize: 12 }
+                                        ComboBox {
+                                            Layout.preferredWidth: 180
+                                            model: ["Canora", "Piper", "Qwen3-TTS"]
+                                            currentIndex: voiceController === null ? 0 : (voiceController.engine === "piper" ? 1 : voiceController.engine === "qwen3" ? 2 : 0)
+                                            onActivated: if (voiceController !== null) voiceController.setEngine(["canora", "piper", "qwen3"][currentIndex])
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Button {
+                                            text: "Проверить"
+                                            enabled: voiceController !== null && voiceController.enabled && !voiceController.speaking
+                                            onClicked: voiceController.testVoice()
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Скорость речи"; color: "#e5ebf3"; font.pixelSize: 12 }
+                                        Slider {
+                                            Layout.fillWidth: true
+                                            from: 0.5; to: 2.0; stepSize: 0.1
+                                            value: voiceController !== null ? voiceController.speed : 1.0
+                                            enabled: voiceController !== null
+                                            onMoved: if (voiceController !== null) voiceController.setSpeed(value)
+                                        }
+                                        Text { text: voiceController !== null ? voiceController.speed.toFixed(1) + "x" : "1.0x"; color: "#91a0b2"; font.pixelSize: 11 }
+                                    }
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Button {
@@ -1135,7 +1200,7 @@ ApplicationWindow {
     function styleIndex() { return ["realistic-3d", "stylized-3d", "2d", "minimal"].indexOf(profileController.avatarStyle) }
     function languageIndex() { return ["ru-RU", "en-US", "lv-LV", "de-DE"].indexOf(profileController.language) }
     function communicationIndex() { return ["technical", "concise", "detailed", "friendly"].indexOf(profileController.communicationStyle) }
-    function voiceStyleIndex() { return ["calm", "neutral", "energetic", "soft"].indexOf(profileController.voiceStyle) }
+    function voiceStyleIndex() { return ["calm", "neutral", "technical", "friendly"].indexOf(profileController.voiceStyle) }
 
 
 component NavButton: Button {
