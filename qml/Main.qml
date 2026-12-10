@@ -433,7 +433,7 @@ ApplicationWindow {
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
                                         Text { text: "Голосовой ввод и вывод доступны при установленных локальных моделях. Синхронизация речи с 3D-аватаром работает при подключённом Unreal-компаньоне."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         Text { text: "Состояние ассистента: " + avatarController.activityText; color: "#91a0b2"; font.pixelSize: 10 }
-                                        Text { text: "Режим устройства: " + avatarController.performanceTier + " · аватар " + (avatarController.avatarMode === "ThreeDimensional" ? "3D" : "2D") + " · анимация " + (avatarController.reduceAnimationRate ? "снижена" : "обычная"); color: "#91a0b2"; font.pixelSize: 10 }
+                                        Text { text: "Режим устройства: " + avatarController.performanceTier + " · аватар " + (avatarController.avatarMode === "ThreeDimensional" ? "3D" : "2D") + " · нагрузка " + avatarController.resourcePressure + " · анимация " + (avatarController.reduceAnimationRate ? "снижена" : "обычная"); color: "#91a0b2"; font.pixelSize: 10 }
                                         Text {
                                             text: !avatar3dLoader.active ? "3D-просмотр не выбран" :
                                                   avatar3dLoader.status === Loader.Ready ? avatar3dLoader.item.modelLoadStatus :

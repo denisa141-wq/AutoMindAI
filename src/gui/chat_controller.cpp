@@ -7,6 +7,11 @@
 #include "ai/memory_reconciler.hpp"
 #include "ai/hybrid_model_provider.hpp"
 #include "ai/openai_compatible_provider.hpp"
+#include "ai/onnxruntime_genai_provider.hpp"
+#include "ai/local_model_catalog.hpp"
+#include "runtime/inference_advisor.hpp"
+#include "runtime/resource_task_scheduler.hpp"
+#include "runtime/platform_hardware.hpp"
 #include "ai/qt_http_transport.hpp"
 
 #include <QDir>
@@ -28,6 +33,8 @@
 #include <QPointer>
 
 #include <filesystem>
+#include <chrono>
+#include <limits>
 #include <algorithm>
 #include <utility>
 #include <vector>
@@ -52,6 +59,8 @@ ChatController::ChatController(QString configPath, QObject* parent)
     const bool cloudFallbackDefault = settings.value(
         QStringLiteral("ai.allow_cloud_fallback"), false).toBool();
 
+    const QString localProviderId = settings.value(
+        QStringLiteral("ai.local_provider"), QStringLiteral("ollama")).toString().trimmed().toLower();
     automind::ai::OpenAICompatibleSettings localSettings;
     localSettings.base_url = settings.value(
         QStringLiteral("ai.local_base_url"),
@@ -72,8 +81,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
     cloudProviderAvailable_ = !cloudSettings.api_key.empty() &&
         !cloudSettings.base_url.empty() && !cloudSettings.model.empty();
 
-    if (localSettings.base_url.empty() || localSettings.model.empty()) {
-        setStatus(QStringLiteral("Некорректные настройки локального AI: ai.local_base_url и ai.local_model обязательны."));
+    if (localProviderId != QStringLiteral("onnxruntime-genai") &&
+        (localSettings.base_url.empty() || localSettings.model.empty())) {
+        setStatus(QStringLiteral("Некорректные настройки Ollama: ai.local_base_url и ai.local_model обязательны."));
+        return;
+    }
+    if (localProviderId != QStringLiteral("ollama") &&
+        localProviderId != QStringLiteral("onnxruntime-genai")) {
+        setStatus(QStringLiteral("Неизвестный локальный AI-провайдер: ") + localProviderId);
         return;
     }
 
@@ -121,8 +136,64 @@ ChatController::ChatController(QString configPath, QObject* parent)
     }
 
     auto transport = std::make_shared<automind::ai::QtHttpTransport>();
-    auto localProvider = std::make_shared<automind::ai::OpenAICompatibleProvider>(
-        transport, std::move(localSettings));
+    std::shared_ptr<automind::ai::IModelProvider> localProvider;
+    QString localProviderLabel;
+    if (localProviderId == QStringLiteral("onnxruntime-genai")) {
+        automind::ai::OnnxRuntimeGenAISettings genaiSettings;
+        QString modelDirectory = settings.value(
+            QStringLiteral("ai.genai_model_directory"),
+            QStringLiteral("../models/onnxruntime-genai")).toString().trimmed();
+        if (QDir::isRelativePath(modelDirectory)) {
+            modelDirectory = QDir(QFileInfo(configPath_).absolutePath())
+                .absoluteFilePath(modelDirectory);
+        }
+        genaiSettings.model_directory = modelDirectory.toStdString();
+        const auto modelInspection = automind::ai::LocalModelCatalog::inspect(
+            std::filesystem::path(genaiSettings.model_directory));
+        if (!modelInspection.valid) {
+            setStatus(QStringLiteral("Локальная модель не прошла проверку: ") +
+                QString::fromStdString(modelInspection.diagnostic));
+            return;
+        }
+        localModelIsOnnx_ = true;
+        const std::uint64_t packageMb = modelInspection.size_bytes / (1024ULL * 1024ULL) +
+            (modelInspection.size_bytes % (1024ULL * 1024ULL) == 0U ? 0U : 1U);
+        localModelMemoryEstimateMb_ = packageMb > std::numeric_limits<std::uint64_t>::max() / 2U
+            ? std::numeric_limits<std::uint64_t>::max() : packageMb * 2U;
+
+        QString executionProvider = settings.value(
+            QStringLiteral("ai.genai_execution_provider"),
+            QStringLiteral("auto")).toString().trimmed().toLower();
+        if (executionProvider.isEmpty() || executionProvider == QStringLiteral("auto")) {
+            const auto hardware = automind::runtime::collect_hardware_snapshot();
+            const auto recommendation = automind::runtime::recommend_inference_device(
+                hardware, modelInspection.size_bytes);
+            if (recommendation.device == automind::runtime::InferenceDevice::InsufficientMemory) {
+                setStatus(QStringLiteral("Недостаточно подтверждённой памяти для запуска локальной модели: ") +
+                    QString::fromStdString(recommendation.reason));
+                return;
+            }
+            executionProvider = recommendation.device == automind::runtime::InferenceDevice::DirectML
+                ? QStringLiteral("dml") : QStringLiteral("cpu");
+        }
+        localModelUsesGpu_ = executionProvider == QStringLiteral("dml") ||
+            executionProvider == QStringLiteral("directml");
+        genaiSettings.execution_provider = executionProvider.toStdString();
+        genaiSettings.device_id = settings.value(
+            QStringLiteral("ai.genai_device_id"), 0).toInt();
+        auto genaiProvider = std::make_shared<automind::ai::OnnxRuntimeGenAIProvider>(
+            std::move(genaiSettings));
+        // Defer heavyweight model loading until the first request. ChatController
+        // executes generation on its worker thread, so application startup stays responsive.
+        localProvider = std::move(genaiProvider);
+        localProviderLabel = QStringLiteral("ONNX Runtime GenAI");
+    } else {
+        localProvider = std::make_shared<automind::ai::OpenAICompatibleProvider>(
+            transport, std::move(localSettings));
+        localProviderLabel = QStringLiteral("Ollama (") +
+            settings.value(QStringLiteral("ai.local_model"),
+                QStringLiteral("qwen2.5:7b")).toString() + QStringLiteral(")");
+    }
     std::shared_ptr<automind::ai::IModelProvider> cloudProvider;
     if (cloudProviderAvailable_) {
         cloudProvider = std::make_shared<automind::ai::OpenAICompatibleProvider>(
@@ -146,12 +217,10 @@ ChatController::ChatController(QString configPath, QObject* parent)
     configured_ = true;
     restoreEngineHistory();
     setStatus(QStringLiteral("Hybrid AI настроен: локальная модель ") +
-        QString::fromStdString(settings.value(QStringLiteral("ai.local_model"),
-            QStringLiteral("qwen2.5:7b")).toString().toStdString()) +
-        QStringLiteral(" через Ollama. Облачный резерв ") +
+        localProviderLabel + QStringLiteral(". Облачный резерв ") +
         (cloudFallbackEnabled_ && cloudProviderAvailable_
             ? QStringLiteral("разрешён.") : QStringLiteral("выключен.")) +
-        QStringLiteral(" Доступность Ollama будет проверена при первом запросе; история хранится локально."));
+        QStringLiteral(" Доступность локального движка будет проверена при первом запросе; история хранится локально."));
     if (!historyLoaded) setStatus(status_ + QStringLiteral(" Предыдущий файл истории повреждён или недоступен."));
 }
 
@@ -534,13 +603,45 @@ void ChatController::sendMessage(const QString& message) {
     emit messagesChanged();
     if (!saveHistory()) setStatus(QStringLiteral("Не удалось сохранить историю чата на диск."));
 
+    const auto hardware = automind::runtime::collect_hardware_snapshot();
+    const auto resourceDecision = resourceGovernor_.update(hardware);
+    automind::runtime::AiTaskPolicy taskPolicy;
+    taskPolicy.max_parallel_tasks = resourceDecision.profile.max_parallel_tasks;
+    taskPolicy.allow_background_heavy_tasks =
+        resourceDecision.profile.allow_background_heavy_tasks;
+    if (localModelIsOnnx_ &&
+        resourceDecision.pressure != automind::runtime::ResourcePressure::Severe &&
+        resourceDecision.pressure != automind::runtime::ResourcePressure::Critical) {
+        if (localModelUsesGpu_) {
+            taskPolicy.memory_budget_known = hardware.gpu_compute_available &&
+                hardware.available_dedicated_gpu_memory_mb > 512U;
+            taskPolicy.available_task_memory_mb = taskPolicy.memory_budget_known
+                ? hardware.available_dedicated_gpu_memory_mb - 512U : 0U;
+        } else {
+            taskPolicy.memory_budget_known = hardware.available_ram_mb > 1024U;
+            taskPolicy.available_task_memory_mb = taskPolicy.memory_budget_known
+                ? hardware.available_ram_mb - 1024U : 0U;
+        }
+    }
+    taskScheduler_.update_policy(taskPolicy);
+
+    automind::runtime::AiTaskRequest taskRequest;
+    taskRequest.task_class = automind::runtime::AiTaskClass::ForegroundInference;
+    taskRequest.requires_memory_budget = localModelIsOnnx_;
+    taskRequest.estimated_memory_mb = localModelMemoryEstimateMb_;
+
     setBusy(true);
-    setStatus(QStringLiteral("Ожидание ответа модели…"));
+    setStatus(QStringLiteral("Ожидание ресурса AI-планировщика…"));
 
     const QPointer<ChatController> guard(this);
     const auto engine = engine_;
-    thread_ = QThread::create([guard, engine, trimmed]() {
-        const auto result = engine->send(trimmed.toStdString());
+    auto* scheduler = &taskScheduler_;
+    thread_ = QThread::create([guard, engine, scheduler, taskRequest, trimmed]() {
+        std::string admissionError;
+        auto lease = scheduler->acquire(taskRequest, std::chrono::seconds(30), &admissionError);
+        const auto result = lease
+            ? engine->send(trimmed.toStdString())
+            : automind::ai::ConversationResult{false, {}, std::move(admissionError)};
         if (!guard) return;
         QMetaObject::invokeMethod(guard, [guard, result]() {
             if (!guard) return;
