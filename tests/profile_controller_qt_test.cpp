@@ -88,6 +88,8 @@ int main(int argc, char* argv[]) {
             std::cerr << "Unsupported voice style was accepted\n";
             return 1;
         }
+        // Restore a supported value after the negative validation test.
+        reloaded.setVoiceStyle(QStringLiteral("friendly"));
         if (reloaded.importAvatarModel(QUrl::fromLocalFile(
                 directory.filePath(QStringLiteral("missing.glb"))))) {
             std::cerr << "Non-existent avatar model file was accepted\n";
