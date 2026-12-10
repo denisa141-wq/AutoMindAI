@@ -17,7 +17,7 @@ The current tree contains:
 - A platform-neutral avatar presentation controller with render modes, activity states, asset URI handling and guarded lip-sync level input.
 - A provider-neutral C++20 voice synthesis contract with validated PCM output, a Qt Canora ONNX adapter, Windows/local audio playback when Qt Multimedia is available, waveform-amplitude mouth feedback, and an optional Russian Montreal Forced Aligner (MFA) path that converts IPA phone intervals into bounded viseme events.
 - Multi-agent orchestration foundation with eight role definitions, deterministic task planning, thread-safe registry and fail-closed dispatch. The first built-in Diagnostics specialist performs local read-only decoding of explicitly supplied raw SAE DTC bytes; it does not connect to a vehicle.
-- A backup/recovery core with explicit file allowlists, staged snapshots, platform SHA-256 (Windows CNG / Linux OpenSSL), HMAC-SHA-256 authenticated manifests and rollback-aware restore; protected key provisioning, encryption at rest and automatic watching remain pending.
+- An encrypted backup/recovery workflow with Windows DPAPI key protection, chunked AES-256-GCM V3 snapshots, HMAC-SHA-256 manifests, authenticated restore, V2 compatibility, verified retention pruning, allowlisted change monitoring and a desktop recovery page. Cross-device key export/rotation and crash/power-loss validation remain pending.
 
 ## Build
 
