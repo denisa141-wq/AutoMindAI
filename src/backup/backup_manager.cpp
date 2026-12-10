@@ -1,4 +1,5 @@
 #include "backup/backup_manager.hpp"
+#include "backup/backup_operation_gate.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -143,8 +144,10 @@ std::optional<ManifestData> read_manifest(const fs::path& path,
 BackupManager::BackupManager(fs::path source_root,fs::path backup_root,const Sha256Provider& crypto_provider,
  std::span<const std::uint8_t> manifest_key)
  :source_root_(std::move(source_root)),backup_root_(std::move(backup_root)),
-  crypto_provider_(crypto_provider),manifest_key_(manifest_key){}
+  crypto_provider_(crypto_provider),manifest_key_(manifest_key),
+  operation_gate_(operation_gate ? std::move(operation_gate) : std::make_shared<BackupOperationGate>()){}
 BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)const{
+ auto operation_guard = operation_gate_->acquire();
  if(manifest_key_.size()<32U)return {false,{},"Manifest key must contain at least 32 bytes"};
  std::error_code ec;const auto source=fs::weakly_canonical(source_root_,ec);
  if(ec||!fs::is_directory(source))return {false,{},"Source root unavailable"};
@@ -204,6 +207,7 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
  return {true,id,{}};
 }
 VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
+ auto operation_guard = operation_gate_->acquire();
  VerificationResult result;
  if(manifest_key_.size()<32U){result.errors.push_back("Manifest key must contain at least 32 bytes");return result;}
  if(!valid_id(id)){result.errors.push_back("Invalid snapshot ID");return result;}
@@ -257,6 +261,7 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
  return result;
 }
 BackupResult BackupManager::restore_snapshot(const std::string& id)const{
+ auto operation_guard = operation_gate_->acquire();
  const auto verified=verify_snapshot(id);if(!verified.valid)return {false,id,"Snapshot verification failed"};
  std::error_code ec;const auto source=fs::weakly_canonical(source_root_,ec);
  if(ec||!fs::is_directory(source))return {false,id,"Source root unavailable"};
@@ -330,6 +335,7 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
 
 BackupResult BackupManager::rekey_snapshot_store(const fs::path& destination_root,
     std::span<const std::uint8_t> new_master_key) const {
+ auto operation_guard = operation_gate_->acquire();
  if(manifest_key_.size()!=32U||new_master_key.size()!=32U)
   return {false,{},"Old and new master keys must be exactly 32 bytes"};
  if(destination_root.empty()||destination_root.filename().empty())
@@ -451,7 +457,7 @@ BackupResult BackupManager::rekey_snapshot_store(const fs::path& destination_roo
  }
  fs::remove_all(work,ec);
  if(ec){cleanup();return {false,{},"Cannot remove plaintext rekey workspace"};}
- BackupManager verifier(source_root_,target,crypto_provider_,new_master_key);
+ BackupManager verifier(source_root_,target,crypto_provider_,new_master_key,operation_gate_);
  for(const auto& item:snapshots){
   const auto checked=verifier.verify_snapshot(item.id);
   if(!checked.valid){cleanup();return {false,item.id,"Post-rotation snapshot verification failed"};}
@@ -461,6 +467,7 @@ BackupResult BackupManager::rekey_snapshot_store(const fs::path& destination_roo
 
 
 std::vector<SnapshotInfo> BackupManager::list_snapshots() const {
+ auto operation_guard = operation_gate_->acquire();
  std::vector<SnapshotInfo> snapshots;
  std::error_code ec;
  if(!fs::exists(backup_root_,ec)||ec)return snapshots;
@@ -480,6 +487,7 @@ std::vector<SnapshotInfo> BackupManager::list_snapshots() const {
 }
 
 PruneResult BackupManager::prune_snapshots(std::size_t keep_last,bool dry_run) const {
+ auto operation_guard = operation_gate_->acquire();
  PruneResult result;
  if(keep_last==0U){result.errors.push_back("Retention must preserve at least one verified snapshot");return result;}
  const auto snapshots=list_snapshots();
