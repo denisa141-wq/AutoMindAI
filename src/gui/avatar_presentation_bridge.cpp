@@ -1,7 +1,6 @@
 #include "avatar_presentation_bridge.hpp"
 
 #include "profile_controller.hpp"
-#include "runtime/hardware_profile.hpp"
 #include "runtime/platform_hardware.hpp"
 
 #include <QStringList>
@@ -98,6 +97,7 @@ float AvatarPresentationBridge::mouthFrownRight() const { return controller_.sta
 float AvatarPresentationBridge::jawOpen() const { return controller_.state().face.jaw_open; }
 float AvatarPresentationBridge::mouthPucker() const { return controller_.state().face.mouth_pucker; }
 QString AvatarPresentationBridge::performanceTier() const { return performanceTier_; }
+QString AvatarPresentationBridge::resourcePressure() const { return resourcePressure_; }
 QString AvatarPresentationBridge::avatarMode() const { return avatarMode_; }
 bool AvatarPresentationBridge::reduceAnimationRate() const { return reduceAnimationRate_; }
 quint32 AvatarPresentationBridge::maxParallelTasks() const { return maxParallelTasks_; }
@@ -193,7 +193,16 @@ void AvatarPresentationBridge::setActivity(Activity activity) {
 
 void AvatarPresentationBridge::refreshHardwareProfile() {
     const auto hardware = automind::runtime::collect_hardware_snapshot();
-    const auto runtime = automind::runtime::select_runtime_profile(hardware);
+    const auto decision = resourceGovernor_.update(hardware);
+    const auto& runtime = decision.profile;
+
+    QString pressure;
+    switch (decision.pressure) {
+    case automind::runtime::ResourcePressure::Normal: pressure = QStringLiteral("Normal"); break;
+    case automind::runtime::ResourcePressure::Moderate: pressure = QStringLiteral("Moderate"); break;
+    case automind::runtime::ResourcePressure::Severe: pressure = QStringLiteral("Severe"); break;
+    case automind::runtime::ResourcePressure::Critical: pressure = QStringLiteral("Critical"); break;
+    }
 
     QString tier;
     switch (runtime.tier) {
@@ -213,12 +222,14 @@ void AvatarPresentationBridge::refreshHardwareProfile() {
         break;
     }
 
-    const bool changed = tier != performanceTier_ ||
+    const bool changed = pressure != resourcePressure_ ||
+        tier != performanceTier_ ||
         avatarMode_ != avatarMode ||
         reduceAnimationRate_ != runtime.reduce_animation_rate ||
         maxParallelTasks_ != runtime.max_parallel_tasks ||
         allowBackgroundHeavyTasks_ != runtime.allow_background_heavy_tasks ||
         localModelMemoryBudgetMb_ != runtime.max_local_model_memory_mb;
+    resourcePressure_ = pressure;
     performanceTier_ = tier;
     avatarMode_ = avatarMode;
     reduceAnimationRate_ = runtime.reduce_animation_rate;
