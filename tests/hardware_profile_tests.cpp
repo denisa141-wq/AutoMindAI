@@ -7,9 +7,9 @@ using namespace automind::runtime;
 int main() {
     HardwareSnapshot unknown;
     const auto safe = select_runtime_profile(unknown);
-    assert(safe.tier == PerformanceTier::Balanced);
+    assert(safe.tier == PerformanceTier::Minimal);
     assert(safe.avatar_mode == AvatarMode::TwoDimensional);
-    assert(safe.max_parallel_tasks == 2U);
+    assert(safe.max_parallel_tasks == 1U);
 
     HardwareSnapshot low_end;
     low_end.logical_cpu_cores = 2;
@@ -22,12 +22,50 @@ int main() {
     assert(minimal.max_local_model_memory_mb == 0U);
     assert(!minimal.allow_background_heavy_tasks);
 
+    HardwareSnapshot graphics_only;
+    graphics_only.logical_cpu_cores = 6;
+    graphics_only.total_ram_mb = 8192;
+    graphics_only.available_ram_mb = 4096;
+    graphics_only.graphics_adapter_available = true;
+    const auto graphics_profile = select_runtime_profile(graphics_only);
+    assert(graphics_profile.tier == PerformanceTier::Balanced);
+    assert(graphics_profile.avatar_mode == AvatarMode::ThreeDimensional);
+    assert(graphics_profile.inference_mode == InferenceMode::CloudPreferred);
+    assert(!graphics_profile.reduce_animation_rate);
+    assert(!graphics_profile.allow_background_heavy_tasks);
+
+    HardwareSnapshot unknown_power = graphics_only;
+    unknown_power.power_state_known = false;
+    unknown_power.on_battery = false;
+    const auto unknown_power_profile = select_runtime_profile(unknown_power);
+    assert(!unknown_power_profile.reduce_animation_rate);
+    assert(!unknown_power_profile.allow_background_heavy_tasks);
+
+    HardwareSnapshot balanced_on_battery = graphics_only;
+    balanced_on_battery.on_battery = true;
+    balanced_on_battery.power_state_known = true;
+    const auto battery_profile = select_runtime_profile(balanced_on_battery);
+    assert(battery_profile.tier == PerformanceTier::Balanced);
+    assert(battery_profile.reduce_animation_rate);
+    assert(!battery_profile.allow_background_heavy_tasks);
+
+    HardwareSnapshot compute_only = graphics_only;
+    compute_only.graphics_adapter_available = false;
+    compute_only.gpu_compute_available = true;
+    const auto compute_profile = select_runtime_profile(compute_only);
+    assert(compute_profile.avatar_mode == AvatarMode::TwoDimensional);
+    assert(compute_profile.inference_mode == InferenceMode::Hybrid);
+
     HardwareSnapshot capable;
     capable.logical_cpu_cores = 12;
     capable.total_ram_mb = 32768;
     capable.available_ram_mb = 16384;
     capable.dedicated_gpu_memory_mb = 8192;
+    capable.graphics_adapter_available = true;
     capable.gpu_compute_available = true;
+    capable.power_state_known = true;
+    capable.on_battery = false;
+    capable.battery_saver_state_known = true;
     const auto high = select_runtime_profile(capable);
     assert(high.tier == PerformanceTier::High);
     assert(high.avatar_mode == AvatarMode::ThreeDimensional);
@@ -35,6 +73,16 @@ int main() {
     assert(high.max_parallel_tasks == 6U);
     assert(high.max_local_model_memory_mb == 8192U);
     assert(high.allow_background_heavy_tasks);
+
+    HardwareSnapshot unknown_high_power = capable;
+    unknown_high_power.power_state_known = false;
+    const auto unknown_high_power_profile = select_runtime_profile(unknown_high_power);
+    assert(!unknown_high_power_profile.allow_background_heavy_tasks);
+
+    HardwareSnapshot unknown_battery_saver = capable;
+    unknown_battery_saver.battery_saver_state_known = false;
+    const auto unknown_saver_profile = select_runtime_profile(unknown_battery_saver);
+    assert(!unknown_saver_profile.allow_background_heavy_tasks);
 
     capable.battery_saver_enabled = true;
     const auto saver = select_runtime_profile(capable);
