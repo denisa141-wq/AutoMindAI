@@ -92,6 +92,7 @@ docs/PHOTOREALISTIC_AVATAR_PRODUCTION_PIPELINE.md
 docs/RESOURCE_GOVERNOR.md
 docs/SEMANTIC_MEMORY.md
 docs/SMART_PHYSICAL_VALIDATION.md
+docs/UNIVERSAL_AVATAR_MANAGER.md
 docs/UNREAL_ENGINE_5_6_VALIDATION.md
 docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
@@ -238,6 +239,14 @@ src/runtime/resource_task_scheduler.cpp
 src/runtime/resource_task_scheduler.hpp
 src/runtime/windows_device_inventory.cpp
 src/runtime/windows_device_inventory.hpp
+src/security/account_session_coordinator.cpp
+src/security/account_session_coordinator.hpp
+src/security/authenticated_principal.hpp
+src/security/avatar_profile_repository.cpp
+src/security/avatar_profile_repository.hpp
+src/security/owner_account_store.cpp
+src/security/owner_account_store.hpp
+src/security/secure_file_io.hpp
 src/sync/sync_event.cpp
 src/sync/sync_event.hpp
 src/voice/canora_voice_engine.cpp
@@ -250,12 +259,15 @@ src/voice/viseme_timeline.cpp
 src/voice/viseme_timeline.hpp
 src/voice/voice_engine.cpp
 src/voice/voice_engine.hpp
+tests/account_session_coordinator_tests.cpp
 tests/agent_orchestrator_tests.cpp
 tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
+tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
+tests/avatar_profile_repository_tests.cpp
 tests/avatar_quality_policy_tests.cpp
 tests/backup_change_watcher_tests.cpp
 tests/backup_controller_qt_test.cpp
@@ -300,6 +312,7 @@ tests/onnxruntime_directml_adapter_tests.cpp
 tests/onnxruntime_genai_model_smoke.cpp
 tests/onnxruntime_genai_provider_tests.cpp
 tests/openai_compatible_provider_tests.cpp
+tests/owner_account_store_tests.cpp
 tests/persistent_vector_index_tests.cpp
 tests/platform_crypto_tests.cpp
 tests/platform_hardware_tests.cpp
