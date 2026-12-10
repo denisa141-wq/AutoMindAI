@@ -84,5 +84,28 @@ int main() {
     moved = {};
     assert(scheduler.active_tasks() == 0U);
 
+    // A paused heavy job must not head-of-line block foreground inference.
+    ResourceTaskScheduler fair_scheduler;
+    AiTaskPolicy fair_policy;
+    fair_policy.max_parallel_tasks = 1U;
+    fair_policy.allow_background_heavy_tasks = false;
+    fair_scheduler.update_policy(fair_policy);
+    std::atomic<bool> background_timed_out{false};
+    std::thread background_thread([&] {
+        std::string background_error;
+        auto waiting = fair_scheduler.acquire(background, 200ms, &background_error);
+        background_timed_out.store(!waiting.has_value());
+    });
+    for (int attempt = 0; attempt < 100 && fair_scheduler.waiting_tasks() == 0U; ++attempt) {
+        std::this_thread::sleep_for(1ms);
+    }
+    assert(fair_scheduler.waiting_tasks() == 1U);
+    auto foreground_while_background_paused = fair_scheduler.acquire(
+        AiTaskRequest{AiTaskClass::ForegroundInference, 0U, false}, 50ms);
+    assert(foreground_while_background_paused.has_value());
+    foreground_while_background_paused.reset();
+    background_thread.join();
+    assert(background_timed_out.load());
+
     return 0;
 }
