@@ -6,12 +6,9 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ci.yml
 .github/workflows/ue56-native-validation.yml
 .gitignore
-AutoMindAI current mainline source manifest (maintenance branch snapshot)
 CMakeLists.txt
 FILE_MANIFEST.txt
-Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 README.md
-Regenerate with: python tools/update_file_manifest.py
 TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
@@ -41,7 +38,6 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/AutoMi
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/CompanionSampleGameMode.cpp
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/CompanionSampleGameMode.h
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
-Validate with: python tools/update_file_manifest.py --check
 android/app/build.gradle.kts
 android/app/src/main/AndroidManifest.xml
 android/app/src/main/java/com/automindai/MainActivity.kt
