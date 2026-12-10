@@ -56,5 +56,13 @@ int main(int argc, char** argv) {
     assert(controller.verifySnapshot(baseline.front().toMap().value(QStringLiteral("id")).toString()));
     assert(controller.verifySnapshot(after_change.front().toMap().value(QStringLiteral("id")).toString()));
     assert(controller.status().contains(QStringLiteral("Пропущено отсутствующих файлов: 1")));
+
+    // If every selected file is missing, do not publish an empty snapshot or
+    // prune the last known-good backups.
+    fs::remove(first, ec);
+    assert(!ec);
+    assert(!controller.createSnapshot());
+    assert(controller.snapshots().size() == 2);
+    assert(controller.status().contains(QStringLiteral("Все выбранные файлы отсутствуют")));
     return 0;
 }
