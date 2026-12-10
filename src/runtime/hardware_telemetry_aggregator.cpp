@@ -52,6 +52,64 @@ std::optional<double> findLoad(
     return result;
 }
 
+
+std::optional<double> findTemperature(const QJsonArray& sensors, const QString& hardwareType,
+                                      bool gpuFamily = false) {
+    std::optional<double> result;
+    for (const QJsonValue& value : sensors) {
+        if (!value.isObject()) continue;
+        const QJsonObject sensor = value.toObject();
+        if (sensor.value(QStringLiteral("sensorType")).toString() != QStringLiteral("Temperature")) continue;
+        const QString actual = sensor.value(QStringLiteral("hardwareType")).toString();
+        if (gpuFamily) {
+            if (!actual.startsWith(QStringLiteral("Gpu"), Qt::CaseInsensitive)) continue;
+        } else if (actual.compare(hardwareType, Qt::CaseInsensitive) != 0) continue;
+        const double reading = sensor.value(QStringLiteral("value")).toDouble(-1.0);
+        if (!std::isfinite(reading) || reading < -20.0 || reading > 200.0) continue;
+        if (!result || reading > *result) result = reading;
+    }
+    return result;
+}
+
+std::optional<double> findStorageHealth(const QJsonArray& sensors) {
+    std::optional<double> result;
+    for (const QJsonValue& value : sensors) {
+        if (!value.isObject()) continue;
+        const QJsonObject sensor = value.toObject();
+        if (sensor.value(QStringLiteral("hardwareType")).toString().compare(
+                QStringLiteral("Storage"), Qt::CaseInsensitive) != 0 ||
+            sensor.value(QStringLiteral("sensorType")).toString() != QStringLiteral("Level")) continue;
+        const QString name = sensor.value(QStringLiteral("sensorName")).toString();
+        double reading = sensor.value(QStringLiteral("value")).toDouble(-1.0);
+        if (name.compare(QStringLiteral("Percentage Used"), Qt::CaseInsensitive) == 0)
+            reading = 100.0 - reading;
+        else if (name.compare(QStringLiteral("Remaining Life"), Qt::CaseInsensitive) != 0 &&
+                 name.compare(QStringLiteral("Health"), Qt::CaseInsensitive) != 0) continue;
+        if (!validPercent(reading)) continue;
+        if (!result || reading < *result) result = reading;
+    }
+    return result;
+}
+
+std::optional<double> findStorageActivity(const QJsonArray& sensors) {
+    std::optional<double> result;
+    for (const QJsonValue& value : sensors) {
+        if (!value.isObject()) continue;
+        const QJsonObject sensor = value.toObject();
+        if (sensor.value(QStringLiteral("hardwareType")).toString().compare(
+                QStringLiteral("Storage"), Qt::CaseInsensitive) != 0 ||
+            sensor.value(QStringLiteral("sensorType")).toString() != QStringLiteral("Load")) continue;
+        const QString name = sensor.value(QStringLiteral("sensorName")).toString();
+        if (name.compare(QStringLiteral("Total Activity"), Qt::CaseInsensitive) != 0 &&
+            name.compare(QStringLiteral("Activity"), Qt::CaseInsensitive) != 0 &&
+            name.compare(QStringLiteral("Disk Activity"), Qt::CaseInsensitive) != 0) continue;
+        const double reading = sensor.value(QStringLiteral("value")).toDouble(-1.0);
+        if (!validPercent(reading)) continue;
+        if (!result || reading > *result) result = reading;
+    }
+    return result;
+}
+
 template <typename History>
 bool sustained(const History& history, std::size_t metricIndex) {
     std::size_t valid = 0;
@@ -99,6 +157,11 @@ ResourceTelemetry HardwareTelemetryAggregator::ingest(const QJsonObject& snapsho
     telemetry.gpu_utilization_pct = gpu.value_or(-1.0);
     telemetry.ram_used_pct = ram.value_or(-1.0);
     telemetry.vram_used_pct = vram.value_or(-1.0);
+    telemetry.cpu_temperature_c = findTemperature(sensors, QStringLiteral("Cpu")).value_or(-1.0);
+    telemetry.gpu_temperature_c = findTemperature(sensors, {}, true).value_or(-1.0);
+    telemetry.storage_temperature_c = findTemperature(sensors, QStringLiteral("Storage")).value_or(-1.0);
+    telemetry.storage_health_pct = findStorageHealth(sensors).value_or(-1.0);
+    telemetry.storage_busy_pct = findStorageActivity(sensors).value_or(-1.0);
 
     Sample sample{
         cpu,

@@ -11,11 +11,12 @@ using namespace automind::runtime;
 static QJsonObject sensor(
     const QString& hardwareType,
     const QString& sensorName,
-    double value) {
+    double value,
+    const QString& sensorType = QStringLiteral("Load")) {
     return {
         {QStringLiteral("hardwareType"), hardwareType},
         {QStringLiteral("sensorName"), sensorName},
-        {QStringLiteral("sensorType"), QStringLiteral("Load")},
+        {QStringLiteral("sensorType"), sensorType},
         {QStringLiteral("value"), value}
     };
 }
@@ -30,7 +31,12 @@ static QJsonObject snapshot(const QDateTime& timestamp, double cpu, double gpu,
             sensor(QStringLiteral("Cpu"), QStringLiteral("CPU Total"), cpu),
             sensor(QStringLiteral("GpuNvidia"), QStringLiteral("GPU Core"), gpu),
             sensor(QStringLiteral("Memory"), QStringLiteral("Memory"), ram),
-            sensor(QStringLiteral("GpuNvidia"), QStringLiteral("GPU Memory"), vram)
+            sensor(QStringLiteral("GpuNvidia"), QStringLiteral("GPU Memory"), vram),
+            sensor(QStringLiteral("Cpu"), QStringLiteral("CPU Package"), 72.0, QStringLiteral("Temperature")),
+            sensor(QStringLiteral("GpuNvidia"), QStringLiteral("GPU Hot Spot"), 81.0, QStringLiteral("Temperature")),
+            sensor(QStringLiteral("Storage"), QStringLiteral("Drive Temperature"), 44.0, QStringLiteral("Temperature")),
+            sensor(QStringLiteral("Storage"), QStringLiteral("Remaining Life"), 93.0, QStringLiteral("Level")),
+            sensor(QStringLiteral("Storage"), QStringLiteral("Total Activity"), 67.5)
         }}
     };
 }
@@ -49,6 +55,11 @@ int main() {
     assert(telemetry.gpu_utilization_pct == 40.0);
     assert(telemetry.ram_used_pct == 55.0);
     assert(telemetry.vram_used_pct == 20.0);
+    assert(telemetry.cpu_temperature_c == 72.0);
+    assert(telemetry.gpu_temperature_c == 81.0);
+    assert(telemetry.storage_temperature_c == 44.0);
+    assert(telemetry.storage_health_pct == 93.0);
+    assert(telemetry.storage_busy_pct == 67.5);
     assert(telemetry.sustained_pressure);
     const auto assessment = assess_hardware_upgrades(telemetry, {});
     assert(assessment.telemetry_sufficient);

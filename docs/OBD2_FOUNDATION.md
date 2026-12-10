@@ -1,6 +1,6 @@
 # OBD-II diagnostics foundation
 
-AutoMindAI 0.10.0 includes a transport-independent OBD-II decoder, ELM327 response parser, and serial command client.
+AutoMindAI 0.28.0 includes the transport-independent OBD-II decoder, ELM327 response parser, serial command client, and supported-PID discovery. The 0.10.0 reference is historical and identifies the original milestone.
 
 ## Included
 
@@ -51,7 +51,7 @@ if (initialized) {
 The serial device name and baud rate are platform/adapter dependent. Do not assume 38400 baud for all clones; select the rate specified by the adapter. The current milestone is verified with a fake byte channel only, not a physical vehicle.
 
 
-## Supported Mode 01 PID discovery (0.28.0)
+## Supported Mode 01 PID discovery (introduced in 0.28.0)
 
 The diagnostics layer decodes the four-byte supported-PID bitmap returned by Mode 01 requests (PID 00, 20, 40, 60, 80, A0, C0 and E0). The ELM327 client can walk the advertised ranges, stopping when the ECU does not advertise another range. Discovery is bounded to the eight standard ranges and reports malformed or missing responses as errors.
 
