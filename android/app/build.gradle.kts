@@ -20,7 +20,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
+    testOptions {\n        unitTests.isReturnDefaultValues = true\n    }\n\n    kotlinOptions {
         jvmTarget = "17"
     }
 }
