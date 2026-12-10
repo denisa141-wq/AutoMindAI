@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <thread>
+#include <atomic>
 #include <vector>
 
 namespace {
@@ -81,6 +83,28 @@ int main() {
         auto still_owner = store.owner_account_id();
         CHECK(still_owner && still_owner.value() &&
               *still_owner.value() == "123e4567-e89b-12d3-a456-426614174000");
+    }
+
+    // Separate store objects model independent processes racing to enroll the first owner.
+    if (owner) {
+        const auto race_root = root.parent_path() / "automindai-owner-store-race-tests";
+        std::filesystem::remove_all(race_root, ec);
+        std::atomic<int> winners{0};
+        std::vector<std::thread> enrollments;
+        for (int i = 0; i < 8; ++i) {
+            enrollments.emplace_back([&] {
+                ProtectedOwnerAccountStore concurrent_store(race_root / "owner.bin", protector);
+                if (concurrent_store.initialize_owner(owner.value(), "trusted-setup-proof", enrollment, now))
+                    winners.fetch_add(1, std::memory_order_relaxed);
+            });
+        }
+        for (auto& enrollment_thread : enrollments) enrollment_thread.join();
+        CHECK(winners == 1);
+        ProtectedOwnerAccountStore final_store(race_root / "owner.bin", protector);
+        auto race_owner = final_store.owner_account_id();
+        CHECK(race_owner && race_owner.value() &&
+              *race_owner.value() == owner.value().account_id());
+        std::filesystem::remove_all(race_root, ec);
     }
 
     std::filesystem::remove_all(root, ec);
