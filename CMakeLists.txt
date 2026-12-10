@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(Threads REQUIRED)
+
 function(automindai_enable_warnings target)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive-)
@@ -43,6 +45,9 @@ add_library(automind_core
     src/backup/backup_key_migration.cpp
     src/backup/backup_change_watcher.cpp
     src/backup/platform_crypto.cpp
+    src/security/avatar_profile_repository.cpp
+    src/security/owner_account_store.cpp
+    src/security/account_session_coordinator.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
     src/voice/viseme_timeline.cpp
@@ -79,9 +84,9 @@ target_sources(automind_core PRIVATE
 
 target_include_directories(automind_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_definitions(automind_core PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
-target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS})
+target_link_libraries(automind_core PRIVATE ${CMAKE_DL_LIBS} PUBLIC Threads::Threads)
 if(WIN32)
-    target_link_libraries(automind_core PRIVATE dxgi bcrypt crypt32)
+    target_link_libraries(automind_core PRIVATE dxgi bcrypt crypt32 advapi32)
 else()
     find_package(OpenSSL 1.1.1 REQUIRED COMPONENTS Crypto)
     target_link_libraries(automind_core PRIVATE OpenSSL::Crypto)
@@ -907,4 +912,3 @@ if(BUILD_TESTING)
         endif()
     endforeach()
 endif()
-
