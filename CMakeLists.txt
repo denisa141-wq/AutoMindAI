@@ -40,6 +40,7 @@ add_library(automind_core
     src/runtime/onnxruntime_directml_adapter.cpp
     src/backup/backup_manager.cpp
     src/backup/backup_rotation_journal.cpp
+    src/backup/backup_rotation_coordinator.cpp
     src/backup/backup_key_store.cpp
     src/backup/backup_key_store_recovery.cpp
     src/backup/backup_key_migration.cpp
@@ -470,6 +471,7 @@ if(BUILD_TESTING)
     foreach(backup_test IN ITEMS
         backup_manager_tests
         backup_rotation_journal_tests
+        backup_rotation_coordinator_tests
         backup_key_store_tests
         backup_key_migration_tests
         backup_change_watcher_tests
