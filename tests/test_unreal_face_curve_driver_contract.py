@@ -84,7 +84,7 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         speech = self.cpp.split("void UFaceCurveDriverComponent::EvaluateSpeechCurves", 1)[1]
         for viseme, channel in channels.items():
             with self.subTest(viseme=viseme):
-                self.assertIn('TEXT("' + '{viseme}' + '")', self.cpp)
+                self.assertIn(f'TEXT("{viseme}")', self.cpp)
                 self.assertIn("FName " + channel, self.header)
                 self.assertIn("SpeechCurves." + channel, speech)
 
