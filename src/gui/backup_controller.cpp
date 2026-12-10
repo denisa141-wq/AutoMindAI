@@ -67,8 +67,13 @@ BackupController::BackupController(QString configPath, QObject* parent)
         rebuildWatcher();
         refreshSnapshots();
         setStatus(QStringLiteral("Защищённое хранилище ключа готово. Новые копии шифруются AES-256-GCM."));
-        // Seed the allowlist with durable application data. Automatic writes remain opt-in.
-        (void)includeApplicationData();
+        // Seed managed application data only when the default AppData root is active.
+        // A user-selected external source root must not be overwritten or reported as an error.
+        std::error_code appDataError;
+        const auto defaultDataRoot = fs::weakly_canonical(to_path(appData), appDataError);
+        const auto configuredDataRoot = fs::weakly_canonical(to_path(sourceRoot_), appDataError);
+        if (!appDataError && defaultDataRoot == configuredDataRoot)
+            (void)includeApplicationData();
     }
 
     watcherTimer_.setInterval(2000);
