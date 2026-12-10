@@ -110,7 +110,7 @@ std::vector<BackupChange> BackupChangeWatcher::poll(bool force_hash_scan) {
     return changes;
 }
 
-void BackupChangeWatcher::reset() noexcept {
+void BackupChangeWatcher::reset() {
     auto operation_guard = operation_gate_->acquire();
     previous_.clear();
     initialized_ = false;
