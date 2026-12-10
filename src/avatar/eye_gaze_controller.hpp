@@ -27,6 +27,10 @@ struct EyeTarget {
     // emotion-driven facial animation or externally owned/cinematic shots.
     bool automatic_blink_enabled{true};
     bool suppress_automatic_blink{false};
+    // Speech activity alone never disables blinking; only brief high-emphasis
+    // windows defer the automatic blink scheduler.
+    bool speech_active{false};
+    float speech_emphasis{0.0F};
 };
 
 struct EyeState {
