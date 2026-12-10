@@ -236,6 +236,9 @@ void AvatarPresentationBridge::refreshHardwareProfile() {
     maxParallelTasks_ = runtime.max_parallel_tasks;
     allowBackgroundHeavyTasks_ = runtime.allow_background_heavy_tasks;
     localModelMemoryBudgetMb_ = runtime.max_local_model_memory_mb;
+    controller_.set_render_mode(avatarMode_ == QStringLiteral("ThreeDimensional")
+        ? automind::avatar::RenderMode::ThreeD
+        : automind::avatar::RenderMode::StaticImage);
     if (changed) emit stateChanged();
 }
 
