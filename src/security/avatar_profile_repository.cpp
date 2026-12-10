@@ -101,11 +101,9 @@ bool safe_account_directory(const fs::path& path) {
 bool AvatarAccountProfile::validate() const noexcept {
     const bool capability_ok = capability_preference == "A" || capability_preference == "B" ||
         capability_preference == "C" || capability_preference == "D" || capability_preference == "E";
-    return safe_id(selected_avatar_id) && capability_ok &&
+    return !selected_avatar_id.empty() && safe_id(selected_avatar_id) && capability_ok &&
            (last_known_good_avatar_id.empty() || safe_id(last_known_good_avatar_id));
 }
-
-PlatformAvatarProfileProtector::PlatformAvatarProfileProtector() = default;
 
 common::Result<std::vector<std::uint8_t>> PlatformAvatarProfileProtector::protect(
     std::span<const std::uint8_t> plaintext) const {
