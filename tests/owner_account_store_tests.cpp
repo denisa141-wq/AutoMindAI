@@ -85,6 +85,34 @@ int main() {
               *still_owner.value() == "123e4567-e89b-12d3-a456-426614174000");
     }
 
+#ifndef _WIN32
+    // A dangling symlink is still an existing destination and must not be
+    // treated as an empty owner store.
+    const auto symlink_root = root.parent_path() / "automindai-owner-symlink-tests";
+    std::filesystem::remove_all(symlink_root, ec);
+    std::filesystem::create_directories(symlink_root, ec);
+    const auto dangling_record = symlink_root / "owner.bin";
+    std::filesystem::create_symlink(symlink_root / "missing-target", dangling_record, ec);
+    if (!ec && owner) {
+        ProtectedOwnerAccountStore symlink_store(dangling_record, protector);
+        CHECK(!symlink_store.owner_account_id());
+        CHECK(!symlink_store.initialize_owner(owner.value(), "trusted-setup-proof", enrollment, now));
+        CHECK(std::filesystem::is_symlink(std::filesystem::symlink_status(dangling_record)));
+    }
+    std::filesystem::remove_all(symlink_root, ec);
+
+    // Reject a symlinked parent before attempting to inspect the owner record.
+    const auto parent_target = symlink_root / "target";
+    std::filesystem::create_directories(parent_target, ec);
+    const auto parent_link = symlink_root / "linked-parent";
+    std::filesystem::create_directory_symlink(parent_target, parent_link, ec);
+    if (!ec) {
+        ProtectedOwnerAccountStore parent_link_store(parent_link / "owner.bin", protector);
+        CHECK(!parent_link_store.owner_account_id());
+    }
+    std::filesystem::remove_all(symlink_root, ec);
+#endif
+
     // Separate store objects model independent processes racing to enroll the first owner.
     if (owner) {
         const auto race_root = root.parent_path() / "automindai-owner-store-race-tests";
