@@ -1,9 +1,9 @@
 #include "security/avatar_profile_repository.hpp"
 
 #include "common/error.hpp"
+#include "security/secure_file_io.hpp"
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <fstream>
 #include <iterator>
@@ -219,39 +219,27 @@ common::Result<void> AvatarProfileRepository::save(
     std::lock_guard lock(mutex_);
     std::error_code ec;
     fs::create_directories(root_, ec);
-    if (ec || !fs::is_directory(root_, ec) || fs::is_symlink(fs::symlink_status(root_, ec)))
+    if (ec || !safe_account_directory(root_))
         return common::Result<void>::failure(
             make_error(common::ErrorCode::Io, "Avatar profile root is unavailable or unsafe"));
+    auto root_acl = detail::restrict_private_directory(root_);
+    if (!root_acl) return root_acl;
     const auto directory = root_ / principal.account_id();
     fs::create_directories(directory, ec);
     if (ec || !safe_account_directory(directory))
         return common::Result<void>::failure(
             make_error(common::ErrorCode::Io, "Cannot create a safe account profile directory"));
-#ifndef _WIN32
-    fs::permissions(directory, fs::perms::owner_all, fs::perm_options::replace, ec);
-    if (ec) return common::Result<void>::failure(
-        make_error(common::ErrorCode::Io, "Cannot restrict account profile directory permissions"));
-#endif
+    auto account_acl = detail::restrict_private_directory(directory);
+    if (!account_acl) return account_acl;
     const auto payload = serialize(profile);
     const auto* begin = reinterpret_cast<const std::uint8_t*>(payload.data());
     auto encrypted = protector_.protect(std::span<const std::uint8_t>(begin, payload.size()));
     if (!encrypted) return common::Result<void>::failure(encrypted.error());
     const auto destination = profile_path(principal.account_id());
-    const auto temporary = directory / "avatar-profile.tmp";
-    {
-        std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
-        if (!output) return common::Result<void>::failure(
-            make_error(common::ErrorCode::Io, "Cannot create temporary avatar profile"));
-        output.write(reinterpret_cast<const char*>(encrypted.value().data()),
-                     static_cast<std::streamsize>(encrypted.value().size()));
-        output.flush();
-        if (!output.good()) {
-            output.close();
-            fs::remove(temporary, ec);
-            return common::Result<void>::failure(
-                make_error(common::ErrorCode::Io, "Cannot write temporary avatar profile"));
-        }
-    }
+    auto temporary_result = detail::write_unique_temporary(
+        directory, "avatar-profile", encrypted.value());
+    if (!temporary_result) return common::Result<void>::failure(temporary_result.error());
+    const auto temporary = temporary_result.value();
 #ifdef _WIN32
     if (!MoveFileExW(temporary.c_str(), destination.c_str(),
                      MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
