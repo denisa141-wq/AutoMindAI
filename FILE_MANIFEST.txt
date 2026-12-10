@@ -158,6 +158,7 @@ src/backup/backup_key_migration.cpp
 src/backup/backup_key_migration.hpp
 src/backup/backup_key_store.cpp
 src/backup/backup_key_store.hpp
+src/backup/backup_key_store_recovery.cpp
 src/backup/backup_manager.cpp
 src/backup/backup_manager.hpp
 src/backup/backup_operation_gate.hpp
