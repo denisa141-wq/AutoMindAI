@@ -78,20 +78,24 @@ int main() {
     TestObserver observer;
     AccountSessionCoordinator sessions(authentication, profiles, observer);
 
+    // Startup-restored or stale runtime state must be cleared even though the
+    // coordinator itself has no active principal yet.
+    observer.active = "stale-startup-account";
     CHECK(sessions.sign_in("user-a", now));
+    CHECK(observer.clear_count == 1);
     CHECK(sessions.active_account_id().has_value());
     CHECK(sessions.active_account_id().value() == "123e4567-e89b-12d3-a456-426614174000");
     CHECK(observer.active == "123e4567-e89b-12d3-a456-426614174000");
 
     CHECK(sessions.sign_in("user-b", now));
     CHECK(sessions.active_account_id().value() == "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
-    CHECK(observer.clear_count == 1);
+    CHECK(observer.clear_count == 2);
     CHECK(observer.active == "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
 
     CHECK(!sessions.sign_in("bad", now));
     CHECK(!sessions.active_account_id().has_value());
     CHECK(observer.active.empty());
-    CHECK(observer.clear_count == 2);
+    CHECK(observer.clear_count == 3);
 
     observer.fail_activation = true;
     CHECK(!sessions.sign_in("user-a", now));
