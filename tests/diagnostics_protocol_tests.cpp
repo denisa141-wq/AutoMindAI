@@ -49,6 +49,28 @@ void decodes_mode01_pid_values() {
     CHECK(!decode_mode01_pid(0x99, {0x00}));
 }
 
+void decodes_supported_pid_bitmap_without_continuation_marker() {
+    const auto range = decode_mode01_supported_pid_range(
+        0x00, {0x80, 0x00, 0x00, 0x01});
+    CHECK(range);
+    CHECK(range.value().supported_pids == std::vector<std::uint8_t>({0x01}));
+    CHECK(range.value().next_range_available);
+}
+
+void does_not_wrap_final_supported_pid_marker_to_pid_zero() {
+    const auto range = decode_mode01_supported_pid_range(
+        0xE0, {0x00, 0x00, 0x00, 0x01});
+    CHECK(range);
+    CHECK(range.value().supported_pids.empty());
+    CHECK(!range.value().next_range_available);
+
+    const auto final_real_pid = decode_mode01_supported_pid_range(
+        0xE0, {0x00, 0x00, 0x00, 0x02});
+    CHECK(final_real_pid);
+    CHECK(final_real_pid.value().supported_pids ==
+          std::vector<std::uint8_t>({0xFF}));
+}
+
 void parses_compact_and_headered_elm_responses() {
     const auto compact = parse_elm327_response("410C1AF8\r>");
     CHECK(compact);
@@ -93,6 +115,8 @@ int main() {
     decodes_standard_dtc();
     handles_empty_and_unavailable_dtc_values();
     decodes_mode01_pid_values();
+    decodes_supported_pid_bitmap_without_continuation_marker();
+    does_not_wrap_final_supported_pid_marker_to_pid_zero();
     parses_compact_and_headered_elm_responses();
     rejects_out_of_range_can_headers();
     decodes_positive_elm_responses();
