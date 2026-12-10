@@ -73,6 +73,35 @@ std::string serialize_messages(const std::vector<ChatMessage>& messages) {
     return out.str();
 }
 
+bool serialized_messages_exceed_limit(const std::vector<ChatMessage>& messages,
+                                      std::size_t limit) noexcept {
+    std::size_t bytes = 1U; // opening '['
+    const auto add = [&bytes, limit](std::size_t amount) {
+        if (bytes > limit || amount > limit - bytes) return false;
+        bytes += amount;
+        return true;
+    };
+    bool first = true;
+    for (const auto& message : messages) {
+        if (!first && !add(1U)) return true;
+        first = false;
+        if (!add(std::string_view("{\\\"role\\\":\\\"").size()) ||
+            !add(std::string_view(role_name(message.role)).size()) ||
+            !add(std::string_view("\\\",\\\"content\\\":\\\"").size())) {
+            return true;
+        }
+        for (const unsigned char ch : message.content) {
+            const std::size_t escaped_size =
+                (ch == '"' || ch == '\\\\' || ch == '\\b' || ch == '\\f' ||
+                 ch == '\\n' || ch == '\\r' || ch == '\\t') ? 2U :
+                (ch < 0x20U ? 6U : 1U);
+            if (!add(escaped_size)) return true;
+        }
+        if (!add(2U)) return true; // closing quote and object brace
+    }
+    return !add(1U); // closing ']'
+}
+
 #endif // AUTOMINDAI_HAS_ONNXRUNTIME_GENAI
 
 } // namespace
@@ -198,13 +227,13 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
         options.temperature > 2.0) {
         return {false, {}, "Temperature must be finite and between 0 and 2"};
     }
-    // Reject oversized requests before loading a potentially multi-gigabyte
-    // model. This keeps invalid input from causing avoidable disk and RAM use.
-    const auto serialized = serialize_messages(messages);
+    // Estimate escaped JSON size before allocating the serialized prompt or
+    // loading a potentially multi-gigabyte model.
     constexpr std::size_t kMaxSerializedPromptBytes = 8U * 1024U * 1024U;
-    if (serialized.size() > kMaxSerializedPromptBytes) {
+    if (serialized_messages_exceed_limit(messages, kMaxSerializedPromptBytes)) {
         return {false, {}, "Serialized conversation exceeds the 8 MiB limit"};
     }
+    const auto serialized = serialize_messages(messages);
 
     if (!impl_ || !impl_->ready) {
         if (!initialize_locked()) {
