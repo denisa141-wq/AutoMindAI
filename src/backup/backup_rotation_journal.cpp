@@ -4,6 +4,8 @@
 #include <array>
 #include <atomic>
 #include <cctype>
+#include <cstdio>
+#include <string_view>
 #include <fstream>
 #include <iomanip>
 #include <iterator>
@@ -280,7 +282,7 @@ std::optional<BackupRotationJournal> BackupRotationJournalStore::load(
     if (!std::getline(rows, line) || line != kMagic) {
         error = "Unsupported rotation journal version"; return std::nullopt;
     }
-    const auto read_quoted = [&](std::string_view expected_label, std::string& output) mutable {
+    auto read_quoted = [&](std::string_view expected_label, std::string& output) {
         if (!std::getline(rows, line)) return false;
         std::istringstream row(line);
         if (!(row >> label) || label != expected_label || !(row >> std::quoted(output))) return false;
