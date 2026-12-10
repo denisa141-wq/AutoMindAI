@@ -1,6 +1,7 @@
 #include "avatar_presentation_bridge.hpp"
 
 #include "profile_controller.hpp"
+#include "runtime/hardware_profile.hpp"
 #include "runtime/platform_hardware.hpp"
 
 #include <QStringList>
@@ -19,10 +20,6 @@ AvatarPresentationBridge::AvatarPresentationBridge(ProfileController* profile,
     connect(&hardwareRefreshTimer_, &QTimer::timeout,
             this, &AvatarPresentationBridge::refreshHardwareProfile);
     hardwareRefreshTimer_.start(5000);
-    eyeUpdateTimer_.setInterval(33);
-    eyeUpdateClock_.start();
-    connect(&eyeUpdateTimer_, &QTimer::timeout, this, &AvatarPresentationBridge::refreshEyeState);
-    eyeUpdateTimer_.start();
 }
 
 QString AvatarPresentationBridge::activity() const {
@@ -101,7 +98,6 @@ float AvatarPresentationBridge::mouthFrownRight() const { return controller_.sta
 float AvatarPresentationBridge::jawOpen() const { return controller_.state().face.jaw_open; }
 float AvatarPresentationBridge::mouthPucker() const { return controller_.state().face.mouth_pucker; }
 QString AvatarPresentationBridge::performanceTier() const { return performanceTier_; }
-QString AvatarPresentationBridge::resourcePressure() const { return resourcePressure_; }
 QString AvatarPresentationBridge::avatarMode() const { return avatarMode_; }
 bool AvatarPresentationBridge::reduceAnimationRate() const { return reduceAnimationRate_; }
 quint32 AvatarPresentationBridge::maxParallelTasks() const { return maxParallelTasks_; }
@@ -190,59 +186,14 @@ bool AvatarPresentationBridge::setSpeechLevel(float level) {
     return accepted;
 }
 
-QJsonObject AvatarPresentationBridge::companionState() const {
-    const auto& expression = controller_.state().expression;
-    const auto& gaze = eyeGazeController_.state();
-    const QJsonObject emotion{
-        {QStringLiteral("joy"), expression.joy},
-        {QStringLiteral("sadness"), expression.sadness},
-        {QStringLiteral("surprise"), expression.surprise},
-        {QStringLiteral("empathy"), expression.empathy},
-        {QStringLiteral("interest"), expression.interest},
-        {QStringLiteral("fatigue"), expression.fatigue},
-        {QStringLiteral("motivation"), expression.motivation},
-        {QStringLiteral("curiosity"), expression.curiosity}
-    };
-    const QJsonObject gazeObject{
-        {QStringLiteral("left_yaw_deg"), gaze.left_yaw_degrees},
-        {QStringLiteral("left_pitch_deg"), gaze.left_pitch_degrees},
-        {QStringLiteral("right_yaw_deg"), gaze.right_yaw_degrees},
-        {QStringLiteral("right_pitch_deg"), gaze.right_pitch_degrees},
-        {QStringLiteral("blink_left"), gaze.blink_left},
-        {QStringLiteral("blink_right"), gaze.blink_right}
-    };
-    return QJsonObject{{QStringLiteral("emotion"), emotion}, {QStringLiteral("gaze"), gazeObject}};
-}
-
-void AvatarPresentationBridge::refreshEyeState() {
-    const qint64 elapsedNanoseconds = eyeUpdateClock_.nsecsElapsed();
-    eyeUpdateClock_.restart();
-    const float deltaSeconds = static_cast<float>(
-        static_cast<double>(elapsedNanoseconds) / 1'000'000'000.0);
-    eyeTarget_.speech_active = controller_.state().activity == Activity::Speaking &&
-        controller_.state().voice_enabled;
-    eyeTarget_.speech_emphasis = controller_.state().speech_level;
-    eyeGazeController_.update(eyeTarget_, deltaSeconds);
-    emit stateChanged();
-}
-
 void AvatarPresentationBridge::setActivity(Activity activity) {
     controller_.set_activity(activity);
     emit stateChanged();
 }
 
 void AvatarPresentationBridge::refreshHardwareProfile() {
-    const auto hardware = automind::runtime::collect_hardware_snapshot();
-    const auto decision = resourceGovernor_.update(hardware);
-    const auto& runtime = decision.profile;
-
-    QString pressure;
-    switch (decision.pressure) {
-    case automind::runtime::ResourcePressure::Normal: pressure = QStringLiteral("Normal"); break;
-    case automind::runtime::ResourcePressure::Moderate: pressure = QStringLiteral("Moderate"); break;
-    case automind::runtime::ResourcePressure::Severe: pressure = QStringLiteral("Severe"); break;
-    case automind::runtime::ResourcePressure::Critical: pressure = QStringLiteral("Critical"); break;
-    }
+    const auto hardware = hardwareMonitor_.sample();
+    const auto runtime = automind::runtime::select_runtime_profile(hardware);
 
     QString tier;
     switch (runtime.tier) {
@@ -262,23 +213,18 @@ void AvatarPresentationBridge::refreshHardwareProfile() {
         break;
     }
 
-    const bool changed = pressure != resourcePressure_ ||
-        tier != performanceTier_ ||
+    const bool changed = tier != performanceTier_ ||
         avatarMode_ != avatarMode ||
         reduceAnimationRate_ != runtime.reduce_animation_rate ||
         maxParallelTasks_ != runtime.max_parallel_tasks ||
         allowBackgroundHeavyTasks_ != runtime.allow_background_heavy_tasks ||
         localModelMemoryBudgetMb_ != runtime.max_local_model_memory_mb;
-    resourcePressure_ = pressure;
     performanceTier_ = tier;
     avatarMode_ = avatarMode;
     reduceAnimationRate_ = runtime.reduce_animation_rate;
     maxParallelTasks_ = runtime.max_parallel_tasks;
     allowBackgroundHeavyTasks_ = runtime.allow_background_heavy_tasks;
     localModelMemoryBudgetMb_ = runtime.max_local_model_memory_mb;
-    controller_.set_render_mode(avatarMode_ == QStringLiteral("ThreeDimensional")
-        ? automind::avatar::RenderMode::ThreeD
-        : automind::avatar::RenderMode::StaticImage);
     if (changed) emit stateChanged();
 }
 
