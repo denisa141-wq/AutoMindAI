@@ -269,6 +269,7 @@ tests/backup_key_store_tests.cpp
 tests/backup_manager_tests.cpp
 tests/backup_operation_gate_tests.cpp
 tests/backup_rotation_journal_tests.cpp
+tests/backup_rotation_coordinator_tests.cpp
 tests/backup_rotation_lock_tests.cpp
 tests/canora_voice_engine_qt_test.cpp
 tests/chat_controller_qt_test.cpp
