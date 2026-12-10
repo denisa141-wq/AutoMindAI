@@ -171,3 +171,4 @@ tools/backup/requirements.txt
 tools/backup/secure_backup.py
 tools/hardware/README_RU.md
 tools/hardware/check-smart.ps1
+НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
