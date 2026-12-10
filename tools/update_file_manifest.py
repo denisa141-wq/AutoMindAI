@@ -19,8 +19,7 @@ def expected_content() -> str:
         if relative.parts and relative.parts[0] in EXCLUDED_TOP_LEVEL:
             continue
         paths.append(relative.as_posix())
-    paths.append("FILE_MANIFEST.txt")
-    return HEADER + "".join(f"{name}\n" for name in sorted(set(paths)))
+    return HEADER + "".join(f"{name}\n" for name in sorted(set(paths))) + "FILE_MANIFEST.txt\n"
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="fail if the manifest is stale")

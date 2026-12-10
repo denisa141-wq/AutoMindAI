@@ -962,7 +962,8 @@ ApplicationWindow {
                                                 Layout.fillWidth: true
                                                 Text { text: "Файлы в списке резервирования"; color: "#f1f5fa"; font.pixelSize: 13; font.bold: true }
                                                 Item { Layout.fillWidth: true }
-                                                Button { text: "Добавить"; onClicked: backupFilesDialog.open() }
+                                                Button { text: "Добавить данные AutoMindAI"; onClicked: backupController.includeApplicationData() }
+                                                Button { text: "Добавить файл"; onClicked: backupFilesDialog.open() }
                                             }
                                             Repeater {
                                                 model: backupController.files

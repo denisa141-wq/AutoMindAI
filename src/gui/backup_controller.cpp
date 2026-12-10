@@ -67,6 +67,13 @@ BackupController::BackupController(QString configPath, QObject* parent)
         rebuildWatcher();
         refreshSnapshots();
         setStatus(QStringLiteral("Защищённое хранилище ключа готово. Новые копии шифруются AES-256-GCM."));
+        // Seed managed application data only when the default AppData root is active.
+        // A user-selected external source root must not be overwritten or reported as an error.
+        std::error_code appDataError;
+        const auto defaultDataRoot = fs::weakly_canonical(to_path(appData), appDataError);
+        const auto configuredDataRoot = fs::weakly_canonical(to_path(sourceRoot_), appDataError);
+        if (!appDataError && defaultDataRoot == configuredDataRoot)
+            (void)includeApplicationData();
     }
 
     watcherTimer_.setInterval(2000);
@@ -351,6 +358,90 @@ bool BackupController::setRetentionCount(int count) {
     retentionCount_ = count;
     saveSettings();
     emit settingsChanged();
+    return true;
+}
+
+bool BackupController::includeApplicationData() {
+    QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (appData.isEmpty()) {
+        const QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
+        if (!home.isEmpty()) appData = QDir(home).filePath(QStringLiteral(".automindai-data"));
+    }
+    if (appData.isEmpty()) {
+        setStatus(QStringLiteral("Не удалось определить каталог данных AutoMindAI."));
+        return false;
+    }
+
+    std::error_code ec;
+    const auto expectedRoot = fs::weakly_canonical(to_path(appData), ec);
+    if (ec) {
+        setStatus(QStringLiteral("Не удалось проверить каталог данных AutoMindAI: ") +
+                  QString::fromStdString(ec.message()));
+        return false;
+    }
+    const auto configuredRoot = fs::weakly_canonical(to_path(sourceRoot_), ec);
+    if (ec || configuredRoot != expectedRoot) {
+        setStatus(QStringLiteral("Для включения данных приложения выберите исходную папку AutoMindAI: ") + appData);
+        return false;
+    }
+
+    // Only durable application state is included. Credentials, DPAPI key files,
+    // model caches and temporary/runtime files are deliberately excluded.
+    const QStringList managedFiles{
+        QStringLiteral("data/chat_history.json"),
+        QStringLiteral("data/memory.bin"),
+        QStringLiteral("data/knowledge.bin"),
+        QStringLiteral("data/memory_revisions.log"),
+        QStringLiteral("user-settings.ini"),
+        QStringLiteral("avatar_models/assistant_avatar.glb"),
+        QStringLiteral("avatar_models/assistant_avatar.gltf")
+    };
+
+    bool changed = false;
+    for (const QString& relative : managedFiles) {
+        const fs::path relativePath = to_path(relative);
+        if (relativePath.empty() || relativePath.is_absolute() ||
+            relativePath.has_root_name() || relativePath.has_root_directory()) continue;
+        bool safe = true;
+        for (const auto& part : relativePath) {
+            if (part == "." || part == ".." || part.empty()) { safe = false; break; }
+        }
+        if (!safe) continue;
+
+        const fs::path candidate = configuredRoot / relativePath;
+        const auto status = fs::symlink_status(candidate, ec);
+        if (!ec && status.type() != fs::file_type::not_found) {
+            if (fs::is_symlink(status) || !fs::is_regular_file(status)) {
+                setStatus(QStringLiteral("Автоматический список остановлен: небезопасный путь: ") + relative);
+                return false;
+            }
+            const auto canonicalFile = fs::canonical(candidate, ec);
+            if (ec || !is_within(configuredRoot, canonicalFile)) {
+                setStatus(QStringLiteral("Файл данных находится вне каталога приложения: ") + relative);
+                return false;
+            }
+        } else if (ec == std::errc::no_such_file_or_directory ||
+                   (!ec && status.type() == fs::file_type::not_found)) {
+            ec.clear(); // Keep absent paths registered so their later creation is monitored.
+        } else if (ec) {
+            setStatus(QStringLiteral("Не удалось проверить путь данных: ") + relative);
+            return false;
+        }
+
+        if (!files_.contains(relative)) {
+            files_.append(relative);
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        saveSettings();
+        rebuildWatcher();
+        emit filesChanged();
+    }
+    setStatus(changed
+        ? QStringLiteral("Данные AutoMindAI добавлены в список защиты. Автоматическое резервирование пока выключено.")
+        : QStringLiteral("Список данных AutoMindAI уже актуален."));
     return true;
 }
 
