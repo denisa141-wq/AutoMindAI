@@ -484,7 +484,7 @@ void test_obd2_supported_pid_ranges() {
     CHECK(first);
     if (first) {
         CHECK(first.value().first_pid == 0x01);
-        CHECK(first.value().supported_pids == std::vector<std::uint8_t>({0x04, 0x05, 0x0C, 0x0D, 0x20}));
+        CHECK(first.value().supported_pids == std::vector<std::uint8_t>({0x04, 0x05, 0x0C, 0x0D}));
         CHECK(first.value().next_range_available);
     }
     auto second = decode_mode01_supported_pid_range(0x20, {0xC0, 0x00, 0x00, 0x00});
@@ -614,7 +614,7 @@ void test_elm327_client_command_flow() {
     auto supported = client.read_supported_pids();
     CHECK(supported);
     if (supported) {
-        CHECK(supported.value() == std::vector<std::uint8_t>({0x04, 0x05, 0x0C, 0x0D, 0x20, 0x21, 0x22}));
+        CHECK(supported.value() == std::vector<std::uint8_t>({0x04, 0x05, 0x0C, 0x0D, 0x21, 0x22}));
     }
     auto dtcs = client.read_dtcs();
     CHECK(dtcs);
