@@ -42,6 +42,8 @@ struct HardwareSnapshot {
     bool battery_saver_enabled{false};
     bool on_battery{false};
     ThermalState thermal_state{ThermalState::Unknown};
+    // Graphics adapter presence is distinct from GPU compute-runtime support.
+    bool gpu_adapter_available{false};
 };
 
 struct RuntimeProfile {

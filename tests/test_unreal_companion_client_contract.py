@@ -12,8 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp"
 HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h"
 FACE_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp"
+FACE_HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h"
 AVATAR_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp"
 SUBSYSTEM_CPP = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp"
+PROCESS_CPP = ROOT / "src/companion/companion_process_manager.cpp"
+PROTOCOL_CPP = ROOT / "src/companion/companion_protocol.cpp"
+MAIN_CPP = ROOT / "src/gui/main.cpp"
+SUBSYSTEM_HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h"
 
 
 def require(condition: bool, message: str) -> None:
@@ -41,8 +46,13 @@ def main() -> int:
     source = CPP.read_text(encoding="utf-8")
     header = HEADER.read_text(encoding="utf-8")
     face = FACE_CPP.read_text(encoding="utf-8")
+    face_header = FACE_HEADER.read_text(encoding="utf-8")
     avatar = AVATAR_CPP.read_text(encoding="utf-8")
     subsystem = SUBSYSTEM_CPP.read_text(encoding="utf-8")
+    process = PROCESS_CPP.read_text(encoding="utf-8")
+    protocol = PROTOCOL_CPP.read_text(encoding="utf-8")
+    main = MAIN_CPP.read_text(encoding="utf-8")
+    subsystem_header = SUBSYSTEM_HEADER.read_text(encoding="utf-8")
 
     connected = function_body(source, "void UCompanionClientSubsystem::HandleConnected()")
     accepted = function_body(source, 'if (Type == TEXT("auth.accepted"))')
@@ -148,6 +158,56 @@ def main() -> int:
             "QueuedVisemes.Reset();" in speech_ended and
             "SetSpeechPose(0.f, 0.f, 0.f, 0.f, 0.f);" in speech_ended,
             "speech.ended must deactivate speech and clear the queued facial pose.")
+
+    # Adaptive avatar quality must travel from the host policy to the
+    # authenticated Unreal companion and be validated before any CVar changes.
+    quality_apply = function_body(
+        subsystem, "bool UCompanionClientSubsystem::ApplyAvatarQualityRecommendation(")
+    quality_restore = function_body(
+        subsystem, "void UCompanionClientSubsystem::RestoreAvatarQualitySettings()")
+    require('Type == TEXT("avatar.quality.recommendation")' in subsystem and
+            "ApplyAvatarQualityRecommendation(*PayloadPtr)" in subsystem and
+            "OnAvatarQualityReceived.Broadcast(Message);" in subsystem,
+            "The Unreal subsystem must dispatch validated avatar quality recommendations.")
+    for cvar in ("r.ScreenPercentage", "r.Streaming.PoolSize",
+                 "sg.ShadowQuality", "sg.EffectsQuality", "sg.PostProcessQuality"):
+        require(f'TEXT("{cvar}")' in quality_apply,
+                f"Avatar quality adapter is missing {cvar}.")
+    require("PreviousQualityConsoleValues" in subsystem and
+            "PreviousQualityConsoleValues.Reset();" in quality_restore and
+            "if (bAvatarQualityApplied)" in subsystem,
+            "Applied quality CVars must retain and restore their previous values.")
+    require("bApplyChanges" in quality_apply and "if (bApplyChanges)" in quality_apply,
+            "Recommendations marked apply_changes=false must not alter rendering CVars.")
+    require("SetQualityUpdateRate" in face_header and
+            "PrimaryComponentTick.TickInterval = 1.f / static_cast<float>(SafeRate);" in face and
+            "void UAvatarFaceAnimationComponent::RestoreQualityUpdateRate()" in face and
+            "PrimaryComponentTick.TickInterval = PreviousQualityTickInterval;" in face,
+            "The facial animation component must enforce the recommended update rate.")
+    avatar_end_play = function_body(avatar, "void ACompanionTestAvatar::EndPlay(const EEndPlayReason::Type EndPlayReason)")
+    avatar_quality_handler = function_body(avatar, "void ACompanionTestAvatar::HandleAvatarQuality(const FString& Json)")
+    require("if (!bApplyChanges) return;" in avatar_quality_handler and
+            "ApplyProjectSpecificAvatarQuality" in avatar_quality_handler and
+            "FaceAnimation->SetQualityUpdateRate" in avatar_quality_handler and
+            "FaceAnimation->RestoreQualityUpdateRate();" in avatar and
+            "OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar and
+            "OnAvatarQualityReset.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);" in avatar and
+            "OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);" in avatar_end_play and
+            "OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);" in avatar_end_play,
+            "The test avatar must apply animation cadence and forward MetaHuman hair/visibility mapping to Blueprint.")
+    require("LatestAvatarQualityJson = Message;" in subsystem and
+            "OnAvatarQualityReset.Broadcast();" in subsystem and
+            "GetLatestAvatarQualityRecommendation" in subsystem_header and
+            "Client->GetLatestAvatarQualityRecommendation(LatestQuality)" in avatar,
+            "Late-spawned avatar actors must receive the cached current quality recommendation.")
+    require("OnAvatarQualityReceived" in subsystem_header,
+            "Blueprint must receive validated avatar quality state for MetaHuman-specific hair/visibility mapping.")
+    require('QStringLiteral("avatar.quality.recommendation")' in process and
+            "sendAvatarQualityRecommendation" in main,
+            "The desktop host must send the recommendation after companion authentication.")
+    require('QStringLiteral("avatar.quality.recommendation")' in protocol and
+            "validAvatarQualityPayload" in protocol,
+            "The companion protocol must validate the quality recommendation schema.")
 
     print("Unreal companion client source contract checks passed.")
     return 0

@@ -26,6 +26,8 @@ int main() {
 
     // Enumeration is not a compute-runtime test.
     assert(!inventory.runtime_snapshot.gpu_compute_available);
+    assert(inventory.runtime_snapshot.gpu_adapter_available ==
+           !inventory.gpu_adapters.empty());
     return 0;
 }
 #else
