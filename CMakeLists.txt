@@ -15,6 +15,7 @@ endfunction()
 
 add_library(automind_core
     src/runtime/hardware_profile.cpp
+    src/runtime/hardware_upgrade_advisor.cpp
     src/runtime/platform_hardware.cpp
     src/runtime/inference_advisor.cpp
     src/runtime/resource_governor.cpp
