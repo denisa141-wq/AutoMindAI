@@ -236,7 +236,7 @@ void VoicePlaybackController::setEnabled(bool enabled) {
     if (enabled_ == enabled) return;
     enabled_ = enabled;
     emit enabledChanged();
-    if (!enabled()) {
+    if (!this->enabled()) {
         stop();
     } else {
         const QString voiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
@@ -435,7 +435,7 @@ void VoicePlaybackController::startPlayback(
             case QAudioFormat::Float:
                 appendNative(pcm, sample);
                 break;
-            case QAudioFormat::Unknown:
+            default:
                 setStatus(QStringLiteral("Аудиоформат не поддерживается."));
                 playbackEnvelope_.clear();
                 return;
