@@ -6,6 +6,42 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ci.yml
 .github/workflows/ue56-native-validation.yml
 .gitignore
+AutoMindAI current mainline source manifest (maintenance branch snapshot)
+CMakeLists.txt
+FILE_MANIFEST.txt
+Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
+README.md
+Regenerate with: python tools/update_file_manifest.py
+TEST_REPORT.txt
+TEST_REPORT_SECURITY_2026-12-10.txt
+Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
+Unreal/AutoMindAICompanion/Build-UE56.ps1
+Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md
+Unreal/AutoMindAICompanion/README.md
+Unreal/AutoMindAICompanion/RUSSIAN_METAHUMAN_VALIDATION.md
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/AutoMindAICompanion.Build.cs
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AutoMindAICompanionModule.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EmotionAvatarComponent.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionTestAvatar.h
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EmotionAvatarComponent.h
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComponent.h
+Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
+Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
+Unreal/AutoMindAICompanionSample/Config/DefaultEngine.ini
+Unreal/AutoMindAICompanionSample/README.md
+Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample.Target.cs
+Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/AutoMindAICompanionSample.Build.cs
+Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/AutoMindAICompanionSample.cpp
+Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/CompanionSampleGameMode.cpp
+Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/CompanionSampleGameMode.h
+Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
+Validate with: python tools/update_file_manifest.py --check
 android/app/build.gradle.kts
 android/app/src/main/AndroidManifest.xml
 android/app/src/main/java/com/automindai/MainActivity.kt
@@ -16,19 +52,16 @@ android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTest.kt
 android/build.gradle.kts
 android/settings.gradle.kts
-assets/assistant_portrait_speaking.jpg
 assets/assistant_portrait.jpg
+assets/assistant_portrait_speaking.jpg
 assets/avatar_rig_manifest.json
-AutoMindAI current mainline source manifest (maintenance branch snapshot)
-CMakeLists.txt
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
-docs/agents.md
 docs/AI_CHAT.md
 docs/AI_CORE.md
-docs/AI_MEMORY_INTEGRATION.md
 docs/AI_MEMORY.md
+docs/AI_MEMORY_INTEGRATION.md
 docs/AI_RESOURCE_SCHEDULER.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
@@ -47,7 +80,6 @@ docs/BACKUP_RECOVERY.md
 docs/BUILD_RU.md
 docs/CANORA_SETUP_RU.md
 docs/CHANGELOG.md
-docs/ci/qt-build.yml
 docs/DESKTOP_UI.md
 docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
@@ -68,13 +100,11 @@ docs/UNREAL_ENGINE_5_6_VALIDATION.md
 docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
-FILE_MANIFEST.txt
-Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
+docs/agents.md
+docs/ci/qt-build.yml
 modules/README.md
 qml/Avatar3D.qml
 qml/Main.qml
-README.md
-Regenerate with: python tools/update_file_manifest.py
 src/ai/agent_orchestrator.cpp
 src/ai/agent_orchestrator.hpp
 src/ai/conflict_detection.cpp
@@ -156,10 +186,10 @@ src/core/assistant_profile.cpp
 src/core/assistant_profile.hpp
 src/core/config.cpp
 src/core/config.hpp
-src/diagnostics/elm327_client.cpp
-src/diagnostics/elm327_client.hpp
 src/diagnostics/elm327.cpp
 src/diagnostics/elm327.hpp
+src/diagnostics/elm327_client.cpp
+src/diagnostics/elm327_client.hpp
 src/diagnostics/isotp.cpp
 src/diagnostics/isotp.hpp
 src/diagnostics/obd2.cpp
@@ -182,9 +212,9 @@ src/gui/tray_controller.hpp
 src/gui/voice_playback_controller.cpp
 src/gui/voice_playback_controller.hpp
 src/main.cpp
+src/modules/module.hpp
 src/modules/module_registry.cpp
 src/modules/module_registry.hpp
-src/modules/module.hpp
 src/plugins/dynamic_library.cpp
 src/plugins/dynamic_library.hpp
 src/plugins/plugin_api.h
@@ -228,8 +258,6 @@ src/voice/viseme_timeline.cpp
 src/voice/viseme_timeline.hpp
 src/voice/voice_engine.cpp
 src/voice/voice_engine.hpp
-TEST_REPORT_SECURITY_2026-12-10.txt
-TEST_REPORT.txt
 tests/agent_orchestrator_tests.cpp
 tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
@@ -326,11 +354,11 @@ tools/cleanup_repo.sh
 tools/create_assistant_glb.py
 tools/create_avatar_preview_gif.py
 tools/generate_avatar_morph_manifest.py
+tools/hardware/README_RU.md
+tools/hardware/check-smart.ps1
 tools/hardware_sensor_worker/HardwareSensorWorker.csproj
 tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
-tools/hardware/check-smart.ps1
-tools/hardware/README_RU.md
 tools/qwen3_tts_worker.py
 tools/setup_canora_voice.ps1
 tools/setup_qwen3_tts.ps1
@@ -342,33 +370,5 @@ tools/validate_avatar_glb.py
 tools/validate_balsam_avatar.py
 tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
-Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
-Unreal/AutoMindAICompanion/Build-UE56.ps1
-Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md
-Unreal/AutoMindAICompanion/README.md
-Unreal/AutoMindAICompanion/RUSSIAN_METAHUMAN_VALIDATION.md
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/AutoMindAICompanion.Build.cs
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AutoMindAICompanionModule.cpp
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EmotionAvatarComponent.cpp
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionTestAvatar.h
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EmotionAvatarComponent.h
-Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComponent.h
-Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
-Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
-Unreal/AutoMindAICompanionSample/Config/DefaultEngine.ini
-Unreal/AutoMindAICompanionSample/README.md
-Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample.Target.cs
-Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/AutoMindAICompanionSample.Build.cs
-Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/AutoMindAICompanionSample.cpp
-Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/CompanionSampleGameMode.cpp
-Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/CompanionSampleGameMode.h
-Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
-Validate with: python tools/update_file_manifest.py --check
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
