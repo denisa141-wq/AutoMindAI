@@ -259,11 +259,11 @@ src/voice/viseme_timeline.cpp
 src/voice/viseme_timeline.hpp
 src/voice/voice_engine.cpp
 src/voice/voice_engine.hpp
+tests/account_session_coordinator_tests.cpp
 tests/agent_orchestrator_tests.cpp
 tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
-tests/account_session_coordinator_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
