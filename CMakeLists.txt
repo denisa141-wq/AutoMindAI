@@ -44,6 +44,7 @@ add_library(automind_core
     src/backup/backup_change_watcher.cpp
     src/backup/platform_crypto.cpp
     src/security/avatar_profile_repository.cpp
+    src/security/owner_account_store.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
     src/voice/viseme_timeline.cpp
