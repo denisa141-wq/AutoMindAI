@@ -180,8 +180,10 @@ bool BackupRotationCoordinator::rotate(std::span<const std::uint8_t> old_key,
         return abort_and_rollback(error);
 
     auto published_key = key_store_.load_existing(journal.active_key_file, key_error);
-    const bool key_valid = published_key &&
-        journal_store_.verify_new_key(journal, *published_key, crypto_);
+    const auto published_fingerprint = published_key
+        ? BackupRotationJournalStore::key_fingerprint(*published_key, crypto_) : std::nullopt;
+    const bool key_valid = published_fingerprint && expected_fingerprint &&
+        *published_fingerprint == *expected_fingerprint;
     if (published_key) secure_clear_key(*published_key);
     if (!key_valid) return abort_and_rollback(
         "Published protected key failed fingerprint verification: " + key_error);
@@ -232,13 +234,14 @@ bool BackupRotationCoordinator::rollback(const BackupRotationJournal& journal,
 bool BackupRotationCoordinator::finish_committed(const BackupRotationJournal& journal,
     std::string& error) const {
     error.clear();
-    // Remove the authenticated journal before deleting the old key that
-    // authenticates it. A crash before cleanup remains recoverable.
+    // Keep the journal and old authentication key until bulky rollback data
+    // and staging artifacts are removed. A crash during cleanup can then retry.
+    if (!remove_if_present(journal.rollback_store, error) ||
+        !remove_if_present(journal.staged_store, error) ||
+        !remove_if_present(journal.staged_key_file, error)) return false;
+    // The journal must be removed before its old authentication key.
     if (!journal_store_.remove(journal_file_, error)) return false;
-    return remove_if_present(journal.rollback_store, error) &&
-        remove_if_present(journal.rollback_key_file, error) &&
-        remove_if_present(journal.staged_store, error) &&
-        remove_if_present(journal.staged_key_file, error);
+    return remove_if_present(journal.rollback_key_file, error);
 }
 
 bool BackupRotationCoordinator::recover(std::string& error) {
