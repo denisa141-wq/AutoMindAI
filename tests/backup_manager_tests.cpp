@@ -85,6 +85,8 @@ int main() {
     assert(!manager.verify_snapshot(created.snapshot_id).valid);
     assert(!manager.restore_snapshot(created.snapshot_id).success);
     assert(!manager.create_snapshot({"../outside.txt"}).success);
+    assert(!manager.create_snapshot({"..\\outside.txt"}).success);
+    assert(!manager.create_snapshot({"config:alternate-stream"}).success);
     assert(!manager.create_snapshot({}).success);
     assert(!manager.create_snapshot({"config/assistant.ini", "config/assistant.ini"}).success);
 
