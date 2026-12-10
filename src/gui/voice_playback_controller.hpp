@@ -27,6 +27,8 @@ class VoicePlaybackController final : public QObject {
     Q_PROPERTY(bool enabled READ enabled NOTIFY enabledChanged)
     Q_PROPERTY(bool speaking READ speaking NOTIFY speakingChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(float speed READ speed WRITE setSpeed NOTIFY statusChanged)
+    Q_PROPERTY(QString engine READ engine WRITE setEngine NOTIFY statusChanged)
 
 public:
     explicit VoicePlaybackController(QString configPath,
@@ -39,7 +41,11 @@ public:
     [[nodiscard]] bool enabled() const noexcept;
     [[nodiscard]] bool speaking() const noexcept;
     [[nodiscard]] QString status() const;
+    [[nodiscard]] float speed() const noexcept;
+    [[nodiscard]] QString engine() const;
 
+    Q_INVOKABLE void setSpeed(float speed);
+    Q_INVOKABLE void setEngine(const QString& engineId);
     Q_INVOKABLE void setEnabled(bool enabled);
     Q_INVOKABLE void stop();
     Q_INVOKABLE void testVoice();
@@ -65,6 +71,7 @@ private:
     std::shared_ptr<automind::voice::PiperVoiceEngine> piperMaleEngine_;
     std::shared_ptr<automind::voice::VoiceManager> voiceManager_;
     QString preferredEngineId_{QStringLiteral("canora")};
+    QString configPath_;
     automind::voice::VoiceStyle voiceStyle_{automind::voice::VoiceStyle::Calm};
     QPointer<AvatarPresentationBridge> avatar_;
     QPointer<ProfileController> profile_;
