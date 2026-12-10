@@ -362,7 +362,11 @@ bool BackupController::setRetentionCount(int count) {
 }
 
 bool BackupController::includeApplicationData() {
-    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (appData.isEmpty()) {
+        const QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
+        if (!home.isEmpty()) appData = QDir(home).filePath(QStringLiteral(".automindai-data"));
+    }
     if (appData.isEmpty()) {
         setStatus(QStringLiteral("Не удалось определить каталог данных AutoMindAI."));
         return false;
