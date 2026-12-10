@@ -138,13 +138,13 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
  if(ec||!fs::is_directory(source))return {false,{},"Source root unavailable"};
  fs::create_directories(backup_root_,ec);if(ec)return {false,{},"Cannot create backup root"};
  const auto backup=fs::weakly_canonical(backup_root_,ec);if(ec)return {false,{},"Cannot resolve backup root"};
+ auto s=source.begin();auto b=backup.begin();bool nested=true;
+ for(;s!=source.end();++s){if(b==backup.end()||*s!=*b){nested=false;break;}++b;}
+ if(nested)return {false,{},"Backup root must be outside source root"};
 #ifndef _WIN32
  fs::permissions(backup,fs::perms::owner_all,fs::perm_options::replace,ec);
  if(ec)return {false,{},"Cannot restrict backup root permissions"};
 #endif
- auto s=source.begin();auto b=backup.begin();bool nested=true;
- for(;s!=source.end();++s){if(b==backup.end()||*s!=*b){nested=false;break;}++b;}
- if(nested)return {false,{},"Backup root must be outside source root"};
  if(files.empty())return {false,{},"No files selected"};
  const auto id=new_id();const auto stage=backup/(".staging-"+id);const auto published=backup/id;
  fs::create_directory(stage,ec);if(ec)return {false,{},"Cannot create staging directory"};
