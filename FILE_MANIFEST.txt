@@ -244,6 +244,7 @@ src/security/avatar_profile_repository.cpp
 src/security/avatar_profile_repository.hpp
 src/security/owner_account_store.cpp
 src/security/owner_account_store.hpp
+src/security/secure_file_io.hpp
 src/sync/sync_event.cpp
 src/sync/sync_event.hpp
 src/voice/canora_voice_engine.cpp
