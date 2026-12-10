@@ -164,6 +164,11 @@ common::Result<std::optional<AvatarAccountProfile>> AvatarProfileRepository::loa
             make_error(common::ErrorCode::InvalidState, "Active authenticated account required"));
     std::lock_guard lock(mutex_);
     std::error_code ec;
+    if (!fs::exists(root_, ec)) {
+        if (ec) return common::Result<std::optional<AvatarAccountProfile>>::failure(
+            make_error(common::ErrorCode::Io, "Cannot inspect avatar profile root"));
+        return common::Result<std::optional<AvatarAccountProfile>>::success(std::nullopt);
+    }
     const auto root_status = fs::symlink_status(root_, ec);
     if (ec || fs::is_symlink(root_status) || !fs::is_directory(root_status))
         return common::Result<std::optional<AvatarAccountProfile>>::failure(
