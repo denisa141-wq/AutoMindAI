@@ -41,6 +41,7 @@ add_library(automind_core
     src/backup/backup_manager.cpp
     src/backup/backup_rotation_journal.cpp
     src/backup/backup_key_store.cpp
+    src/backup/backup_key_store_recovery.cpp
     src/backup/backup_key_migration.cpp
     src/backup/backup_change_watcher.cpp
     src/backup/platform_crypto.cpp
