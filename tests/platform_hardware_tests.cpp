@@ -32,6 +32,12 @@ int main() {
     assert(cpu_limited.reduce_animation_rate);
     assert(!cpu_limited.allow_background_heavy_tasks);
 
+    HardwareSnapshot exhausted_memory = capable;
+    exhausted_memory.available_ram_mb = 0U;
+    const auto memory_limited = select_runtime_profile(exhausted_memory);
+    assert(memory_limited.tier == PerformanceTier::Minimal);
+    assert(!memory_limited.allow_background_heavy_tasks);
+
     HardwareSnapshot low_disk = capable;
     low_disk.system_drive_space_known = true;
     low_disk.system_drive_total_mb = 512000U;
@@ -44,17 +50,17 @@ int main() {
     HardwareSnapshot invalid_metrics = capable;
     invalid_metrics.cpu_usage_known = true;
     invalid_metrics.cpu_usage_percent = std::numeric_limits<double>::quiet_NaN();
-    // Out-of-range telemetry is treated conservatively by the policy.
+    // Invalid telemetry is treated conservatively by the policy.
     const auto invalid_profile = select_runtime_profile(invalid_metrics);
     assert(invalid_profile.max_parallel_tasks <= 2U);
     assert(!invalid_profile.allow_background_heavy_tasks);
 
-#if !defined(_WIN32)
     PlatformHardwareMonitor monitor;
-    const auto snapshot = monitor.sample();
-    assert(snapshot.logical_cpu_cores == 0U);
-    assert(!snapshot.cpu_usage_known);
-    assert(!snapshot.system_drive_space_known);
+    const auto first_sample = monitor.sample();
+    assert(!first_sample.cpu_usage_known);
+#if !defined(_WIN32)
+    assert(first_sample.logical_cpu_cores == 0U);
+    assert(!first_sample.system_drive_space_known);
 #endif
     return 0;
 }
