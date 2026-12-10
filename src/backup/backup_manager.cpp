@@ -354,6 +354,15 @@ BackupResult BackupManager::rekey_snapshot_store(const fs::path& destination_roo
   return {false,{},"Destination store must be separate from the source store"};
  if(fs::exists(target,ec)||ec)
   return {false,{},"Destination store already exists or cannot be inspected"};
+
+ for(fs::directory_iterator it(source_root,ec),end;!ec&&it!=end;it.increment(ec)){
+  const auto name=it->path().filename().string();
+  if(!valid_id(name))continue;
+  const auto status=it->symlink_status(ec);
+  if(ec||fs::is_symlink(status)||!fs::is_directory(status))
+   return {false,name,"Rotation aborted: unsafe snapshot-store entry"};
+ }
+ if(ec)return {false,{},"Cannot enumerate source snapshot store"};
  const auto snapshots=list_snapshots();
  if(snapshots.empty())return {false,{},"No snapshots are available to rotate"};
  for(const auto& item:snapshots)
