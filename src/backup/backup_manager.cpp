@@ -36,6 +36,7 @@ bool has_symlink(const fs::path& root, const fs::path& relative) {
         current /= part;
         std::error_code ec;
         const auto status = fs::symlink_status(current, ec);
+        if (ec == std::errc::no_such_file_or_directory) return false;
         if (ec || fs::is_symlink(status)) return true;
     }
     return false;
@@ -64,17 +65,22 @@ std::optional<std::vector<BackupFile>> read_manifest(const fs::path& path) {
     if (!in || !std::getline(in, magic) || magic != "AUTOMINDAI_BACKUP_V1") return std::nullopt;
     std::vector<BackupFile> result;
     std::unordered_set<std::string> seen;
-    std::string digest, name;
-    std::uintmax_t size = 0;
-    while (in >> digest >> size >> std::quoted(name)) {
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty()) return std::nullopt;
+        std::istringstream row(line);
+        std::string digest, name;
+        std::uintmax_t size = 0;
+        if (!(row >> digest >> size >> std::quoted(name))) return std::nullopt;
+        row >> std::ws;
+        if (!row.eof()) return std::nullopt;
         fs::path relative(name);
         if (!valid_digest(digest) || !safe_relative(relative) ||
             !seen.insert(relative.generic_string()).second || result.size() >= 100000U)
             return std::nullopt;
         result.push_back({relative, size, digest});
-        name.clear();
     }
-    if (!in.eof() || result.empty()) return std::nullopt;
+    if (in.bad() || result.empty()) return std::nullopt;
     return result;
 }
 }
