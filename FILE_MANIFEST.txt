@@ -69,6 +69,7 @@ docs/AVATAR_DESIGN.md
 docs/AVATAR_EYE_ANATOMY_AND_GAZE.md
 docs/AVATAR_ORAL_ANATOMY.md
 docs/AVATAR_RIGGING_GUIDE.md
+docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
 docs/AVATAR_VISUAL_REFERENCE.md
 docs/BACKUP_FOLLOWUP.md
 docs/BACKUP_KEY_MIGRATION_PLAN.md
@@ -339,6 +340,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_avatar_runtime_morph_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
 tests/test_generate_avatar_morph_manifest.py
