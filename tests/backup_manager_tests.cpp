@@ -77,10 +77,25 @@ int main(){
  write_file(source/"config"/"legacy.ini","overwritten");
  assert(manager.restore_snapshot("0000000000000001-1").success);
  {std::ifstream in(source/"config"/"legacy.ini",std::ios::binary);const std::string text((std::istreambuf_iterator<char>(in)),{});assert(text=="legacy-v2-data");}
+
+ const std::vector<std::uint8_t> rotated_key(32U,0x3cU);
+ const auto rotated_store=temp/"rotated-backups";
+ const auto rotation=manager.rekey_snapshot_store(rotated_store,rotated_key);
+ assert(rotation.success&&rotation.snapshot_id=="rotated-3");
+ BackupManager rotated_manager(source,rotated_store,digest,rotated_key);
+ for(const auto& item:manager.list_snapshots()){
+  assert(item.valid&&rotated_manager.verify_snapshot(item.id).valid);
+ }
+ assert(manager.verify_snapshot(created.snapshot_id).valid);
+ assert(rotated_manager.verify_snapshot(created.snapshot_id).valid);
  const auto manifest=backup/created.snapshot_id/"manifest.txt";std::string original_manifest;
  {std::ifstream in(manifest,std::ios::binary);original_manifest.assign(std::istreambuf_iterator<char>(in),{});}
  {std::ofstream out(manifest,std::ios::binary|std::ios::app);out<<"truncated malformed manifest record";}
  assert(!manager.verify_snapshot(created.snapshot_id).valid);
+
+ const auto rejected_rotation=temp/"rejected-rotated-store";
+ assert(!manager.rekey_snapshot_store(rejected_rotation,rotated_key).success);
+ assert(!fs::exists(rejected_rotation));
  {std::ofstream out(manifest,std::ios::binary|std::ios::trunc);out<<original_manifest;}
  {auto altered=original_manifest;const auto pos=altered.find("assistant.ini");assert(pos!=std::string::npos);altered[pos]='V';
   std::ofstream out(manifest,std::ios::binary|std::ios::trunc);out<<altered;}
