@@ -32,6 +32,16 @@ The voice.* keys in config/default.ini define the preferred backend, voice, spee
 5. Implemented: the desktop settings page exposes Canora/Piper/Qwen3 engine preference, a persisted 0.5×–2.0× speech-speed control, voice test and stop controls. The assistant profile exposes speech enablement, Russian male/female selection and Calm/Neutral/Technical/Friendly style selection. Qwen3 applies these style instructions directly; Canora and Piper retain their model-defined voice character and do not guarantee expressive style changes. The speed control is passed to Canora/Piper as synthesis parameters; Qwen3 receives a natural-language pace hint, so its exact speaking rate is model-dependent. Qwen3 still requires the isolated runtime/model setup described below and `voice.qwen3.enabled = true`; the GUI does not silently download or enable a 4.5-GB model. Configure `voice.piper_executable`, `voice.piper_model` (female Russian voice) and `voice.piper_male_model` for a separate male Russian Piper voice. The male model setting is empty by default: install a compatible male ONNX model and matching `.json` metadata, then set its path. AutoMindAI does not assume that a model filename corresponds to a particular voice. Canora setup is described in [CANORA_SETUP_RU.md](CANORA_SETUP_RU.md).
 
 
+## Offline Russian speech recognition (STT)
+
+The desktop UI includes a push-to-talk microphone control. It records at most 30 seconds, normalizes input to mono 16 kHz PCM16 WAV, and sends the temporary recording to a resident local Faster-Whisper worker. Recognized Russian text is passed to the existing chat controller; the assistant response then uses the selected TTS backend. Audio is not uploaded to a cloud transcription service. Temporary WAV files are deleted after processing or cancellation.
+
+Install explicitly from the repository root in PowerShell:
+
+    .\\tools\\setup_whisper_stt.ps1
+
+The setup creates a separate Python 3.12 environment and downloads the multilingual Faster-Whisper small model into models/whisper-small. Set voice.stt.python and voice.stt.model_dir to the absolute paths printed by the script if the application is installed outside the repository. Set voice.stt.device to cpu or cuda when automatic device selection is not appropriate. The model is not downloaded at application startup. The microphone requires Windows microphone permission and a supported input device. Recognition is push-to-talk, not continuous wake-word listening.
+
 ## Qwen3-TTS (optional)
 
 The first Qwen backend uses the official Qwen3-TTS 1.7B VoiceDesign model. The official model card lists Russian among its supported languages and supports natural-language voice/style instructions. The model is published under Apache-2.0; retain the upstream license and notices when redistributing it. The model download is approximately 4.5 GB, excluding the Python/PyTorch runtime and caches.
