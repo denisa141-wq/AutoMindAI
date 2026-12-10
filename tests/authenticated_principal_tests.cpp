@@ -17,7 +17,7 @@ public:
     automind::common::Result<VerifiedAuthentication> verify(std::string_view credentials) override {
         if (credentials != "valid-test-credential") {
             return automind::common::Result<VerifiedAuthentication>::failure(
-                automind::common::Error::make(automind::automind::common::ErrorCode::InvalidArgument, "rejected"));
+                automind::common::Error::make(automind::common::ErrorCode::InvalidArgument, "rejected"));
         }
         return automind::common::Result<VerifiedAuthentication>::success(claims);
     }
