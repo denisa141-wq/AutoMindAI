@@ -1,0 +1,142 @@
+#include "runtime/resource_task_scheduler.hpp"
+
+#include <algorithm>
+#include <limits>
+#include <utility>
+
+namespace automind::runtime {
+
+ResourceTaskScheduler::Lease::Lease(
+    ResourceTaskScheduler* owner, std::uint64_t reserved_memory_mb) noexcept
+    : owner_(owner), reserved_memory_mb_(reserved_memory_mb) {}
+
+ResourceTaskScheduler::Lease::~Lease() { release(); }
+
+ResourceTaskScheduler::Lease::Lease(Lease&& other) noexcept
+    : owner_(std::exchange(other.owner_, nullptr)),
+      reserved_memory_mb_(std::exchange(other.reserved_memory_mb_, 0U)) {}
+
+ResourceTaskScheduler::Lease& ResourceTaskScheduler::Lease::operator=(Lease&& other) noexcept {
+    if (this != &other) {
+        release();
+        owner_ = std::exchange(other.owner_, nullptr);
+        reserved_memory_mb_ = std::exchange(other.reserved_memory_mb_, 0U);
+    }
+    return *this;
+}
+
+ResourceTaskScheduler::Lease::operator bool() const noexcept {
+    return owner_ != nullptr;
+}
+
+void ResourceTaskScheduler::Lease::release() noexcept {
+    if (owner_) {
+        owner_->release(reserved_memory_mb_);
+        owner_ = nullptr;
+        reserved_memory_mb_ = 0U;
+    }
+}
+
+ResourceTaskScheduler::ResourceTaskScheduler(std::size_t max_waiting_tasks)
+    : max_waiting_tasks_(max_waiting_tasks) {}
+
+void ResourceTaskScheduler::update_policy(AiTaskPolicy policy) {
+    policy.max_parallel_tasks = std::clamp(policy.max_parallel_tasks, 1U, 64U);
+    {
+        std::lock_guard lock(mutex_);
+        policy_ = policy;
+    }
+    changed_.notify_all();
+}
+
+bool ResourceTaskScheduler::can_start_locked(
+    const AiTaskRequest& request, std::uint64_t ticket) const noexcept {
+    if (waiters_.empty() || waiters_.front() != ticket ||
+        active_tasks_ >= policy_.max_parallel_tasks) {
+        return false;
+    }
+    if (request.task_class == AiTaskClass::BackgroundHeavy &&
+        !policy_.allow_background_heavy_tasks) {
+        return false;
+    }
+    if (request.requires_memory_budget) {
+        if (!policy_.memory_budget_known ||
+            request.estimated_memory_mb == 0U ||
+            request.estimated_memory_mb > policy_.available_task_memory_mb) {
+            return false;
+        }
+        if (reserved_memory_mb_ > policy_.available_task_memory_mb -
+                                      request.estimated_memory_mb) {
+            return false;
+        }
+    }
+    return true;
+}
+
+std::optional<ResourceTaskScheduler::Lease> ResourceTaskScheduler::acquire(
+    const AiTaskRequest& request, std::chrono::milliseconds timeout,
+    std::string* error) {
+    std::unique_lock lock(mutex_);
+    if (request.requires_memory_budget &&
+        (!policy_.memory_budget_known || request.estimated_memory_mb == 0U ||
+         request.estimated_memory_mb > policy_.available_task_memory_mb)) {
+        if (error) *error = "Task memory requirement exceeds the verified resource budget";
+        return std::nullopt;
+    }
+    if (waiters_.size() >= max_waiting_tasks_) {
+        if (error) *error = "AI task queue is full";
+        return std::nullopt;
+    }
+
+    const std::uint64_t ticket = next_ticket_++;
+    waiters_.push_back(ticket);
+    const bool ready = changed_.wait_for(lock, timeout, [&] {
+        return can_start_locked(request, ticket);
+    });
+    if (!ready) {
+        const auto it = std::find(waiters_.begin(), waiters_.end(), ticket);
+        if (it != waiters_.end()) waiters_.erase(it);
+        lock.unlock();
+        changed_.notify_all();
+        if (error) *error = "Timed out waiting for an available AI resource slot";
+        return std::nullopt;
+    }
+
+    waiters_.pop_front();
+    ++active_tasks_;
+    if (request.requires_memory_budget) {
+        reserved_memory_mb_ += request.estimated_memory_mb;
+    }
+    const auto reserved = request.requires_memory_budget
+        ? request.estimated_memory_mb : 0U;
+    lock.unlock();
+    changed_.notify_all();
+    return Lease(this, reserved);
+}
+
+void ResourceTaskScheduler::release(std::uint64_t reserved_memory_mb) noexcept {
+    {
+        std::lock_guard lock(mutex_);
+        if (active_tasks_ > 0U) --active_tasks_;
+        reserved_memory_mb_ = reserved_memory_mb_ >= reserved_memory_mb
+            ? reserved_memory_mb_ - reserved_memory_mb : 0U;
+    }
+    changed_.notify_all();
+}
+
+std::uint32_t ResourceTaskScheduler::active_tasks() const noexcept {
+    std::lock_guard lock(mutex_);
+    return active_tasks_;
+}
+
+std::size_t ResourceTaskScheduler::waiting_tasks() const noexcept {
+    std::lock_guard lock(mutex_);
+    return waiters_.size();
+}
+
+std::uint64_t ResourceTaskScheduler::reserved_memory_mb() const noexcept {
+    std::lock_guard lock(mutex_);
+    return reserved_memory_mb_;
+}
+
+} // namespace automind::runtime
