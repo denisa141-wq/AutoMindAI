@@ -141,8 +141,17 @@ void SpeechRecognitionController::ensureWorker() {
             if (listening_) {
                 listening_ = false;
                 recording_ = false;
-                if (audioSource_) audioSource_->stop();
+                if (audioSource_) {
+                    audioSource_->stop();
+                    audioSource_->deleteLater();
+                    audioSource_ = nullptr;
+                }
+                audioInput_ = nullptr;
                 emit listeningChanged();
+            }
+            if (audioFile_) {
+                const QString path = audioFile_->fileName();
+                audioFile_->close(); QFile::remove(path); audioFile_->deleteLater(); audioFile_ = nullptr;
             }
             emit busyChanged();
             setStatus(QStringLiteral("Процесс Whisper завершился (код ") + QString::number(code) + QStringLiteral(")."));
@@ -157,6 +166,12 @@ void SpeechRecognitionController::handleWorkerOutput() {
     workerOutput_ += worker_->readAllStandardOutput();
     if (workerOutput_.size() > 32 * 1024) {
         workerOutput_.clear();
+        transcribing_ = false;
+        emit busyChanged();
+        if (audioFile_) {
+            const QString path = audioFile_->fileName();
+            audioFile_->close(); QFile::remove(path); audioFile_->deleteLater(); audioFile_ = nullptr;
+        }
         setStatus(QStringLiteral("Ответ Whisper превышает допустимый размер."));
         return;
     }
@@ -168,6 +183,12 @@ void SpeechRecognitionController::handleWorkerOutput() {
         QJsonParseError parseError{};
         const auto doc = QJsonDocument::fromJson(line, &parseError);
         if (parseError.error != QJsonParseError::NoError || !doc.isObject()) {
+            transcribing_ = false;
+            emit busyChanged();
+            if (audioFile_) {
+                const QString path = audioFile_->fileName();
+                audioFile_->close(); QFile::remove(path); audioFile_->deleteLater(); audioFile_ = nullptr;
+            }
             setStatus(QStringLiteral("Whisper вернул некорректный ответ."));
             continue;
         }
