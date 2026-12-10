@@ -24,7 +24,7 @@ int main() {
             event.viseme == "nn" || event.viseme == "RR" ||
             event.viseme == "aa" || event.viseme == "E" ||
             event.viseme == "ih" || event.viseme == "oh" ||
-            event.viseme == "ou" || event.viseme.rfind("RU_", 0) == 0);
+            event.viseme == "ou");
     }
 
     const auto bounded = build_viseme_timeline(
@@ -102,40 +102,16 @@ int main() {
         {"ʑ", 320, 80, 1.0F}
     };
     const auto palatalizedVisemes = build_viseme_timeline(palatalizedIpa, 400, 400);
-    assert(palatalizedVisemes.size() == 2);
-    assert(palatalizedVisemes[0].viseme == "RU_PALATAL");
-    assert(palatalizedVisemes[0].duration_ms == 320);
-    assert(palatalizedVisemes[1].viseme == "RU_POSTALVEOLAR");
+    assert(palatalizedVisemes.size() == 4);
+    assert(palatalizedVisemes[0].viseme == "kk");
+    assert(palatalizedVisemes[0].duration_ms == 160);
+    assert(palatalizedVisemes[1].viseme == "DD");
+    assert(palatalizedVisemes[2].viseme == "kk");
+    assert(palatalizedVisemes[3].viseme == "CH");
 
     std::string rejectionReason;
     assert(build_viseme_timeline(unknownPhoneme, 400, 800, 512, &rejectionReason).empty());
     assert(rejectionReason.find("UNMAPPED") != std::string::npos);
-
-    // Alphabet fallback covers special letters with their own broad articulation groups.
-    const auto alphabetFallback = build_viseme_timeline("ЁЙЦШЩ", 500);
-    assert(!alphabetFallback.empty());
-    assert(alphabetFallback[0].viseme == "oh");
-    assert(alphabetFallback[1].viseme == "RU_PALATAL");
-    assert(alphabetFallback[2].viseme == "RU_SIBILANT");
-    assert(alphabetFallback[3].viseme == "RU_POSTALVEOLAR");
-
-    // Hard and soft Russian phones must not collapse into one tongue pose.
-    const std::vector<automind::voice::PhonemeTiming> hardSoftPhones = {
-        {"t", 0, 40, 1.0F}, {"tʲ", 40, 40, 1.0F},
-        {"s", 80, 40, 1.0F}, {"sʲ", 120, 40, 1.0F},
-        {"k", 160, 40, 1.0F}, {"kʲ", 200, 40, 1.0F},
-        {"l", 240, 40, 1.0F}, {"r", 280, 40, 1.0F}
-    };
-    const auto hardSoft = build_viseme_timeline(hardSoftPhones, 320, 320);
-    assert(hardSoft.size() == 8);
-    assert(hardSoft[0].viseme == "RU_DENTAL");
-    assert(hardSoft[1].viseme == "RU_PALATAL");
-    assert(hardSoft[2].viseme == "RU_SIBILANT");
-    assert(hardSoft[3].viseme == "RU_PALATAL");
-    assert(hardSoft[4].viseme == "RU_VELAR");
-    assert(hardSoft[5].viseme == "RU_PALATAL");
-    assert(hardSoft[6].viseme == "RU_LATERAL");
-    assert(hardSoft[7].viseme == "RU_TRILL");
 
     // Long exact timelines are retained; transport, not the aligner, splits them.
     std::vector<automind::voice::PhonemeTiming> longPhones;

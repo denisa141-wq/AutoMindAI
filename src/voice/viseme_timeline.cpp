@@ -49,6 +49,7 @@ struct WeightedViseme { std::string name; float weight; };
 WeightedViseme classify(std::uint32_t cp) {
     // ASCII is normalized to lowercase; Cyrillic uppercase is mapped explicitly.
     if (cp >= 'A' && cp <= 'Z') cp += 'a' - 'A';
+    if (cp == 0x401) cp = 0x451; // Ё is outside the contiguous А-Я block.
     if (cp >= 0x410 && cp <= 0x42F) cp += 0x20;
     switch (cp) {
     case 'a': return {"aa", 1.35F};
