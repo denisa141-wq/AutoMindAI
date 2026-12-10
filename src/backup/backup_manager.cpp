@@ -25,8 +25,9 @@ struct ManifestData { unsigned int version{2U}; std::vector<BackupFile> files; }
 std::atomic<unsigned long long> sequence{0};
 
 std::optional<std::vector<std::uint8_t>> derive_encryption_key(
-    const Sha256Provider& crypto, std::span<const std::uint8_t> master_key) {
-    constexpr std::string_view label = "AutoMindAI backup file encryption key v1";
+    const Sha256Provider& crypto, std::span<const std::uint8_t> master_key,
+    std::string_view snapshot_id) {
+    const std::string label = "AutoMindAI backup file encryption key v1:" + std::string(snapshot_id);
     const auto hex = crypto.hmac_sha256(label, master_key);
     if (!hex || hex->size() != 64U) return std::nullopt;
     std::vector<std::uint8_t> result;
@@ -153,7 +154,7 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
  if(ec){std::error_code ignored;fs::remove_all(stage,ignored);return {false,{},"Cannot restrict staging directory permissions"};}
 #endif
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(stage,ignored);};
- auto derived_key=derive_encryption_key(crypto_provider_,manifest_key_);
+ auto derived_key=derive_encryption_key(crypto_provider_,manifest_key_,id);
  if(!derived_key){cleanup();return {false,{},"Cannot derive encryption key"};}
  SecretBuffer encryption_key{std::move(*derived_key)};
  std::vector<BackupFile> entries;
