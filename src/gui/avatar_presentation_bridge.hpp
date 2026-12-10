@@ -3,7 +3,11 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QElapsedTimer>
+#include <QJsonObject>
 #include <cstdint>
+
+#include "avatar/eye_gaze_controller.hpp"
 
 #include "avatar/avatar_controller.hpp"
 #include "runtime/resource_governor.hpp"
@@ -93,6 +97,7 @@ public:
     void setEmotionFromText(const QString& response);
     Q_INVOKABLE bool setWindStrength(float strength);
     Q_INVOKABLE bool setSpeechLevel(float level);
+    Q_INVOKABLE QJsonObject companionState() const;
 
 signals:
     void stateChanged();
@@ -100,12 +105,17 @@ signals:
 private:
     void synchronize();
     void refreshHardwareProfile();
+    void refreshEyeState();
     void setActivity(automind::avatar::Activity activity);
 
     ProfileController* profile_{nullptr};
     automind::avatar::AvatarController controller_;
+    automind::avatar::EyeGazeController eyeGazeController_;
+    automind::avatar::EyeTarget eyeTarget_{};
     automind::runtime::ResourceGovernor resourceGovernor_;
     QTimer hardwareRefreshTimer_;
+    QTimer eyeUpdateTimer_;
+    QElapsedTimer eyeUpdateClock_;
     QString performanceTier_{QStringLiteral("Minimal")};
     QString resourcePressure_{QStringLiteral("Normal")};
     QString avatarMode_{QStringLiteral("TwoDimensional")};

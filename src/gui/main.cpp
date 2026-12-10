@@ -2,12 +2,14 @@
 #include "chat_controller.hpp"
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
+#include "backup_controller.hpp"
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
 #include "companion/companion_process_manager.hpp"
 #include <QSettings>
 #endif
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
 #include "voice_playback_controller.hpp"
+#include "speech_recognition_controller.hpp"
 #endif
 
 #include <QApplication>
@@ -54,8 +56,18 @@ int main(int argc, char* argv[]) {
             qWarning() << "AutoMindAI Unreal companion:" << reason;
         });
     QObject::connect(&companion, &automind::companion::CompanionProcessManager::ready,
-        &app, []() {
+        &app, [&companion, &avatar]() {
             qInfo() << "AutoMindAI Unreal companion authenticated.";
+            QString error;
+            if (!companion.sendAvatarState(avatar.companionState(), &error) && !error.isEmpty())
+                qWarning() << "AutoMindAI initial avatar state:" << error;
+        });
+    QObject::connect(&avatar, &AvatarPresentationBridge::stateChanged,
+        &app, [&companion, &avatar]() {
+            if (!companion.isConnected()) return;
+            QString error;
+            if (!companion.sendAvatarState(avatar.companionState(), &error) && !error.isEmpty())
+                qWarning() << "AutoMindAI avatar state update:" << error;
         });
     QSettings companionSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
     const QString companionExecutable = companionSettings.value(
@@ -79,6 +91,9 @@ int main(int argc, char* argv[]) {
 #endif
     QObject::connect(&chat, &ChatController::assistantResponseReceived,
         &voice, &VoicePlaybackController::speak);
+    SpeechRecognitionController speech(QString::fromStdString(configPath.string()));
+    QObject::connect(&speech, &SpeechRecognitionController::transcriptReady,
+        &chat, &ChatController::sendMessage);
 #endif
     QObject::connect(&chat, &ChatController::busyChanged, &avatar,
         [&avatar, &chat]() { avatar.setThinking(chat.busy()); });
@@ -87,14 +102,18 @@ int main(int argc, char* argv[]) {
     avatar.setThinking(chat.busy());
     QQmlApplicationEngine engine;
     TrayController trayController(&app);
+    BackupController backupController(QString::fromStdString(configPath.string()));
     engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
+    engine.rootContext()->setContextProperty(QStringLiteral("backupController"), &backupController);
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
     engine.rootContext()->setContextProperty(QStringLiteral("voiceController"), &voice);
+    engine.rootContext()->setContextProperty(QStringLiteral("speechRecognitionController"), &speech);
 #else
     engine.rootContext()->setContextProperty(QStringLiteral("voiceController"), nullptr);
+    engine.rootContext()->setContextProperty(QStringLiteral("speechRecognitionController"), nullptr);
 #endif
 #ifdef AUTOMINDAI_HAS_RIGGED_AVATAR
     const QString riggedAvatarPath = QDir(QCoreApplication::applicationDirPath())

@@ -38,3 +38,18 @@ The curve map is exposed with `GetFaceCurves()`. The MetaHuman Face Animation Bl
 - Emotion and speech can overlap without one overwriting the other.
 - EndPlay removes both avatar-state and speech-event delegates.
 - The generated GLB path remains functional and does not require MetaHuman.
+
+## Gaze protocol consumption
+
+The desktop host publishes `avatar.state` immediately after companion authentication and whenever its presentation state changes. The eye controller refreshes at approximately 30 Hz; each payload contains all eight emotion channels and a validated gaze object with bilateral automatic blink values. The component consumes the optional `payload.gaze` object from `avatar.state`. It validates all six required eye values again at the Unreal boundary (yaw -25..25 degrees, pitch -15..15 degrees, blink 0..1) and accepts optional `ambient_luminance` in 0..1. A missing gaze object targets neutral eye rotations and open eyelids for backwards compatibility. Malformed gaze rejects the complete avatar-state update.
+
+The Blueprint-pure `GetGazeParameters()` function exposes smoothed left/right yaw and pitch, blink amounts, and the optional luminance estimate. Values are interpolated with bounded frame delta and clamped each tick. The Animation Blueprint must map these values to the selected MetaHuman eye and eyelid controls; no rig-specific curve names or direct bone rotations are assumed by the C++ component. Ambient luminance is data only: pupil-size response still requires a separately authored, validated rig mapping. Camera access is not performed by this component.
+
+### Gaze Animation Blueprint wiring
+
+1. On the game thread, obtain `UFaceCurveDriverComponent` from the owning MetaHuman actor and read `GetGazeParameters()`.
+2. Cache the struct for the animation update; do not query actor components from worker-thread update code.
+3. Map left/right yaw and pitch to the actual eye-control channels for the installed MetaHuman rig, respecting the component's anatomical limits.
+4. Map blink values to eyelid controls, where 0 means open and 1 means fully closed.
+5. If `bHasAmbientLuminance` is true, optionally map luminance to a separately smoothed pupil-diameter control. Do not treat luminance as a pupil diameter.
+6. Validate neutral fallback, independent eye movement, convergence and blinking in a close-up preview. Exact rig mapping remains asset/version-specific.

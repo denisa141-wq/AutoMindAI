@@ -90,7 +90,10 @@ float AvatarController::lip_sync_level() const noexcept {
 void AvatarController::update_facial_pose() noexcept {
     const auto& e = state_.expression;
     auto& f = state_.face;
-    f.eye_blink_left = f.eye_blink_right = clamp01(e.fatigue * 0.35F);
+
+    // Eyelid closure is driven by the dedicated blink controller, not by a
+    // persistent emotion weight. Mapping fatigue here held the eyes 35% shut.
+    f.eye_blink_left = f.eye_blink_right = 0.0F;
     f.brow_down_left = f.brow_down_right = clamp01(e.fatigue * 0.18F);
     f.brow_inner_up_left = f.brow_inner_up_right =
         clamp01(e.sadness * 0.72F + e.surprise * 0.65F + e.curiosity * 0.28F + e.interest * 0.12F);
