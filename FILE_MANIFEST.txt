@@ -15,6 +15,7 @@ Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
 Unreal/AutoMindAICompanion/Build-UE56.ps1
 Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md
 Unreal/AutoMindAICompanion/README.md
+Unreal/AutoMindAICompanion/RUSSIAN_ARTICULATION_MAPPING.md
 Unreal/AutoMindAICompanion/RUSSIAN_METAHUMAN_VALIDATION.md
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/AutoMindAICompanion.Build.cs
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AutoMindAICompanionModule.cpp
