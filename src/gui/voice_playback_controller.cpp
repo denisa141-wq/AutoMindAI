@@ -177,6 +177,7 @@ void VoicePlaybackController::setSpeed(float speed) {
     setStatus(settings.status() == QSettings::NoError
         ? QStringLiteral("Скорость речи сохранена.")
         : QStringLiteral("Не удалось сохранить скорость речи."));
+    emit speedChanged();
 }
 
 void VoicePlaybackController::setEngine(const QString& engineId) {
@@ -192,6 +193,7 @@ void VoicePlaybackController::setEngine(const QString& engineId) {
         setStatus(QStringLiteral("Qwen3-TTS выключен в конфигурации. Установите модель и включите voice.qwen3.enabled."));
     else
         setStatus(QStringLiteral("Предпочтительный голосовой движок: ") + preferredEngineId_);
+    emit engineChanged();
 }
 
 void VoicePlaybackController::setStatus(QString status) {
