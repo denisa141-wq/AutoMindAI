@@ -14,6 +14,7 @@ class QTimer;
 class SpeechRecognitionController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool listening READ listening NOTIFY listeningChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
 
 public:
@@ -21,6 +22,7 @@ public:
     ~SpeechRecognitionController() override;
 
     [[nodiscard]] bool listening() const noexcept { return listening_; }
+    [[nodiscard]] bool busy() const noexcept { return listening_ || waitingForWorker_ || transcribing_; }
     [[nodiscard]] QString status() const { return status_; }
 
     Q_INVOKABLE void startListening();
@@ -29,6 +31,7 @@ public:
 
 signals:
     void listeningChanged();
+    void busyChanged();
     void statusChanged();
     void transcriptReady(const QString& text);
 
@@ -56,6 +59,7 @@ private:
     bool listening_{false};
     bool sttEnabled_{true};
     bool waitingForWorker_{false};
+    bool transcribing_{false};
     bool recording_{false};
     QString status_;
 };
