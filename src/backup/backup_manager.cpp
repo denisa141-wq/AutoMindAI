@@ -420,15 +420,17 @@ BackupResult BackupManager::rekey_snapshot_store(const fs::path& destination_roo
    if(ec||!crypto_provider_.encrypt_file(plaintext,encrypted_output,new_file_key.bytes)){
     cleanup();return {false,id,"Cannot encrypt rotated snapshot payload"};
    }
-   const auto checked=work/(path_to_utf8(item.relative_path)+".rekey-check");
-   if(!crypto_provider_.decrypt_file(encrypted_output,checked,new_file_key.bytes)){
+   const auto checked=work/"verify-new"/item.relative_path;
+   fs::create_directories(checked.parent_path(),ec);
+   if(ec||!crypto_provider_.decrypt_file(encrypted_output,checked,new_file_key.bytes)){
     cleanup();return {false,id,"Rotated payload authentication check failed"};
    }
    const auto checked_size=fs::file_size(checked,ec);
    const auto checked_digest=crypto_provider_.sha256_file(checked);
-   fs::remove(checked,ec);
-   fs::remove(plaintext,ec);
-   if(ec||checked_size!=item.size_bytes||!checked_digest||*checked_digest!=item.sha256){
+   std::error_code remove_error;
+   fs::remove(checked,remove_error);
+   fs::remove(plaintext,remove_error);
+   if(ec||remove_error||checked_size!=item.size_bytes||!checked_digest||*checked_digest!=item.sha256){
     cleanup();return {false,id,"Rotated payload integrity check failed"};
    }
    entries.push_back(item);
