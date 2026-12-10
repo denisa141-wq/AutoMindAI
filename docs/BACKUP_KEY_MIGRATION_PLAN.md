@@ -41,6 +41,12 @@ Until these tests pass, do not enable cross-device restore, key export, or key r
 The core now exposes BackupManager::rekey_snapshot_store. It creates a separate destination store, preserves snapshot IDs, upgrades V2 snapshots to V3 encrypted snapshots, re-encrypts V3 snapshots, verifies plaintext size/SHA-256 before and after encryption, and reopens every staged snapshot with the new key. The source store is not modified. This primitive is not yet a coordinated key rotation: transaction journaling, atomic store/key swap, rollback, and crash recovery remain required before rotation can be enabled.
 
 
+## Exclusive rotation operation lock
+
+`BackupRotationLock` now provides a process-wide, non-blocking exclusive lock. Windows uses `LockFileEx`; POSIX uses `flock` on a private, no-follow regular file. The lock file remains on disk by design: ownership is represented by the kernel lock, so a process crash releases the lock without stale-lock cleanup. The coordinator must hold this lock across preparation, journal transitions, both store/key swaps, verification, and recovery.
+
+This is a locking primitive and its contention test only. The transactional coordinator, safe swap/recovery algorithm, and crash/fault-injection tests remain outstanding.
+
 ## Transaction journal storage
 
 BackupRotationJournalStore is implemented as a durable, versioned, HMAC-authenticated journal primitive. It stores transaction phase, active/staged/rollback paths for the snapshot store and protected key, plus old/new key fingerprints. It rejects unsafe path layouts and tampering. The coordinator and idempotent crash-recovery state machine are still outstanding; the primitive alone does not make rotation safe to run.
