@@ -159,8 +159,8 @@ src/backup/backup_key_migration.hpp
 src/backup/backup_key_store.cpp
 src/backup/backup_key_store.hpp
 src/backup/backup_manager.cpp
-src/backup/backup_rotation_journal.cpp
 src/backup/backup_manager.hpp
+src/backup/backup_rotation_journal.cpp
 src/backup/backup_rotation_journal.hpp
 src/backup/platform_crypto.cpp
 src/backup/platform_crypto.hpp
