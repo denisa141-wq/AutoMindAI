@@ -12,6 +12,8 @@ public:
  virtual ~Sha256Provider() = default;
  [[nodiscard]] virtual std::optional<std::string> sha256_file(const std::filesystem::path& file) const = 0;
  [[nodiscard]] virtual std::optional<std::string> hmac_sha256(std::string_view message, std::span<const std::uint8_t> key) const = 0;
+ [[nodiscard]] virtual bool encrypt_file(const std::filesystem::path&, const std::filesystem::path&, std::span<const std::uint8_t>) const { return false; }
+ [[nodiscard]] virtual bool decrypt_file(const std::filesystem::path&, const std::filesystem::path&, std::span<const std::uint8_t>) const { return false; }
 };
 struct BackupFile { std::filesystem::path relative_path; std::uintmax_t size_bytes{0}; std::string sha256; };
 struct BackupResult { bool success{false}; std::string snapshot_id; std::string error; };
