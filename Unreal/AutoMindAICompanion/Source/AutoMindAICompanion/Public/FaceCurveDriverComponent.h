@@ -50,6 +50,13 @@ struct AUTOMINDAICOMPANION_API FCompanionSpeechCurveNames
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueUp = TEXT("CTRL_expressions_tongueUp");
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueDown = TEXT("CTRL_expressions_tongueDown");
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueCurl = TEXT("CTRL_expressions_tongueCurl");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueTipRaise = TEXT("CTRL_expressions_tongueTipRaise");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueFrontRaise = TEXT("CTRL_expressions_tongueFrontRaise");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueMidRaise = TEXT("CTRL_expressions_tongueMidRaise");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueBackRaise = TEXT("CTRL_expressions_tongueBackRaise");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueGroove = TEXT("CTRL_expressions_tongueGroove");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueLateral = TEXT("CTRL_expressions_tongueLateral");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|Face|Speech") FName TongueTrill = TEXT("CTRL_expressions_tongueTrill");
 };
 
 /** Maps a host emotion channel to a MetaHuman face curve or skeletal-mesh morph target. */
