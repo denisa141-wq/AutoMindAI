@@ -277,6 +277,14 @@ bool BackupRotationCoordinator::recover(std::string& error) {
         error = "Cannot authenticate rotation journal: " + load_error;
         return false;
     }
+    auto expected_rollback_key = active_key_file_;
+    expected_rollback_key += ".rotation-rollback";
+    if (journal->active_store != active_store_ ||
+        journal->active_key_file != active_key_file_ ||
+        journal->rollback_key_file != expected_rollback_key) {
+        error = "Authenticated rotation journal does not belong to this coordinator";
+        return false;
+    }
     if (journal->phase == BackupRotationPhase::Committed) {
         auto new_key = key_store_.load_existing(journal->active_key_file, key_error);
         const bool valid = new_key && journal_store_.verify_new_key(*journal, *new_key, crypto_);
