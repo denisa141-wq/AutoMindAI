@@ -289,7 +289,7 @@ bool is_https_endpoint(const std::string& url) {
 std::string make_endpoint(std::string base_url) {
     while (!base_url.empty() && base_url.back() == '/') base_url.pop_back();
     constexpr const char* suffix = "/chat/completions";
-    constexpr std::size_t suffix_size = 16;
+    constexpr std::size_t suffix_size = sizeof("/chat/completions") - 1U;
     if (base_url.size() >= suffix_size &&
         base_url.compare(base_url.size() - suffix_size, suffix_size, suffix) == 0) {
         return base_url;
