@@ -7,9 +7,45 @@
 #include <iterator>
 #include <vector>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
 #include <sys/stat.h>
 #endif
+
+namespace {
+bool overwrite_file_for_tamper_test(const std::filesystem::path& path, const std::string& bytes) {
+#ifdef _WIN32
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER zero{};
+    bool ok = SetFilePointerEx(file, zero, nullptr, FILE_BEGIN) != 0 &&
+        SetEndOfFile(file) != 0;
+    std::size_t offset = 0U;
+    while (ok && offset < bytes.size()) {
+        const auto chunk = static_cast<DWORD>(std::min<std::size_t>(
+            bytes.size() - offset, static_cast<std::size_t>(MAXDWORD)));
+        DWORD written = 0U;
+        ok = WriteFile(file, bytes.data() + offset, chunk, &written, nullptr) != 0 &&
+            written == chunk;
+        offset += written;
+    }
+    ok = ok && FlushFileBuffers(file) != 0;
+    CloseHandle(file);
+    return ok;
+#else
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output.is_open()) return false;
+    output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    output.flush();
+    return output.good();
+#endif
+}
+} // namespace
 
 using namespace automind::backup;
 namespace fs = std::filesystem;
@@ -77,13 +113,7 @@ int main() {
     const auto mac_offset = mac_marker + std::string("HMAC-SHA256 ").size();
     assert(mac_offset < bytes.size() && bytes[mac_offset] != '\\n');
     bytes[mac_offset] = bytes[mac_offset] == '0' ? '1' : '0';
-    {
-        std::ofstream output(journal_path, std::ios::binary | std::ios::trunc);
-        assert(output.is_open());
-        output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        output.flush();
-        assert(output.good());
-    }
+    assert(overwrite_file_for_tamper_test(journal_path, bytes));
     assert(!store.load(journal_path, old_key, crypto, error));
 
     BackupRotationJournal unsafe = journal;
