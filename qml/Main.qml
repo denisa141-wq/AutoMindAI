@@ -14,6 +14,32 @@ ApplicationWindow {
     }
 
 
+    FileDialog {
+        id: backupFilesDialog
+        title: "Выберите файлы для резервирования внутри исходной папки"
+        fileMode: FileDialog.OpenFiles
+        nameFilters: ["Все файлы (*)"]
+        onAccepted: backupController.addFiles(selectedFiles)
+    }
+    FolderDialog {
+        id: backupSourceFolderDialog
+        title: "Выберите исходную папку данных"
+        onAccepted: backupController.setSourceRoot(selectedFolder.toLocalFile())
+    }
+    FolderDialog {
+        id: backupDestinationFolderDialog
+        title: "Выберите папку для резервных копий"
+        onAccepted: backupController.setBackupRoot(selectedFolder.toLocalFile())
+    }
+    MessageDialog {
+        id: restoreConfirmDialog
+        property string snapshotId: ""
+        title: "Подтверждение восстановления"
+        text: "Файлы из выбранной резервной копии заменят текущие файлы. Продолжить?"
+        buttons: MessageDialog.Yes | MessageDialog.No
+        onAccepted: backupController.restoreSnapshot(snapshotId, true)
+    }
+
     id: window
     width: 1280
     height: 820
@@ -84,6 +110,7 @@ ApplicationWindow {
                 NavButton { label: "Диагностика"; symbol: "⌁"; selected: page === "diagnostics"; onClicked: page = "diagnostics" }
                 NavButton { label: "ECU / Прошивки"; symbol: "▤"; selected: page === "ecu"; onClicked: page = "ecu" }
                 NavButton { label: "База знаний"; symbol: "▧"; selected: page === "knowledge"; onClicked: page = "knowledge" }
+                NavButton { label: "Резервные копии"; symbol: "▣"; selected: page === "backup"; onClicked: page = "backup" }
                 Item { Layout.fillHeight: true }
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#26384b" }
                 NavButton { label: "AI-ассистент"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
@@ -784,6 +811,7 @@ ApplicationWindow {
                                             text: page === "diagnostics" ? "Рабочее место диагностики электронных систем автомобиля"
                                                 : page === "ecu" ? "Анализ блоков управления, Flash и EEPROM"
                                                 : page === "knowledge" ? "Техническая документация и накопленные материалы"
+                                                : page === "backup" ? "Зашифрованные копии, проверка целостности и восстановление"
                                                 : "Параметры приложения и персонализация"
                                             color: "#91a0b2"; font.pixelSize: 11
                                         }
@@ -881,6 +909,138 @@ ApplicationWindow {
                                         title: "Проверка материалов"
                                         subtitle: "Планируется проверка источников, версий и целостности добавленных файлов."
                                         status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 14
+                                    visible: page === "backup"
+
+                                    FeatureCard {
+                                        title: "Защита резервных копий"
+                                        subtitle: "Новые снимки шифруются AES-256-GCM. На Windows ключ защищён DPAPI текущего пользователя. Старые V2-копии остаются доступными для восстановления."
+                                        status: backupController.status
+                                        Layout.preferredHeight: 128
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Исходная папка"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: backupController.sourceRoot
+                                            color: "#91a0b2"; font.pixelSize: 10
+                                            elide: Text.ElideMiddle
+                                        }
+                                        Button { text: "Выбрать"; onClicked: backupSourceFolderDialog.open() }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Папка копий"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: backupController.backupRoot
+                                            color: "#91a0b2"; font.pixelSize: 10
+                                            elide: Text.ElideMiddle
+                                        }
+                                        Button { text: "Выбрать"; onClicked: backupDestinationFolderDialog.open() }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12; color: "#162333"; border.color: "#2a4055"
+                                        implicitHeight: backupFilesColumn.implicitHeight + 28
+                                        ColumnLayout {
+                                            id: backupFilesColumn
+                                            anchors.fill: parent; anchors.margins: 14; spacing: 8
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                Text { text: "Файлы в списке резервирования"; color: "#f1f5fa"; font.pixelSize: 13; font.bold: true }
+                                                Item { Layout.fillWidth: true }
+                                                Button { text: "Добавить"; onClicked: backupFilesDialog.open() }
+                                            }
+                                            Repeater {
+                                                model: backupController.files
+                                                delegate: RowLayout {
+                                                    Layout.fillWidth: true
+                                                    Text { Layout.fillWidth: true; text: modelData; color: "#aebccc"; font.pixelSize: 10; elide: Text.ElideMiddle }
+                                                    Button { text: "Удалить"; onClicked: backupController.removeFile(index) }
+                                                }
+                                            }
+                                            Text {
+                                                visible: backupController.files.length === 0
+                                                text: "Файлы не выбраны. Добавляйте только нужные данные; исходные файлы не удаляются."
+                                                color: "#d3a65c"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Button {
+                                            text: "Создать копию сейчас"
+                                            highlighted: true
+                                            enabled: backupController.files.length > 0
+                                            onClicked: backupController.createSnapshot()
+                                        }
+                                        Button { text: "Обновить список"; onClicked: backupController.refreshSnapshots() }
+                                        Item { Layout.fillWidth: true }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true; spacing: 3
+                                            Text { text: "Автоматическое резервирование"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                            Text { text: "Проверка выбранных файлов каждые 2 секунды. После изменения создаётся новая копия с небольшой задержкой."; color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                                        }
+                                        Switch {
+                                            checked: backupController.autoBackupEnabled
+                                            enabled: backupController.files.length > 0
+                                            onToggled: backupController.setAutoBackupEnabled(checked)
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Хранить последних проверенных копий"; color: "#e5ebf3"; font.pixelSize: 11 }
+                                        SpinBox {
+                                            from: 1; to: 1000
+                                            value: backupController.retentionCount
+                                            onValueModified: backupController.setRetentionCount(value)
+                                        }
+                                        Text { text: "Повреждённые копии автоматически не удаляются."; color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                                    }
+
+                                    Text { text: "История резервных копий"; color: "#f1f5fa"; font.pixelSize: 15; font.bold: true }
+                                    Repeater {
+                                        model: backupController.snapshots
+                                        delegate: Rectangle {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 62
+                                            radius: 10; color: "#162333"; border.color: modelData.valid ? "#2a4055" : "#805b3d"
+                                            RowLayout {
+                                                anchors.fill: parent; anchors.margins: 10; spacing: 8
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true; spacing: 3
+                                                    Text { text: modelData.id; color: "#e5ebf3"; font.pixelSize: 10; elide: Text.ElideMiddle }
+                                                    Text { text: modelData.valid ? ("Проверена · формат V" + modelData.version) : ("Ошибка проверки · " + modelData.errors); color: modelData.valid ? "#63c7a6" : "#d3a65c"; font.pixelSize: 9; elide: Text.ElideRight }
+                                                }
+                                                Button { text: "Проверить"; onClicked: backupController.verifySnapshot(modelData.id) }
+                                                Button {
+                                                    text: "Восстановить"
+                                                    enabled: modelData.valid
+                                                    onClicked: { restoreConfirmDialog.snapshotId = modelData.id; restoreConfirmDialog.open() }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        visible: backupController.snapshots.length === 0
+                                        text: "Пока нет резервных копий."
+                                        color: "#91a0b2"; font.pixelSize: 10
                                     }
                                 }
 
@@ -1193,6 +1353,7 @@ ApplicationWindow {
         if (page === "diagnostics") return "Диагностика"
         if (page === "ecu") return "ECU / Прошивки"
         if (page === "knowledge") return "База знаний"
+        if (page === "backup") return "Резервные копии"
         if (page === "memory") return "Память ассистента"
         if (page === "settings") return "Настройки"
         return "Обзор"
