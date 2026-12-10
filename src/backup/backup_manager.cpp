@@ -31,7 +31,7 @@ bool safe_relative(const fs::path& path) {
     const auto text = path.generic_string();
     return text.find('\n') == std::string::npos &&
            text.find('\r') == std::string::npos &&
-           text.find('\\\\') == std::string::npos &&
+           text.find('\\') == std::string::npos &&
            text.find(':') == std::string::npos &&
            text.find('\\0') == std::string::npos;
 }
