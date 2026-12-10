@@ -1,4 +1,5 @@
 #include "backup/backup_key_migration.hpp"
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <fstream>
@@ -122,8 +123,9 @@ bool BackupKeyMigration::export_key(std::span<const std::uint8_t> master_key,
      out.write(reinterpret_cast<const char*>(kMagic.data()),static_cast<std::streamsize>(kMagic.size()));
      put_u32(out,kIterations);out.write(reinterpret_cast<const char*>(salt.data()),static_cast<std::streamsize>(salt.size()));
      put_u32(out,static_cast<std::uint32_t>(payload_size));
-     out<<in.rdbuf();out.flush();if(!out.good()||!in.eof()){error="Cannot assemble encrypted export envelope";return false;}}
-    std::error_code ec;std::filesystem::create_directories(envelope_file.parent_path(),ec);
+     out<<in.rdbuf();out.flush();if(!out.good()||in.bad()){error="Cannot assemble encrypted export envelope";return false;}}
+    std::error_code ec;
+    if(!envelope_file.parent_path().empty())std::filesystem::create_directories(envelope_file.parent_path(),ec);
     if(ec){error="Cannot create export directory";return false;}
     return publish_private(output_temp,envelope_file,error);
 }
@@ -140,7 +142,7 @@ bool BackupKeyMigration::import_key(const std::filesystem::path& envelope_file,
     std::ifstream in(envelope_file,std::ios::binary);if(!in){error="Cannot open key envelope";return false;}
     std::vector<unsigned char> bytes(static_cast<std::size_t>(size));
     in.read(reinterpret_cast<char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
-    if(!in||!in.eof()){error="Cannot read complete key envelope";return false;}
+    if(in.gcount()!=static_cast<std::streamsize>(bytes.size())||in.bad()){error="Cannot read complete key envelope";return false;}
     if(!std::equal(kMagic.begin(),kMagic.end(),bytes.begin())){error="Unsupported key envelope format";return false;}
     const auto iterations=get_u32(bytes.data()+8U);
     if(iterations<kMinIterations||iterations>kMaxIterations){error="Key envelope KDF parameters are outside accepted limits";return false;}
