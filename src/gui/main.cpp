@@ -3,9 +3,17 @@
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
 #include "backup_controller.hpp"
+#include "runtime/hardware_sensor_worker.hpp"
+#include "runtime/hardware_telemetry_aggregator.hpp"
+#include "runtime/hardware_upgrade_advisor.hpp"
+#include "runtime/hardware_profile.hpp"
+#include "runtime/avatar_quality_policy.hpp"
+#ifdef AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY
+#include "runtime/hardware_inventory_windows.hpp"
+#include "runtime/windows_device_inventory.hpp"
+#endif
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
 #include "companion/companion_process_manager.hpp"
-#include <QSettings>
 #endif
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
 #include "voice_playback_controller.hpp"
@@ -21,7 +29,10 @@
 #include <QUrl>
 #include <QByteArray>
 #include <QDebug>
+#include <QSettings>
+#include <QJsonArray>
 
+#include <algorithm>
 #include <filesystem>
 
 static std::filesystem::path executablePath(const QString& argv0) {
@@ -50,17 +61,105 @@ int main(int argc, char* argv[]) {
     ChatController chat(QString::fromStdString(configPath.string()));
     AvatarPresentationBridge avatar(&profile);
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+    automind::runtime::HardwareSnapshot hardwareSnapshot;
+#endif
+
+#ifdef AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY
+    const auto windowsHardware = automind::runtime::collect_windows_hardware_inventory();
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+    hardwareSnapshot = windowsHardware.runtime_snapshot;
+#endif
+    const auto startupRuntimeProfile =
+        automind::runtime::select_runtime_profile(windowsHardware.runtime_snapshot);
+    qInfo() << "AutoMindAI Windows hardware inventory:"
+            << "CPU" << QString::fromStdString(windowsHardware.cpu_name)
+            << "logical cores" << windowsHardware.runtime_snapshot.logical_cpu_cores
+            << "RAM MB" << windowsHardware.runtime_snapshot.total_ram_mb
+            << "available RAM MB" << windowsHardware.runtime_snapshot.available_ram_mb
+            << "GPU adapters" << static_cast<qsizetype>(windowsHardware.gpu_adapters.size())
+            << "runtime tier" << static_cast<int>(startupRuntimeProfile.tier);
+    for (const auto& gpu : windowsHardware.gpu_adapters) {
+        qInfo() << "AutoMindAI GPU:"
+                << QString::fromStdString(gpu.name)
+                << "vendor" << Qt::hex << gpu.vendor_id
+                << "device" << Qt::hex << gpu.device_id
+                << "dedicated memory MB" << Qt::dec << gpu.dedicated_memory_mb;
+    }
+
+    const auto windowsDevices = automind::runtime::collect_windows_device_inventory();
+    const auto driverVersionCount = std::count_if(
+        windowsDevices.present_devices.begin(), windowsDevices.present_devices.end(),
+        [](const auto& device) { return device.driver_version_available; });
+    qInfo() << "AutoMindAI Windows device inventory:"
+            << "storage devices" << static_cast<qsizetype>(windowsDevices.storage_devices.size())
+            << "present PnP devices" << static_cast<qsizetype>(windowsDevices.present_devices.size())
+            << "driver versions available" << static_cast<qsizetype>(driverVersionCount);
+    for (const auto& disk : windowsDevices.storage_devices) {
+        qInfo() << "AutoMindAI storage:"
+                << QString::fromStdString(disk.model)
+                << "bus" << QString::fromStdString(disk.bus_type)
+                << "capacity GiB" << (static_cast<double>(disk.capacity_bytes) / (1024.0 * 1024.0 * 1024.0));
+    }
+#endif
+
+    // Optional read-only hardware telemetry. Missing worker binaries never
+    // prevent the desktop application from starting.
+    automind::runtime::HardwareSensorWorker hardwareSensorWorker;
+    automind::runtime::HardwareTelemetryAggregator hardwareTelemetry;
+    bool hardwarePressureAnnounced = false;
+    QSettings hardwareSettings(QString::fromStdString(configPath.string()), QSettings::IniFormat);
+    const QString defaultHardwareWorker = QDir(QCoreApplication::applicationDirPath())
+        .filePath(QStringLiteral("hardware_sensor_worker/AutoMindAI.HardwareSensorWorker.exe"));
+    const QString configuredHardwareWorker = hardwareSettings.value(
+        QStringLiteral("hardware.sensor_worker_executable"), defaultHardwareWorker).toString().trimmed();
+    const QFileInfo configuredWorkerInfo(configuredHardwareWorker);
+    const QString resolvedHardwareWorker = configuredWorkerInfo.isAbsolute()
+        ? configuredWorkerInfo.absoluteFilePath()
+        : QDir(QCoreApplication::applicationDirPath())
+            .absoluteFilePath(configuredHardwareWorker);
+    const QFileInfo hardwareWorkerInfo(resolvedHardwareWorker);
+    if (hardwareWorkerInfo.exists() && hardwareWorkerInfo.isFile()) {
+        hardwareSensorWorker.configure(hardwareWorkerInfo.absoluteFilePath(),
+            {QStringLiteral("--interval-ms"), QStringLiteral("1000")});
+        QObject::connect(&hardwareSensorWorker, &automind::runtime::HardwareSensorWorker::diagnostic,
+            &app, [](const QString& message) {
+                qWarning() << "AutoMindAI hardware sensor worker:" << message;
+            });
+        QObject::connect(&hardwareSensorWorker,
+            &automind::runtime::HardwareSensorWorker::snapshotReceived,
+            &app, [&hardwareTelemetry, &hardwarePressureAnnounced](const QJsonObject& snapshot) {
+                const auto telemetry = hardwareTelemetry.ingest(snapshot);
+                const auto assessment = automind::runtime::assess_hardware_upgrades(telemetry, {});
+                if (telemetry.sustained_pressure && assessment.telemetry_sufficient) {
+                    if (!hardwarePressureAnnounced) {
+                        qWarning() << "AutoMindAI hardware advisor:"
+                                   << QString::fromStdString(assessment.explanation);
+                    }
+                    hardwarePressureAnnounced = true;
+                } else {
+                    hardwarePressureAnnounced = false;
+                }
+            });
+        hardwareSensorWorker.start();
+    } else {
+        qInfo() << "AutoMindAI hardware sensor worker is not installed; continuing without sensor telemetry.";
+    }
+#ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
+    const auto startupAvatarQuality = automind::runtime::select_avatar_quality(hardwareSnapshot);
     automind::companion::CompanionProcessManager companion;
     QObject::connect(&companion, &automind::companion::CompanionProcessManager::failed,
         &app, [](const QString& reason) {
             qWarning() << "AutoMindAI Unreal companion:" << reason;
         });
     QObject::connect(&companion, &automind::companion::CompanionProcessManager::ready,
-        &app, [&companion, &avatar]() {
+        &app, [&companion, &startupAvatarQuality, &avatar]() {
             qInfo() << "AutoMindAI Unreal companion authenticated.";
-            QString error;
-            if (!companion.sendAvatarState(avatar.companionState(), &error) && !error.isEmpty())
-                qWarning() << "AutoMindAI initial avatar state:" << error;
+            QString qualityError;
+            if (!companion.sendAvatarQualityRecommendation(startupAvatarQuality, &qualityError))
+                qWarning() << "AutoMindAI avatar quality recommendation was not sent:" << qualityError;
+            QString avatarError;
+            if (!companion.sendAvatarState(avatar.companionState(), &avatarError) && !avatarError.isEmpty())
+                qWarning() << "AutoMindAI initial avatar state:" << avatarError;
         });
     QObject::connect(&avatar, &AvatarPresentationBridge::stateChanged,
         &app, [&companion, &avatar]() {
@@ -110,10 +209,12 @@ int main(int argc, char* argv[]) {
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
 #ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
     engine.rootContext()->setContextProperty(QStringLiteral("voiceController"), &voice);
-    engine.rootContext()->setContextProperty(QStringLiteral("speechRecognitionController"), &speech);
 #else
     engine.rootContext()->setContextProperty(QStringLiteral("voiceController"), nullptr);
     engine.rootContext()->setContextProperty(QStringLiteral("speechRecognitionController"), nullptr);
+#endif
+#ifdef AUTOMINDAI_HAS_QT_MULTIMEDIA
+    engine.rootContext()->setContextProperty(QStringLiteral("speechRecognitionController"), &speech);
 #endif
 #ifdef AUTOMINDAI_HAS_RIGGED_AVATAR
     const QString riggedAvatarPath = QDir(QCoreApplication::applicationDirPath())

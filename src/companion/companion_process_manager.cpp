@@ -171,6 +171,53 @@ bool CompanionProcessManager::sendSpeechEnded(const QString& turnId, QString* er
     return sendSpeechMessage(QStringLiteral("speech.ended"), turnId, nullptr, 0, 1, 0, error);
 }
 
+bool CompanionProcessManager::sendAvatarQualityRecommendation(
+    const automind::runtime::AvatarQualitySettings& settings, QString* error) {
+    if (!server_.isAuthenticated()) {
+        if (error) *error = QStringLiteral("Unreal companion is not connected");
+        return false;
+    }
+
+    QString tier;
+    switch (settings.tier) {
+    case automind::runtime::PerformanceTier::Minimal:
+        tier = QStringLiteral("Minimal");
+        break;
+    case automind::runtime::PerformanceTier::Balanced:
+        tier = QStringLiteral("Balanced");
+        break;
+    case automind::runtime::PerformanceTier::High:
+        tier = QStringLiteral("High");
+        break;
+    }
+
+    Message message;
+    message.type = QStringLiteral("avatar.quality.recommendation");
+    message.session_id = sessionId_;
+    message.sequence = ++outboundSequence_;
+    message.payload.insert(QStringLiteral("policy_version"), 1);
+    message.payload.insert(QStringLiteral("tier"), tier);
+    message.payload.insert(QStringLiteral("screen_percentage"), settings.screen_percentage);
+    message.payload.insert(QStringLiteral("texture_pool_mb"), static_cast<int>(settings.texture_pool_mb));
+    message.payload.insert(QStringLiteral("shadow_quality"), settings.shadow_quality);
+    message.payload.insert(QStringLiteral("effects_quality"), settings.effects_quality);
+    message.payload.insert(QStringLiteral("animation_update_hz"), settings.animation_update_hz);
+    message.payload.insert(QStringLiteral("hair_quality"),
+        settings.hair_quality == automind::runtime::AvatarHairQuality::Strands
+            ? QStringLiteral("strands") : QStringLiteral("cards"));
+    message.payload.insert(QStringLiteral("enable_post_processing"), settings.enable_post_processing);
+    message.payload.insert(QStringLiteral("enable_three_dimensional_avatar"),
+                           settings.enable_three_dimensional_avatar);
+    message.payload.insert(QStringLiteral("apply_changes"), settings.apply_changes);
+    message.payload.insert(QStringLiteral("safety_limited"), settings.safety_limited);
+
+    if (!server_.send(message, error)) {
+        --outboundSequence_;
+        return false;
+    }
+    return true;
+}
+
 bool CompanionProcessManager::sendSpeechMessage(const QString& type, const QString& turnId,
                                                 const QJsonArray* events, quint32 batchIndex, quint32 batchCount,
                                                 qint64 playbackStartUnixMs, QString* error) {
