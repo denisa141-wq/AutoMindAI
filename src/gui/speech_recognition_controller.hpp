@@ -54,6 +54,7 @@ private:
     QByteArray capturedPcm_;
     QByteArray workerOutput_;
     bool listening_{false};
+    bool sttEnabled_{true};
     bool waitingForWorker_{false};
     bool recording_{false};
     QString status_;
