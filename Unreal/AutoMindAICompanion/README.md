@@ -38,30 +38,8 @@ If the socket closes or authentication does not complete within eight seconds, t
 ## Test avatar
 Add `ACompanionTestAvatar` to a test level. It automatically subscribes to `OnAvatarState` on BeginPlay and removes the subscription on EndPlay. It reads the eight emotion channels from `payload.emotion` and changes its primitive head, eyes and mouth. No MetaHuman asset is required.
 
-Example host event:
-```json
-{
-  "protocol": 1,
-  "type": "avatar.state",
-  "session_id": "host-issued-session",
-  "sequence": 12,
-  "payload": {
-    "emotion": {
-      "joy": 0.8,
-      "sadness": 0.0,
-      "surprise": 0.1,
-      "empathy": 0.5,
-      "interest": 0.7,
-      "fatigue": 0.0,
-      "motivation": 0.6,
-      "curiosity": 0.9
-    }
-  }
-}
-```
-
 ## Facial morph mapping
-`UEmotionAvatarComponent` exposes eight semantic channels and maps them to the exact face-morph names exported by the generated assistant GLB: `mouthSmileLeft/Right`, `mouthFrownLeft/Right`, `jawOpen`, `browInnerUpLeft/Right`, `eyeBlinkLeft/Right`, `browDownLeft/Right` and `mouthPucker`. Multiple semantic channels may share a physical morph; their weights are combined so one channel cannot overwrite another. The CI-generated `avatar_morph_manifest.json` is the source of truth for mesh and target names. Confirm that the selected Unreal SkeletalMesh contains these targets before use. This is not yet a MetaHuman Control Rig adapter; map the semantic channels to the selected MetaHuman face rig separately.
+`UEmotionAvatarComponent` accepts all eight semantic emotion channels and maps the channels with direct facial expressions to the generated assistant GLB morph targets, including `mouthSmileLeft/Right`, `mouthFrownLeft/Right`, `jawOpen`, `browInnerUpLeft/Right`, `browDownLeft/Right` and `mouthPucker`. Fatigue remains an emotional/behavioral signal and is intentionally not mapped to `eyeBlinkLeft/Right`; a persistent fatigue-to-blink mapping would leave the eyes partly closed. Eye closure is owned by the dedicated eye-gaze/blink controller. For the full Unreal companion path, prefer `UFaceCurveDriverComponent`, which consumes emotion, gaze and speech-viseme events. Use only one component to write a given face mesh's curves or morph targets. The CI-generated `avatar_morph_manifest.json` is the source of truth for mesh and target names. Confirm that the selected Unreal SkeletalMesh contains these targets before use.
 
 ## Security and limitations
 - The Qt host binds to loopback; the Unreal client accepts only `127.0.0.1`.
