@@ -49,6 +49,7 @@ struct WeightedViseme { std::string name; float weight; };
 WeightedViseme classify(std::uint32_t cp) {
     // ASCII is normalized to lowercase; Cyrillic uppercase is mapped explicitly.
     if (cp >= 'A' && cp <= 'Z') cp += 'a' - 'A';
+    if (cp == 0x401) cp = 0x451; // Ё is outside the contiguous А-Я block.
     if (cp >= 0x410 && cp <= 0x42F) cp += 0x20;
     switch (cp) {
     case 'a': return {"aa", 1.35F};
@@ -58,21 +59,19 @@ WeightedViseme classify(std::uint32_t cp) {
     case 'u': return {"ou", 1.2F};
     case 0x430: case 0x44F: return {"aa", 1.35F}; // а я
     case 0x44D: case 0x435: return {"E", 1.25F}; // э е
-    case 0x438: case 0x44B: case 0x439: return {"ih", 1.15F}; // и ы й
-    case 0x43E: return {"oh", 1.3F}; // о
+    case 0x438: case 0x44B: return {"ih", 1.15F}; // и ы
+    case 0x439: return {"RU_PALATAL", 0.9F}; // й
+    case 0x43E: case 0x451: return {"oh", 1.3F}; // о ё (fallback approximation)
     case 0x443: case 0x44E: return {"ou", 1.2F}; // у ю
     case 0x431: case 0x43F: case 0x43C: case 'b': case 'p': case 'm':
         return {"PP", 0.9F};
     case 0x444: case 0x432: case 'f': case 'v': return {"FF", 0.85F};
-    case 0x442: case 0x434: case 0x43D: case 0x43B:
-    case 't': case 'd': case 'n': case 'l': return {"DD", 0.8F};
-    case 0x43A: case 0x433: case 0x445: case 'k': case 'g': case 'h':
-        return {"kk", 0.82F};
-    case 0x447: case 0x448: case 0x449: case 0x436:
-    case 'j': case 'c': return {"CH", 0.95F};
-    case 0x441: case 0x437: case 0x446: case 's': case 'z':
-        return {"SS", 0.8F};
-    case 0x440: case 'r': return {"RR", 0.9F};
+    case 0x442: case 0x434: case 0x43D: case 't': case 'd': case 'n': return {"RU_DENTAL", 0.8F};
+    case 0x43B: case 'l': return {"RU_LATERAL", 0.8F};
+    case 0x43A: case 0x433: case 0x445: case 'k': case 'g': case 'h': return {"RU_VELAR", 0.82F};
+    case 0x447: case 0x448: case 0x449: case 0x436: case 'j': return {"RU_POSTALVEOLAR", 0.95F};
+    case 0x441: case 0x437: case 0x446: case 's': case 'z': case 'c': return {"RU_SIBILANT", 0.8F};
+    case 0x440: case 'r': return {"RU_TRILL", 0.9F};
     case 0x44A: case 0x44C: return {"sil", 0.25F};
     default:
         if (cp == ' ' || cp == '\t' || cp == '\n' || cp == '\r' ||
@@ -177,31 +176,28 @@ std::vector<VisemeEvent> build_viseme_timeline(
         if (original == "f" || original == "fʲ" || original == "fʲː" || original == "fː" ||
             original == "v" || original == "vʲ" || original == "vʲː" || original == "vː")
             return "FF";
-        if (original == "t" || original == "tʲ" || original == "tʲː" || original == "t̪" ||
-            original == "t̪ː" || original == "d" || original == "dʲ" || original == "dʲː" ||
-            original == "d̪" || original == "d̪ː" || original == "n̪" || original == "n̪ː" ||
+        if (original == "t" || original == "t̪" || original == "t̪ː" || original == "d" ||
+            original == "d̪" || original == "d̪ː" || original == "n" || original == "n̪" || original == "n̪ː") return "RU_DENTAL";
+        if (original == "tʲ" || original == "tʲː" || original == "dʲ" || original == "dʲː" ||
             original == "ɲ" || original == "ɲː" || original == "nʲ" || original == "nʲː" ||
-            original == "l" || original == "lʲ" ||
-            original == "ɫ" || original == "ɫː" || original == "ʎ" || original == "ʎː")
-            return "DD";
-        if (original == "k" || original == "kː" || original == "kʲ" || original == "kʲː" ||
-            original == "g" || original == "gː" || original == "ɡ" || original == "ɡː" ||
-            original == "ɡʲ" || original == "ɡʲː" || original == "c" || original == "cː" ||
-            original == "ɟ" || original == "ɟː" || original == "x" || original == "xː" ||
-            original == "xʲ" || original == "xʲː" || original == "ç" || original == "ɣ")
-            return "kk";
-        if (original == "s" || original == "sʲ" || original == "sʲː" || original == "s̪" ||
-            original == "s̪ː" || original == "z" || original == "zʲ" || original == "zʲː" ||
-            original == "z̪" || original == "z̪ː" || original == "ts" || original == "tsʲ" ||
-            original == "t̪s̪" || original == "t̪s̪ː" || original == "d̪z̪" || original == "d̪z̪ː" || original == "dzʲː")
-            return "SS";
-        if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" || original == "dʐː" ||
-            original == "ʂ" || original == "ʂː" || original == "ʐ" || original == "ʐː" ||
-            original == "ɕ" || original == "ɕː" || original == "ʑ" || original == "ʑː")
-            return "CH";
-        if (original == "r" || original == "rʲ" || original == "rʲː" || original == "rː")
-            return "RR";
-        if (original == "j" || original == "jː") return "ih";
+            original == "lʲ" || original == "ʎ" || original == "ʎː") return "RU_PALATAL";
+        if (original == "l" || original == "ɫ" || original == "ɫː") return "RU_LATERAL";
+        if (original == "k" || original == "kː" || original == "g" || original == "gː" ||
+            original == "ɡ" || original == "ɡː" || original == "x" || original == "xː" || original == "ɣ") return "RU_VELAR";
+        if (original == "kʲ" || original == "kʲː" || original == "gʲ" || original == "gʲː" ||
+            original == "ɡʲ" || original == "ɡʲː" ||
+            original == "c" || original == "cː" || original == "ɟ" || original == "ɟː" ||
+            original == "xʲ" || original == "xʲː" || original == "ç") return "RU_PALATAL";
+        if (original == "s" || original == "s̪" || original == "s̪ː" || original == "z" ||
+            original == "z̪" || original == "z̪ː" || original == "ts" || original == "t̪s̪" ||
+            original == "t̪s̪ː" || original == "d̪z̪" || original == "d̪z̪ː") return "RU_SIBILANT";
+        if (original == "sʲ" || original == "sʲː" || original == "zʲ" || original == "zʲː" ||
+            original == "tsʲ" || original == "dzʲː") return "RU_PALATAL";
+        if (original == "tɕ" || original == "tɕː" || original == "tʂ" || original == "tʂː" ||
+            original == "dʐː" || original == "ʂ" || original == "ʂː" || original == "ʐ" ||
+            original == "ʐː" || original == "ɕ" || original == "ɕː" || original == "ʑ" || original == "ʑː") return "RU_POSTALVEOLAR";
+        if (original == "r" || original == "rʲ" || original == "rʲː" || original == "rː") return "RU_TRILL";
+        if (original == "j" || original == "jː") return "RU_PALATAL";
         std::transform(token.begin(), token.end(), token.begin(),
             [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
 
@@ -224,18 +220,14 @@ std::vector<VisemeEvent> build_viseme_timeline(
             return "FF";
         if (token == "TH" || token == "DH")
             return "TH";
-        if (token == "T" || token == "D" || token == "N" || token == "L")
-            return "DD";
+        if (token == "T" || token == "D" || token == "N") return "RU_DENTAL";
+        if (token == "L") return "RU_LATERAL";
         if (token == "K" || token == "G" || token == "NG" ||
-            token == "KH" || token == "GH")
-            return "kk";
+            token == "KH" || token == "GH") return "RU_VELAR";
         if (token == "CH" || token == "JH" || token == "SH" ||
-            token == "ZH" || token == "J")
-            return "CH";
-        if (token == "S" || token == "Z" || token == "TS" || token == "DZ")
-            return "SS";
-        if (token == "R" || token == "RR")
-            return "RR";
+            token == "ZH" || token == "J") return "RU_POSTALVEOLAR";
+        if (token == "S" || token == "Z" || token == "TS" || token == "DZ") return "RU_SIBILANT";
+        if (token == "R" || token == "RR") return "RU_TRILL";
         if (token == "SIL" || token == "SP" || token == "SPN" ||
             token == "PAUSE" || token == "HH")
             return "sil";

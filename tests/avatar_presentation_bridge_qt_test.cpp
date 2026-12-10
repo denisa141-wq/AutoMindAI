@@ -105,6 +105,12 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
     CHECK(bridge.lipSyncLevel() == 0.0F);
     CHECK(!bridge.setSpeechLevel(-0.1F));
     CHECK(!bridge.setSpeechLevel(1.1F));
+    CHECK(bridge.setTonguePose(0.2F, 0.3F, 0.1F, 0.4F));
+    CHECK(std::abs(bridge.tongueOut() - 0.2F) < 0.0001F);
+    CHECK(std::abs(bridge.tongueUp() - 0.3F) < 0.0001F);
+    CHECK(std::abs(bridge.tongueDown() - 0.1F) < 0.0001F);
+    CHECK(std::abs(bridge.tongueCurl() - 0.4F) < 0.0001F);
+    CHECK(!bridge.setTonguePose(1.2F, 0.0F, 0.0F, 0.0F));
 }
 }
 

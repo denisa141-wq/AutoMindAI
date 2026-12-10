@@ -71,12 +71,20 @@ def main() -> int:
             "Viseme packet metadata must include batch index and total batch count.")
     require("events.size() > 64" in manager and "batchCount > 8" in manager,
             "Companion transport must enforce the 64-event packet and 512-event turn limits.")
+    for articulation in ("RU_DENTAL", "RU_PALATAL", "RU_SIBILANT",
+                          "RU_POSTALVEOLAR", "RU_VELAR", "RU_TRILL", "RU_LATERAL"):
+        require(f'QStringLiteral("{articulation}")' in protocol,
+                f"Protocol validator does not accept {articulation}.")
     require('payload.contains(QStringLiteral("batch_index"))' in protocol and
             'payload.contains(QStringLiteral("batch_count"))' in protocol and
             "index >= count" in protocol,
             "The protocol codec must validate paired, bounded batch metadata.")
 
     face_driver = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp").read_text(encoding="utf-8")
+    for articulation in ("RU_DENTAL", "RU_PALATAL", "RU_SIBILANT",
+                          "RU_POSTALVEOLAR", "RU_VELAR", "RU_TRILL", "RU_LATERAL"):
+        require(f'TEXT("{articulation}")' in face_driver,
+                f"Unreal face driver does not accept {articulation}.")
     require('TEXT("playback_start_unix_ms")' in face_driver and
             "FDateTime::UtcNow()" in face_driver and "StartDeltaMs / 1000.0" in face_driver,
             "Unreal must map the shared UTC playback timestamp onto its world-time viseme clock.")

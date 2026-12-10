@@ -78,6 +78,18 @@ bool AvatarController::set_speech_level(float level) noexcept {
     return true;
 }
 
+bool AvatarController::set_tongue_pose(float out, float up, float down, float curl) noexcept {
+    const float values[] = {out, up, down, curl};
+    for (const float value : values) {
+        if (!std::isfinite(value) || value < 0.0F || value > 1.0F) return false;
+    }
+    state_.face.tongue_out = out;
+    state_.face.tongue_up = up;
+    state_.face.tongue_down = down;
+    state_.face.tongue_curl = curl;
+    return true;
+}
+
 bool AvatarController::should_render_3d() const noexcept {
     return state_.enabled && state_.render_mode == RenderMode::ThreeD && !state_.asset_uri.empty();
 }

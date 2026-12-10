@@ -47,6 +47,10 @@ UAvatarFaceAnimationComponent::UAvatarFaceAnimationComponent()
     MorphNames.Add(TEXT("mouthPucker"), TEXT("mouthPucker"));
     MorphNames.Add(TEXT("mouthFunnel"), TEXT("mouthFunnel"));
     MorphNames.Add(TEXT("mouthClose"), TEXT("mouthClose"));
+    MorphNames.Add(TEXT("tongueOut"), TEXT("tongueOut"));
+    MorphNames.Add(TEXT("tongueUp"), TEXT("tongueUp"));
+    MorphNames.Add(TEXT("tongueDown"), TEXT("tongueDown"));
+    MorphNames.Add(TEXT("tongueCurl"), TEXT("tongueCurl"));
     MorphNames.Add(TEXT("mouthSmileLeft"), TEXT("mouthSmileLeft"));
     MorphNames.Add(TEXT("mouthSmileRight"), TEXT("mouthSmileRight"));
     MorphNames.Add(TEXT("mouthFrownLeft"), TEXT("mouthFrownLeft"));
@@ -247,6 +251,11 @@ void UAvatarFaceAnimationComponent::SetSpeechPose(float InJawOpen, float InMouth
     TargetInput.MouthFunnel = SafeUnit(InMouthFunnel);
     TargetInput.MouthClose = SafeUnit(InMouthClose);
     TargetInput.Smile = SafeUnit(InSmile);
+    // Manual/start/end speech poses must also clear residual tongue articulation.
+    TargetInput.TongueOut = 0.f;
+    TargetInput.TongueUp = 0.f;
+    TargetInput.TongueDown = 0.f;
+    TargetInput.TongueCurl = 0.f;
 }
 
 void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
@@ -342,6 +351,7 @@ void UAvatarFaceAnimationComponent::EvaluateSpeechVisemes()
     if (!bSpeechActive || !GetWorld()) return;
     const float Now = GetWorld()->GetTimeSeconds();
     float Jaw = 0.f, Pucker = 0.f, Funnel = 0.f, Close = 0.f, Smile = 0.f;
+    float TongueOut = 0.f, TongueUp = 0.f, TongueDown = 0.f, TongueCurl = 0.f;
     for (int32 Index = QueuedVisemes.Num() - 1; Index >= 0; --Index)
     {
         const FQueuedVisemeEvent& Event = QueuedVisemes[Index];
@@ -351,12 +361,12 @@ void UAvatarFaceAnimationComponent::EvaluateSpeechVisemes()
         const FString& V = Event.Viseme;
         if (V == TEXT("PP")) Close = FMath::Max(Close, W);
         else if (V == TEXT("FF")) { Pucker = FMath::Max(Pucker, 0.25f * W); Funnel = FMath::Max(Funnel, 0.2f * W); Jaw = FMath::Max(Jaw, 0.1f * W); }
-        else if (V == TEXT("TH")) { Jaw = FMath::Max(Jaw, 0.18f * W); Close = FMath::Max(Close, 0.08f * W); }
-        else if (V == TEXT("DD") || V == TEXT("nn")) Jaw = FMath::Max(Jaw, (V == TEXT("DD") ? 0.28f : 0.18f) * W);
+        else if (V == TEXT("TH")) { Jaw = FMath::Max(Jaw, 0.18f * W); Close = FMath::Max(Close, 0.08f * W); TongueOut = FMath::Max(TongueOut, 0.28f * W); }
+        else if (V == TEXT("DD") || V == TEXT("nn")) { Jaw = FMath::Max(Jaw, (V == TEXT("DD") ? 0.28f : 0.18f) * W); TongueUp = FMath::Max(TongueUp, 0.62f * W); }
         else if (V == TEXT("kk")) Jaw = FMath::Max(Jaw, 0.32f * W);
         else if (V == TEXT("CH")) { Jaw = FMath::Max(Jaw, 0.2f * W); Pucker = FMath::Max(Pucker, 0.18f * W); Funnel = FMath::Max(Funnel, 0.32f * W); }
         else if (V == TEXT("SS")) Jaw = FMath::Max(Jaw, 0.12f * W);
-        else if (V == TEXT("RR")) { Jaw = FMath::Max(Jaw, 0.22f * W); Pucker = FMath::Max(Pucker, 0.35f * W); }
+        else if (V == TEXT("RR")) { Jaw = FMath::Max(Jaw, 0.22f * W); Pucker = FMath::Max(Pucker, 0.35f * W); TongueCurl = FMath::Max(TongueCurl, 0.55f * W); }
         else if (V == TEXT("aa")) Jaw = FMath::Max(Jaw, 0.88f * W);
         else if (V == TEXT("E")) { Jaw = FMath::Max(Jaw, 0.36f * W); Smile = FMath::Max(Smile, 0.24f * W); }
         else if (V == TEXT("ih")) { Jaw = FMath::Max(Jaw, 0.25f * W); Smile = FMath::Max(Smile, 0.14f * W); }
@@ -368,6 +378,10 @@ void UAvatarFaceAnimationComponent::EvaluateSpeechVisemes()
     TargetInput.MouthFunnel = Funnel;
     TargetInput.MouthClose = Close;
     TargetInput.Smile = Smile;
+    TargetInput.TongueOut = TongueOut;
+    TargetInput.TongueUp = TongueUp;
+    TargetInput.TongueDown = TongueDown;
+    TargetInput.TongueCurl = TongueCurl;
 }
 void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
 {
@@ -385,6 +399,10 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Smooth(CurrentInput.MouthPucker, TargetInput.MouthPucker);
     Smooth(CurrentInput.MouthFunnel, TargetInput.MouthFunnel);
     Smooth(CurrentInput.MouthClose, TargetInput.MouthClose);
+    Smooth(CurrentInput.TongueOut, TargetInput.TongueOut);
+    Smooth(CurrentInput.TongueUp, TargetInput.TongueUp);
+    Smooth(CurrentInput.TongueDown, TargetInput.TongueDown);
+    Smooth(CurrentInput.TongueCurl, TargetInput.TongueCurl);
     Smooth(CurrentInput.Smile, TargetInput.Smile);
     Smooth(CurrentInput.Joy, TargetInput.Joy);
     Smooth(CurrentInput.Sadness, TargetInput.Sadness);
@@ -419,6 +437,10 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Add(TEXT("mouthPucker"), CurrentInput.MouthPucker);
     Add(TEXT("mouthFunnel"), CurrentInput.MouthFunnel);
     Add(TEXT("mouthClose"), CurrentInput.MouthClose);
+    Add(TEXT("tongueOut"), CurrentInput.TongueOut);
+    Add(TEXT("tongueUp"), CurrentInput.TongueUp);
+    Add(TEXT("tongueDown"), CurrentInput.TongueDown);
+    Add(TEXT("tongueCurl"), CurrentInput.TongueCurl);
     Add(TEXT("mouthSmileLeft"), FMath::Max(CurrentInput.Smile, CurrentInput.Joy));
     Add(TEXT("mouthSmileRight"), FMath::Max(CurrentInput.Smile, CurrentInput.Joy));
     Add(TEXT("mouthFrownLeft"), CurrentInput.Sadness);
