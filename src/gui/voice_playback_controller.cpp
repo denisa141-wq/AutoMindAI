@@ -48,7 +48,7 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
                                                  AvatarPresentationBridge* avatar,
                                                  automind::companion::CompanionProcessManager* companion,
                                                  QObject* parent)
-    : QObject(parent), avatar_(avatar), profile_(profile), companion_(companion), playbackBuffer_(this) {
+    : QObject(parent), avatar_(avatar), profile_(profile), companion_(companion), playbackBuffer_(this), configPath_(configPath) {
     const QFileInfo configInfo(configPath);
     const QString applicationRoot = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
     QSettings settings(configPath, QSettings::IniFormat);
@@ -164,6 +164,35 @@ bool VoicePlaybackController::enabled() const noexcept {
 }
 bool VoicePlaybackController::speaking() const noexcept { return speaking_; }
 QString VoicePlaybackController::status() const { return status_; }
+float VoicePlaybackController::speed() const noexcept { return speed_; }
+QString VoicePlaybackController::engine() const { return preferredEngineId_; }
+
+void VoicePlaybackController::setSpeed(float speed) {
+    if (!std::isfinite(speed) || speed < 0.5F || speed > 2.0F) return;
+    if (std::abs(speed_ - speed) < 0.001F) return;
+    speed_ = speed;
+    QSettings settings(configPath_, QSettings::IniFormat);
+    settings.setValue(QStringLiteral("voice.speed"), speed_);
+    settings.sync();
+    setStatus(settings.status() == QSettings::NoError
+        ? QStringLiteral("Скорость речи сохранена.")
+        : QStringLiteral("Не удалось сохранить скорость речи."));
+}
+
+void VoicePlaybackController::setEngine(const QString& engineId) {
+    const QString normalized = engineId.trimmed().toLower();
+    if (normalized != QStringLiteral("canora") && normalized != QStringLiteral("piper") &&
+        normalized != QStringLiteral("qwen3")) return;
+    if (normalized == preferredEngineId_) return;
+    preferredEngineId_ = normalized;
+    QSettings settings(configPath_, QSettings::IniFormat);
+    settings.setValue(QStringLiteral("voice.engine"), preferredEngineId_);
+    settings.sync();
+    if (normalized == QStringLiteral("qwen3") && !qwen3Engine_)
+        setStatus(QStringLiteral("Qwen3-TTS выключен в конфигурации. Установите модель и включите voice.qwen3.enabled."));
+    else
+        setStatus(QStringLiteral("Предпочтительный голосовой движок: ") + preferredEngineId_);
+}
 
 void VoicePlaybackController::setStatus(QString status) {
     if (status_ == status) return;
