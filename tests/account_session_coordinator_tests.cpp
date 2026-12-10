@@ -116,6 +116,12 @@ int main() {
     CHECK(!sessions.active_account_id().has_value());
     CHECK(observer.active.empty());
 
+    // Sign-out must also clean stale state when no principal is registered.
+    observer.active = "stale-startup-account";
+    CHECK(sessions.sign_out());
+    CHECK(observer.active.empty());
+    CHECK(observer.clear_count == 10);
+
     std::filesystem::remove_all(root, ec);
     if (failures != 0) return EXIT_FAILURE;
     std::cout << "All account session coordinator tests passed\n";
