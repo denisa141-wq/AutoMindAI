@@ -19,6 +19,7 @@ add_library(automind_core
     src/runtime/inference_backend_registry.cpp
     src/backup/backup_manager.cpp
     src/backup/backup_key_store.cpp
+    src/backup/backup_change_watcher.cpp
     src/backup/platform_crypto.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
