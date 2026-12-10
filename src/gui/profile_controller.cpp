@@ -115,7 +115,7 @@ bool ProfileController::validate(QString* reason) const {
             *reason = QStringLiteral("Выберите существующий и доступный для чтения локальный файл .glb или .gltf."); return false;
         }
     }
-    if (!oneOf(voiceStyle_, {"calm", "neutral", "energetic", "soft"})) {
+    if (!oneOf(voiceStyle_, {"calm", "neutral", "technical", "friendly"})) {
         *reason = QStringLiteral("Некорректный стиль голоса."); return false;
     }
     if (!oneOf(communicationStyle_, {"technical", "concise", "detailed", "friendly"})) {
