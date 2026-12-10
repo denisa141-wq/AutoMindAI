@@ -14,6 +14,16 @@
 namespace automind::backup {
 namespace fs=std::filesystem;
 namespace {
+std::string path_to_utf8(const fs::path& path) {
+ const auto encoded=path.generic_u8string();
+ return std::string(reinterpret_cast<const char*>(encoded.data()),encoded.size());
+}
+fs::path path_from_utf8(const std::string& value) {
+ std::u8string encoded;
+ encoded.reserve(value.size());
+ for(const unsigned char byte:value)encoded.push_back(static_cast<char8_t>(byte));
+ return fs::path(encoded);
+}
 struct SecretBuffer {
  std::vector<std::uint8_t> bytes;
  ~SecretBuffer() {
@@ -54,7 +64,7 @@ bool valid_id(const std::string& id){
 bool safe_relative(const fs::path& path){
  if(path.empty()||path.is_absolute()||path.has_root_name()||path.has_root_directory())return false;
  for(const auto& part:path)if(part==".."||part=="."||part.empty())return false;
- const auto text=path.generic_string();
+ const auto text=path_to_utf8(path);
  return text.find('\n')==std::string::npos&&text.find('\r')==std::string::npos&&
   text.find('\\')==std::string::npos&&text.find(':')==std::string::npos&&text.find('\0')==std::string::npos;
 }
@@ -84,7 +94,7 @@ bool write_manifest(const fs::path& path,const std::vector<BackupFile>& entries,
  const Sha256Provider& crypto,std::span<const std::uint8_t> key){
  std::ostringstream body;
  body<<"AUTOMINDAI_BACKUP_V3\n";
- for(const auto& item:entries)body<<item.sha256<<' '<<item.size_bytes<<' '<<std::quoted(item.relative_path.generic_string())<<'\n';
+ for(const auto& item:entries)body<<item.sha256<<' '<<item.size_bytes<<' '<<std::quoted(path_to_utf8(item.relative_path))<<'\n';
  const auto canonical=body.str();
  const auto mac=crypto.hmac_sha256(canonical,key);
  if(!mac||!valid_digest(*mac))return false;
@@ -121,8 +131,8 @@ std::optional<ManifestData> read_manifest(const fs::path& path,
   std::istringstream row(line);std::string digest,name;std::uintmax_t size=0;
   if(!(row>>digest>>size>>std::quoted(name)))return std::nullopt;
   row>>std::ws;if(!row.eof())return std::nullopt;
-  fs::path relative(name);
-  if(!valid_digest(digest)||!safe_relative(relative)||!seen.insert(relative.generic_string()).second||result.files.size()>=100000U)return std::nullopt;
+  fs::path relative=path_from_utf8(name);
+  if(!valid_digest(digest)||!safe_relative(relative)||!seen.insert(path_to_utf8(relative)).second||result.files.size()>=100000U)return std::nullopt;
   result.files.push_back({relative,size,digest});
  }
  if(in.bad()||result.files.empty())return std::nullopt;
@@ -168,7 +178,9 @@ BackupResult BackupManager::create_snapshot(const std::vector<fs::path>& files)c
   const auto digest=crypto_provider_.sha256_file(input);
   if(!digest||!valid_digest(*digest)){cleanup();return {false,{},"SHA-256 provider failed"};}
   const auto size=fs::file_size(input,ec);if(ec){cleanup();return {false,{},"Cannot read input size"};}
-  const auto output=stage/"files"/fs::path(relative.generic_string()+".amenc");
+  auto encrypted_relative=relative;
+  encrypted_relative+=fs::path(".amenc");
+  const auto output=stage/"files"/encrypted_relative;
   fs::create_directories(output.parent_path(),ec);
   if(ec){cleanup();return {false,{},"Cannot create encrypted snapshot tree"};}
   const bool encrypted=crypto_provider_.encrypt_file(input,output,encryption_key.bytes);
@@ -220,8 +232,8 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
   encryption_key.bytes=std::move(*derived);
  }
  for(const auto& item:manifest->files){
-  const fs::path stored_relative = manifest->version==3U
-      ? fs::path(item.relative_path.generic_string()+".amenc") : item.relative_path;
+  auto stored_relative=item.relative_path;
+  if(manifest->version==3U)stored_relative+=fs::path(".amenc");
   const auto stored=snapshot/"files"/stored_relative;
   if(has_symlink(snapshot,fs::path("files")/stored_relative)||
      !fs::is_regular_file(fs::symlink_status(stored,ec))||ec){
@@ -270,7 +282,7 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
   if(ec){cleanup();return {false,id,"Cannot prepare restore tree"};}
   if(verified.format_version==3U){
    if(!crypto_provider_.decrypt_file(
-       snapshot_files/fs::path(item.relative_path.generic_string()+".amenc"),staged,encryption_key.bytes)){
+       snapshot_files/[&](){auto path=item.relative_path;path+=fs::path(".amenc");return path;}(),staged,encryption_key.bytes)){
     cleanup();return {false,id,"Cannot authenticate/decrypt snapshot file"};
    }
   }else{
