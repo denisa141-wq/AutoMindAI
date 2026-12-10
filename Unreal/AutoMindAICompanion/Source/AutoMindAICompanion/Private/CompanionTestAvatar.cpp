@@ -72,6 +72,14 @@ void ACompanionTestAvatar::ConnectToCompanion()
                 Client->OnAvatarState.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
                 Client->OnSpeechEvent.AddDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
+                Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
+                Client->OnAvatarQualityReceived.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
+                Client->OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
+                Client->OnAvatarQualityReset.AddDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
+
+                FString LatestQuality;
+                if (Client->GetLatestAvatarQualityRecommendation(LatestQuality))
+                    HandleAvatarQuality(LatestQuality);
             }
         }
     }
@@ -87,6 +95,8 @@ void ACompanionTestAvatar::EndPlay(const EEndPlayReason::Type EndPlayReason)
             {
                 Client->OnAvatarState.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &ACompanionTestAvatar::HandleSpeechEvent);
+                Client->OnAvatarQualityReceived.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQuality);
+                Client->OnAvatarQualityReset.RemoveDynamic(this, &ACompanionTestAvatar::HandleAvatarQualityReset);
             }
         }
     }
@@ -104,6 +114,48 @@ void ACompanionTestAvatar::HandleSpeechEvent(const FString& Json)
 {
     if (FaceAnimation)
         FaceAnimation->ApplySpeechEventJson(Json);
+}
+
+void ACompanionTestAvatar::HandleAvatarQualityReset()
+{
+    if (FaceAnimation)
+        FaceAnimation->RestoreQualityUpdateRate();
+    RestoreProjectSpecificAvatarQuality();
+}
+
+void ACompanionTestAvatar::HandleAvatarQuality(const FString& Json)
+{
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
+    if (!Root->TryGetObjectField(TEXT("payload"), Payload) || !Payload || !Payload->IsValid())
+        return;
+
+    double AnimationRate = 30.0;
+    FString HairQuality = TEXT("cards");
+    bool bEnableThreeDimensionalAvatar = false;
+    bool bApplyChanges = false;
+    if (!(*Payload)->TryGetNumberField(TEXT("animation_update_hz"), AnimationRate) ||
+        !(*Payload)->TryGetStringField(TEXT("hair_quality"), HairQuality) ||
+        !(*Payload)->TryGetBoolField(TEXT("enable_three_dimensional_avatar"),
+                                     bEnableThreeDimensionalAvatar) ||
+        !(*Payload)->TryGetBoolField(TEXT("apply_changes"), bApplyChanges) ||
+        !FMath::IsFinite(AnimationRate))
+        return;
+
+    // A diagnostic/thermal safety deferral must not change any avatar settings,
+    // including component tick cadence or Blueprint-managed MetaHuman assets.
+    if (!bApplyChanges) return;
+
+    if (FaceAnimation)
+        FaceAnimation->SetQualityUpdateRate(FMath::Clamp(
+            static_cast<int32>(AnimationRate), 5, 120));
+
+    // The owning project Blueprint maps these policy values to its actual
+    // MetaHuman groom, mesh visibility and LOD assets.
+    ApplyProjectSpecificAvatarQuality(HairQuality, bEnableThreeDimensionalAvatar);
 }
 
 void ACompanionTestAvatar::ApplyEmotionJson(const FString& Json)

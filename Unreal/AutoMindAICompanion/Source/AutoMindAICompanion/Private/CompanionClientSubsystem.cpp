@@ -8,6 +8,7 @@
 #include "Misc/EngineVersion.h"
 #include "HAL/PlatformMisc.h"
 #include "Containers/Ticker.h"
+#include "HAL/IConsoleManager.h"
 
 void UCompanionClientSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -123,6 +124,14 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     if (Type == TEXT("avatar.state")) OnAvatarState.Broadcast(Message);
     else if (Type == TEXT("speech.started") || Type == TEXT("speech.visemes") ||
              Type == TEXT("speech.ended")) OnSpeechEvent.Broadcast(Message);
+    else if (Type == TEXT("avatar.quality.recommendation"))
+    {
+        if (ApplyAvatarQualityRecommendation(*PayloadPtr))
+        {
+            LatestAvatarQualityJson = Message;
+            OnAvatarQualityReceived.Broadcast(Message);
+        }
+    }
     else if (Type == TEXT("host.shutdown")) StopCompanion();
 }
 
@@ -249,8 +258,19 @@ bool UCompanionClientSubsystem::IsConnected() const
     return bAuthenticated && Socket.IsValid() && Socket->IsConnected();
 }
 
+bool UCompanionClientSubsystem::GetLatestAvatarQualityRecommendation(FString& Json) const
+{
+    Json = LatestAvatarQualityJson;
+    return !Json.IsEmpty();
+}
+
 void UCompanionClientSubsystem::StopCompanion()
 {
+    RestoreAvatarQualitySettings();
+    if (bAvatarQualityApplied)
+        OnAvatarQualityReset.Broadcast();
+    bAvatarQualityApplied = false;
+    LatestAvatarQualityJson.Reset();
     bStopping = true;
     bAuthenticated = false;
     ClearReconnectTicker();
@@ -271,6 +291,106 @@ void UCompanionClientSubsystem::StopCompanion()
     OutboundSequence = 0;
     LastInboundSequence = 0;
     ReconnectAttempt = 0;
+}
+
+void UCompanionClientSubsystem::ApplyQualityConsoleVariable(const TCHAR* Name, const FString& Value)
+{
+    IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Name);
+    if (!Variable) return;
+
+    const FString Key(Name);
+    if (!PreviousQualityConsoleValues.Contains(Key))
+        PreviousQualityConsoleValues.Add(Key, Variable->GetString());
+
+    Variable->Set(*Value, ECVF_SetByCode);
+}
+
+bool UCompanionClientSubsystem::ApplyAvatarQualityRecommendation(
+    const TSharedPtr<FJsonObject>& Payload)
+{
+    if (!Payload.IsValid()) return false;
+
+    double Version = 0.0;
+    double ScreenPercentage = 0.0;
+    double TexturePoolMb = 0.0;
+    double ShadowQuality = 0.0;
+    double EffectsQuality = 0.0;
+    double AnimationUpdateHz = 0.0;
+    FString Tier;
+    FString HairQuality;
+    bool bEnablePostProcessing = false;
+    bool bEnableThreeDimensionalAvatar = false;
+    bool bApplyChanges = false;
+    bool bSafetyLimited = false;
+
+    if (!Payload->TryGetNumberField(TEXT("policy_version"), Version) ||
+        !Payload->TryGetStringField(TEXT("tier"), Tier) ||
+        !Payload->TryGetNumberField(TEXT("screen_percentage"), ScreenPercentage) ||
+        !Payload->TryGetNumberField(TEXT("texture_pool_mb"), TexturePoolMb) ||
+        !Payload->TryGetNumberField(TEXT("shadow_quality"), ShadowQuality) ||
+        !Payload->TryGetNumberField(TEXT("effects_quality"), EffectsQuality) ||
+        !Payload->TryGetNumberField(TEXT("animation_update_hz"), AnimationUpdateHz) ||
+        !Payload->TryGetStringField(TEXT("hair_quality"), HairQuality) ||
+        !Payload->TryGetBoolField(TEXT("enable_post_processing"), bEnablePostProcessing) ||
+        !Payload->TryGetBoolField(TEXT("enable_three_dimensional_avatar"), bEnableThreeDimensionalAvatar) ||
+        !Payload->TryGetBoolField(TEXT("apply_changes"), bApplyChanges) ||
+        !Payload->TryGetBoolField(TEXT("safety_limited"), bSafetyLimited))
+        return false;
+
+    const auto IsIntegerInRange = [](double Value, double Minimum, double Maximum)
+    {
+        return FMath::IsFinite(Value) && FMath::FloorToDouble(Value) == Value &&
+               Value >= Minimum && Value <= Maximum;
+    };
+
+    if (Version != 1.0 ||
+        (Tier != TEXT("Minimal") && Tier != TEXT("Balanced") && Tier != TEXT("High")) ||
+        !IsIntegerInRange(ScreenPercentage, 50.0, 100.0) ||
+        !IsIntegerInRange(TexturePoolMb, 128.0, 8192.0) ||
+        !IsIntegerInRange(ShadowQuality, 0.0, 3.0) ||
+        !IsIntegerInRange(EffectsQuality, 0.0, 3.0) ||
+        !IsIntegerInRange(AnimationUpdateHz, 5.0, 120.0) ||
+        (HairQuality != TEXT("cards") && HairQuality != TEXT("strands")))
+        return false;
+
+    // Always surface the validated recommendation to Blueprint so a project
+    // can map hair cards/strands and avatar visibility to its actual MetaHuman.
+    // The native adapter changes only documented rendering CVars.
+    if (bApplyChanges)
+    {
+        bAvatarQualityApplied = true;
+        ApplyQualityConsoleVariable(TEXT("r.ScreenPercentage"),
+                                    FString::FromInt(static_cast<int32>(ScreenPercentage)));
+        ApplyQualityConsoleVariable(TEXT("r.Streaming.PoolSize"),
+                                    FString::FromInt(static_cast<int32>(TexturePoolMb)));
+        ApplyQualityConsoleVariable(TEXT("sg.ShadowQuality"),
+                                    FString::FromInt(static_cast<int32>(ShadowQuality)));
+        ApplyQualityConsoleVariable(TEXT("sg.EffectsQuality"),
+                                    FString::FromInt(static_cast<int32>(EffectsQuality)));
+        ApplyQualityConsoleVariable(TEXT("sg.PostProcessQuality"),
+            FString::FromInt(bEnablePostProcessing
+                ? static_cast<int32>(EffectsQuality) : 0));
+    }
+
+    UE_LOG(LogTemp, Log,
+        TEXT("AutoMindAI avatar quality: tier=%s screen=%d%% texture=%d MiB hair=%s apply=%s safetyLimited=%s 3D=%s anim=%dHz"),
+        *Tier, static_cast<int32>(ScreenPercentage), static_cast<int32>(TexturePoolMb),
+        *HairQuality, bApplyChanges ? TEXT("true") : TEXT("false"),
+        bSafetyLimited ? TEXT("true") : TEXT("false"),
+        bEnableThreeDimensionalAvatar ? TEXT("true") : TEXT("false"),
+        static_cast<int32>(AnimationUpdateHz));
+    return true;
+}
+
+void UCompanionClientSubsystem::RestoreAvatarQualitySettings()
+{
+    for (const TPair<FString, FString>& Entry : PreviousQualityConsoleValues)
+    {
+        if (IConsoleVariable* Variable =
+                IConsoleManager::Get().FindConsoleVariable(*Entry.Key))
+            Variable->Set(*Entry.Value, ECVF_SetByCode);
+    }
+    PreviousQualityConsoleValues.Reset();
 }
 
 void UCompanionClientSubsystem::Deinitialize()

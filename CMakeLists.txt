@@ -13,8 +13,24 @@ function(automindai_enable_warnings target)
     endif()
 endfunction()
 
+if(WIN32)
+    add_library(automind_windows_hardware
+        src/runtime/hardware_inventory_windows.cpp
+        src/runtime/hardware_inventory_windows.hpp
+        src/runtime/windows_device_inventory.cpp
+        src/runtime/windows_device_inventory.hpp
+    )
+    target_include_directories(automind_windows_hardware PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_windows_hardware PRIVATE dxgi advapi32 setupapi uuid)
+    target_compile_definitions(automind_windows_hardware PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00
+    )
+    automindai_enable_warnings(automind_windows_hardware)
+endif()
+
 add_library(automind_core
     src/runtime/hardware_profile.cpp
+    src/runtime/avatar_quality_policy.cpp
     src/runtime/hardware_upgrade_advisor.cpp
     src/runtime/platform_hardware.cpp
     src/runtime/inference_advisor.cpp
@@ -85,6 +101,16 @@ else()
     target_compile_options(eye_gaze_controller_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME eye_gaze_controller_tests COMMAND eye_gaze_controller_tests)
+
+add_executable(avatar_quality_policy_tests tests/avatar_quality_policy_tests.cpp)
+target_link_libraries(avatar_quality_policy_tests PRIVATE automind_core)
+automindai_enable_warnings(avatar_quality_policy_tests)
+if(MSVC)
+    target_compile_options(avatar_quality_policy_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(avatar_quality_policy_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME avatar_quality_policy_tests COMMAND avatar_quality_policy_tests)
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -100,6 +126,61 @@ find_package(Qt6 6.2 QUIET COMPONENTS WebSockets)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
+
+# The sensor worker is optional at configure time. When the .NET 10 SDK is
+# present, publish the self-contained Windows worker beside the desktop app.
+if(WIN32)
+    find_program(AUTOMINDAI_DOTNET_EXECUTABLE NAMES dotnet dotnet.exe)
+    if(AUTOMINDAI_DOTNET_EXECUTABLE)
+        execute_process(
+            COMMAND ${AUTOMINDAI_DOTNET_EXECUTABLE} --version
+            OUTPUT_VARIABLE AUTOMINDAI_DOTNET_SDK_VERSION
+            RESULT_VARIABLE AUTOMINDAI_DOTNET_VERSION_RESULT
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+    endif()
+    if(AUTOMINDAI_DOTNET_EXECUTABLE AND
+       AUTOMINDAI_DOTNET_VERSION_RESULT EQUAL 0 AND
+       AUTOMINDAI_DOTNET_SDK_VERSION VERSION_GREATER_EQUAL "10.0")
+        set(AUTOMINDAI_HARDWARE_WORKER_OUTPUT
+            "${CMAKE_CURRENT_BINARY_DIR}/hardware_sensor_worker")
+        add_custom_target(automindai_hardware_sensor_worker
+            COMMAND ${AUTOMINDAI_DOTNET_EXECUTABLE} publish
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/HardwareSensorWorker.csproj"
+                --configuration $<CONFIG>
+                --runtime win-x64
+                --self-contained true
+                --output "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${CMAKE_CURRENT_SOURCE_DIR}/third_party/LibreHardwareMonitor/README.md"
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}/THIRD_PARTY_NOTICES.md"
+            BYPRODUCTS
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}/AutoMindAI.HardwareSensorWorker.exe"
+            DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/HardwareSensorWorker.csproj"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/Program.cs"
+            VERBATIM
+            COMMENT "Publishing optional AutoMindAI hardware sensor worker"
+        )
+    else()
+        message(STATUS ".NET 10+ SDK not found: hardware sensor worker publish is disabled")
+    endif()
+endif()
+
+# Optional LibreHardwareMonitor process bridge. The portable core remains
+# independent of Qt; only the Qt-enabled desktop build supervises the worker.
+if(TARGET Qt6::Core)
+    add_library(automind_qt_hardware
+        src/runtime/hardware_sensor_worker.cpp
+        src/runtime/hardware_sensor_worker.hpp
+        src/runtime/hardware_telemetry_aggregator.cpp
+        src/runtime/hardware_telemetry_aggregator.hpp
+    )
+    set_target_properties(automind_qt_hardware PROPERTIES AUTOMOC ON)
+    target_include_directories(automind_qt_hardware PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_qt_hardware PUBLIC automind_core Qt6::Core)
+    automindai_enable_warnings(automind_qt_hardware)
+endif()
 
 # The built-in rigged avatar is generated offline by Qt's Balsam importer.
 # RuntimeLoader remains available for user-selected, unrigged GLB previews.
@@ -236,9 +317,13 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         RESOURCES ${AUTOMINDAI_AVATAR_RESOURCES}
     )
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
+    if(WIN32)
+        target_link_libraries(automindai_gui PRIVATE automind_windows_hardware)
+        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_WINDOWS_HARDWARE_INVENTORY=1)
+    endif()
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
-        Qt6::Network automind_qt_transport automind_qt_voice
+        Qt6::Network automind_qt_transport automind_qt_voice automind_qt_hardware
     )
 
     if(Qt6Multimedia_FOUND)
@@ -280,6 +365,15 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/whisper_stt_worker.py"
             "$<TARGET_FILE_DIR:automindai_gui>/tools/whisper_stt_worker.py")
+    if(TARGET automindai_hardware_sensor_worker)
+        add_dependencies(automindai_gui automindai_hardware_sensor_worker)
+        add_custom_command(TARGET automindai_gui POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}"
+                "$<TARGET_FILE_DIR:automindai_gui>/hardware_sensor_worker"
+            COMMENT "Copying the self-contained hardware sensor worker"
+        )
+    endif()
 else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
@@ -455,6 +549,58 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     set_tests_properties(voice_viseme_integration_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+endif()
+
+if(BUILD_TESTING AND TARGET automind_qt_hardware)
+    add_executable(hardware_sensor_worker_qt_test
+        tests/hardware_sensor_worker_qt_test.cpp
+    )
+    target_link_libraries(hardware_sensor_worker_qt_test PRIVATE automind_qt_hardware Qt6::Core)
+    automindai_enable_warnings(hardware_sensor_worker_qt_test)
+    if(MSVC)
+        target_compile_options(hardware_sensor_worker_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(hardware_sensor_worker_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME hardware_sensor_worker_qt_test COMMAND hardware_sensor_worker_qt_test)
+
+    add_executable(hardware_telemetry_aggregator_qt_test
+        tests/hardware_telemetry_aggregator_qt_test.cpp
+    )
+    target_link_libraries(hardware_telemetry_aggregator_qt_test PRIVATE automind_qt_hardware Qt6::Core)
+    automindai_enable_warnings(hardware_telemetry_aggregator_qt_test)
+    if(MSVC)
+        target_compile_options(hardware_telemetry_aggregator_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(hardware_telemetry_aggregator_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME hardware_telemetry_aggregator_qt_test COMMAND hardware_telemetry_aggregator_qt_test)
+endif()
+
+if(BUILD_TESTING AND WIN32)
+    add_executable(windows_hardware_inventory_test
+        tests/windows_hardware_inventory_test.cpp
+    )
+    target_link_libraries(windows_hardware_inventory_test PRIVATE automind_windows_hardware)
+    automindai_enable_warnings(windows_hardware_inventory_test)
+    if(MSVC)
+        target_compile_options(windows_hardware_inventory_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(windows_hardware_inventory_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME windows_hardware_inventory_test COMMAND windows_hardware_inventory_test)
+
+    add_executable(windows_device_inventory_test
+        tests/windows_device_inventory_test.cpp
+    )
+    target_link_libraries(windows_device_inventory_test PRIVATE automind_windows_hardware)
+    automindai_enable_warnings(windows_device_inventory_test)
+    if(MSVC)
+        target_compile_options(windows_device_inventory_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(windows_device_inventory_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME windows_device_inventory_test COMMAND windows_device_inventory_test)
 endif()
 
 if(BUILD_TESTING AND TARGET Qt6::Core)
