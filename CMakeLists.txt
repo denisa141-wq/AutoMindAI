@@ -502,7 +502,7 @@ if(BUILD_TESTING AND Qt6WebSockets_FOUND AND TARGET Qt6::Core)
     add_test(NAME companion_server_qt_test COMMAND companion_server_qt_test)
 endif()
 
-if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
+if(BUILD_TESTING AND TARGET automindai_gui)
     add_executable(avatar_presentation_bridge_qt_test
         tests/avatar_presentation_bridge_qt_test.cpp
         src/gui/avatar_presentation_bridge.cpp
@@ -524,7 +524,7 @@ endif()
 
 
 
-if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
+if(BUILD_TESTING AND TARGET automindai_gui)
     add_executable(profile_controller_qt_test
         tests/profile_controller_qt_test.cpp
         src/gui/profile_controller.cpp
@@ -537,6 +537,29 @@ if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
     target_link_libraries(profile_controller_qt_test PRIVATE Qt6::Core)
     automindai_enable_warnings(profile_controller_qt_test)
     add_test(NAME profile_controller_qt_test COMMAND profile_controller_qt_test)
+endif()
+
+if(BUILD_TESTING AND TARGET automindai_gui AND TARGET Qt6::Core AND TARGET Qt6::Widgets)
+    add_executable(backup_controller_qt_tests
+        tests/backup_controller_qt_test.cpp
+        src/gui/backup_controller.cpp
+        src/gui/backup_controller.hpp
+    )
+    set_target_properties(backup_controller_qt_tests PROPERTIES AUTOMOC ON)
+    target_include_directories(backup_controller_qt_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
+    )
+    target_link_libraries(backup_controller_qt_tests PRIVATE
+        Qt6::Core Qt6::Widgets automind_core
+    )
+    automindai_enable_warnings(backup_controller_qt_tests)
+    if(MSVC)
+        target_compile_options(backup_controller_qt_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(backup_controller_qt_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME backup_controller_qt_tests COMMAND backup_controller_qt_tests)
 endif()
 
 if(BUILD_TESTING AND Qt6Network_FOUND)
