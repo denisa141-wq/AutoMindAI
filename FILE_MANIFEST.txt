@@ -153,6 +153,8 @@ src/avatar/avatar_controller.cpp
 src/avatar/avatar_controller.hpp
 src/avatar/eye_gaze_controller.cpp
 src/avatar/eye_gaze_controller.hpp
+src/avatar/glb_morph_adapter.cpp
+src/avatar/glb_morph_adapter.hpp
 src/backup/backup_change_watcher.cpp
 src/backup/backup_change_watcher.hpp
 src/backup/backup_key_migration.cpp
@@ -280,6 +282,7 @@ tests/expect_cli_failure.cmake
 tests/eye_gaze_controller_tests.cpp
 tests/fake_canora_worker.py
 tests/fake_qwen3_tts_worker.py
+tests/glb_morph_adapter_tests.cpp
 tests/hardware_profile_tests.cpp
 tests/hardware_sensor_worker_bridge/CMakeLists.txt
 tests/hardware_sensor_worker_qt_test.cpp
