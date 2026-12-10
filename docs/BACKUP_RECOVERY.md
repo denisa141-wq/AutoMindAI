@@ -22,15 +22,15 @@ Status: encrypted desktop backup foundation. New V3 snapshots use chunked AES-25
 
 PlatformBackupKeyStore creates or loads a random 32-byte master key. On Windows it uses DPAPI current-user protection; on Linux it creates an owner-only mode-0600 key file inside an owner-only mode-0700 directory and rejects group/world-readable key files and symlinks. secure_clear_key wipes a key vector when the caller is finished with it.
 
-The desktop application stores the key under the per-user application configuration directory, never in the repository or backup directory. Windows DPAPI keys are bound to the current Windows user profile. Losing or changing that profile without exporting a recovery mechanism can make backups unrecoverable. A future key export/rotation workflow is required before cross-device restore is supported.
+The desktop application stores the key under the per-user application configuration directory, never in the repository or backup directory. Windows DPAPI keys are bound to the current Windows user profile. Losing or changing that profile without exporting a recovery mechanism can make backups unrecoverable. Encrypted key export/import and coordinated key rotation are not implemented. DPAPI keys are tied to the Windows user profile, while Linux keys are stored in a private local file. Copying either key file between devices is not a supported migration method.
 
 ## Operational limits and remaining work
 
 - Automatic monitoring runs only while the desktop application is open. It uses a 1.5-second debounce after detected changes.
 - The watcher uses file size and modification time between periodic full scans; a full SHA-256 scan runs once per minute while auto-backup is enabled.
 - A deletion event is reported but does not automatically delete files from snapshots. If an allowlisted file is missing while another file changes, the attempted snapshot fails safely rather than silently creating a partial snapshot.
-- Key recovery/export/rotation and multi-device key provisioning are not implemented.
+- Cross-device key provisioning, encrypted export/import, recovery-key escrow and key rotation are not implemented. Do not copy raw keys over chat, email or an untrusted cloud folder.
 - Encryption of legacy V2 snapshots is not performed; V2 remains authenticated but stored as plaintext.
 - Windows crash/power-loss and physical-disk failure validation remain outstanding.
 
-HMAC authenticates the manifest; AES-GCM encrypts new V3 payloads. This is not yet a full disaster-recovery or cross-device backup system.
+HMAC authenticates the manifest; AES-GCM encrypts new V3 payloads. This is not yet a full disaster-recovery or cross-device backup system. Cross-device restore must remain disabled until encrypted key provisioning and re-encryption-based rotation are implemented and tested.
