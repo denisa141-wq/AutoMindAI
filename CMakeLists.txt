@@ -43,6 +43,7 @@ add_library(automind_core
     src/backup/backup_key_migration.cpp
     src/backup/backup_change_watcher.cpp
     src/backup/platform_crypto.cpp
+    src/security/avatar_profile_repository.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
     src/voice/viseme_timeline.cpp
