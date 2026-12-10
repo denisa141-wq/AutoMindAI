@@ -1,4 +1,4 @@
-#include "backup_controller.hpp"
+#include "../src/gui/backup_controller.hpp"
 
 #include <QCoreApplication>
 #include <QTemporaryDir>
@@ -50,12 +50,13 @@ int main(int argc, char** argv) {
     assert(!ec);
     write_file(first, "calibration-v2");
     assert(controller.createSnapshot());
+    // Capture the operation status before verification calls replace it.
+    assert(controller.status().contains(QStringLiteral("Пропущено отсутствующих файлов: 1")));
 
     const auto after_change = controller.snapshots();
     assert(after_change.size() == 2);
     assert(controller.verifySnapshot(baseline.front().toMap().value(QStringLiteral("id")).toString()));
     assert(controller.verifySnapshot(after_change.front().toMap().value(QStringLiteral("id")).toString()));
-    assert(controller.status().contains(QStringLiteral("Пропущено отсутствующих файлов: 1")));
 
     // If every selected file is missing, do not publish an empty snapshot or
     // prune the last known-good backups.
