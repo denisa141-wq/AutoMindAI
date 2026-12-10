@@ -30,23 +30,27 @@ AvatarController; render adapters only translate channels to asset-specific cont
 - Procedural QML fallback: consumes jaw, lip, eye and tongue properties directly.
 - QML rig loaded by Loader3D: receives explicit `Binding` values for the supported
   face, tongue, pupil and gaze properties.
-- Raw GLB loaded by RuntimeLoader: currently display-only. Qt's runtime-loaded scene
-  is not yet connected to a named morph-target adapter. The UI therefore reports
+- Raw GLB loaded by RuntimeLoader: currently display-only. A Qt-independent
+  `GlbMorphAdapter` now validates the 16 imported target names and maps normalized
+  weights by stable name, but no RuntimeLoader importer currently supplies the names
+  or applies the mapped weights to the scene. The UI therefore reports
   `facialControlsAvailable == false` for this path and explicitly states that
   facial/tongue control is not connected.
 
 Do not mark a GLB as facially controllable merely because RuntimeLoader reports
-Success. A future GLB adapter must resolve stable morph names (not array order),
-validate that every required channel exists, clamp weights, and expose an explicit
-ready/error state before `facialControlsAvailable` can become true.
+Success. The importer integration must pass the actual imported names to `GlbMorphAdapter`,
+check its bind report, then apply the returned name-to-weight map to the matching
+runtime models. It must preserve the current display-only status until the complete
+path is verified and expose a visible error for missing, duplicate or invalid names.
 
 ## Required validation before enabling GLB controls
 
 1. Load a representative exported GLB in the supported Qt Quick 3D version.
-2. Enumerate/import its morph targets and verify stable name-to-target resolution.
-3. Apply each channel independently and verify the resulting deformation.
-4. Verify simultaneous jaw, lip, tongue and emotion weights do not overwrite each other.
-5. Reject missing or duplicate target names with a visible diagnostic.
-6. Run a Qt runtime test and a visual review on the actual avatar asset.
+2. Enumerate/import its morph targets and pass their names to `GlbMorphAdapter`.
+3. Resolve the adapter's output names to actual runtime model targets without relying on array order.
+4. Apply each channel independently and verify the resulting deformation.
+5. Verify simultaneous jaw, lip, tongue and emotion weights do not overwrite each other.
+6. Reject missing or duplicate target names with a visible diagnostic.
+7. Run a Qt runtime test and a visual review on the actual avatar asset.
 
 This contract deliberately distinguishes asset loading from functional facial animation.
