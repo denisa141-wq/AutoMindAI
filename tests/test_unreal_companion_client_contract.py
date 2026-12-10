@@ -92,6 +92,8 @@ def main() -> int:
             "OnSpeechAudioChunk.Broadcast" in inbound,
             "The Unreal client must validate and broadcast decoded PCM audio chunks.")
     require('FSpeechAudioChunkReceived OnSpeechAudioChunk' in header and
+            'const FString&, TurnId' in header and
+            'OnSpeechAudioChunk.Broadcast(TurnId, Pcm' in source and
             'speech-pcm-s16le-16khz' in source,
             "The Unreal client must advertise and expose the PCM audio capability.")
 
