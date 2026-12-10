@@ -86,6 +86,62 @@ find_package(Qt6 6.2 QUIET COMPONENTS Quick3D)
 find_package(Qt6 6.2 QUIET COMPONENTS Quick3DAssetUtils)
 find_package(Qt6 6.2 QUIET COMPONENTS Multimedia)
 
+# The sensor worker is optional at configure time. If the .NET SDK is present,
+# the published payload carries its third-party notice beside the worker binary.
+# publish a self-contained Windows worker beside the desktop application.
+if(WIN32)
+    find_program(AUTOMINDAI_DOTNET_EXECUTABLE NAMES dotnet dotnet.exe)
+    if(AUTOMINDAI_DOTNET_EXECUTABLE)
+        execute_process(
+            COMMAND ${AUTOMINDAI_DOTNET_EXECUTABLE} --version
+            OUTPUT_VARIABLE AUTOMINDAI_DOTNET_SDK_VERSION
+            RESULT_VARIABLE AUTOMINDAI_DOTNET_VERSION_RESULT
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+        )
+    endif()
+    if(AUTOMINDAI_DOTNET_EXECUTABLE AND
+       AUTOMINDAI_DOTNET_VERSION_RESULT EQUAL 0 AND
+       AUTOMINDAI_DOTNET_SDK_VERSION VERSION_GREATER_EQUAL "10.0")
+        set(AUTOMINDAI_HARDWARE_WORKER_OUTPUT
+            "${CMAKE_CURRENT_BINARY_DIR}/hardware_sensor_worker")
+        add_custom_target(automindai_hardware_sensor_worker
+            COMMAND ${AUTOMINDAI_DOTNET_EXECUTABLE} publish
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/HardwareSensorWorker.csproj"
+                --configuration $<CONFIG>
+                --runtime win-x64
+                --self-contained true
+                --output "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${CMAKE_CURRENT_SOURCE_DIR}/third_party/LibreHardwareMonitor/README.md"
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}/THIRD_PARTY_NOTICES.md"
+            BYPRODUCTS
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}/AutoMindAI.HardwareSensorWorker.exe"
+            DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/HardwareSensorWorker.csproj"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/hardware_sensor_worker/Program.cs"
+            VERBATIM
+            COMMENT "Publishing optional AutoMindAI hardware sensor worker"
+        )
+    else()
+        message(STATUS ".NET 10+ SDK not found: hardware sensor worker publish is disabled")
+    endif()
+endif()
+
+# Optional LibreHardwareMonitor process bridge. The portable core remains
+# independent of Qt; only the Qt-enabled desktop build supervises the worker.
+if(TARGET Qt6::Core)
+    add_library(automind_qt_hardware
+        src/runtime/hardware_sensor_worker.cpp
+        src/runtime/hardware_sensor_worker.hpp
+        src/runtime/hardware_telemetry_aggregator.cpp
+        src/runtime/hardware_telemetry_aggregator.hpp
+    )
+    set_target_properties(automind_qt_hardware PROPERTIES AUTOMOC ON)
+    target_include_directories(automind_qt_hardware PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_qt_hardware PUBLIC automind_core Qt6::Core)
+    automindai_enable_warnings(automind_qt_hardware)
+endif()
+
 # The built-in rigged avatar is generated offline by Qt's Balsam importer.
 # RuntimeLoader remains available for user-selected, unrigged GLB previews.
 find_package(Python3 QUIET COMPONENTS Interpreter)
@@ -219,7 +275,7 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     target_include_directories(automindai_gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/gui)
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
-        Qt6::Network automind_qt_transport automind_qt_voice
+        Qt6::Network automind_qt_transport automind_qt_voice automind_qt_hardware
     )
 
     if(Qt6Multimedia_FOUND)
@@ -253,6 +309,15 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/canora_worker.py"
             "$<TARGET_FILE_DIR:automindai_gui>/tools/canora_worker.py")
+    if(TARGET automindai_hardware_sensor_worker)
+        add_dependencies(automindai_gui automindai_hardware_sensor_worker)
+        add_custom_command(TARGET automindai_gui POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${AUTOMINDAI_HARDWARE_WORKER_OUTPUT}"
+                "$<TARGET_FILE_DIR:automindai_gui>/hardware_sensor_worker"
+            COMMENT "Copying the self-contained hardware sensor worker"
+        )
+    endif()
 else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
@@ -320,6 +385,32 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     set_tests_properties(voice_viseme_integration_contract_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
+endif()
+
+if(BUILD_TESTING AND TARGET automind_qt_hardware)
+    add_executable(hardware_sensor_worker_qt_test
+        tests/hardware_sensor_worker_qt_test.cpp
+    )
+    target_link_libraries(hardware_sensor_worker_qt_test PRIVATE automind_qt_hardware Qt6::Core)
+    automindai_enable_warnings(hardware_sensor_worker_qt_test)
+    if(MSVC)
+        target_compile_options(hardware_sensor_worker_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(hardware_sensor_worker_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME hardware_sensor_worker_qt_test COMMAND hardware_sensor_worker_qt_test)
+
+    add_executable(hardware_telemetry_aggregator_qt_test
+        tests/hardware_telemetry_aggregator_qt_test.cpp
+    )
+    target_link_libraries(hardware_telemetry_aggregator_qt_test PRIVATE automind_qt_hardware Qt6::Core)
+    automindai_enable_warnings(hardware_telemetry_aggregator_qt_test)
+    if(MSVC)
+        target_compile_options(hardware_telemetry_aggregator_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(hardware_telemetry_aggregator_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME hardware_telemetry_aggregator_qt_test COMMAND hardware_telemetry_aggregator_qt_test)
 endif()
 
 if(BUILD_TESTING AND TARGET Qt6::Core)
