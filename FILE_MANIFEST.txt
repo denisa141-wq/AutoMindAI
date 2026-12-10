@@ -372,8 +372,8 @@ tools/build_balsam_avatar.py
 tools/canora_worker.py
 tools/cleanup_repo.sh
 tools/create_assistant_glb.py
-tools/extract_glb_morph_metadata.py
 tools/create_avatar_preview_gif.py
+tools/extract_glb_morph_metadata.py
 tools/generate_avatar_morph_manifest.py
 tools/hardware/README_RU.md
 tools/hardware/check-smart.ps1
