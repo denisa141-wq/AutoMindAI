@@ -49,6 +49,10 @@ int main() {
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     AvatarProfileRepository repository(root, protector);
+    if (first) {
+        auto absent = repository.load(first.value(), now);
+        CHECK(absent && !absent.value());
+    }
 
     AvatarAccountProfile profile{"silver-female", "E", true, true, "silver-female"};
     CHECK(first && repository.save(first.value(), profile, now));
