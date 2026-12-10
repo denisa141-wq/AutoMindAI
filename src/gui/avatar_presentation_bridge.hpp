@@ -11,6 +11,7 @@
 
 #include "avatar/avatar_controller.hpp"
 #include "runtime/resource_governor.hpp"
+#include "runtime/platform_hardware.hpp"
 
 class ProfileController;
 
@@ -110,6 +111,7 @@ private:
 
     ProfileController* profile_{nullptr};
     automind::avatar::AvatarController controller_;
+    automind::runtime::PlatformHardwareMonitor hardwareMonitor_;
     automind::avatar::EyeGazeController eyeGazeController_;
     automind::avatar::EyeTarget eyeTarget_{};
     automind::runtime::ResourceGovernor resourceGovernor_;

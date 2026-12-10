@@ -1,6 +1,7 @@
 #include "runtime/hardware_profile.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace automind::runtime {
 
@@ -8,11 +9,22 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
     RuntimeProfile profile;
 
     const bool memory_known = hardware.total_ram_mb > 0;
-    const bool memory_constrained =
-        (memory_known && hardware.total_ram_mb < 4096U) ||
-        (hardware.available_ram_mb > 0 && hardware.available_ram_mb < 768U);
+    const bool memory_constrained = memory_known &&
+        (hardware.total_ram_mb < 4096U ||
+         hardware.available_ram_mb < 768U ||
+         hardware.available_ram_mb > hardware.total_ram_mb);
     const bool cpu_constrained =
         hardware.logical_cpu_cores > 0 && hardware.logical_cpu_cores < 4U;
+    const bool cpu_metric_invalid = hardware.cpu_usage_known &&
+        (!std::isfinite(hardware.cpu_usage_percent) ||
+         hardware.cpu_usage_percent < 0.0 || hardware.cpu_usage_percent > 100.0);
+    const bool cpu_saturated = hardware.cpu_usage_known &&
+        (cpu_metric_invalid || hardware.cpu_usage_percent >= 90.0);
+    const bool disk_metric_invalid = hardware.system_drive_space_known &&
+        (hardware.system_drive_total_mb == 0U ||
+         hardware.system_drive_free_mb > hardware.system_drive_total_mb);
+    const bool disk_constrained = hardware.system_drive_space_known &&
+        (disk_metric_invalid || hardware.system_drive_free_mb < 2048U);
     const bool thermally_constrained =
         hardware.thermal_state == ThermalState::Warm ||
         hardware.thermal_state == ThermalState::Hot ||
@@ -75,11 +87,14 @@ RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware) {
         break;
     }
 
-    // Power and thermal pressure override expensive background work without
+    // Resource pressure overrides expensive background work without
     // confusing display graphics capability with AI compute capability.
-    if (power_constrained || thermally_constrained) {
+    if (power_constrained || thermally_constrained || cpu_saturated || disk_constrained) {
         profile.allow_background_heavy_tasks = false;
         profile.reduce_animation_rate = true;
+        if (cpu_saturated || disk_constrained) {
+            profile.max_parallel_tasks = std::min(profile.max_parallel_tasks, 2U);
+        }
         if (profile.tier == PerformanceTier::High) {
             profile.max_parallel_tasks = std::min(profile.max_parallel_tasks, 2U);
         }
