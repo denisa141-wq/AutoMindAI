@@ -12,6 +12,8 @@ from tools.validate_avatar_glb import (
     JSON_CHUNK,
     load_gltf_document,
     validate_document,
+    validate_manifest_schema,
+    ValidationError,
 )
 
 
@@ -69,6 +71,19 @@ class AvatarGlbValidationTests(unittest.TestCase):
             "required_morph_targets": list(MORPHS),
             "required_joints": JOINTS,
         }
+
+    def test_current_repository_manifest_schema_is_supported(self):
+        manifest_path = Path(__file__).resolve().parents[1] / "assets" / "avatar_rig_manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema_version"], 2)
+        validate_manifest_schema(manifest)
+
+    def test_legacy_manifest_schema_remains_supported(self):
+        validate_manifest_schema({"schema_version": 1})
+
+    def test_unknown_manifest_schema_is_rejected(self):
+        with self.assertRaisesRegex(ValidationError, "supported versions: 1, 2"):
+            validate_manifest_schema({"schema_version": 99})
 
     def test_valid_gltf_contract(self):
         errors = validate_document(fixture_document(), self.manifest)
