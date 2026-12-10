@@ -70,3 +70,6 @@ This is a recovery prerequisite, not the transaction coordinator. Store/key swap
 BackupRotationCoordinator coordinates the snapshot store and protected key as one journaled operation. It acquires the inter-process rotation lock and the manager's shared in-process operation gate, prepares and verifies a re-encrypted staging store, stages the replacement key, then performs the store and key renames with a durable journal phase update after each boundary. An unfinished transaction is rolled back using the retained old key; a committed transaction completes cleanup. Recovery uses only non-creating key reads and fails closed when the journal cannot be authenticated.
 
 The rollback key is kept at a deterministic sibling path so recovery can locate the old journal-authentication key before parsing the authenticated journal. The key rollback artifact is removed only after the journal is removed. The manager supplied to the coordinator must point at the same active snapshot directory passed to the coordinator, and any change watcher must share the manager's operation gate.
+
+
+The next validation increment is deterministic fault injection around each rename, journal publication, and cleanup boundary. Until those cases are covered by automated tests on both Windows and Linux, the coordinator remains a staged capability rather than an enabled background operation.
