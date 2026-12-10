@@ -25,11 +25,20 @@ std::atomic<unsigned long long> g_rotation_id{0U};
 
 bool exists_without_error(const fs::path& path, bool& present, std::string& error) {
     std::error_code ec;
-    present = fs::exists(path, ec);
+    const auto status = fs::symlink_status(path, ec);
+    if (ec == std::errc::no_such_file_or_directory ||
+        (!ec && status.type() == fs::file_type::not_found)) {
+        ec.clear();
+        present = false;
+        return true;
+    }
     if (ec) {
-        error = "Cannot inspect rotation path: " + path.string();
+        error = "Cannot inspect rotation path: " + path.string() + ": " + ec.message();
         return false;
     }
+    // A dangling symlink is still an occupied path and must never be treated
+    // as an absent staging/rollback destination.
+    present = true;
     return true;
 }
 
