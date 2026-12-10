@@ -34,6 +34,9 @@ HardwareSnapshot collect_hardware_snapshot() {
             power_status.ACLineStatus == 1;
         snapshot.on_battery = snapshot.power_state_known &&
             power_status.ACLineStatus == 0;
+        // SYSTEM_POWER_STATUS exposes the Windows battery-saver flag.
+        snapshot.battery_saver_state_known = true;
+        snapshot.battery_saver_enabled = power_status.SystemStatusFlag != 0U;
     }
 
     // DXGI reports display adapters and dedicated video memory. This does
@@ -90,8 +93,9 @@ HardwareSnapshot collect_hardware_snapshot() {
         factory->Release();
     }
 #endif
-    // GPU compute, battery-saver and thermal state remain unavailable until
-    // their respective runtime/platform adapters validate those capabilities.
+    // GPU compute and thermal state remain unavailable until their respective
+    // runtime/platform adapters validate those capabilities. Battery-saver
+    // state is populated from SYSTEM_POWER_STATUS on Windows.
     return snapshot;
 }
 
