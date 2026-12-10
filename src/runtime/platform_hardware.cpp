@@ -1,8 +1,15 @@
 #include "runtime/platform_hardware.hpp"
 
+#include <algorithm>
+#include <cstdint>
+#include <iterator>
+
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
 #endif
 #include <windows.h>
 #include <dxgi1_4.h>
@@ -10,8 +17,18 @@
 #endif
 
 namespace automind::runtime {
+namespace {
+#if defined(_WIN32)
+std::uint64_t file_time_value(const FILETIME& value) {
+    ULARGE_INTEGER converted{};
+    converted.LowPart = value.dwLowDateTime;
+    converted.HighPart = value.dwHighDateTime;
+    return converted.QuadPart;
+}
+#endif
+} // namespace
 
-HardwareSnapshot collect_hardware_snapshot() {
+HardwareSnapshot PlatformHardwareMonitor::sample() {
     HardwareSnapshot snapshot;
 #if defined(_WIN32)
     SYSTEM_INFO system_info{};
@@ -24,6 +41,36 @@ HardwareSnapshot collect_hardware_snapshot() {
         constexpr ULONGLONG bytes_per_mb = 1024ULL * 1024ULL;
         snapshot.total_ram_mb = memory_status.ullTotalPhys / bytes_per_mb;
         snapshot.available_ram_mb = memory_status.ullAvailPhys / bytes_per_mb;
+    }
+
+    FILETIME idle_time{}, kernel_time{}, user_time{};
+    if (GetSystemTimes(&idle_time, &kernel_time, &user_time) != 0) {
+        const std::uint64_t idle = file_time_value(idle_time);
+        const std::uint64_t total = file_time_value(kernel_time) + file_time_value(user_time);
+        if (cpu_sample_initialized_ && total >= previous_total_100ns_ && idle >= previous_idle_100ns_) {
+            const std::uint64_t total_delta = total - previous_total_100ns_;
+            const std::uint64_t idle_delta = idle - previous_idle_100ns_;
+            if (total_delta > 0U && idle_delta <= total_delta) {
+                const double busy = 100.0 * (1.0 - static_cast<double>(idle_delta) / static_cast<double>(total_delta));
+                snapshot.cpu_usage_percent = std::clamp(busy, 0.0, 100.0);
+                snapshot.cpu_usage_known = true;
+            }
+        }
+        previous_idle_100ns_ = idle;
+        previous_total_100ns_ = total;
+        cpu_sample_initialized_ = true;
+    }
+    wchar_t windows_directory[MAX_PATH]{};
+    const UINT windows_length = GetWindowsDirectoryW(windows_directory, static_cast<UINT>(std::size(windows_directory)));
+    if (windows_length >= 3U && windows_length < std::size(windows_directory) && windows_directory[1] == L':') {
+        wchar_t system_root[] = {windows_directory[0], L':', L'\\', L'\0'};
+        ULARGE_INTEGER available_bytes{}, total_bytes{}, total_free_bytes{};
+        if (GetDiskFreeSpaceExW(system_root, &available_bytes, &total_bytes, &total_free_bytes) != 0) {
+            constexpr ULONGLONG bytes_per_mb = 1024ULL * 1024ULL;
+            snapshot.system_drive_free_mb = available_bytes.QuadPart / bytes_per_mb;
+            snapshot.system_drive_total_mb = total_bytes.QuadPart / bytes_per_mb;
+            snapshot.system_drive_space_known = true;
+        }
     }
 
     SYSTEM_POWER_STATUS power_status{};
@@ -97,6 +144,11 @@ HardwareSnapshot collect_hardware_snapshot() {
     // runtime/platform adapters validate those capabilities. Battery-saver
     // state is populated from SYSTEM_POWER_STATUS on Windows.
     return snapshot;
+}
+
+HardwareSnapshot collect_hardware_snapshot() {
+    PlatformHardwareMonitor one_shot_monitor;
+    return one_shot_monitor.sample();
 }
 
 } // namespace automind::runtime
