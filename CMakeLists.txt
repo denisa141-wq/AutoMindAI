@@ -232,6 +232,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         target_sources(automindai_gui PRIVATE
             src/gui/voice_playback_controller.cpp
             src/gui/voice_playback_controller.hpp
+            src/gui/speech_recognition_controller.cpp
+            src/gui/speech_recognition_controller.hpp
         )
         target_link_libraries(automindai_gui PRIVATE Qt6::Multimedia)
         target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_QT_MULTIMEDIA=1)
@@ -261,7 +263,10 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
             "$<TARGET_FILE_DIR:automindai_gui>/tools/canora_worker.py"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/qwen3_tts_worker.py"
-            "$<TARGET_FILE_DIR:automindai_gui>/tools/qwen3_tts_worker.py")
+            "$<TARGET_FILE_DIR:automindai_gui>/tools/qwen3_tts_worker.py"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/whisper_stt_worker.py"
+            "$<TARGET_FILE_DIR:automindai_gui>/tools/whisper_stt_worker.py")
 else()
     message(STATUS "Qt 6.2+ with Qt Network not found: desktop GUI target is disabled; core/CLI remain available")
 endif()
@@ -282,6 +287,14 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         NAME canora_worker_contract_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_canora_worker_contract.py
     )
+    add_test(
+        NAME whisper_stt_worker_contract_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_whisper_stt_worker_contract.py
+    )
+    set_tests_properties(whisper_stt_worker_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
     add_test(
         NAME qwen3_tts_worker_contract_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_qwen3_tts_worker_contract.py
