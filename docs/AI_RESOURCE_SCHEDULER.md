@@ -19,8 +19,8 @@ inference, interactive analysis and heavy background AI work.
 
 The desktop chat generation path acquires a foreground lease before calling
 the conversation engine. The lease is released after generation returns.
-Other AI subsystems can use the same scheduler for analysis and background
-learning tasks.
+The scheduler API is reusable by analysis and background-learning modules, but
+those modules are not yet wired to this controller-owned instance.
 
 The scheduler does not move an already-loaded model between CPU and GPU. Device
 selection remains the responsibility of the inference advisor and the selected
