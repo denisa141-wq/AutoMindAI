@@ -171,22 +171,23 @@ common::Result<std::optional<AvatarAccountProfile>> AvatarProfileRepository::loa
             make_error(common::ErrorCode::InvalidState, "Active authenticated account required"));
     std::lock_guard lock(mutex_);
     std::error_code ec;
-    if (!fs::exists(root_, ec)) {
-        if (ec) return common::Result<std::optional<AvatarAccountProfile>>::failure(
-            make_error(common::ErrorCode::Io, "Cannot inspect avatar profile root"));
-        return common::Result<std::optional<AvatarAccountProfile>>::success(std::nullopt);
-    }
+    // Use symlink_status rather than exists(): exists() follows links and
+    // reports a dangling symlink as absent, which can hide an unsafe path.
     const auto root_status = fs::symlink_status(root_, ec);
+    if (ec == std::errc::no_such_file_or_directory ||
+        (!ec && root_status.type() == fs::file_type::not_found))
+        return common::Result<std::optional<AvatarAccountProfile>>::success(std::nullopt);
     if (ec || fs::is_symlink(root_status) || !fs::is_directory(root_status))
         return common::Result<std::optional<AvatarAccountProfile>>::failure(
             make_error(common::ErrorCode::InvalidState, "Avatar profile root is unsafe"));
+
     const auto directory = root_ / principal.account_id();
-    if (!fs::exists(directory, ec)) {
-        if (ec) return common::Result<std::optional<AvatarAccountProfile>>::failure(
-            make_error(common::ErrorCode::Io, "Cannot inspect account profile directory"));
+    ec.clear();
+    const auto directory_status = fs::symlink_status(directory, ec);
+    if (ec == std::errc::no_such_file_or_directory ||
+        (!ec && directory_status.type() == fs::file_type::not_found))
         return common::Result<std::optional<AvatarAccountProfile>>::success(std::nullopt);
-    }
-    if (!safe_account_directory(directory))
+    if (ec || fs::is_symlink(directory_status) || !fs::is_directory(directory_status))
         return common::Result<std::optional<AvatarAccountProfile>>::failure(
             make_error(common::ErrorCode::InvalidState, "Account profile directory is unsafe"));
     const auto path = profile_path(principal.account_id());
