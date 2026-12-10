@@ -86,6 +86,15 @@ def main() -> int:
     require("Sequence <= static_cast<double>(LastInboundSequence)" in inbound,
             "Duplicate or replayed inbound sequence values must be rejected.")
 
+    # Audio payloads are decoded only after metadata and exact byte-size checks.
+    require('Type == TEXT("speech.audio")' in inbound and
+            'FBase64::Decode(EncodedData, Pcm)' in inbound and
+            "OnSpeechAudioChunk.Broadcast" in inbound,
+            "The Unreal client must validate and broadcast decoded PCM audio chunks.")
+    require('FSpeechAudioChunkReceived OnSpeechAudioChunk' in header and
+            'speech-pcm-s16le-16khz' in source,
+            "The Unreal client must advertise and expose the PCM audio capability.")
+
     # Reconnect and authentication timeout are bounded and cancellable.
     require("FMath::Min(30.0f" in reconnect and "FMath::Pow(2.0f" in reconnect,
             "Reconnect delay must use capped exponential backoff.")
