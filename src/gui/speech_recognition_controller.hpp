@@ -1,0 +1,59 @@
+#pragma once
+
+#include <QAudioFormat>
+#include <QByteArray>
+#include <QObject>
+#include <QString>
+
+class QAudioSource;
+class QIODevice;
+class QProcess;
+class QTemporaryFile;
+class QTimer;
+
+class SpeechRecognitionController final : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool listening READ listening NOTIFY listeningChanged)
+    Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+
+public:
+    explicit SpeechRecognitionController(const QString& configPath, QObject* parent = nullptr);
+    ~SpeechRecognitionController() override;
+
+    [[nodiscard]] bool listening() const noexcept { return listening_; }
+    [[nodiscard]] QString status() const { return status_; }
+
+    Q_INVOKABLE void startListening();
+    Q_INVOKABLE void stopListening();
+    Q_INVOKABLE void cancel();
+
+signals:
+    void listeningChanged();
+    void statusChanged();
+    void transcriptReady(const QString& text);
+
+private:
+    void setStatus(QString status);
+    void ensureWorker();
+    void beginCapture();
+    void finishCapture();
+    void handleWorkerOutput();
+    bool writeWaveFile(const QString& path, const QByteArray& pcm) const;
+
+    QString pythonExecutable_;
+    QString workerPath_;
+    QString modelDirectory_;
+    QString device_;
+    QAudioFormat captureFormat_;
+    QAudioSource* audioSource_{nullptr};
+    QIODevice* audioInput_{nullptr};
+    QProcess* worker_{nullptr};
+    QTemporaryFile* audioFile_{nullptr};
+    QTimer* recordingLimit_{nullptr};
+    QByteArray capturedPcm_;
+    QByteArray workerOutput_;
+    bool listening_{false};
+    bool waitingForWorker_{false};
+    bool recording_{false};
+    QString status_;
+};
