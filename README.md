@@ -19,6 +19,16 @@ The current tree contains:
 - Multi-agent orchestration foundation with eight role definitions, deterministic task planning, thread-safe registry and fail-closed dispatch. The first built-in Diagnostics specialist performs local read-only decoding of explicitly supplied raw SAE DTC bytes; it does not connect to a vehicle.
 - An encrypted backup/recovery workflow with Windows DPAPI key protection, chunked AES-256-GCM V3 snapshots, HMAC-SHA-256 manifests, authenticated restore, V2 compatibility, verified retention pruning, allowlisted change monitoring and a desktop recovery page. Cross-device key export/rotation and crash/power-loss validation remain pending.
 
+## Hardware-aware runtime foundation
+
+The runtime is split into three stages:
+
+1. **Inventory:** Windows APIs report logical CPU count, physical/available RAM, display-adapter presence and dedicated video memory.
+2. **Monitoring:** a persistent platform monitor samples CPU utilization between calls, reports system-volume free/total capacity and power-source state. CPU utilization is intentionally unknown on the first sample; unsupported sensor values remain unknown.
+3. **Adaptation:** a deterministic policy selects Minimal/Balanced/High profiles and limits background work when CPU load, free disk space, power or thermal state requires it. GPU display capability is not treated as proof of AI compute; GPU inference is enabled only after a backend adapter initializes and passes its self-test.
+
+The current Windows collector does **not** claim SMART drive-health, CPU/GPU temperature or fan-speed telemetry. Those require separately validated providers and remain unknown rather than being guessed. The monitor is read-only: it does not change Windows power plans, drivers, BIOS settings or thermal limits.
+
 ## Build
 
 Core requirements:
