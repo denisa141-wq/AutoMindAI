@@ -111,6 +111,14 @@ int main() {
     assert(build_viseme_timeline(unknownPhoneme, 400, 800, 512, &rejectionReason).empty());
     assert(rejectionReason.find("UNMAPPED") != std::string::npos);
 
+    // Alphabet fallback covers special letters with their own broad articulation groups.
+    const auto alphabetFallback = build_viseme_timeline("ЁЙЦШЩ", 500);
+    assert(!alphabetFallback.empty());
+    assert(alphabetFallback[0].viseme == "oh");
+    assert(alphabetFallback[1].viseme == "RU_PALATAL");
+    assert(alphabetFallback[2].viseme == "RU_SIBILANT");
+    assert(alphabetFallback[3].viseme == "RU_POSTALVEOLAR");
+
     // Hard and soft Russian phones must not collapse into one tongue pose.
     const std::vector<automind::voice::PhonemeTiming> hardSoftPhones = {
         {"t", 0, 40, 1.0F}, {"tʲ", 40, 40, 1.0F},

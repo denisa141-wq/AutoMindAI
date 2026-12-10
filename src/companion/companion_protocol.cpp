@@ -142,10 +142,7 @@ bool validVisemePayload(const QJsonObject& payload, QString* error) {
         QStringLiteral("TH"), QStringLiteral("DD"), QStringLiteral("kk"),
         QStringLiteral("CH"), QStringLiteral("SS"), QStringLiteral("nn"),
         QStringLiteral("RR"), QStringLiteral("aa"), QStringLiteral("E"),
-        QStringLiteral("ih"), QStringLiteral("oh"), QStringLiteral("ou"),
-        QStringLiteral("RU_DENTAL"), QStringLiteral("RU_PALATAL"), QStringLiteral("RU_SIBILANT"),
-        QStringLiteral("RU_POSTALVEOLAR"), QStringLiteral("RU_VELAR"), QStringLiteral("RU_TRILL"),
-        QStringLiteral("RU_LATERAL")
+        QStringLiteral("ih"), QStringLiteral("oh"), QStringLiteral("ou")
     };
     for (const auto& value : events) {
         if (!value.isObject()) {
