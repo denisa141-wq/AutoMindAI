@@ -193,6 +193,14 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
         options.temperature > 2.0) {
         return {false, {}, "Temperature must be finite and between 0 and 2"};
     }
+    // Reject oversized requests before loading a potentially multi-gigabyte
+    // model. This keeps invalid input from causing avoidable disk and RAM use.
+    const auto serialized = serialize_messages(messages);
+    constexpr std::size_t kMaxSerializedPromptBytes = 8U * 1024U * 1024U;
+    if (serialized.size() > kMaxSerializedPromptBytes) {
+        return {false, {}, "Serialized conversation exceeds the 8 MiB limit"};
+    }
+
     if (!impl_ || !impl_->ready) {
         if (!initialize_locked()) {
             return {false, {}, initialization_error_.empty()
@@ -204,11 +212,6 @@ GenerationResult OnnxRuntimeGenAIProvider::generate(
     }
 
     try {
-        const auto serialized = serialize_messages(messages);
-        constexpr std::size_t kMaxSerializedPromptBytes = 8U * 1024U * 1024U;
-        if (serialized.size() > kMaxSerializedPromptBytes) {
-            return {false, {}, "Serialized conversation exceeds the 8 MiB limit"};
-        }
         std::string chat_template;
         const auto template_path =
             std::filesystem::path(settings_.model_directory) / "chat_template.jinja";
