@@ -54,7 +54,7 @@ int main() {
     }
 
     const auto models = automind::ai::LocalModelCatalog::scan(root);
-    if (models.size() != 2 || !models.front().valid || models.back().valid) {
+    if (models.size() != 2 || models.front().valid || !models.back().valid) {
         std::cerr << "Model catalog scan did not retain and sort candidates\n";
         fs::remove_all(root, error);
         return 1;
