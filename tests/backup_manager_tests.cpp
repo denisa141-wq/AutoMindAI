@@ -1,4 +1,5 @@
 #include "backup/backup_manager.hpp"
+#include <algorithm>
 #include <cassert>
 #include <fstream>
 #include <iomanip>
@@ -75,6 +76,21 @@ int main(){
  const std::vector<std::uint8_t> wrong_key(32U,0xa5U);
  BackupManager wrong_key_manager(source,backup,digest,wrong_key);
  assert(!wrong_key_manager.verify_snapshot(created.snapshot_id).valid);
+ const auto second=manager.create_snapshot({"config/assistant.ini"});
+ assert(second.success);
+ write_file(source/"config"/"assistant.ini","voice=fr\\n");
+ const auto third=manager.create_snapshot({"config/assistant.ini"});
+ assert(third.success);
+ const auto listing=manager.list_snapshots();
+ assert(listing.size()>=3U);
+ const auto dry=manager.prune_snapshots(1U,true);
+ assert(dry.removed.empty());
+ assert(std::find(dry.candidates.begin(),dry.candidates.end(),second.snapshot_id)!=dry.candidates.end());
+ const auto pruned=manager.prune_snapshots(1U,false);
+ assert(std::find(pruned.removed.begin(),pruned.removed.end(),second.snapshot_id)!=pruned.removed.end());
+ assert(manager.verify_snapshot(third.snapshot_id).valid);
+ assert(!manager.verify_snapshot(second.snapshot_id).valid);
+ assert(!manager.prune_snapshots(0U,false).errors.empty());
  BackupManager nested(source,source/"nested-backups",digest,manifest_key);
  assert(!nested.create_snapshot({"config/assistant.ini"}).success);
  fs::remove_all(temp);return 0;
