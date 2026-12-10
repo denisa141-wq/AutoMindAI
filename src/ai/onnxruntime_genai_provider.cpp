@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 #include <cstdint>
 #include <exception>
 #include <filesystem>
@@ -140,14 +141,18 @@ bool OnnxRuntimeGenAIProvider::initialize_locked() {
         }
         (void)process_runtime_handle();
         auto config = OgaConfig::Create(settings_.model_directory.c_str());
-        if (!settings_.execution_provider.empty() &&
-            settings_.execution_provider != "follow_config") {
+        std::string requested_provider = settings_.execution_provider;
+        std::transform(requested_provider.begin(), requested_provider.end(),
+                       requested_provider.begin(),
+                       [](unsigned char ch) {
+                           return static_cast<char>(std::tolower(ch));
+                       });
+        if (!requested_provider.empty() && requested_provider != "follow_config") {
             config->ClearProviders();
             const std::string provider =
-                settings_.execution_provider == "cpu"
+                requested_provider == "cpu"
                     ? "CPUExecutionProvider"
-                    : ((settings_.execution_provider == "dml" ||
-                        settings_.execution_provider == "DirectML")
+                    : ((requested_provider == "dml" || requested_provider == "directml")
                         ? "DmlExecutionProvider" : settings_.execution_provider);
             config->AppendProvider(provider.c_str());
             if (provider == "DmlExecutionProvider") {
