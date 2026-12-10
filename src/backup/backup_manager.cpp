@@ -215,7 +215,7 @@ VerificationResult BackupManager::verify_snapshot(const std::string& id)const{
  const auto cleanup=[&]{std::error_code ignored;fs::remove_all(verify_root,ignored);};
  SecretBuffer encryption_key;
  if(manifest->version==3U){
-  auto derived=derive_encryption_key(crypto_provider_,manifest_key_);
+  auto derived=derive_encryption_key(crypto_provider_,manifest_key_,id);
   if(!derived){cleanup();result.errors.push_back("Cannot derive encryption key");return result;}
   encryption_key.bytes=std::move(*derived);
  }
@@ -261,7 +261,7 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
  const auto snapshot_files=backup_root_/id/"files";
  SecretBuffer encryption_key;
  if(verified.format_version==3U){
-  auto derived=derive_encryption_key(crypto_provider_,manifest_key_);
+  auto derived=derive_encryption_key(crypto_provider_,manifest_key_,id);
   if(!derived){cleanup();return {false,id,"Cannot derive encryption key"};}
   encryption_key.bytes=std::move(*derived);
  }
