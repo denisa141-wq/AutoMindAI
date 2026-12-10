@@ -461,6 +461,29 @@ if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
     add_test(NAME profile_controller_qt_test COMMAND profile_controller_qt_test)
 endif()
 
+if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND)
+    add_executable(backup_controller_qt_tests
+        tests/backup_controller_qt_tests.cpp
+        src/gui/backup_controller.cpp
+        src/gui/backup_controller.hpp
+    )
+    set_target_properties(backup_controller_qt_tests PROPERTIES AUTOMOC ON)
+    target_include_directories(backup_controller_qt_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
+    )
+    target_link_libraries(backup_controller_qt_tests PRIVATE
+        Qt6::Core automind_core
+    )
+    automindai_enable_warnings(backup_controller_qt_tests)
+    if(MSVC)
+        target_compile_options(backup_controller_qt_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(backup_controller_qt_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME backup_controller_qt_tests COMMAND backup_controller_qt_tests)
+endif()
+
 if(BUILD_TESTING AND Qt6Network_FOUND)
     add_executable(chat_controller_qt_test
         tests/chat_controller_qt_test.cpp
