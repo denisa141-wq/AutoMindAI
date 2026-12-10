@@ -14,7 +14,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
-            qt_arch: gcc_64
+            qt_arch: linux_gcc_64
             generator: Ninja
           - os: windows-2022
             qt_arch: win64_msvc2022_64
