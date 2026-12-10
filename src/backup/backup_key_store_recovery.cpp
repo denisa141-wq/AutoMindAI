@@ -1,5 +1,6 @@
 #include "backup/backup_key_store.hpp"
 
+#include <algorithm>
 #include <array>
 #include <system_error>
 
@@ -93,7 +94,7 @@ std::optional<std::vector<std::uint8_t>> PlatformBackupKeyStore::load_existing(
     std::vector<unsigned char> blob(static_cast<std::size_t>(size.QuadPart));
     DWORD read_count = 0U;
     const bool read_ok = ReadFile(file, blob.data(), static_cast<DWORD>(blob.size()),
-                                  &read_count, nullptr) != 0 && read_count == blob.size();
+                                  &read_count, nullptr) != 0 && read_count == static_cast<DWORD>(blob.size());
     CloseHandle(file);
     if (!read_ok || !std::equal(kMagic.begin(), kMagic.end(), blob.begin())) {
         error = "Protected backup key file is malformed";
