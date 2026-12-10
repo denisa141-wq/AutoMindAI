@@ -74,6 +74,7 @@ private:
     std::shared_ptr<automind::voice::VoiceManager> voiceManager_;
     QString preferredEngineId_{QStringLiteral("canora")};
     QString configPath_;
+    QString voiceSettingsPath_;
     automind::voice::VoiceStyle voiceStyle_{automind::voice::VoiceStyle::Calm};
     QPointer<AvatarPresentationBridge> avatar_;
     QPointer<ProfileController> profile_;
