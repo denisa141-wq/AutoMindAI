@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <system_error>
+#include <utility>
 
 namespace automind::ai {
 namespace {
@@ -49,25 +50,29 @@ LocalModelDescriptor LocalModelCatalog::inspect(
         return result;
     }
 
-    for (; it != end; it.increment(error)) {
+    while (it != end) {
+        const auto& entry = *it;
+        std::error_code entry_error;
+        if (entry.is_regular_file(entry_error) && !entry_error) {
+            const auto extension = entry.path().extension().string();
+            if (extension == ".onnx") onnx_graph_present = true;
+            const auto bytes = entry.file_size(entry_error);
+            if (entry_error) {
+                result.diagnostic = "Unable to read model file size: " + entry.path().string();
+                return result;
+            }
+            if (bytes > UINT64_MAX - total_bytes) {
+                result.diagnostic = "Model package size exceeds supported range";
+                return result;
+            }
+            total_bytes += bytes;
+        }
+
+        it.increment(error);
         if (error) {
             result.diagnostic = "Unable to enumerate model package: " + error.message();
             return result;
         }
-        std::error_code entry_error;
-        if (!it->is_regular_file(entry_error) || entry_error) continue;
-        const auto extension = it->path().extension().string();
-        if (extension == ".onnx") onnx_graph_present = true;
-        const auto bytes = it->file_size(entry_error);
-        if (entry_error) {
-            result.diagnostic = "Unable to read model file size: " + it->path().string();
-            return result;
-        }
-        if (bytes > UINT64_MAX - total_bytes) {
-            result.diagnostic = "Model package size exceeds supported range";
-            return result;
-        }
-        total_bytes += bytes;
     }
 
     if (!onnx_graph_present) {
@@ -96,12 +101,29 @@ std::vector<LocalModelDescriptor> LocalModelCatalog::scan(
         return models;
     }
 
-    for (std::filesystem::directory_iterator it(models_root, error), end;
-         it != end; it.increment(error)) {
-        if (error) break;
+    std::filesystem::directory_iterator it(models_root, error);
+    const std::filesystem::directory_iterator end;
+    if (error) {
+        auto scan_error = root_model;
+        scan_error.diagnostic = "Unable to enumerate model directory: " + error.message();
+        models.push_back(std::move(scan_error));
+        return models;
+    }
+
+    while (it != end) {
         std::error_code entry_error;
         if (it->is_directory(entry_error) && !entry_error) {
             models.push_back(inspect(it->path()));
+        }
+
+        it.increment(error);
+        if (error) {
+            LocalModelDescriptor scan_error;
+            scan_error.directory = models_root;
+            scan_error.id = models_root.filename().string();
+            scan_error.diagnostic = "Unable to enumerate model directory: " + error.message();
+            models.push_back(std::move(scan_error));
+            break;
         }
     }
 
