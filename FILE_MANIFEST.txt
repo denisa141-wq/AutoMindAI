@@ -259,8 +259,8 @@ tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
 tests/authenticated_principal_tests.cpp
-tests/avatar_profile_repository_tests.cpp
 tests/avatar_controller_tests.cpp
+tests/avatar_profile_repository_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
 tests/avatar_quality_policy_tests.cpp
 tests/backup_change_watcher_tests.cpp
