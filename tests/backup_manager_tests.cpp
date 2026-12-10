@@ -50,12 +50,35 @@ int main() {
     assert(verified.valid && verified.files.size() == 2U);
 
     write_file(source / "config" / "assistant.ini", "voice=en\n");
+    fs::remove(source / "knowledge" / "notes.db");
+    fs::remove(source / "knowledge");
     const auto restored = manager.restore_snapshot(created.snapshot_id);
     assert(restored.success);
     {
         std::ifstream in(source / "config" / "assistant.ini", std::ios::binary);
         const std::string text((std::istreambuf_iterator<char>(in)), {});
         assert(text == "voice=ru\n");
+    }
+    {
+        std::ifstream in(source / "knowledge" / "notes.db", std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(in)), {});
+        assert(text == "sample-data");
+    }
+
+    const auto manifest = backup / created.snapshot_id / "manifest.txt";
+    std::string original_manifest;
+    {
+        std::ifstream in(manifest, std::ios::binary);
+        original_manifest.assign(std::istreambuf_iterator<char>(in), {});
+    }
+    {
+        std::ofstream out(manifest, std::ios::binary | std::ios::app);
+        out << "truncated malformed manifest record";
+    }
+    assert(!manager.verify_snapshot(created.snapshot_id).valid);
+    {
+        std::ofstream out(manifest, std::ios::binary | std::ios::trunc);
+        out << original_manifest;
     }
 
     write_file(backup / created.snapshot_id / "files" / "knowledge" / "notes.db", "tampered");
