@@ -8,7 +8,7 @@ The Unreal companion has two facial output paths. The generic `UAvatarFaceAnimat
 2. In the component, leave `bApplyAsMorphTargets = false`.
 3. Keep the eight emotion mappings or replace every curve name with the actual face-control curve names exported by the selected MetaHuman Face Animation Blueprint. The bundled names are suggestions, not a verified mapping for every MetaHuman version.
 4. In the MetaHuman Face Animation Blueprint, obtain the component with `Get Component by Class (FaceCurveDriverComponent)` from the owning actor. Read `GetFaceCurves()` on the game thread and pass the resulting curve values to the face animation graph's `Modify Curve` stage. Do not query actor components from worker-thread animation update code.
-5. Add the six speech curve names in `SpeechCurves` and map them to the rig's jaw-open, pucker, funnel, mouth-close and smile controls.
+5. Map all ten configurable speech curve names in `SpeechCurves`: jaw-open, pucker, funnel, mouth-close, left/right smile and tongue-out/up/down/curl. The tongue curves are optional if the selected MetaHuman rig does not expose tongue controls; leave those names unset rather than mapping them to unrelated controls.
 6. Confirm the face graph does not overwrite these controls later in the same animation graph. If it does, place the curve modification after the facial Control Rig node or merge the values in that graph.
 
 ## Body pose and gesture intent
@@ -33,12 +33,13 @@ The curve map is exposed with `GetFaceCurves()`. The MetaHuman Face Animation Bl
 
 - UE 5.6 Win64 Development and Editor targets compile.
 - The Face Animation Blueprint receives all eight emotion curves.
-- A known `aa` viseme increases jaw-open; `PP` closes the lips; `ou` increases pucker.
+- A known `aa` viseme increases jaw-open and lowers the tongue; `PP` closes the lips; `ou` increases pucker; `TH`, `DD`/`nn` and `RR` drive their corresponding tongue channels.
 - `speech.ended` returns the speech-driven curves to neutral without clearing persistent emotion state.
 - Emotion and speech can overlap without one overwriting the other.
 - EndPlay removes avatar-state, eye-gaze, head-gaze and speech-event delegates.
 - Relative head-gaze targets expire within their declared TTL and return smoothly to the emotion-derived baseline.
 - The generated GLB path remains functional and does not require MetaHuman.
+- Exactly one facial output path is active per avatar: `AvatarFaceAnimationComponent` for the GLB/test rig OR `FaceCurveDriverComponent` for MetaHuman. Do not attach both as writers to the same face mesh.
 
 ## Gaze protocol consumption
 
