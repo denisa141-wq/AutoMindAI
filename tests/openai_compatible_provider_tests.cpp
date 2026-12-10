@@ -78,6 +78,18 @@ void keyless_remote_http_endpoint_is_rejected() {
     CHECK(transport->calls == 0);
 }
 
+void keyed_remote_http_endpoint_is_rejected() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.base_url = "http://example.com/v1";
+    settings.api_key = "must-not-leak";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
+    CHECK(!result.success);
+    CHECK(result.error.find("HTTPS") != std::string::npos);
+    CHECK(transport->calls == 0);
+}
+
 void missing_key_does_not_send() {
     auto transport = std::make_shared<FakeTransport>();
     OpenAICompatibleSettings settings;
@@ -163,6 +175,7 @@ int main() {
     missing_key_does_not_send();
     keyless_loopback_provider_sends_without_authorization_header();
     keyless_remote_http_endpoint_is_rejected();
+    keyed_remote_http_endpoint_is_rejected();
     reports_api_errors_without_exposing_key();
     rejects_malformed_success_response();
     parses_nested_json_without_matching_decoy_text();
