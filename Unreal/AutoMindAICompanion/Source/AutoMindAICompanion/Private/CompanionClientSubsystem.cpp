@@ -132,6 +132,7 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
             OnAvatarQualityReceived.Broadcast(Message);
         }
     }
+    else if (Type == TEXT("avatar.gaze")) OnAvatarGaze.Broadcast(Message);
     else if (Type == TEXT("host.shutdown")) StopCompanion();
 }
 
@@ -140,7 +141,7 @@ void UCompanionClientSubsystem::SendReady()
     TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
     Payload->SetStringField(TEXT("runtime"), TEXT("UnrealEngine"));
     Payload->SetStringField(TEXT("runtime_version"), FEngineVersion::Current().ToString());
-    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes"));
+    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes,gaze-intent"));
     SendEnvelope(TEXT("companion.ready"), Payload);
 }
 

@@ -71,9 +71,25 @@ On thermal or power pressure, reduce avatar frame rate and animation, pause none
 - Unreal/3D: the profile exposes a presentation mode and animation reduction, but full render-scale, LOD, shadow, effect and frame-rate management still requires renderer integration.
 - AI inference: select among cloud, CPU and GPU backends only after verifying that the backend is actually installed and initialized. The presence of CUDA/Vulkan/DirectX hardware alone is not proof that a model can run.
 
+## Optional ONNX Runtime DirectML adapter
+
+The portable core contains an `OnnxRuntimeDirectMlAdapter` integration. It is deliberately disabled in default builds, so Linux, Android and Windows builds without the DirectML package retain the CPU/cloud fallback and do not claim GPU inference.
+
+To enable it on Windows, install an ONNX Runtime distribution that includes the DirectML execution provider, its headers, `onnxruntime.lib` and `onnxruntime_providers_dml.lib`. Configure with:
+
+```powershell
+cmake -S . -B build -A x64 -DAUTOMINDAI_ENABLE_ONNXRUNTIME_DIRECTML=ON -DAUTOMINDAI_ONNXRUNTIME_ROOT="C:/path/to/onnxruntime"
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+The application supplies a model path and an explicit float-tensor smoke-test contract (input/output names, positive input dimensions and matching finite input values). Registration succeeds only after DirectML provider session creation and a real model run that returns a non-empty finite float tensor. Missing files, invalid contracts, provider errors, unsupported output types and runtime exceptions fail closed. The adapter retains the initialized session for its lifetime; callers must keep the adapter alive while it is registered.
+
+This is an integration point, not a bundled model or a claim that every ONNX model/operator is supported by DirectML. The smoke-test model must contain an operator supported by the installed DirectML provider. GPU placement/performance and device selection still require validation on the target Windows PC and GPU driver. If the optional package is not installed or the adapter fails, the registry must not advertise GPU compute; the caller should retain the CPU/cloud path.
+
 ## Current implementation limits
 
-The portable C++ policy, unit tests, Windows CPU/RAM/power collector and Windows DXGI adapter/VRAM discovery are implemented. The Qt presentation bridge now applies the policy's 2D/3D avatar mode rather than always forcing 3D; the QML 3D loader is gated by that selected mode. Unknown Windows power-source status remains explicitly unknown. A thread-safe registry now calls a runtime adapter's initialization/self-test method before registering backend metadata, and withdraws a previously registered backend if reinitialization fails. The registry does not itself load ONNX Runtime or DirectML; the adapter is a trusted integration boundary and must perform a real model-backed session test. The Android Kotlin probe reports graphics API capability, but it is not yet connected to the shared C++ policy. Concrete ONNX Runtime/DirectML provider initialization and its model-backed GPU self-test, generic Windows thermal monitoring, live GPU telemetry, actual renderer quality switching, inference scheduler integration and persistent Android sync remain incomplete. Device/emulator runtime validation is still required.
+The portable C++ policy, unit tests, Windows CPU/RAM/power collector and Windows DXGI adapter/VRAM discovery are implemented. The Qt presentation bridge now applies the policy's 2D/3D avatar mode rather than always forcing 3D; the QML 3D loader is gated by that selected mode. Unknown Windows power-source status remains explicitly unknown. A thread-safe registry now calls a runtime adapter's initialization/self-test method before registering backend metadata, and withdraws a previously registered backend if reinitialization fails. The registry does not itself load ONNX Runtime or DirectML; the adapter is a trusted integration boundary and must perform a real model-backed session test. The Android Kotlin probe reports graphics API capability, but it is not yet connected to the shared C++ policy. Target-device ONNX Runtime/DirectML provider validation with a known DirectML-compatible smoke model, generic Windows thermal monitoring, live GPU telemetry, actual renderer quality switching, inference scheduler integration and persistent Android sync remain incomplete. Device/emulator runtime validation is still required.
 
 ## Acceptance tests
 

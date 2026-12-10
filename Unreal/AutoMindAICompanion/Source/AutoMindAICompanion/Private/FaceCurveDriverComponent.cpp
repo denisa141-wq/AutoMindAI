@@ -87,8 +87,10 @@ void UFaceCurveDriverComponent::BeginPlay()
             {
                 Client->OnAvatarState.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
+                Client->OnAvatarGaze.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleAvatarGaze);
                 Client->OnAvatarState.AddDynamic(this, &UFaceCurveDriverComponent::HandleAvatarState);
                 Client->OnSpeechEvent.AddDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
+                Client->OnAvatarGaze.AddDynamic(this, &UFaceCurveDriverComponent::HandleAvatarGaze);
             }
         }
     }
@@ -104,6 +106,7 @@ void UFaceCurveDriverComponent::EndPlay(const EEndPlayReason::Type EndPlayReason
             {
                 Client->OnAvatarState.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleAvatarState);
                 Client->OnSpeechEvent.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleSpeechEvent);
+                Client->OnAvatarGaze.RemoveDynamic(this, &UFaceCurveDriverComponent::HandleAvatarGaze);
             }
         }
     }
@@ -201,6 +204,35 @@ void UFaceCurveDriverComponent::HandleAvatarState(const FString& Json)
     TargetGazeParameters = ParsedGaze;
 }
 
+
+void UFaceCurveDriverComponent::HandleAvatarGaze(const FString& Json)
+{
+    if (!GetWorld()) return;
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+
+    FString Type;
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
+    if (!Root->TryGetStringField(TEXT("type"), Type) || Type != TEXT("avatar.gaze") ||
+        !Root->TryGetObjectField(TEXT("payload"), Payload) || !Payload || !Payload->IsValid()) return;
+
+    double Yaw = 0.0, Pitch = 0.0, Confidence = 0.0, TtlMs = 0.0;
+    if (!(*Payload)->TryGetNumberField(TEXT("target_yaw"), Yaw) ||
+        !(*Payload)->TryGetNumberField(TEXT("target_pitch"), Pitch) ||
+        !(*Payload)->TryGetNumberField(TEXT("confidence"), Confidence) ||
+        !(*Payload)->TryGetNumberField(TEXT("ttl_ms"), TtlMs) ||
+        !FMath::IsFinite(Yaw) || !FMath::IsFinite(Pitch) ||
+        !FMath::IsFinite(Confidence) || !FMath::IsFinite(TtlMs) ||
+        Yaw < -1.0 || Yaw > 1.0 || Pitch < -1.0 || Pitch > 1.0 ||
+        Confidence < 0.0 || Confidence > 1.0 ||
+        FMath::FloorToDouble(TtlMs) != TtlMs || TtlMs < 100.0 || TtlMs > 5000.0) return;
+
+    TargetGazeYaw = static_cast<float>(Yaw);
+    TargetGazePitch = static_cast<float>(Pitch);
+    TargetGazeConfidence = static_cast<float>(Confidence);
+    GazeExpiresAtSeconds = GetWorld()->GetTimeSeconds() + static_cast<float>(TtlMs / 1000.0);
+}
 
 void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
 {
@@ -449,14 +481,16 @@ void UFaceCurveDriverComponent::EvaluateBodyPose(float DeltaTime)
     // Normalized intent signals, not direct bone rotations. The AnimBP owns
     // rig-specific degrees, additive layering, limits and locomotion blending.
     FCompanionBodyPoseParameters Targets;
-    Targets.HeadPitch = FMath::Clamp(0.30f * Curiosity + 0.18f * Interest - 0.22f * Fatigue + 0.10f * Sadness, -1.0f, 1.0f);
-    Targets.HeadYaw = 0.0f;
+    const float Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+    const float GazeWeight = Now < GazeExpiresAtSeconds ? TargetGazeConfidence : 0.0f;
+    Targets.HeadPitch = FMath::Clamp(0.30f * Curiosity + 0.18f * Interest - 0.22f * Fatigue + 0.10f * Sadness + 0.28f * TargetGazePitch * GazeWeight, -1.0f, 1.0f);
+    Targets.HeadYaw = FMath::Clamp(0.65f * TargetGazeYaw * GazeWeight, -1.0f, 1.0f);
     Targets.HeadRoll = FMath::Clamp(0.22f * Empathy + 0.12f * Curiosity - 0.10f * Fatigue, -1.0f, 1.0f);
     Targets.TorsoLean = FMath::Clamp(0.28f * Interest + 0.24f * Motivation + 0.10f * Empathy - 0.25f * Fatigue - 0.12f * Sadness, -1.0f, 1.0f);
     Targets.ShoulderLift = FMath::Clamp(0.42f * Surprise + 0.10f * Joy - 0.18f * Fatigue, -1.0f, 1.0f);
     Targets.GestureOpenness = FMath::Clamp(0.42f * Joy + 0.32f * Empathy + 0.25f * Motivation - 0.22f * Sadness, 0.0f, 1.0f);
     Targets.GestureEmphasis = FMath::Clamp(0.55f * Motivation + 0.20f * Surprise + 0.15f * Joy, 0.0f, 1.0f);
-    Targets.Attention = FMath::Clamp(0.40f * Interest + 0.38f * Curiosity + 0.18f * Empathy - 0.20f * Fatigue, 0.0f, 1.0f);
+    Targets.Attention = FMath::Max(FMath::Clamp(0.40f * Interest + 0.38f * Curiosity + 0.18f * Empathy - 0.20f * Fatigue, 0.0f, 1.0f), GazeWeight);
 
     const float Dt = FMath::Min(DeltaTime, 0.1f);
     const float Speed = FMath::Clamp(SmoothingSpeed, 0.1f, 30.0f);
