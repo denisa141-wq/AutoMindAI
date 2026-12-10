@@ -208,6 +208,18 @@ class FaceCurveDriverContractTests(unittest.TestCase):
             self.assertIn(f"TargetInput.{channel}", source)
             self.assertIn(f"CurrentInput.{channel}", source)
 
+    def test_metahuman_speech_curves_expose_configurable_tongue_channels(self):
+        for name in ("TongueOut", "TongueUp", "TongueDown", "TongueCurl"):
+            self.assertIn(f"FName {name}", self.header)
+            self.assertIn(f"SpeechCurves.{name}", self.cpp)
+        speech = self.cpp.split("void UFaceCurveDriverComponent::EvaluateSpeechCurves", 1)[1]
+        self.assertIn('V == TEXT("TH")', speech)
+        self.assertIn('V == TEXT("DD") || V == TEXT("nn")', speech)
+        self.assertIn('V == TEXT("RR")', speech)
+        self.assertIn("TongueOut = FMath::Max", speech)
+        self.assertIn("TongueUp = FMath::Max", speech)
+        self.assertIn("TongueCurl = FMath::Max", speech)
+
     def test_tongue_viseme_mapping_uses_russian_articulation_groups(self):
         source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
         self.assertIn('V == TEXT("TH")', source)
