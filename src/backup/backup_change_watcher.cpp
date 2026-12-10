@@ -8,12 +8,16 @@
 namespace automind::backup {
 namespace fs = std::filesystem;
 namespace {
+std::string path_to_utf8(const fs::path& path) {
+    const auto encoded = path.generic_u8string();
+    return std::string(reinterpret_cast<const char*>(encoded.data()), encoded.size());
+}
 bool safe_watch_path(const fs::path& path) {
     if (path.empty() || path.is_absolute() || path.has_root_name() || path.has_root_directory())
         return false;
     for (const auto& part : path)
         if (part == "." || part == ".." || part.empty()) return false;
-    const auto text = path.generic_string();
+    const auto text = path_to_utf8(path);
     return text.find('\\') == std::string::npos &&
            text.find(':') == std::string::npos &&
            text.find('\n') == std::string::npos &&
@@ -39,7 +43,7 @@ BackupChangeWatcher::BackupChangeWatcher(fs::path source_root,
     std::unordered_set<std::string> seen;
     for (auto& path : allowlist) {
         if (!safe_watch_path(path)) continue;
-        const auto key = path.generic_string();
+        const auto key = path_to_utf8(path);
         if (seen.insert(key).second) allowlist_.push_back(std::move(path));
     }
 }
