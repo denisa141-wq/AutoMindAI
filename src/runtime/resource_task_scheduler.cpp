@@ -51,26 +51,29 @@ void ResourceTaskScheduler::update_policy(AiTaskPolicy policy) {
 
 bool ResourceTaskScheduler::can_start_locked(
     const AiTaskRequest& request, std::uint64_t ticket) const noexcept {
-    if (waiters_.empty() || waiters_.front() != ticket ||
-        active_tasks_ >= policy_.max_parallel_tasks) {
-        return false;
-    }
-    if (request.task_class == AiTaskClass::BackgroundHeavy &&
-        !policy_.allow_background_heavy_tasks) {
-        return false;
-    }
-    if (request.requires_memory_budget) {
-        if (!policy_.memory_budget_known ||
-            request.estimated_memory_mb == 0U ||
-            request.estimated_memory_mb > policy_.available_task_memory_mb) {
-            return false;
+    if (active_tasks_ >= policy_.max_parallel_tasks) return false;
+
+    // Select the first currently eligible waiter. A paused background job or
+    // a large-memory request must not block smaller foreground inference.
+    for (const auto& waiter : waiters_) {
+        const auto& candidate = waiter.request;
+        if (candidate.task_class == AiTaskClass::BackgroundHeavy &&
+            !policy_.allow_background_heavy_tasks) {
+            continue;
         }
-        if (reserved_memory_mb_ > policy_.available_task_memory_mb -
-                                      request.estimated_memory_mb) {
-            return false;
+        if (candidate.requires_memory_budget) {
+            if (!policy_.memory_budget_known ||
+                candidate.estimated_memory_mb == 0U ||
+                candidate.estimated_memory_mb > policy_.available_task_memory_mb ||
+                reserved_memory_mb_ > policy_.available_task_memory_mb -
+                    candidate.estimated_memory_mb) {
+                continue;
+            }
         }
+        return waiter.ticket == ticket;
     }
-    return true;
+    (void)request;
+    return false;
 }
 
 std::optional<ResourceTaskScheduler::Lease> ResourceTaskScheduler::acquire(
@@ -89,12 +92,13 @@ std::optional<ResourceTaskScheduler::Lease> ResourceTaskScheduler::acquire(
     }
 
     const std::uint64_t ticket = next_ticket_++;
-    waiters_.push_back(ticket);
+    waiters_.push_back({ticket, request});
     const bool ready = changed_.wait_for(lock, timeout, [&] {
         return can_start_locked(request, ticket);
     });
     if (!ready) {
-        const auto it = std::find(waiters_.begin(), waiters_.end(), ticket);
+        const auto it = std::find_if(waiters_.begin(), waiters_.end(),
+            [ticket](const Waiter& waiter) { return waiter.ticket == ticket; });
         if (it != waiters_.end()) waiters_.erase(it);
         lock.unlock();
         changed_.notify_all();
@@ -102,7 +106,9 @@ std::optional<ResourceTaskScheduler::Lease> ResourceTaskScheduler::acquire(
         return std::nullopt;
     }
 
-    waiters_.pop_front();
+    const auto selected = std::find_if(waiters_.begin(), waiters_.end(),
+        [ticket](const Waiter& waiter) { return waiter.ticket == ticket; });
+    if (selected != waiters_.end()) waiters_.erase(selected);
     ++active_tasks_;
     if (request.requires_memory_budget) {
         reserved_memory_mb_ += request.estimated_memory_mb;
