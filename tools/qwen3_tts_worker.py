@@ -7,7 +7,9 @@ import argparse
 import json
 import math
 import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -63,6 +65,93 @@ def _write_wav(path: Path, samples: Any, sample_rate: int) -> None:
     sf.write(str(path), np.clip(audio, -1.0, 1.0), sample_rate, subtype="PCM_16")
 
 
+
+def _extract_phone_timings(alignment: dict[str, Any], max_events: int = 512) -> list[dict[str, Any]]:
+    """Validate MFA phone intervals and convert seconds to millisecond offsets."""
+    tiers = alignment.get("tiers")
+    if not isinstance(tiers, dict):
+        return []
+    entries = []
+    for tier_name, tier in tiers.items():
+        if "phone" not in str(tier_name).lower() or not isinstance(tier, dict):
+            continue
+        values = tier.get("entries")
+        if isinstance(values, list):
+            entries.extend(values)
+    timings: list[dict[str, Any]] = []
+    previous_end_ms = 0
+    for entry in entries:
+        if not isinstance(entry, list) or len(entry) != 3:
+            return []
+        begin, end, label = entry
+        if (not isinstance(begin, (int, float)) or isinstance(begin, bool) or
+                not isinstance(end, (int, float)) or isinstance(end, bool) or
+                not math.isfinite(begin) or not math.isfinite(end) or
+                not isinstance(label, str) or not label.strip()):
+            return []
+        start_ms = int(round(begin * 1000.0))
+        end_ms = int(round(end * 1000.0))
+        duration_ms = end_ms - start_ms
+        if (start_ms < 0 or end_ms > MAX_AUDIO_SECONDS * 1000 or
+                start_ms < previous_end_ms or duration_ms <= 0 or duration_ms > 2000):
+            return []
+        previous_end_ms = end_ms
+        if label.strip().lower() in {"sil", "sp", "spn", "<eps>", "silence"}:
+            continue
+        timings.append({
+            "phoneme": label.strip(),
+            "offset_ms": start_ms,
+            "duration_ms": duration_ms,
+        })
+        if len(timings) > max_events:
+            return []
+    return timings
+
+
+def _run_russian_forced_alignment(audio_path: Path, text: str) -> list[dict[str, Any]]:
+    """Optional local MFA alignment; absence or failure preserves approximate lip sync."""
+    executable = os.environ.get("AUTOMINDAI_MFA_EXECUTABLE", "").strip()
+    if not executable:
+        return []
+    dictionary = os.environ.get("AUTOMINDAI_MFA_DICTIONARY", "russian_mfa").strip()
+    acoustic_model = os.environ.get("AUTOMINDAI_MFA_ACOUSTIC_MODEL", "russian_mfa").strip()
+    if not dictionary or not acoustic_model:
+        return []
+    try:
+        with tempfile.TemporaryDirectory(prefix="automindai_qwen_mfa_") as temporary:
+            work = Path(temporary)
+            transcript = work / "transcript.txt"
+            output = work / "alignment.json"
+            transcript.write_text(text, encoding="utf-8")
+            command = [
+                executable, "align_one", str(audio_path), str(transcript),
+                dictionary, acoustic_model, str(output),
+                "--output_format", "json", "--clean", "--num_jobs", "1",
+            ]
+            child_env = os.environ.copy()
+            child_env["MFA_ROOT_DIR"] = os.environ.get(
+                "MFA_ROOT_DIR", str(Path.home() / "Documents" / "MFA"))
+            mfa_environment = os.environ.get("AUTOMINDAI_MFA_ENV_ROOT", "").strip()
+            if mfa_environment:
+                root = Path(mfa_environment)
+                runtime_dirs = [
+                    root / "Scripts", root / "Library" / "bin",
+                    root / "Library" / "mingw-w64" / "bin", root / "bin",
+                ]
+                existing = [str(item) for item in runtime_dirs if item.is_dir()]
+                child_env["PATH"] = os.pathsep.join(existing + [child_env.get("PATH", "")])
+            completed = subprocess.run(
+                command, capture_output=True, text=True, timeout=180,
+                check=False, env=child_env,
+            )
+            if completed.returncode != 0 or not output.is_file():
+                return []
+            alignment = json.loads(output.read_text(encoding="utf-8"))
+            return _extract_phone_timings(alignment)
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError, ValueError):
+        return []
+
+
 def _handle(model, request: dict[str, Any]) -> dict[str, Any]:
     text = request.get("text")
     instruction = request.get("instruction", "")
@@ -84,8 +173,12 @@ def _handle(model, request: dict[str, Any]) -> dict[str, Any]:
     )
     if not wavs:
         raise RuntimeError("Qwen3-TTS returned no audio.")
-    _write_wav(Path(output), wavs[0], int(sample_rate))
-    return {"ok": True, "sample_rate": int(sample_rate), "channels": 1}
+    output_path = Path(output)
+    _write_wav(output_path, wavs[0], int(sample_rate))
+    phoneme_timings = _run_russian_forced_alignment(output_path, text)
+    return {"ok": True, "sample_rate": int(sample_rate), "channels": 1,
+            "phoneme_timings": phoneme_timings,
+            "alignment_source": "montreal-forced-aligner" if phoneme_timings else "unavailable"}
 
 
 def main() -> int:
