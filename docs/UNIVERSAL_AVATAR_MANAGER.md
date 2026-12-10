@@ -158,3 +158,16 @@ Automated tests cover save/load, account isolation, invalid profile identifiers,
 `ProtectedOwnerAccountStore` implements the host-side owner account store. The owner UUID is persisted only after an `IInitialOwnerEnrollmentAuthorizer` approves the trusted first-run/recovery proof. The record is protected by the configured OS-backed data protector and published with create-if-absent semantics; an existing owner record cannot be overwritten by a second account. The implementation rejects expired principals, malformed UUIDs, symlinked storage directories, malformed records, and unsupported/unprotectable data.
 
 The enrollment authorizer is an integration boundary, not a finished identity or recovery provider. Production must implement it using a trusted local setup/recovery mechanism that is unavailable to QML and the Unreal companion. The current portable tests use a test-only identity protector and must not be used in production. Windows production protection uses the current Windows user's DPAPI through `PlatformAvatarProfileProtector`; cross-platform production protection remains fail-closed. Account logout/switch wiring and a secure recovery UX remain separate integration tasks.
+
+
+## Secure profile and owner-store file I/O hardening
+
+The repository implementation now uses exclusive temporary-file creation rather than fixed temporary names:
+- Windows creates each temporary file with `CreateFileW(CREATE_NEW)`, writes through a live exclusive handle, and flushes before publication.
+- POSIX creates each temporary file with `open(O_CREAT | O_EXCL, 0600)`, writes and fsyncs before publication.
+- Avatar profile replacement remains atomic; owner enrollment remains create-once and cannot replace an existing owner record.
+- Windows profile and owner directories receive a protected DACL granting full access only to the current Windows user SID and LocalSystem. POSIX private directories are restricted to owner-only permissions.
+- Symlinked owner records and account profile directories are rejected. Owner-record lookup treats a dangling symlink as unsafe rather than as an uninitialized store.
+- Regression tests cover concurrent profile writers, concurrent first-owner enrollment and account-directory symlink rejection.
+
+Security boundary: Windows DPAPI and directory ACLs protect data from other Windows accounts. They do not isolate multiple AutoMindAI accounts that run under the same Windows logon; that isolation still depends on the authenticated host process and must be enforced at the application authorization boundary. The identity provider and account-session lifecycle remain integration work.
