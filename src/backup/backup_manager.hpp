@@ -17,7 +17,7 @@ public:
 };
 struct BackupFile { std::filesystem::path relative_path; std::uintmax_t size_bytes{0}; std::string sha256; };
 struct BackupResult { bool success{false}; std::string snapshot_id; std::string error; };
-struct VerificationResult { bool valid{false}; std::vector<std::string> errors; std::vector<BackupFile> files; };
+struct VerificationResult { bool valid{false}; unsigned int format_version{2U}; std::vector<std::string> errors; std::vector<BackupFile> files; };
 class BackupManager final {
 public:
  BackupManager(std::filesystem::path source_root, std::filesystem::path backup_root,
