@@ -30,6 +30,7 @@ public:
  [[nodiscard]] BackupResult restore_snapshot(const std::string& snapshot_id) const;
  [[nodiscard]] std::vector<SnapshotInfo> list_snapshots() const;
  [[nodiscard]] PruneResult prune_snapshots(std::size_t keep_last, bool dry_run = true) const;
+ // Caller must stop the watcher and exclude create/restore/prune operations for the full call.
  [[nodiscard]] BackupResult rekey_snapshot_store(const std::filesystem::path& destination_root,
      std::span<const std::uint8_t> new_master_key) const;
 private:
