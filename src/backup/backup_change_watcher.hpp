@@ -1,7 +1,9 @@
 #pragma once
 #include "backup/backup_manager.hpp"
+#include "backup/backup_operation_gate.hpp"
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <vector>
 
 namespace automind::backup {
@@ -16,9 +18,10 @@ class BackupChangeWatcher final {
 public:
     BackupChangeWatcher(std::filesystem::path source_root,
                         std::vector<std::filesystem::path> allowlist,
-                        const Sha256Provider& crypto_provider);
+                        const Sha256Provider& crypto_provider,
+                        std::shared_ptr<BackupOperationGate> operation_gate = {});
     [[nodiscard]] std::vector<BackupChange> poll(bool force_hash_scan = false);
-    void reset() noexcept;
+    void reset();
 
 private:
     struct Fingerprint {
@@ -30,6 +33,7 @@ private:
     std::filesystem::path source_root_;
     std::vector<std::filesystem::path> allowlist_;
     const Sha256Provider& crypto_provider_;
+    std::shared_ptr<BackupOperationGate> operation_gate_;
     std::map<std::string, Fingerprint> previous_;
     bool initialized_{false};
 };

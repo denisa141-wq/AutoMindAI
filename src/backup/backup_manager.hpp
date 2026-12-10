@@ -7,6 +7,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <memory>
+#include "backup/backup_operation_gate.hpp"
 namespace automind::backup {
 class Sha256Provider {
 public:
@@ -24,13 +26,15 @@ struct PruneResult { std::vector<std::string> candidates; std::vector<std::strin
 class BackupManager final {
 public:
  BackupManager(std::filesystem::path source_root, std::filesystem::path backup_root,
-               const Sha256Provider& crypto_provider, std::span<const std::uint8_t> manifest_key);
+               const Sha256Provider& crypto_provider, std::span<const std::uint8_t> manifest_key,
+               std::shared_ptr<BackupOperationGate> operation_gate = {});
+ [[nodiscard]] std::shared_ptr<BackupOperationGate> operation_gate() const noexcept { return operation_gate_; }
  [[nodiscard]] BackupResult create_snapshot(const std::vector<std::filesystem::path>& relative_files) const;
  [[nodiscard]] VerificationResult verify_snapshot(const std::string& snapshot_id) const;
  [[nodiscard]] BackupResult restore_snapshot(const std::string& snapshot_id) const;
  [[nodiscard]] std::vector<SnapshotInfo> list_snapshots() const;
  [[nodiscard]] PruneResult prune_snapshots(std::size_t keep_last, bool dry_run = true) const;
- // Caller must stop the watcher and exclude create/restore/prune operations for the full call.
+ // Caller must hold BackupRotationLock; the watcher must share operation_gate() with this manager.
  [[nodiscard]] BackupResult rekey_snapshot_store(const std::filesystem::path& destination_root,
      std::span<const std::uint8_t> new_master_key) const;
 private:
@@ -38,5 +42,6 @@ private:
  std::filesystem::path backup_root_;
  const Sha256Provider& crypto_provider_;
  std::span<const std::uint8_t> manifest_key_;
+ std::shared_ptr<BackupOperationGate> operation_gate_;
 };
 } // namespace automind::backup
