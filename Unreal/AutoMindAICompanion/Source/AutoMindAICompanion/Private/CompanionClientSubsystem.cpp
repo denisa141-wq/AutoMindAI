@@ -10,6 +10,7 @@
 #include "Containers/Ticker.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/Base64.h"
+#include "HAL/PlatformTime.h"
 
 void UCompanionClientSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -124,7 +125,18 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     LastInboundSequence = static_cast<uint64>(Sequence);
     if (Type == TEXT("avatar.state")) OnAvatarState.Broadcast(Message);
     else if (Type == TEXT("speech.started") || Type == TEXT("speech.visemes") ||
-             Type == TEXT("speech.ended")) OnSpeechEvent.Broadcast(Message);
+             Type == TEXT("speech.ended"))
+    {
+        if (Type == TEXT("speech.started") || Type == TEXT("speech.ended"))
+        {
+            SpeechAudioAssembly.Reset();
+            ActiveSpeechAudioTurnId.Reset();
+            ExpectedSpeechAudioChunkCount = 0;
+            NextSpeechAudioChunkIndex = 0;
+            SpeechAudioAssemblyStartedAt = 0.0;
+        }
+        OnSpeechEvent.Broadcast(Message);
+    }
     else if (Type == TEXT("speech.audio"))
     {
         FString Encoding, TurnId, EncodedData;
@@ -147,8 +159,54 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
         TArray<uint8> Pcm;
         if (!FBase64::Decode(EncodedData, Pcm) || Pcm.Num() != static_cast<int32>(ByteCount) ||
             (Pcm.Num() % 2) != 0) return;
-        OnSpeechAudioChunk.Broadcast(TurnId, Pcm, static_cast<int32>(SampleRate),
-                                     static_cast<int32>(ChunkIndex), static_cast<int32>(ChunkCount));
+
+        constexpr int32 MaxAssembledAudioBytes = 1024 * 1024;
+        constexpr double AssemblyTimeoutSeconds = 10.0;
+        const double Now = FPlatformTime::Seconds();
+        if (SpeechAudioAssembly.Num() > 0 &&
+            Now - SpeechAudioAssemblyStartedAt > AssemblyTimeoutSeconds)
+        {
+            SpeechAudioAssembly.Reset();
+            ActiveSpeechAudioTurnId.Reset();
+            ExpectedSpeechAudioChunkCount = 0;
+            NextSpeechAudioChunkIndex = 0;
+        }
+
+        const int32 Index = static_cast<int32>(ChunkIndex);
+        const int32 Count = static_cast<int32>(ChunkCount);
+        if (Index == 0)
+        {
+            SpeechAudioAssembly.Reset();
+            ActiveSpeechAudioTurnId = TurnId;
+            ExpectedSpeechAudioChunkCount = Count;
+            NextSpeechAudioChunkIndex = 0;
+            SpeechAudioAssemblyStartedAt = Now;
+        }
+        if (ActiveSpeechAudioTurnId != TurnId ||
+            ExpectedSpeechAudioChunkCount != Count ||
+            Index != NextSpeechAudioChunkIndex ||
+            SpeechAudioAssembly.Num() + Pcm.Num() > MaxAssembledAudioBytes)
+        {
+            SpeechAudioAssembly.Reset();
+            ActiveSpeechAudioTurnId.Reset();
+            ExpectedSpeechAudioChunkCount = 0;
+            NextSpeechAudioChunkIndex = 0;
+            SpeechAudioAssemblyStartedAt = 0.0;
+            return;
+        }
+
+        OnSpeechAudioChunk.Broadcast(TurnId, Pcm, static_cast<int32>(SampleRate), Index, Count);
+        SpeechAudioAssembly.Append(Pcm);
+        ++NextSpeechAudioChunkIndex;
+        if (NextSpeechAudioChunkIndex == ExpectedSpeechAudioChunkCount)
+        {
+            OnSpeechAudioReady.Broadcast(TurnId, SpeechAudioAssembly);
+            SpeechAudioAssembly.Reset();
+            ActiveSpeechAudioTurnId.Reset();
+            ExpectedSpeechAudioChunkCount = 0;
+            NextSpeechAudioChunkIndex = 0;
+            SpeechAudioAssemblyStartedAt = 0.0;
+        }
     }
     else if (Type == TEXT("avatar.quality.recommendation"))
     {
@@ -315,6 +373,11 @@ void UCompanionClientSubsystem::StopCompanion()
     }
     AuthToken.Reset();
     SessionId.Reset();
+    SpeechAudioAssembly.Reset();
+    ActiveSpeechAudioTurnId.Reset();
+    ExpectedSpeechAudioChunkCount = 0;
+    NextSpeechAudioChunkIndex = 0;
+    SpeechAudioAssemblyStartedAt = 0.0;
     OutboundSequence = 0;
     LastInboundSequence = 0;
     ReconnectAttempt = 0;
