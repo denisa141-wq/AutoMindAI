@@ -295,4 +295,51 @@ BackupResult BackupManager::restore_snapshot(const std::string& id)const{
  }
  cleanup();return {true,id,{}};
 }
+
+std::vector<SnapshotInfo> BackupManager::list_snapshots() const {
+ std::vector<SnapshotInfo> snapshots;
+ std::error_code ec;
+ if(!fs::exists(backup_root_,ec)||ec)return snapshots;
+ for(fs::directory_iterator it(backup_root_,ec),end;!ec&&it!=end;it.increment(ec)){
+  const auto name=it->path().filename().string();
+  if(!valid_id(name))continue;
+  const auto status=it->symlink_status(ec);
+  if(ec){ec.clear();continue;}
+  if(fs::is_symlink(status)||!fs::is_directory(status))continue;
+  const auto verified=verify_snapshot(name);
+  snapshots.push_back({name,verified.valid,verified.format_version,verified.errors});
+ }
+ std::sort(snapshots.begin(),snapshots.end(),[](const SnapshotInfo& a,const SnapshotInfo& b){
+  return a.id>b.id;
+ });
+ return snapshots;
+}
+
+PruneResult BackupManager::prune_snapshots(std::size_t keep_last,bool dry_run) const {
+ PruneResult result;
+ if(keep_last==0U){result.errors.push_back("Retention must preserve at least one verified snapshot");return result;}
+ const auto snapshots=list_snapshots();
+ std::size_t valid_kept=0;
+ for(const auto& snapshot:snapshots){
+  if(!snapshot.valid){result.preserved.push_back(snapshot.id);continue;}
+  if(valid_kept<keep_last){result.preserved.push_back(snapshot.id);++valid_kept;}
+  else result.candidates.push_back(snapshot.id);
+ }
+ if(dry_run)return result;
+ for(const auto& id:result.candidates){
+  const auto check=verify_snapshot(id);
+  if(!check.valid){result.preserved.push_back(id);result.errors.push_back("Snapshot changed during prune; preserved: "+id);continue;}
+  std::error_code ec;
+  const auto path=backup_root_/id;
+  const auto status=fs::symlink_status(path,ec);
+  if(ec||fs::is_symlink(status)||!fs::is_directory(status)){
+   result.preserved.push_back(id);result.errors.push_back("Unsafe snapshot path; preserved: "+id);continue;
+  }
+  fs::remove_all(path,ec);
+  if(ec){result.preserved.push_back(id);result.errors.push_back("Cannot remove snapshot "+id+": "+ec.message());}
+  else result.removed.push_back(id);
+ }
+ return result;
+}
+
 } // namespace automind::backup
