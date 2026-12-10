@@ -38,11 +38,16 @@ bool CompanionServer::start(const QString& sessionId, const QString& token,
 }
 
 void CompanionServer::stop() {
-    if (socket_) {
-        socket_->close(QWebSocketProtocol::CloseCodeGoingAway,
-                       QStringLiteral("Host shutdown"));
-        socket_->deleteLater();
-        socket_.clear();
+    // Clear the guarded member before closing: close() may synchronously emit
+    // disconnected(), whose handler also clears socket_. Keeping a local
+    // pointer avoids dereferencing a null QPointer after that re-entrant signal.
+    QWebSocket* socket = socket_.data();
+    socket_.clear();
+    if (socket) {
+        disconnect(socket, nullptr, this, nullptr);
+        socket->close(QWebSocketProtocol::CloseCodeGoingAway,
+                      QStringLiteral("Host shutdown"));
+        socket->deleteLater();
     }
     server_.close();
     token_.clear();

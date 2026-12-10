@@ -1,8 +1,10 @@
 #include "../src/gui/backup_controller.hpp"
 
 #include <QCoreApplication>
+#include <QEventLoop>
 #include <QTemporaryDir>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QVariantList>
 
 #include <cassert>
@@ -18,8 +20,59 @@ static void write_file(const fs::path& path, const char* value) {
     assert(output.good());
 }
 
+static bool wait_for_snapshot_count(BackupController& controller, int count) {
+    if (controller.snapshots().size() >= count) return true;
+    QEventLoop loop;
+    const auto connection = QObject::connect(
+        &controller, &BackupController::snapshotsChanged, &loop, [&] {
+            if (controller.snapshots().size() >= count) loop.quit();
+        });
+    QTimer::singleShot(10000, &loop, &QEventLoop::quit);
+    loop.exec();
+    QObject::disconnect(connection);
+    return controller.snapshots().size() >= count;
+}
+
+static void startup_backup_captures_changes_made_while_app_was_closed() {
+    QTemporaryDir temporary;
+    assert(temporary.isValid());
+    const fs::path root = temporary.path().toStdString();
+    const fs::path source = root / "source";
+    const fs::path backups = root / "backups";
+    const fs::path file = source / "data" / "state.bin";
+    const QString settingsPath = QString::fromStdString((root / "settings.ini").string());
+    write_file(file, "state-v1");
+
+    {
+        BackupController first(settingsPath);
+        assert(first.setSourceRoot(QString::fromStdString(source.string())));
+        assert(first.setBackupRoot(QString::fromStdString(backups.string())));
+        QVariantList selected;
+        selected.push_back(QString::fromStdString(file.string()));
+        assert(first.addFiles(selected));
+        assert(first.setAutoBackupEnabled(true));
+        assert(wait_for_snapshot_count(first, 1));
+    }
+
+    // Simulate an application being closed while one of its managed files changes.
+    write_file(file, "state-v2");
+
+    {
+        BackupController restarted(settingsPath);
+        assert(restarted.autoBackupEnabled());
+        assert(restarted.snapshots().size() == 1);
+        assert(wait_for_snapshot_count(restarted, 2));
+        const auto latest = restarted.snapshots().front().toMap();
+        const auto id = latest.value(QStringLiteral("id")).toString();
+        assert(latest.value(QStringLiteral("valid")).toBool());
+        assert(restarted.verifySnapshot(id));
+    }
+}
+
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
+    QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI-Test"));
+    QCoreApplication::setApplicationName(QStringLiteral("BackupControllerTests"));
     QStandardPaths::setTestModeEnabled(true);
     QTemporaryDir temporary;
     assert(temporary.isValid());
@@ -72,5 +125,6 @@ int main(int argc, char** argv) {
     assert(!controller.createSnapshot());
     assert(controller.snapshots().size() == 2);
     assert(controller.status().contains(QStringLiteral("Все выбранные файлы отсутствуют")));
+    startup_backup_captures_changes_made_while_app_was_closed();
     return 0;
 }

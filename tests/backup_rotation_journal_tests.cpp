@@ -113,7 +113,7 @@ int main() {
     const auto mac_marker = bytes.rfind("HMAC-SHA256 ");
     assert(mac_marker != std::string::npos);
     const auto mac_offset = mac_marker + std::string("HMAC-SHA256 ").size();
-    assert(mac_offset < bytes.size() && bytes[mac_offset] != '\\n');
+    assert(mac_offset < bytes.size() && bytes[mac_offset] != '\n');
     bytes[mac_offset] = bytes[mac_offset] == '0' ? '1' : '0';
     assert(overwrite_file_for_tamper_test(journal_path, bytes));
     assert(!store.load(journal_path, old_key, crypto, error));

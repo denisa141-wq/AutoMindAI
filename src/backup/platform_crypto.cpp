@@ -78,14 +78,16 @@ std::optional<std::string> PlatformCryptoProvider::sha256_file(const std::filesy
  }
  std::array<unsigned char,EVP_MAX_MD_SIZE> digest{};unsigned int length=0;
  ok=ok&&in.eof()&&EVP_DigestFinal_ex(ctx,digest.data(),&length)==1;EVP_MD_CTX_free(ctx);
- if(!ok||length!=32U)return std::nullopt;return to_hex(digest.data(),length);
+ if (!ok || length != 32U) return std::nullopt;
+ return to_hex(digest.data(), length);
 }
 std::optional<std::string> PlatformCryptoProvider::hmac_sha256(std::string_view message,std::span<const std::uint8_t> key) const{
  if(key.empty()||key.size()>static_cast<std::size_t>(std::numeric_limits<int>::max()))return std::nullopt;
  std::array<unsigned char,EVP_MAX_MD_SIZE> digest{};unsigned int length=0;
  const auto* result=HMAC(EVP_sha256(),key.data(),static_cast<int>(key.size()),
   reinterpret_cast<const unsigned char*>(message.data()),message.size(),digest.data(),&length);
- if(!result||length!=32U)return std::nullopt;return to_hex(digest.data(),length);
+ if (!result || length != 32U) return std::nullopt;
+ return to_hex(digest.data(), length);
 }
 #endif
 

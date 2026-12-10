@@ -2,7 +2,7 @@
 
 AutoMindAI is a cross-platform C++20 application foundation for an AI-assisted automotive diagnostics and ECU-engineering platform. The repository is the canonical source tree; historical ZIP archives are retained as reference material and are not required to build the current source.
 
-## Current source milestone: 0.27.0
+## Current source milestone: 0.28.0
 
 The current tree contains:
 

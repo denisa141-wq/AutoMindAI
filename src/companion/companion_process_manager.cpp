@@ -84,6 +84,8 @@ bool CompanionProcessManager::start(const QString& executable,
     }
 
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    // The Unreal companion needs only its one-time session token; never inherit the host cloud API key.
+    environment.remove(QStringLiteral("AUTOMINDAI_API_KEY"));
     environment.insert(QStringLiteral("AUTOMINDAI_COMPANION_HOST"),
                        QStringLiteral("127.0.0.1"));
     environment.insert(QStringLiteral("AUTOMINDAI_COMPANION_PORT"),

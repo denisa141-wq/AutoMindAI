@@ -25,8 +25,12 @@ public:
   const auto block=out.str();return block+block+block+block;
  }
  bool encrypt_file(const fs::path& input,const fs::path& output,std::span<const std::uint8_t> key)const override{
-  if(key.size()!=32U)return false;std::ifstream in(input,std::ios::binary);std::ofstream out(output,std::ios::binary|std::ios::trunc);
-  if(!in||!out)return false;char value{};std::size_t index=0;
+  if (key.size() != 32U) return false;
+  std::ifstream in(input, std::ios::binary);
+  std::ofstream out(output, std::ios::binary | std::ios::trunc);
+  if (!in || !out) return false;
+  char value{};
+  std::size_t index = 0;
   while(in.get(value)){out.put(static_cast<char>(static_cast<unsigned char>(value)^key[index%key.size()]));++index;}
   return in.eof()&&out.good();
  }

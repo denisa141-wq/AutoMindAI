@@ -282,10 +282,14 @@ bool is_loopback_http_endpoint(const std::string& url) {
            starts_with_host("http://[::1]");
 }
 
+bool is_https_endpoint(const std::string& url) {
+    return url.rfind("https://", 0) == 0;
+}
+
 std::string make_endpoint(std::string base_url) {
     while (!base_url.empty() && base_url.back() == '/') base_url.pop_back();
     constexpr const char* suffix = "/chat/completions";
-    constexpr std::size_t suffix_size = 16;
+    constexpr std::size_t suffix_size = sizeof("/chat/completions") - 1U;
     if (base_url.size() >= suffix_size &&
         base_url.compare(base_url.size() - suffix_size, suffix_size, suffix) == 0) {
         return base_url;
@@ -334,7 +338,11 @@ std::string_view OpenAICompatibleProvider::id() const noexcept {
 
 GenerationResult OpenAICompatibleProvider::generate(
     const std::vector<ChatMessage>& messages, const GenerationOptions& options) {
-    if (settings_.api_key.empty() && !is_loopback_http_endpoint(settings_.base_url)) {
+    const bool local_loopback = is_loopback_http_endpoint(settings_.base_url);
+    if (!local_loopback && !is_https_endpoint(settings_.base_url)) {
+        return {false, {}, "Non-loopback AI endpoints must use HTTPS"};
+    }
+    if (settings_.api_key.empty() && !local_loopback) {
         return {false, {}, "API key is not configured for a non-local endpoint"};
     }
     if (messages.empty()) return {false, {}, "At least one chat message is required"};
