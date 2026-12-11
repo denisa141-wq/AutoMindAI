@@ -20,6 +20,10 @@ class SpeechRecognitionController final : public QObject {
     Q_PROPERTY(bool listening READ listening NOTIFY listeningChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+    Q_PROPERTY(qreal inputLevel READ inputLevel NOTIFY diagnosticsChanged)
+    Q_PROPERTY(qreal peakLevel READ peakLevel NOTIFY diagnosticsChanged)
+    Q_PROPERTY(int captureDurationMs READ captureDurationMs NOTIFY diagnosticsChanged)
+    Q_PROPERTY(QString vadState READ vadState NOTIFY diagnosticsChanged)
 
 public:
     explicit SpeechRecognitionController(const QString& configPath, QObject* parent = nullptr);
@@ -28,6 +32,10 @@ public:
     [[nodiscard]] bool listening() const noexcept { return listening_; }
     [[nodiscard]] bool busy() const noexcept { return listening_ || waitingForWorker_ || transcribing_; }
     [[nodiscard]] QString status() const { return status_; }
+    [[nodiscard]] qreal inputLevel() const noexcept { return inputLevel_; }
+    [[nodiscard]] qreal peakLevel() const noexcept { return peakLevel_; }
+    [[nodiscard]] int captureDurationMs() const noexcept { return captureDurationMs_; }
+    [[nodiscard]] QString vadState() const { return vadState_; }
 
     Q_INVOKABLE void startListening();
     Q_INVOKABLE void stopListening();
@@ -37,6 +45,7 @@ signals:
     void listeningChanged();
     void busyChanged();
     void statusChanged();
+    void diagnosticsChanged();
     void transcriptReady(const QString& text);
 
 private:
@@ -71,4 +80,8 @@ private:
     bool transcribing_{false};
     bool recording_{false};
     QString status_;
+    qreal inputLevel_{0.0};
+    qreal peakLevel_{0.0};
+    int captureDurationMs_{0};
+    QString vadState_{QStringLiteral("Ожидание")};
 };

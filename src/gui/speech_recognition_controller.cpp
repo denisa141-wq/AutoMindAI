@@ -269,6 +269,11 @@ void SpeechRecognitionController::beginCapture() {
     audioSource_ = new QAudioSource(input, captureFormat_, this);
     capturedPcm_.clear();
     vadInputBuffer_.clear();
+    inputLevel_ = 0.0;
+    peakLevel_ = 0.0;
+    captureDurationMs_ = 0;
+    vadState_ = vadEnabled_ ? QStringLiteral("Ожидание речи") : QStringLiteral("VAD выключен");
+    emit diagnosticsChanged();
     vadDetector_.reset();
     audioInput_ = audioSource_->start();
     if (!audioInput_) {
@@ -287,7 +292,14 @@ void SpeechRecognitionController::beginCapture() {
             return;
         }
         capturedPcm_ += chunk;
+        const int frameBytes = captureFormat_.bytesPerFrame();
+        if (frameBytes > 0 && captureFormat_.sampleRate() > 0) {
+            captureDurationMs_ = static_cast<int>(
+                (static_cast<qint64>(capturedPcm_.size() / frameBytes) * 1000) /
+                captureFormat_.sampleRate());
+        }
         if (vadEnabled_) processVadAudio(chunk);
+        else emit diagnosticsChanged();
     });
     waitingForWorker_ = false;
     recording_ = true;
@@ -313,6 +325,11 @@ void SpeechRecognitionController::cancel() {
     }
     audioInput_ = nullptr;
     recording_ = false;
+    inputLevel_ = 0.0;
+    peakLevel_ = 0.0;
+    captureDurationMs_ = 0;
+    vadState_ = QStringLiteral("Отменено");
+    emit diagnosticsChanged();
     waitingForWorker_ = false;
     transcribing_ = false;
     activeRequestId_.clear();
@@ -456,15 +473,32 @@ void SpeechRecognitionController::processVadAudio(const QByteArray& chunk) {
                 std::lround(normalized * 32767.0)));
         }
         vadInputBuffer_.remove(0, vadFrameBytes);
+        double sumSquares = 0.0;
+        std::int32_t peak = 0;
+        for (const auto sample : mono) {
+            const auto magnitude = static_cast<std::int32_t>(sample < 0 ? -static_cast<std::int32_t>(sample) : sample);
+            peak = std::max<std::int32_t>(peak, magnitude);
+            const double normalized = static_cast<double>(sample) / 32768.0;
+            sumSquares += normalized * normalized;
+        }
+        inputLevel_ = std::clamp(std::sqrt(sumSquares / static_cast<double>(mono.size())), 0.0, 1.0);
+        peakLevel_ = std::clamp(static_cast<qreal>(peak) / 32768.0, 0.0, 1.0);
         const auto event = vadDetector_.processFrame(
             std::span<const std::int16_t>(mono.data(), mono.size()));
         if (event == automindai::voice::VoiceActivityEvent::SpeechStarted) {
+            vadState_ = QStringLiteral("Речь обнаружена");
             setStatus(QStringLiteral("Обнаружена речь."));
         } else if (event == automindai::voice::VoiceActivityEvent::SpeechEnded) {
+            vadState_ = QStringLiteral("Речь завершена");
+            emit diagnosticsChanged();
             setStatus(QStringLiteral("Речь завершена. Распознаю..."));
             finishCapture();
             return;
+        } else if (event == automindai::voice::VoiceActivityEvent::None &&
+                   vadState_ != QStringLiteral("Речь обнаружена")) {
+            vadState_ = QStringLiteral("Ожидание речи");
         }
+        emit diagnosticsChanged();
     }
 }
 
@@ -482,6 +516,9 @@ void SpeechRecognitionController::finishCapture() {
     }
     audioInput_ = nullptr;
     recording_ = false;
+    inputLevel_ = 0.0;
+    peakLevel_ = 0.0;
+    emit diagnosticsChanged();
     if (listening_) {
         listening_ = false;
         emit listeningChanged();
