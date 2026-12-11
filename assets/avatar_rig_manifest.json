@@ -81,6 +81,20 @@
         0,
         1
       ]
+    },
+    "gazeYaw": {
+      "range": [
+        -1,
+        1
+      ],
+      "description": "Shared horizontal gaze control applied to both eye joints"
+    },
+    "gazePitch": {
+      "range": [
+        -1,
+        1
+      ],
+      "description": "Shared vertical gaze control applied to both eye joints"
     }
   },
   "oral_controls": {
