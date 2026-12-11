@@ -13,6 +13,8 @@ on:
       - "tools/bind_balsam_avatar_morphs.py"
       - "tools/build_balsam_avatar.py"
       - "assets/avatar_rig_manifest.json"
+      - "assets/avatar_identity_profile.json"
+      - "qml/Avatar3D.qml"
       - "FILE_MANIFEST.txt"
       - "tests/test_avatar_tongue_asset_contract.py"
       - "tests/test_bind_balsam_avatar_morphs.py"
@@ -29,6 +31,8 @@ on:
       - "tools/validate_avatar_glb.py"
       - "tools/validate_avatar_geometry.py"
       - "assets/avatar_rig_manifest.json"
+      - "assets/avatar_identity_profile.json"
+      - "qml/Avatar3D.qml"
       - ".github/workflows/avatar-asset-validation.yml"
 
 jobs:
