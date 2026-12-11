@@ -413,12 +413,15 @@ def _save_generated_image(image, name):
     bpy.data.images.remove(image)
     packed_image = bpy.data.images.load(str(filepath), check_existing=False)
     packed_image.colorspace_settings.name = "sRGB"
-    packed_image.pack()
 
+    # Inspect the decoded pixels before packing. In headless Blender 4.2,
+    # packing first can invalidate the in-memory pixel buffer and make a valid
+    # PNG appear black when read through Image.pixels.
     packed_pixels = np.empty(len(packed_image.pixels), dtype=np.float32)
     packed_image.pixels.foreach_get(packed_pixels)
     if float(packed_pixels.reshape(-1, 4)[:, :3].max()) < 0.01:
         raise RuntimeError(f"Reloaded texture {name!r} is blank")
+    packed_image.pack()
     print(f"Texture verified: {name} ({filepath.stat().st_size} bytes)")
     return packed_image
 
