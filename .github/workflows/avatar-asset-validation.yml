@@ -48,7 +48,7 @@ jobs:
       - name: Generate detailed rigged GLB and preview renders
         run: |
           blender --background --python-exit-code 1 --python tools/create_assistant_glb.py -- \
-            --output "$RUNNER_TEMP/automindai_assistant_female.glb"
+            --output "$RUNNER_TEMP/automindai_assistant_female.glb" --preview-lite
 
       - name: Validate GLB rig, morphs and skin joints
         run: |
