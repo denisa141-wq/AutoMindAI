@@ -40,3 +40,4 @@ def test_rig_manifest_requires_current_semantic_channels():
     assert manifest["schema_version"] == 2
     assert {"tongueOut", "tongueUp", "tongueDown", "tongueCurl"} <= set(manifest["required_morph_targets"])
     assert "Jaw" in manifest["required_joints"]
+    assert {"pupilDilate", "gazeYaw", "gazePitch"} <= set(manifest["eye_controls"])
