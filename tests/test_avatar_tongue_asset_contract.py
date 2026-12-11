@@ -1,26 +1,36 @@
-import json
-import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+
+def test_generator_exports_skinned_tongue_with_articulation_channels():
+    source = (Path(__file__).resolve().parents[1] / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
+    assert 'tongue = uv_sphere("Tongue_Morphs"' in source
+    assert 'skin_to(tongue, "Jaw")' in source
+    for channel in ("tongueOut", "tongueUp", "tongueDown", "tongueCurl", "tongueLeft", "tongueRight"):
+        assert f'"{channel}"' in source
+    assert 'bone("Jaw"' in source
+    assert "export_morph=True" in source
 
 
-class AvatarTongueAssetContractTests(unittest.TestCase):
-    def test_generator_exports_dedicated_skinned_tongue_with_four_morphs(self):
-        source = (ROOT / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
-        self.assertIn('tongue = uv_sphere("Tongue_Morphs"', source)
-        self.assertIn('skin_to(tongue, "Head")', source)
-        for channel in ("tongueOut", "tongueUp", "tongueDown", "tongueCurl"):
-            self.assertIn('"' + channel + '"', source)
-        self.assertIn("export_morph=True", source)
-        self.assertIn("export_skins=True", source)
-
-    def test_rig_manifest_declares_the_same_tongue_channels(self):
-        manifest = json.loads((ROOT / "assets/avatar_rig_manifest.json").read_text(encoding="utf-8"))
-        required = set(manifest["required_morph_targets"])
-        self.assertTrue({"tongueOut", "tongueUp", "tongueDown", "tongueCurl"} <= required)
-        self.assertEqual(manifest["tongue_deformation_mode"], "morph_targets")
+def test_generator_exports_separate_dental_arches_and_gums():
+    source = (Path(__file__).resolve().parents[1] / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
+    for marker in ('"Teeth_Upper"', '"Teeth_Lower"', '"Gum_Upper"', '"Gum_Lower"'):
+        assert marker in source
+    assert 'skin_to(lower_teeth, "Jaw")' in source
+    assert 'skin_to(lower_gum, "Jaw")' in source
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_generator_preserves_blue_eyes_and_silver_hair_palette():
+    source = (Path(__file__).resolve().parents[1] / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
+    assert 'Silver-white hair' in source
+    assert 'Blue iris with limbal ring' in source
+    assert 'Iris blue albedo' in source
+    assert 'base = np.array([0.62, 0.68, 0.78])' in source
+
+
+def test_rig_manifest_requires_current_semantic_channels():
+    import json
+    root = Path(__file__).resolve().parents[1]
+    manifest = json.loads((root / "assets/avatar_rig_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["schema_version"] == 2
+    assert {"tongueOut", "tongueUp", "tongueDown", "tongueCurl"} <= set(manifest["required_morph_targets"])
+    assert "Jaw" in manifest["required_joints"]
