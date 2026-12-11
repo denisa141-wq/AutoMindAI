@@ -111,6 +111,12 @@ docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
 docs/ci/qt-build.yml
+experimental/python-memory-adapter/AUDIT_FIXES_RU.md
+experimental/python-memory-adapter/README_RU.md
+experimental/python-memory-adapter/automindai_memory.py
+experimental/python-memory-adapter/migrations/001_create_memory_schema.sql
+experimental/python-memory-adapter/postgres_memory_repository.py
+experimental/python-memory-adapter/tests/test_adapter_audit.py
 modules/README.md
 qml/Avatar3D.qml
 qml/Main.qml
