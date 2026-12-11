@@ -102,12 +102,19 @@ Timeline {
     def make_tongue_qml(self, target_count=7):
         qml = "import QtQuick3D\nNode {\n    id: node\n"
         identifiers = [f"tongueTarget{i}" for i in range(target_count)]
-        qml += (
-            '    Model { objectName: "Tongue_Morphs"; '
-            f'morphTargets: [{", ".join(identifiers)}] }}\n'
-        )
-        for identifier in identifiers:
-            qml += f"    MorphTarget {{ id: {identifier}; attributes: MorphTarget.Position }}\n"
+        jaw_ids = [f"jawTarget{i}" for i in range(7)]
+        mouth_ids = ["mouthInteriorTarget"]
+        for name, ids in (
+            ("MouthInterior", mouth_ids),
+            ("Jaw_Morphs", jaw_ids),
+            ("Tongue_Morphs", identifiers),
+        ):
+            qml += (
+                f'    Model {{ objectName: "{name}"; '
+                f'morphTargets: [{", ".join(ids)}] }}\n'
+            )
+            for identifier in ids:
+                qml += f"    MorphTarget {{ id: {identifier}; attributes: MorphTarget.Position }}\n"
         return qml + "}\n", identifiers
 
     def test_tongue_named_model_binds_by_shape_key_order(self):
@@ -119,6 +126,10 @@ Timeline {
         for identifier, prop in zip(identifiers, NAMED_MODEL_BINDINGS["Tongue_Morphs"]):
             self.assertIn(f"id: {identifier}", result)
             self.assertIn(f"weight: node.{prop}", result)
+        self.assertIn("weight: node.jawOpen", result)
+        for prop in NAMED_MODEL_BINDINGS["Jaw_Morphs"]:
+            self.assertIn(f"weight: node.{prop}", result)
+        self.assertIn("weight: node.jawOpen", result)
 
     def test_tongue_target_count_mismatch_is_rejected(self):
         qml, _ = self.make_tongue_qml(target_count=5)
