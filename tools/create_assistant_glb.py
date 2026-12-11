@@ -1240,7 +1240,7 @@ if not SKIP_PREVIEW:
             head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
         for key_name in ("mouthSmileLeft", "mouthSmileRight"):
             lower_face_keys[key_name].keyframe_insert(data_path="value", frame=frame)
-        if not PREVIEW_LITE or frame in (1, 8, 16, 24):
+        if not PREVIEW_LITE or frame in (1, 8):
             scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
             bpy.ops.render.render(write_still=True)
             preview_render_count += 1
@@ -1268,8 +1268,8 @@ if not SKIP_PREVIEW:
         ("tongue_up", 0.9, 0.0, 1.0, 0.0),
     ]
     if PREVIEW_LITE:
-        mouth_states = [state for state in mouth_states if state[0] in ("neutral", "open", "tongue_out")]
-        scene.render.resolution_x = scene.render.resolution_y = 384
+        mouth_states = [state for state in mouth_states if state[0] in ("open", "tongue_out")]
+        scene.render.resolution_x = scene.render.resolution_y = 256
     for state_name, jaw_value, out_value, up_value, smile_value in mouth_states:
         for mouth_part in JAW_PARTS:
             mouth_part.data.shape_keys.key_blocks["jawOpen"].value = jaw_value
