@@ -11,6 +11,12 @@ The Unreal companion has two facial output paths. The generic `UAvatarFaceAnimat
 5. Map all 17 configurable speech curve names in `SpeechCurves`: six mouth curves, four base tongue curves and seven Russian articulation curves (tip/front/mid/back raise, groove, lateral and trill). The seven RU_* articulation classes are driven by aligned Russian phoneme data. Curves are optional if the selected MetaHuman rig does not expose them; leave unavailable names unset rather than mapping them to unrelated controls.
 6. Confirm the face graph does not overwrite these controls later in the same animation graph. If it does, place the curve modification after the facial Control Rig node or merge the values in that graph.
 
+## Configuration diagnostics
+
+The component exposes `GetConfigurationWarnings()` for a Blueprint-side preflight. It reports unsupported emotion channel names, empty curve names, duplicate emotion channel/curve pairs, non-finite or out-of-range weights, speech targets that collide on one curve, and a missing face mesh when morph-target output is enabled. Optional speech curves may be left unset.
+
+These checks validate the component configuration only. They cannot prove that a curve exists in a particular MetaHuman Face Animation Blueprint or that a later graph node does not overwrite it. The selected asset and Animation Blueprint still require the validation checklist below.
+
 ## Body pose and gesture intent
 
 The component exposes GetBodyPoseParameters(), a Blueprint-readable structure with normalized head pitch/yaw/roll, torso lean, shoulder lift, gesture openness/emphasis and attention signals. Emotion-derived values are combined with optional authenticated `avatar.gaze` relative intent events (normalized yaw/pitch, confidence and a 100–5000 ms TTL). Gaze intent smoothly expires back to the emotion-derived baseline. These are intent parameters, not bone rotations: the selected MetaHuman Animation Blueprint must map them to additive pose assets, Control Rig controls or layered blend weights, with rig-specific limits and locomotion blending. The independent eye controls from `GetGazeParameters()` remain available for eye rotation and blinking.
