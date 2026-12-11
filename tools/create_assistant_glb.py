@@ -271,23 +271,51 @@ collar = uv_sphere("Uniform collar", (0, -0.015, 1.35), (0.31, 0.27, 0.12), DARK
 skin_to(collar, "Neck")
 
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
-# Shape the base ellipsoid into a softer, more human head silhouette:
-# narrower temples and jaw, gently fuller cheekbones, and a less spherical chin.
+# Anatomical first-pass shaping over the base head volume.
+# Coordinates: face points toward -Y; all deformations are smooth and bounded.
+def _head_gaussian(value, center, width):
+    return math.exp(-((value - center) / width) ** 2)
+
 for vertex in head.data.vertices:
     x, y, z = vertex.co
     z_norm = z / 0.60
     abs_x = abs(x) / 0.47
-    if z_norm < -0.10:
-        jaw_t = min(1.0, max(0.0, (-z_norm - 0.10) / 0.90))
-        vertex.co.x *= 1.0 - 0.23 * jaw_t
-        vertex.co.y *= 1.0 - 0.035 * jaw_t
-    elif 0.04 < z_norm < 0.42:
-        cheek_t = max(0.0, 1.0 - abs(z_norm - 0.20) / 0.22)
-        vertex.co.x *= 1.0 + 0.045 * cheek_t
-    if z_norm > 0.36:
-        temple_t = min(1.0, (z_norm - 0.36) / 0.40)
-        vertex.co.x *= 1.0 - 0.035 * temple_t
-    # Slightly flatten the rear skull while retaining a rounded forehead.
+    front = max(0.0, min(1.0, (-y - 0.035) / 0.30))
+
+    # Taper the lower jaw toward a narrower, softly squared chin.
+    if z_norm < -0.08:
+        jaw_t = min(1.0, max(0.0, (-z_norm - 0.08) / 0.88))
+        vertex.co.x *= 1.0 - 0.27 * jaw_t
+        vertex.co.y *= 1.0 - 0.045 * jaw_t
+
+    # Cheekbone volume and temporal transition.
+    cheek = _head_gaussian(abs_x, 0.56, 0.25) * _head_gaussian(z_norm, 0.02, 0.23) * front
+    vertex.co.x *= 1.0 + 0.075 * cheek
+    vertex.co.y -= 0.026 * cheek
+    temple = _head_gaussian(abs_x, 0.82, 0.20) * _head_gaussian(z_norm, 0.34, 0.34)
+    vertex.co.x *= 1.0 - 0.055 * temple
+
+    # Recessed orbital regions with a subtle supraorbital/brow transition.
+    orbit = _head_gaussian(abs_x, 0.43, 0.20) * _head_gaussian(z_norm, 0.18, 0.16) * front
+    brow = _head_gaussian(abs_x, 0.43, 0.22) * _head_gaussian(z_norm, 0.39, 0.10) * front
+    vertex.co.y += 0.030 * orbit
+    vertex.co.y -= 0.020 * brow
+
+    # Continuous bridge, tip and alar transitions; avoid a detached primitive nose.
+    bridge = _head_gaussian(abs_x, 0.0, 0.17) * _head_gaussian(z_norm, -0.055, 0.29) * front
+    tip = _head_gaussian(abs_x, 0.0, 0.19) * _head_gaussian(z_norm, -0.31, 0.13) * front
+    alae = _head_gaussian(abs_x, 0.27, 0.13) * _head_gaussian(z_norm, -0.29, 0.12) * front
+    vertex.co.y -= 0.075 * bridge + 0.105 * tip + 0.030 * alae
+
+    # Subtle perioral support, philtrum transition and chin pad.
+    muzzle = _head_gaussian(abs_x, 0.24, 0.28) * _head_gaussian(z_norm, -0.43, 0.16) * front
+    philtrum = _head_gaussian(abs_x, 0.0, 0.09) * _head_gaussian(z_norm, -0.43, 0.10) * front
+    chin = _head_gaussian(abs_x, 0.0, 0.28) * _head_gaussian(z_norm, -0.77, 0.15) * front
+    vertex.co.y -= 0.020 * muzzle
+    vertex.co.y += 0.010 * philtrum
+    vertex.co.y -= 0.030 * chin
+
+    # Preserve a rounded cranial vault and slightly flatten the rear skull.
     if y > 0.18:
         vertex.co.y *= 0.94
 head.data.update()
