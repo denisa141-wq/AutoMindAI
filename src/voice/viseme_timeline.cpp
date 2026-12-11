@@ -137,7 +137,12 @@ std::vector<VisemeEvent> build_viseme_timeline(
             : duration / static_cast<std::uint32_t>(slots);
         const std::size_t sourceIndex = std::min(
             raw.size() - 1, i * raw.size() / slots);
-        events.push_back({offset, slice, raw[sourceIndex].name, 1.0F});
+        // Preserve the relative articulation strength assigned by the fallback
+        // grapheme classifier, normalized to the protocol's [0, 1] range.
+        constexpr float kMaxFallbackVisemeWeight = 1.35F;
+        const float normalizedWeight = std::clamp(
+            raw[sourceIndex].weight / kMaxFallbackVisemeWeight, 0.0F, 1.0F);
+        events.push_back({offset, slice, raw[sourceIndex].name, normalizedWeight});
         offset += slice;
     }
     return events;

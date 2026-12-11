@@ -38,6 +38,15 @@ int main() {
     assert(build_viseme_timeline("text", 0).empty());
     assert(build_viseme_timeline("text", 1000, 0).empty());
 
+    // The text-timed fallback must preserve relative articulation strength:
+    // Russian "б" is a closed-lip PP shape; "а" is a fully open AA shape.
+    const auto weightedFallback = build_viseme_timeline("ба", 200);
+    assert(weightedFallback.size() == 2);
+    assert(weightedFallback[0].viseme == "PP");
+    assert(weightedFallback[1].viseme == "aa");
+    assert(std::fabs(weightedFallback[0].weight - (0.9F / 1.35F)) < 0.001F);
+    assert(std::fabs(weightedFallback[1].weight - 1.0F) < 0.001F);
+
     // Provider phoneme timings remain anchored to source audio and are scaled
     // to the actual resampled playback duration.
     const std::vector<automind::voice::PhonemeTiming> aligned = {
