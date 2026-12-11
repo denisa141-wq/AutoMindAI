@@ -9,6 +9,7 @@ def test_generator_exports_skinned_tongue_with_articulation_channels():
         assert f'"{channel}"' in source
     assert 'bone("Jaw"' in source
     assert "export_morph=True" in source
+    assert '("cheekPuff" + ("Left" if side == "L" else "Right")' in source
 
 
 def test_generator_exports_separate_dental_arches_and_gums():
