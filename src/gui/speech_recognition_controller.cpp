@@ -327,6 +327,7 @@ void SpeechRecognitionController::cancel() {
     }
     audioInput_ = nullptr;
     recording_ = false;
+    levelInputBuffer_.clear();
     inputLevel_ = 0.0;
     peakLevel_ = 0.0;
     captureDurationMs_ = 0;
