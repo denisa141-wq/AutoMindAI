@@ -2,7 +2,7 @@
 
 ## Design reference
 
-The user-provided portrait is the visual reference for the first assistant avatar: a feminine, photorealistic character with long silver-white hair, blue eyes, a calm neutral expression, and a light silver-blue outfit. Preserve the recognizable facial design and overall visual identity when producing the 3D asset.
+The approved AutoMindAI identity is an adult feminine digital human with warm natural skin, long voluminous wavy chestnut-brown hair (#4B2E25), brown eyes (#6A432B), natural chestnut eyebrows (#5A3828), and a calm attentive expression. Clothing is a fitted matte-black technical jacket with restrained electric-blue accents and a visible AutoMindAI chest logo. Keep the same identity across the Qt preview, GLB and MetaHuman renderers.
 
 ## Product role
 
