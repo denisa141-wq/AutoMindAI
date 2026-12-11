@@ -13,6 +13,7 @@
 #include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTimer>
+#include <QUuid>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QDebug>
