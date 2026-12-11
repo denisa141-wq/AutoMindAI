@@ -3,13 +3,15 @@ package com.automindai.security
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AndroidFileIntegrityStoreTest {
-    private val store = AndroidFileIntegrityStore()
+    private val store = AndroidFileIntegrityStore(TestManifestAuthenticator())
 
     @Test fun snapshotCanBeVerifiedAndRestored() {
         val root = Files.createTempDirectory("automindai-integrity").toFile()
@@ -37,6 +39,20 @@ class AndroidFileIntegrityStoreTest {
         } finally { root.deleteRecursively() }
     }
 
+    @Test fun modifiedManifestIsRejectedEvenWhenPayloadIsUnchanged() {
+        val root = Files.createTempDirectory("automindai-manifest-tamper").toFile()
+        try {
+            val source = File(root, "source.bin").apply { writeText("trusted payload") }
+            val receipt = store.snapshot(source, File(root, "backups"), "snapshot-004")
+            val lines = receipt.manifest.readLines().toMutableList()
+            lines[1] = "999999"
+            receipt.manifest.writeText(lines.joinToString("\n", postfix = "\n"))
+            var rejected = false
+            try { store.verify(receipt.snapshot) } catch (_: IOException) { rejected = true }
+            assertTrue("Forged manifest must fail HMAC verification", rejected)
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun snapshotsAreImmutableAndNamesAreValidated() {
         val root = Files.createTempDirectory("automindai-immutable").toFile()
         try {
@@ -51,5 +67,15 @@ class AndroidFileIntegrityStoreTest {
             assertTrue("Traversal-style names must be rejected", traversalRejected)
             assertFalse(File(root, "escape.ambackup").exists())
         } finally { root.deleteRecursively() }
+    }
+
+    private class TestManifestAuthenticator : ManifestAuthenticator {
+        private val key = SecretKeySpec(ByteArray(32) { (it + 1).toByte() }, "HmacSHA256")
+        override fun sign(data: ByteArray): ByteArray = Mac.getInstance("HmacSHA256").run {
+            init(key)
+            doFinal(data)
+        }
+        override fun verify(data: ByteArray, signature: ByteArray): Boolean =
+            java.security.MessageDigest.isEqual(sign(data), signature)
     }
 }
