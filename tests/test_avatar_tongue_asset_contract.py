@@ -57,8 +57,8 @@ def test_generator_uses_sculpted_head_and_layered_strand_hair():
     source = (root / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
     assert "narrower temples and jaw, gently fuller cheekbones" in source
     assert 'cap = uv_sphere("HairCap", (0, 0.055, 2.30), (0.455, 0.390, 0.340), HAIR)' in source
-    assert 'uv_sphere("FrontFringe"' not in source
-    assert 'capsule("FrontLock02"' not in source
+    assert 'uv_sphere("FrontFringe", (0, -0.365, 2.275), (0.205, 0.070, 0.055), HAIR)' in source
+    assert 'capsule("FrontLock02", (-0.025, -0.414, 2.245), (0.025, -0.414, 2.115), 0.026, HAIR)' in source
     assert "for i in range(36):" in source
     assert "for i in range(30):" in source
     assert "for i in range(42):" in source
