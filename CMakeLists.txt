@@ -53,6 +53,7 @@ add_library(automind_core
     src/security/account_session_coordinator.cpp
     src/sync/sync_event.cpp
     src/voice/voice_engine.cpp
+    src/voice/voice_activity_detector.cpp
     src/voice/viseme_timeline.cpp
     src/avatar/avatar_controller.cpp
     src/avatar/glb_morph_adapter.cpp
