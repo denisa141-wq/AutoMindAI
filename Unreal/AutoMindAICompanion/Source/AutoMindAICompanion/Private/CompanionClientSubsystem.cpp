@@ -173,7 +173,6 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
             (Pcm.Num() % 2) != 0) return;
 
         constexpr int32 MaxAssembledAudioBytes = 1024 * 1024;
-        constexpr double AssemblyTimeoutSeconds = 10.0;
         const double Now = FPlatformTime::Seconds();
         const int32 Index = static_cast<int32>(ChunkIndex);
         const int32 Count = static_cast<int32>(ChunkCount);
@@ -242,7 +241,7 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     else if (Type == TEXT("host.shutdown")) StopCompanion();
 }
 
-bool UCompanionClientSubsystem::HandleSpeechAudioAssemblyTimeout(float DeltaTime)
+bool UCompanionClientSubsystem::HandleSpeechAudioAssemblyTimeout(float)
 {
     constexpr double AssemblyTimeoutSeconds = 10.0;
     if (SpeechAudioAssembly.Num() == 0 ||
