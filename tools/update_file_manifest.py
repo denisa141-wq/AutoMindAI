@@ -1,25 +1,56 @@
 #!/usr/bin/env python3
-"""Regenerate or validate FILE_MANIFEST.txt from the current source tree."""
+"""Regenerate or validate FILE_MANIFEST.txt from tracked source files."""
 from __future__ import annotations
+
 import argparse
+import subprocess
 from pathlib import Path
+
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "FILE_MANIFEST.txt"
 EXCLUDED_TOP_LEVEL = {"legacy", "releases", ".git"}
-HEADER = ("AutoMindAI current mainline source manifest (maintenance branch snapshot)\n"
-          "Historical archives, legacy snapshots, and generated release archives are intentionally excluded.\n"
-          "Regenerate with: python tools/update_file_manifest.py\n"
-          "Validate with: python tools/update_file_manifest.py --check\n\n")
+HEADER = (
+    "AutoMindAI current mainline source manifest (maintenance branch snapshot)\n"
+    "Historical archives, legacy snapshots, and generated release archives are intentionally excluded.\n"
+    "Regenerate with: python tools/update_file_manifest.py\n"
+    "Validate with: python tools/update_file_manifest.py --check\n\n"
+)
+
+
+def tracked_paths() -> list[str]:
+    """Use the Git index so generated runner files cannot make the manifest drift."""
+    try:
+        output = subprocess.check_output(
+            ["git", "-C", str(ROOT), "ls-files", "-z"],
+            stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        # Keep the maintenance command usable in exported source archives.
+        return [
+            path.relative_to(ROOT).as_posix()
+            for path in ROOT.rglob("*")
+            if path.is_file()
+        ]
+
+    return [
+        item.decode("utf-8")
+        for item in output.split(b"\0")
+        if item
+    ]
+
+
 def expected_content() -> str:
     paths = []
-    for path in ROOT.rglob("*"):
-        if not path.is_file() or path == MANIFEST or path.suffix.lower() == ".zip":
+    for name in tracked_paths():
+        relative = Path(name)
+        if name == "FILE_MANIFEST.txt" or relative.suffix.lower() == ".zip":
             continue
-        relative = path.relative_to(ROOT)
         if relative.parts and relative.parts[0] in EXCLUDED_TOP_LEVEL:
             continue
         paths.append(relative.as_posix())
     return HEADER + "".join(f"{name}\n" for name in sorted(set(paths))) + "FILE_MANIFEST.txt\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="fail if the manifest is stale")
@@ -35,5 +66,7 @@ def main() -> int:
     MANIFEST.write_text(expected, encoding="utf-8", newline="\n")
     print(f"Updated FILE_MANIFEST.txt with {len(expected.splitlines()) - len(HEADER.splitlines())} paths.")
     return 0
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
