@@ -59,7 +59,7 @@ def main() -> int:
         if not re.search(r"(?m)^\s*property\s+real\s+" + re.escape(property_name) + r"\s*:", bound):
             raise SystemExit(f"Eye-joint control property missing: {property_name}")
     for eye_id in ("eye_L", "eye_R"):
-        if not re.search(r"target:\\s*" + re.escape(eye_id) + r"\\s*;\\s*property:\\s*\"eulerRotation\"", bound):
+        if not re.search(r"target:\s*" + re.escape(eye_id) + r"\s*;\s*property:\s*\"eulerRotation\"", bound):
             raise SystemExit(f"Eye gaze binding missing for {eye_id}")
     print(f"Rigged avatar generated: {qml_path}")
     print(f"Mesh resources: {len(mesh_files)}; semantic morph bindings: {len(MORPH_PROPERTIES)}; eye-joint controls: {len(NODE_PROPERTIES)}")
