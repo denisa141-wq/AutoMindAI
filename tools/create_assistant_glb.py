@@ -1063,10 +1063,14 @@ for side, sign in (("L", -1), ("R", 1)):
     inner_ear = uv_sphere("EarInner." + side, (sign*0.505, -0.083, 1.985), (0.043, 0.035, 0.095), LIPS)
     skin_to(inner_ear, "Head")
 
-# A compact dark scalp underlayer supports the strand cards without forming
-# the oversized smooth helmet that previously dominated the silhouette.
+# Compact scalp underlayer plus minimal rig-compatible fringe guides.
+# The visible hairstyle is built by layered strand cards, not smooth ellipsoids.
 cap = uv_sphere("HairCap", (0, 0.055, 2.30), (0.455, 0.390, 0.340), HAIR)
 skin_to(cap, "Head")
+front = uv_sphere("FrontFringe", (0, -0.365, 2.275), (0.205, 0.070, 0.055), HAIR)
+skin_to(front, "Hair.Front.01")
+front2 = capsule("FrontLock02", (-0.025, -0.414, 2.245), (0.025, -0.414, 2.115), 0.026, HAIR)
+skin_to(front2, "Hair.Front.02")
 for side, sign, bn in (("L", -1, "Hair.Side.L.01"), ("R", 1, "Hair.Side.R.01")):
     lock = uv_sphere("LongHair." + side, (sign*0.43, 0.055, 1.83), (0.14, 0.19, 0.66), HAIR)
     lock.rotation_euler[1] = sign * math.radians(7)
