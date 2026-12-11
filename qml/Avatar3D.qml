@@ -140,6 +140,8 @@ Item {
                 Binding { target: riggedModel.item; property: "mouthFrownRight"; value: root.mouthFrownRight; when: riggedModel.status === Loader3D.Ready }
                 Binding { target: riggedModel.item; property: "jawOpen"; value: root.jawOpen; when: riggedModel.status === Loader3D.Ready }
                 Binding { target: riggedModel.item; property: "mouthPucker"; value: root.mouthPucker; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "cheekPuffLeft"; value: root.cheekPuffLeft; when: riggedModel.status === Loader3D.Ready }
+                Binding { target: riggedModel.item; property: "cheekPuffRight"; value: root.cheekPuffRight; when: riggedModel.status === Loader3D.Ready }
                 Binding { target: riggedModel.item; property: "tongueOut"; value: root.tongueOut; when: riggedModel.status === Loader3D.Ready }
                 Binding { target: riggedModel.item; property: "tongueUp"; value: root.tongueUp; when: riggedModel.status === Loader3D.Ready }
                 Binding { target: riggedModel.item; property: "tongueDown"; value: root.tongueDown; when: riggedModel.status === Loader3D.Ready }
