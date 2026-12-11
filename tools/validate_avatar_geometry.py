@@ -17,11 +17,12 @@ from typing import Mapping, Sequence
 Point = Sequence[float]
 REQUIRED_LANDMARKS = (
     "Face_Morphs", "FaceLower_Morphs", "EyeWhite.L", "EyeWhite.R",
-    "BlueIris.L", "BlueIris.R",
+    "BrownIris.L", "BrownIris.R",
     "UpperEyelid.L", "UpperEyelid.R", "LowerEyelid.L", "LowerEyelid.R",
     "NoseBridge_Morphs", "NoseTip_Morphs", "UpperLip", "LowerLip",
     "Jaw_Morphs", "Philtrum_Morphs", "Cheek_Morphs.L", "Cheek_Morphs.R",
     "Neck mesh", "HairCap", "LongHair.L", "LongHair.R",
+    "AM_L_Eyebrow_Groom", "AM_R_Eyebrow_Groom",
 )
 REQUIRED_BONES = (
     "Root", "Neck", "Head", "Eye.L", "Eye.R",
@@ -30,13 +31,15 @@ REQUIRED_BONES = (
 EXPECTED_BINDINGS = {
     "Face_Morphs": "Head",
     "FaceLower_Morphs": "Head",
-    "EyeWhite.L": "Eye.L", "BlueIris.L": "Eye.L", "Pupil.L": "Eye.L",
-    "EyeWhite.R": "Eye.R", "BlueIris.R": "Eye.R", "Pupil.R": "Eye.R",
+    "EyeWhite.L": "Eye.L", "BrownIris.L": "Eye.L", "Pupil.L": "Eye.L",
+    "EyeWhite.R": "Eye.R", "BrownIris.R": "Eye.R", "Pupil.R": "Eye.R",
     "HairCap": "Head",
     "FrontFringe": "Hair.Front.01",
     "FrontLock02": "Hair.Front.02",
     "LongHair.L": "Hair.Side.L.01",
     "LongHair.R": "Hair.Side.R.01",
+    "AM_L_Eyebrow_Groom": "Head",
+    "AM_R_Eyebrow_Groom": "Head",
 }
 
 
@@ -193,8 +196,8 @@ def _validate_blender_asset(asset: Path) -> list[str]:
     # vector, which is diagonally downward and is not a valid face normal.
     eye_left = Vector(positions["EyeWhite.L"])
     eye_right = Vector(positions["EyeWhite.R"])
-    iris_left = Vector(positions["BlueIris.L"])
-    iris_right = Vector(positions["BlueIris.R"])
+    iris_left = Vector(positions["BrownIris.L"])
+    iris_right = Vector(positions["BrownIris.R"])
     eye_mid = (eye_left + eye_right) * 0.5
     jaw = Vector(positions["Jaw_Morphs"])
     forward_vec = ((iris_left - eye_left) + (iris_right - eye_right)) * 0.5
