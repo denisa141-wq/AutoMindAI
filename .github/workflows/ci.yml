@@ -24,6 +24,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
       - name: Validate source manifest
         run: python tools/update_file_manifest.py --check
+      - name: Run avatar runtime contract checks
+        run: python tests/test_avatar_runtime_morph_contract.py
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
       - name: Build
