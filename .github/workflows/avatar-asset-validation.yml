@@ -17,6 +17,11 @@ on:
     branches: [main, "feat/avatar-*"]
     paths:
       - "tools/create_assistant_glb.py"
+      - "tools/bind_balsam_avatar_morphs.py"
+      - "tools/build_balsam_avatar.py"
+      - "tests/test_avatar_tongue_asset_contract.py"
+      - "tests/test_bind_balsam_avatar_morphs.py"
+      - "FILE_MANIFEST.txt"
       - "tools/validate_avatar_glb.py"
       - "tools/validate_avatar_geometry.py"
       - "assets/avatar_rig_manifest.json"
