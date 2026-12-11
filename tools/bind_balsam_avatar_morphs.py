@@ -99,7 +99,7 @@ NAMED_MODEL_BINDINGS = {
         "mouthSmileLeft", "mouthSmileRight", "lowerLipRaise", "lowerLipDepress",
         "lowerLipOut", "lowerLipIn", "lowerLipPressLeft", "lowerLipPressRight",
     ],
-    "Teeth_Lower": ["jawOpen"],
+    "Teeth_Lower": ["jawOpen", "tongueOut"],
     "Gum_Lower": ["jawOpen"],
     "Tongue_Morphs": [
         "jawOpen", "tongueOut", "tongueUp", "tongueDown",
