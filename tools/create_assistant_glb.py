@@ -399,6 +399,7 @@ def _image_from_array(name, rgb):
     image = bpy.data.images.new(name, width=width, height=height, alpha=False)
     image.pixels.foreach_set(rgba.ravel())
     image.colorspace_settings.name = "sRGB"
+    image.update()
     image.pack()
     return image
 
@@ -932,6 +933,7 @@ def make_hair_card_image(width=128, height=256):
     image.pixels.foreach_set(rgba.ravel())
     image.colorspace_settings.name = "sRGB"
     image.alpha_mode = "STRAIGHT"
+    image.update()
     image.pack()
     return image
 
