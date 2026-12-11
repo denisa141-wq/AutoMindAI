@@ -128,6 +128,10 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face")
     void ResetMappingsToSuggestedDefaults();
 
+    /** Returns configuration warnings; does not claim that names exist in a specific MetaHuman asset. */
+    UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
+    TArray<FString> GetConfigurationWarnings() const;
+
 private:
     UFUNCTION()
     void HandleAvatarState(const FString& Json);
