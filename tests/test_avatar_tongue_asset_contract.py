@@ -77,6 +77,19 @@ def test_generator_sculpts_facial_landmarks_and_reduces_protruding_eye_geometry(
     assert "The lower vermilion is fuller at its center" in source
 
 
+
+def test_generator_avoids_floating_brow_capsules_and_oversized_face_primitives():
+    source = (Path(__file__).resolve().parents[1] / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
+    assert 'Eyebrows are supplied by the projected strand groom below' in source
+    assert 'brow = capsule("Brow."' not in source
+    assert '(0.055, 0.006, 0.034)' in source
+    assert '(0.088, 0.014, 0.036)' in source
+    assert 'open_mouth.data[index].co.z -= 0.024' in source
+    assert 'open_mouth.data[index].co.z += 0.018' in source
+    assert '(0.098, 0.018, 0.019)' in source
+    assert '(0.092, 0.018, 0.020)' in source
+
+
 def test_rig_manifest_requires_current_semantic_channels():
     import json
     root = Path(__file__).resolve().parents[1]
