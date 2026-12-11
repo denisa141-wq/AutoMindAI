@@ -16,9 +16,16 @@ class WhisperSttWorkerContractTests(unittest.TestCase):
         source = WORKER.read_text(encoding="utf-8")
         for token in ("faster_whisper", 'language="ru"', "local_files_only=True",
                       "MAX_AUDIO_SECONDS = 30", "16000", "vad_filter=True",
-                      "HF_HUB_OFFLINE", "condition_on_previous_text=False"):
+                      "HF_HUB_OFFLINE", "condition_on_previous_text=False",
+                      '"request_id": request_id', "Invalid request ID"):
             self.assertIn(token, source)
         self.assertNotIn("snapshot_download", source)
+
+    def test_worker_correlates_each_response_with_request_id(self):
+        source = WORKER.read_text(encoding="utf-8")
+        self.assertIn('request_id = request.get("request_id")', source)
+        self.assertIn('"request_id": request_id', source)
+        self.assertIn("len(request_id) > 64", source)
 
     def test_accepts_only_mono_16khz_pcm16_and_limits_duration(self):
         import importlib.util
