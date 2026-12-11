@@ -281,7 +281,7 @@ def bind_semantic_morphs(qml_text: str) -> str:
         # not be forced to contain the unrelated legacy face rig.
         legacy_targets_present = any(
             re.search(
-                r"\\bid\\s*:\\s*" + re.escape(target_id) + r"\\b",
+                r"\bid\s*:\s*" + re.escape(target_id) + r"\b",
                 output,
             )
             for target_id in TARGET_BINDINGS
