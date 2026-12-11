@@ -67,6 +67,7 @@ private:
     void ScheduleReconnect();
     bool HandleReconnectTick(float DeltaTime);
     bool HandleHandshakeTimeout(float DeltaTime);
+    bool HandleSpeechAudioAssemblyTimeout(float DeltaTime);
     void ClearReconnectTicker();
     void ClearHandshakeTicker();
     void SendJson(const TSharedRef<class FJsonObject>& Object);
@@ -90,6 +91,7 @@ private:
     FTimerHandle HealthTimer;
     FDelegateHandle ReconnectTickerHandle;
     FDelegateHandle HandshakeTickerHandle;
+    FDelegateHandle SpeechAudioAssemblyTickerHandle;
     TMap<FString, FString> PreviousQualityConsoleValues;
     FString LatestAvatarQualityJson;
     bool bAvatarQualityApplied = false;
