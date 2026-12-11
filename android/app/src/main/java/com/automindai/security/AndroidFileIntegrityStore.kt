@@ -53,6 +53,7 @@ class AndroidFileIntegrityStore {
         val manifest = File(snapshot.parentFile, snapshot.name.removeSuffix(".ambackup") + ".manifest")
         rejectSymlinkComponents(manifest)
         if (!manifest.isFile) throw IOException("Snapshot manifest is missing")
+        if (manifest.length() > MAX_MANIFEST_BYTES) throw IOException("Snapshot manifest is too large")
         val lines = manifest.readLines(Charsets.UTF_8)
         if (lines.size != 3 || lines[0] != MAGIC) throw IOException("Invalid snapshot manifest")
         val expectedSize = lines[1].toLongOrNull() ?: throw IOException("Invalid snapshot size")
@@ -110,7 +111,7 @@ class AndroidFileIntegrityStore {
                 if (count > 0) digest.update(buffer, 0, count)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it) }
+        return digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 0xff) }
     }
 
     private fun atomicMove(source: File, destination: File, replace: Boolean) {
@@ -139,6 +140,7 @@ class AndroidFileIntegrityStore {
 
     companion object {
         private const val MAGIC = "AUTOMINDAI_ANDROID_BACKUP_V1"
+        private const val MAX_MANIFEST_BYTES = 512L
         private val DIGEST = Regex("[0-9a-f]{64}")
     }
 }
