@@ -11,7 +11,7 @@ import java.security.MessageDigest
 import java.util.Locale
 
 /** Authenticates the canonical manifest body with an app-private key. */
-internal interface ManifestAuthenticator {
+interface ManifestAuthenticator {
     fun sign(data: ByteArray): ByteArray
     fun verify(data: ByteArray, signature: ByteArray): Boolean
 }
