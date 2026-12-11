@@ -5,9 +5,10 @@ AutoMindAI's first VAD component is a deterministic, frame-based PCM16 energy de
 ## Contract
 - Input: mono signed PCM16 samples in frames of a fixed duration, supplied by the caller.
 - Output: `None`, `SpeechStarted`, or `SpeechEnded`.
-- Start detection uses consecutive frames above a configurable RMS threshold.
-- End detection uses a lower threshold and a configurable silence hangover.
-- A slowly adapting noise estimate raises thresholds in noisy environments.
+- Start detection uses consecutive frames above an adaptive RMS threshold.
+- End detection uses a lower threshold and configurable silence hangover.
+- Noise adaptation runs only on frames that are not currently classified as speech.
+- Adaptive start/end thresholds retain a strict hysteresis gap, including when background noise dominates the configured thresholds.
 - Empty frames are ignored; invalid configuration is rejected.
 - The detector does not open a microphone, resample audio, run a neural model, or implement wake-word detection.
 
