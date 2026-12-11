@@ -11,6 +11,8 @@ It includes the required facial shape keys and deform bones from avatar_rig_mani
 from pathlib import Path
 import argparse
 import sys
+import struct
+import zlib
 import bpy
 import bmesh
 import math
@@ -397,33 +399,86 @@ def _blur(array, passes=2):
     return array
 
 
+def _png_chunk(chunk_type, payload):
+    return (
+        struct.pack(">I", len(payload))
+        + chunk_type
+        + payload
+        + struct.pack(">I", zlib.crc32(chunk_type + payload) & 0xFFFFFFFF)
+    )
+
+
+def _write_png_from_image(image, filepath):
+    """Write generated Blender pixels directly as a standards-compliant RGBA PNG."""
+    width, height = image.size
+    pixels = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    if width <= 0 or height <= 0 or pixels.size != width * height * 4:
+        raise RuntimeError(
+            f"Generated image has an unexpected pixel layout: "
+            f"{width}x{height}, {pixels.size} values"
+        )
+    rgba = np.clip(pixels.reshape(height, width, 4), 0.0, 1.0)
+    # Blender exposes image pixels in linear space; PNG color channels are sRGB.
+    rgb = rgba[..., :3]
+    srgb = np.where(
+        rgb <= 0.0031308,
+        rgb * 12.92,
+        1.055 * np.power(np.maximum(rgb, 0.0), 1.0 / 2.4) - 0.055,
+    )
+    encoded = np.concatenate((np.clip(srgb, 0.0, 1.0), rgba[..., 3:4]), axis=2)
+    byte_pixels = np.rint(encoded * 255.0).astype(np.uint8)
+    # Blender's first row is the bottom row; PNG scanlines start at the top.
+    raw = b"".join(b"\x00" + row.tobytes() for row in byte_pixels[::-1])
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", ihdr)
+        + _png_chunk(b"IDAT", zlib.compress(raw, level=9))
+        + _png_chunk(b"IEND", b"")
+    )
+    filepath.write_bytes(png)
+
+
 def _save_generated_image(image, name):
     texture_dir = Path(__file__).resolve().parents[1] / "build" / "avatar_textures"
     texture_dir.mkdir(parents=True, exist_ok=True)
     filepath = texture_dir / (name.lower().replace(" ", "_") + ".png")
-    image.filepath = str(filepath)
-    image.filepath_raw = str(filepath)
-    image.file_format = "PNG"
-    image.update()
-    image.save_render(str(filepath), scene=bpy.context.scene)
 
-    # Blender's freshly-created generated-image buffer may not expose the
-    # just-written pixels through foreach_get on every headless build. Validate
-    # the persisted/reloaded image instead of inspecting that transient buffer.
-    bpy.data.images.remove(image)
+    source_max = _image_rgb_max(image)
+    if source_max < 0.01:
+        raise RuntimeError(f"Generated texture {name!r} has no visible RGB pixels")
+
+    # Avoid Blender's headless Image.save/save_render path, which produced
+    # black PNGs for generated images in the CI Blender 4.2 runtime.
+    _write_png_from_image(image, filepath)
     packed_image = bpy.data.images.load(str(filepath), check_existing=False)
     packed_image.colorspace_settings.name = "sRGB"
+    decoded_max = _image_rgb_max(packed_image)
+    if decoded_max < 0.01:
+        file_size = filepath.stat().st_size if filepath.exists() else 0
+        bpy.data.images.remove(packed_image)
+        raise RuntimeError(
+            f"Persisted texture {name!r} is blank after direct PNG encoding "
+            f"(source_rgb_max={source_max:.4f}, file_size={file_size} bytes)"
+        )
 
-    # Inspect the decoded pixels before packing. In headless Blender 4.2,
-    # packing first can invalidate the in-memory pixel buffer and make a valid
-    # PNG appear black when read through Image.pixels.
-    packed_pixels = np.empty(len(packed_image.pixels), dtype=np.float32)
-    packed_image.pixels.foreach_get(packed_pixels)
-    if float(packed_pixels.reshape(-1, 4)[:, :3].max()) < 0.01:
-        raise RuntimeError(f"Reloaded texture {name!r} is blank")
     packed_image.pack()
-    print(f"Texture verified: {name} ({filepath.stat().st_size} bytes)")
+    bpy.data.images.remove(image)
+    print(
+        f"Texture verified: {name} "
+        f"(source_rgb_max={source_max:.4f}, decoded_rgb_max={decoded_max:.4f}, "
+        f"{filepath.stat().st_size} bytes)"
+    )
     return packed_image
+
+
+def _image_rgb_max(image):
+    pixels = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    if pixels.size == 0 or pixels.size % 4:
+        return 0.0
+    return float(pixels.reshape(-1, 4)[:, :3].max())
 
 
 def _image_from_array(name, rgb):
