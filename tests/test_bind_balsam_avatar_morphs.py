@@ -171,11 +171,11 @@ Timeline {
 
     def test_lower_teeth_bind_jaw_and_tongue_out_morphs(self):
         qml = (
-            "import QtQuick3D\\nNode {\\n    id: node\\n"
-            '    Model { objectName: "Teeth_Lower"; morphTargets: [morphTarget700, morphTarget701] }\\n'
-            "    MorphTarget { id: morphTarget700; attributes: MorphTarget.Position }\\n"
-            "    MorphTarget { id: morphTarget701; attributes: MorphTarget.Position }\\n"
-            "}\\n"
+            "import QtQuick3D\nNode {\n    id: node\n"
+            '    Model { objectName: "Teeth_Lower"; morphTargets: [morphTarget700, morphTarget701] }\n'
+            "    MorphTarget { id: morphTarget700; attributes: MorphTarget.Position }\n"
+            "    MorphTarget { id: morphTarget701; attributes: MorphTarget.Position }\n"
+            "}\n"
         )
         result = bind_semantic_morphs(qml)
         self.assertIn("weight: node.jawOpen", result)
