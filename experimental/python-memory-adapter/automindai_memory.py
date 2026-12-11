@@ -88,7 +88,7 @@ class SQLiteMemoryRepository:
         if not isinstance(query,str) or not query.strip(): return []
         limit=_bounded_limit(limit)
         rows=self._db.execute("SELECT * FROM memories WHERE expires_at IS NULL OR expires_at>?",(time.time(),)).fetchall()
-        terms=[t.casefold() for t in re.findall(r"\\w+",query)]
+        terms=[t.casefold() for t in re.findall(r"\w+",query)]
         scored=[]
         for row in rows:
             rec=self._decode(row); hay=(rec.content+" "+" ".join(rec.tags)).casefold(); score=sum(hay.count(t) for t in terms)
