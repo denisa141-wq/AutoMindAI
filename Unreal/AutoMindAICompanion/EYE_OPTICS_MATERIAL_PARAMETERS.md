@@ -1,10 +1,10 @@
 # UE5 eye optics material driver
 
-This component is the runtime parameter bridge for the female avatar's blue eyes. It does not generate eye meshes or a production shader. The eye mesh/material must be authored with these parameters:
+This component is the runtime parameter bridge for the canonical avatar's grey-blue eyes. It does not generate eye meshes or a production shader. The eye mesh/material must be authored with these parameters:
 
 | Parameter | Type | Purpose |
 |---|---|---|
-| IrisBaseColor | Vector | Blue iris base tint |
+| IrisBaseColor | Vector | Grey-blue iris base tint, driven from identity profile `#8FAFC4` |
 | ScleraTint | Vector | Natural warm off-white sclera |
 | PupilDiameter | Scalar | Normalized pupil aperture, 0.28–0.82 |
 | IrisFiberStrength | Scalar | Radial iris-fibre visibility |
@@ -14,6 +14,8 @@ This component is the runtime parameter bridge for the female avatar's blue eyes
 | CorneaRoughness | Scalar | Corneal micro-roughness |
 
 Attach UEyeOpticsMaterialComponent to the avatar actor and assign the eye SkeletalMeshComponent. If EyeMaterialSlots is empty, all mesh material slots receive dynamic instances; otherwise only listed slots are changed. Prefer separate iris/sclera/cornea material slots or a single authored master material that consumes all parameters.
+
+The identity profile is the single source of truth: grey-blue iris color `#8FAFC4`. Convert sRGB values to linear color space before assigning Unreal material vector parameters; do not copy the hex value directly as linear RGB. Verify the appearance under neutral white lighting and ensure it remains visibly grey-blue rather than saturated blue.
 
 Call SetAmbientLuminance(normalizedValue, true) with a permitted host-side luminance estimate. The component does not access a camera, screen pixels, or ambient sensors. Call SetAmbientLuminance(0, false) when the estimate is unavailable; the controller smoothly returns to the neutral pupil size. Brightness mapping is intentionally bounded and smoothed.
 

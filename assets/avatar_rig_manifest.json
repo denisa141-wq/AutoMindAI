@@ -1,203 +1,73 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "asset_format": "glTF 2.0",
-  "updated": "2026-12-10",
-  "description": "Semantic controls for the AutoMindAI chestnut-haired female assistant. Includes detailed brown eyes, surface-fitted eyebrow groom, oral anatomy and secondary hair motion.",
+  "updated": "2026-12-11",
+  "identity_profile_id": "automindai_female_primary_v1",
+  "description": "Semantic controls for the canonical AutoMindAI silver-haired, grey-blue-eyed female assistant. Includes facial morph targets, grey-blue eyes, cool ash eyebrow groom, oral anatomy and secondary silver-hair motion.",
   "required_morph_targets": [
-    "eyeBlinkLeft",
-    "eyeBlinkRight",
-    "browDownLeft",
-    "browDownRight",
-    "browInnerUpLeft",
-    "browInnerUpRight",
-    "mouthSmileLeft",
-    "mouthSmileRight",
-    "mouthFrownLeft",
-    "mouthFrownRight",
-    "jawOpen",
-    "mouthPucker",
-    "tongueOut",
-    "tongueUp",
-    "tongueDown",
-    "tongueCurl",
-    "cheekPuffLeft",
-    "cheekPuffRight"
+    "eyeBlinkLeft", "eyeBlinkRight",
+    "browDownLeft", "browDownRight",
+    "browInnerUpLeft", "browInnerUpRight",
+    "mouthSmileLeft", "mouthSmileRight",
+    "mouthFrownLeft", "mouthFrownRight",
+    "jawOpen", "mouthPucker",
+    "tongueOut", "tongueUp", "tongueDown", "tongueCurl",
+    "cheekPuffLeft", "cheekPuffRight"
   ],
   "required_joints": [
-    "Head",
-    "Neck",
-    "Eye.L",
-    "Eye.R",
-    "Jaw",
-    "Hair.Front.01",
-    "Hair.Front.02",
-    "Hair.Side.L.01",
-    "Hair.Side.L.02",
-    "Hair.Side.R.01",
-    "Hair.Side.R.02",
-    "Hair.Back.01",
-    "Hair.Back.02"
+    "Head", "Neck", "Eye.L", "Eye.R", "Jaw",
+    "Hair.Front.01", "Hair.Front.02",
+    "Hair.Side.L.01", "Hair.Side.L.02",
+    "Hair.Side.R.01", "Hair.Side.R.02",
+    "Hair.Back.01", "Hair.Back.02"
   ],
   "eye_controls": {
-    "pupilDilate": {
-      "range": [
-        0,
-        1
-      ],
-      "description": "0 = fully constricted, 1 = fully dilated"
-    },
-    "gazeYawLeft": {
-      "range": [
-        -1,
-        1
-      ]
-    },
-    "gazePitchLeft": {
-      "range": [
-        -1,
-        1
-      ]
-    },
-    "gazeYawRight": {
-      "range": [
-        -1,
-        1
-      ]
-    },
-    "gazePitchRight": {
-      "range": [
-        -1,
-        1
-      ]
-    },
-    "blinkLeft": {
-      "range": [
-        0,
-        1
-      ]
-    },
-    "blinkRight": {
-      "range": [
-        0,
-        1
-      ]
-    },
-    "gazeYaw": {
-      "range": [
-        -1,
-        1
-      ],
-      "description": "Shared horizontal gaze control applied to both eye joints"
-    },
-    "gazePitch": {
-      "range": [
-        -1,
-        1
-      ],
-      "description": "Shared vertical gaze control applied to both eye joints"
-    }
+    "pupilDilate": {"range": [0, 1], "description": "0 = fully constricted, 1 = fully dilated"},
+    "gazeYawLeft": {"range": [-1, 1]},
+    "gazePitchLeft": {"range": [-1, 1]},
+    "gazeYawRight": {"range": [-1, 1]},
+    "gazePitchRight": {"range": [-1, 1]},
+    "blinkLeft": {"range": [0, 1]},
+    "blinkRight": {"range": [0, 1]},
+    "gazeYaw": {"range": [-1, 1], "description": "Shared horizontal gaze control applied to both eye joints"},
+    "gazePitch": {"range": [-1, 1], "description": "Shared vertical gaze control applied to both eye joints"}
   },
   "oral_controls": {
-    "jawOpen": {
-      "range": [
-        0,
-        1
-      ]
-    },
-    "mouthPucker": {
-      "range": [
-        0,
-        1
-      ]
-    },
-    "tongueOut": {
-      "range": [
-        0,
-        1
-      ]
-    },
-    "tongueUp": {
-      "range": [
-        0,
-        1
-      ]
-    },
-    "tongueDown": {
-      "range": [
-        0,
-        1
-      ]
-    },
-    "tongueCurl": {
-      "range": [
-        0,
-        1
-      ]
-    }
+    "jawOpen": {"range": [0, 1]},
+    "mouthPucker": {"range": [0, 1]},
+    "tongueOut": {"range": [0, 1]},
+    "tongueUp": {"range": [0, 1]},
+    "tongueDown": {"range": [0, 1]},
+    "tongueCurl": {"range": [0, 1]}
   },
   "hair_controls": {
-    "windStrength": {
-      "range": [
-        0,
-        1
-      ]
-    },
-    "secondaryMotionAmount": {
-      "range": [
-        0,
-        1
-      ]
-    }
+    "windStrength": {"range": [0, 1]},
+    "secondaryMotionAmount": {"range": [0, 1]}
   },
-  "viseme_hint": [
-    "sil",
-    "PP",
-    "FF",
-    "TH",
-    "DD",
-    "kk",
-    "CH",
-    "SS",
-    "nn",
-    "RR",
-    "aa",
-    "E",
-    "ih",
-    "oh",
-    "ou"
-  ],
+  "viseme_hint": ["sil", "PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa", "E", "ih", "oh", "ou"],
   "notes": [
     "All morph target weights must be finite and clamped to [0, 1].",
     "Tongue morph targets are the default deformation path; tongue joints are required only when tongue_deformation_mode is 'joints'.",
     "Eye joints drive gaze; morph targets handle blink and brow.",
     "Hair joints enable basic secondary motion in the Qt proxy; MetaHuman Groom replaces them in the UE5 path.",
-    "The Qt procedural mouth is a visual proxy; it is not a substitute for the production facial mesh or phoneme-driven viseme rig."
+    "The Qt procedural mouth is a visual proxy; it is not a substitute for the production facial mesh or phoneme-driven viseme rig.",
+    "Visual identity is defined only by assets/avatar_identity_profile.json; this manifest must not override its colors or appearance.",
+    "This face/head joint list is a minimum facial rig contract, not a complete full-body skeleton."
   ],
   "optional_joint_groups": {
     "tongue": {
-      "joints": [
-        "Tongue.Base",
-        "Tongue.Mid",
-        "Tongue.Tip"
-      ],
+      "joints": ["Tongue.Base", "Tongue.Mid", "Tongue.Tip"],
       "required_when": "tongue_deformation_mode == 'joints'"
     }
   },
   "tongue_deformation_mode": "morph_targets",
   "eyebrow_groom": {
-    "required_objects": [
-      "AM_L_Eyebrow_Groom",
-      "AM_R_Eyebrow_Groom"
-    ],
+    "required_objects": ["AM_L_Eyebrow_Groom", "AM_R_Eyebrow_Groom"],
     "strands_per_brow": 360,
     "geometry": "surface_projected_tapered_mesh_strands",
-    "material_hex_srgb": "#5A3828",
+    "material_hex_srgb": "#777985",
     "head_attachment": "Head",
-    "morph_targets": [
-      "browDownLeft",
-      "browInnerUpLeft",
-      "browDownRight",
-      "browInnerUpRight"
-    ]
+    "morph_targets": ["browDownLeft", "browInnerUpLeft", "browDownRight", "browInnerUpRight"],
+    "description": "Cool ash/taupe eyebrow groom matching the canonical identity profile."
   }
 }

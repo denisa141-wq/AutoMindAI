@@ -2,13 +2,13 @@
   "schema_version": 1,
   "profile_id": "automindai_female_primary_v1",
   "identity_lock": true,
-  "visual_target": "photorealistic adult female digital human matching the approved AutoMindAI portrait reference",
+  "visual_target": "photorealistic adult female digital human matching the approved AutoMindAI silver-haired, grey-blue-eyed identity reference",
   "shared_identity": {
     "presentation": "female",
     "age_appearance": "adult",
     "face": "same facial proportions, jawline, cheekbones, nose, eyelids and lip shape in both renderers",
     "skin": {
-      "tone": "warm natural light-medium",
+      "tone": "natural light-medium with neutral-cool balance",
       "roughness": "subtle natural variation",
       "detail": [
         "pores",
@@ -17,14 +17,14 @@
       ]
     },
     "eyes": {
-      "color": "brown",
-      "color_hex_srgb": "#6A432B",
+      "color": "grey-blue",
+      "color_hex_srgb": "#8FAFC4",
       "shape": "natural almond",
       "gaze": "direct attentive"
     },
     "eyebrows": {
-      "shape": "natural chestnut-brown, softly arched",
-      "color_hex_srgb": "#5A3828",
+      "shape": "natural softly arched ash-brown to cool taupe",
+      "color_hex_srgb": "#777985",
       "density": "medium-full",
       "strands_per_brow": 360,
       "left_right_asymmetry": "subtle",
@@ -34,11 +34,14 @@
       ]
     },
     "hair": {
-      "color": "chestnut brown",
-      "hex_srgb": "#4B2E25",
-      "style": "long, voluminous, wavy",
+      "color": "silver",
+      "hex_srgb": "#C2C7CF",
+      "root_color": "cool graphite-silver",
+      "root_hex_srgb": "#777E89",
+      "style": "long, voluminous, softly wavy",
       "strand_detail": "textured tapered strand cards plus layered fine strands",
-      "motion": "subtle secondary motion"
+      "motion": "subtle secondary motion",
+      "finish": "natural metallic-silver sheen without a plastic or chrome appearance"
     },
     "clothing": {
       "type": "black fitted technical jacket/uniform",
@@ -62,10 +65,12 @@
   },
   "consistency_rules": [
     "Both renderers must use this exact profile_id.",
-    "Face silhouette, eye color, hair color and style, eyebrow shape, skin tone, clothing and logo must match.",
+    "Face silhouette, grey-blue eye color, silver hair color and style, eyebrow tone and shape, skin tone, clothing and logo must match.",
     "Only renderer-specific material and rig implementations may differ; visible identity must not.",
     "Emotion poses must be driven from the same semantic facial-control values.",
-    "Do not accept either renderer as production-ready until both are rendered side-by-side from front and three-quarter views."
+    "Do not accept either renderer as production-ready until both are rendered side-by-side from front and three-quarter views.",
+    "Silver hair must retain strand-level variation and natural shading; do not render it as flat white or reflective chrome.",
+    "Grey-blue irises must remain visibly grey-blue under neutral white lighting."
   ],
   "status": {
     "profile_defined": true,

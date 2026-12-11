@@ -2,8 +2,8 @@
 """Fail-closed production readiness gate for the AutoMindAI avatar.
 
 The procedural GLB is a rig/animation fallback. It must not be represented as a
-photorealistic production character until a licensed source asset is supplied
-and both renderers pass an explicit visual acceptance review.
+photorealistic production character until licensed source assets and visual
+acceptance reviews are supplied.
 """
 from __future__ import annotations
 
@@ -14,13 +14,36 @@ from pathlib import Path
 
 def validate_readiness(profile: dict, repository_root: Path) -> list[str]:
     errors: list[str] = []
+    profile_id = profile.get("profile_id")
     if profile.get("identity_lock") is not True:
         errors.append("identity_lock must be true")
+    if not isinstance(profile_id, str) or not profile_id.strip():
+        errors.append("profile_id must be a non-empty string")
+
+    visual_target = profile.get("visual_target")
+    if not isinstance(visual_target, str) or not all(
+        term in visual_target.lower() for term in ("photorealistic", "adult female")
+    ):
+        errors.append("visual_target must describe a photorealistic adult female digital human")
+
+    shared = profile.get("shared_identity", {})
+    expected_colors = {
+        ("eyes", "color_hex_srgb"): "#8FAFC4",
+        ("eyebrows", "color_hex_srgb"): "#777985",
+        ("hair", "hex_srgb"): "#C2C7CF",
+        ("hair", "root_hex_srgb"): "#777E89",
+    }
+    for (section, field), expected in expected_colors.items():
+        actual = shared.get(section, {}).get(field)
+        if actual != expected:
+            errors.append(f"shared_identity.{section}.{field} must be {expected}")
 
     renderers = profile.get("renderers", {})
     for renderer_name in ("metahuman", "custom"):
         renderer = renderers.get(renderer_name, {})
         source = renderer.get("source_asset")
+        if renderer.get("identity_profile_id") != profile_id:
+            errors.append(f"{renderer_name}: identity_profile_id must match profile_id")
         if not isinstance(source, str) or not source.strip():
             errors.append(f"{renderer_name}: source_asset is not configured")
         else:
@@ -34,17 +57,13 @@ def validate_readiness(profile: dict, repository_root: Path) -> list[str]:
                     errors.append(f"{renderer_name}: source_asset does not exist: {source}")
 
     status = profile.get("status", {})
-    required_flags = (
+    for flag in (
         "metahuman_visual_match_verified",
         "custom_visual_match_verified",
         "side_by_side_render_verified",
-    )
-    for flag in required_flags:
+    ):
         if status.get(flag) is not True:
             errors.append(f"visual acceptance is incomplete: {flag} must be true")
-
-    if profile.get("visual_target") != "photorealistic adult female digital human matching the approved AutoMindAI portrait reference":
-        errors.append("visual_target does not match the approved identity contract")
     return errors
 
 

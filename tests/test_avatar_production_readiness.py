@@ -1,4 +1,3 @@
-import json
 import sys
 import tempfile
 import unittest
@@ -14,11 +13,23 @@ class AvatarProductionReadinessTests(unittest.TestCase):
             (root / folder).mkdir(parents=True, exist_ok=True)
             (root / folder / "source.asset").write_text("licensed test placeholder", encoding="utf-8")
         return {
+            "profile_id": "automindai_female_primary_v1",
             "identity_lock": True,
-            "visual_target": "photorealistic adult female digital human matching the approved AutoMindAI portrait reference",
+            "visual_target": "photorealistic adult female digital human",
+            "shared_identity": {
+                "eyes": {"color_hex_srgb": "#8FAFC4"},
+                "eyebrows": {"color_hex_srgb": "#777985"},
+                "hair": {"hex_srgb": "#C2C7CF", "root_hex_srgb": "#777E89"},
+            },
             "renderers": {
-                "metahuman": {"source_asset": "assets/metahuman/source.asset"},
-                "custom": {"source_asset": "assets/custom/source.asset"},
+                "metahuman": {
+                    "source_asset": "assets/metahuman/source.asset",
+                    "identity_profile_id": "automindai_female_primary_v1",
+                },
+                "custom": {
+                    "source_asset": "assets/custom/source.asset",
+                    "identity_profile_id": "automindai_female_primary_v1",
+                },
             },
             "status": {
                 "metahuman_visual_match_verified": True,
@@ -57,6 +68,22 @@ class AvatarProductionReadinessTests(unittest.TestCase):
             (root / "assets/custom/source.asset").unlink()
             errors = validate_readiness(profile, root)
             self.assertTrue(any("source_asset does not exist" in item for item in errors))
+
+    def test_rejects_identity_profile_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile = self.make_profile(root)
+            profile["renderers"]["custom"]["identity_profile_id"] = "another_profile"
+            errors = validate_readiness(profile, root)
+            self.assertTrue(any("identity_profile_id must match profile_id" in item for item in errors))
+
+    def test_rejects_identity_color_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            profile = self.make_profile(root)
+            profile["shared_identity"]["eyes"]["color_hex_srgb"] = "#AABBCC"
+            errors = validate_readiness(profile, root)
+            self.assertTrue(any("eyes.color_hex_srgb" in item for item in errors))
 
 
 if __name__ == "__main__":

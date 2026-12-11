@@ -9,6 +9,25 @@ The normalized facial state is owned by `automind::avatar::AvatarController` in
 state as QML properties. Asset adapters must consume these normalized values and
 must not invent a second emotion or speech state.
 
+The visual identity source of truth is `assets/avatar_identity_profile.json`.
+The canonical profile remains `automindai_female_primary_v1`: an adult female
+digital human with natural silver hair and grey-blue eyes, wearing the black
+AutoMindAI technical uniform with restrained electric-blue accents. All renderers,
+previews and future avatar exports must use this profile. Do not silently substitute
+the later chestnut-hair/brown-eye concept.
+
+## Identity implementation requirements
+
+- Silver hair: `#C2C7CF`, with cool graphite-silver roots `#777E89`; preserve
+  strand-level variation and natural shading. Avoid flat white or chrome-like
+  reflections.
+- Grey-blue irises: `#8FAFC4`; verify the color under neutral white lighting.
+- Eyebrows: cool ash/taupe `#777985`, softly arched and naturally textured.
+- Preserve the existing face proportions, realistic skin detail, black technical
+  uniform, restrained blue accents and visible AutoMindAI chest logo.
+- MetaHuman and custom renderers must share the same identity profile ID and be
+  visually compared from front and three-quarter views before production approval.
+
 ## Channel names
 
 | Normalized channel | QML property | Meaning |
@@ -48,5 +67,7 @@ ready/error state before `facialControlsAvailable` can become true.
 4. Verify simultaneous jaw, lip, tongue and emotion weights do not overwrite each other.
 5. Reject missing or duplicate target names with a visible diagnostic.
 6. Run a Qt runtime test and a visual review on the actual avatar asset.
+7. Verify silver hair and grey-blue eyes against the canonical profile under neutral
+   lighting in both renderer implementations.
 
 This contract deliberately distinguishes asset loading from functional facial animation.
