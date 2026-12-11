@@ -14,7 +14,7 @@ on:
       - "tests/test_bind_balsam_avatar_morphs.py"
       - ".github/workflows/avatar-asset-validation.yml"
   push:
-    branches: [main]
+    branches: [main, "feat/avatar-*"]
     paths:
       - "tools/create_assistant_glb.py"
       - "tools/validate_avatar_glb.py"
