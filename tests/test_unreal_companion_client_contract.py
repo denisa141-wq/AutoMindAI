@@ -97,9 +97,9 @@ def main() -> int:
             "ExpectedSpeechAudioChunkCount != Count" in inbound,
             "PCM chunks must be assembled in strict order for one consistent turn.")
     require("MaxAssembledAudioBytes = 1024 * 1024" in inbound and
-            "AssemblyTimeoutSeconds = 10.0" in inbound and
-            "OnSpeechAudioReady.Broadcast(TurnId, SpeechAudioAssembly);" in inbound,
-            "Completed PCM turns must be emitted once with bounded size and timeout.")
+            "OnSpeechAudioReady.Broadcast(TurnId, SpeechAudioAssembly);" in inbound and
+            "AssemblyTimeoutSeconds = 10.0" in source,
+            "Completed PCM turns must be emitted once with bounded size and an active timeout.")
     require("SpeechAudioAssembly.Reset();" in stop and
             "ActiveSpeechAudioTurnId.Reset();" in stop and
             "SpeechAudioAssemblyTickerHandle.IsValid()" in stop,
