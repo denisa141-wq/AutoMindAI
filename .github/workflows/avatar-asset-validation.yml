@@ -35,7 +35,7 @@ jobs:
           sudo apt-get install -y \
             xz-utils libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxi6 \
             libxkbcommon0 libsm6 libxext6 libegl1 libgl1 libgl1-mesa-dri \
-            libxkbcommon-x11-0 libdbus-1-3
+            libxkbcommon-x11-0 libdbus-1-3 libxcb-cursor0
 
       - name: Install pinned Blender 4.2.23
         run: |
@@ -74,6 +74,8 @@ jobs:
 
       - name: Convert GLB to Qt Quick 3D and bind semantic morphs
         shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           BALSAM="$(command -v balsam || find "$QT_ROOT_DIR" -type f -name balsam -print -quit)"
           test -n "$BALSAM"
