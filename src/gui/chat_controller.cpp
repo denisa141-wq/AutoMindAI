@@ -35,7 +35,7 @@
 
 #include <filesystem>
 #include <chrono>
-#include <atomic>
+#include <stop_token>
 #include <limits>
 #include <algorithm>
 #include <utility>
@@ -644,7 +644,7 @@ void ChatController::sendMessage(const QString& message) {
         setStatus(QStringLiteral("Не удалось открыть новый ход диалога."));
         return;
     }
-    activeCancellation_ = std::make_shared<std::atomic_bool>(false);
+    activeCancellation_ = std::make_shared<std::stop_source>();
     const auto cancellation = activeCancellation_;
 
     setBusy(true);
@@ -658,7 +658,7 @@ void ChatController::sendMessage(const QString& message) {
         std::string admissionError;
         auto lease = scheduler->acquire(taskRequest, std::chrono::seconds(30), &admissionError);
         automind::ai::ConversationResult result;
-        if (cancellation->load(std::memory_order_acquire)) {
+        if (cancellation->stop_requested()) {
             result = {false, {}, "Conversation turn cancelled"};
         } else if (lease) {
             // ConversationEngine currently exposes synchronous provider generation.
@@ -666,8 +666,8 @@ void ChatController::sendMessage(const QString& message) {
             if (guard) (void)guard->turnCoordinator_.transition(
                 turnId.toStdString(), automind::ai::ConversationTurnState::Thinking);
             const auto previousHistory = engine->history();
-            result = engine->send(trimmed.toStdString());
-            if (cancellation->load(std::memory_order_acquire)) {
+            result = engine->send(trimmed.toStdString(), cancellation->get_token());
+            if (cancellation->stop_requested()) {
                 (void)engine->restore_history(previousHistory);
                 result = {false, {}, "Conversation turn cancelled"};
             } else if (result.success && guard) {
@@ -677,9 +677,9 @@ void ChatController::sendMessage(const QString& message) {
         } else {
             result = {false, {}, std::move(admissionError)};
         }
-        if (!guard || cancellation->load(std::memory_order_acquire)) return;
+        if (!guard || cancellation->stop_requested()) return;
         QMetaObject::invokeMethod(guard, [guard, result, turnId, cancellation]() {
-            if (!guard || cancellation->load(std::memory_order_acquire) ||
+            if (!guard || cancellation->stop_requested() ||
                 !guard->turnCoordinator_.is_current(turnId.toStdString())) return;
             if (result.success) {
                 QVariantMap assistantItem;
@@ -726,7 +726,7 @@ void ChatController::sendMessage(const QString& message) {
 
 void ChatController::cancelCurrentTurn() {
     if (!busy_ || activeTurnId_.isEmpty()) return;
-    if (activeCancellation_) activeCancellation_->store(true, std::memory_order_release);
+    if (activeCancellation_) activeCancellation_->request_stop();
     (void)turnCoordinator_.cancel(activeTurnId_.toStdString());
     emit assistantResponseCancelled();
     setStatus(QStringLiteral("Текущий ответ отменяется; новый запрос будет обработан после остановки текущего вызова."));
