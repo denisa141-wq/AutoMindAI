@@ -51,6 +51,18 @@ def test_generator_uses_chestnut_palette_and_surface_fitted_brows():
     assert profile["shared_identity"]["eyes"]["color_hex_srgb"] == "#6A432B"
 
 
+
+def test_generator_uses_sculpted_head_and_layered_strand_hair():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
+    assert "narrower temples and jaw, gently fuller cheekbones" in source
+    assert 'cap = uv_sphere("HairCap", (0, 0.055, 2.30), (0.455, 0.390, 0.340), HAIR)' in source
+    assert 'uv_sphere("FrontFringe"' not in source
+    assert 'capsule("FrontLock02"' not in source
+    assert "for i in range(36):" in source
+    assert "for i in range(30):" in source
+    assert "for i in range(42):" in source
+
 def test_rig_manifest_requires_current_semantic_channels():
     import json
     root = Path(__file__).resolve().parents[1]
