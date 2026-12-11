@@ -11,8 +11,8 @@ def test_head_generator_has_smooth_anatomical_regions():
         "# Recessed orbital regions with a subtle supraorbital/brow transition.",
         "# Continuous bridge, tip and alar transitions; avoid a detached primitive nose.",
         "# Subtle perioral support, philtrum transition and chin pad.",
-        "vertex.co.y -= 0.075 * bridge + 0.105 * tip + 0.030 * alae",
-        "vertex.co.y += 0.030 * orbit",
+        "vertex.co.y -= 0.028 * bridge + 0.042 * tip + 0.014 * alae",
+        "vertex.co.y += 0.012 * orbit",
     )
     for marker in required:
         assert marker in source
