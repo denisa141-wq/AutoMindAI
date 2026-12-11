@@ -169,6 +169,17 @@ Timeline {
         with self.assertRaisesRegex(ValueError, "expected 7"):
             bind_semantic_morphs(qml)
 
+    def test_lower_teeth_bind_jaw_and_tongue_out_morphs(self):
+        qml = (
+            'import QtQuick3D\\nNode { id: node\\n'
+            'Model { objectName: "Teeth_Lower"; morphTargets: [morphTarget700, morphTarget701] }\\n'
+            'MorphTarget { id: morphTarget700; attributes: MorphTarget.Position }\\n'
+            'MorphTarget { id: morphTarget701; attributes: MorphTarget.Position }\\n}'
+        )
+        result = bind_semantic_morphs(qml)
+        self.assertIn("weight: node.jawOpen", result)
+        self.assertIn("weight: node.tongueOut", result)
+
     def test_legacy_assets_without_named_oral_models_still_bind(self):
         result = bind_semantic_morphs(self.make_qml())
         self.assertNotIn('objectName: "Tongue_Morphs"', result)
