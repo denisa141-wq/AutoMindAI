@@ -11,7 +11,7 @@
 #include "runtime/resource_governor.hpp"
 #include "runtime/resource_task_scheduler.hpp"
 
-#include <atomic>
+#include <stop_token>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -98,7 +98,7 @@ private:
     bool cloudProviderAvailable_{false};
     QPointer<QThread> thread_;
     automind::ai::ConversationTurnCoordinator turnCoordinator_;
-    std::shared_ptr<std::atomic_bool> activeCancellation_;
+    std::shared_ptr<std::stop_source> activeCancellation_;
     QString activeTurnId_;
     QString pendingUserMessage_;
     bool busy_{false};
