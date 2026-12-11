@@ -42,11 +42,11 @@ NAMED_MODEL_BINDINGS = {
     ],
     "UpperLip": [
         "mouthSmileLeft", "mouthSmileRight", "upperLipRaiseLeft", "upperLipRaiseRight",
-        "upperLipSneerLeft", "upperLipSneerRight", "upperLipPress", "upperLipPucker", "jawOpen",
+        "upperLipSneerLeft", "upperLipSneerRight", "upperLipPress", "upperLipPucker",
     ],
     "LowerLip": [
         "mouthSmileLeft", "mouthSmileRight", "lowerLipRaise", "lowerLipDepress",
-        "lowerLipOut", "lowerLipIn", "lowerLipPressLeft", "lowerLipPressRight", "jawOpen",
+        "lowerLipOut", "lowerLipIn", "lowerLipPressLeft", "lowerLipPressRight",
     ],
     "Teeth_Lower": ["jawOpen"],
     "Gum_Lower": ["jawOpen"],
