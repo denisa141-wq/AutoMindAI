@@ -48,6 +48,7 @@ private:
     QString workerPath_;
     QString modelDirectory_;
     QString device_;
+    QString activeRequestId_;
     QAudioFormat captureFormat_;
     QAudioSource* audioSource_{nullptr};
     QIODevice* audioInput_{nullptr};
