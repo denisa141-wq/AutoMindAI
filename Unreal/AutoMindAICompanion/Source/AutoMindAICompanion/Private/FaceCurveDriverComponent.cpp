@@ -524,6 +524,63 @@ TArray<FString> UFaceCurveDriverComponent::GetConfigurationWarnings() const
     return Warnings;
 }
 
+
+TArray<FString> UFaceCurveDriverComponent::GetCurveInventoryWarnings(
+    const TArray<FName>& AvailableCurveNames) const
+{
+    TArray<FString> Warnings;
+    if (AvailableCurveNames.IsEmpty())
+    {
+        Warnings.Add(TEXT("No curve inventory was supplied; the selected rig cannot be validated."));
+        return Warnings;
+    }
+
+    TSet<FName> AvailableCurves;
+    for (const FName CurveName : AvailableCurveNames)
+    {
+        if (!CurveName.IsNone())
+        {
+            AvailableCurves.Add(CurveName);
+        }
+    }
+
+    TSet<FName> CheckedCurves;
+    auto CheckConfiguredCurve = [&Warnings, &AvailableCurves, &CheckedCurves](FName CurveName, const TCHAR* Source)
+    {
+        if (CurveName.IsNone() || CheckedCurves.Contains(CurveName))
+        {
+            return;
+        }
+        CheckedCurves.Add(CurveName);
+        if (!AvailableCurves.Contains(CurveName))
+        {
+            Warnings.Add(FString::Printf(
+                TEXT("%s curve '%s' is not present in the supplied rig curve inventory."),
+                Source, *CurveName.ToString()));
+        }
+    };
+
+    for (const FCompanionFaceCurveMapping& Mapping : Mappings)
+    {
+        CheckConfiguredCurve(Mapping.CurveName, TEXT("Emotion"));
+    }
+
+    const FName SpeechTargets[] = {
+        SpeechCurves.JawOpen, SpeechCurves.MouthPucker, SpeechCurves.MouthFunnel,
+        SpeechCurves.MouthClose, SpeechCurves.MouthSmileLeft, SpeechCurves.MouthSmileRight,
+        SpeechCurves.TongueOut, SpeechCurves.TongueUp, SpeechCurves.TongueDown,
+        SpeechCurves.TongueCurl, SpeechCurves.RussianDental, SpeechCurves.RussianPalatal,
+        SpeechCurves.RussianSibilant, SpeechCurves.RussianPostalveolar,
+        SpeechCurves.RussianVelar, SpeechCurves.RussianTrill, SpeechCurves.RussianLateral
+    };
+    for (const FName CurveName : SpeechTargets)
+    {
+        CheckConfiguredCurve(CurveName, TEXT("Speech"));
+    }
+
+    return Warnings;
+}
+
 float UFaceCurveDriverComponent::GetSmoothedEmotion(FName Channel) const
 {
     return SmoothedEmotion.FindRef(Channel);

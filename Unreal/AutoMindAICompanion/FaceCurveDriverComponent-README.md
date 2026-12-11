@@ -17,6 +17,10 @@ The component exposes `GetConfigurationWarnings()` for a Blueprint-side prefligh
 
 These checks validate the component configuration only. They cannot prove that a curve exists in a particular MetaHuman Face Animation Blueprint or that a later graph node does not overwrite it. The selected asset and Animation Blueprint still require the validation checklist below.
 
+### Validate against the selected rig
+
+Call `GetCurveInventoryWarnings(AvailableCurveNames)` from Blueprint after supplying the curve-name inventory for the exact face rig used by the Animation Blueprint. The function checks every configured emotion and non-empty speech target name against that inventory and reports missing names once. An empty inventory is reported as an unvalidated rig, not treated as success. This API deliberately accepts the inventory as input: it does not guess MetaHuman control names or claim to discover curves from a different asset. The caller must obtain the names from the selected rig/Animation Blueprint (for example, from a project-maintained asset validation utility). It still cannot detect later graph nodes that overwrite a curve; verify graph order in the checklist.
+
 ## Body pose and gesture intent
 
 The component exposes GetBodyPoseParameters(), a Blueprint-readable structure with normalized head pitch/yaw/roll, torso lean, shoulder lift, gesture openness/emphasis and attention signals. Emotion-derived values are combined with optional authenticated `avatar.gaze` relative intent events (normalized yaw/pitch, confidence and a 100–5000 ms TTL). Gaze intent smoothly expires back to the emotion-derived baseline. These are intent parameters, not bone rotations: the selected MetaHuman Animation Blueprint must map them to additive pose assets, Control Rig controls or layered blend weights, with rig-specific limits and locomotion blending. The independent eye controls from `GetGazeParameters()` remain available for eye rotation and blinking.
