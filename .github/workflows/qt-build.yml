@@ -23,6 +23,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Disable unreachable Microsoft apt feed on Ubuntu runner
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          # install-qt-action runs apt-get update. The hosted image's optional
+          # Microsoft feed can intermittently return HTTP 403 and abort Qt setup.
+          # Disable only the dedicated Microsoft feed file when it exists.
+          for source_file in /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; do
+            if [ -f "$source_file" ]; then
+              sudo mv "$source_file" "$source_file.automindai-disabled"
+              echo "Temporarily disabled unreachable feed: $source_file"
+            fi
+          done
+
       - name: Install Qt 6.8.3
         uses: jurplel/install-qt-action@v4
         with:

@@ -90,6 +90,14 @@ def main() -> int:
             "Morph-target mode must report a missing face mesh")
     require("These checks validate the component configuration only." in face_driver_readme,
             "Documentation must distinguish config checks from actual rig-asset validation")
+    require("TArray<FString> GetCurveInventoryWarnings(const TArray<FName>& AvailableCurveNames) const;" in face_driver_header,
+            "MetaHuman face driver must expose rig curve inventory validation")
+    require("AvailableCurves.Contains(CurveName)" in face_driver_cpp,
+            "Rig validation must detect configured curves missing from the supplied inventory")
+    require("No curve inventory was supplied; the selected rig cannot be validated." in face_driver_cpp,
+            "An empty rig inventory must not be reported as a successful validation")
+    require("GetCurveInventoryWarnings(AvailableCurveNames)" in face_driver_readme,
+            "Documentation must explain how to validate the selected rig inventory")
 
     print("Avatar runtime morph contract checks passed.")
     return 0
