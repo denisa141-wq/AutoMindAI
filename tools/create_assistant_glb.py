@@ -742,12 +742,12 @@ def build_lashes(name, center, upper_points, lower_points, side, eye_side_sign):
 blink_components = {"L": [], "R": []}
 for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     eye = uv_sphere("EyeWhite." + side, (x, -0.340, 2.035), (0.105, 0.050, 0.063), SCLERA)
-    project_front_uv(eye, (0.105, 0.055, 0.067))
+    project_front_uv(eye, (0.105, 0.050, 0.063))
     skin_to(eye, eye_bone)
     add_eye_blink_morphs(eye, side)
     blink_components[side].append(eye)
     iris = uv_sphere("BrownIris." + side, (x, -0.385, 2.035), (0.047, 0.019, 0.047), IRIS_TEX)
-    project_front_uv(iris, (0.047, 0.022, 0.049))
+    project_front_uv(iris, (0.047, 0.019, 0.047))
     skin_to(iris, eye_bone)
     add_eye_blink_morphs(iris, side)
     blink_components[side].append(iris)
