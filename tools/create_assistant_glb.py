@@ -272,6 +272,7 @@ skin_to(collar, "Neck")
 
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
 # Anatomical first-pass shaping over the base head volume.
+# Shape the base ellipsoid into a softer silhouette: narrower temples and jaw, gently fuller cheekbones.
 # Coordinates: face points toward -Y; all deformations are smooth and bounded.
 def _head_gaussian(value, center, width):
     return math.exp(-((value - center) / width) ** 2)
