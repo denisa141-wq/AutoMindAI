@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from bind_balsam_avatar_morphs import TARGET_BINDINGS, bind_semantic_morphs
+from bind_balsam_avatar_morphs import ALL_PROPERTIES, bind_semantic_morphs
 
 
 def main() -> int:
@@ -51,11 +51,11 @@ def main() -> int:
     ):
         if not (output / relative).is_file():
             raise SystemExit(f"Required facial mesh is missing: {relative}")
-    for target_id, property_name in TARGET_BINDINGS.items():
+    for property_name in ALL_PROPERTIES:
         if f"weight: node.{property_name}" not in bound:
-            raise SystemExit(f"Semantic binding missing for {target_id}")
+            raise SystemExit(f"Semantic binding missing for {property_name}")
     print(f"Rigged avatar generated: {qml_path}")
-    print(f"Mesh resources: {len(mesh_files)}; semantic live bindings: {len(TARGET_BINDINGS)}")
+    print(f"Mesh resources: {len(mesh_files)}; semantic live bindings: {len(ALL_PROPERTIES)}")
     return 0
 
 
