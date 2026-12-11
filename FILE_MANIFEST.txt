@@ -57,6 +57,7 @@ android/build.gradle.kts
 android/settings.gradle.kts
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
+assets/avatar_identity_profile.json
 assets/avatar_rig_manifest.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
