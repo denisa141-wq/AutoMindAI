@@ -269,6 +269,7 @@ void SpeechRecognitionController::beginCapture() {
     audioSource_ = new QAudioSource(input, captureFormat_, this);
     capturedPcm_.clear();
     vadInputBuffer_.clear();
+    levelInputBuffer_.clear();
     inputLevel_ = 0.0;
     peakLevel_ = 0.0;
     captureDurationMs_ = 0;
@@ -298,6 +299,7 @@ void SpeechRecognitionController::beginCapture() {
                 (static_cast<qint64>(capturedPcm_.size() / frameBytes) * 1000) /
                 captureFormat_.sampleRate());
         }
+        updateAudioLevels(chunk);
         if (vadEnabled_) processVadAudio(chunk);
         else emit diagnosticsChanged();
     });
@@ -325,6 +327,7 @@ void SpeechRecognitionController::cancel() {
     }
     audioInput_ = nullptr;
     recording_ = false;
+    levelInputBuffer_.clear();
     inputLevel_ = 0.0;
     peakLevel_ = 0.0;
     captureDurationMs_ = 0;
@@ -412,6 +415,74 @@ QByteArray SpeechRecognitionController::normalizeCapture() const {
 }
 
 
+void SpeechRecognitionController::updateAudioLevels(const QByteArray& chunk) {
+    if (chunk.isEmpty()) return;
+    const int channels = captureFormat_.channelCount();
+    const int bytesPerFrame = captureFormat_.bytesPerFrame();
+    const int bytesPerSample = channels > 0 ? bytesPerFrame / channels : 0;
+    if (channels < 1 || channels > 2 || bytesPerFrame <= 0 ||
+        bytesPerSample <= 0) {
+        inputLevel_ = 0.0;
+        peakLevel_ = 0.0;
+        return;
+    }
+
+    levelInputBuffer_ += chunk;
+    const qsizetype completeBytes =
+        levelInputBuffer_.size() - (levelInputBuffer_.size() % bytesPerFrame);
+    if (completeBytes <= 0) return;
+
+    double sumSquares = 0.0;
+    double peak = 0.0;
+    std::size_t sampleCount = 0;
+    for (qsizetype offset = 0; offset < completeBytes; offset += bytesPerFrame) {
+        double mixed = 0.0;
+        for (int channel = 0; channel < channels; ++channel) {
+            const char* sampleData = levelInputBuffer_.constData() + offset +
+                channel * bytesPerSample;
+            double value = 0.0;
+            switch (captureFormat_.sampleFormat()) {
+            case QAudioFormat::UInt8:
+                value = (static_cast<unsigned char>(*sampleData) - 128) / 128.0;
+                break;
+            case QAudioFormat::Int16: {
+                qint16 sample{};
+                std::memcpy(&sample, sampleData, sizeof(sample));
+                value = static_cast<double>(sample) / 32768.0;
+                break;
+            }
+            case QAudioFormat::Int32: {
+                qint32 sample{};
+                std::memcpy(&sample, sampleData, sizeof(sample));
+                value = static_cast<double>(sample) / 2147483648.0;
+                break;
+            }
+            case QAudioFormat::Float: {
+                float sample{};
+                std::memcpy(&sample, sampleData, sizeof(sample));
+                value = std::isfinite(sample) ? sample : 0.0;
+                break;
+            }
+            default:
+                levelInputBuffer_.remove(0, completeBytes);
+                inputLevel_ = 0.0;
+                peakLevel_ = 0.0;
+                return;
+            }
+            mixed += value;
+        }
+        const double normalized = std::clamp(mixed / channels, -1.0, 1.0);
+        sumSquares += normalized * normalized;
+        peak = std::max(peak, std::abs(normalized));
+        ++sampleCount;
+    }
+    levelInputBuffer_.remove(0, completeBytes);
+    if (sampleCount == 0) return;
+    inputLevel_ = std::clamp(
+        std::sqrt(sumSquares / static_cast<double>(sampleCount)), 0.0, 1.0);
+    peakLevel_ = std::clamp(peak, 0.0, 1.0);
+}
+
 void SpeechRecognitionController::processVadAudio(const QByteArray& chunk) {
     if (!recording_ || chunk.isEmpty()) return;
     const int sampleRate = captureFormat_.sampleRate();
@@ -473,16 +544,6 @@ void SpeechRecognitionController::processVadAudio(const QByteArray& chunk) {
                 std::lround(normalized * 32767.0)));
         }
         vadInputBuffer_.remove(0, vadFrameBytes);
-        double sumSquares = 0.0;
-        std::int32_t peak = 0;
-        for (const auto sample : mono) {
-            const auto magnitude = static_cast<std::int32_t>(sample < 0 ? -static_cast<std::int32_t>(sample) : sample);
-            peak = std::max<std::int32_t>(peak, magnitude);
-            const double normalized = static_cast<double>(sample) / 32768.0;
-            sumSquares += normalized * normalized;
-        }
-        inputLevel_ = std::clamp(std::sqrt(sumSquares / static_cast<double>(mono.size())), 0.0, 1.0);
-        peakLevel_ = std::clamp(static_cast<qreal>(peak) / 32768.0, 0.0, 1.0);
         const auto event = vadDetector_.processFrame(
             std::span<const std::int16_t>(mono.data(), mono.size()));
         if (event == automindai::voice::VoiceActivityEvent::SpeechStarted) {
@@ -516,6 +577,7 @@ void SpeechRecognitionController::finishCapture() {
     }
     audioInput_ = nullptr;
     recording_ = false;
+    levelInputBuffer_.clear();
     inputLevel_ = 0.0;
     peakLevel_ = 0.0;
     emit diagnosticsChanged();

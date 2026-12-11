@@ -54,6 +54,7 @@ private:
     void beginCapture();
     void finishCapture();
     void handleWorkerOutput();
+    void updateAudioLevels(const QByteArray& chunk);
     void processVadAudio(const QByteArray& chunk);
     bool writeWaveFile(const QString& path, const QByteArray& pcm) const;
     [[nodiscard]] QByteArray normalizeCapture() const;
@@ -72,6 +73,7 @@ private:
     QByteArray capturedPcm_;
     QByteArray workerOutput_;
     QByteArray vadInputBuffer_;
+    QByteArray levelInputBuffer_;
     automindai::voice::VoiceActivityDetector vadDetector_;
     bool vadEnabled_{true};
     bool listening_{false};
