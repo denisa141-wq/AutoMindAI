@@ -99,7 +99,7 @@ NAMED_MODEL_BINDINGS = {
         "mouthSmileLeft", "mouthSmileRight", "lowerLipRaise", "lowerLipDepress",
         "lowerLipOut", "lowerLipIn", "lowerLipPressLeft", "lowerLipPressRight",
     ],
-    "Teeth_Lower": ["jawOpen"],
+    "Teeth_Lower": ["jawOpen", "tongueOut"],
     "Gum_Lower": ["jawOpen"],
     "Tongue_Morphs": [
         "jawOpen", "tongueOut", "tongueUp", "tongueDown",
@@ -275,10 +275,21 @@ def bind_semantic_morphs(qml_text: str) -> str:
 
     output, bound_ids, named_face_rig = _bind_named_models(qml_text)
     if not named_face_rig:
-        # Legacy Balsam output did not expose stable model identities.
-        for target_id, property_name in TARGET_BINDINGS.items():
-            output = _bind_weight(output, target_id, property_name)
-            bound_ids.add(target_id)
+        # Legacy Balsam output did not expose stable model identities. Only
+        # activate the numeric fallback when legacy target declarations are
+        # actually present; named-only meshes (for example Teeth_Lower) must
+        # not be forced to contain the unrelated legacy face rig.
+        legacy_targets_present = any(
+            re.search(
+                r"\bid\s*:\s*" + re.escape(target_id) + r"\b",
+                output,
+            )
+            for target_id in TARGET_BINDINGS
+        )
+        if legacy_targets_present:
+            for target_id, property_name in TARGET_BINDINGS.items():
+                output = _bind_weight(output, target_id, property_name)
+                bound_ids.add(target_id)
 
     missing = []
     for name in ALL_PROPERTIES:
