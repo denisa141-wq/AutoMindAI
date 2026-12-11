@@ -43,7 +43,7 @@ def test_generator_uses_chestnut_palette_and_surface_fitted_brows():
     assert 'Natural chestnut eyebrows #5A3828' in source
     assert 'def create_eyebrow_groom(side, center_x, count=360):' in source
     assert 'closest_point_on_mesh' in source
-    assert 'AM_L_Eyebrow_Groom' in source and 'AM_R_Eyebrow_Groom' in source
+    assert 'f"AM_{side}_Eyebrow_Groom"' in source
     assert 'readonly property color hairColor: "#4B2E25"' in qml
     assert 'readonly property color irisColor: "#6A432B"' in qml
     assert 'readonly property color eyebrowColor: "#5A3828"' in qml
