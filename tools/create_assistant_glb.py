@@ -765,8 +765,7 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     blink_components[side].append(cornea)
     catchlight = uv_sphere("EyeCatchlight." + side, (x-0.014, -0.407, 2.054), (0.008, 0.004, 0.010), EYE_LIGHT, 20, 12)
     skin_to(catchlight, eye_bone)
-    brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.012, BROW)
-    skin_to(brow, "Head")
+    # Eyebrows are supplied by the projected strand groom below; do not add a second floating capsule brow.
     upper_lid = eyelid_arc("UpperEyelid." + side, [
         (x-0.105, -0.391, 2.035), (x-0.055, -0.405, 2.087),
         (x, -0.410, 2.098), (x+0.055, -0.405, 2.087),
@@ -843,17 +842,17 @@ add_zone_morphs(nose, [
 for side, sign in (("L", -1), ("R", 1)):
     nostril = uv_sphere("NostrilShadow." + side, (sign*0.036, -0.472, 1.905), (0.014, 0.008, 0.009), LIPS, 24, 16)
     skin_to(nostril, "Head")
-mouth = uv_sphere("MouthInterior", (0, -0.386, 1.814), (0.104, 0.018, 0.047), MOUTH_INNER)
+mouth = uv_sphere("MouthInterior", (0, -0.386, 1.814), (0.088, 0.014, 0.036), MOUTH_INNER)
 skin_to(mouth, "Head")
 bpy.context.view_layer.objects.active = mouth
 mouth.shape_key_add(name="Basis")
 open_mouth = mouth.shape_key_add(name="jawOpen")
 for index, vertex in enumerate(mouth.data.vertices):
     if vertex.co.z < 0:
-        open_mouth.data[index].co.z -= 0.035
+        open_mouth.data[index].co.z -= 0.024
     else:
-        open_mouth.data[index].co.z += 0.025
-upper_lip = uv_sphere("UpperLip", (0, -0.405, 1.835), (0.115, 0.020, 0.022), LIPS)
+        open_mouth.data[index].co.z += 0.018
+upper_lip = uv_sphere("UpperLip", (0, -0.405, 1.835), (0.098, 0.018, 0.019), LIPS)
 # Subtle cupid's-bow peaks and tapered mouth corners; keep the lip attached to the face.
 for vertex in upper_lip.data.vertices:
     x_norm = min(1.0, abs(vertex.co.x) / 0.115)
@@ -862,7 +861,7 @@ for vertex in upper_lip.data.vertices:
     vertex.co.z *= 1.0 - 0.38 * x_norm * x_norm
 upper_lip.data.update()
 skin_to(upper_lip, "Head")
-lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.020, 0.023), LIPS)
+lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.092, 0.018, 0.020), LIPS)
 # The lower vermilion is fuller at its center and blends into narrow corners.
 for vertex in lower_lip.data.vertices:
     x_norm = min(1.0, abs(vertex.co.x) / 0.105)
@@ -1074,7 +1073,7 @@ add_zone_morphs(philtrum, [
 ])
 
 for side, sign in (("L", -1), ("R", 1)):
-    cheek = uv_sphere("Cheek_Morphs." + side, (sign*0.255, -0.330, 1.875), (0.082, 0.008, 0.060), SKIN, 40, 24)
+    cheek = uv_sphere("Cheek_Morphs." + side, (sign*0.255, -0.330, 1.875), (0.055, 0.006, 0.034), SKIN, 40, 24)
     skin_to(cheek, "Head")
     add_zone_morphs(cheek, [
         ("cheekRaise" + side, 0.000, -0.006, 0.022),
