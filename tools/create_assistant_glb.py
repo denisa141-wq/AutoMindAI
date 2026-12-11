@@ -11,18 +11,24 @@ It includes the required facial shape keys and deform bones from avatar_rig_mani
 from pathlib import Path
 import argparse
 import sys
+import struct
+import zlib
 import bpy
+import bmesh
 import math
-from mathutils import Vector
+import numpy as np
+from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 script_args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 arg_parser = argparse.ArgumentParser()
 arg_parser.add_argument("--output", type=Path, default=ROOT / "assets" / "automindai_assistant_female.glb")
 arg_parser.add_argument("--skip-preview", action="store_true")
+arg_parser.add_argument("--preview-lite", action="store_true", help="Render a compact QA set while keeping the full 24-frame facial animation")
 parsed_args = arg_parser.parse_args(script_args)
 OUT = parsed_args.output.resolve()
 SKIP_PREVIEW = parsed_args.skip_preview
+PREVIEW_LITE = parsed_args.preview_lite
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 # Start from an empty scene.
@@ -68,15 +74,23 @@ if _skin_shader:
     rough.inputs["To Max"].default_value = 0.58
     links.new(noise.outputs["Fac"], rough.inputs["Value"])
     links.new(rough.outputs["Result"], _skin_shader.inputs["Roughness"])
-HAIR = material("Deep chestnut brown hair", (0.105, 0.043, 0.022), 0.32, 0.02)
+HAIR = material("Silver-white hair", (0.66, 0.72, 0.82), 0.30, 0.06)
+HAIR_LIGHT = material("Cool silver hair highlight", (0.84, 0.89, 0.96), 0.26, 0.08)
 EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.19)
-IRIS = material("Warm hazel brown iris", (0.12, 0.055, 0.025), 0.17, 0.02)
+IRIS = material("Clear blue iris", (0.08, 0.28, 0.58), 0.14, 0.04)
+TEETH = material("Natural ivory enamel", (0.86, 0.80, 0.68), 0.30)
+_teeth_shader = TEETH.node_tree.nodes.get("Principled BSDF")
+if _teeth_shader and "Subsurface Weight" in _teeth_shader.inputs:
+    _teeth_shader.inputs["Subsurface Weight"].default_value = 0.10
+    _teeth_shader.inputs["Subsurface Radius"].default_value = (0.9, 0.55, 0.35)
+GUM = material("Healthy gum tissue", (0.50, 0.17, 0.20), 0.42)
+TONGUE = material("Moist tongue", (0.56, 0.20, 0.22), 0.34)
 PUPIL = material("Pupil", (0.008, 0.014, 0.025), 0.18)
 LIPS = material("Soft rose lips", (0.48, 0.16, 0.20), 0.48)
 MOUTH_INNER = material("Natural mouth interior", (0.075, 0.018, 0.025), 0.88)
-CLOTH = material("Matte graphite black jacket", (0.018, 0.027, 0.042), 0.78)
-DARK = material("Jacket dark trim", (0.045, 0.065, 0.085), 0.62)
-BLUE_TRIM = material("Electric blue illuminated trim", (0.015, 0.24, 0.72), 0.28, 0.18)
+CLOTH = material("Silver blue assistant jacket", (0.48, 0.60, 0.74), 0.54, 0.08)
+DARK = material("Slate blue jacket trim", (0.13, 0.20, 0.31), 0.58, 0.12)
+BLUE_TRIM = material("Ice blue jacket trim", (0.24, 0.58, 0.92), 0.30, 0.14)
 
 def uv_sphere(name, loc, scale, mat, segments=40, rings=28):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=rings, location=loc)
@@ -148,12 +162,21 @@ def bone(name, head, tail, parent=None):
 bone("Root", (0, 0, 0.05), (0, 0, 0.45))
 bone("Neck", (0, 0, 1.35), (0, 0, 1.62), "Root")
 bone("Head", (0, 0, 1.58), (0, 0, 2.45), "Neck")
+bone("Jaw", (0.0, -0.02, 1.82), (0.0, -0.02, 1.55), "Head")
 bone("Eye.L", (-0.25, -0.31, 1.88), (-0.25, -0.43, 1.88), "Head")
 bone("Eye.R", (0.25, -0.31, 1.88), (0.25, -0.43, 1.88), "Head")
 bone("Hair.Front.01", (0, -0.05, 2.36), (0, -0.16, 2.12), "Head")
 bone("Hair.Front.02", (0, -0.16, 2.12), (0, -0.22, 1.91), "Hair.Front.01")
 bone("Hair.Side.L.01", (-0.39, 0.0, 2.20), (-0.48, 0.0, 1.72), "Head")
 bone("Hair.Side.R.01", (0.39, 0.0, 2.20), (0.48, 0.0, 1.72), "Head")
+# Secondary hair chains so runtime spring physics can bend hair along its length.
+bone("Hair.Side.L.02", (-0.48, 0.0, 1.72), (-0.50, 0.01, 1.45), "Hair.Side.L.01")
+bone("Hair.Side.L.03", (-0.50, 0.01, 1.45), (-0.50, 0.02, 1.18), "Hair.Side.L.02")
+bone("Hair.Side.R.02", (0.48, 0.0, 1.72), (0.50, 0.01, 1.45), "Hair.Side.R.01")
+bone("Hair.Side.R.03", (0.50, 0.01, 1.45), (0.50, 0.02, 1.18), "Hair.Side.R.02")
+bone("Hair.Back.01", (0.0, 0.40, 2.15), (0.0, 0.40, 1.80), "Head")
+bone("Hair.Back.02", (0.0, 0.40, 1.80), (0.0, 0.36, 1.50), "Hair.Back.01")
+bone("Hair.Back.03", (0.0, 0.36, 1.50), (0.0, 0.34, 1.20), "Hair.Back.02")
 bpy.ops.object.mode_set(mode="OBJECT")
 for b in arm_data.bones:
     b.use_deform = True
@@ -164,6 +187,11 @@ def skin_to(obj, bone_name):
     mod.object = rig
     vg = obj.vertex_groups.new(name=bone_name)
     vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    if obj.name.startswith(("Hair", "LongHair", "FrontFringe", "FrontLock")):
+        try:
+            obj.visible_shadow = False
+        except (AttributeError, TypeError):
+            pass
     return obj
 
 
@@ -354,21 +382,304 @@ head, lower_face = split_face_morph_mesh(
     upper_face_targets, lower_face_targets,
 )
 
+# ---------------------------------------------------------------------------
+# Realistic eyes: painted iris and sclera textures, clear cornea, caruncle,
+# lashes. Textures are generated procedurally and packed into the GLB, because
+# Blender procedural shader nodes are not exported to glTF.
+# ---------------------------------------------------------------------------
+def _smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _blur(array, passes=2):
+    for _ in range(passes):
+        array = (array + np.roll(array, 1, 0) + np.roll(array, -1, 0)
+                 + np.roll(array, 1, 1) + np.roll(array, -1, 1)) / 5.0
+    return array
+
+
+def _png_chunk(chunk_type, payload):
+    return (
+        struct.pack(">I", len(payload))
+        + chunk_type
+        + payload
+        + struct.pack(">I", zlib.crc32(chunk_type + payload) & 0xFFFFFFFF)
+    )
+
+
+def _write_png_from_array(pixel_array, filepath):
+    """Write an RGB/RGBA float array as an sRGB PNG without Blender's image writer."""
+    pixels = np.asarray(pixel_array, dtype=np.float32)
+    if pixels.ndim != 3 or pixels.shape[2] not in (3, 4):
+        raise RuntimeError(f"Unexpected generated texture array shape: {pixels.shape}")
+    height, width, channels = pixels.shape
+    if width <= 0 or height <= 0 or not np.isfinite(pixels).all():
+        raise RuntimeError("Generated texture array is empty or contains non-finite values")
+    rgba = np.clip(pixels, 0.0, 1.0)
+    if channels == 3:
+        rgba = np.concatenate(
+            (rgba, np.ones((height, width, 1), dtype=np.float32)), axis=2
+        )
+    rgb = rgba[..., :3]
+    srgb = np.where(
+        rgb <= 0.0031308,
+        rgb * 12.92,
+        1.055 * np.power(np.maximum(rgb, 0.0), 1.0 / 2.4) - 0.055,
+    )
+    encoded = np.concatenate((np.clip(srgb, 0.0, 1.0), rgba[..., 3:4]), axis=2)
+    byte_pixels = np.rint(encoded * 255.0).astype(np.uint8)
+    raw = b"".join(b"\x00" + row.tobytes() for row in byte_pixels[::-1])
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", ihdr)
+        + _png_chunk(b"IDAT", zlib.compress(raw, level=9))
+        + _png_chunk(b"IEND", b"")
+    )
+    filepath.write_bytes(png)
+
+
+def _save_generated_image(image, name, source_pixels=None):
+    texture_dir = Path(__file__).resolve().parents[1] / "build" / "avatar_textures"
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    filepath = texture_dir / (name.lower().replace(" ", "_") + ".png")
+
+    if source_pixels is None:
+        source_pixels = np.empty(len(image.pixels), dtype=np.float32)
+        image.pixels.foreach_get(source_pixels)
+        source_pixels = source_pixels.reshape(image.size[1], image.size[0], image.channels)
+    source_max = float(np.asarray(source_pixels)[..., :3].max())
+    if not np.isfinite(source_pixels).all() or source_max < 0.01:
+        raise RuntimeError(f"Generated texture {name!r} has no visible finite RGB pixels")
+
+    # Encode from the original NumPy source. Blender's generated-image pixel
+    # buffer was observed as zeroed for the second texture in headless CI.
+    _write_png_from_array(source_pixels, filepath)
+    packed_image = bpy.data.images.load(str(filepath), check_existing=False)
+    packed_image.colorspace_settings.name = "sRGB"
+    decoded_max = _image_rgb_max(packed_image)
+    if decoded_max < 0.01:
+        file_size = filepath.stat().st_size if filepath.exists() else 0
+        bpy.data.images.remove(packed_image)
+        raise RuntimeError(
+            f"Persisted texture {name!r} is blank after direct PNG encoding "
+            f"(source_rgb_max={source_max:.4f}, file_size={file_size} bytes)"
+        )
+
+    packed_image.pack()
+    bpy.data.images.remove(image)
+    print(
+        f"Texture verified: {name} "
+        f"(source_rgb_max={source_max:.4f}, decoded_rgb_max={decoded_max:.4f}, "
+        f"{filepath.stat().st_size} bytes)"
+    )
+    return packed_image
+
+
+def _image_rgb_max(image):
+    pixels = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    channels = int(image.channels)
+    if channels not in (3, 4) or pixels.size == 0 or pixels.size % channels:
+        return 0.0
+    return float(pixels.reshape(-1, channels)[:, :3].max())
+
+
+def _image_from_array(name, rgb):
+    height, width, _ = rgb.shape
+    rgba = np.ones((height, width, 4), dtype=np.float32)
+    if not np.isfinite(rgb).all() or float(np.max(rgb)) < 0.01:
+        raise RuntimeError(f"Source RGB array for {name!r} is empty or invalid")
+    rgba[..., :3] = np.clip(rgb, 0.0, 1.0)
+    image = bpy.data.images.new(name, width=width, height=height, alpha=False)
+    image.pixels.foreach_set(rgba.ravel().tolist())
+    image.colorspace_settings.name = "sRGB"
+    image.update()
+    return _save_generated_image(image, name, rgb)
+
+
+def make_iris_image(size=256):
+    """Blue iris: radial fibres, collarette ring, crypts and a dark limbal ring."""
+    rng = np.random.default_rng(11)
+    axis = np.linspace(-1.0, 1.0, size)
+    u, v = np.meshgrid(axis, axis)
+    r = np.sqrt(u * u + v * v)
+    theta = np.arctan2(v, u)
+    fibre = np.zeros_like(r)
+    for _ in range(7):
+        fibre += np.sin(theta * rng.integers(9, 38) + rng.uniform(0, 6.283)
+                        + rng.uniform(-1.5, 1.5) * r * 3.0)
+    fibre = np.clip(0.5 + fibre / 7.0 * 1.1, 0.0, 1.0)
+    amber = np.array([0.25, 0.56, 0.88])
+    olive = np.array([0.10, 0.36, 0.70])
+    brown = np.array([0.03, 0.12, 0.30])
+    t_out = _smoothstep(0.50, 0.70, r)[..., None]
+    base = amber * (1.0 - t_out) + olive * t_out
+    t_edge = _smoothstep(0.72, 0.92, r)[..., None]
+    base = base * (1.0 - t_edge) + brown * t_edge
+    base = base * (0.85 + 0.55 * fibre[..., None])
+    ring = np.exp(-((r - 0.64) / 0.035) ** 2)[..., None] * 0.30
+    base = base + np.array([0.16, 0.48, 0.82]) * ring
+    noise = np.zeros_like(r)
+    for _ in range(6):
+        noise += np.sin(u * rng.uniform(5, 13) + v * rng.uniform(5, 13) + rng.uniform(0, 6.283))
+    noise = 0.5 + noise / 12.0
+    crypts = _smoothstep(0.62, 0.78, noise) * _smoothstep(0.50, 0.58, r) \
+        * (1.0 - _smoothstep(0.80, 0.90, r))
+    base = base * (1.0 - 0.45 * crypts[..., None])
+    base = base * (0.55 + 0.45 * _smoothstep(0.44, 0.54, r))[..., None]
+    limbal = _smoothstep(0.86, 0.99, r)[..., None]
+    base = base * (1.0 - limbal) + np.array([0.008, 0.025, 0.08]) * limbal
+    return _image_from_array("Iris blue albedo", base)
+
+
+def make_sclera_image(size=256):
+    """Ivory sclera with soft corner redness, lid shadow and fine capillaries."""
+    rng = np.random.default_rng(23)
+    axis = np.linspace(-1.0, 1.0, size)
+    u, v = np.meshgrid(axis, axis)
+    base = np.array([0.915, 0.905, 0.885])
+    tint = np.array([0.90, 0.70, 0.68])
+    edge = (np.clip(np.abs(u), 0.0, 1.0) ** 3 * 0.55)[..., None]
+    color = base * (1.0 - edge) + tint * edge
+    shade = _smoothstep(0.30, 1.0, v) * 0.24 + _smoothstep(0.55, 1.0, -v) * 0.10
+    color = color * (1.0 - shade[..., None])
+    canvas = np.zeros((size, size))
+    steps = int(size * 0.22)
+    for _ in range(16):
+        px = rng.choice([-1.0, 1.0]) * rng.uniform(0.78, 0.98)
+        py = rng.uniform(-0.55, 0.55)
+        angle = np.arctan2(-py * 0.5, -px) + rng.normal(0, 0.35)
+        for step in range(steps):
+            angle += rng.normal(0, 0.18)
+            px += np.cos(angle) * 0.006
+            py += np.sin(angle) * 0.006
+            ix = int((px + 1.0) / 2.0 * (size - 1))
+            iy = int((py + 1.0) / 2.0 * (size - 1))
+            if 0 <= ix < size and 0 <= iy < size:
+                canvas[iy, ix] = max(canvas[iy, ix], 1.0 - step / steps)
+    veins = np.clip(_blur(canvas, 1) * 2.2, 0.0, 1.0)[..., None] * 0.28
+    color = color * (1.0 - veins) + np.array([0.70, 0.22, 0.22]) * veins
+    return _image_from_array("Sclera ivory albedo", color)
+
+
+def textured_material(name, image, roughness, coat=0.0):
+    mat = material(name, (1.0, 1.0, 1.0), roughness)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = image
+    texture.interpolation = "Linear"
+    links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+    if coat and "Coat Weight" in shader.inputs:
+        shader.inputs["Coat Weight"].default_value = coat
+        shader.inputs["Coat Roughness"].default_value = 0.03
+    return mat
+
+
+def project_front_uv(obj, scale):
+    """Planar front projection so the painted texture sits on the visible face."""
+    mesh = obj.data
+    if not mesh.uv_layers:
+        mesh.uv_layers.new(name="UVMap")
+    layer = mesh.uv_layers.active
+    for loop in mesh.loops:
+        co = mesh.vertices[loop.vertex_index].co
+        layer.data[loop.index].uv = (0.5 + co.x / (2.0 * scale[0]), 0.5 + co.z / (2.0 * scale[2]))
+
+
+SCLERA = textured_material("Wet sclera", make_sclera_image(), 0.12, coat=0.55)
+IRIS_TEX = textured_material("Blue iris with limbal ring", make_iris_image(), 0.14, coat=0.35)
+
+CORNEA = material("Clear cornea", (1.0, 1.0, 1.0), 0.03)
+_cornea_shader = CORNEA.node_tree.nodes.get("Principled BSDF")
+if _cornea_shader:
+    _cornea_shader.inputs["Alpha"].default_value = 0.10
+    if "IOR" in _cornea_shader.inputs:
+        _cornea_shader.inputs["IOR"].default_value = 1.376
+for _attr, _value in (("blend_method", "BLEND"), ("surface_render_method", "BLENDED"),
+                      ("use_backface_culling", True)):
+    try:
+        setattr(CORNEA, _attr, _value)
+    except (AttributeError, TypeError):
+        pass
+
+EYE_LIGHT = material("Eye highlight", (1.0, 1.0, 1.0), 0.05)
+_light_shader = EYE_LIGHT.node_tree.nodes.get("Principled BSDF")
+if _light_shader and "Emission Strength" in _light_shader.inputs:
+    _light_shader.inputs["Emission Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    _light_shader.inputs["Emission Strength"].default_value = 0.8
+CARUNCLE = material("Caruncle tissue", (0.60, 0.27, 0.27), 0.38)
+LASH = material("Eyelash black-brown", (0.025, 0.012, 0.008), 0.45)
+
+
+def _polyline_point(points, t):
+    lengths = [(Vector(points[i + 1]) - Vector(points[i])).length for i in range(len(points) - 1)]
+    target = t * sum(lengths)
+    for i, seg in enumerate(lengths):
+        if target <= seg or i == len(lengths) - 1:
+            f = 0.0 if seg == 0 else min(1.0, target / seg)
+            return Vector(points[i]).lerp(Vector(points[i + 1]), f)
+        target -= seg
+
+
+def build_lashes(name, center, upper_points, lower_points, side, eye_side_sign):
+    """Tapered lash cones in one mesh; origin at the eye centre so blink squash closes them."""
+    rng = np.random.default_rng(31 if side == "L" else 32)
+    bm = bmesh.new()
+    center = Vector(center)
+    for points, count, base_len, upper in ((upper_points, 20, 0.017, True), (lower_points, 9, 0.007, False)):
+        for i in range(count):
+            t = (i + 0.5) / count
+            point = _polyline_point(points, t)
+            lateral = (point.x - center.x) / 0.105
+            outer = max(0.0, lateral * eye_side_sign)
+            d = Vector((lateral * 0.35 + eye_side_sign * 0.25 * outer, -0.70, 0.55 if upper else -0.45))
+            d.normalize()
+            length = base_len * (0.55 + 0.45 * math.sin(math.pi * t)) * (1.0 + 0.25 * outer) \
+                * rng.uniform(0.86, 1.14)
+            local = point - center
+            matrix = Matrix.Translation(local + d * (length / 2.0)) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+            bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=5,
+                                  radius1=0.0017, radius2=0.0004, depth=length, matrix=matrix)
+    mesh = bpy.data.meshes.new(name + "Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    mesh.materials.append(LASH)
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = center
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
 blink_components = {"L": [], "R": []}
 for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
-    eye = uv_sphere("EyeWhite." + side, (x, -0.355, 2.035), (0.105, 0.055, 0.067), EYE_WHITE)
+    eye = uv_sphere("EyeWhite." + side, (x, -0.355, 2.035), (0.105, 0.055, 0.067), SCLERA)
+    project_front_uv(eye, (0.105, 0.055, 0.067))
     skin_to(eye, eye_bone)
     add_eye_blink_morphs(eye, side)
     blink_components[side].append(eye)
-    iris = uv_sphere("BlueIris." + side, (x, -0.407, 2.035), (0.047, 0.022, 0.049), IRIS)
+    iris = uv_sphere("BlueIris." + side, (x, -0.407, 2.035), (0.047, 0.022, 0.049), IRIS_TEX)
+    project_front_uv(iris, (0.047, 0.022, 0.049))
     skin_to(iris, eye_bone)
     add_eye_blink_morphs(iris, side)
     blink_components[side].append(iris)
-    pupil = uv_sphere("Pupil." + side, (x, -0.426, 2.035), (0.021, 0.012, 0.029), PUPIL)
+    pupil = uv_sphere("Pupil." + side, (x, -0.419, 2.035), (0.016, 0.009, 0.022), PUPIL)
     skin_to(pupil, eye_bone)
     add_eye_blink_morphs(pupil, side)
+    pupil_basis = pupil.data.shape_keys.key_blocks["Basis"]
+    pupil_dilate = pupil.shape_key_add(name="pupilDilate")
+    for vertex_index in range(len(pupil.data.vertices)):
+        pupil_dilate.data[vertex_index].co = pupil_basis.data[vertex_index].co * 1.55
     blink_components[side].append(pupil)
-    catchlight = uv_sphere("EyeCatchlight." + side, (x-0.014, -0.440, 2.056), (0.010, 0.006, 0.012), EYE_WHITE, 20, 12)
+    cornea = uv_sphere("Gloss_Cornea." + side, (x, -0.401, 2.035), (0.051, 0.031, 0.052), CORNEA, 40, 24)
+    skin_to(cornea, eye_bone)
+    add_eye_blink_morphs(cornea, side)
+    blink_components[side].append(cornea)
+    catchlight = uv_sphere("EyeCatchlight." + side, (x-0.014, -0.440, 2.056), (0.010, 0.006, 0.012), EYE_LIGHT, 20, 12)
     skin_to(catchlight, eye_bone)
     brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.018, HAIR)
     skin_to(brow, "Head")
@@ -396,6 +707,20 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
         ("lowerEyelidTighten" + side, 0.000, -0.002, 0.005),
         ("lowerEyelidRelax" + side, 0.000, 0.002, -0.004),
     ])
+    eye_side_sign = -1.0 if side == "L" else 1.0
+    lashes = build_lashes(
+        "Gloss_Lashes." + side, (x, -0.400, 2.035),
+        [(x-0.105, -0.391, 2.035), (x-0.055, -0.405, 2.087), (x, -0.410, 2.098),
+         (x+0.055, -0.405, 2.087), (x+0.105, -0.391, 2.035)],
+        [(x-0.098, -0.389, 2.030), (x-0.05, -0.401, 1.990), (x, -0.405, 1.982),
+         (x+0.05, -0.401, 1.990), (x+0.098, -0.389, 2.030)],
+        side, eye_side_sign)
+    skin_to(lashes, eye_bone)
+    add_eye_blink_morphs(lashes, side)
+    blink_components[side].append(lashes)
+    caruncle = uv_sphere("Gloss_Caruncle." + side, (x - eye_side_sign * 0.098, -0.382, 2.026),
+                         (0.013, 0.011, 0.016), CARUNCLE, 16, 10)
+    skin_to(caruncle, "Head")
 
 nose_bridge = uv_sphere("NoseBridge_Morphs", (0, -0.382, 1.985), (0.038, 0.040, 0.105), SKIN)
 skin_to(nose_bridge, "Head")
@@ -433,27 +758,7 @@ upper_lip = uv_sphere("UpperLip", (0, -0.405, 1.835), (0.115, 0.027, 0.026), LIP
 skin_to(upper_lip, "Head")
 lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.026, 0.028), LIPS)
 
-skin_to(lower_lip, "Head")
-
-# Dedicated tongue mesh with independent oral articulation shape keys.
-# The mesh is exported as its own skinned GLB primitive; downstream importers
-# must bind these semantic names rather than relying on morph-target indices.
-tongue = uv_sphere("Tongue_Morphs", (0.0, -0.430, 1.785), (0.061, 0.090, 0.024), LIPS, 48, 32)
-skin_to(tongue, "Head")
-tongue.shape_key_add(name="Basis")
-tongue_controls = {
-    "tongueOut": (0.0, -0.060, 0.000),
-    "tongueUp": (0.0, 0.000, 0.026),
-    "tongueDown": (0.0, 0.000, -0.020),
-    "tongueCurl": (0.0, -0.010, 0.018),
-}
-for morph_name, delta in tongue_controls.items():
-    key = tongue.shape_key_add(name=morph_name)
-    for index, vertex in enumerate(tongue.data.vertices):
-        x, y, z = vertex.co
-        # Bias the deformation toward the tip (negative local Y).
-        tip_weight = max(0.0, min(1.0, (-y / 0.090 + 0.15) / 0.85))
-        key.data[index].co += Vector(delta) * tip_weight
+skin_to(lower_lip, "Jaw")
 def add_smile_corner_morphs(obj):
     """Lift and slightly pull outward the lip corner for each unilateral smile."""
     bpy.context.view_layer.objects.active = obj
@@ -493,7 +798,7 @@ add_zone_morphs(lower_lip, [
 
 # Dedicated jaw component: independent from the lip meshes and face controls.
 jaw = uv_sphere("Jaw_Morphs", (0, -0.372, 1.735), (0.190, 0.012, 0.078), SKIN, 48, 24)
-skin_to(jaw, "Head")
+skin_to(jaw, "Jaw")
 add_zone_morphs(jaw, [
     ("jawOpen", 0.000, 0.012, -0.045),
     ("jawForward", 0.000, -0.025, 0.000),
@@ -503,6 +808,149 @@ add_zone_morphs(jaw, [
     ("jawShiftLeft", -0.014, 0.000, -0.004),
     ("jawShiftRight", 0.014, 0.000, -0.004),
 ])
+
+# ---------------------------------------------------------------------------
+# Oral anatomy: teeth, gums and tongue.
+#
+# The face is a stack of thin surface components, so the oral parts sit just in
+# front of the skin surface (y ~ -0.39) and behind the lips. Every part that
+# follows the jaw carries its own "jawOpen" morph target. Names deliberately
+# sort after "Face_Morphs" so the Balsam morph indices bound in
+# tools/bind_balsam_avatar_morphs.py (morphTarget102..116) do not shift.
+# ---------------------------------------------------------------------------
+ARCH_CURVE = 2.5          # how fast the dental arch recedes away from the lips
+# Tuning block: the lips are solid ellipsoids (see UpperLip/LowerLip), so teeth sit
+# inside their volume while the mouth is closed and are revealed as the lips part.
+# Upper edge hangs below the upper lip; the lower crowns start at the lower lip's
+# top so that the lower lip can drop further than the lower teeth and expose them.
+UPPER_EDGE_Z = 1.800      # biting edge of the upper incisors
+LOWER_EDGE_Z = 1.822      # top (biting edge) of the lower incisors
+UPPER_FRONT_Y = -0.412    # in front of the dark MouthInterior patch (front ~ -0.404)
+LOWER_FRONT_Y = -0.411
+JAW_DROP = -0.075         # same travel as the skin jawOpen morph
+LOWER_LIP_DROP = -0.105   # lip travels further than the teeth so they show
+UPPER_GUM_Z = UPPER_EDGE_Z + 0.040
+LOWER_GUM_Z = LOWER_EDGE_Z - 0.033
+
+# (name, width, depth, height, edge_offset_z)
+UPPER_SIDE = [
+    ("central", 0.036, 0.022, 0.044, 0.000),
+    ("lateral", 0.028, 0.020, 0.038, 0.002),
+    ("canine", 0.032, 0.026, 0.042, -0.001),
+    ("premolar", 0.030, 0.028, 0.034, 0.003),
+]
+LOWER_SIDE = [
+    ("central", 0.027, 0.018, 0.036, 0.000),
+    ("lateral", 0.030, 0.019, 0.037, -0.001),
+    ("canine", 0.031, 0.024, 0.040, 0.000),
+    ("premolar", 0.030, 0.027, 0.032, -0.002),
+]
+
+
+def build_tooth_arch(name, specs, front_y, edge_z, upper):
+    """Build one dental arch as a single smooth mesh of individual crowns."""
+    bm = bmesh.new()
+    for side in (-1, 1):
+        x_edge = 0.0
+        for index, (_, width, depth, height, edge_offset) in enumerate(specs):
+            hx, hy, hz = width / 2.0, depth / 2.0, height / 2.0
+            center_x = x_edge + hx * 0.94
+            x_edge += width * 0.94
+            center_y = front_y + hy + ARCH_CURVE * center_x * center_x
+            flat = 0.82 * hz
+            if upper:
+                center_z = edge_z + edge_offset + flat
+            else:
+                center_z = edge_z + edge_offset - flat
+            yaw = math.atan(2.0 * ARCH_CURVE * center_x) * side
+            # Tiny deterministic irregularity so the smile does not look cloned.
+            wobble = math.radians(((index * 5 + (3 if side > 0 else 0)) % 7 - 3) * 0.9)
+            matrix = (
+                Matrix.Translation((side * center_x, center_y, center_z))
+                @ Matrix.Rotation(yaw, 4, "Z")
+                @ Matrix.Rotation(wobble, 4, "Y")
+                @ Matrix.Diagonal((hx, hy, hz, 1.0))
+            )
+            result = bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0, matrix=matrix)
+            for vert in result["verts"]:
+                local = matrix.inverted() @ vert.co
+                # Flatten the biting edge so incisors read as chisel-shaped crowns.
+                if upper and local.z < -0.82:
+                    local.z = -0.82
+                elif (not upper) and local.z > 0.82:
+                    local.z = 0.82
+                vert.co = matrix @ local
+    mesh = bpy.data.meshes.new(name + "Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    mesh.materials.append(TEETH)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def add_uniform_morph(obj, name, dx, dy, dz):
+    bpy.context.view_layer.objects.active = obj
+    if not obj.data.shape_keys:
+        obj.shape_key_add(name="Basis")
+    key = obj.shape_key_add(name=name)
+    for index in range(len(obj.data.vertices)):
+        key.data[index].co += Vector((dx, dy, dz))
+
+
+def arch_points(front_y, z, half_width, count=9, inset=0.004):
+    points = []
+    for i in range(count):
+        x = -half_width + (2.0 * half_width) * i / (count - 1)
+        points.append((x, front_y + inset + ARCH_CURVE * x * x, z))
+    return points
+
+
+upper_teeth = build_tooth_arch("Teeth_Upper", UPPER_SIDE, UPPER_FRONT_Y, UPPER_EDGE_Z, True)
+skin_to(upper_teeth, "Head")
+
+lower_teeth = build_tooth_arch("Teeth_Lower", LOWER_SIDE, LOWER_FRONT_Y, LOWER_EDGE_Z, False)
+skin_to(lower_teeth, "Jaw")
+add_uniform_morph(lower_teeth, "jawOpen", 0.0, 0.0, JAW_DROP)
+
+upper_gum = eyelid_arc("Gum_Upper", arch_points(UPPER_FRONT_Y, UPPER_GUM_Z, 0.095), 0.011, GUM)
+skin_to(upper_gum, "Head")
+lower_gum = eyelid_arc("Gum_Lower", arch_points(LOWER_FRONT_Y, LOWER_GUM_Z, 0.090), 0.010, GUM)
+skin_to(lower_gum, "Jaw")
+add_uniform_morph(lower_gum, "jawOpen", 0.0, 0.0, JAW_DROP)
+
+# Tongue: a soft, flattened body resting behind the lower teeth. The tip is
+# weighted by how far forward each vertex lies, so one mesh can stick out,
+# lift, drop, curl and move sideways without extra bones.
+TONGUE_CENTER = (0.0, -0.384, 1.798)
+TONGUE_RADII = (0.046, 0.024, 0.015)
+tongue = uv_sphere("Tongue_Morphs", TONGUE_CENTER, TONGUE_RADII, TONGUE, 32, 20)
+skin_to(tongue, "Jaw")
+bpy.context.view_layer.objects.active = tongue
+tongue.shape_key_add(name="Basis")
+TONGUE_MORPHS = {
+    # name: (dx, dy, dz, tip_weighted)
+    "jawOpen": (0.0, 0.0, JAW_DROP * 0.75, False),
+    "tongueOut": (0.0, -0.060, -0.004, True),
+    "tongueUp": (0.0, -0.004, 0.020, True),
+    "tongueDown": (0.0, 0.000, -0.012, True),
+    "tongueCurl": (0.0, 0.010, 0.026, True),
+    "tongueLeft": (-0.014, -0.004, 0.0, True),
+    "tongueRight": (0.014, -0.004, 0.0, True),
+}
+for morph_name, (dx, dy, dz, tip_weighted) in TONGUE_MORPHS.items():
+    key = tongue.shape_key_add(name=morph_name)
+    for index, vertex in enumerate(tongue.data.vertices):
+        weight = 1.0
+        if tip_weighted:
+            weight = max(0.0, min(1.0, -vertex.co.y / TONGUE_RADII[1])) ** 1.3
+        key.data[index].co += Vector((dx, dy, dz)) * weight
+
+# Lips follow the jaw too, otherwise the teeth would open behind closed lips.
+add_zone_morphs(upper_lip, [("jawOpen", 0.0, 0.0, 0.008)])
+add_zone_morphs(lower_lip, [("jawOpen", 0.0, 0.0, LOWER_LIP_DROP)])
 
 # Philtrum / subnasal area and cheek pads have their own expression channels.
 philtrum = uv_sphere("Philtrum_Morphs", (0, -0.399, 1.866), (0.026, 0.006, 0.026), SKIN, 32, 20)
@@ -520,7 +968,7 @@ for side, sign in (("L", -1), ("R", 1)):
     add_zone_morphs(cheek, [
         ("cheekRaise" + side, 0.000, -0.006, 0.022),
         ("cheekSquint" + side, 0.000, -0.003, 0.014),
-        ("cheekPuff" + side, sign*0.018, -0.014, 0.000),
+        ("cheekPuff" + ("Left" if side == "L" else "Right"), sign*0.018, -0.014, 0.000),
         ("cheekSuck" + side, -sign*0.012, 0.012, -0.004),
     ])
 
@@ -548,9 +996,192 @@ for side, sign, bn in (("L", -1, "Hair.Side.L.01"), ("R", 1, "Hair.Side.R.01")):
             "HairStrand." + side + "." + str(strand_index + 1),
             (sign*(0.39 + strand_index*0.055), -0.105, 2.12),
             (sign*(0.46 + strand_index*0.055), -0.105, 1.55 - strand_index*0.10),
-            0.018, EYE_WHITE, vertices=16
+            0.018, HAIR_LIGHT, vertices=16
         )
         skin_to(strand, bn)
+
+# ---------------------------------------------------------------------------
+# Realistic hair: tapered strand cards with a painted strand texture
+# (alpha-cut), skinned along bone chains so runtime physics can sway them.
+# The original volumes above stay as the dense scalp/under-layer.
+# ---------------------------------------------------------------------------
+def make_hair_card_image(width=128, height=256):
+    """RGBA strand texture: row 0 is the root (v=0), the last row is the tip."""
+    rng = np.random.default_rng(5)
+    strands = 40
+    u = (np.arange(width) + 0.5) / width
+    v = (np.arange(height) + 0.5) / height
+    uu, vv = np.meshgrid(u, v)
+    index = np.floor(uu * strands).astype(int)
+    frac = uu * strands - index
+    brightness = rng.uniform(0.72, 1.28, strands)[index]
+    length = rng.uniform(0.80, 1.0, strands)[index]
+    jitter = rng.normal(0.0, 0.015, strands)[index]
+    profile = np.abs(frac - 0.5) < 0.40
+    centre = np.abs(uu - 0.5) < 0.26
+    alpha = ((profile | centre) & (vv < length + jitter)).astype(np.float32)
+    base = np.array([0.62, 0.68, 0.78])
+    sheen = np.exp(-((vv - 0.38) / 0.13) ** 2)[..., None] * 0.42
+    root_dark = (0.62 + 0.38 * _smoothstep(0.0, 0.22, vv))[..., None]
+    tip_warm = _smoothstep(0.65, 1.0, vv)[..., None] * np.array([0.08, 0.10, 0.16])
+    colour = base * brightness[..., None] * root_dark + np.array([0.52, 0.62, 0.78]) * sheen + tip_warm
+    rgba = np.ones((height, width, 4), dtype=np.float32)
+    rgba[..., :3] = np.clip(colour, 0.0, 1.0)
+    rgba[..., 3] = alpha
+    image = bpy.data.images.new("Hair strands albedo", width=width, height=height, alpha=True)
+    image.pixels.foreach_set(rgba.ravel().tolist())
+    image.colorspace_settings.name = "sRGB"
+    image.alpha_mode = "STRAIGHT"
+    return _save_generated_image(image, "Hair strands albedo", rgba)
+
+
+HAIR_CARD = material("Hair strand cards", (1.0, 1.0, 1.0), 0.36)
+_hair_shader = HAIR_CARD.node_tree.nodes.get("Principled BSDF")
+_hair_tex = HAIR_CARD.node_tree.nodes.new("ShaderNodeTexImage")
+_hair_tex.image = make_hair_card_image()
+_hair_tex.interpolation = "Linear"
+HAIR_CARD.node_tree.links.new(_hair_tex.outputs["Color"], _hair_shader.inputs["Base Color"])
+HAIR_CARD.node_tree.links.new(_hair_tex.outputs["Alpha"], _hair_shader.inputs["Alpha"])
+if "Anisotropic" in _hair_shader.inputs:
+    _hair_shader.inputs["Anisotropic"].default_value = 0.55
+for _attr, _value in (("blend_method", "CLIP"), ("alpha_threshold", 0.5),
+                      ("surface_render_method", "DITHERED"), ("use_backface_culling", False)):
+    try:
+        setattr(HAIR_CARD, _attr, _value)
+    except (AttributeError, TypeError):
+        pass
+
+HAIR_CAP_CENTER = Vector((0.0, 0.055, 2.26))
+HAIR_CAP_RADII = (0.49 * 1.02, 0.43 * 1.02, 0.42 * 1.02)
+
+
+def scalp_point(azimuth_deg, elevation_deg, sign=1.0):
+    """Point on the scalp ellipsoid: azimuth 0 = front (-Y), 90 = side, 180 = back."""
+    az, el = math.radians(azimuth_deg), math.radians(elevation_deg)
+    rx, ry, rz = HAIR_CAP_RADII
+    p = Vector((sign * rx * math.cos(el) * math.sin(az),
+                HAIR_CAP_CENTER.y - ry * math.cos(el) * math.cos(az),
+                HAIR_CAP_CENTER.z + rz * math.sin(el)))
+    n = Vector(((p.x) / rx ** 2, (p.y - HAIR_CAP_CENTER.y) / ry ** 2, (p.z - HAIR_CAP_CENTER.z) / rz ** 2))
+    return p, n.normalized()
+
+
+def add_hair_card(bm, uv_layer, root, tip, facing, width, rng, rows=9, wave=0.012):
+    root, tip, f = Vector(root), Vector(tip), Vector(facing).normalized()
+    root = root - f * 0.012          # start slightly inside the scalp: no visible gap
+    c1 = root + f * 0.10 + (tip - root) * 0.18
+    c2 = tip + f * 0.035 + (root - tip) * 0.30
+    points = []
+    for i in range(rows):
+        t = i / (rows - 1)
+        points.append((1 - t) ** 3 * root + 3 * (1 - t) ** 2 * t * c1
+                      + 3 * (1 - t) * t * t * c2 + t ** 3 * tip)
+    phase, freq = rng.uniform(0, 6.283), rng.uniform(0.8, 1.6)
+    columns = []
+    for i, point in enumerate(points):
+        t = i / (rows - 1)
+        tangent = points[min(i + 1, rows - 1)] - points[max(i - 1, 0)]
+        tangent.normalize()
+        side = tangent.cross(f)
+        side = Vector((1.0, 0.0, 0.0)) if side.length < 1e-4 else side.normalized()
+        half = width * (1.0 - 0.82 * t ** 2.0) * 0.5
+        centre = point + side * math.sin(phase + freq * 6.283 * t) * wave * t
+        verts = (bm.verts.new(centre - side * half),
+                 bm.verts.new(centre + f * 0.006 * (1.0 - t)),   # bowed centre line
+                 bm.verts.new(centre + side * half))
+        columns.append((verts, t))
+    for (v_a, t_a), (v_b, t_b) in zip(columns, columns[1:]):
+        for (l0, l1), (u0, u1) in (((0, 1), (0.0, 0.5)), ((1, 2), (0.5, 1.0))):
+            face = bm.faces.new((v_a[l0], v_a[l1], v_b[l1], v_b[l0]))
+            for loop, (uu, vv) in zip(face.loops, ((u0, t_a), (u1, t_a), (u1, t_b), (u0, t_b))):
+                loop[uv_layer].uv = (uu, vv)
+
+
+def build_hair_object(name, cards, stops, seed):
+    """cards: list of (root, tip, facing, width). stops: [(z, bone)] top to bottom."""
+    rng = np.random.default_rng(seed)
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    for root, tip, facing, width in cards:
+        add_hair_card(bm, uv_layer, root, tip, facing, width, rng)
+    mesh = bpy.data.meshes.new(name + "Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    mesh.materials.append(HAIR_CARD)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.parent = rig
+    modifier = obj.modifiers.new("Assistant Armature", "ARMATURE")
+    modifier.object = rig
+    groups = {bone_name: obj.vertex_groups.new(name=bone_name) for _, bone_name in stops}
+    for vertex in mesh.vertices:
+        z = vertex.co.z
+        if z >= stops[0][0]:
+            weights = {stops[0][1]: 1.0}
+        elif z <= stops[-1][0]:
+            weights = {stops[-1][1]: 1.0}
+        else:
+            weights = {}
+            for (z0, b0), (z1, b1) in zip(stops, stops[1:]):
+                if z1 <= z <= z0:
+                    k = (z0 - z) / (z0 - z1)
+                    weights = {b0: 1.0 - k, b1: k}
+                    break
+        for bone_name, weight in weights.items():
+            if weight > 0.0:
+                groups[bone_name].add([vertex.index], weight, "REPLACE")
+    return obj
+
+
+hair_rng = np.random.default_rng(2026)
+
+# Front fringe: centre part, strands sweep to both sides above the brows.
+front_cards = []
+for i in range(16):
+    t = i / 15.0
+    az = -52.0 + 104.0 * t
+    root, facing = scalp_point(az, hair_rng.uniform(34.0, 58.0))
+    direction = -1.0 if (az < 0 or (abs(az) < 4 and hair_rng.random() < 0.5)) else 1.0
+    reach = min(1.0, abs(az) / 40.0 + hair_rng.uniform(0.15, 0.35))
+    tip_x = direction * (0.06 + 0.34 * reach)
+    tip_z = 2.31 - 0.12 * abs(tip_x) / 0.40 + hair_rng.uniform(-0.02, 0.02)
+    # Keep the tips just in front of the forehead surface (head ellipsoid) so
+    # fringe strands never sink into the skin.
+    skin_inside = max(0.02, 1.0 - (tip_x / 0.47) ** 2 - ((tip_z - 1.98) / 0.60) ** 2)
+    tip = Vector((tip_x, -0.405 * math.sqrt(skin_inside) - 0.035, tip_z))
+    front_cards.append((root, tip, facing, hair_rng.uniform(0.050, 0.075)))
+build_hair_object("HairCards.Front", front_cards,
+                  [(2.50, "Head"), (2.32, "Hair.Front.01"), (2.16, "Hair.Front.02")], 101)
+
+# Long side hair: from the temples past the shoulders.
+for side, sign in (("L", -1.0), ("R", 1.0)):
+    cards = []
+    for i in range(18):
+        t = i / 17.0
+        root, facing = scalp_point(62.0 + 88.0 * t, hair_rng.uniform(10.0, 55.0), sign)
+        tip = Vector((sign * (0.47 + 0.08 * hair_rng.random()),
+                      -0.06 + 0.32 * t + hair_rng.uniform(-0.03, 0.03),
+                      hair_rng.uniform(1.28, 1.66)))
+        cards.append((root, tip, facing, hair_rng.uniform(0.060, 0.085)))
+    chain = [f"Hair.Side.{side}.0{n}" for n in (1, 2, 3)]
+    build_hair_object(f"HairCards.Side.{side}", cards,
+                      [(2.30, "Head"), (1.95, chain[0]), (1.65, chain[1]), (1.35, chain[2])],
+                      202 if side == "L" else 203)
+
+# Back hair: a curtain behind the neck and shoulders.
+back_cards = []
+for i in range(28):
+    t = i / 27.0
+    az = 118.0 + 124.0 * t
+    root, facing = scalp_point(az, hair_rng.uniform(12.0, 52.0))
+    tip = Vector((0.40 * math.sin(math.radians(az)) * hair_rng.uniform(0.7, 1.0),
+                  0.33 + hair_rng.uniform(-0.03, 0.05),
+                  hair_rng.uniform(1.16, 1.58)))
+    back_cards.append((root, tip, facing, hair_rng.uniform(0.060, 0.090)))
+build_hair_object("HairCards.Back", back_cards,
+                  [(2.30, "Head"), (1.95, "Hair.Back.01"), (1.65, "Hair.Back.02"), (1.35, "Hair.Back.03")], 304)
 
 panel = uv_sphere("UniformFrontPanel", (0, -0.277, 0.88), (0.25, 0.035, 0.48), DARK)
 skin_to(panel, "Root")
@@ -585,8 +1216,8 @@ for side, sign in (("L", -1), ("R", 1)):
 # Studio render and a short facial-expression loop for visual review.
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE_NEXT"
-scene.render.resolution_x = 384
-scene.render.resolution_y = 384
+scene.render.resolution_x = 256 if PREVIEW_LITE else 384
+scene.render.resolution_y = 256 if PREVIEW_LITE else 384
 scene.render.resolution_percentage = 100
 # Preview render: keep the 24-frame animation practical in CI.
 scene.eevee.taa_render_samples = 8
@@ -622,11 +1253,26 @@ preview_dir = ROOT / "build" / "avatar_preview"
 preview_dir.mkdir(parents=True, exist_ok=True)
 head_keys = head.data.shape_keys.key_blocks
 lower_face_keys = lower_face.data.shape_keys.key_blocks
+JAW_PARTS = [lower_face, mouth, jaw, upper_lip, lower_lip, lower_teeth, lower_gum, tongue]
+HAIR_SWAY = {
+    "Hair.Front.01": 0.02, "Hair.Front.02": 0.03,
+    "Hair.Side.L.01": 0.03, "Hair.Side.L.02": 0.05, "Hair.Side.L.03": 0.07,
+    "Hair.Side.R.01": 0.03, "Hair.Side.R.02": 0.05, "Hair.Side.R.03": 0.07,
+    "Hair.Back.01": 0.02, "Hair.Back.02": 0.04, "Hair.Back.03": 0.06,
+}
 FRAME_COUNT = 24
 scene.frame_start, scene.frame_end = 1, FRAME_COUNT
+preview_render_count = 0
 if not SKIP_PREVIEW:
     for frame in range(1, FRAME_COUNT + 1):
         scene.frame_set(frame)
+        # Preview-only hair sway (pose is reset before export): shows how the
+        # bone chains bend the strand cards, without baking an animation.
+        sway = math.sin(frame / FRAME_COUNT * 2.0 * math.pi * 2.0)
+        for pose_name, amplitude in HAIR_SWAY.items():
+            pose_bone = rig.pose.bones[pose_name]
+            pose_bone.rotation_mode = "XYZ"
+            pose_bone.rotation_euler = (amplitude * sway, 0.0, 0.4 * amplitude * sway)
         blink = 0.0
         if 11 <= frame <= 15:
             blink = (frame - 10) / 2.5 if frame <= 12 else (16 - frame) / 2.5
@@ -635,6 +1281,19 @@ if not SKIP_PREVIEW:
         for side, morph_name in (("L", "eyeBlinkLeft"), ("R", "eyeBlinkRight")):
             for component in blink_components[side]:
                 component.data.shape_keys.key_blocks[morph_name].value = max(0.0, min(1.0, blink))
+        jaw_open = 0.0
+        if 3 <= frame <= 9:
+            jaw_open = min(1.0, (frame - 2) / 3.0) * 0.8
+        elif 10 <= frame <= 12:
+            jaw_open = max(0.0, 0.8 - (frame - 9) * 0.3)
+        tongue_out = 0.0
+        if 5 <= frame <= 9:
+            tongue_out = min(1.0, (frame - 4) / 2.0)
+        # Preview-only pose: not keyframed, so the exported GLB carries no baked jaw
+        # animation that could fight the live jawOpen binding in the app.
+        for mouth_part in JAW_PARTS:
+            mouth_part.data.shape_keys.key_blocks["jawOpen"].value = jaw_open
+        tongue.data.shape_keys.key_blocks["tongueOut"].value = tongue_out
         smile = 0.65 if frame >= 20 else 0.0
         lower_face_keys["mouthSmileLeft"].value = smile
         lower_face_keys["mouthSmileRight"].value = smile
@@ -646,10 +1305,76 @@ if not SKIP_PREVIEW:
             head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
         for key_name in ("mouthSmileLeft", "mouthSmileRight"):
             lower_face_keys[key_name].keyframe_insert(data_path="value", frame=frame)
-        scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
-        bpy.ops.render.render(write_still=True)
+        if not PREVIEW_LITE or frame in (1, 8):
+            scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
+            bpy.ops.render.render(write_still=True)
+            preview_render_count += 1
 
-print(f"Rendered {FRAME_COUNT} avatar preview frames: {preview_dir}")
+print(f"Rendered {preview_render_count} avatar preview frames for a {FRAME_COUNT}-frame facial loop: {preview_dir}")
+
+if not SKIP_PREVIEW:
+    # Close-up stills of the mouth for judging teeth, gums and tongue.
+    close_data = bpy.data.cameras.new("MouthCloseupCamera")
+    close_cam = bpy.data.objects.new("MouthCloseupCamera", close_data)
+    scene.collection.objects.link(close_cam)
+    close_data.type = "ORTHO"
+    close_data.ortho_scale = 0.34
+    close_cam.location = (0.0, -3.0, 1.80)
+    close_cam.rotation_euler = (math.radians(90.0), 0.0, 0.0)
+    previous_camera = scene.camera
+    scene.camera = close_cam
+    scene.render.resolution_x = scene.render.resolution_y = 512
+    scene.frame_set(1)
+    mouth_states = [
+        ("neutral", 0.0, 0.0, 0.0, 0.0),
+        ("smile", 0.0, 0.0, 0.0, 0.8),
+        ("open", 0.8, 0.0, 0.0, 0.0),
+        ("tongue_out", 0.9, 1.0, 0.0, 0.0),
+        ("tongue_up", 0.9, 0.0, 1.0, 0.0),
+    ]
+    if PREVIEW_LITE:
+        mouth_states = [state for state in mouth_states if state[0] in ("open", "tongue_out")]
+        scene.render.resolution_x = scene.render.resolution_y = 256
+    for state_name, jaw_value, out_value, up_value, smile_value in mouth_states:
+        for mouth_part in JAW_PARTS:
+            mouth_part.data.shape_keys.key_blocks["jawOpen"].value = jaw_value
+        tongue_keys = tongue.data.shape_keys.key_blocks
+        tongue_keys["tongueOut"].value = out_value
+        tongue_keys["tongueUp"].value = up_value
+        for lip in (upper_lip, lower_lip):
+            lip.data.shape_keys.key_blocks["mouthSmileLeft"].value = smile_value
+            lip.data.shape_keys.key_blocks["mouthSmileRight"].value = smile_value
+        for key_name in ("mouthSmileLeft", "mouthSmileRight"):
+            lower_face_keys[key_name].value = smile_value
+        scene.render.filepath = str(preview_dir / f"mouth_{state_name}.png")
+        bpy.ops.render.render(write_still=True)
+    # Eye close-ups: textured iris/sclera, cornea gloss, lashes, open and blinking.
+    close_data.ortho_scale = 0.75
+    close_cam.location = (0.0, -3.0, 2.035)
+    for state_name, blink_value in (("eyes_open", 0.0), ("eyes_blink", 1.0)):
+        for eye_side, key_name in (("L", "eyeBlinkLeft"), ("R", "eyeBlinkRight")):
+            for component in blink_components[eye_side]:
+                component.data.shape_keys.key_blocks[key_name].value = blink_value
+            head_keys[key_name].value = blink_value
+        scene.render.filepath = str(preview_dir / f"{state_name}.png")
+        bpy.ops.render.render(write_still=True)
+    for eye_side, key_name in (("L", "eyeBlinkLeft"), ("R", "eyeBlinkRight")):
+        for component in blink_components[eye_side]:
+            component.data.shape_keys.key_blocks[key_name].value = 0.0
+        head_keys[key_name].value = 0.0
+    # Never leave closeup poses baked into the exported default weights.
+    for mouth_part in JAW_PARTS:
+        mouth_part.data.shape_keys.key_blocks["jawOpen"].value = 0.0
+    for key_name in ("tongueOut", "tongueUp"):
+        tongue.data.shape_keys.key_blocks[key_name].value = 0.0
+    scene.camera = previous_camera
+    scene.render.resolution_x = scene.render.resolution_y = 384
+    print(f"Rendered mouth close-ups: {preview_dir}")
+
+# The exported rest pose must be neutral: clear every preview pose.
+for pose_bone in rig.pose.bones:
+    pose_bone.rotation_mode = "XYZ"
+    pose_bone.rotation_euler = (0.0, 0.0, 0.0)
 
 scene.frame_set(1)
 bpy.ops.object.select_all(action="DESELECT")

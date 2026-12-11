@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
-from bind_balsam_avatar_morphs import TARGET_BINDINGS, bind_semantic_morphs
+from bind_balsam_avatar_morphs import MORPH_PROPERTIES, NODE_PROPERTIES, bind_semantic_morphs
 
 
 def main() -> int:
@@ -51,11 +52,17 @@ def main() -> int:
     ):
         if not (output / relative).is_file():
             raise SystemExit(f"Required facial mesh is missing: {relative}")
-    for target_id, property_name in TARGET_BINDINGS.items():
+    for property_name in MORPH_PROPERTIES:
         if f"weight: node.{property_name}" not in bound:
-            raise SystemExit(f"Semantic binding missing for {target_id}")
+            raise SystemExit(f"Semantic morph binding missing for {property_name}")
+    for property_name in NODE_PROPERTIES:
+        if not re.search(r"(?m)^\s*property\s+real\s+" + re.escape(property_name) + r"\s*:", bound):
+            raise SystemExit(f"Eye-joint control property missing: {property_name}")
+    for eye_id in ("eye_L", "eye_R"):
+        if not re.search(r"target:\s*" + re.escape(eye_id) + r"\s*;\s*property:\s*\"eulerRotation\"", bound):
+            raise SystemExit(f"Eye gaze binding missing for {eye_id}")
     print(f"Rigged avatar generated: {qml_path}")
-    print(f"Mesh resources: {len(mesh_files)}; semantic live bindings: {len(TARGET_BINDINGS)}")
+    print(f"Mesh resources: {len(mesh_files)}; semantic morph bindings: {len(MORPH_PROPERTIES)}; eye-joint controls: {len(NODE_PROPERTIES)}")
     return 0
 
 
