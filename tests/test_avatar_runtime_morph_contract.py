@@ -5,8 +5,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = ROOT / "src/avatar/avatar_controller.hpp"
 BRIDGE = ROOT / "src/gui/avatar_presentation_bridge.hpp"
+BRIDGE_CPP = ROOT / "src/gui/avatar_presentation_bridge.cpp"
 QML = ROOT / "qml/Avatar3D.qml"
 CONTRACT = ROOT / "docs/AVATAR_RUNTIME_MORPH_CONTRACT.md"
+UNREAL_EMOTION_COMPONENT = (
+    ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/"
+    "EmotionAvatarComponent.cpp"
+)
 
 CHANNELS = {
     "eye_blink_left": "eyeBlinkLeft",
@@ -36,8 +41,10 @@ def require(condition: bool, message: str) -> None:
 def main() -> int:
     header = HEADER.read_text(encoding="utf-8")
     bridge = BRIDGE.read_text(encoding="utf-8")
+    bridge_cpp = BRIDGE_CPP.read_text(encoding="utf-8")
     qml = QML.read_text(encoding="utf-8")
     contract = CONTRACT.read_text(encoding="utf-8")
+    unreal_emotion = UNREAL_EMOTION_COMPONENT.read_text(encoding="utf-8")
 
     for native, qml_name in CHANNELS.items():
         require(native in header, f"Native controller is missing {native}")
@@ -55,6 +62,16 @@ def main() -> int:
             "Raw GLB status must disclose that live facial control is not connected")
     require("Raw GLB loaded by RuntimeLoader: currently display-only" in contract,
             "Contract must document the RuntimeLoader capability boundary")
+
+    require('SemanticToMorphs.Add(TEXT("fatigue")' not in unreal_emotion,
+            "Fatigue must not be mapped to persistent eye-blink morphs")
+
+    require("return eyeGazeController_.state().blink_left;" in bridge_cpp,
+            "Qt avatar bridge must publish the dedicated controller's left blink output")
+    require("return eyeGazeController_.state().blink_right;" in bridge_cpp,
+            "Qt avatar bridge must publish the dedicated controller's right blink output")
+    require("eyeGazeController_.update(eyeTarget_, deltaSeconds)" in bridge_cpp,
+            "Qt bridge must keep the eye controller updated")
 
     print("Avatar runtime morph contract checks passed.")
     return 0
