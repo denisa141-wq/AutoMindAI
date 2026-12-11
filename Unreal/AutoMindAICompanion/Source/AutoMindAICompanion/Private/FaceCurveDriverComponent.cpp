@@ -439,6 +439,91 @@ void UFaceCurveDriverComponent::EvaluateSpeechCurves(TMap<FName, float>& InOutCu
     }
 }
 
+TArray<FString> UFaceCurveDriverComponent::GetConfigurationWarnings() const
+{
+    TArray<FString> Warnings;
+    TSet<FName> ValidChannels;
+    for (const FName Channel : EmotionChannels)
+    {
+        ValidChannels.Add(Channel);
+    }
+
+    if (Mappings.IsEmpty())
+    {
+        Warnings.Add(TEXT("No emotion-to-face-curve mappings are configured."));
+    }
+
+    TSet<FString> SeenEmotionMappings;
+    for (int32 Index = 0; Index < Mappings.Num(); ++Index)
+    {
+        const FCompanionFaceCurveMapping& Mapping = Mappings[Index];
+        if (Mapping.EmotionChannel.IsNone() || !ValidChannels.Contains(Mapping.EmotionChannel))
+        {
+            Warnings.Add(FString::Printf(
+                TEXT("Emotion mapping %d uses an unsupported channel '%s'."),
+                Index, *Mapping.EmotionChannel.ToString()));
+        }
+        if (Mapping.CurveName.IsNone())
+        {
+            Warnings.Add(FString::Printf(TEXT("Emotion mapping %d has an empty curve name."), Index));
+        }
+        if (!FMath::IsFinite(Mapping.Weight) || Mapping.Weight < 0.0f || Mapping.Weight > 1.0f)
+        {
+            Warnings.Add(FString::Printf(
+                TEXT("Emotion mapping %d has a weight outside the finite [0, 1] range."), Index));
+        }
+
+        const FString Key = Mapping.EmotionChannel.ToString() + TEXT("->") + Mapping.CurveName.ToString();
+        if (SeenEmotionMappings.Contains(Key))
+        {
+            Warnings.Add(FString::Printf(TEXT("Emotion mapping %d duplicates channel/curve pair '%s'."), Index, *Key));
+        }
+        SeenEmotionMappings.Add(Key);
+    }
+
+    const TPair<const TCHAR*, FName> SpeechTargets[] = {
+        {TEXT("JawOpen"), SpeechCurves.JawOpen},
+        {TEXT("MouthPucker"), SpeechCurves.MouthPucker},
+        {TEXT("MouthFunnel"), SpeechCurves.MouthFunnel},
+        {TEXT("MouthClose"), SpeechCurves.MouthClose},
+        {TEXT("MouthSmileLeft"), SpeechCurves.MouthSmileLeft},
+        {TEXT("MouthSmileRight"), SpeechCurves.MouthSmileRight},
+        {TEXT("TongueOut"), SpeechCurves.TongueOut},
+        {TEXT("TongueUp"), SpeechCurves.TongueUp},
+        {TEXT("TongueDown"), SpeechCurves.TongueDown},
+        {TEXT("TongueCurl"), SpeechCurves.TongueCurl},
+        {TEXT("RussianDental"), SpeechCurves.RussianDental},
+        {TEXT("RussianPalatal"), SpeechCurves.RussianPalatal},
+        {TEXT("RussianSibilant"), SpeechCurves.RussianSibilant},
+        {TEXT("RussianPostalveolar"), SpeechCurves.RussianPostalveolar},
+        {TEXT("RussianVelar"), SpeechCurves.RussianVelar},
+        {TEXT("RussianTrill"), SpeechCurves.RussianTrill},
+        {TEXT("RussianLateral"), SpeechCurves.RussianLateral}
+    };
+    TMap<FName, FString> SeenSpeechTargets;
+    for (const TPair<const TCHAR*, FName>& Target : SpeechTargets)
+    {
+        if (Target.Value.IsNone()) continue; // Optional rig capability.
+        if (const FString* Previous = SeenSpeechTargets.Find(Target.Value))
+        {
+            Warnings.Add(FString::Printf(
+                TEXT("Speech targets '%s' and '%s' share curve '%s'."),
+                **Previous, Target.Key, *Target.Value.ToString()));
+        }
+        else
+        {
+            SeenSpeechTargets.Add(Target.Value, Target.Key);
+        }
+    }
+
+    if (bApplyAsMorphTargets && !FaceMesh.IsValid())
+    {
+        Warnings.Add(TEXT("Morph-target output is enabled, but the configured face mesh was not found."));
+    }
+
+    return Warnings;
+}
+
 float UFaceCurveDriverComponent::GetSmoothedEmotion(FName Channel) const
 {
     return SmoothedEmotion.FindRef(Channel);
