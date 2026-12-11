@@ -271,13 +271,25 @@ collar = uv_sphere("Uniform collar", (0, -0.015, 1.35), (0.31, 0.27, 0.12), DARK
 skin_to(collar, "Neck")
 
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
+# Shape the base ellipsoid into a softer, more human head silhouette:
+# narrower temples and jaw, gently fuller cheekbones, and a less spherical chin.
 for vertex in head.data.vertices:
-    z_norm = vertex.co.z / 0.60
-    if z_norm < -0.12:
-        t = min(1.0, max(0.0, (-z_norm - 0.12) / 0.88))
-        vertex.co.x *= 1.0 - 0.20 * t
-    elif 0.05 < z_norm < 0.48:
-        vertex.co.x *= 1.0 + 0.035 * (1.0 - abs(z_norm - 0.25) / 0.23)
+    x, y, z = vertex.co
+    z_norm = z / 0.60
+    abs_x = abs(x) / 0.47
+    if z_norm < -0.10:
+        jaw_t = min(1.0, max(0.0, (-z_norm - 0.10) / 0.90))
+        vertex.co.x *= 1.0 - 0.23 * jaw_t
+        vertex.co.y *= 1.0 - 0.035 * jaw_t
+    elif 0.04 < z_norm < 0.42:
+        cheek_t = max(0.0, 1.0 - abs(z_norm - 0.20) / 0.22)
+        vertex.co.x *= 1.0 + 0.045 * cheek_t
+    if z_norm > 0.36:
+        temple_t = min(1.0, (z_norm - 0.36) / 0.40)
+        vertex.co.x *= 1.0 - 0.035 * temple_t
+    # Slightly flatten the rear skull while retaining a rounded forehead.
+    if y > 0.18:
+        vertex.co.y *= 0.94
 head.data.update()
 skin_to(head, "Head")
 bpy.context.view_layer.objects.active = head
@@ -1051,12 +1063,10 @@ for side, sign in (("L", -1), ("R", 1)):
     inner_ear = uv_sphere("EarInner." + side, (sign*0.505, -0.083, 1.985), (0.043, 0.035, 0.095), LIPS)
     skin_to(inner_ear, "Head")
 
-cap = uv_sphere("HairCap", (0, 0.055, 2.26), (0.49, 0.43, 0.42), HAIR)
+# A compact dark scalp underlayer supports the strand cards without forming
+# the oversized smooth helmet that previously dominated the silhouette.
+cap = uv_sphere("HairCap", (0, 0.055, 2.30), (0.455, 0.390, 0.340), HAIR)
 skin_to(cap, "Head")
-front = uv_sphere("FrontFringe", (0, -0.30, 2.22), (0.34, 0.16, 0.18), HAIR)
-skin_to(front, "Hair.Front.01")
-front2 = capsule("FrontLock02", (0, -0.33, 2.22), (0, -0.35, 2.04), 0.095, HAIR)
-skin_to(front2, "Hair.Front.02")
 for side, sign, bn in (("L", -1, "Hair.Side.L.01"), ("R", 1, "Hair.Side.R.01")):
     lock = uv_sphere("LongHair." + side, (sign*0.43, 0.055, 1.83), (0.14, 0.19, 0.66), HAIR)
     lock.rotation_euler[1] = sign * math.radians(7)
@@ -1123,8 +1133,8 @@ for _attr, _value in (("blend_method", "CLIP"), ("alpha_threshold", 0.5),
     except (AttributeError, TypeError):
         pass
 
-HAIR_CAP_CENTER = Vector((0.0, 0.055, 2.26))
-HAIR_CAP_RADII = (0.49 * 1.02, 0.43 * 1.02, 0.42 * 1.02)
+HAIR_CAP_CENTER = Vector((0.0, 0.055, 2.30))
+HAIR_CAP_RADII = (0.455 * 1.02, 0.390 * 1.02, 0.340 * 1.02)
 
 
 def scalp_point(azimuth_deg, elevation_deg, sign=1.0):
@@ -1211,8 +1221,8 @@ hair_rng = np.random.default_rng(2026)
 
 # Front fringe: centre part, strands sweep to both sides above the brows.
 front_cards = []
-for i in range(16):
-    t = i / 15.0
+for i in range(36):
+    t = i / 35.0
     az = -52.0 + 104.0 * t
     root, facing = scalp_point(az, hair_rng.uniform(34.0, 58.0))
     direction = -1.0 if (az < 0 or (abs(az) < 4 and hair_rng.random() < 0.5)) else 1.0
@@ -1223,20 +1233,20 @@ for i in range(16):
     # fringe strands never sink into the skin.
     skin_inside = max(0.02, 1.0 - (tip_x / 0.47) ** 2 - ((tip_z - 1.98) / 0.60) ** 2)
     tip = Vector((tip_x, -0.405 * math.sqrt(skin_inside) - 0.035, tip_z))
-    front_cards.append((root, tip, facing, hair_rng.uniform(0.050, 0.075)))
+    front_cards.append((root, tip, facing, hair_rng.uniform(0.026, 0.043)))
 build_hair_object("HairCards.Front", front_cards,
                   [(2.50, "Head"), (2.32, "Hair.Front.01"), (2.16, "Hair.Front.02")], 101)
 
 # Long side hair: from the temples past the shoulders.
 for side, sign in (("L", -1.0), ("R", 1.0)):
     cards = []
-    for i in range(18):
-        t = i / 17.0
+    for i in range(30):
+        t = i / 29.0
         root, facing = scalp_point(62.0 + 88.0 * t, hair_rng.uniform(10.0, 55.0), sign)
         tip = Vector((sign * (0.47 + 0.08 * hair_rng.random()),
                       -0.06 + 0.32 * t + hair_rng.uniform(-0.03, 0.03),
                       hair_rng.uniform(1.28, 1.66)))
-        cards.append((root, tip, facing, hair_rng.uniform(0.060, 0.085)))
+        cards.append((root, tip, facing, hair_rng.uniform(0.034, 0.055)))
     chain = [f"Hair.Side.{side}.0{n}" for n in (1, 2, 3)]
     build_hair_object(f"HairCards.Side.{side}", cards,
                       [(2.30, "Head"), (1.95, chain[0]), (1.65, chain[1]), (1.35, chain[2])],
@@ -1244,14 +1254,14 @@ for side, sign in (("L", -1.0), ("R", 1.0)):
 
 # Back hair: a curtain behind the neck and shoulders.
 back_cards = []
-for i in range(28):
-    t = i / 27.0
+for i in range(42):
+    t = i / 41.0
     az = 118.0 + 124.0 * t
     root, facing = scalp_point(az, hair_rng.uniform(12.0, 52.0))
     tip = Vector((0.40 * math.sin(math.radians(az)) * hair_rng.uniform(0.7, 1.0),
                   0.33 + hair_rng.uniform(-0.03, 0.05),
                   hair_rng.uniform(1.16, 1.58)))
-    back_cards.append((root, tip, facing, hair_rng.uniform(0.060, 0.090)))
+    back_cards.append((root, tip, facing, hair_rng.uniform(0.038, 0.062)))
 build_hair_object("HairCards.Back", back_cards,
                   [(2.30, "Head"), (1.95, "Hair.Back.01"), (1.65, "Hair.Back.02"), (1.35, "Hair.Back.03")], 304)
 
