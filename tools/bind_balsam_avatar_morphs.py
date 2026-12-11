@@ -26,6 +26,15 @@ TARGET_BINDINGS = {
     "morphTarget116": "mouthPucker",
 }
 
+EYE_LEFT = [
+    "eyeBlinkLeft", "eyeLookUpLeft", "eyeLookDownLeft",
+    "eyeLookInLeft", "eyeLookOutLeft",
+]
+EYE_RIGHT = [
+    "eyeBlinkRight", "eyeLookUpRight", "eyeLookDownRight",
+    "eyeLookInRight", "eyeLookOutRight",
+]
+
 NAMED_MODEL_BINDINGS = {
     "Face_Morphs": [
         "eyeBlinkLeft", "eyeBlinkRight", "browDownLeft",
@@ -34,6 +43,48 @@ NAMED_MODEL_BINDINGS = {
     "FaceLower_Morphs": [
         "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft",
         "mouthFrownRight", "jawOpen", "mouthPucker",
+    ],
+    "EyeWhite.L": EYE_LEFT,
+    "BlueIris.L": EYE_LEFT,
+    "Pupil.L": EYE_LEFT + ["pupilDilate"],
+    "Gloss_Cornea.L": EYE_LEFT,
+    "Gloss_Lashes.L": EYE_LEFT,
+    "UpperEyelid.L": [
+        "upperEyelidRaiseLeft", "upperEyelidLowerLeft",
+        "upperEyelidTightenLeft", "upperEyelidRelaxLeft",
+    ],
+    "LowerEyelid.L": [
+        "lowerEyelidRaiseLeft", "lowerEyelidLowerLeft",
+        "lowerEyelidTightenLeft", "lowerEyelidRelaxLeft",
+    ],
+    "EyeWhite.R": EYE_RIGHT,
+    "BlueIris.R": EYE_RIGHT,
+    "Pupil.R": EYE_RIGHT + ["pupilDilate"],
+    "Gloss_Cornea.R": EYE_RIGHT,
+    "Gloss_Lashes.R": EYE_RIGHT,
+    "UpperEyelid.R": [
+        "upperEyelidRaiseRight", "upperEyelidLowerRight",
+        "upperEyelidTightenRight", "upperEyelidRelaxRight",
+    ],
+    "LowerEyelid.R": [
+        "lowerEyelidRaiseRight", "lowerEyelidLowerRight",
+        "lowerEyelidTightenRight", "lowerEyelidRelaxRight",
+    ],
+    "NoseBridge_Morphs": [
+        "noseBridgeCompress", "noseBridgeStretch", "noseBridgeNarrow",
+    ],
+    "NoseTip_Morphs": [
+        "noseWrinkleLeft", "noseWrinkleRight", "noseSneerLeft", "noseSneerRight",
+        "noseTipRaise", "noseTipLower", "nostrilFlareLeft", "nostrilFlareRight",
+    ],
+    "Philtrum_Morphs": [
+        "philtrumRaise", "philtrumCompress", "subnasalSneerLeft", "subnasalSneerRight",
+    ],
+    "Cheek_Morphs.L": [
+        "cheekRaiseLeft", "cheekSquintLeft", "cheekPuffLeft", "cheekSuckLeft",
+    ],
+    "Cheek_Morphs.R": [
+        "cheekRaiseRight", "cheekSquintRight", "cheekPuffRight", "cheekSuckRight",
     ],
     "MouthInterior": ["jawOpen"],
     "Jaw_Morphs": [
@@ -55,16 +106,15 @@ NAMED_MODEL_BINDINGS = {
         "tongueCurl", "tongueLeft", "tongueRight",
     ],
 }
-EXTRA_PROPERTIES = [
-    "upperLipRaiseLeft", "upperLipRaiseRight", "upperLipSneerLeft", "upperLipSneerRight",
-    "upperLipPress", "upperLipPucker",
-    "lowerLipRaise", "lowerLipDepress", "lowerLipOut", "lowerLipIn",
-    "lowerLipPressLeft", "lowerLipPressRight",
-    "jawForward", "jawLeft", "jawRight", "jawClench", "jawShiftLeft", "jawShiftRight",
-    "tongueOut", "tongueUp", "tongueDown", "tongueCurl", "tongueLeft", "tongueRight",
-]
-ALL_PROPERTIES = list(dict.fromkeys([*TARGET_BINDINGS.values(), *EXTRA_PROPERTIES]))
+
+NODE_PROPERTIES = ["gazeYaw", "gazePitch"]
+MORPH_PROPERTIES = list(dict.fromkeys([
+    *TARGET_BINDINGS.values(),
+    *(name for properties in NAMED_MODEL_BINDINGS.values() for name in properties),
+]))
+ALL_PROPERTIES = [*MORPH_PROPERTIES, *NODE_PROPERTIES]
 FACE_MODELS = {"Face_Morphs", "FaceLower_Morphs"}
+EYE_GAZE_MARKER = "// AutoMindAI semantic eye-gaze bindings"
 
 
 def _matching_brace(text: str, opening: int) -> int:
@@ -180,10 +230,34 @@ def _bind_named_models(text: str):
     return text, bound_ids, face_found == FACE_MODELS
 
 
+def _bind_eye_joint_controls(text: str) -> str:
+    if EYE_GAZE_MARKER in text:
+        return text
+    found = {
+        eye: bool(re.search(r"\bid\s*:\s*" + re.escape(eye) + r"\b", text))
+        for eye in ("eye_L", "eye_R")
+    }
+    if not any(found.values()):
+        return text  # Legacy QML without named eye joints.
+    if not all(found.values()):
+        raise ValueError("Balsam QML contains only one of the required eye joints")
+
+    marker = re.search(r"(?m)^\s*property\s+real\s+gazePitch\s*:\s*0(?:\.0+)?\s*$", text)
+    if not marker:
+        raise ValueError("Missing gazePitch root property for eye-joint binding")
+    insert_at = marker.end()
+    bindings = (
+        f"\n    {EYE_GAZE_MARKER}\n"
+        '    Binding { target: eye_L; property: "eulerRotation"; value: Qt.vector3d(-node.gazePitch * 12.0, 0.0, 90.0 + node.gazeYaw * 15.0) }\n'
+        '    Binding { target: eye_R; property: "eulerRotation"; value: Qt.vector3d(-node.gazePitch * 12.0, 0.0, 90.0 + node.gazeYaw * 15.0) }\n'
+    )
+    return text[:insert_at] + bindings + text[insert_at:]
+
+
 def _remove_baked_weight_animations(qml_text: str, bound_ids: set[str]) -> str:
     ranges = []
     for start, end, block in _blocks(qml_text, "KeyframeGroup"):
-        target = re.search(r"\btarget\s*:\s*(morphTarget\d+)\b", block)
+        target = re.search(r"\btarget\s*:\s*(morphTarget(?:\d+)?)\b", block)
         if target and target.group(1) in bound_ids and re.search(
             r'\bproperty\s*:\s*"weight"', block
         ):
@@ -227,6 +301,7 @@ def bind_semantic_morphs(qml_text: str) -> str:
         properties += "".join(f"    property real {name}: 0.0\n" for name in missing)
         output = output[:line_end + 1] + properties + output[line_end + 1:]
 
+    output = _bind_eye_joint_controls(output)
     return _remove_baked_weight_animations(output, bound_ids)
 
 
@@ -238,7 +313,10 @@ def main() -> int:
     result = bind_semantic_morphs(args.input.read_text(encoding="utf-8"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(result, encoding="utf-8")
-    print(f"Bound {len(ALL_PROPERTIES)} semantic avatar channels; removed conflicting baked weight keyframes.")
+    print(
+        f"Bound {len(MORPH_PROPERTIES)} semantic morph channels and "
+        f"{len(NODE_PROPERTIES)} eye-joint controls; removed conflicting baked weight keyframes."
+    )
     return 0
 
 
