@@ -405,7 +405,7 @@ def _save_generated_image(image, name):
     image.filepath_raw = str(filepath)
     image.file_format = "PNG"
     image.update()
-    image.save()
+    image.save_render(str(filepath), scene=bpy.context.scene)
 
     # Blender's freshly-created generated-image buffer may not expose the
     # just-written pixels through foreach_get on every headless build. Validate
