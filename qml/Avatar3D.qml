@@ -49,9 +49,9 @@ Item {
 
     readonly property color skinColor: gender === "male" ? "#c89e80" :
                                        gender === "female" ? "#d8ad92" : "#c6a58e"
-    readonly property color hairColor: "#4B2E25"
-    readonly property color irisColor: "#6A432B"
-    readonly property color eyebrowColor: "#5A3828"
+    readonly property color hairColor: "#C2C7CF"
+    readonly property color irisColor: "#8FAFC4"
+    readonly property color eyebrowColor: "#777985"
     readonly property bool smiling: emotion === "smile" || emotion === "happy"
     readonly property bool sadExpression: emotion === "sad" || emotion === "crying"
     readonly property bool narrowedEyes: emotion === "happy" || emotion === "frown"
