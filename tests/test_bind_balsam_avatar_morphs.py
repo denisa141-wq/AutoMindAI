@@ -71,6 +71,12 @@ Timeline {
         first = bind_semantic_morphs(self.make_qml())
         self.assertEqual(first, bind_semantic_morphs(first))
 
+    def test_lip_binding_counts_match_balsam_imported_shape_keys(self):
+        self.assertEqual(len(NAMED_MODEL_BINDINGS["UpperLip"]), 8)
+        self.assertEqual(len(NAMED_MODEL_BINDINGS["LowerLip"]), 8)
+        self.assertNotIn("jawOpen", NAMED_MODEL_BINDINGS["UpperLip"])
+        self.assertNotIn("jawOpen", NAMED_MODEL_BINDINGS["LowerLip"])
+
     def make_named_face_qml(self):
         qml = "import QtQuick3D\nNode {\n    id: node\n"
         all_ids = []
