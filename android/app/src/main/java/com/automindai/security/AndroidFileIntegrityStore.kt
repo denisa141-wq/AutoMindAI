@@ -10,8 +10,16 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.Locale
 
-/** App-private corruption-detecting snapshots for Android API 26+. */
-class AndroidFileIntegrityStore {
+/** Authenticates the canonical manifest body with an app-private key. */
+internal interface ManifestAuthenticator {
+    fun sign(data: ByteArray): ByteArray
+    fun verify(data: ByteArray, signature: ByteArray): Boolean
+}
+
+/** App-private snapshots for Android API 26+. Manifest authentication uses Android Keystore. */
+class AndroidFileIntegrityStore(
+    private val authenticator: ManifestAuthenticator = AndroidKeystoreManifestAuthenticator()
+) {
     data class Receipt(val snapshot: File, val manifest: File, val sha256: String, val sizeBytes: Long)
 
     fun snapshot(source: File, backupDirectory: File, snapshotName: String): Receipt {
@@ -36,7 +44,9 @@ class AndroidFileIntegrityStore {
             val after = sha256(src)
             if (before != stagedDigest || before != after) throw IOException("Source changed during snapshot")
             val size = stagedPayload.length()
-            writeAndSync(stagedManifest, "$MAGIC\n$size\n$stagedDigest\n")
+            val body = manifestBody(size, stagedDigest)
+            val signature = authenticator.sign(body.toByteArray(Charsets.UTF_8))
+            writeAndSync(stagedManifest, body + hex(signature) + "\n")
             atomicMove(stagedPayload, payload, false)
             try { atomicMove(stagedManifest, manifest, false) }
             catch (failure: Exception) { Files.deleteIfExists(payload.toPath()); throw failure }
@@ -55,10 +65,15 @@ class AndroidFileIntegrityStore {
         if (!manifest.isFile) throw IOException("Snapshot manifest is missing")
         if (manifest.length() > MAX_MANIFEST_BYTES) throw IOException("Snapshot manifest is too large")
         val lines = manifest.readLines(Charsets.UTF_8)
-        if (lines.size != 3 || lines[0] != MAGIC) throw IOException("Invalid snapshot manifest")
+        if (lines.size != 4 || lines[0] != MAGIC) throw IOException("Invalid snapshot manifest")
         val expectedSize = lines[1].toLongOrNull() ?: throw IOException("Invalid snapshot size")
         val expectedDigest = lines[2]
+        val signature = parseHex(lines[3]) ?: throw IOException("Invalid manifest authentication tag")
         if (expectedSize < 0 || !DIGEST.matches(expectedDigest)) throw IOException("Invalid snapshot metadata")
+        val body = manifestBody(expectedSize, expectedDigest)
+        if (!authenticator.verify(body.toByteArray(Charsets.UTF_8), signature)) {
+            throw IOException("Snapshot manifest authentication failed")
+        }
         val actualSize = snapshot.length()
         val actualDigest = sha256(snapshot)
         if (actualSize != expectedSize || actualDigest != expectedDigest) throw IOException("Snapshot integrity check failed")
@@ -82,6 +97,8 @@ class AndroidFileIntegrityStore {
             return verified.copy(snapshot = destination)
         } finally { Files.deleteIfExists(staged.toPath()) }
     }
+
+    private fun manifestBody(size: Long, digest: String) = "$MAGIC\n$size\n$digest\n"
 
     private fun copyAndSync(source: File, destination: File) {
         FileInputStream(source).use { input ->
@@ -111,7 +128,17 @@ class AndroidFileIntegrityStore {
                 if (count > 0) digest.update(buffer, 0, count)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 0xff) }
+        return hex(digest.digest())
+    }
+
+    private fun hex(bytes: ByteArray): String =
+        bytes.joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 0xff) }
+
+    private fun parseHex(value: String): ByteArray? {
+        if (value.isEmpty() || value.length % 2 != 0 || !HEX.matches(value)) return null
+        return ByteArray(value.length / 2) { index ->
+            value.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
     }
 
     private fun atomicMove(source: File, destination: File, replace: Boolean) {
@@ -139,8 +166,9 @@ class AndroidFileIntegrityStore {
     }
 
     companion object {
-        private const val MAGIC = "AUTOMINDAI_ANDROID_BACKUP_V1"
+        private const val MAGIC = "AUTOMINDAI_ANDROID_BACKUP_V2"
         private const val MAX_MANIFEST_BYTES = 512L
         private val DIGEST = Regex("[0-9a-f]{64}")
+        private val HEX = Regex("[0-9a-f]+")
     }
 }
