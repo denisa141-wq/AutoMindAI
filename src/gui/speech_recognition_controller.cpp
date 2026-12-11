@@ -332,13 +332,11 @@ void SpeechRecognitionController::cancel() {
     peakLevel_ = 0.0;
     captureDurationMs_ = 0;
     vadState_ = QStringLiteral("Отменено");
-    levelInputBuffer_.clear();
     emit diagnosticsChanged();
     waitingForWorker_ = false;
     transcribing_ = false;
     activeRequestId_.clear();
     capturedPcm_.clear();
-    levelInputBuffer_.clear();
     if (audioFile_) {
         const QString path = audioFile_->fileName();
         audioFile_->close();
@@ -579,6 +577,7 @@ void SpeechRecognitionController::finishCapture() {
     }
     audioInput_ = nullptr;
     recording_ = false;
+    levelInputBuffer_.clear();
     inputLevel_ = 0.0;
     peakLevel_ = 0.0;
     emit diagnosticsChanged();
