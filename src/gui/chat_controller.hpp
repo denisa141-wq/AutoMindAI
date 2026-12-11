@@ -6,10 +6,12 @@
 #include <QVariantList>
 
 #include "ai/local_knowledge_store.hpp"
+#include "ai/conversation_turn_coordinator.hpp"
 #include "ai/memory_reconciler.hpp"
 #include "runtime/resource_governor.hpp"
 #include "runtime/resource_task_scheduler.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -43,6 +45,7 @@ public:
     bool automaticMode() const;
 
     Q_INVOKABLE void sendMessage(const QString& message);
+    Q_INVOKABLE void cancelCurrentTurn();
     Q_INVOKABLE void clearHistory();
     Q_INVOKABLE void setInteractionMode(const QString& mode);
     Q_INVOKABLE bool setCloudFallbackEnabled(bool enabled);
@@ -60,6 +63,7 @@ signals:
     void interactionModeChanged();
     void providerSettingsChanged();
     void assistantResponseReceived(const QString& response);
+    void assistantResponseCancelled();
     void memoryRecordsChanged();
     void memoryCandidatesChanged();
 
@@ -93,6 +97,10 @@ private:
     bool cloudFallbackEnabled_{false};
     bool cloudProviderAvailable_{false};
     QPointer<QThread> thread_;
+    automind::ai::ConversationTurnCoordinator turnCoordinator_;
+    std::shared_ptr<std::atomic_bool> activeCancellation_;
+    QString activeTurnId_;
+    QString pendingUserMessage_;
     bool busy_{false};
     bool configured_{false};
 };
