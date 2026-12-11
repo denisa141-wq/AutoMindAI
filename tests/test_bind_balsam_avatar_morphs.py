@@ -77,6 +77,24 @@ Timeline {
         self.assertNotIn("jawOpen", NAMED_MODEL_BINDINGS["UpperLip"])
         self.assertNotIn("jawOpen", NAMED_MODEL_BINDINGS["LowerLip"])
 
+    def test_eye_pupil_and_cheek_controls_are_in_the_rig_contract(self):
+        self.assertEqual(NAMED_MODEL_BINDINGS["Pupil.L"][-1], "pupilDilate")
+        self.assertEqual(NAMED_MODEL_BINDINGS["Pupil.R"][-1], "pupilDilate")
+        self.assertIn("cheekPuffLeft", NAMED_MODEL_BINDINGS["Cheek_Morphs.L"])
+        self.assertIn("cheekPuffRight", NAMED_MODEL_BINDINGS["Cheek_Morphs.R"])
+
+    def test_eye_gaze_controls_bind_to_both_eye_joints(self):
+        qml = self.make_qml().replace(
+            "\n}\n",
+            "\n    Node {\n        id: eye_L\n    }\n    Node {\n        id: eye_R\n    }\n}\n",
+        )
+        result = bind_semantic_morphs(qml)
+        self.assertIn("// AutoMindAI semantic eye-gaze bindings", result)
+        self.assertIn('target: eye_L; property: "eulerRotation"', result)
+        self.assertIn('target: eye_R; property: "eulerRotation"', result)
+        self.assertIn("property real gazeYaw: 0.0", result)
+        self.assertIn("property real gazePitch: 0.0", result)
+
     def make_named_face_qml(self):
         qml = "import QtQuick3D\nNode {\n    id: node\n"
         all_ids = []
