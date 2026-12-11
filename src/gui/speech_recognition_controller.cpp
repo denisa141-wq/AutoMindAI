@@ -474,15 +474,15 @@ void SpeechRecognitionController::processVadAudio(const QByteArray& chunk) {
         }
         vadInputBuffer_.remove(0, vadFrameBytes);
         double sumSquares = 0.0;
-        std::int16_t peak = 0;
+        std::int32_t peak = 0;
         for (const auto sample : mono) {
             const auto magnitude = static_cast<std::int32_t>(sample < 0 ? -static_cast<std::int32_t>(sample) : sample);
-            peak = static_cast<std::int16_t>(std::max<std::int32_t>(peak, magnitude));
+            peak = std::max<std::int32_t>(peak, magnitude);
             const double normalized = static_cast<double>(sample) / 32768.0;
             sumSquares += normalized * normalized;
         }
         inputLevel_ = std::clamp(std::sqrt(sumSquares / static_cast<double>(mono.size())), 0.0, 1.0);
-        peakLevel_ = static_cast<qreal>(peak) / 32768.0;
+        peakLevel_ = std::clamp(static_cast<qreal>(peak) / 32768.0, 0.0, 1.0);
         const auto event = vadDetector_.processFrame(
             std::span<const std::int16_t>(mono.data(), mono.size()));
         if (event == automindai::voice::VoiceActivityEvent::SpeechStarted) {
