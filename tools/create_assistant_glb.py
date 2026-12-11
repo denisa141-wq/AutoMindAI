@@ -1151,8 +1151,8 @@ for side, sign in (("L", -1), ("R", 1)):
 # Studio render and a short facial-expression loop for visual review.
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE_NEXT"
-scene.render.resolution_x = 384
-scene.render.resolution_y = 384
+scene.render.resolution_x = 256 if PREVIEW_LITE else 384
+scene.render.resolution_y = 256 if PREVIEW_LITE else 384
 scene.render.resolution_percentage = 100
 # Preview render: keep the 24-frame animation practical in CI.
 scene.eevee.taa_render_samples = 8
