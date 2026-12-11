@@ -52,6 +52,9 @@ def main() -> int:
             request = json.loads(line)
             if not isinstance(request, dict) or request.get("command") != "transcribe":
                 raise ValueError("Unsupported request")
+            request_id = request.get("request_id")
+            if not isinstance(request_id, str) or not request_id or len(request_id) > 64:
+                raise ValueError("Invalid request ID")
             raw_path = request.get("wav_path")
             if not isinstance(raw_path, str) or not raw_path or len(raw_path) > 4096:
                 raise ValueError("Invalid WAV path")
@@ -64,10 +67,12 @@ def main() -> int:
             text = " ".join(segment.text.strip() for segment in segments if segment.text.strip()).strip()
             if len(text.encode("utf-8")) > 16_384:
                 raise ValueError("Recognized text exceeds the response limit")
-            _reply({"ok": True, "text": text, "language": info.language,
+            _reply({"ok": True, "request_id": request_id, "text": text,
+                    "language": info.language,
                     "language_probability": float(info.language_probability)})
         except Exception as exc:
-            _reply({"ok": False, "error": f"{type(exc).__name__}: {exc}"})
+            _reply({"ok": False, "request_id": request_id if "request_id" in locals() else None,
+                    "error": f"{type(exc).__name__}: {exc}"})
     return 0
 
 
