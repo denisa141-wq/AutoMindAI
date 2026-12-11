@@ -39,12 +39,12 @@ jobs:
 
       - name: Install pinned Blender 4.2.23
         run: |
-          curl -fsSL https://mirror.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz -o "$RUNNER_TEMP/blender.tar.xz"
+          curl -fsSL https://mirror.blender.org/release/Blender4.2/blender-4.2.23-linux-x64.tar.xz -o "$RUNNER_TEMP/blender-4.2.23-linux-x64.tar.xz"
           curl -fsSL https://mirror.blender.org/release/Blender4.2/blender-4.2.23.sha256 -o "$RUNNER_TEMP/blender-all.sha256"
           grep 'blender-4.2.23-linux-x64.tar.xz' "$RUNNER_TEMP/blender-all.sha256" > "$RUNNER_TEMP/blender.sha256"
           (cd "$RUNNER_TEMP" && sha256sum --check blender.sha256)
           mkdir -p "$RUNNER_TEMP/blender"
-          tar -xf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
+          tar -xf "$RUNNER_TEMP/blender-4.2.23-linux-x64.tar.xz" -C "$RUNNER_TEMP/blender" --strip-components=1
           echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/blender/blender" --background --version
 
