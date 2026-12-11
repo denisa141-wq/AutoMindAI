@@ -102,7 +102,8 @@ Timeline {
             ("Face_Morphs", NAMED_MODEL_BINDINGS["Face_Morphs"]),
             ("FaceLower_Morphs", NAMED_MODEL_BINDINGS["FaceLower_Morphs"]),
         ):
-            ids = [f"{model_name}Target{i}" for i in range(len(props))]
+            start_id = 300 if model_name == "Face_Morphs" else 310
+            ids = [f"morphTarget{start_id + i}" for i in range(len(props))]
             all_ids.extend(ids)
             source_name = "face_MorphsMesh_mesh.mesh" if model_name == "Face_Morphs" else "faceLower_MorphsMesh_mesh.mesh"
             qml += (
@@ -126,9 +127,9 @@ Timeline {
 
     def make_tongue_qml(self, target_count=7):
         qml = "import QtQuick3D\nNode {\n    id: node\n"
-        identifiers = [f"tongueTarget{i}" for i in range(target_count)]
-        jaw_ids = [f"jawTarget{i}" for i in range(7)]
-        mouth_ids = ["mouthInteriorTarget"]
+        identifiers = [f"morphTarget{400 + i}" for i in range(target_count)]
+        jaw_ids = [f"morphTarget{500 + i}" for i in range(7)]
+        mouth_ids = ["morphTarget600"]
         for name, ids in (
             ("MouthInterior", mouth_ids),
             ("Jaw_Morphs", jaw_ids),
