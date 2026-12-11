@@ -30,11 +30,11 @@ VoiceActivityDetector::VoiceActivityDetector(VoiceActivityConfig config)
 
 float VoiceActivityDetector::effectiveStartThreshold() const noexcept {
     return std::max(config_.startThresholdRms,
-                    state_.estimatedNoiseRms * config_.noiseMultiplier);
+                    std::max(state_.estimatedNoiseRms, config_.minimumNoiseThreshold) * config_.noiseMultiplier);
 }
 
 float VoiceActivityDetector::effectiveEndThreshold() const noexcept {
-    const float adaptive = state_.estimatedNoiseRms * config_.noiseMultiplier;
+    const float adaptive = std::max(state_.estimatedNoiseRms, config_.minimumNoiseThreshold) * config_.noiseMultiplier;
     return std::max(config_.endThresholdRms, adaptive);
 }
 
