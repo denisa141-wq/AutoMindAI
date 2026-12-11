@@ -401,6 +401,7 @@ def _save_generated_image(image, name):
     texture_dir = Path(__file__).resolve().parents[1] / "build" / "avatar_textures"
     texture_dir.mkdir(parents=True, exist_ok=True)
     filepath = texture_dir / (name.lower().replace(" ", "_") + ".png")
+    image.filepath = str(filepath)
     image.filepath_raw = str(filepath)
     image.file_format = "PNG"
     image.update()
