@@ -1034,8 +1034,8 @@ add_uniform_morph(lower_gum, "jawOpen", 0.0, 0.0, JAW_DROP)
 # Tongue: a soft, flattened body resting behind the lower teeth. The tip is
 # weighted by how far forward each vertex lies, so one mesh can stick out,
 # lift, drop, curl and move sideways without extra bones.
-TONGUE_CENTER = (0.0, -0.384, 1.798)
-TONGUE_RADII = (0.046, 0.024, 0.015)
+TONGUE_CENTER = (0.0, -0.365, 1.770)
+TONGUE_RADII = (0.038, 0.018, 0.009)
 tongue = uv_sphere("Tongue_Morphs", TONGUE_CENTER, TONGUE_RADII, TONGUE, 32, 20)
 skin_to(tongue, "Jaw")
 bpy.context.view_layer.objects.active = tongue
@@ -1043,10 +1043,10 @@ tongue.shape_key_add(name="Basis")
 TONGUE_MORPHS = {
     # name: (dx, dy, dz, tip_weighted)
     "jawOpen": (0.0, 0.0, JAW_DROP * 0.75, False),
-    "tongueOut": (0.0, -0.060, -0.004, True),
-    "tongueUp": (0.0, -0.004, 0.020, True),
+    "tongueOut": (0.0, -0.035, -0.010, True),
+    "tongueUp": (0.0, -0.002, 0.012, True),
     "tongueDown": (0.0, 0.000, -0.012, True),
-    "tongueCurl": (0.0, 0.010, 0.026, True),
+    "tongueCurl": (0.0, 0.006, 0.016, True),
     "tongueLeft": (-0.014, -0.004, 0.0, True),
     "tongueRight": (0.014, -0.004, 0.0, True),
 }
