@@ -66,6 +66,7 @@ docs/AI_CORE.md
 docs/AI_MEMORY.md
 docs/AI_MEMORY_INTEGRATION.md
 docs/AI_RESOURCE_SCHEDULER.md
+docs/AI_RUNTIME_STACK_DECISION.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
@@ -119,6 +120,8 @@ src/ai/conflict_detection.cpp
 src/ai/conflict_detection.hpp
 src/ai/conversation_engine.cpp
 src/ai/conversation_engine.hpp
+src/ai/conversation_turn_coordinator.cpp
+src/ai/conversation_turn_coordinator.hpp
 src/ai/data_governance.cpp
 src/ai/data_governance.hpp
 src/ai/diagnostics_agent.cpp
@@ -305,6 +308,7 @@ tests/companion_server_qt_test.cpp
 tests/config_invalid_assistant.ini
 tests/config_invalid_autoload.ini
 tests/conflict_detection_tests.cpp
+tests/conversation_turn_coordinator_tests.cpp
 tests/core_tests.cpp
 tests/data_governance_tests.cpp
 tests/diagnostics_agent_tests.cpp
