@@ -161,6 +161,36 @@ int main(int argc, char* argv[]) {
     });
     assert(automind::companion::encode(message, &error).isEmpty());
 
+    // PCM transport accepts canonical Base64 chunks with exact byte counts.
+    Message audio;
+    audio.type = QStringLiteral("speech.audio");
+    audio.session_id = QStringLiteral("test-session");
+    audio.sequence = 4;
+    audio.payload = QJsonObject{
+        {QStringLiteral("turn_id"), QStringLiteral("turn-audio")},
+        {QStringLiteral("encoding"), QStringLiteral("pcm_s16le")},
+        {QStringLiteral("sample_rate"), 16000},
+        {QStringLiteral("channels"), 1},
+        {QStringLiteral("chunk_index"), 0},
+        {QStringLiteral("chunk_count"), 1},
+        {QStringLiteral("byte_count"), 4},
+        {QStringLiteral("data"), QStringLiteral("AQIDBA==")}
+    };
+    const QByteArray audioBytes = automind::companion::encode(audio, &error);
+    assert(!audioBytes.isEmpty() && error.isEmpty());
+    const auto audioDecoded = automind::companion::decode(audioBytes);
+    assert(audioDecoded.success);
+    assert(audioDecoded.message.type == QStringLiteral("speech.audio"));
+
+    audio.payload.insert(QStringLiteral("sample_rate"), 16000.5);
+    assert(automind::companion::encode(audio, &error).isEmpty());
+    audio.payload.insert(QStringLiteral("sample_rate"), 16000);
+    audio.payload.insert(QStringLiteral("byte_count"), 3);
+    assert(automind::companion::encode(audio, &error).isEmpty());
+    audio.payload.insert(QStringLiteral("byte_count"), 4);
+    audio.payload.insert(QStringLiteral("data"), QStringLiteral("AQID"));
+    assert(automind::companion::encode(audio, &error).isEmpty());
+
     Message quality;
     quality.type = QStringLiteral("avatar.quality.recommendation");
     quality.session_id = QStringLiteral("test-session");

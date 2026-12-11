@@ -11,6 +11,7 @@
 #include <QDebug>
 #include <QAudioSink>
 #include <QDateTime>
+#include <QJsonDocument>
 #include <QMediaDevices>
 #include <QDir>
 #include <QFileInfo>
@@ -503,6 +504,37 @@ void VoicePlaybackController::startPlayback(
                         << "[VoiceViseme] source=" << timelineSource
                         << " events=" << static_cast<qulonglong>(timeline.size())
                         << " reason=" << QString::fromStdString(alignmentRejection);
+
+                    // Send a bounded 16 kHz mono PCM copy to Unreal for audio-reactive
+                    // avatar processing. Qt remains the only audio output device.
+                    QByteArray companionPcm;
+                    constexpr int kCompanionSampleRate = 16000;
+                    const std::size_t companionFrames = static_cast<std::size_t>(std::llround(
+                        static_cast<double>(playbackEnvelope_.size()) * kCompanionSampleRate /
+                        static_cast<double>(format.sampleRate())));
+                    companionPcm.reserve(static_cast<qsizetype>(companionFrames * 2U));
+                    for (std::size_t frame = 0; frame < companionFrames; ++frame) {
+                        const double position = static_cast<double>(frame) * format.sampleRate() /
+                            kCompanionSampleRate;
+                        const auto first = std::min(static_cast<std::size_t>(position),
+                                                    playbackEnvelope_.size() - 1U);
+                        const auto second = std::min(first + 1U, playbackEnvelope_.size() - 1U);
+                        const float fraction = static_cast<float>(position - first);
+                        const float sample = std::clamp(
+                            playbackEnvelope_[first] +
+                            (playbackEnvelope_[second] - playbackEnvelope_[first]) * fraction,
+                            -1.0F, 1.0F);
+                        const auto value = static_cast<qint16>(std::lround(sample * 32767.0F));
+                        companionPcm.append(static_cast<char>(value & 0xff));
+                        companionPcm.append(static_cast<char>((static_cast<quint16>(value) >> 8) & 0xff));
+                    }
+                    if (!companion_->sendSpeechAudio(activeTurnId_, companionPcm,
+                                                     kCompanionSampleRate, &transportError)) {
+                        qWarning().noquote() << "[VoiceAudio] companion PCM delivery failed:" << transportError;
+                        (void)companion_->sendSpeechEnded(activeTurnId_);
+                        activeTurnId_.clear();
+                        bScheduleSynchronizedStart = false;
+                    }
 
                     QJsonArray events;
                     for (const auto& event : timeline) {

@@ -9,6 +9,8 @@
 #include "HAL/PlatformMisc.h"
 #include "Containers/Ticker.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/Base64.h"
+#include "HAL/PlatformTime.h"
 
 void UCompanionClientSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -123,7 +125,110 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     LastInboundSequence = static_cast<uint64>(Sequence);
     if (Type == TEXT("avatar.state")) OnAvatarState.Broadcast(Message);
     else if (Type == TEXT("speech.started") || Type == TEXT("speech.visemes") ||
-             Type == TEXT("speech.ended")) OnSpeechEvent.Broadcast(Message);
+             Type == TEXT("speech.ended"))
+    {
+        if (Type == TEXT("speech.started") || Type == TEXT("speech.ended"))
+        {
+            if (SpeechAudioAssemblyTickerHandle.IsValid())
+            {
+                FTSTicker::GetCoreTicker().RemoveTicker(SpeechAudioAssemblyTickerHandle);
+                SpeechAudioAssemblyTickerHandle.Reset();
+            }
+            SpeechAudioAssembly.Reset();
+            ActiveSpeechAudioTurnId.Reset();
+            ExpectedSpeechAudioChunkCount = 0;
+            NextSpeechAudioChunkIndex = 0;
+            SpeechAudioAssemblyStartedAt = 0.0;
+            if (Type == TEXT("speech.started"))
+            {
+                FString StartedTurnId;
+                if ((*PayloadPtr)->TryGetStringField(TEXT("turn_id"), StartedTurnId) &&
+                    !StartedTurnId.IsEmpty() && StartedTurnId.Len() <= 128)
+                    ActiveSpeechAudioTurnId = StartedTurnId;
+            }
+        }
+        OnSpeechEvent.Broadcast(Message);
+    }
+    else if (Type == TEXT("speech.audio"))
+    {
+        FString Encoding, TurnId, EncodedData;
+        double SampleRate = 0.0, Channels = 0.0, ChunkIndex = -1.0, ChunkCount = 0.0, ByteCount = -1.0;
+        if (!(*PayloadPtr)->TryGetStringField(TEXT("encoding"), Encoding) ||
+            Encoding != TEXT("pcm_s16le") ||
+            !(*PayloadPtr)->TryGetStringField(TEXT("turn_id"), TurnId) ||
+            TurnId.IsEmpty() || TurnId.Len() > 128 ||
+            !(*PayloadPtr)->TryGetStringField(TEXT("data"), EncodedData) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("sample_rate"), SampleRate) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("channels"), Channels) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("chunk_index"), ChunkIndex) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("chunk_count"), ChunkCount) ||
+            !(*PayloadPtr)->TryGetNumberField(TEXT("byte_count"), ByteCount) ||
+            SampleRate != 16000.0 || Channels != 1.0 || ChunkIndex < 0.0 || ChunkIndex >= ChunkCount ||
+            ChunkCount < 1.0 || ChunkCount > 128.0 || ByteCount < 2.0 ||
+            ByteCount > 12288.0 || FMath::FloorToDouble(ChunkIndex) != ChunkIndex ||
+            FMath::FloorToDouble(ChunkCount) != ChunkCount ||
+            FMath::FloorToDouble(ByteCount) != ByteCount) return;
+        TArray<uint8> Pcm;
+        if (!FBase64::Decode(EncodedData, Pcm) || Pcm.Num() != static_cast<int32>(ByteCount) ||
+            (Pcm.Num() % 2) != 0) return;
+
+        constexpr int32 MaxAssembledAudioBytes = 1024 * 1024;
+        const double Now = FPlatformTime::Seconds();
+        const int32 Index = static_cast<int32>(ChunkIndex);
+        const int32 Count = static_cast<int32>(ChunkCount);
+        // Audio must belong to the currently announced speech.started turn.
+        // This prevents an unrelated/stale turn from opening a new assembly.
+        if (ActiveSpeechAudioTurnId.IsEmpty() || ActiveSpeechAudioTurnId != TurnId)
+            return;
+        if (Index == 0)
+        {
+            if (NextSpeechAudioChunkIndex != 0 || SpeechAudioAssembly.Num() != 0)
+                return;
+            ExpectedSpeechAudioChunkCount = Count;
+            NextSpeechAudioChunkIndex = 0;
+            SpeechAudioAssemblyStartedAt = Now;
+            if (SpeechAudioAssemblyTickerHandle.IsValid())
+                FTSTicker::GetCoreTicker().RemoveTicker(SpeechAudioAssemblyTickerHandle);
+            SpeechAudioAssemblyTickerHandle = FTSTicker::GetCoreTicker().AddTicker(
+                FTickerDelegate::CreateUObject(this, &UCompanionClientSubsystem::HandleSpeechAudioAssemblyTimeout),
+                1.0f);
+        }
+        if (ActiveSpeechAudioTurnId != TurnId ||
+            ExpectedSpeechAudioChunkCount != Count ||
+            Index != NextSpeechAudioChunkIndex ||
+            SpeechAudioAssembly.Num() + Pcm.Num() > MaxAssembledAudioBytes)
+        {
+            SpeechAudioAssembly.Reset();
+            ActiveSpeechAudioTurnId.Reset();
+            ExpectedSpeechAudioChunkCount = 0;
+            NextSpeechAudioChunkIndex = 0;
+            SpeechAudioAssemblyStartedAt = 0.0;
+            if (SpeechAudioAssemblyTickerHandle.IsValid())
+            {
+                FTSTicker::GetCoreTicker().RemoveTicker(SpeechAudioAssemblyTickerHandle);
+                SpeechAudioAssemblyTickerHandle.Reset();
+            }
+            return;
+        }
+
+        OnSpeechAudioChunk.Broadcast(TurnId, Pcm, static_cast<int32>(SampleRate), Index, Count);
+        SpeechAudioAssembly.Append(Pcm);
+        ++NextSpeechAudioChunkIndex;
+        if (NextSpeechAudioChunkIndex == ExpectedSpeechAudioChunkCount)
+        {
+            OnSpeechAudioReady.Broadcast(TurnId, SpeechAudioAssembly);
+            SpeechAudioAssembly.Reset();
+            ActiveSpeechAudioTurnId.Reset();
+            ExpectedSpeechAudioChunkCount = 0;
+            NextSpeechAudioChunkIndex = 0;
+            SpeechAudioAssemblyStartedAt = 0.0;
+            if (SpeechAudioAssemblyTickerHandle.IsValid())
+            {
+                FTSTicker::GetCoreTicker().RemoveTicker(SpeechAudioAssemblyTickerHandle);
+                SpeechAudioAssemblyTickerHandle.Reset();
+            }
+        }
+    }
     else if (Type == TEXT("avatar.quality.recommendation"))
     {
         if (ApplyAvatarQualityRecommendation(*PayloadPtr))
@@ -136,12 +241,29 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
     else if (Type == TEXT("host.shutdown")) StopCompanion();
 }
 
+bool UCompanionClientSubsystem::HandleSpeechAudioAssemblyTimeout(float)
+{
+    constexpr double AssemblyTimeoutSeconds = 10.0;
+    if (SpeechAudioAssembly.Num() == 0 ||
+        FPlatformTime::Seconds() - SpeechAudioAssemblyStartedAt <= AssemblyTimeoutSeconds)
+        return true;
+
+    UE_LOG(LogTemp, Warning, TEXT("AutoMindAI Companion: discarded incomplete speech PCM assembly after timeout."));
+    SpeechAudioAssembly.Reset();
+    ActiveSpeechAudioTurnId.Reset();
+    ExpectedSpeechAudioChunkCount = 0;
+    NextSpeechAudioChunkIndex = 0;
+    SpeechAudioAssemblyStartedAt = 0.0;
+    SpeechAudioAssemblyTickerHandle.Reset();
+    return false;
+}
+
 void UCompanionClientSubsystem::SendReady()
 {
     TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
     Payload->SetStringField(TEXT("runtime"), TEXT("UnrealEngine"));
     Payload->SetStringField(TEXT("runtime_version"), FEngineVersion::Current().ToString());
-    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes,gaze-intent"));
+    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes,speech-pcm-s16le-16khz,gaze-intent"));
     SendEnvelope(TEXT("companion.ready"), Payload);
 }
 
@@ -289,6 +411,16 @@ void UCompanionClientSubsystem::StopCompanion()
     }
     AuthToken.Reset();
     SessionId.Reset();
+    if (SpeechAudioAssemblyTickerHandle.IsValid())
+    {
+        FTSTicker::GetCoreTicker().RemoveTicker(SpeechAudioAssemblyTickerHandle);
+        SpeechAudioAssemblyTickerHandle.Reset();
+    }
+    SpeechAudioAssembly.Reset();
+    ActiveSpeechAudioTurnId.Reset();
+    ExpectedSpeechAudioChunkCount = 0;
+    NextSpeechAudioChunkIndex = 0;
+    SpeechAudioAssemblyStartedAt = 0.0;
     OutboundSequence = 0;
     LastInboundSequence = 0;
     ReconnectAttempt = 0;

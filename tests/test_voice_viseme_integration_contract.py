@@ -53,6 +53,22 @@ def main() -> int:
             "Provider-supplied phoneme alignment must reach the playback timeline.")
     require("companion_->sendSpeechEnded(activeTurnId_" in playback,
             "Stopping or finishing playback must close the active speech turn.")
+    require("companion_->sendSpeechAudio(activeTurnId_, companionPcm" in playback,
+            "Playback must forward a resampled PCM copy to the authenticated Unreal companion.")
+    require("kCompanionSampleRate = 16000" in playback and "companionPcm.append" in playback,
+            "Companion audio must use bounded 16 kHz mono signed 16-bit little-endian PCM.")
+    require("sendSpeechAudio" in manager_header and "pcm_s16le" in manager and
+            "chunk_index" in manager and "chunk_count" in manager,
+            "Companion transport must send indexed, bounded PCM audio chunks.")
+    require("validSpeechAudioPayload" in protocol and "QByteArray::fromBase64" in protocol and
+            "12 * 1024" in protocol,
+            "Protocol must validate audio metadata, decoded length and strict Base64 chunks.")
+    unreal_header = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h").read_text(encoding="utf-8")
+    unreal_client = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp").read_text(encoding="utf-8")
+    require("FSpeechAudioChunkReceived OnSpeechAudioChunk" in unreal_header and
+            "FBase64::Decode(EncodedData, Pcm)" in unreal_client and
+            "OnSpeechAudioChunk.Broadcast" in unreal_client,
+            "Unreal must decode and expose validated PCM chunks to Blueprint consumers.")
     require("CompanionProcessManager* companion" in header,
             "Playback controller must accept an optional companion manager.")
 
