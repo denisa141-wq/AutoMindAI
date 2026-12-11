@@ -132,6 +132,10 @@ public:
     UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
     TArray<FString> GetConfigurationWarnings() const;
 
+    /** Compares configured output targets with the curve names supplied by the selected rig/Animation Blueprint. */
+    UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
+    TArray<FString> GetCurveInventoryWarnings(const TArray<FName>& AvailableCurveNames) const;
+
 private:
     UFUNCTION()
     void HandleAvatarState(const FString& Json);
