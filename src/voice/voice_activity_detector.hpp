@@ -18,6 +18,8 @@ struct VoiceActivityConfig {
     float noiseAdaptation{0.02F};
     float noiseMultiplier{3.0F};
     float minimumNoiseThreshold{0.003F};
+    // Adaptive end threshold remains below the adaptive start threshold.
+    float endThresholdRatio{0.80F};
     std::size_t startConfirmationFrames{3};
     std::size_t endSilenceFrames{18};
     std::size_t minimumSpeechFrames{4};
@@ -44,6 +46,7 @@ public:
     [[nodiscard]] const VoiceActivityConfig& config() const noexcept { return config_; }
 
 private:
+    [[nodiscard]] float adaptiveNoiseLevel() const noexcept;
     [[nodiscard]] float effectiveStartThreshold() const noexcept;
     [[nodiscard]] float effectiveEndThreshold() const noexcept;
 
