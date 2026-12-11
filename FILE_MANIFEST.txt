@@ -78,8 +78,8 @@ docs/ASSISTANT_PROFILE.md
 docs/AUDIT_0.26.1.md
 docs/AVATAR_DESIGN.md
 docs/AVATAR_EYE_ANATOMY_AND_GAZE.md
-docs/AVATAR_HEAD_SKELETON_SPEC.md
 docs/AVATAR_HEAD_GEOMETRY_STAGE1.md
+docs/AVATAR_HEAD_SKELETON_SPEC.md
 docs/AVATAR_ORAL_ANATOMY.md
 docs/AVATAR_RIGGING_GUIDE.md
 docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
@@ -371,10 +371,10 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_avatar_head_geometry_contract.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_tongue_asset_contract.py
-tests/test_avatar_head_geometry_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
 tests/test_extract_glb_morph_metadata.py
