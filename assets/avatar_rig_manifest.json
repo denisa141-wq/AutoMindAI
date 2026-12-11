@@ -2,7 +2,7 @@
   "schema_version": 2,
   "asset_format": "glTF 2.0",
   "updated": "2026-12-10",
-  "description": "Semantic controls for the AutoMindAI silver-haired female assistant. Extended for tongue, detailed eyes and hair secondary motion.",
+  "description": "Semantic controls for the AutoMindAI chestnut-haired female assistant. Includes detailed brown eyes, surface-fitted eyebrow groom, oral anatomy and secondary hair motion.",
   "required_morph_targets": [
     "eyeBlinkLeft",
     "eyeBlinkRight",
@@ -183,5 +183,21 @@
       "required_when": "tongue_deformation_mode == 'joints'"
     }
   },
-  "tongue_deformation_mode": "morph_targets"
+  "tongue_deformation_mode": "morph_targets",
+  "eyebrow_groom": {
+    "required_objects": [
+      "AM_L_Eyebrow_Groom",
+      "AM_R_Eyebrow_Groom"
+    ],
+    "strands_per_brow": 360,
+    "geometry": "surface_projected_tapered_mesh_strands",
+    "material_hex_srgb": "#5A3828",
+    "head_attachment": "Head",
+    "morph_targets": [
+      "browDownLeft",
+      "browInnerUpLeft",
+      "browDownRight",
+      "browInnerUpRight"
+    ]
+  }
 }

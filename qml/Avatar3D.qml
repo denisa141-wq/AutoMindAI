@@ -49,7 +49,9 @@ Item {
 
     readonly property color skinColor: gender === "male" ? "#c89e80" :
                                        gender === "female" ? "#d8ad92" : "#c6a58e"
-    readonly property color hairColor: "#dce3ed"
+    readonly property color hairColor: "#4B2E25"
+    readonly property color irisColor: "#6A432B"
+    readonly property color eyebrowColor: "#5A3828"
     readonly property bool smiling: emotion === "smile" || emotion === "happy"
     readonly property bool sadExpression: emotion === "sad" || emotion === "crying"
     readonly property bool narrowedEyes: emotion === "happy" || emotion === "frown"
@@ -160,8 +162,8 @@ Item {
                     position: Qt.vector3d(0, -105, 0)
                     scale: Qt.vector3d(1.05, 1.35, 0.58)
                     materials: PrincipledMaterial {
-                        baseColor: root.gender === "male" ? "#526b88" :
-                                   root.gender === "female" ? "#879dbb" : "#718b9b"
+                        baseColor: root.gender === "male" ? "#202A36" :
+                                   root.gender === "female" ? "#151C27" : "#1B2633"
                         roughness: 0.82
                     }
                 }
@@ -232,7 +234,7 @@ Item {
                                 0.035)
                             materials: PrincipledMaterial { baseColor: "#f2f1ec"; roughness: 0.35 }
                         }
-                        // Iris (canonical blue)
+                        // Iris (canonical warm brown)
                         Model {
                             source: "#Sphere"
                             position: Qt.vector3d(
@@ -245,7 +247,7 @@ Item {
                                 root.narrowedEyes ? 0.032 : 0.055,
                                 0.022)
                             materials: PrincipledMaterial {
-                                baseColor: "#3d7eb8"   // blue iris
+                                baseColor: root.irisColor   // warm brown iris
                                 roughness: 0.22
                             }
                         }
@@ -274,7 +276,7 @@ Item {
                                      root.surprise > 0.5 || root.curiosity > 0.5 ? 16 :
                                      root.sadExpression ? 15 : root.smiling ? 5 : 0
                     scale: Qt.vector3d(0.22, 0.025, 0.025)
-                    materials: PrincipledMaterial { baseColor: "#87909b"; roughness: 0.8 }
+                    materials: PrincipledMaterial { baseColor: root.eyebrowColor; roughness: 0.8 }
                 }
                 Model {
                     source: "#Cylinder"
@@ -283,7 +285,7 @@ Item {
                                      root.surprise > 0.5 || root.curiosity > 0.5 ? -16 :
                                      root.sadExpression ? -15 : root.smiling ? -5 : 0
                     scale: Qt.vector3d(0.22, 0.025, 0.025)
-                    materials: PrincipledMaterial { baseColor: "#87909b"; roughness: 0.8 }
+                    materials: PrincipledMaterial { baseColor: root.eyebrowColor; roughness: 0.8 }
                 }
 
                     // Oral cavity: proxy geometry only; production asset uses a skinned face mesh.
