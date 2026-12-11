@@ -44,8 +44,10 @@ android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareCollector.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
 android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
+android/app/src/main/java/com/automindai/security/AndroidFileIntegrityStore.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTest.kt
+android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
 android/build.gradle.kts
 android/settings.gradle.kts
 assets/assistant_portrait.jpg
@@ -60,6 +62,7 @@ docs/AI_MEMORY.md
 docs/AI_MEMORY_INTEGRATION.md
 docs/AI_RESOURCE_SCHEDULER.md
 docs/ANDROID_COMPATIBILITY.md
+docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
 docs/ANDROID_RUNTIME_PROFILE.md
 docs/ARCHITECTURE.md
@@ -91,6 +94,7 @@ docs/METAHUMAN_COMPANION_INTEGRATION.md
 docs/OBD2_FOUNDATION.md
 docs/ONNXRUNTIME_GENAI.md
 docs/PHOTOREALISTIC_AVATAR_PRODUCTION_PIPELINE.md
+docs/PLATFORM_COMPATIBILITY_STATUS.md
 docs/RESOURCE_GOVERNOR.md
 docs/SEMANTIC_MEMORY.md
 docs/SMART_PHYSICAL_VALIDATION.md
