@@ -185,6 +185,11 @@ def skin_to(obj, bone_name):
     mod.object = rig
     vg = obj.vertex_groups.new(name=bone_name)
     vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    if obj.name.startswith(("Hair", "LongHair", "FrontFringe", "FrontLock")):
+        try:
+            obj.visible_shadow = False
+        except (AttributeError, TypeError):
+            pass
     return obj
 
 
@@ -416,16 +421,16 @@ def make_iris_image(size=256):
         fibre += np.sin(theta * rng.integers(9, 38) + rng.uniform(0, 6.283)
                         + rng.uniform(-1.5, 1.5) * r * 3.0)
     fibre = np.clip(0.5 + fibre / 7.0 * 1.1, 0.0, 1.0)
-    amber = np.array([0.18, 0.43, 0.68])
-    olive = np.array([0.08, 0.24, 0.48])
-    brown = np.array([0.015, 0.050, 0.13])
+    amber = np.array([0.25, 0.56, 0.88])
+    olive = np.array([0.10, 0.36, 0.70])
+    brown = np.array([0.03, 0.12, 0.30])
     t_out = _smoothstep(0.50, 0.70, r)[..., None]
     base = amber * (1.0 - t_out) + olive * t_out
     t_edge = _smoothstep(0.72, 0.92, r)[..., None]
     base = base * (1.0 - t_edge) + brown * t_edge
     base = base * (0.85 + 0.55 * fibre[..., None])
     ring = np.exp(-((r - 0.64) / 0.035) ** 2)[..., None] * 0.30
-    base = base + np.array([0.10, 0.32, 0.60]) * ring
+    base = base + np.array([0.16, 0.48, 0.82]) * ring
     noise = np.zeros_like(r)
     for _ in range(6):
         noise += np.sin(u * rng.uniform(5, 13) + v * rng.uniform(5, 13) + rng.uniform(0, 6.283))
@@ -572,9 +577,13 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     skin_to(iris, eye_bone)
     add_eye_blink_morphs(iris, side)
     blink_components[side].append(iris)
-    pupil = uv_sphere("Pupil." + side, (x, -0.419, 2.035), (0.021, 0.012, 0.029), PUPIL)
+    pupil = uv_sphere("Pupil." + side, (x, -0.419, 2.035), (0.016, 0.009, 0.022), PUPIL)
     skin_to(pupil, eye_bone)
     add_eye_blink_morphs(pupil, side)
+    pupil_basis = pupil.data.shape_keys.key_blocks["Basis"]
+    pupil_dilate = pupil.shape_key_add(name="pupilDilate")
+    for vertex_index in range(len(pupil.data.vertices)):
+        pupil_dilate.data[vertex_index].co = pupil_basis.data[vertex_index].co * 1.55
     blink_components[side].append(pupil)
     cornea = uv_sphere("Gloss_Cornea." + side, (x, -0.401, 2.035), (0.051, 0.031, 0.052), CORNEA, 40, 24)
     skin_to(cornea, eye_bone)
