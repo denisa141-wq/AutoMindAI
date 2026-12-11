@@ -63,6 +63,20 @@ def test_generator_uses_sculpted_head_and_layered_strand_hair():
     assert "for i in range(30):" in source
     assert "for i in range(42):" in source
 
+
+def test_generator_sculpts_facial_landmarks_and_reduces_protruding_eye_geometry():
+    source = (Path(__file__).resolve().parents[1] / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
+    assert 'Subsurface Weight"].default_value = 0.12' in source
+    assert 'bump.inputs["Strength"].default_value = 0.035' in source
+    assert 'EyeWhite." + side, (x, -0.340, 2.035)' in source
+    assert 'BrownIris." + side, (x, -0.385, 2.035)' in source
+    assert 'Gloss_Cornea." + side, (x, -0.382, 2.035)' in source
+    assert "width_factor = 0.72 + 0.28" in source
+    assert "Shape the tip into a soft triangular/alar transition" in source
+    assert "Subtle cupid's-bow peaks and tapered mouth corners" in source
+    assert "The lower vermilion is fuller at its center" in source
+
+
 def test_rig_manifest_requires_current_semantic_channels():
     import json
     root = Path(__file__).resolve().parents[1]
