@@ -350,9 +350,9 @@ tests/sync_event_tests.cpp
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_tongue_asset_contract.py
 tests/test_bind_balsam_avatar_morphs.py
-tests/test_eye_optics_material_contract.py
 tests/test_canora_worker_contract.py
 tests/test_extract_glb_morph_metadata.py
+tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
