@@ -413,12 +413,19 @@ def _write_png_from_image(image, filepath):
     width, height = image.size
     pixels = np.empty(len(image.pixels), dtype=np.float32)
     image.pixels.foreach_get(pixels)
-    if width <= 0 or height <= 0 or pixels.size != width * height * 4:
+    channels = int(image.channels)
+    if width <= 0 or height <= 0 or channels not in (3, 4) or pixels.size != width * height * channels:
         raise RuntimeError(
             f"Generated image has an unexpected pixel layout: "
-            f"{width}x{height}, {pixels.size} values"
+            f"{width}x{height}, {channels} channels, {pixels.size} values"
         )
-    rgba = np.clip(pixels.reshape(height, width, 4), 0.0, 1.0)
+    source_pixels = np.clip(pixels.reshape(height, width, channels), 0.0, 1.0)
+    if channels == 3:
+        rgba = np.concatenate(
+            (source_pixels, np.ones((height, width, 1), dtype=np.float32)), axis=2
+        )
+    else:
+        rgba = source_pixels
     # Blender exposes image pixels in linear space; PNG color channels are sRGB.
     rgb = rgba[..., :3]
     srgb = np.where(
@@ -445,6 +452,7 @@ def _save_generated_image(image, name):
     texture_dir.mkdir(parents=True, exist_ok=True)
     filepath = texture_dir / (name.lower().replace(" ", "_") + ".png")
 
+    image.update()
     source_max = _image_rgb_max(image)
     if source_max < 0.01:
         raise RuntimeError(f"Generated texture {name!r} has no visible RGB pixels")
@@ -476,9 +484,10 @@ def _save_generated_image(image, name):
 def _image_rgb_max(image):
     pixels = np.empty(len(image.pixels), dtype=np.float32)
     image.pixels.foreach_get(pixels)
-    if pixels.size == 0 or pixels.size % 4:
+    channels = int(image.channels)
+    if channels not in (3, 4) or pixels.size == 0 or pixels.size % channels:
         return 0.0
-    return float(pixels.reshape(-1, 4)[:, :3].max())
+    return float(pixels.reshape(-1, channels)[:, :3].max())
 
 
 def _image_from_array(name, rgb):
@@ -490,6 +499,7 @@ def _image_from_array(name, rgb):
     image = bpy.data.images.new(name, width=width, height=height, alpha=False)
     image.pixels.foreach_set(rgba.ravel().tolist())
     image.colorspace_settings.name = "sRGB"
+    image.update()
     return _save_generated_image(image, name)
 
 
