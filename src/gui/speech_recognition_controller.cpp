@@ -197,6 +197,20 @@ void SpeechRecognitionController::handleWorkerOutput() {
             if (waitingForWorker_) beginCapture();
             continue;
         }
+        const QString responseRequestId = object.value(QStringLiteral("request_id")).toString();
+        if (responseRequestId.isEmpty() || responseRequestId != activeRequestId_) {
+            // A cancelled or superseded transcription must never reach the chat.
+            // Startup failures have no request ID and are handled while waiting.
+            if (responseRequestId.isEmpty() && waitingForWorker_ &&
+                !object.value(QStringLiteral("ok")).toBool()) {
+                waitingForWorker_ = false;
+                emit busyChanged();
+                setStatus(object.value(QStringLiteral("error")).toString(
+                    QStringLiteral("Не удалось инициализировать Whisper.")));
+            }
+            continue;
+        }
+        activeRequestId_.clear();
         if (!object.value(QStringLiteral("ok")).toBool()) {
             transcribing_ = false;
             emit busyChanged();
@@ -285,6 +299,7 @@ void SpeechRecognitionController::cancel() {
     recording_ = false;
     waitingForWorker_ = false;
     transcribing_ = false;
+    activeRequestId_.clear();
     capturedPcm_.clear();
     if (audioFile_) {
         const QString path = audioFile_->fileName();
@@ -414,7 +429,9 @@ void SpeechRecognitionController::finishCapture() {
         setStatus(QStringLiteral("Процесс Whisper недоступен."));
         return;
     }
+    activeRequestId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const QJsonObject request{{QStringLiteral("command"), QStringLiteral("transcribe")},
+                              {QStringLiteral("request_id"), activeRequestId_},
                               {QStringLiteral("wav_path"), wavPath}};
     transcribing_ = true;
     emit busyChanged();
