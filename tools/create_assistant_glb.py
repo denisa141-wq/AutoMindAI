@@ -397,16 +397,41 @@ def _blur(array, passes=2):
     return array
 
 
+def _save_generated_image(image, name):
+    texture_dir = Path(__file__).resolve().parents[1] / "build" / "avatar_textures"
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    filepath = texture_dir / (name.lower().replace(" ", "_") + ".png")
+    image.filepath_raw = str(filepath)
+    image.file_format = "PNG"
+    image.update()
+    image.save()
+
+    pixel_data = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(pixel_data)
+    if float(pixel_data.reshape(-1, 4)[:, :3].max()) < 0.01:
+        raise RuntimeError(f"Generated texture {name!r} contains no RGB colour data")
+
+    bpy.data.images.remove(image)
+    packed_image = bpy.data.images.load(str(filepath), check_existing=False)
+    packed_image.colorspace_settings.name = "sRGB"
+    packed_image.pack()
+
+    packed_pixels = np.empty(len(packed_image.pixels), dtype=np.float32)
+    packed_image.pixels.foreach_get(packed_pixels)
+    if float(packed_pixels.reshape(-1, 4)[:, :3].max()) < 0.01:
+        raise RuntimeError(f"Reloaded texture {name!r} is blank")
+    print(f"Texture verified: {name} ({filepath.stat().st_size} bytes)")
+    return packed_image
+
+
 def _image_from_array(name, rgb):
     height, width, _ = rgb.shape
     rgba = np.ones((height, width, 4), dtype=np.float32)
     rgba[..., :3] = np.clip(rgb, 0.0, 1.0)
     image = bpy.data.images.new(name, width=width, height=height, alpha=False)
-    image.pixels.foreach_set(rgba.ravel())
+    image.pixels.foreach_set(rgba.ravel().tolist())
     image.colorspace_settings.name = "sRGB"
-    image.update()
-    image.pack()
-    return image
+    return _save_generated_image(image, name)
 
 
 def make_iris_image(size=256):
@@ -939,12 +964,10 @@ def make_hair_card_image(width=128, height=256):
     rgba[..., :3] = np.clip(colour, 0.0, 1.0)
     rgba[..., 3] = alpha
     image = bpy.data.images.new("Hair strands albedo", width=width, height=height, alpha=True)
-    image.pixels.foreach_set(rgba.ravel())
+    image.pixels.foreach_set(rgba.ravel().tolist())
     image.colorspace_settings.name = "sRGB"
     image.alpha_mode = "STRAIGHT"
-    image.update()
-    image.pack()
-    return image
+    return _save_generated_image(image, "Hair strands albedo")
 
 
 HAIR_CARD = material("Hair strand cards", (1.0, 1.0, 1.0), 0.36)
