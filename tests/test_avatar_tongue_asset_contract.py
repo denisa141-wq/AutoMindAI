@@ -90,6 +90,14 @@ def test_generator_avoids_floating_brow_capsules_and_oversized_face_primitives()
     assert '(0.092, 0.018, 0.020)' in source
 
 
+
+def test_lower_dental_arch_retracts_during_tongue_protrusion():
+    source = (Path(__file__).resolve().parents[1] / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
+    assert 'lower_teeth_tongue_out = lower_teeth.shape_key_add(name="tongueOut")' in source
+    assert 'vertex.co += Vector((0.0, 0.032, -0.014))' in source
+    assert "retract the lower dental arch slightly behind it" in source
+
+
 def test_rig_manifest_requires_current_semantic_channels():
     import json
     root = Path(__file__).resolve().parents[1]
