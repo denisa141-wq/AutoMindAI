@@ -429,10 +429,10 @@ def _write_png_from_array(pixel_array, filepath):
     )
     encoded = np.concatenate((np.clip(srgb, 0.0, 1.0), rgba[..., 3:4]), axis=2)
     byte_pixels = np.rint(encoded * 255.0).astype(np.uint8)
-    raw = b"".join(b"\\x00" + row.tobytes() for row in byte_pixels[::-1])
+    raw = b"".join(b"\x00" + row.tobytes() for row in byte_pixels[::-1])
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     png = (
-        b"\\x89PNG\\r\\n\\x1a\\n"
+        b"\x89PNG\r\n\x1a\n"
         + _png_chunk(b"IHDR", ihdr)
         + _png_chunk(b"IDAT", zlib.compress(raw, level=9))
         + _png_chunk(b"IEND", b"")
