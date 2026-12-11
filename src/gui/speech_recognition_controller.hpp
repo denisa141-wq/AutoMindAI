@@ -5,6 +5,10 @@
 #include <QObject>
 #include <QString>
 
+#include "voice/voice_activity_detector.hpp"
+
+#include <vector>
+
 class QAudioSource;
 class QIODevice;
 class QProcess;
@@ -41,6 +45,7 @@ private:
     void beginCapture();
     void finishCapture();
     void handleWorkerOutput();
+    void processVadAudio(const QByteArray& chunk);
     bool writeWaveFile(const QString& path, const QByteArray& pcm) const;
     [[nodiscard]] QByteArray normalizeCapture() const;
 
@@ -57,6 +62,9 @@ private:
     QTimer* recordingLimit_{nullptr};
     QByteArray capturedPcm_;
     QByteArray workerOutput_;
+    QByteArray vadInputBuffer_;
+    automindai::voice::VoiceActivityDetector vadDetector_;
+    bool vadEnabled_{true};
     bool listening_{false};
     bool sttEnabled_{true};
     bool waitingForWorker_{false};

@@ -21,6 +21,17 @@ class WhisperSttWorkerContractTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("snapshot_download", source)
 
+    def test_qt_capture_is_connected_to_vad_endpointing(self):
+        controller = (ROOT / "src" / "gui" / "speech_recognition_controller.cpp").read_text(encoding="utf-8")
+        header = (ROOT / "src" / "gui" / "speech_recognition_controller.hpp").read_text(encoding="utf-8")
+        self.assertIn("processVadAudio(chunk)", controller)
+        self.assertIn("VoiceActivityEvent::SpeechEnded", controller)
+        self.assertIn("finishCapture();", controller)
+        self.assertIn("vadDetector_.reset()", controller)
+        self.assertIn("voice.stt.vad.enabled", controller)
+        self.assertIn("VoiceActivityDetector vadDetector_", header)
+        self.assertIn("samplesPerVadFrame = sampleRate / 100", controller)
+
     def test_worker_correlates_each_response_with_request_id(self):
         source = WORKER.read_text(encoding="utf-8")
         self.assertIn('request_id = request.get("request_id")', source)

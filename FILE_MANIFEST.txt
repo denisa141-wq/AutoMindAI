@@ -106,8 +106,8 @@ docs/SEMANTIC_MEMORY.md
 docs/SMART_PHYSICAL_VALIDATION.md
 docs/UNIVERSAL_AVATAR_MANAGER.md
 docs/UNREAL_ENGINE_5_6_VALIDATION.md
-docs/VOICE_ENGINE.md
 docs/VOICE_ACTIVITY_DETECTION.md
+docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
@@ -287,9 +287,9 @@ src/voice/qwen3_tts_voice_engine.cpp
 src/voice/qwen3_tts_voice_engine.hpp
 src/voice/viseme_timeline.cpp
 src/voice/viseme_timeline.hpp
-src/voice/voice_engine.cpp
 src/voice/voice_activity_detector.cpp
 src/voice/voice_activity_detector.hpp
+src/voice/voice_engine.cpp
 src/voice/voice_engine.hpp
 tests/account_session_coordinator_tests.cpp
 tests/agent_orchestrator_tests.cpp
@@ -384,8 +384,8 @@ tests/test_voice_pipeline_smoke_script.py
 tests/test_voice_viseme_integration_contract.py
 tests/test_whisper_stt_worker_contract.py
 tests/viseme_timeline_tests.cpp
-tests/voice_engine_tests.cpp
 tests/voice_activity_detector_tests.cpp
+tests/voice_engine_tests.cpp
 tests/windows_device_inventory_test.cpp
 tests/windows_hardware_inventory_test.cpp
 third_party/LibreHardwareMonitor/README.md
