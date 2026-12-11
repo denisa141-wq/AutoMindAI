@@ -83,4 +83,16 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon testDebugUnitTest && gradle --no-daemon assembleDebug
+
+  windows-msvc-x86:
+    name: Windows MSVC Win32 core
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Win32 core
+        run: cmake -S . -B build-x86 -A Win32 -DBUILD_TESTING=ON -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+      - name: Build Win32 core
+        run: cmake --build build-x86 --config Release --parallel 2
+      - name: Test Win32 core
+        run: ctest --test-dir build-x86 -C Release --output-on-failure
