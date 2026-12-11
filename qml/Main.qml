@@ -190,6 +190,46 @@ ApplicationWindow {
                             elide: Text.ElideRight
                         }
                     }
+                    Rectangle {
+                        visible: speechRecognitionController !== null && speechRecognitionController.listening
+                        radius: 8
+                        color: "#172333"
+                        border.color: "#2a4055"
+                        width: 220
+                        height: 44
+                        Column {
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            spacing: 3
+                            Text {
+                                text: "МИКРОФОН · " +
+                                    (speechRecognitionController !== null ? speechRecognitionController.vadState : "")
+                                color: "#c5d2df"
+                                font.pixelSize: 9
+                            }
+                            Row {
+                                spacing: 8
+                                Text {
+                                    text: "Уровень " + (speechRecognitionController !== null
+                                        ? Math.round(speechRecognitionController.inputLevel * 100) + "%" : "—")
+                                    color: "#8fa4ba"
+                                    font.pixelSize: 9
+                                }
+                                Text {
+                                    text: "Пик " + (speechRecognitionController !== null
+                                        ? Math.round(speechRecognitionController.peakLevel * 100) + "%" : "—")
+                                    color: "#8fa4ba"
+                                    font.pixelSize: 9
+                                }
+                                Text {
+                                    text: speechRecognitionController !== null
+                                        ? (speechRecognitionController.captureDurationMs / 1000).toFixed(1) + " с" : ""
+                                    color: "#8fa4ba"
+                                    font.pixelSize: 9
+                                }
+                            }
+                        }
+                    }
                     Button {
                         text: "В системный трей"
                         enabled: trayController.available
