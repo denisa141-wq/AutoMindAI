@@ -74,10 +74,11 @@ if _skin_shader:
     rough.inputs["To Max"].default_value = 0.58
     links.new(noise.outputs["Fac"], rough.inputs["Value"])
     links.new(rough.outputs["Result"], _skin_shader.inputs["Roughness"])
-HAIR = material("Silver-white hair", (0.66, 0.72, 0.82), 0.30, 0.06)
-HAIR_LIGHT = material("Cool silver hair highlight", (0.84, 0.89, 0.96), 0.26, 0.08)
+HAIR = material("Chestnut brown hair #4B2E25", (0.0703601, 0.0273209, 0.0185002), 0.32, 0.02)
+HAIR_LIGHT = material("Chestnut hair highlight", (0.18, 0.075, 0.045), 0.30, 0.02)
+BROW = material("Natural chestnut eyebrows #5A3828", (0.1022417, 0.0395462, 0.0212190), 0.62, 0.0)
 EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.19)
-IRIS = material("Clear blue iris", (0.08, 0.28, 0.58), 0.14, 0.04)
+IRIS = material("Warm hazel brown iris", (0.12, 0.055, 0.025), 0.17, 0.02)
 TEETH = material("Natural ivory enamel", (0.86, 0.80, 0.68), 0.30)
 _teeth_shader = TEETH.node_tree.nodes.get("Principled BSDF")
 if _teeth_shader and "Subsurface Weight" in _teeth_shader.inputs:
@@ -88,8 +89,8 @@ TONGUE = material("Moist tongue", (0.56, 0.20, 0.22), 0.34)
 PUPIL = material("Pupil", (0.008, 0.014, 0.025), 0.18)
 LIPS = material("Soft rose lips", (0.48, 0.16, 0.20), 0.48)
 MOUTH_INNER = material("Natural mouth interior", (0.075, 0.018, 0.025), 0.88)
-CLOTH = material("Silver blue assistant jacket", (0.48, 0.60, 0.74), 0.54, 0.08)
-DARK = material("Slate blue jacket trim", (0.13, 0.20, 0.31), 0.58, 0.12)
+CLOTH = material("Matte graphite black AutoMindAI technical jacket", (0.018, 0.027, 0.042), 0.78, 0.0)
+DARK = material("Dark jacket seam trim", (0.045, 0.065, 0.085), 0.62, 0.0)
 BLUE_TRIM = material("Ice blue jacket trim", (0.24, 0.58, 0.92), 0.30, 0.14)
 
 def uv_sphere(name, loc, scale, mat, segments=40, rings=28):
@@ -383,6 +384,77 @@ head, lower_face = split_face_morph_mesh(
 )
 
 # ---------------------------------------------------------------------------
+# Surface-fitted chestnut eyebrow groom: 360 tapered fibers per side, projected
+# onto the actual upper-face mesh and weighted to the Head bone.
+# ---------------------------------------------------------------------------
+def create_eyebrow_groom(side, center_x, count=360):
+    rng = np.random.default_rng(20261211 + (0 if side == "L" else 1))
+    sign = -1.0 if side == "L" else 1.0
+    guides = (
+        Vector((center_x - sign * 0.080, -0.340, 0.170)),
+        Vector((center_x, -0.365, 0.205)),
+        Vector((center_x + sign * 0.080, -0.340, 0.170)),
+    )
+    curve = bpy.data.curves.new(f"AM_{side}_Eyebrow_Groom_Curve", "CURVE")
+    curve.dimensions = "3D"
+    curve.resolution_u = 1
+    curve.bevel_depth = 0.00070
+    curve.bevel_resolution = 2
+    bpy.context.view_layer.update()
+    for _ in range(count):
+        t = float(rng.random())
+        u = 1.0 - t
+        guide = guides[0] * (u*u) + guides[1] * (2.0*u*t) + guides[2] * (t*t)
+        jitter = Vector((rng.uniform(-0.0020, 0.0020), rng.uniform(-0.0010, 0.0010), rng.uniform(-0.0020, 0.0020)))
+        hit, location, normal, _ = head.closest_point_on_mesh(guide + jitter)
+        if not hit:
+            raise RuntimeError(f"Could not project {side} eyebrow strand root onto Face_Morphs")
+        normal_world = (head.matrix_world.to_3x3() @ normal).normalized()
+        tangent_world = (head.matrix_world.to_3x3() @ (guides[2] - guides[0])).normalized()
+        up_world = Vector((0.0, 0.0, 1.0)) - normal_world * normal_world.z
+        up_world.normalize()
+        root = head.matrix_world @ location + normal_world * 0.00035
+        length = rng.uniform(0.0055, 0.0105) * max(0.35, math.sin(math.pi*t) ** 0.35)
+        sweep = tangent_world * rng.uniform(-0.0025, 0.0025)
+        coords = (root, root + up_world*length*0.28 + sweep*0.20,
+                  root + up_world*length*0.72 + sweep*0.65, root + up_world*length + sweep)
+        spline = curve.splines.new("POLY")
+        spline.points.add(len(coords)-1)
+        for point_index, (point, co) in enumerate(zip(spline.points, coords)):
+            point.co = (*co, 1.0)
+            point.radius = (1.0, 0.82, 0.48, 0.08)[point_index]
+    obj = bpy.data.objects.new(f"AM_{side}_Eyebrow_Groom", curve)
+    bpy.context.collection.objects.link(obj)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.convert(target="MESH")
+    obj = bpy.context.object
+    obj.name = f"AM_{side}_Eyebrow_Groom"
+    obj.data.materials.append(BROW)
+    obj["AutoMindAI_Role"] = "EyebrowGroom"
+    obj["Side"] = side
+    obj["StrandCount"] = count
+    obj["SurfaceFittedTo"] = "Face_Morphs"
+    skin_to(obj, "Head")
+    obj.shape_key_add(name="Basis")
+    down_name = "browDownLeft" if side == "L" else "browDownRight"
+    inner_name = "browInnerUpLeft" if side == "L" else "browInnerUpRight"
+    down = obj.shape_key_add(name=down_name)
+    inner = obj.shape_key_add(name=inner_name)
+    inner_x = center_x - sign * 0.040
+    for index, vertex in enumerate(obj.data.vertices):
+        outer_weight = max(0.0, 1.0 - abs(vertex.co.x-center_x)/0.090)
+        inner_weight = max(0.0, 1.0 - abs(vertex.co.x-inner_x)/0.045)
+        down.data[index].co.z -= 0.0012 * outer_weight
+        inner.data[index].co.z += 0.0015 * inner_weight
+    return obj
+
+
+create_eyebrow_groom("L", -0.205)
+create_eyebrow_groom("R", 0.205)
+
+# ---------------------------------------------------------------------------
 # Realistic eyes: painted iris and sclera textures, clear cornea, caruncle,
 # lashes. Textures are generated procedurally and packed into the GLB, because
 # Blender procedural shader nodes are not exported to glTF.
@@ -500,7 +572,7 @@ def _image_from_array(name, rgb):
 
 
 def make_iris_image(size=256):
-    """Blue iris: radial fibres, collarette ring, crypts and a dark limbal ring."""
+    """Warm brown iris: radial fibres, amber collarette, crypts and a dark limbal ring."""
     rng = np.random.default_rng(11)
     axis = np.linspace(-1.0, 1.0, size)
     u, v = np.meshgrid(axis, axis)
@@ -511,16 +583,16 @@ def make_iris_image(size=256):
         fibre += np.sin(theta * rng.integers(9, 38) + rng.uniform(0, 6.283)
                         + rng.uniform(-1.5, 1.5) * r * 3.0)
     fibre = np.clip(0.5 + fibre / 7.0 * 1.1, 0.0, 1.0)
-    amber = np.array([0.25, 0.56, 0.88])
-    olive = np.array([0.10, 0.36, 0.70])
-    brown = np.array([0.03, 0.12, 0.30])
+    amber = np.array([0.52, 0.34, 0.19])
+    olive = np.array([0.32, 0.19, 0.10])
+    brown = np.array([0.055, 0.030, 0.018])
     t_out = _smoothstep(0.50, 0.70, r)[..., None]
     base = amber * (1.0 - t_out) + olive * t_out
     t_edge = _smoothstep(0.72, 0.92, r)[..., None]
     base = base * (1.0 - t_edge) + brown * t_edge
     base = base * (0.85 + 0.55 * fibre[..., None])
     ring = np.exp(-((r - 0.64) / 0.035) ** 2)[..., None] * 0.30
-    base = base + np.array([0.16, 0.48, 0.82]) * ring
+    base = base + np.array([0.72, 0.45, 0.22]) * ring
     noise = np.zeros_like(r)
     for _ in range(6):
         noise += np.sin(u * rng.uniform(5, 13) + v * rng.uniform(5, 13) + rng.uniform(0, 6.283))
@@ -530,8 +602,8 @@ def make_iris_image(size=256):
     base = base * (1.0 - 0.45 * crypts[..., None])
     base = base * (0.55 + 0.45 * _smoothstep(0.44, 0.54, r))[..., None]
     limbal = _smoothstep(0.86, 0.99, r)[..., None]
-    base = base * (1.0 - limbal) + np.array([0.008, 0.025, 0.08]) * limbal
-    return _image_from_array("Iris blue albedo", base)
+    base = base * (1.0 - limbal) + np.array([0.025, 0.014, 0.010]) * limbal
+    return _image_from_array("Iris hazel-brown albedo", base)
 
 
 def make_sclera_image(size=256):
@@ -590,7 +662,7 @@ def project_front_uv(obj, scale):
 
 
 SCLERA = textured_material("Wet sclera", make_sclera_image(), 0.12, coat=0.55)
-IRIS_TEX = textured_material("Blue iris with limbal ring", make_iris_image(), 0.14, coat=0.35)
+IRIS_TEX = textured_material("Brown iris with amber limbal ring", make_iris_image(), 0.14, coat=0.35)
 
 CORNEA = material("Clear cornea", (1.0, 1.0, 1.0), 0.03)
 _cornea_shader = CORNEA.node_tree.nodes.get("Principled BSDF")
@@ -662,7 +734,7 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     skin_to(eye, eye_bone)
     add_eye_blink_morphs(eye, side)
     blink_components[side].append(eye)
-    iris = uv_sphere("BlueIris." + side, (x, -0.407, 2.035), (0.047, 0.022, 0.049), IRIS_TEX)
+    iris = uv_sphere("BrownIris." + side, (x, -0.407, 2.035), (0.047, 0.022, 0.049), IRIS_TEX)
     project_front_uv(iris, (0.047, 0.022, 0.049))
     skin_to(iris, eye_bone)
     add_eye_blink_morphs(iris, side)
@@ -681,7 +753,7 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     blink_components[side].append(cornea)
     catchlight = uv_sphere("EyeCatchlight." + side, (x-0.014, -0.440, 2.056), (0.010, 0.006, 0.012), EYE_LIGHT, 20, 12)
     skin_to(catchlight, eye_bone)
-    brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.018, HAIR)
+    brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.012, BROW)
     skin_to(brow, "Head")
     upper_lid = eyelid_arc("UpperEyelid." + side, [
         (x-0.105, -0.391, 2.035), (x-0.055, -0.405, 2.087),
@@ -1020,11 +1092,11 @@ def make_hair_card_image(width=128, height=256):
     profile = np.abs(frac - 0.5) < 0.40
     centre = np.abs(uu - 0.5) < 0.26
     alpha = ((profile | centre) & (vv < length + jitter)).astype(np.float32)
-    base = np.array([0.62, 0.68, 0.78])
+    base = np.array([0.294, 0.180, 0.145])
     sheen = np.exp(-((vv - 0.38) / 0.13) ** 2)[..., None] * 0.42
     root_dark = (0.62 + 0.38 * _smoothstep(0.0, 0.22, vv))[..., None]
-    tip_warm = _smoothstep(0.65, 1.0, vv)[..., None] * np.array([0.08, 0.10, 0.16])
-    colour = base * brightness[..., None] * root_dark + np.array([0.52, 0.62, 0.78]) * sheen + tip_warm
+    tip_warm = _smoothstep(0.65, 1.0, vv)[..., None] * np.array([0.06, 0.035, 0.025])
+    colour = base * brightness[..., None] * root_dark + np.array([0.42, 0.25, 0.18]) * sheen + tip_warm
     rgba = np.ones((height, width, 4), dtype=np.float32)
     rgba[..., :3] = np.clip(colour, 0.0, 1.0)
     rgba[..., 3] = alpha
