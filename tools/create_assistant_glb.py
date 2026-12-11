@@ -74,11 +74,11 @@ if _skin_shader:
     rough.inputs["To Max"].default_value = 0.58
     links.new(noise.outputs["Fac"], rough.inputs["Value"])
     links.new(rough.outputs["Result"], _skin_shader.inputs["Roughness"])
-HAIR = material("Chestnut brown hair #4B2E25", (0.0703601, 0.0273209, 0.0185002), 0.32, 0.02)
-HAIR_LIGHT = material("Chestnut hair highlight", (0.18, 0.075, 0.045), 0.30, 0.02)
-BROW = material("Natural chestnut eyebrows #5A3828", (0.1022417, 0.0395462, 0.0212190), 0.62, 0.0)
+HAIR = material("Natural silver hair #C2C7CF", (0.5395, 0.5711, 0.6240), 0.38, 0.015)
+HAIR_LIGHT = material("Silver hair highlight", (0.694, 0.723, 0.776), 0.34, 0.01)
+BROW = material("Cool ash-taupe eyebrows #777985", (0.184, 0.191, 0.221), 0.62, 0.0)
 EYE_WHITE = material("Eye ivory", (0.92, 0.94, 0.96), 0.19)
-IRIS = material("Warm hazel brown iris", (0.12, 0.055, 0.025), 0.17, 0.02)
+IRIS = material("Grey-blue iris #8FAFC4", (0.27, 0.423, 0.552), 0.19, 0.01)
 TEETH = material("Natural ivory enamel", (0.86, 0.80, 0.68), 0.30)
 _teeth_shader = TEETH.node_tree.nodes.get("Principled BSDF")
 if _teeth_shader and "Subsurface Weight" in _teeth_shader.inputs:
@@ -271,23 +271,52 @@ collar = uv_sphere("Uniform collar", (0, -0.015, 1.35), (0.31, 0.27, 0.12), DARK
 skin_to(collar, "Neck")
 
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
-# Shape the base ellipsoid into a softer, more human head silhouette:
-# narrower temples and jaw, gently fuller cheekbones, and a less spherical chin.
+# Anatomical first-pass shaping over the base head volume.
+# Shape the base ellipsoid into a softer silhouette: narrower temples and jaw, gently fuller cheekbones.
+# Coordinates: face points toward -Y; all deformations are smooth and bounded.
+def _head_gaussian(value, center, width):
+    return math.exp(-((value - center) / width) ** 2)
+
 for vertex in head.data.vertices:
     x, y, z = vertex.co
     z_norm = z / 0.60
     abs_x = abs(x) / 0.47
-    if z_norm < -0.10:
-        jaw_t = min(1.0, max(0.0, (-z_norm - 0.10) / 0.90))
-        vertex.co.x *= 1.0 - 0.23 * jaw_t
-        vertex.co.y *= 1.0 - 0.035 * jaw_t
-    elif 0.04 < z_norm < 0.42:
-        cheek_t = max(0.0, 1.0 - abs(z_norm - 0.20) / 0.22)
-        vertex.co.x *= 1.0 + 0.045 * cheek_t
-    if z_norm > 0.36:
-        temple_t = min(1.0, (z_norm - 0.36) / 0.40)
-        vertex.co.x *= 1.0 - 0.035 * temple_t
-    # Slightly flatten the rear skull while retaining a rounded forehead.
+    front = max(0.0, min(1.0, (-y - 0.035) / 0.30))
+
+    # Taper the lower jaw toward a narrower, softly squared chin.
+    if z_norm < -0.08:
+        jaw_t = min(1.0, max(0.0, (-z_norm - 0.08) / 0.88))
+        vertex.co.x *= 1.0 - 0.27 * jaw_t
+        vertex.co.y *= 1.0 - 0.045 * jaw_t
+
+    # Cheekbone volume and temporal transition.
+    cheek = _head_gaussian(abs_x, 0.56, 0.25) * _head_gaussian(z_norm, 0.02, 0.23) * front
+    vertex.co.x *= 1.0 + 0.075 * cheek
+    vertex.co.y -= 0.012 * cheek
+    temple = _head_gaussian(abs_x, 0.82, 0.20) * _head_gaussian(z_norm, 0.34, 0.34)
+    vertex.co.x *= 1.0 - 0.055 * temple
+
+    # Recessed orbital regions with a subtle supraorbital/brow transition.
+    orbit = _head_gaussian(abs_x, 0.43, 0.20) * _head_gaussian(z_norm, 0.18, 0.16) * front
+    brow = _head_gaussian(abs_x, 0.43, 0.22) * _head_gaussian(z_norm, 0.39, 0.10) * front
+    vertex.co.y += 0.012 * orbit
+    vertex.co.y -= 0.008 * brow
+
+    # Continuous bridge, tip and alar transitions; avoid a detached primitive nose.
+    bridge = _head_gaussian(abs_x, 0.0, 0.17) * _head_gaussian(z_norm, -0.055, 0.29) * front
+    tip = _head_gaussian(abs_x, 0.0, 0.19) * _head_gaussian(z_norm, -0.31, 0.13) * front
+    alae = _head_gaussian(abs_x, 0.27, 0.13) * _head_gaussian(z_norm, -0.29, 0.12) * front
+    vertex.co.y -= 0.028 * bridge + 0.042 * tip + 0.014 * alae
+
+    # Subtle perioral support, philtrum transition and chin pad.
+    muzzle = _head_gaussian(abs_x, 0.24, 0.28) * _head_gaussian(z_norm, -0.43, 0.16) * front
+    philtrum = _head_gaussian(abs_x, 0.0, 0.09) * _head_gaussian(z_norm, -0.43, 0.10) * front
+    chin = _head_gaussian(abs_x, 0.0, 0.28) * _head_gaussian(z_norm, -0.77, 0.15) * front
+    vertex.co.y -= 0.008 * muzzle
+    vertex.co.y += 0.004 * philtrum
+    vertex.co.y -= 0.012 * chin
+
+    # Preserve a rounded cranial vault and slightly flatten the rear skull.
     if y > 0.18:
         vertex.co.y *= 0.94
 head.data.update()
@@ -396,7 +425,7 @@ head, lower_face = split_face_morph_mesh(
 )
 
 # ---------------------------------------------------------------------------
-# Surface-fitted chestnut eyebrow groom: 360 tapered fibers per side, projected
+# Surface-fitted cool ash-taupe eyebrow groom: 360 tapered fibers per side, projected
 # onto the actual upper-face mesh and weighted to the Head bone.
 # ---------------------------------------------------------------------------
 def create_eyebrow_groom(side, center_x, count=360):
@@ -584,7 +613,7 @@ def _image_from_array(name, rgb):
 
 
 def make_iris_image(size=256):
-    """Warm brown iris: radial fibres, amber collarette, crypts and a dark limbal ring."""
+    """Grey-blue iris: radial fibres, cool collarette, crypts and a dark limbal ring."""
     rng = np.random.default_rng(11)
     axis = np.linspace(-1.0, 1.0, size)
     u, v = np.meshgrid(axis, axis)
@@ -595,16 +624,16 @@ def make_iris_image(size=256):
         fibre += np.sin(theta * rng.integers(9, 38) + rng.uniform(0, 6.283)
                         + rng.uniform(-1.5, 1.5) * r * 3.0)
     fibre = np.clip(0.5 + fibre / 7.0 * 1.1, 0.0, 1.0)
-    amber = np.array([0.52, 0.34, 0.19])
-    olive = np.array([0.32, 0.19, 0.10])
-    brown = np.array([0.055, 0.030, 0.018])
+    amber = np.array([0.66, 0.76, 0.84])
+    olive = np.array([0.40, 0.53, 0.65])
+    brown = np.array([0.10, 0.15, 0.22])
     t_out = _smoothstep(0.50, 0.70, r)[..., None]
     base = amber * (1.0 - t_out) + olive * t_out
     t_edge = _smoothstep(0.72, 0.92, r)[..., None]
     base = base * (1.0 - t_edge) + brown * t_edge
     base = base * (0.85 + 0.55 * fibre[..., None])
     ring = np.exp(-((r - 0.64) / 0.035) ** 2)[..., None] * 0.30
-    base = base + np.array([0.72, 0.45, 0.22]) * ring
+    base = base + np.array([0.76, 0.84, 0.92]) * ring
     noise = np.zeros_like(r)
     for _ in range(6):
         noise += np.sin(u * rng.uniform(5, 13) + v * rng.uniform(5, 13) + rng.uniform(0, 6.283))
@@ -614,8 +643,8 @@ def make_iris_image(size=256):
     base = base * (1.0 - 0.45 * crypts[..., None])
     base = base * (0.55 + 0.45 * _smoothstep(0.44, 0.54, r))[..., None]
     limbal = _smoothstep(0.86, 0.99, r)[..., None]
-    base = base * (1.0 - limbal) + np.array([0.025, 0.014, 0.010]) * limbal
-    return _image_from_array("Iris hazel-brown albedo", base)
+    base = base * (1.0 - limbal) + np.array([0.075, 0.105, 0.15]) * limbal
+    return _image_from_array("Iris grey-blue albedo", base)
 
 
 def make_sclera_image(size=256):
@@ -1137,11 +1166,11 @@ def make_hair_card_image(width=128, height=256):
     profile = np.abs(frac - 0.5) < 0.40
     centre = np.abs(uu - 0.5) < 0.26
     alpha = ((profile | centre) & (vv < length + jitter)).astype(np.float32)
-    base = np.array([0.294, 0.180, 0.145])
+    base = np.array([0.76, 0.79, 0.84])
     sheen = np.exp(-((vv - 0.38) / 0.13) ** 2)[..., None] * 0.42
     root_dark = (0.62 + 0.38 * _smoothstep(0.0, 0.22, vv))[..., None]
-    tip_warm = _smoothstep(0.65, 1.0, vv)[..., None] * np.array([0.06, 0.035, 0.025])
-    colour = base * brightness[..., None] * root_dark + np.array([0.42, 0.25, 0.18]) * sheen + tip_warm
+    tip_warm = _smoothstep(0.65, 1.0, vv)[..., None] * np.array([0.025, 0.030, 0.040])
+    colour = base * brightness[..., None] * root_dark + np.array([0.90, 0.92, 0.96]) * sheen + tip_warm
     rgba = np.ones((height, width, 4), dtype=np.float32)
     rgba[..., :3] = np.clip(colour, 0.0, 1.0)
     rgba[..., 3] = alpha

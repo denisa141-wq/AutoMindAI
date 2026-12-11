@@ -10,6 +10,7 @@ Validate with: python tools/update_file_manifest.py --check
 .gitignore
 CMakeLists.txt
 README.md
+Source/AutoMindAI/Avatar/AssistantAppearance.hpp
 TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
@@ -77,6 +78,8 @@ docs/ASSISTANT_PROFILE.md
 docs/AUDIT_0.26.1.md
 docs/AVATAR_DESIGN.md
 docs/AVATAR_EYE_ANATOMY_AND_GAZE.md
+docs/AVATAR_HEAD_GEOMETRY_STAGE1.md
+docs/AVATAR_HEAD_SKELETON_SPEC.md
 docs/AVATAR_ORAL_ANATOMY.md
 docs/AVATAR_RIGGING_GUIDE.md
 docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
@@ -368,6 +371,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_avatar_head_geometry_contract.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_tongue_asset_contract.py

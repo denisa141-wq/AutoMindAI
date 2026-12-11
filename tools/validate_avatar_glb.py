@@ -177,7 +177,7 @@ def validate_document(document: dict[str, Any], manifest: dict[str, Any]) -> lis
     return errors
 
 
-SUPPORTED_MANIFEST_SCHEMA_VERSIONS = frozenset({1, 2})
+SUPPORTED_MANIFEST_SCHEMA_VERSIONS = frozenset({1, 2, 3})
 
 
 def validate_manifest_schema(manifest: Any) -> None:
