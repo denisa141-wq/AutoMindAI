@@ -17,6 +17,7 @@ This document separates implemented build targets from runtime compatibility cla
 - The Win32 CI job verifies a 32-bit build on a modern Windows runner. It does not prove runtime compatibility with Windows 7.
 - Windows 7 requires a pinned legacy compiler/runtime, API audit, and tests on Windows 7 x86 and x64 VMs. Newer hardware inventory and .NET worker targets must remain capability-gated.
 - The Android app currently uses Kotlin and has no configured CMake/NDK target. ARM ABI support must be claimed only after native libraries are built and the APK is inspected and tested on matching devices.
+- Android Keystore HMAC code is compiled in the Android app; JVM unit tests use an injected test authenticator and do not validate device Keystore behavior.
 - Android API 26 is the declared minimum. Raising it requires an explicit product decision.
 
 ## Required release matrix
