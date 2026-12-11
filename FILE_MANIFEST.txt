@@ -418,6 +418,8 @@ tools/setup_whisper_stt.ps1
 tools/update_file_manifest.py
 tools/validate_avatar_geometry.py
 tools/validate_avatar_glb.py
+ tests/test_avatar_head_geometry_contract.py
+ docs/AVATAR_HEAD_GEOMETRY_STAGE1.md
 tools/validate_avatar_production_readiness.py
 tools/validate_balsam_avatar.py
 tools/validate_voice_pipeline.py
