@@ -86,6 +86,41 @@ def main() -> int:
     require("Sequence <= static_cast<double>(LastInboundSequence)" in inbound,
             "Duplicate or replayed inbound sequence values must be rejected.")
 
+    # Audio payloads are decoded only after metadata and exact byte-size checks.
+    require('Type == TEXT("speech.audio")' in inbound and
+            'FBase64::Decode(EncodedData, Pcm)' in inbound and
+            'TEXT("channels"), Channels' in inbound and "Channels != 1.0" in inbound and
+            "OnSpeechAudioChunk.Broadcast" in inbound,
+            "The Unreal client must validate and broadcast decoded PCM audio chunks.")
+    require("SpeechAudioAssembly.Append(Pcm);" in inbound and
+            "Index != NextSpeechAudioChunkIndex" in inbound and
+            "ExpectedSpeechAudioChunkCount != Count" in inbound,
+            "PCM chunks must be assembled in strict order for one consistent turn.")
+    require("MaxAssembledAudioBytes = 1024 * 1024" in inbound and
+            "OnSpeechAudioReady.Broadcast(TurnId, SpeechAudioAssembly);" in inbound and
+            "AssemblyTimeoutSeconds = 10.0" in source,
+            "Completed PCM turns must be emitted once with bounded size and an active timeout.")
+    require("SpeechAudioAssembly.Reset();" in stop and
+            "ActiveSpeechAudioTurnId.Reset();" in stop and
+            "SpeechAudioAssemblyTickerHandle.IsValid()" in stop,
+            "Companion shutdown must discard incomplete PCM assembly state and cancel its timeout ticker.")
+    require("HandleSpeechAudioAssemblyTimeout" in source and
+            "AddTicker(" in inbound and
+            "AssemblyTimeoutSeconds = 10.0" in source and
+            "discarded incomplete speech PCM assembly after timeout" in source,
+            "Incomplete PCM assembly must be cleared by an active ticker even when no further chunks arrive.")
+    require('TEXT("turn_id"), StartedTurnId' in inbound and
+            "ActiveSpeechAudioTurnId = StartedTurnId;" in inbound and
+            "ActiveSpeechAudioTurnId.IsEmpty() || ActiveSpeechAudioTurnId != TurnId" in inbound,
+            "PCM chunks must match the turn announced by speech.started.")
+    require("NextSpeechAudioChunkIndex != 0 || SpeechAudioAssembly.Num() != 0" in inbound,
+            "Duplicate chunk zero must not silently restart an active PCM assembly.")
+    require('FSpeechAudioChunkReceived OnSpeechAudioChunk' in header and
+            'const FString&, TurnId' in header and
+            'OnSpeechAudioChunk.Broadcast(TurnId, Pcm' in source and
+            'speech-pcm-s16le-16khz' in source,
+            "The Unreal client must advertise and expose the PCM audio capability.")
+
     # Reconnect and authentication timeout are bounded and cancellable.
     require("FMath::Min(30.0f" in reconnect and "FMath::Pow(2.0f" in reconnect,
             "Reconnect delay must use capped exponential backoff.")

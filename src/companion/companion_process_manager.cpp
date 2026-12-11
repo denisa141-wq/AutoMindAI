@@ -2,6 +2,7 @@
 
 #include <QProcessEnvironment>
 #include <QRandomGenerator>
+#include <QJsonDocument>
 #include <QUuid>
 
 namespace automind::companion {
@@ -167,6 +168,49 @@ bool CompanionProcessManager::sendSpeechVisemes(const QString& turnId,
     }
     return sendSpeechMessage(QStringLiteral("speech.visemes"), turnId, &events,
                              batchIndex, batchCount, 0, error);
+}
+
+bool CompanionProcessManager::sendSpeechAudio(const QString& turnId, const QByteArray& pcmS16le,
+                                                quint32 sampleRate, QString* error) {
+    constexpr qsizetype kChunkBytes = 12 * 1024;
+    constexpr qsizetype kMaxChunks = 128;
+    constexpr qsizetype kMaxAudioBytes = 1024 * 1024;
+    if (!server_.isAuthenticated()) {
+        if (error) *error = QStringLiteral("Unreal companion is not connected");
+        return false;
+    }
+    if (turnId.isEmpty() || turnId.size() > 128 || sampleRate != 16000 ||
+        pcmS16le.isEmpty() || (pcmS16le.size() % 2) != 0 ||
+        pcmS16le.size() > kMaxAudioBytes) {
+        if (error) *error = QStringLiteral("Invalid PCM audio turn, format or size");
+        return false;
+    }
+    const qsizetype chunkCount = (pcmS16le.size() + kChunkBytes - 1) / kChunkBytes;
+    if (chunkCount < 1 || chunkCount > kMaxChunks) {
+        if (error) *error = QStringLiteral("PCM audio chunk count exceeds limit");
+        return false;
+    }
+    for (qsizetype index = 0; index < chunkCount; ++index) {
+        const QByteArray chunk = pcmS16le.mid(index * kChunkBytes, kChunkBytes);
+        Message message;
+        message.type = QStringLiteral("speech.audio");
+        message.session_id = sessionId_;
+        message.sequence = ++outboundSequence_;
+        message.payload.insert(QStringLiteral("turn_id"), turnId);
+        message.payload.insert(QStringLiteral("encoding"), QStringLiteral("pcm_s16le"));
+        message.payload.insert(QStringLiteral("sample_rate"), static_cast<int>(sampleRate));
+        message.payload.insert(QStringLiteral("channels"), 1);
+        message.payload.insert(QStringLiteral("chunk_index"), static_cast<int>(index));
+        message.payload.insert(QStringLiteral("chunk_count"), static_cast<int>(chunkCount));
+        message.payload.insert(QStringLiteral("byte_count"), chunk.size());
+        message.payload.insert(QStringLiteral("data"), QString::fromLatin1(chunk.toBase64()));
+        if (!server_.send(message, error)) {
+            --outboundSequence_;
+            return false;
+        }
+    }
+    if (error) error->clear();
+    return true;
 }
 
 bool CompanionProcessManager::sendSpeechEnded(const QString& turnId, QString* error) {
