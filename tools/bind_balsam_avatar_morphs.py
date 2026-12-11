@@ -35,6 +35,11 @@ NAMED_MODEL_BINDINGS = {
         "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft",
         "mouthFrownRight", "jawOpen", "mouthPucker",
     ],
+    "MouthInterior": ["jawOpen"],
+    "Jaw_Morphs": [
+        "jawOpen", "jawForward", "jawLeft", "jawRight",
+        "jawClench", "jawShiftLeft", "jawShiftRight",
+    ],
     "UpperLip": [
         "mouthSmileLeft", "mouthSmileRight", "upperLipRaiseLeft", "upperLipRaiseRight",
         "upperLipSneerLeft", "upperLipSneerRight", "upperLipPress", "upperLipPucker", "jawOpen",
@@ -55,6 +60,7 @@ EXTRA_PROPERTIES = [
     "upperLipPress", "upperLipPucker",
     "lowerLipRaise", "lowerLipDepress", "lowerLipOut", "lowerLipIn",
     "lowerLipPressLeft", "lowerLipPressRight",
+    "jawForward", "jawLeft", "jawRight", "jawClench", "jawShiftLeft", "jawShiftRight",
     "tongueOut", "tongueUp", "tongueDown", "tongueCurl", "tongueLeft", "tongueRight",
 ]
 ALL_PROPERTIES = list(dict.fromkeys([*TARGET_BINDINGS.values(), *EXTRA_PROPERTIES]))
