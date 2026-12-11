@@ -408,25 +408,19 @@ def _png_chunk(chunk_type, payload):
     )
 
 
-def _write_png_from_image(image, filepath):
-    """Write generated Blender pixels directly as a standards-compliant RGBA PNG."""
-    width, height = image.size
-    pixels = np.empty(len(image.pixels), dtype=np.float32)
-    image.pixels.foreach_get(pixels)
-    channels = int(image.channels)
-    if width <= 0 or height <= 0 or channels not in (3, 4) or pixels.size != width * height * channels:
-        raise RuntimeError(
-            f"Generated image has an unexpected pixel layout: "
-            f"{width}x{height}, {channels} channels, {pixels.size} values"
-        )
-    source_pixels = np.clip(pixels.reshape(height, width, channels), 0.0, 1.0)
+def _write_png_from_array(pixel_array, filepath):
+    """Write an RGB/RGBA float array as an sRGB PNG without Blender's image writer."""
+    pixels = np.asarray(pixel_array, dtype=np.float32)
+    if pixels.ndim != 3 or pixels.shape[2] not in (3, 4):
+        raise RuntimeError(f"Unexpected generated texture array shape: {pixels.shape}")
+    height, width, channels = pixels.shape
+    if width <= 0 or height <= 0 or not np.isfinite(pixels).all():
+        raise RuntimeError("Generated texture array is empty or contains non-finite values")
+    rgba = np.clip(pixels, 0.0, 1.0)
     if channels == 3:
         rgba = np.concatenate(
-            (source_pixels, np.ones((height, width, 1), dtype=np.float32)), axis=2
+            (rgba, np.ones((height, width, 1), dtype=np.float32)), axis=2
         )
-    else:
-        rgba = source_pixels
-    # Blender exposes image pixels in linear space; PNG color channels are sRGB.
     rgb = rgba[..., :3]
     srgb = np.where(
         rgb <= 0.0031308,
@@ -435,11 +429,10 @@ def _write_png_from_image(image, filepath):
     )
     encoded = np.concatenate((np.clip(srgb, 0.0, 1.0), rgba[..., 3:4]), axis=2)
     byte_pixels = np.rint(encoded * 255.0).astype(np.uint8)
-    # Blender's first row is the bottom row; PNG scanlines start at the top.
-    raw = b"".join(b"\x00" + row.tobytes() for row in byte_pixels[::-1])
+    raw = b"".join(b"\\x00" + row.tobytes() for row in byte_pixels[::-1])
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     png = (
-        b"\x89PNG\r\n\x1a\n"
+        b"\\x89PNG\\r\\n\\x1a\\n"
         + _png_chunk(b"IHDR", ihdr)
         + _png_chunk(b"IDAT", zlib.compress(raw, level=9))
         + _png_chunk(b"IEND", b"")
@@ -447,19 +440,22 @@ def _write_png_from_image(image, filepath):
     filepath.write_bytes(png)
 
 
-def _save_generated_image(image, name):
+def _save_generated_image(image, name, source_pixels=None):
     texture_dir = Path(__file__).resolve().parents[1] / "build" / "avatar_textures"
     texture_dir.mkdir(parents=True, exist_ok=True)
     filepath = texture_dir / (name.lower().replace(" ", "_") + ".png")
 
-    image.update()
-    source_max = _image_rgb_max(image)
-    if source_max < 0.01:
-        raise RuntimeError(f"Generated texture {name!r} has no visible RGB pixels")
+    if source_pixels is None:
+        source_pixels = np.empty(len(image.pixels), dtype=np.float32)
+        image.pixels.foreach_get(source_pixels)
+        source_pixels = source_pixels.reshape(image.size[1], image.size[0], image.channels)
+    source_max = float(np.asarray(source_pixels)[..., :3].max())
+    if not np.isfinite(source_pixels).all() or source_max < 0.01:
+        raise RuntimeError(f"Generated texture {name!r} has no visible finite RGB pixels")
 
-    # Avoid Blender's headless Image.save/save_render path, which produced
-    # black PNGs for generated images in the CI Blender 4.2 runtime.
-    _write_png_from_image(image, filepath)
+    # Encode from the original NumPy source. Blender's generated-image pixel
+    # buffer was observed as zeroed for the second texture in headless CI.
+    _write_png_from_array(source_pixels, filepath)
     packed_image = bpy.data.images.load(str(filepath), check_existing=False)
     packed_image.colorspace_settings.name = "sRGB"
     decoded_max = _image_rgb_max(packed_image)
@@ -500,7 +496,7 @@ def _image_from_array(name, rgb):
     image.pixels.foreach_set(rgba.ravel().tolist())
     image.colorspace_settings.name = "sRGB"
     image.update()
-    return _save_generated_image(image, name)
+    return _save_generated_image(image, name, rgb)
 
 
 def make_iris_image(size=256):
@@ -1036,7 +1032,7 @@ def make_hair_card_image(width=128, height=256):
     image.pixels.foreach_set(rgba.ravel().tolist())
     image.colorspace_settings.name = "sRGB"
     image.alpha_mode = "STRAIGHT"
-    return _save_generated_image(image, "Hair strands albedo")
+    return _save_generated_image(image, "Hair strands albedo", rgba)
 
 
 HAIR_CARD = material("Hair strand cards", (1.0, 1.0, 1.0), 0.36)
