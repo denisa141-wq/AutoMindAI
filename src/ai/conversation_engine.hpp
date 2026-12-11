@@ -9,6 +9,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <stop_token>
 #include <vector>
 
 namespace automind::ai {
@@ -38,6 +39,7 @@ public:
         std::shared_ptr<LocalKnowledgeStore> knowledge_store = {});
 
     ConversationResult send(std::string user_text);
+    ConversationResult send(std::string user_text, std::stop_token cancellation);
     void reset();
     std::vector<ChatMessage> history() const;
     // Restore only user/assistant turns; system prompts are always rebuilt locally.
