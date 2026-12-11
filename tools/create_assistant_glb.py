@@ -291,29 +291,29 @@ for vertex in head.data.vertices:
     # Cheekbone volume and temporal transition.
     cheek = _head_gaussian(abs_x, 0.56, 0.25) * _head_gaussian(z_norm, 0.02, 0.23) * front
     vertex.co.x *= 1.0 + 0.075 * cheek
-    vertex.co.y -= 0.026 * cheek
+    vertex.co.y -= 0.012 * cheek
     temple = _head_gaussian(abs_x, 0.82, 0.20) * _head_gaussian(z_norm, 0.34, 0.34)
     vertex.co.x *= 1.0 - 0.055 * temple
 
     # Recessed orbital regions with a subtle supraorbital/brow transition.
     orbit = _head_gaussian(abs_x, 0.43, 0.20) * _head_gaussian(z_norm, 0.18, 0.16) * front
     brow = _head_gaussian(abs_x, 0.43, 0.22) * _head_gaussian(z_norm, 0.39, 0.10) * front
-    vertex.co.y += 0.030 * orbit
-    vertex.co.y -= 0.020 * brow
+    vertex.co.y += 0.012 * orbit
+    vertex.co.y -= 0.008 * brow
 
     # Continuous bridge, tip and alar transitions; avoid a detached primitive nose.
     bridge = _head_gaussian(abs_x, 0.0, 0.17) * _head_gaussian(z_norm, -0.055, 0.29) * front
     tip = _head_gaussian(abs_x, 0.0, 0.19) * _head_gaussian(z_norm, -0.31, 0.13) * front
     alae = _head_gaussian(abs_x, 0.27, 0.13) * _head_gaussian(z_norm, -0.29, 0.12) * front
-    vertex.co.y -= 0.075 * bridge + 0.105 * tip + 0.030 * alae
+    vertex.co.y -= 0.028 * bridge + 0.042 * tip + 0.014 * alae
 
     # Subtle perioral support, philtrum transition and chin pad.
     muzzle = _head_gaussian(abs_x, 0.24, 0.28) * _head_gaussian(z_norm, -0.43, 0.16) * front
     philtrum = _head_gaussian(abs_x, 0.0, 0.09) * _head_gaussian(z_norm, -0.43, 0.10) * front
     chin = _head_gaussian(abs_x, 0.0, 0.28) * _head_gaussian(z_norm, -0.77, 0.15) * front
-    vertex.co.y -= 0.020 * muzzle
-    vertex.co.y += 0.010 * philtrum
-    vertex.co.y -= 0.030 * chin
+    vertex.co.y -= 0.008 * muzzle
+    vertex.co.y += 0.004 * philtrum
+    vertex.co.y -= 0.012 * chin
 
     # Preserve a rounded cranial vault and slightly flatten the rear skull.
     if y > 0.18:
