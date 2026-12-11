@@ -59,6 +59,26 @@ jobs:
           blender --background --python-exit-code 1 --python tools/validate_avatar_geometry.py -- \
             --asset "$RUNNER_TEMP/automindai_assistant_female.glb"
 
+      - name: Install Qt Quick 3D 6.8.3 for Balsam import
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: 'qtquick3d'
+          cache: true
+
+      - name: Convert GLB to Qt Quick 3D and bind semantic morphs
+        shell: bash
+        run: |
+          BALSAM="$(command -v balsam || find "$QT_ROOT_DIR" -type f -name balsam -print -quit)"
+          test -n "$BALSAM"
+          python tools/build_balsam_avatar.py \
+            --balsam "$BALSAM" \
+            --input "$RUNNER_TEMP/automindai_assistant_female.glb" \
+            --output "$RUNNER_TEMP/balsam_avatar"
+
       - name: Run avatar regression tests
         run: |
           python -m pip install --disable-pip-version-check pytest
@@ -76,5 +96,6 @@ jobs:
           path: |
             ${{ runner.temp }}/automindai_assistant_female.glb
             build/avatar_preview/
+            ${{ runner.temp }}/balsam_avatar/
           if-no-files-found: warn
           retention-days: 14
