@@ -27,6 +27,7 @@
 #include <QStandardPaths>
 #include <QSettings>
 #include <QThread>
+#include <QTimer>
 #include <QVariantMap>
 #include <QUuid>
 #include <QDateTime>
@@ -34,6 +35,7 @@
 
 #include <filesystem>
 #include <chrono>
+#include <stop_token>
 #include <limits>
 #include <algorithm>
 #include <utility>
@@ -539,7 +541,13 @@ void ChatController::restoreEngineHistory() {
 
 void ChatController::sendMessage(const QString& message) {
     const QString trimmed = message.trimmed();
-    if (trimmed.isEmpty() || busy_) return;
+    if (trimmed.isEmpty()) return;
+    if (busy_) {
+        // A new user utterance takes priority over the current assistant turn.
+        pendingUserMessage_ = trimmed;
+        cancelCurrentTurn();
+        return;
+    }
     if (!engine_) {
         setStatus(QStringLiteral("Локальный AI не инициализирован. Проверь ai.local_base_url и ai.local_model."));
         return;
@@ -630,21 +638,49 @@ void ChatController::sendMessage(const QString& message) {
     taskRequest.requires_memory_budget = localModelIsOnnx_;
     taskRequest.estimated_memory_mb = localModelMemoryEstimateMb_;
 
+    activeTurnId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (!turnCoordinator_.begin(activeTurnId_.toStdString())) {
+        activeTurnId_.clear();
+        setStatus(QStringLiteral("Не удалось открыть новый ход диалога."));
+        return;
+    }
+    activeCancellation_ = std::make_shared<std::stop_source>();
+    const auto cancellation = activeCancellation_;
+
     setBusy(true);
     setStatus(QStringLiteral("Ожидание ресурса AI-планировщика…"));
 
     const QPointer<ChatController> guard(this);
     const auto engine = engine_;
+    const QString turnId = activeTurnId_;
     auto* scheduler = &taskScheduler_;
-    thread_ = QThread::create([guard, engine, scheduler, taskRequest, trimmed]() {
+    thread_ = QThread::create([guard, engine, scheduler, taskRequest, trimmed, turnId, cancellation]() {
         std::string admissionError;
         auto lease = scheduler->acquire(taskRequest, std::chrono::seconds(30), &admissionError);
-        const auto result = lease
-            ? engine->send(trimmed.toStdString())
-            : automind::ai::ConversationResult{false, {}, std::move(admissionError)};
-        if (!guard) return;
-        QMetaObject::invokeMethod(guard, [guard, result]() {
-            if (!guard) return;
+        automind::ai::ConversationResult result;
+        if (cancellation->stop_requested()) {
+            result = {false, {}, "Conversation turn cancelled"};
+        } else if (lease) {
+            // ConversationEngine currently exposes synchronous provider generation.
+            // Preserve history and suppress the result if cancellation arrives while it runs.
+            if (guard) (void)guard->turnCoordinator_.transition(
+                turnId.toStdString(), automind::ai::ConversationTurnState::Thinking);
+            const auto previousHistory = engine->history();
+            result = engine->send(trimmed.toStdString(), cancellation->get_token());
+            if (cancellation->stop_requested()) {
+                (void)engine->restore_history(previousHistory);
+                result = {false, {}, "Conversation turn cancelled"};
+            } else if (result.success && guard) {
+                (void)guard->turnCoordinator_.transition(
+                    turnId.toStdString(), automind::ai::ConversationTurnState::Speaking);
+            }
+        } else {
+            result = {false, {}, std::move(admissionError)};
+        }
+        if (!guard || cancellation->stop_requested()) return;
+        QMetaObject::invokeMethod(guard, [guard, result, turnId, cancellation]() {
+            if (!guard || cancellation->stop_requested() ||
+                !guard->turnCoordinator_.is_current(turnId.toStdString())) return;
             if (result.success) {
                 QVariantMap assistantItem;
                 assistantItem.insert(QStringLiteral("role"), QStringLiteral("AutoMindAI"));
@@ -663,20 +699,37 @@ void ChatController::sendMessage(const QString& message) {
                 errorItem.insert(QStringLiteral("role"), QStringLiteral("Ошибка"));
                 errorItem.insert(QStringLiteral("content"), QString::fromStdString(result.error));
                 guard->messages_.append(errorItem);
-                // Keep the submitted user turn in restored context after a failed request.
                 guard->restoreEngineHistory();
                 guard->setStatus(QStringLiteral("Запрос завершился ошибкой."));
             }
+            (void)guard->turnCoordinator_.complete(turnId.toStdString());
             emit guard->interactionModeChanged();
             emit guard->messagesChanged();
         }, Qt::QueuedConnection);
     });
-    connect(thread_, &QThread::finished, this, [this]() {
+    connect(thread_, &QThread::finished, this, [this, turnId]() {
         thread_.clear();
+        if (activeTurnId_ == turnId) {
+            activeTurnId_.clear();
+            activeCancellation_.reset();
+        }
         setBusy(false);
+        if (!pendingUserMessage_.isEmpty()) {
+            const QString nextMessage = pendingUserMessage_;
+            pendingUserMessage_.clear();
+            QTimer::singleShot(0, this, [this, nextMessage]() { sendMessage(nextMessage); });
+        }
     });
     connect(thread_, &QThread::finished, thread_, &QObject::deleteLater);
     thread_->start();
+}
+
+void ChatController::cancelCurrentTurn() {
+    if (!busy_ || activeTurnId_.isEmpty()) return;
+    if (activeCancellation_) activeCancellation_->request_stop();
+    (void)turnCoordinator_.cancel(activeTurnId_.toStdString());
+    emit assistantResponseCancelled();
+    setStatus(QStringLiteral("Текущий ответ отменяется; новый запрос будет обработан после остановки текущего вызова."));
 }
 
 void ChatController::clearHistory() {

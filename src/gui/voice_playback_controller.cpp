@@ -260,6 +260,8 @@ void VoicePlaybackController::setEnabled(bool enabled) {
 }
 
 void VoicePlaybackController::stop() {
+    // Invalidate any synthesis result that has not reached the audio device yet.
+    ++synthesisGeneration_;
     if (lipSyncTimer_) lipSyncTimer_->stop();
 #ifdef AUTOMINDAI_HAS_COMPANION_WEBSOCKETS
     if (!activeTurnId_.isEmpty() && companion_) {
@@ -311,9 +313,10 @@ void VoicePlaybackController::speak(const QString& text) {
     const auto requestedStyle = voiceStyle_;
 
     stop();
+    const std::uint64_t requestedGeneration = synthesisGeneration_;
     setStatus(QStringLiteral("Синтезирую речь..."));
     const std::string utf8 = text.toUtf8().toStdString();
-    synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, qwen3Available, qwen3Engine, canoraEngine, piperEngine, requestedSpeed, requestedStyle]() {
+    synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, qwen3Available, qwen3Engine, canoraEngine, piperEngine, requestedSpeed, requestedStyle, requestedGeneration]() {
         automind::voice::VoiceManager manager;
         if (qwen3Available) manager.add_engine(qwen3Engine);
         if (maleVoice) {
@@ -331,8 +334,8 @@ void VoicePlaybackController::speak(const QString& text) {
         request.style = requestedStyle;
         request.speed = requestedSpeed;
         auto result = manager.synthesize(request);
-        QMetaObject::invokeMethod(this, [this, result = std::move(result), text = QString::fromUtf8(utf8.c_str())]() mutable {
-            if (!enabled()) return;
+        QMetaObject::invokeMethod(this, [this, result = std::move(result), text = QString::fromUtf8(utf8.c_str()), requestedGeneration]() mutable {
+            if (!enabled() || requestedGeneration != synthesisGeneration_) return;
             if (!result.success) {
                 setStatus(QStringLiteral("Ошибка синтеза речи: ") +
                     QString::fromStdString(result.error));

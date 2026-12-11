@@ -190,6 +190,8 @@ int main(int argc, char* argv[]) {
 #endif
     QObject::connect(&chat, &ChatController::assistantResponseReceived,
         &voice, &VoicePlaybackController::speak);
+    QObject::connect(&chat, &ChatController::assistantResponseCancelled,
+        &voice, &VoicePlaybackController::stop);
     SpeechRecognitionController speech(QString::fromStdString(configPath.string()));
     QObject::connect(&speech, &SpeechRecognitionController::transcriptReady,
         &chat, &ChatController::sendMessage);

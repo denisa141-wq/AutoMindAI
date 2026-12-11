@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <memory>
+#include <stop_token>
 #include <string>
 #include <utility>
 #include <vector>
@@ -34,6 +35,12 @@ class IHttpTransport {
 public:
     virtual ~IHttpTransport() = default;
     virtual HttpResponse post(const HttpRequest& request) = 0;
+    virtual HttpResponse post_cancellable(const HttpRequest& request, std::stop_token cancellation) {
+        if (cancellation.stop_requested()) return {0, {}, "HTTP request cancelled"};
+        auto response = post(request);
+        if (cancellation.stop_requested()) return {0, {}, "HTTP request cancelled"};
+        return response;
+    }
 };
 
 struct OpenAICompatibleSettings {
@@ -51,6 +58,8 @@ public:
     std::string_view id() const noexcept override;
     GenerationResult generate(const std::vector<ChatMessage>& messages,
                               const GenerationOptions& options) override;
+    GenerationResult generate_cancellable(const std::vector<ChatMessage>& messages,
+        const GenerationOptions& options, std::stop_token cancellation) override;
 
 private:
     std::shared_ptr<IHttpTransport> transport_;

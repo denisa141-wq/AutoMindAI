@@ -47,6 +47,11 @@ ConversationEngine::ConversationEngine(
 }
 
 ConversationResult ConversationEngine::send(std::string user_text) {
+    return send(std::move(user_text), {});
+}
+
+ConversationResult ConversationEngine::send(std::string user_text, std::stop_token cancellation) {
+    if (cancellation.stop_requested()) return {false, {}, "Conversation turn cancelled"};
     if (!provider_) return {false, {}, "No AI model provider is configured"};
     if (user_text.empty()) return {false, {}, "Message must not be empty"};
     if (user_text.size() > kMaxMessageBytes) {
@@ -55,6 +60,7 @@ ConversationResult ConversationEngine::send(std::string user_text) {
 
     // Serialize model requests without blocking readers of the conversation state.
     std::lock_guard send_lock(send_mutex_);
+    if (cancellation.stop_requested()) return {false, {}, "Conversation turn cancelled"};
     std::vector<ChatMessage> candidate_history;
     std::vector<ChatMessage> context;
     std::uint64_t history_revision = 0;
@@ -82,12 +88,13 @@ ConversationResult ConversationEngine::send(std::string user_text) {
     // reset(), and mode queries need to remain responsive during a slow request.
     GenerationResult generated;
     try {
-        generated = provider_->generate(context, settings_.generation);
+        generated = provider_->generate_cancellable(context, settings_.generation, cancellation);
     } catch (const std::exception& e) {
         return {false, {}, std::string("Model provider threw an exception: ") + e.what()};
     } catch (...) {
         return {false, {}, "Model provider threw an unknown exception"};
     }
+    if (cancellation.stop_requested()) return {false, {}, "Conversation turn cancelled"};
     if (!generated.success) {
         return {false, {}, generated.error.empty()
             ? "Model provider returned an unsuccessful result" : generated.error};
@@ -101,6 +108,7 @@ ConversationResult ConversationEngine::send(std::string user_text) {
         candidate_history.erase(candidate_history.begin());
     }
     {
+        if (cancellation.stop_requested()) return {false, {}, "Conversation turn cancelled"};
         std::lock_guard state_lock(mutex_);
         // Do not resurrect history if the user cleared or restored it while
         // the model was generating a response.

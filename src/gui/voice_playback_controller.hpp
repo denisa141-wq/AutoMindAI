@@ -81,6 +81,7 @@ private:
     automind::companion::CompanionProcessManager* companion_{nullptr};
     QString activeTurnId_;
     QThread* synthesisThread_{nullptr};
+    std::uint64_t synthesisGeneration_{0};
     QAudioSink* audioSink_{nullptr};
     QTimer* lipSyncTimer_{nullptr};
     QBuffer playbackBuffer_;
