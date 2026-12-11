@@ -18,6 +18,9 @@
 #include <QJsonObject>
 #include <QDebug>
 
+#include <span>
+#include <vector>
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -49,6 +52,15 @@ SpeechRecognitionController::SpeechRecognitionController(const QString& configPa
     const QString root = QDir(configInfo.absolutePath()).absoluteFilePath(QStringLiteral(".."));
     QSettings settings(configPath, QSettings::IniFormat);
     sttEnabled_ = settings.value(QStringLiteral("voice.stt.enabled"), true).toBool();
+    vadEnabled_ = settings.value(QStringLiteral("voice.stt.vad.enabled"), true).toBool();
+    automindai::voice::VoiceActivityConfig vadConfig;
+    vadConfig.startConfirmationFrames = static_cast<std::size_t>(
+        qBound(1, settings.value(QStringLiteral("voice.stt.vad.start_frames"), 3).toInt(), 10));
+    vadConfig.endSilenceFrames = static_cast<std::size_t>(
+        qBound(5, settings.value(QStringLiteral("voice.stt.vad.end_silence_frames"), 18).toInt(), 100));
+    vadConfig.minimumSpeechFrames = static_cast<std::size_t>(
+        qBound(1, settings.value(QStringLiteral("voice.stt.vad.minimum_speech_frames"), 4).toInt(), 100));
+    vadDetector_ = automindai::voice::VoiceActivityDetector(vadConfig);
     pythonExecutable_ = settings.value(QStringLiteral("voice.stt.python"), QStringLiteral(".venv-whisper/Scripts/python.exe")).toString();
     pythonExecutable_ = resolvePath(pythonExecutable_, root);
     workerPath_ = resolvePath(settings.value(QStringLiteral("voice.stt.worker"),
@@ -256,6 +268,8 @@ void SpeechRecognitionController::beginCapture() {
     }
     audioSource_ = new QAudioSource(input, captureFormat_, this);
     capturedPcm_.clear();
+    vadInputBuffer_.clear();
+    vadDetector_.reset();
     audioInput_ = audioSource_->start();
     if (!audioInput_) {
         audioSource_->deleteLater();
@@ -273,6 +287,7 @@ void SpeechRecognitionController::beginCapture() {
             return;
         }
         capturedPcm_ += chunk;
+        if (vadEnabled_) processVadAudio(chunk);
     });
     waitingForWorker_ = false;
     recording_ = true;
@@ -377,6 +392,80 @@ QByteArray SpeechRecognitionController::normalizeCapture() const {
         appendLe16(normalized, static_cast<quint16>(pcm));
     }
     return normalized;
+}
+
+
+void SpeechRecognitionController::processVadAudio(const QByteArray& chunk) {
+    if (!recording_ || chunk.isEmpty()) return;
+    const int sampleRate = captureFormat_.sampleRate();
+    const int channels = captureFormat_.channelCount();
+    const int bytesPerFrame = captureFormat_.bytesPerFrame();
+    const int bytesPerSample = channels > 0 ? bytesPerFrame / channels : 0;
+    const int samplesPerVadFrame = sampleRate / 100; // 10 ms frames
+    if (sampleRate < 8'000 || channels < 1 || channels > 2 ||
+        bytesPerFrame <= 0 || bytesPerSample <= 0 || samplesPerVadFrame <= 0) {
+        vadEnabled_ = false;
+        setStatus(QStringLiteral("VAD отключён: неподдерживаемый формат микрофона."));
+        return;
+    }
+
+    vadInputBuffer_ += chunk;
+    const qsizetype vadFrameBytes =
+        static_cast<qsizetype>(samplesPerVadFrame) * bytesPerFrame;
+    while (vadInputBuffer_.size() >= vadFrameBytes && recording_) {
+        std::vector<std::int16_t> mono;
+        mono.reserve(static_cast<std::size_t>(samplesPerVadFrame));
+        for (int frame = 0; frame < samplesPerVadFrame; ++frame) {
+            double mixed = 0.0;
+            const char* frameData = vadInputBuffer_.constData() +
+                static_cast<qsizetype>(frame) * bytesPerFrame;
+            for (int channel = 0; channel < channels; ++channel) {
+                const char* sampleData = frameData + channel * bytesPerSample;
+                double value = 0.0;
+                switch (captureFormat_.sampleFormat()) {
+                case QAudioFormat::UInt8:
+                    value = (static_cast<unsigned char>(*sampleData) - 128) / 128.0;
+                    break;
+                case QAudioFormat::Int16: {
+                    qint16 sample{};
+                    std::memcpy(&sample, sampleData, sizeof(sample));
+                    value = static_cast<double>(sample) / 32768.0;
+                    break;
+                }
+                case QAudioFormat::Int32: {
+                    qint32 sample{};
+                    std::memcpy(&sample, sampleData, sizeof(sample));
+                    value = static_cast<double>(sample) / 2147483648.0;
+                    break;
+                }
+                case QAudioFormat::Float: {
+                    float sample{};
+                    std::memcpy(&sample, sampleData, sizeof(sample));
+                    value = std::isfinite(sample) ? sample : 0.0;
+                    break;
+                }
+                default:
+                    vadEnabled_ = false;
+                    setStatus(QStringLiteral("VAD отключён: формат микрофона не поддерживается."));
+                    return;
+                }
+                mixed += value;
+            }
+            const double normalized = std::clamp(mixed / channels, -1.0, 1.0);
+            mono.push_back(static_cast<std::int16_t>(
+                std::lround(normalized * 32767.0)));
+        }
+        vadInputBuffer_.remove(0, vadFrameBytes);
+        const auto event = vadDetector_.processFrame(
+            std::span<const std::int16_t>(mono.data(), mono.size()));
+        if (event == automindai::voice::VoiceActivityEvent::SpeechStarted) {
+            setStatus(QStringLiteral("Обнаружена речь."));
+        } else if (event == automindai::voice::VoiceActivityEvent::SpeechEnded) {
+            setStatus(QStringLiteral("Речь завершена. Распознаю..."));
+            finishCapture();
+            return;
+        }
+    }
 }
 
 void SpeechRecognitionController::finishCapture() {

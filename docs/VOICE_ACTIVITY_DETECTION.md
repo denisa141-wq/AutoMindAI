@@ -17,3 +17,15 @@ The detector is intentionally independent of Qt and audio hardware. The Qt captu
 
 ## Initial tuning
 Defaults assume normalized RMS levels: speech start 0.018, speech end 0.010, three-frame start confirmation, and 18-frame silence hangover. Tune against recorded quiet speech, background noise, keyboard noise, and engine/workshop recordings before enabling automatic stop in production.
+
+## Qt microphone integration
+
+The desktop SpeechRecognitionController feeds microphone PCM frames into the VAD while retaining the complete original capture for transcription. Input is converted to mono signed PCM16 for VAD analysis using 10 ms frames; the saved WAV continues through the existing normalization path to mono 16 kHz PCM16. Once speech has been detected and the configured silence hangover expires, recording stops automatically and the captured utterance is sent to the resident Faster-Whisper worker. Manual stop remains available. A silent recording that never crosses the speech threshold is bounded by the existing 30-second recording limit.
+
+Settings in `config/default.ini`:
+- `voice.stt.vad.enabled`: enable automatic speech endpointing (default true).
+- `voice.stt.vad.start_frames`: consecutive frames required to confirm speech (clamped to 1–10).
+- `voice.stt.vad.end_silence_frames`: silence frames required to end an utterance (clamped to 5–100; 18 frames = 180 ms).
+- `voice.stt.vad.minimum_speech_frames`: minimum active frames accepted by the detector (clamped to 1–100).
+
+This integration uses energy-based VAD, not neural speech recognition. Validate thresholds with the target microphone and workshop noise before relying on automatic endpointing in a noisy garage.
