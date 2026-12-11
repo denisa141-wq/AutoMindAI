@@ -663,11 +663,16 @@ void ChatController::sendMessage(const QString& message) {
         } else if (lease) {
             // ConversationEngine currently exposes synchronous provider generation.
             // Preserve history and suppress the result if cancellation arrives while it runs.
+            if (guard) (void)guard->turnCoordinator_.transition(
+                turnId.toStdString(), automind::ai::ConversationTurnState::Thinking);
             const auto previousHistory = engine->history();
             result = engine->send(trimmed.toStdString());
             if (cancellation->load(std::memory_order_acquire)) {
                 (void)engine->restore_history(previousHistory);
                 result = {false, {}, "Conversation turn cancelled"};
+            } else if (result.success && guard) {
+                (void)guard->turnCoordinator_.transition(
+                    turnId.toStdString(), automind::ai::ConversationTurnState::Speaking);
             }
         } else {
             result = {false, {}, std::move(admissionError)};
