@@ -1024,6 +1024,11 @@ skin_to(upper_teeth, "Head")
 lower_teeth = build_tooth_arch("Teeth_Lower", LOWER_SIDE, LOWER_FRONT_Y, LOWER_EDGE_Z, False)
 skin_to(lower_teeth, "Jaw")
 add_uniform_morph(lower_teeth, "jawOpen", 0.0, 0.0, JAW_DROP)
+# When the tongue protrudes, retract the lower dental arch slightly behind it.
+# This prevents the lower incisors/canines from visually intersecting the tongue.
+lower_teeth_tongue_out = lower_teeth.shape_key_add(name="tongueOut")
+for vertex in lower_teeth_tongue_out.data:
+    vertex.co += Vector((0.0, 0.032, -0.014))
 
 upper_gum = eyelid_arc("Gum_Upper", arch_points(UPPER_FRONT_Y, UPPER_GUM_Z, 0.095), 0.011, GUM)
 skin_to(upper_gum, "Head")
