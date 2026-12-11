@@ -22,9 +22,11 @@ script_args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 arg_parser = argparse.ArgumentParser()
 arg_parser.add_argument("--output", type=Path, default=ROOT / "assets" / "automindai_assistant_female.glb")
 arg_parser.add_argument("--skip-preview", action="store_true")
+arg_parser.add_argument("--preview-lite", action="store_true", help="Render a compact QA set while keeping the full 24-frame facial animation")
 parsed_args = arg_parser.parse_args(script_args)
 OUT = parsed_args.output.resolve()
 SKIP_PREVIEW = parsed_args.skip_preview
+PREVIEW_LITE = parsed_args.preview_lite
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 # Start from an empty scene.
@@ -1161,6 +1163,7 @@ HAIR_SWAY = {
 }
 FRAME_COUNT = 24
 scene.frame_start, scene.frame_end = 1, FRAME_COUNT
+preview_render_count = 0
 if not SKIP_PREVIEW:
     for frame in range(1, FRAME_COUNT + 1):
         scene.frame_set(frame)
@@ -1203,10 +1206,12 @@ if not SKIP_PREVIEW:
             head_keys[key_name].keyframe_insert(data_path="value", frame=frame)
         for key_name in ("mouthSmileLeft", "mouthSmileRight"):
             lower_face_keys[key_name].keyframe_insert(data_path="value", frame=frame)
-        scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
-        bpy.ops.render.render(write_still=True)
+        if not PREVIEW_LITE or frame in (1, 8, 16, 24):
+            scene.render.filepath = str(preview_dir / f"frame_{frame:03d}.png")
+            bpy.ops.render.render(write_still=True)
+            preview_render_count += 1
 
-print(f"Rendered {FRAME_COUNT} avatar preview frames: {preview_dir}")
+print(f"Rendered {preview_render_count} avatar preview frames for a {FRAME_COUNT}-frame facial loop: {preview_dir}")
 
 if not SKIP_PREVIEW:
     # Close-up stills of the mouth for judging teeth, gums and tongue.
@@ -1228,6 +1233,9 @@ if not SKIP_PREVIEW:
         ("tongue_out", 0.9, 1.0, 0.0, 0.0),
         ("tongue_up", 0.9, 0.0, 1.0, 0.0),
     ]
+    if PREVIEW_LITE:
+        mouth_states = [state for state in mouth_states if state[0] in ("neutral", "open", "tongue_out")]
+        scene.render.resolution_x = scene.render.resolution_y = 384
     for state_name, jaw_value, out_value, up_value, smile_value in mouth_states:
         for mouth_part in JAW_PARTS:
             mouth_part.data.shape_keys.key_blocks["jawOpen"].value = jaw_value
