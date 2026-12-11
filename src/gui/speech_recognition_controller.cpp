@@ -298,6 +298,7 @@ void SpeechRecognitionController::beginCapture() {
                 (static_cast<qint64>(capturedPcm_.size() / frameBytes) * 1000) /
                 captureFormat_.sampleRate());
         }
+        updateAudioLevels(chunk);
         if (vadEnabled_) processVadAudio(chunk);
         else emit diagnosticsChanged();
     });
@@ -412,6 +413,71 @@ QByteArray SpeechRecognitionController::normalizeCapture() const {
 }
 
 
+void SpeechRecognitionController::updateAudioLevels(const QByteArray& chunk) {
+    const int channels = captureFormat_.channelCount();
+    const int bytesPerFrame = captureFormat_.bytesPerFrame();
+    const int bytesPerSample = channels > 0 ? bytesPerFrame / channels : 0;
+    if (chunk.isEmpty() || channels < 1 || channels > 2 ||
+        bytesPerFrame <= 0 || bytesPerSample <= 0) {
+        inputLevel_ = 0.0;
+        peakLevel_ = 0.0;
+        emit diagnosticsChanged();
+        return;
+    }
+
+    const qsizetype completeBytes = chunk.size() - (chunk.size() % bytesPerFrame);
+    const qsizetype frameCount = completeBytes / bytesPerFrame;
+    if (frameCount <= 0) return;
+
+    double sumSquares = 0.0;
+    double peak = 0.0;
+    std::size_t sampleCount = 0;
+    for (qsizetype frame = 0; frame < frameCount; ++frame) {
+        for (int channel = 0; channel < channels; ++channel) {
+            const char* ptr = chunk.constData() + frame * bytesPerFrame +
+                              channel * bytesPerSample;
+            double value = 0.0;
+            switch (captureFormat_.sampleFormat()) {
+            case QAudioFormat::UInt8:
+                value = (static_cast<unsigned char>(*ptr) - 128) / 128.0;
+                break;
+            case QAudioFormat::Int16: {
+                qint16 sample{};
+                std::memcpy(&sample, ptr, sizeof(sample));
+                value = static_cast<double>(sample) / 32768.0;
+                break;
+            }
+            case QAudioFormat::Int32: {
+                qint32 sample{};
+                std::memcpy(&sample, ptr, sizeof(sample));
+                value = static_cast<double>(sample) / 2147483648.0;
+                break;
+            }
+            case QAudioFormat::Float: {
+                float sample{};
+                std::memcpy(&sample, ptr, sizeof(sample));
+                value = std::isfinite(sample) ? static_cast<double>(sample) : 0.0;
+                break;
+            }
+            default:
+                inputLevel_ = 0.0;
+                peakLevel_ = 0.0;
+                emit diagnosticsChanged();
+                return;
+            }
+            value = std::clamp(value, -1.0, 1.0);
+            sumSquares += value * value;
+            peak = std::max(peak, std::abs(value));
+            ++sampleCount;
+        }
+    }
+
+    if (sampleCount == 0) return;
+    inputLevel_ = std::clamp(std::sqrt(sumSquares / static_cast<double>(sampleCount)), 0.0, 1.0);
+    peakLevel_ = std::clamp(peak, 0.0, 1.0);
+    emit diagnosticsChanged();
+}
+
 void SpeechRecognitionController::processVadAudio(const QByteArray& chunk) {
     if (!recording_ || chunk.isEmpty()) return;
     const int sampleRate = captureFormat_.sampleRate();
@@ -473,16 +539,6 @@ void SpeechRecognitionController::processVadAudio(const QByteArray& chunk) {
                 std::lround(normalized * 32767.0)));
         }
         vadInputBuffer_.remove(0, vadFrameBytes);
-        double sumSquares = 0.0;
-        std::int32_t peak = 0;
-        for (const auto sample : mono) {
-            const auto magnitude = static_cast<std::int32_t>(sample < 0 ? -static_cast<std::int32_t>(sample) : sample);
-            peak = std::max<std::int32_t>(peak, magnitude);
-            const double normalized = static_cast<double>(sample) / 32768.0;
-            sumSquares += normalized * normalized;
-        }
-        inputLevel_ = std::clamp(std::sqrt(sumSquares / static_cast<double>(mono.size())), 0.0, 1.0);
-        peakLevel_ = std::clamp(static_cast<qreal>(peak) / 32768.0, 0.0, 1.0);
         const auto event = vadDetector_.processFrame(
             std::span<const std::int16_t>(mono.data(), mono.size()));
         if (event == automindai::voice::VoiceActivityEvent::SpeechStarted) {
