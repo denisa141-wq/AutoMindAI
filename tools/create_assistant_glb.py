@@ -406,11 +406,9 @@ def _save_generated_image(image, name):
     image.update()
     image.save()
 
-    pixel_data = np.empty(len(image.pixels), dtype=np.float32)
-    image.pixels.foreach_get(pixel_data)
-    if float(pixel_data.reshape(-1, 4)[:, :3].max()) < 0.01:
-        raise RuntimeError(f"Generated texture {name!r} contains no RGB colour data")
-
+    # Blender's freshly-created generated-image buffer may not expose the
+    # just-written pixels through foreach_get on every headless build. Validate
+    # the persisted/reloaded image instead of inspecting that transient buffer.
     bpy.data.images.remove(image)
     packed_image = bpy.data.images.load(str(filepath), check_existing=False)
     packed_image.colorspace_settings.name = "sRGB"
@@ -427,6 +425,8 @@ def _save_generated_image(image, name):
 def _image_from_array(name, rgb):
     height, width, _ = rgb.shape
     rgba = np.ones((height, width, 4), dtype=np.float32)
+    if not np.isfinite(rgb).all() or float(np.max(rgb)) < 0.01:
+        raise RuntimeError(f"Source RGB array for {name!r} is empty or invalid")
     rgba[..., :3] = np.clip(rgb, 0.0, 1.0)
     image = bpy.data.images.new(name, width=width, height=height, alpha=False)
     image.pixels.foreach_set(rgba.ravel().tolist())
