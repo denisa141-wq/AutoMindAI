@@ -12,7 +12,10 @@ def test_generator_exports_skinned_tongue_with_articulation_channels():
     assert 'mouth = uv_sphere("MouthInterior"' in source
     assert "export_morph=True" in source
     assert "image.update()" in source
-    assert "image.save()" in source
+    assert "def _write_png_from_array(" in source
+    assert "filepath.write_bytes(png)" in source
+    assert '_png_chunk(b"IDAT", zlib.compress(raw, level=9))' in source
+    assert "b" + '"\\x89PNG' in source
     assert "bpy.data.images.load" in source
     assert 'name="pupilDilate"' in source
     assert "obj.visible_shadow = False" in source
