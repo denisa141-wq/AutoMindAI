@@ -48,6 +48,7 @@ def main() -> int:
 
     _reply({"ok": True, "ready": True})
     for line in sys.stdin:
+        request_id = None
         try:
             request = json.loads(line)
             if not isinstance(request, dict) or request.get("command") != "transcribe":
@@ -71,7 +72,7 @@ def main() -> int:
                     "language": info.language,
                     "language_probability": float(info.language_probability)})
         except Exception as exc:
-            _reply({"ok": False, "request_id": request_id if "request_id" in locals() else None,
+            _reply({"ok": False, "request_id": request_id,
                     "error": f"{type(exc).__name__}: {exc}"})
     return 0
 
