@@ -80,8 +80,9 @@ Timeline {
         ):
             ids = [f"{model_name}Target{i}" for i in range(len(props))]
             all_ids.extend(ids)
+            source_name = "face_MorphsMesh_mesh.mesh" if model_name == "Face_Morphs" else "faceLower_MorphsMesh_mesh.mesh"
             qml += (
-                f'    Model {{ objectName: "{model_name}"; '
+                f'    Model {{ source: "meshes/{source_name}"; '
                 f'morphTargets: [{", ".join(ids)}] }}\n'
             )
         for identifier in all_ids:
@@ -109,8 +110,14 @@ Timeline {
             ("Jaw_Morphs", jaw_ids),
             ("Tongue_Morphs", identifiers),
         ):
+            if name == "MouthInterior":
+                identity = 'source: "meshes/mouthInteriorMesh_mesh.mesh"'
+            elif name == "Jaw_Morphs":
+                identity = 'source: "meshes/jaw_MorphsMesh_mesh.mesh"'
+            else:
+                identity = 'objectName: "Tongue_Morphs"'
             qml += (
-                f'    Model {{ objectName: "{name}"; '
+                f"    Model {{ {identity}; "
                 f'morphTargets: [{", ".join(ids)}] }}\n'
             )
             for identifier in ids:
