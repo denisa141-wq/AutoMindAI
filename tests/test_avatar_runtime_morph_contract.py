@@ -75,6 +75,7 @@ def main() -> int:
 
     face_driver_header = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComponent.h").read_text(encoding="utf-8")
     face_driver_cpp = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp").read_text(encoding="utf-8")
+    face_driver_readme = (ROOT / "Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md").read_text(encoding="utf-8")
     require("TArray<FString> GetConfigurationWarnings() const;" in face_driver_header,
             "MetaHuman face driver must expose configuration diagnostics to Blueprint")
     require("ValidChannels.Contains(Mapping.EmotionChannel)" in face_driver_cpp,
@@ -87,7 +88,7 @@ def main() -> int:
             "Face driver must detect speech channels sharing the same curve")
     require("Morph-target output is enabled, but the configured face mesh was not found." in face_driver_cpp,
             "Morph-target mode must report a missing face mesh")
-    require("does not verify" in contract.lower() or "asset-level validation" in contract.lower(),
+    require("These checks validate the component configuration only." in face_driver_readme,
             "Documentation must distinguish config checks from actual rig-asset validation")
 
     print("Avatar runtime morph contract checks passed.")
