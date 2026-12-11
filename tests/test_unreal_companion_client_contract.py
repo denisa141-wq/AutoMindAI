@@ -101,8 +101,20 @@ def main() -> int:
             "OnSpeechAudioReady.Broadcast(TurnId, SpeechAudioAssembly);" in inbound,
             "Completed PCM turns must be emitted once with bounded size and timeout.")
     require("SpeechAudioAssembly.Reset();" in stop and
-            "ActiveSpeechAudioTurnId.Reset();" in stop,
-            "Companion shutdown must discard incomplete PCM assembly state.")
+            "ActiveSpeechAudioTurnId.Reset();" in stop and
+            "SpeechAudioAssemblyTickerHandle.IsValid()" in stop,
+            "Companion shutdown must discard incomplete PCM assembly state and cancel its timeout ticker.")
+    require("HandleSpeechAudioAssemblyTimeout" in source and
+            "AddTicker(" in inbound and
+            "AssemblyTimeoutSeconds = 10.0" in source and
+            "discarded incomplete speech PCM assembly after timeout" in source,
+            "Incomplete PCM assembly must be cleared by an active ticker even when no further chunks arrive.")
+    require('TEXT("turn_id"), StartedTurnId' in inbound and
+            "ActiveSpeechAudioTurnId = StartedTurnId;" in inbound and
+            "ActiveSpeechAudioTurnId.IsEmpty() || ActiveSpeechAudioTurnId != TurnId" in inbound,
+            "PCM chunks must match the turn announced by speech.started.")
+    require("NextSpeechAudioChunkIndex != 0 || SpeechAudioAssembly.Num() != 0" in inbound,
+            "Duplicate chunk zero must not silently restart an active PCM assembly.")
     require('FSpeechAudioChunkReceived OnSpeechAudioChunk' in header and
             'const FString&, TurnId' in header and
             'OnSpeechAudioChunk.Broadcast(TurnId, Pcm' in source and
