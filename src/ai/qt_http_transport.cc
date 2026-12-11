@@ -26,7 +26,7 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
 
 HttpResponse QtHttpTransport::post_cancellable(const HttpRequest& request, std::stop_token cancellation) {
     if (cancellation.stop_requested() || QThread::currentThread()->isInterruptionRequested()) {
-        return failure("AI request cancelled during application shutdown");
+        return failure("AI request cancelled");
     }
     const QUrl url(QString::fromUtf8(request.url.data(),
                                      static_cast<qsizetype>(request.url.size())));
