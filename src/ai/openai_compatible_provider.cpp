@@ -338,6 +338,13 @@ std::string_view OpenAICompatibleProvider::id() const noexcept {
 
 GenerationResult OpenAICompatibleProvider::generate(
     const std::vector<ChatMessage>& messages, const GenerationOptions& options) {
+    return generate_cancellable(messages, options, {});
+}
+
+GenerationResult OpenAICompatibleProvider::generate_cancellable(
+    const std::vector<ChatMessage>& messages, const GenerationOptions& options,
+    std::stop_token cancellation) {
+    if (cancellation.stop_requested()) return {false, {}, "Generation cancelled"};
     const bool local_loopback = is_loopback_http_endpoint(settings_.base_url);
     if (!local_loopback && !is_https_endpoint(settings_.base_url)) {
         return {false, {}, "Non-loopback AI endpoints must use HTTPS"};
@@ -362,7 +369,8 @@ GenerationResult OpenAICompatibleProvider::generate(
     request.headers.emplace_back("Accept", "application/json");
     request.body = make_request_body(settings_.model, messages, options);
 
-    const auto response = transport_->post(request);
+    const auto response = transport_->post_cancellable(request, cancellation);
+    if (cancellation.stop_requested()) return {false, {}, "Generation cancelled"};
     constexpr std::size_t max_response_bytes = 4U * 1024U * 1024U;
     if (response.body.size() > max_response_bytes) {
         return {false, {}, "AI API response exceeds the 4 MiB safety limit"};

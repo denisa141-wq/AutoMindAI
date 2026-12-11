@@ -3,6 +3,7 @@
 #include <iostream>
 #include <memory>
 #include <stdexcept>
+#include <stop_token>
 
 using namespace automind::ai;
 
@@ -24,6 +25,21 @@ public:
     HttpResponse response{200, R"({"choices":[{"message":{"content":"Привет, мир"}}]})"};
     int calls{0};
 };
+
+
+void rejects_cancelled_generation_before_transport() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.api_key = "key";
+    OpenAICompatibleProvider provider(transport, settings);
+    std::stop_source cancellation;
+    cancellation.request_stop();
+    const auto result = provider.generate_cancellable(
+        {{MessageRole::User, "Do not send"}}, {}, cancellation.get_token());
+    CHECK(!result.success);
+    CHECK(result.error == "Generation cancelled");
+    CHECK(transport->calls == 0);
+}
 
 void sends_openai_compatible_request() {
     auto transport = std::make_shared<FakeTransport>();
@@ -180,6 +196,7 @@ void rejects_oversized_response() {
 }
 
 int main() {
+    rejects_cancelled_generation_before_transport();
     sends_openai_compatible_request();
     supports_custom_compatible_endpoint();
     preserves_full_chat_completions_endpoint();
