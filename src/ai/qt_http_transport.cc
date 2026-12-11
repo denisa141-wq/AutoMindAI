@@ -21,7 +21,11 @@ HttpResponse failure(const char* message) {
 } // namespace
 
 HttpResponse QtHttpTransport::post(const HttpRequest& request) {
-    if (QThread::currentThread()->isInterruptionRequested()) {
+    return post_cancellable(request, {});
+}
+
+HttpResponse QtHttpTransport::post_cancellable(const HttpRequest& request, std::stop_token cancellation) {
+    if (cancellation.stop_requested() || QThread::currentThread()->isInterruptionRequested()) {
         return failure("AI request cancelled during application shutdown");
     }
     const QUrl url(QString::fromUtf8(request.url.data(),
@@ -98,7 +102,7 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
     QTimer interruption_poll;
     interruption_poll.setInterval(25);
     QObject::connect(&interruption_poll, &QTimer::timeout, &loop, [&]() {
-        if (QThread::currentThread()->isInterruptionRequested()) {
+        if (cancellation.stop_requested() || QThread::currentThread()->isInterruptionRequested()) {
             interrupted = true;
             reply->abort();
             loop.quit();
@@ -107,7 +111,7 @@ HttpResponse QtHttpTransport::post(const HttpRequest& request) {
 
     timeout.start(static_cast<int>(request.timeout.count()));
     interruption_poll.start();
-    if (QThread::currentThread()->isInterruptionRequested()) {
+    if (cancellation.stop_requested() || QThread::currentThread()->isInterruptionRequested()) {
         interrupted = true;
         reply->abort();
     }
