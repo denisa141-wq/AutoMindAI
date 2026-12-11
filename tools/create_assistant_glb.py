@@ -50,7 +50,7 @@ def material(name, color, roughness=0.65, metallic=0.0):
 SKIN = material("Porcelain warm skin", (0.72, 0.49, 0.39), 0.48)
 _skin_shader = SKIN.node_tree.nodes.get("Principled BSDF")
 if _skin_shader and "Subsurface Weight" in _skin_shader.inputs:
-    _skin_shader.inputs["Subsurface Weight"].default_value = 0.075
+    _skin_shader.inputs["Subsurface Weight"].default_value = 0.12
     _skin_shader.inputs["Subsurface Radius"].default_value = (1.0, 0.42, 0.25)
     _skin_shader.inputs["Specular IOR Level"].default_value = 0.32
 if _skin_shader:
@@ -58,12 +58,12 @@ if _skin_shader:
     links = SKIN.node_tree.links
     texcoord = nodes.new("ShaderNodeTexCoord")
     noise = nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 185.0
+    noise.inputs["Scale"].default_value = 260.0
     noise.inputs["Detail"].default_value = 2.0
     noise.inputs["Roughness"].default_value = 0.68
     bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.075
-    bump.inputs["Distance"].default_value = 0.012
+    bump.inputs["Strength"].default_value = 0.035
+    bump.inputs["Distance"].default_value = 0.006
     links.new(texcoord.outputs["Generated"], noise.inputs["Vector"])
     links.new(noise.outputs["Fac"], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], _skin_shader.inputs["Normal"])
@@ -741,17 +741,17 @@ def build_lashes(name, center, upper_points, lower_points, side, eye_side_sign):
 
 blink_components = {"L": [], "R": []}
 for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
-    eye = uv_sphere("EyeWhite." + side, (x, -0.355, 2.035), (0.105, 0.055, 0.067), SCLERA)
+    eye = uv_sphere("EyeWhite." + side, (x, -0.340, 2.035), (0.105, 0.050, 0.063), SCLERA)
     project_front_uv(eye, (0.105, 0.055, 0.067))
     skin_to(eye, eye_bone)
     add_eye_blink_morphs(eye, side)
     blink_components[side].append(eye)
-    iris = uv_sphere("BrownIris." + side, (x, -0.407, 2.035), (0.047, 0.022, 0.049), IRIS_TEX)
+    iris = uv_sphere("BrownIris." + side, (x, -0.385, 2.035), (0.047, 0.019, 0.047), IRIS_TEX)
     project_front_uv(iris, (0.047, 0.022, 0.049))
     skin_to(iris, eye_bone)
     add_eye_blink_morphs(iris, side)
     blink_components[side].append(iris)
-    pupil = uv_sphere("Pupil." + side, (x, -0.419, 2.035), (0.016, 0.009, 0.022), PUPIL)
+    pupil = uv_sphere("Pupil." + side, (x, -0.397, 2.035), (0.016, 0.007, 0.020), PUPIL)
     skin_to(pupil, eye_bone)
     add_eye_blink_morphs(pupil, side)
     pupil_basis = pupil.data.shape_keys.key_blocks["Basis"]
@@ -759,11 +759,11 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     for vertex_index in range(len(pupil.data.vertices)):
         pupil_dilate.data[vertex_index].co = pupil_basis.data[vertex_index].co * 1.55
     blink_components[side].append(pupil)
-    cornea = uv_sphere("Gloss_Cornea." + side, (x, -0.401, 2.035), (0.051, 0.031, 0.052), CORNEA, 40, 24)
+    cornea = uv_sphere("Gloss_Cornea." + side, (x, -0.382, 2.035), (0.050, 0.022, 0.050), CORNEA, 40, 24)
     skin_to(cornea, eye_bone)
     add_eye_blink_morphs(cornea, side)
     blink_components[side].append(cornea)
-    catchlight = uv_sphere("EyeCatchlight." + side, (x-0.014, -0.440, 2.056), (0.010, 0.006, 0.012), EYE_LIGHT, 20, 12)
+    catchlight = uv_sphere("EyeCatchlight." + side, (x-0.014, -0.407, 2.054), (0.008, 0.004, 0.010), EYE_LIGHT, 20, 12)
     skin_to(catchlight, eye_bone)
     brow = capsule("Brow." + side, (x-0.09, -0.355, 2.16), (x+0.09, -0.355, 2.17), 0.012, BROW)
     skin_to(brow, "Head")
@@ -807,6 +807,14 @@ for side, x, eye_bone in (("L", -0.205, "Eye.L"), ("R", 0.205, "Eye.R")):
     skin_to(caruncle, "Head")
 
 nose_bridge = uv_sphere("NoseBridge_Morphs", (0, -0.382, 1.985), (0.038, 0.040, 0.105), SKIN)
+# Sculpt the bridge from a primitive volume into a tapered anatomical transition:
+# narrower at the radix, gently broader toward the nasal tip, with a flatter profile.
+for vertex in nose_bridge.data.vertices:
+    z_norm = max(-1.0, min(1.0, vertex.co.z / 0.105))
+    width_factor = 0.72 + 0.28 * ((z_norm + 1.0) * 0.5)
+    vertex.co.x *= width_factor
+    vertex.co.y *= 0.92 + 0.08 * (1.0 - abs(z_norm))
+nose_bridge.data.update()
 skin_to(nose_bridge, "Head")
 add_zone_morphs(nose_bridge, [
     ("noseBridgeCompress", 0.000, 0.004, -0.010),
@@ -814,6 +822,13 @@ add_zone_morphs(nose_bridge, [
     ("noseBridgeNarrow", -0.008, 0.000, 0.000),
 ])
 nose = uv_sphere("NoseTip_Morphs", (0, -0.435, 1.925), (0.060, 0.061, 0.052), SKIN)
+# Shape the tip into a soft triangular/alar transition rather than a round bead.
+for vertex in nose.data.vertices:
+    z_norm = max(-1.0, min(1.0, vertex.co.z / 0.052))
+    x_norm = abs(vertex.co.x) / 0.060
+    vertex.co.x *= 0.78 + 0.22 * (1.0 - abs(z_norm))
+    vertex.co.y *= 1.0 + 0.18 * (1.0 - x_norm) * (1.0 - abs(z_norm))
+nose.data.update()
 skin_to(nose, "Head")
 add_zone_morphs(nose, [
     ("noseWrinkleLeft", -0.010, 0.000, 0.004),
@@ -838,10 +853,22 @@ for index, vertex in enumerate(mouth.data.vertices):
         open_mouth.data[index].co.z -= 0.035
     else:
         open_mouth.data[index].co.z += 0.025
-upper_lip = uv_sphere("UpperLip", (0, -0.405, 1.835), (0.115, 0.027, 0.026), LIPS)
+upper_lip = uv_sphere("UpperLip", (0, -0.405, 1.835), (0.115, 0.020, 0.022), LIPS)
+# Subtle cupid's-bow peaks and tapered mouth corners; keep the lip attached to the face.
+for vertex in upper_lip.data.vertices:
+    x_norm = min(1.0, abs(vertex.co.x) / 0.115)
+    peak = math.exp(-((abs(vertex.co.x) - 0.034) / 0.018) ** 2)
+    vertex.co.z += 0.0045 * peak * max(0.0, 1.0 - x_norm)
+    vertex.co.z *= 1.0 - 0.38 * x_norm * x_norm
+upper_lip.data.update()
 skin_to(upper_lip, "Head")
-lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.026, 0.028), LIPS)
-
+lower_lip = uv_sphere("LowerLip", (0, -0.408, 1.795), (0.105, 0.020, 0.023), LIPS)
+# The lower vermilion is fuller at its center and blends into narrow corners.
+for vertex in lower_lip.data.vertices:
+    x_norm = min(1.0, abs(vertex.co.x) / 0.105)
+    vertex.co.z *= 1.0 - 0.42 * x_norm * x_norm
+    vertex.co.y *= 0.92 + 0.08 * (1.0 - x_norm)
+lower_lip.data.update()
 skin_to(lower_lip, "Jaw")
 def add_smile_corner_morphs(obj):
     """Lift and slightly pull outward the lip corner for each unilateral smile."""
