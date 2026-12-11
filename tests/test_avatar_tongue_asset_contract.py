@@ -12,6 +12,8 @@ def test_generator_exports_skinned_tongue_with_articulation_channels():
     assert 'mouth = uv_sphere("MouthInterior"' in source
     assert "export_morph=True" in source
     assert source.count("image.update()") >= 2
+    assert 'name="pupilDilate"' in source
+    assert "obj.visible_shadow = False" in source
     assert '("cheekPuff" + ("Left" if side == "L" else "Right")' in source
 
 
