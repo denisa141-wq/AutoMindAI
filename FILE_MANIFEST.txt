@@ -5,6 +5,7 @@ Validate with: python tools/update_file_manifest.py --check
 
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/ci.yml
+.github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/qt-build.yml
 .github/workflows/ue56-native-validation.yml
 .gitignore
@@ -60,6 +61,7 @@ assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
 assets/avatar_identity_profile.json
 assets/avatar_rig_manifest.json
+assets/mhr_expression_map_v1.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
@@ -404,10 +406,12 @@ tests/voice_engine_tests.cpp
 tests/windows_device_inventory_test.cpp
 tests/windows_hardware_inventory_test.cpp
 third_party/LibreHardwareMonitor/README.md
+tools/audit_mhr_rig_compatibility.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
+tools/blender_import_mhr_fbx.py
 tools/build_balsam_avatar.py
 tools/canora_worker.py
 tools/cleanup_repo.sh
