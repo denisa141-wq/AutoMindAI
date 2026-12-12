@@ -1646,7 +1646,7 @@ for side, sign in (("L", -1), ("R", 1)):
 # The head, facial components and scalp-root vertices share one transform.
 # Long hair lengths remain outside the compressed cranial region.
 # ---------------------------------------------------------------------------
-HEAD_PROPORTION_SCALE = 0.28
+HEAD_PROPORTION_SCALE = 0.95
 HEAD_PROPORTION_PIVOT = Vector((0.0, 0.0, 1.80))
 HEAD_DEFORM_GROUPS = {
     "Head", "Jaw", "Eye.L", "Eye.R", "Hair.Front.01", "Hair.Front.02"
@@ -1672,8 +1672,8 @@ def apply_coordinated_head_proportion_correction(scale=HEAD_PROPORTION_SCALE):
     preserving the lower lengths. All shape-key coordinates receive the same
     per-vertex transform so expressions remain registered.
     """
-    if not 0.20 <= scale <= 0.50:
-        raise ValueError("Head proportion scale must be in the reviewed 0.20–0.50 range")
+    if not 0.85 <= scale <= 1.00:
+        raise ValueError("Head proportion scale must be in the reviewed 0.85–1.00 range")
     pivot = HEAD_PROPORTION_PIVOT.copy()
     transformed_objects = []
     for obj in bpy.context.scene.objects:
