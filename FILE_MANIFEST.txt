@@ -76,6 +76,7 @@ docs/ANDROID_RUNTIME_PROFILE.md
 docs/ARCHITECTURE.md
 docs/ASSISTANT_PROFILE.md
 docs/AUDIT_0.26.1.md
+docs/AVATAR_CONNECTIVE_TISSUE_STAGE2.md
 docs/AVATAR_DESIGN.md
 docs/AVATAR_EYE_ANATOMY_AND_GAZE.md
 docs/AVATAR_HEAD_GEOMETRY_STAGE1.md
@@ -374,6 +375,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_avatar_connective_tissue_stage2.py
 tests/test_avatar_head_geometry_contract.py
 tests/test_avatar_muscle_stage1.py
 tests/test_avatar_production_readiness.py
