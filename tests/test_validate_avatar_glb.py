@@ -89,6 +89,32 @@ class AvatarGlbValidationTests(unittest.TestCase):
         errors = validate_document(fixture_document(), self.manifest)
         self.assertEqual(errors, [])
 
+    def test_segmented_neck_contract_accepts_unweighted_second_segment(self):
+        document = fixture_document()
+        neck_index = JOINTS.index("Neck")
+        document["nodes"][neck_index]["name"] = "Neck_01"
+        document["nodes"].append({"name": "Neck_02"})
+        manifest = dict(self.manifest)
+        manifest["required_joints"] = [
+            "Neck_01" if name == "Neck" else name
+            for name in self.manifest["required_joints"]
+        ]
+        manifest["required_nodes"] = ["Neck_02"]
+        self.assertEqual(validate_document(document, manifest), [])
+
+    def test_missing_second_neck_segment_is_reported(self):
+        document = fixture_document()
+        neck_index = JOINTS.index("Neck")
+        document["nodes"][neck_index]["name"] = "Neck_01"
+        manifest = dict(self.manifest)
+        manifest["required_joints"] = [
+            "Neck_01" if name == "Neck" else name
+            for name in self.manifest["required_joints"]
+        ]
+        manifest["required_nodes"] = ["Neck_02"]
+        errors = validate_document(document, manifest)
+        self.assertIn("Missing required node: Neck_02", errors)
+
     def test_animation_must_include_morph_weights(self):
         document = fixture_document()
         document["animations"] = [{"channels": [{"target": {"path": "translation"}}]}]
