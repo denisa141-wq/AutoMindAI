@@ -11,6 +11,7 @@ on:
       - "tools/validate_avatar_glb.py"
       - "tools/validate_avatar_geometry.py"
       - "tools/validate_avatar_production_readiness.py"
+      - "tools/validate_avatar_proportions.py"
       - "tools/bind_balsam_avatar_morphs.py"
       - "tools/build_balsam_avatar.py"
       - "assets/avatar_rig_manifest.json"
@@ -27,12 +28,14 @@ on:
       - "assets/avatar_anatomy_reference.json"
       - "tests/test_avatar_anatomy_reference_stage1.py"
       - "tests/test_avatar_proportion_landmarks_stage2.py"
+      - "tests/test_avatar_proportion_measurement_stage3.py"
       - "tests/test_bind_balsam_avatar_morphs.py"
       - ".github/workflows/avatar-asset-validation.yml"
   push:
     branches: [main, "feat/avatar-*"]
     paths:
       - "tools/create_assistant_glb.py"
+      - "tools/validate_avatar_proportions.py"
       - "tools/bind_balsam_avatar_morphs.py"
       - "tools/build_balsam_avatar.py"
       - "tests/test_avatar_tongue_asset_contract.py"
@@ -161,7 +164,7 @@ jobs:
             tests/test_validate_avatar_glb.py \
             tests/test_avatar_production_readiness.py \
             tests/test_avatar_anatomy_reference_stage1.py \
-            tests/test_avatar_proportion_landmarks_stage2.py
+            tests/test_avatar_proportion_landmarks_stage2.py \\
             tests/test_avatar_proportion_measurement_stage3.py
 
       - name: Upload generated avatar and visual QA renders
