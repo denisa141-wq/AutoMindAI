@@ -96,6 +96,12 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
                 TEXT("AutoMindAI MHR: AvatarFaceAnimationComponent is not available."));
             return false;
         }
+        if (!AvatarFaceComponent->FaceMesh)
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("AutoMindAI MHR: AvatarFaceAnimationComponent has no FaceMesh assigned."));
+            return false;
+        }
         AvatarFaceComponent->SetExternalMorphWeights(MorphWeights);
         return true;
     }
@@ -119,12 +125,19 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
         FaceCurves.Add(*CurveName, Morph.Value);
     }
 
+    if (FaceCurves.IsEmpty())
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("AutoMindAI MHR: no MetaHuman curve names are configured for the reviewed expression channels."));
+        return false;
+    }
     FaceCurveDriver->SetExternalFaceCurves(FaceCurves);
     return true;
 }
 
 void UMhrExpressionRuntimeComponent::ClearExpression()
 {
+    ResolveTargetComponents();
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {
         if (AvatarFaceComponent)
@@ -177,7 +190,7 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetMetaHumanCurveInventoryWarnin
         }
     }
 
-    const FName* PuckerCurve = MetaHumanCurveNames.Find(TEXT("mouthPucker"));
+    const FName* PuckerCurve = MetaHumanCurveNames.Find(FName(TEXT("mouthPucker")));
     if (!PuckerCurve || PuckerCurve->IsNone())
     {
         Warnings.Add(TEXT("MHR morph 'mouthPucker' has no configured MetaHuman curve."));
@@ -236,7 +249,7 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
                 TEXT("MetaHuman curve mapping for '%s' is not configured."), Binding.Name));
         }
     }
-    const FName PuckerCurve = MetaHumanCurveNames.FindRef(TEXT("mouthPucker"));
+    const FName PuckerCurve = MetaHumanCurveNames.FindRef(FName(TEXT("mouthPucker")));
     if (PuckerCurve.IsNone())
     {
         Warnings.Add(TEXT("MetaHuman curve mapping for 'mouthPucker' is not configured."));
