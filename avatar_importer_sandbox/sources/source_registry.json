@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "ara-3d-gen",
+      "repository": "https://github.com/olatunde85/3d-gen",
+      "code_license": "MIT; LICENSE blob 7d1ae724bc391c931871ad994d6e58f6c78c5d00",
+      "character_assets": "CC0 1.0 MakeHuman-derived mesh/targets/skins/hair/clothes; ASSETS_LICENSE blob d32d3728997baf46214b0a9e1e82e2a578fd0145",
+      "animation_license_note": "Some clips derive from CMU Graphics Lab Motion Capture Database; commercial use is allowed but direct resale, including converted form, is not. Preserve the required acknowledgement.",
+      "acquisition_status": "blocked_by_sandbox_dns",
+      "intended_use": "Generate rigged GLB/FBX candidates and validate before integration"
+    },
+    {
+      "id": "makehuman",
+      "repository": "https://github.com/makehumancommunity/makehuman",
+      "code_license": "AGPL-3.0-or-later; LICENSE.md blob 5d1a49d31ebdaa46b06c52eae2c005c678a63ffa",
+      "asset_license": "CC0 1.0 for bundled core graphical assets; third-party assets require individual checks",
+      "acquisition_status": "blocked_by_sandbox_dns",
+      "intended_use": "Base mesh, detail targets, materials and rig source"
+    }
+  ]
+}
