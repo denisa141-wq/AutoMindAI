@@ -3,7 +3,7 @@
   "asset_format": "glTF 2.0",
   "updated": "2026-12-12",
   "identity_profile_id": "automindai_female_primary_v1",
-  "description": "AutoMindAI articulated humanoid rig with axial torso, full arm and hand chains, finger phalanges, legs and feet; facial morph controls retained. Stage 3 adds rig-bound first-pass muscle contour volumes for the torso, shoulders, arms and legs.",
+  "description": "AutoMindAI articulated humanoid rig with axial torso, full arm and hand chains, finger phalanges, legs and feet; facial morph controls retained. Stage 3 adds rig-bound first-pass muscle contour volumes for the torso, shoulders, arms and legs. Stage 4 adds two-bone blended tendon and ligament proxy links at elbows, wrists and knees, plus Achilles tendon links.",
   "required_morph_targets": [
     "eyeBlinkLeft",
     "eyeBlinkRight",
@@ -221,7 +221,8 @@
     "Visual identity is defined only by assets/avatar_identity_profile.json; this manifest must not override its colors or appearance.",
     "This face/head joint list is a minimum facial rig contract, not a complete full-body skeleton.",
     "Skeleton stage 2 adds mirrored forearms, hands, thumbs, three-segment fingers, thighs, shins, feet and toes. All required limb deform bones are referenced by skinned GLB geometry.",
-    "Skeleton stage 3 adds first-pass bilateral muscle contour volumes bound to the corresponding arm, torso and leg deform bones; these are not production anatomical deformation."
+    "Skeleton stage 3 adds first-pass bilateral muscle contour volumes bound to the corresponding arm, torso and leg deform bones; these are not production anatomical deformation.",
+    "Connective-tissue stage 2 adds tapered proxy links with blended weights across adjacent bones at elbows, wrists and knees, plus patellar and Achilles tendon proxies; no physical tension simulation is included."
   ],
   "optional_joint_groups": {
     "tongue": {
@@ -279,6 +280,27 @@
       "No tendon meshes, fascia, secondary muscle sliding or corrective joint deformation.",
       "Each muscle volume is rigidly weighted to one primary bone; blended skinning is a later stage.",
       "UE5.6 visual and animation validation remains required."
+    ]
+  },
+  "connective_tissue_system": {
+    "stage": 2,
+    "status": "two_bone_blended_proxy_links",
+    "geometry": "tapered_ring_meshes",
+    "deformation": "linear_vertex_group_blend_between_adjacent_deform_bones",
+    "bilateral_groups": [
+      "ElbowMedialLigament",
+      "ElbowLateralLigament",
+      "WristRetinaculumLigament",
+      "KneeMedialLigament",
+      "KneeLateralLigament",
+      "PatellarTendon",
+      "AchillesTendon"
+    ],
+    "limitations": [
+      "Proxy connective-tissue geometry, not a medically validated anatomical model.",
+      "No tendon wrapping, ligament tension solver, collision constraints or nonlinear stretch.",
+      "Linear two-bone skin weights are a visual deformation approximation.",
+      "UE5.6 runtime import and joint-motion review remain required."
     ]
   }
 }
