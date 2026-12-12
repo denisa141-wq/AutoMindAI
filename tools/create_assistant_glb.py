@@ -189,6 +189,48 @@ bone("Hair.Side.R.03", (0.50, 0.01, 1.45), (0.50, 0.02, 1.18), "Hair.Side.R.02")
 bone("Hair.Back.01", (0.0, 0.40, 2.15), (0.0, 0.40, 1.80), "Head")
 bone("Hair.Back.02", (0.0, 0.40, 1.80), (0.0, 0.36, 1.50), "Hair.Back.01")
 bone("Hair.Back.03", (0.0, 0.36, 1.50), (0.0, 0.34, 1.20), "Hair.Back.02")
+
+# Full-body limb rig — stage 2. Coordinates use the existing face-forward (-Y) convention.
+# Arms extend laterally from the existing shoulder pivots.
+for side, sign in (("L", -1.0), ("R", 1.0)):
+    elbow = (sign * 0.62, 0.0, 1.18)
+    wrist = (sign * 0.72, -0.015, 0.88)
+    palm = (sign * 0.76, -0.025, 0.65)
+    bone(f"Forearm.{side}", elbow, wrist, f"UpperArm.{side}")
+    bone(f"Hand.{side}", wrist, palm, f"Forearm.{side}")
+
+    # Three articulated phalanges for each finger; the thumb has two.
+    finger_offsets = (("Index", -0.060, 0.135), ("Middle", -0.020, 0.155),
+                      ("Ring", 0.020, 0.145), ("Pinky", 0.060, 0.115))
+    for digit, offset, length in finger_offsets:
+        x = sign * (0.76 + offset)
+        z0 = 0.65
+        previous = f"Hand.{side}"
+        segment_lengths = (length * 0.38, length * 0.34, length * 0.28)
+        for index, segment_length in enumerate(segment_lengths, start=1):
+            head = (x, -0.035, z0)
+            z0 -= segment_length
+            tail = (x + sign * offset * 0.08, -0.040, z0)
+            name = f"Finger.{digit}.{side}.{index:02d}"
+            bone(name, head, tail, previous)
+            previous = name
+    thumb_root = (sign * 0.79, -0.025, 0.62)
+    thumb_mid = (sign * 0.88, -0.035, 0.55)
+    thumb_tip = (sign * 0.92, -0.040, 0.48)
+    bone(f"Thumb.{side}.01", thumb_root, thumb_mid, f"Hand.{side}")
+    bone(f"Thumb.{side}.02", thumb_mid, thumb_tip, f"Thumb.{side}.01")
+
+    # Lower-body chain from pelvis to toe.
+    hip = (sign * 0.18, 0.0, 0.59)
+    knee = (sign * 0.20, 0.0, 0.31)
+    ankle = (sign * 0.20, 0.0, 0.075)
+    foot_front = (sign * 0.20, -0.22, 0.035)
+    toe_tip = (sign * 0.20, -0.34, 0.035)
+    bone(f"Thigh.{side}", hip, knee, "Pelvis")
+    bone(f"Shin.{side}", knee, ankle, f"Thigh.{side}")
+    bone(f"Foot.{side}", ankle, foot_front, f"Shin.{side}")
+    bone(f"Toe.{side}", foot_front, toe_tip, f"Foot.{side}")
+
 bpy.ops.object.mode_set(mode="OBJECT")
 for b in arm_data.bones:
     b.use_deform = True
@@ -312,6 +354,61 @@ neck = uv_sphere("Neck mesh", (0, 0, 1.48), (0.19, 0.19, 0.34), SKIN)
 skin_to(neck, "Neck_01")
 collar = uv_sphere("Uniform collar", (0, -0.015, 1.35), (0.31, 0.27, 0.12), DARK)
 skin_to(collar, "Spine_03")
+
+
+# Procedural limb geometry, each segment bound to its matching deform bone.
+def create_rig_segment(name, start, end, radius, mat, bone_name, vertices=24):
+    obj = capsule(name, start, end, radius, mat, vertices)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.shade_smooth()
+    skin_to(obj, bone_name)
+    return obj
+
+for side, sign in (("L", -1.0), ("R", 1.0)):
+    shoulder = (sign * 0.34, 0.0, 1.39)
+    elbow = (sign * 0.62, 0.0, 1.18)
+    wrist = (sign * 0.72, -0.015, 0.88)
+    palm = (sign * 0.76, -0.025, 0.65)
+    create_rig_segment(f"UpperArm_{side}", shoulder, elbow, 0.105, CLOTH, f"UpperArm.{side}")
+    create_rig_segment(f"Forearm_{side}", elbow, wrist, 0.078, CLOTH, f"Forearm.{side}")
+    create_rig_segment(f"Hand_{side}", wrist, palm, 0.064, SKIN, f"Hand.{side}")
+    uv_sphere(f"ElbowJoint_{side}", elbow, (0.078, 0.075, 0.078), CLOTH)
+    uv_sphere(f"WristJoint_{side}", wrist, (0.052, 0.050, 0.052), SKIN)
+
+    finger_offsets = (("Index", -0.060, 0.135), ("Middle", -0.020, 0.155),
+                      ("Ring", 0.020, 0.145), ("Pinky", 0.060, 0.115))
+    for digit, offset, length in finger_offsets:
+        x = sign * (0.76 + offset)
+        z0 = 0.65
+        segment_lengths = (length * 0.38, length * 0.34, length * 0.28)
+        previous = f"Hand.{side}"
+        for index, segment_length in enumerate(segment_lengths, start=1):
+            start = (x, -0.035, z0)
+            z0 -= segment_length
+            end = (x + sign * offset * 0.08, -0.040, z0)
+            bone_name = f"Finger.{digit}.{side}.{index:02d}"
+            create_rig_segment(f"{bone_name}_Mesh", start, end, 0.014 if index < 3 else 0.012,
+                               SKIN, bone_name, 12)
+    thumb_root = (sign * 0.79, -0.025, 0.62)
+    thumb_mid = (sign * 0.88, -0.035, 0.55)
+    thumb_tip = (sign * 0.92, -0.040, 0.48)
+    create_rig_segment(f"Thumb_{side}_01", thumb_root, thumb_mid, 0.022, SKIN, f"Thumb.{side}.01", 16)
+    create_rig_segment(f"Thumb_{side}_02", thumb_mid, thumb_tip, 0.018, SKIN, f"Thumb.{side}.02", 16)
+
+    hip = (sign * 0.18, 0.0, 0.59)
+    knee = (sign * 0.20, 0.0, 0.31)
+    ankle = (sign * 0.20, 0.0, 0.075)
+    foot_front = (sign * 0.20, -0.22, 0.035)
+    toe_tip = (sign * 0.20, -0.34, 0.035)
+    create_rig_segment(f"Thigh_{side}", hip, knee, 0.125, CLOTH, f"Thigh.{side}")
+    create_rig_segment(f"Shin_{side}", knee, ankle, 0.085, CLOTH, f"Shin.{side}")
+    create_rig_segment(f"Foot_{side}", ankle, foot_front, 0.090, DARK, f"Foot.{side}")
+    create_rig_segment(f"Toe_{side}", foot_front, toe_tip, 0.065, DARK, f"Toe.{side}")
+    uv_sphere(f"KneeJoint_{side}", knee, (0.086, 0.080, 0.086), CLOTH)
+    uv_sphere(f"AnkleJoint_{side}", ankle, (0.060, 0.060, 0.060), DARK)
+
 
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
 # Anatomical first-pass shaping over the base head volume.

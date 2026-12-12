@@ -84,6 +84,7 @@ docs/AVATAR_ORAL_ANATOMY.md
 docs/AVATAR_RIGGING_GUIDE.md
 docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
 docs/AVATAR_SKELETON_STAGE1.md
+docs/AVATAR_SKELETON_STAGE2.md
 docs/AVATAR_VISUAL_REFERENCE.md
 docs/BACKUP_APPLICATION_INTEGRATION.md
 docs/BACKUP_FOLLOWUP.md
@@ -376,6 +377,7 @@ tests/test_avatar_head_geometry_contract.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_skeleton_stage1.py
+tests/test_avatar_skeleton_stage2.py
 tests/test_avatar_tongue_asset_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
