@@ -296,6 +296,7 @@ void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
 void UAvatarFaceAnimationComponent::ResetFacePose()
 {
     TargetInput = FCompanionFaceAnimationInput{};
+    ExternalMorphWeights.Reset();
     ManualBlinkLeft = 0.f;
     ManualBlinkRight = 0.f;
     BlinkPhase = 0.f;
@@ -487,5 +488,19 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
         CurrentWeight = FMath::FInterpTo(CurrentWeight, Pair.Value,
             FMath::Min(DeltaTime, 0.1f), Speed);
         FaceMesh->SetMorphTarget(*MorphName, SafeUnit(CurrentWeight), false);
+    }
+
+    // Targets that were supplied only by the external layer (for example cheek
+    // puff) must also return to neutral after that layer is cleared.
+    for (TPair<FName, float>& Current : CurrentMorphWeights)
+    {
+        if (Desired.Contains(Current.Key)) continue;
+        Current.Value = FMath::FInterpTo(Current.Value, 0.0f,
+            FMath::Min(DeltaTime, 0.1f), Speed);
+        const FName* MorphName = MorphNames.Find(Current.Key);
+        if (MorphName && !MorphName->IsNone())
+        {
+            FaceMesh->SetMorphTarget(*MorphName, SafeUnit(Current.Value), false);
+        }
     }
 }
