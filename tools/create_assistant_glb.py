@@ -1641,6 +1641,88 @@ for side, sign in (("L", -1), ("R", 1)):
     arm = capsule("Arm." + side, (sign*0.50, 0, 1.12), (sign*0.67, -0.01, 0.62), 0.105, SKIN)
     skin_to(arm, "Root")
 
+# ---------------------------------------------------------------------------
+# Coordinated head proportion correction (Stage 5).
+# The head, facial components and scalp-root vertices share one transform.
+# Long hair lengths remain outside the compressed cranial region.
+# ---------------------------------------------------------------------------
+HEAD_PROPORTION_SCALE = 0.28
+HEAD_PROPORTION_PIVOT = Vector((0.0, 0.0, 1.80))
+HEAD_DEFORM_GROUPS = {
+    "Head", "Jaw", "Eye.L", "Eye.R", "Hair.Front.01", "Hair.Front.02"
+}
+
+
+def _head_weight_for_vertex(obj, vertex_index):
+    """Return the strongest head-region influence for a mesh vertex."""
+    groups = {group.index: group.name for group in obj.vertex_groups}
+    weights = [
+        assignment.weight
+        for assignment in obj.data.vertices[vertex_index].groups
+        if groups.get(assignment.group) in HEAD_DEFORM_GROUPS
+    ]
+    return max(weights, default=0.0)
+
+
+def apply_coordinated_head_proportion_correction(scale=HEAD_PROPORTION_SCALE):
+    """Scale cranial geometry, facial attachments, morphs and head pivots together.
+
+    Vertices are transformed in world space according to their head-bone
+    influence. This also contracts scalp roots on long hair cards while
+    preserving the lower lengths. All shape-key coordinates receive the same
+    per-vertex transform so expressions remain registered.
+    """
+    if not 0.20 <= scale <= 0.50:
+        raise ValueError("Head proportion scale must be in the reviewed 0.20–0.50 range")
+    pivot = HEAD_PROPORTION_PIVOT.copy()
+    transformed_objects = []
+    for obj in bpy.context.scene.objects:
+        if obj.type != "MESH" or not obj.vertex_groups:
+            continue
+        if not any(group.name in HEAD_DEFORM_GROUPS for group in obj.vertex_groups):
+            continue
+        matrix_world = obj.matrix_world.copy()
+        inverse_world = matrix_world.inverted()
+        weights = [_head_weight_for_vertex(obj, index) for index in range(len(obj.data.vertices))]
+        if not any(weight > 0.0 for weight in weights):
+            continue
+
+        def transform_coordinate(coordinate, weight):
+            world = matrix_world @ Vector(coordinate)
+            factor = 1.0 - (1.0 - scale) * min(1.0, max(0.0, weight))
+            corrected = pivot + (world - pivot) * factor
+            return inverse_world @ corrected
+
+        for index, vertex in enumerate(obj.data.vertices):
+            weight = weights[index]
+            if weight > 0.0:
+                vertex.co = transform_coordinate(vertex.co, weight)
+        shape_keys = obj.data.shape_keys
+        if shape_keys:
+            for key_block in shape_keys.key_blocks:
+                for index, key_vertex in enumerate(key_block.data):
+                    weight = weights[index]
+                    if weight > 0.0:
+                        key_vertex.co = transform_coordinate(key_vertex.co, weight)
+        obj.data.update()
+        transformed_objects.append(obj.name)
+
+    bpy.ops.object.mode_set(mode="OBJECT") if bpy.context.object and bpy.context.object.mode != "OBJECT" else None
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for edit_bone in arm_data.edit_bones:
+        if edit_bone.name in HEAD_DEFORM_GROUPS:
+            edit_bone.head = pivot + (edit_bone.head - pivot) * scale
+            edit_bone.tail = pivot + (edit_bone.tail - pivot) * scale
+    bpy.ops.object.mode_set(mode="OBJECT")
+    if "Face_Morphs" not in transformed_objects:
+        raise RuntimeError("Coordinated head correction did not include Face_Morphs")
+    return transformed_objects
+
+
+HEAD_CORRECTED_OBJECTS = apply_coordinated_head_proportion_correction()
+
+
 # Studio render and a short facial-expression loop for visual review.
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE_NEXT"
