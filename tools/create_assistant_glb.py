@@ -161,8 +161,19 @@ def bone(name, head, tail, parent=None):
     bones[name] = b
 
 bone("Root", (0, 0, 0.05), (0, 0, 0.45))
-bone("Neck", (0, 0, 1.35), (0, 0, 1.62), "Root")
-bone("Head", (0, 0, 1.58), (0, 0, 2.45), "Neck")
+# Continuous humanoid axial chain: pelvis -> three spine segments -> two neck segments -> head.
+bone("Pelvis", (0, 0.0, 0.70), (0, 0.0, 0.94), "Root")
+bone("Spine_01", (0, 0.0, 0.88), (0, 0.0, 1.10), "Pelvis")
+bone("Spine_02", (0, 0.0, 1.10), (0, 0.0, 1.30), "Spine_01")
+bone("Spine_03", (0, 0.0, 1.30), (0, 0.0, 1.49), "Spine_02")
+bone("Neck_01", (0, 0.0, 1.45), (0, 0.0, 1.63), "Spine_03")
+bone("Neck_02", (0, 0.0, 1.63), (0, 0.0, 1.80), "Neck_01")
+bone("Head", (0, 0.0, 1.75), (0, 0.0, 2.45), "Neck_02")
+# Shoulder girdle and upper-arm pivots; mirrored and parented to the upper spine.
+bone("Clavicle.L", (-0.08, 0.0, 1.43), (-0.34, 0.0, 1.39), "Spine_03")
+bone("UpperArm.L", (-0.34, 0.0, 1.39), (-0.62, 0.0, 1.18), "Clavicle.L")
+bone("Clavicle.R", (0.08, 0.0, 1.43), (0.34, 0.0, 1.39), "Spine_03")
+bone("UpperArm.R", (0.34, 0.0, 1.39), (0.62, 0.0, 1.18), "Clavicle.R")
 bone("Jaw", (0.0, -0.02, 1.82), (0.0, -0.02, 1.55), "Head")
 bone("Eye.L", (-0.25, -0.31, 1.88), (-0.25, -0.43, 1.88), "Head")
 bone("Eye.R", (0.25, -0.31, 1.88), (0.25, -0.43, 1.88), "Head")
@@ -264,11 +275,43 @@ def add_lip_morphs(obj, lower=False):
                 key.data[index].co.y -= 0.18
 
 torso = uv_sphere("Uniform torso", (0, 0.02, 0.83), (0.55, 0.30, 0.73), CLOTH)
-skin_to(torso, "Root")
+def skin_torso_axially(obj):
+    """Blend torso vertices across pelvis/spine bones; add clavicle influence at shoulders."""
+    groups = {name: obj.vertex_groups.new(name=name)
+              for name in ("Pelvis", "Spine_01", "Spine_02", "Spine_03",
+                           "Clavicle.L", "Clavicle.R")}
+    centers = (0.80, 1.02, 1.23, 1.43)
+    for vertex in obj.data.vertices:
+        world_z = vertex.co.z + obj.location.z
+        world_x = vertex.co.x + obj.location.x
+        if world_z <= centers[0]:
+            weights = [1.0, 0.0, 0.0, 0.0]
+        elif world_z >= centers[-1]:
+            weights = [0.0, 0.0, 0.0, 1.0]
+        else:
+            segment = next(i for i in range(3) if centers[i] <= world_z <= centers[i+1])
+            t = (world_z - centers[segment]) / (centers[segment+1] - centers[segment])
+            weights = [0.0] * 4
+            weights[segment], weights[segment+1] = 1.0-t, t
+        shoulder_weight = max(0.0, min(0.30,
+            (world_z - 1.20) * 0.75)) * max(0.0, min(1.0, (abs(world_x) - 0.20) / 0.22))
+        if shoulder_weight:
+            weights = [w * (1.0 - shoulder_weight) for w in weights]
+            side = "Clavicle.L" if world_x < 0 else "Clavicle.R"
+            groups[side].add([vertex.index], shoulder_weight, "REPLACE")
+        for name, weight in zip(("Pelvis", "Spine_01", "Spine_02", "Spine_03"), weights):
+            if weight > 1e-6:
+                groups[name].add([vertex.index], weight, "REPLACE")
+    obj.parent = rig
+    modifier = obj.modifiers.new("Assistant Armature", "ARMATURE")
+    modifier.object = rig
+
+
+skin_torso_axially(torso)
 neck = uv_sphere("Neck mesh", (0, 0, 1.48), (0.19, 0.19, 0.34), SKIN)
-skin_to(neck, "Neck")
+skin_to(neck, "Neck_01")
 collar = uv_sphere("Uniform collar", (0, -0.015, 1.35), (0.31, 0.27, 0.12), DARK)
-skin_to(collar, "Neck")
+skin_to(collar, "Spine_03")
 
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
 # Anatomical first-pass shaping over the base head volume.
