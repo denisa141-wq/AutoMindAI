@@ -414,6 +414,55 @@ for side, sign in (("L", -1.0), ("R", 1.0)):
     skin_to(ankle_joint, f"Foot.{side}")
 
 
+# First-pass anatomical muscle volumes. These are rig-bound contour meshes,
+# not a final anatomical skin simulation; each volume follows its primary bone.
+MUSCLE_CONTOUR = material("Graphite anatomical contour", (0.030, 0.043, 0.060), 0.72, 0.0)
+
+def create_muscle_volume(name, location, scale, bone_name, mat=MUSCLE_CONTOUR):
+    obj = uv_sphere(name, location, scale, mat, segments=32, rings=20)
+    skin_to(obj, bone_name)
+    return obj
+
+for side, sign in (("L", -1.0), ("R", 1.0)):
+    # Shoulder and upper arm: deltoid, biceps and triceps.
+    create_muscle_volume(f"Muscle_Deltoid_{side}",
+        (sign * 0.385, -0.035, 1.365), (0.135, 0.145, 0.145), f"UpperArm.{side}")
+    create_muscle_volume(f"Muscle_BicepsBrachii_{side}",
+        (sign * 0.505, -0.078, 1.265), (0.078, 0.092, 0.155), f"UpperArm.{side}")
+    create_muscle_volume(f"Muscle_TricepsBrachii_{side}",
+        (sign * 0.505, 0.070, 1.265), (0.078, 0.086, 0.155), f"UpperArm.{side}")
+
+    # Forearm flexor/extensor muscle masses.
+    create_muscle_volume(f"Muscle_ForearmFlexors_{side}",
+        (sign * 0.675, -0.070, 1.015), (0.060, 0.074, 0.135), f"Forearm.{side}")
+    create_muscle_volume(f"Muscle_ForearmExtensors_{side}",
+        (sign * 0.675, 0.055, 1.015), (0.058, 0.070, 0.132), f"Forearm.{side}")
+
+    # Chest and back contour volumes attach to the axial torso chain.
+    create_muscle_volume(f"Muscle_PectoralisMajor_{side}",
+        (sign * 0.205, -0.245, 1.225), (0.205, 0.075, 0.125), "Spine_03")
+    create_muscle_volume(f"Muscle_LatissimusDorsi_{side}",
+        (sign * 0.335, 0.305, 1.105), (0.145, 0.080, 0.235), "Spine_02")
+    create_muscle_volume(f"Muscle_GluteusMaximus_{side}",
+        (sign * 0.135, 0.275, 0.585), (0.155, 0.120, 0.135), "Pelvis")
+
+    # Lower limb: quadriceps, hamstrings, calf and anterior shin.
+    create_muscle_volume(f"Muscle_Quadriceps_{side}",
+        (sign * 0.200, -0.075, 0.465), (0.095, 0.090, 0.165), f"Thigh.{side}")
+    create_muscle_volume(f"Muscle_Hamstrings_{side}",
+        (sign * 0.200, 0.075, 0.465), (0.088, 0.085, 0.160), f"Thigh.{side}")
+    create_muscle_volume(f"Muscle_Gastrocnemius_{side}",
+        (sign * 0.200, 0.035, 0.205), (0.078, 0.085, 0.115), f"Shin.{side}")
+    create_muscle_volume(f"Muscle_TibialisAnterior_{side}",
+        (sign * 0.200, -0.075, 0.195), (0.052, 0.060, 0.115), f"Shin.{side}")
+
+# Central abdominal contour follows the three axial spine segments.
+create_muscle_volume("Muscle_RectusAbdominis_Upper",
+    (0.0, -0.274, 1.095), (0.145, 0.052, 0.125), "Spine_02")
+create_muscle_volume("Muscle_RectusAbdominis_Lower",
+    (0.0, -0.274, 0.885), (0.135, 0.050, 0.105), "Spine_01")
+
+
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
 # Anatomical first-pass shaping over the base head volume.
 # Shape the base ellipsoid into a softer silhouette: narrower temples and jaw, gently fuller cheekbones.
