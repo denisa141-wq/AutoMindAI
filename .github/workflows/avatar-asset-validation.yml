@@ -20,6 +20,7 @@ on:
       - "tests/test_avatar_tongue_asset_contract.py"
       - "tests/test_avatar_head_geometry_contract.py"
       - "tests/test_avatar_muscle_stage1.py"
+      - "tests/test_avatar_connective_tissue_stage2.py"
       - "tests/test_avatar_production_readiness.py"
       - "tests/test_bind_balsam_avatar_morphs.py"
       - ".github/workflows/avatar-asset-validation.yml"
@@ -144,6 +145,7 @@ jobs:
             tests/test_avatar_tongue_asset_contract.py \
             tests/test_avatar_head_geometry_contract.py \
             tests/test_avatar_muscle_stage1.py \
+            tests/test_avatar_connective_tissue_stage2.py \
             tests/test_validate_avatar_geometry.py \
             tests/test_validate_avatar_glb.py \
             tests/test_avatar_production_readiness.py
