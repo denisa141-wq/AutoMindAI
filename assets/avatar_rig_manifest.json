@@ -15,12 +15,13 @@
     "cheekPuffLeft", "cheekPuffRight"
   ],
   "required_joints": [
-    "Head", "Neck", "Eye.L", "Eye.R", "Jaw",
+    "Head", "Neck_01", "Eye.L", "Eye.R", "Jaw",
     "Hair.Front.01", "Hair.Front.02",
     "Hair.Side.L.01", "Hair.Side.L.02",
     "Hair.Side.R.01", "Hair.Side.R.02",
     "Hair.Back.01", "Hair.Back.02"
   ],
+  "required_nodes": ["Neck_02"],
   "eye_controls": {
     "pupilDilate": {"range": [0, 1], "description": "0 = fully constricted, 1 = fully dilated"},
     "gazeYawLeft": {"range": [-1, 1]},
