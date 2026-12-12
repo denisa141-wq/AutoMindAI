@@ -121,6 +121,14 @@ def validate_document(document: dict[str, Any], manifest: dict[str, Any]) -> lis
             elif name not in skin_joint_names:
                 errors.append(f"Required joint is not referenced by any skin: {name}")
 
+    required_nodes = manifest.get("required_nodes", [])
+    if not isinstance(required_nodes, list) or not all(isinstance(x, str) for x in required_nodes):
+        errors.append("manifest.required_nodes must be an array of strings")
+    else:
+        for name in required_nodes:
+            if name not in node_names:
+                errors.append(f"Missing required node: {name}")
+
     available_targets: set[str] = set()
     for mesh_index, mesh in enumerate(meshes):
         if not isinstance(mesh, dict):
