@@ -70,6 +70,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: automindai-mhr-rig-compatibility-audit
-          path: \${{ runner.temp }}/mhr-blender-report/
+          path: ${{ runner.temp }}/mhr-blender-report/
           if-no-files-found: error
           retention-days: 30
