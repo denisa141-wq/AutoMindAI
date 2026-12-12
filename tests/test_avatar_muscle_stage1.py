@@ -19,7 +19,8 @@ def test_bilateral_upper_body_muscle_groups_exist():
         "ForearmFlexors", "ForearmExtensors",
         "PectoralisMajor", "LatissimusDorsi",
     ):
-        assert f"Muscle_{group}_{side}" in SOURCE for side in ("L", "R")
+        for side in ("L", "R"):
+            assert f"Muscle_{group}_{side}" in SOURCE
 
 
 def test_bilateral_lower_body_muscle_groups_exist():
