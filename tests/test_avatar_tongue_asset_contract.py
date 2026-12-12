@@ -30,25 +30,26 @@ def test_generator_exports_separate_dental_arches_and_gums():
     assert 'skin_to(lower_gum, "Jaw")' in source
 
 
-def test_generator_uses_chestnut_palette_and_surface_fitted_brows():
+def test_generator_uses_canonical_silver_palette_and_surface_fitted_brows():
     root = Path(__file__).resolve().parents[1]
     source = (root / "tools/create_assistant_glb.py").read_text(encoding="utf-8")
     qml = (root / "qml/Avatar3D.qml").read_text(encoding="utf-8")
     import json
     profile = json.loads((root / "assets/avatar_identity_profile.json").read_text(encoding="utf-8"))
-    assert 'Chestnut brown hair #4B2E25' in source
-    assert 'Warm hazel brown iris' in source
-    assert 'Iris hazel-brown albedo' in source
-    assert 'base = np.array([0.294, 0.180, 0.145])' in source
-    assert 'Natural chestnut eyebrows #5A3828' in source
+    assert 'Natural silver hair #C2C7CF' in source
+    assert 'Grey-blue iris #8FAFC4' in source
+    assert 'Iris grey-blue albedo' in source
+    assert 'base = np.array([0.76, 0.79, 0.84])' in source
+    assert 'Cool ash-taupe eyebrows #777985' in source
     assert 'def create_eyebrow_groom(side, center_x, count=360):' in source
     assert 'closest_point_on_mesh' in source
     assert 'f"AM_{side}_Eyebrow_Groom"' in source
-    assert 'readonly property color hairColor: "#4B2E25"' in qml
-    assert 'readonly property color irisColor: "#6A432B"' in qml
-    assert 'readonly property color eyebrowColor: "#5A3828"' in qml
-    assert profile["shared_identity"]["hair"]["hex_srgb"] == "#4B2E25"
-    assert profile["shared_identity"]["eyes"]["color_hex_srgb"] == "#6A432B"
+    assert 'readonly property color hairColor: "#C2C7CF"' in qml
+    assert 'readonly property color irisColor: "#8FAFC4"' in qml
+    assert 'readonly property color eyebrowColor: "#777985"' in qml
+    assert profile["shared_identity"]["hair"]["hex_srgb"] == "#C2C7CF"
+    assert profile["shared_identity"]["eyes"]["color_hex_srgb"] == "#8FAFC4"
+    assert profile["shared_identity"]["eyebrows"]["color_hex_srgb"] == "#777985"
 
 
 
@@ -102,7 +103,7 @@ def test_rig_manifest_requires_current_semantic_channels():
     import json
     root = Path(__file__).resolve().parents[1]
     manifest = json.loads((root / "assets/avatar_rig_manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == 2
+    assert manifest["schema_version"] == 3
     assert {"tongueOut", "tongueUp", "tongueDown", "tongueCurl"} <= set(manifest["required_morph_targets"])
     assert "Jaw" in manifest["required_joints"]
     assert {"pupilDilate", "gazeYaw", "gazePitch"} <= set(manifest["eye_controls"])
