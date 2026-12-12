@@ -38,7 +38,8 @@ def test_limb_mesh_segments_are_bound_to_matching_deform_bones():
     assert "skin_to(obj, bone_name)" in SOURCE
     for token in ("UpperArm_", "Forearm_", "Hand_", "Thigh_", "Shin_", "Foot_", "Toe_"):
         assert token in SOURCE
-    assert "Finger.{digit}.{side}.{index:02d}_Mesh" in SOURCE
+    assert 'bone_name = f"Finger.{digit}.{side}.{index:02d}"' in SOURCE
+    assert 'create_rig_segment(f"{bone_name}_Mesh"' in SOURCE
 
 
 def test_manifest_requires_all_limb_joints():

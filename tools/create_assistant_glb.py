@@ -374,8 +374,10 @@ for side, sign in (("L", -1.0), ("R", 1.0)):
     create_rig_segment(f"UpperArm_{side}", shoulder, elbow, 0.105, CLOTH, f"UpperArm.{side}")
     create_rig_segment(f"Forearm_{side}", elbow, wrist, 0.078, CLOTH, f"Forearm.{side}")
     create_rig_segment(f"Hand_{side}", wrist, palm, 0.064, SKIN, f"Hand.{side}")
-    uv_sphere(f"ElbowJoint_{side}", elbow, (0.078, 0.075, 0.078), CLOTH)
-    uv_sphere(f"WristJoint_{side}", wrist, (0.052, 0.050, 0.052), SKIN)
+    elbow_joint = uv_sphere(f"ElbowJoint_{side}", elbow, (0.078, 0.075, 0.078), CLOTH)
+    skin_to(elbow_joint, f"UpperArm.{side}")
+    wrist_joint = uv_sphere(f"WristJoint_{side}", wrist, (0.052, 0.050, 0.052), SKIN)
+    skin_to(wrist_joint, f"Hand.{side}")
 
     finger_offsets = (("Index", -0.060, 0.135), ("Middle", -0.020, 0.155),
                       ("Ring", 0.020, 0.145), ("Pinky", 0.060, 0.115))
@@ -406,8 +408,10 @@ for side, sign in (("L", -1.0), ("R", 1.0)):
     create_rig_segment(f"Shin_{side}", knee, ankle, 0.085, CLOTH, f"Shin.{side}")
     create_rig_segment(f"Foot_{side}", ankle, foot_front, 0.090, DARK, f"Foot.{side}")
     create_rig_segment(f"Toe_{side}", foot_front, toe_tip, 0.065, DARK, f"Toe.{side}")
-    uv_sphere(f"KneeJoint_{side}", knee, (0.086, 0.080, 0.086), CLOTH)
-    uv_sphere(f"AnkleJoint_{side}", ankle, (0.060, 0.060, 0.060), DARK)
+    knee_joint = uv_sphere(f"KneeJoint_{side}", knee, (0.086, 0.080, 0.086), CLOTH)
+    skin_to(knee_joint, f"Thigh.{side}")
+    ankle_joint = uv_sphere(f"AnkleJoint_{side}", ankle, (0.060, 0.060, 0.060), DARK)
+    skin_to(ankle_joint, f"Foot.{side}")
 
 
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
