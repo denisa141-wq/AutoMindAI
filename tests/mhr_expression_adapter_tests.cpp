@@ -10,11 +10,12 @@ using namespace automind::avatar;
 int main() {
     MhrExpressionAdapter adapter;
     const auto report = adapter.validate(MhrExpressionAdapter::kCoefficientCount);
-    assert(report.ready());
+    assert(report.has_valid_input());
+    assert(report.status == MhrExpressionStatus::Partial);
     assert(report.unsupported_targets.size() == 4);
 
-    assert(!adapter.validate(71).ready());
-    assert(!adapter.validate(73).ready());
+    assert(!adapter.validate(71).has_valid_input());
+    assert(!adapter.validate(73).has_valid_input());
 
     MhrExpressionAdapter::Coefficients coefficients{};
     coefficients[0] = 0.4F;
