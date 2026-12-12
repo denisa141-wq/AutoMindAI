@@ -75,14 +75,14 @@ class AvatarGlbValidationTests(unittest.TestCase):
     def test_current_repository_manifest_schema_is_supported(self):
         manifest_path = Path(__file__).resolve().parents[1] / "assets" / "avatar_rig_manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self.assertEqual(manifest["schema_version"], 2)
+        self.assertEqual(manifest["schema_version"], 3)
         validate_manifest_schema(manifest)
 
     def test_legacy_manifest_schema_remains_supported(self):
         validate_manifest_schema({"schema_version": 1})
 
     def test_unknown_manifest_schema_is_rejected(self):
-        with self.assertRaisesRegex(ValidationError, "supported versions: 1, 2"):
+        with self.assertRaisesRegex(ValidationError, "supported versions: 1, 2, 3"):
             validate_manifest_schema({"schema_version": 99})
 
     def test_valid_gltf_contract(self):
