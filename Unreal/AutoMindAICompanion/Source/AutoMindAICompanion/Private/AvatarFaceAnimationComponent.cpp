@@ -258,6 +258,23 @@ void UAvatarFaceAnimationComponent::SetSpeechPose(float InJawOpen, float InMouth
     TargetInput.TongueCurl = 0.f;
 }
 
+void UAvatarFaceAnimationComponent::SetExternalMorphWeights(const TMap<FName, float>& Weights)
+{
+    ExternalMorphWeights.Reset();
+    for (const TPair<FName, float>& Pair : Weights)
+    {
+        if (!Pair.Key.IsNone())
+        {
+            ExternalMorphWeights.Add(Pair.Key, SafeUnit(Pair.Value));
+        }
+    }
+}
+
+void UAvatarFaceAnimationComponent::ClearExternalMorphWeights()
+{
+    ExternalMorphWeights.Reset();
+}
+
 void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
 {
     bEnableAutomaticBlink = bEnabled;
@@ -453,6 +470,14 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Add(TEXT("browDownLeft"), CurrentInput.Motivation);
     Add(TEXT("browDownRight"), CurrentInput.Motivation);
     Add(TEXT("mouthPucker"), CurrentInput.Curiosity);
+
+    // External expression inputs share the same smoothing and morph writer.
+    // Max-composition prevents MHR from destructively replacing emotion/speech.
+    for (const TPair<FName, float>& Pair : ExternalMorphWeights)
+    {
+        float& DesiredWeight = Desired.FindOrAdd(Pair.Key);
+        DesiredWeight = FMath::Max(DesiredWeight, SafeUnit(Pair.Value));
+    }
 
     for (const TPair<FName, float>& Pair : Desired)
     {
