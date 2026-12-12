@@ -43,6 +43,8 @@ UAvatarFaceAnimationComponent::UAvatarFaceAnimationComponent()
     MorphNames.Add(TEXT("eyeLookOutRight"), NAME_EyeLookOutRight);
     MorphNames.Add(TEXT("eyeLookUpRight"), NAME_EyeLookUpRight);
     MorphNames.Add(TEXT("eyeLookDownRight"), NAME_EyeLookDownRight);
+    MorphNames.Add(TEXT("cheekPuffLeft"), TEXT("cheekPuffLeft"));
+    MorphNames.Add(TEXT("cheekPuffRight"), TEXT("cheekPuffRight"));
     MorphNames.Add(TEXT("jawOpen"), TEXT("jawOpen"));
     MorphNames.Add(TEXT("mouthPucker"), TEXT("mouthPucker"));
     MorphNames.Add(TEXT("mouthFunnel"), TEXT("mouthFunnel"));
