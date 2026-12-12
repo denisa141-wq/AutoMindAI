@@ -187,6 +187,8 @@ src/avatar/eye_gaze_controller.cpp
 src/avatar/eye_gaze_controller.hpp
 src/avatar/glb_morph_adapter.cpp
 src/avatar/glb_morph_adapter.hpp
+src/avatar/mhr_expression_adapter.cpp
+src/avatar/mhr_expression_adapter.hpp
 src/backup/backup_change_watcher.cpp
 src/backup/backup_change_watcher.hpp
 src/backup/backup_key_migration.cpp
@@ -357,6 +359,7 @@ tests/learning_review_queue_tests.cpp
 tests/local_model_catalog_tests.cpp
 tests/memory_candidate_extractor_tests.cpp
 tests/memory_reconciler_tests.cpp
+tests/mhr_expression_adapter_tests.cpp
 tests/onnxruntime_directml_adapter_tests.cpp
 tests/onnxruntime_genai_model_smoke.cpp
 tests/onnxruntime_genai_provider_tests.cpp
