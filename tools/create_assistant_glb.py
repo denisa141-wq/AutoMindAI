@@ -463,6 +463,95 @@ create_muscle_volume("Muscle_RectusAbdominis_Lower",
     (0.0, -0.274, 0.885), (0.135, 0.050, 0.105), "Spine_01")
 
 
+# Stage 2 connective-tissue links. These are tapered rigged proxy meshes:
+# their ends blend between adjacent deform bones; they are not medical anatomy.
+TENDON_MAT = material("Tendon warm ivory", (0.72, 0.62, 0.48), 0.56, 0.0)
+LIGAMENT_MAT = material("Ligament muted ivory", (0.48, 0.43, 0.34), 0.64, 0.0)
+
+def create_rigged_link(name, start, end, radius, bone_a, bone_b, mat, rings=7, sides=8):
+    start_v, end_v = Vector(start), Vector(end)
+    axis = end_v - start_v
+    if axis.length < 1e-5:
+        raise ValueError(f"{name}: link endpoints must be distinct")
+    direction = axis.normalized()
+    reference = Vector((0.0, 1.0, 0.0))
+    if abs(direction.dot(reference)) > 0.92:
+        reference = Vector((1.0, 0.0, 0.0))
+    tangent = direction.cross(reference).normalized()
+    bitangent = direction.cross(tangent).normalized()
+    vertices, faces = [], []
+    for ring_index in range(rings):
+        t = ring_index / (rings - 1)
+        center = start_v.lerp(end_v, t)
+        taper = 0.62 + 0.38 * math.sin(math.pi * t) ** 0.45
+        ring_radius = radius * taper
+        for side_index in range(sides):
+            angle = 2.0 * math.pi * side_index / sides
+            offset = tangent * math.cos(angle) + bitangent * math.sin(angle)
+            vertices.append(tuple(center + offset * ring_radius))
+    for ring_index in range(rings - 1):
+        for side_index in range(sides):
+            a = ring_index * sides + side_index
+            b = ring_index * sides + (side_index + 1) % sides
+            faces.append((a, b, b + sides, a + sides))
+    faces.append(tuple(range(sides - 1, -1, -1)))
+    last = (rings - 1) * sides
+    faces.append(tuple(last + i for i in range(sides)))
+    mesh = bpy.data.meshes.new(name + "Mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(mat)
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    obj.parent = rig
+    group_a = obj.vertex_groups.new(name=bone_a)
+    group_b = obj.vertex_groups.new(name=bone_b)
+    for ring_index in range(rings):
+        t = ring_index / (rings - 1)
+        indices = list(range(ring_index * sides, (ring_index + 1) * sides))
+        weight_b = t
+        weight_a = 1.0 - t
+        if weight_a > 1e-5:
+            group_a.add(indices, weight_a, "REPLACE")
+        if weight_b > 1e-5:
+            group_b.add(indices, weight_b, "REPLACE")
+    modifier = obj.modifiers.new("Assistant Connective Tissue Armature", "ARMATURE")
+    modifier.object = rig
+    return obj
+
+for side, sign in (("L", -1.0), ("R", 1.0)):
+    # Elbow collateral bands: upper arm to forearm, medial and lateral sides.
+    create_rigged_link(f"Ligament_ElbowMedial_{side}",
+        (sign * 0.585, -0.045, 1.225), (sign * 0.605, -0.050, 1.145),
+        0.018, f"UpperArm.{side}", f"Forearm.{side}", LIGAMENT_MAT)
+    create_rigged_link(f"Ligament_ElbowLateral_{side}",
+        (sign * 0.655, 0.035, 1.220), (sign * 0.635, 0.045, 1.145),
+        0.016, f"UpperArm.{side}", f"Forearm.{side}", LIGAMENT_MAT)
+
+    # Wrist retinaculum proxy spans the forearm/hand transition.
+    create_rigged_link(f"Ligament_WristRetinaculum_{side}",
+        (sign * 0.705, -0.070, 0.900), (sign * 0.735, -0.075, 0.845),
+        0.014, f"Forearm.{side}", f"Hand.{side}", LIGAMENT_MAT)
+
+    # Knee collateral bands and patellar tendon span thigh/shin.
+    create_rigged_link(f"Ligament_KneeMedial_{side}",
+        (sign * 0.155, -0.040, 0.345), (sign * 0.160, -0.045, 0.275),
+        0.020, f"Thigh.{side}", f"Shin.{side}", LIGAMENT_MAT)
+    create_rigged_link(f"Ligament_KneeLateral_{side}",
+        (sign * 0.245, 0.035, 0.345), (sign * 0.240, 0.040, 0.275),
+        0.020, f"Thigh.{side}", f"Shin.{side}", LIGAMENT_MAT)
+    create_rigged_link(f"Tendon_Patellar_{side}",
+        (sign * 0.200, -0.135, 0.365), (sign * 0.200, -0.135, 0.245),
+        0.026, f"Thigh.{side}", f"Shin.{side}", TENDON_MAT)
+
+    # Achilles tendon proxy links the posterior lower leg to the heel/foot.
+    create_rigged_link(f"Tendon_Achilles_{side}",
+        (sign * 0.200, 0.115, 0.205), (sign * 0.200, 0.105, 0.075),
+        0.028, f"Shin.{side}", f"Foot.{side}", TENDON_MAT)
+
+
 head = uv_sphere("Face_Morphs", (0, 0, 1.98), (0.47, 0.405, 0.60), SKIN, 96, 64)
 # Anatomical first-pass shaping over the base head volume.
 # Shape the base ellipsoid into a softer silhouette: narrower temples and jaw, gently fuller cheekbones.
