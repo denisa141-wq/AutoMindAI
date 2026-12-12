@@ -202,9 +202,13 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
         {
             Warnings.Add(TEXT("AvatarMorphTargets mode requires AvatarFaceAnimationComponent."));
         }
+        else if (!AvatarFaceComponent->FaceMesh)
+        {
+            Warnings.Add(TEXT("AvatarFaceAnimationComponent has no FaceMesh assigned."));
+        }
         if (FaceCurveDriver)
         {
-            Warnings.Add(TEXT("FaceCurveDriverComponent is also assigned; only the selected output mode will be written."));
+            Warnings.Add(TEXT("FaceCurveDriverComponent is also assigned; ensure it is not independently writing to the same face mesh."));
         }
         return Warnings;
     }
@@ -213,9 +217,13 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
     {
         Warnings.Add(TEXT("MetaHumanFaceCurves mode requires FaceCurveDriverComponent."));
     }
+    else if (FaceCurveDriver->bApplyAsMorphTargets)
+    {
+        Warnings.Add(TEXT("MetaHumanFaceCurves mode expects FaceCurveDriverComponent.bApplyAsMorphTargets to be false."));
+    }
     if (AvatarFaceComponent)
     {
-        Warnings.Add(TEXT("AvatarFaceAnimationComponent is also assigned; only the selected output mode will be written."));
+        Warnings.Add(TEXT("AvatarFaceAnimationComponent is also assigned; ensure it is not independently writing to the same face mesh."));
     }
 
     for (const FMhrMorphBinding& Binding : MhrBindings)
