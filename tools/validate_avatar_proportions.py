@@ -4,10 +4,10 @@
 Run with Blender:
   blender --background --python tools/validate_avatar_proportions.py -- --asset avatar.glb --report report.json
 
-This is a measurement gate, not a medical anthropometry validator. The head ratio
-uses the exported Face_Morphs mesh and total exported mesh stature. It intentionally
-fails only when --enforce is supplied, so the first integration run can establish
-the real baseline without breaking unrelated asset builds.
+The GLB exporter appends the `Mesh` suffix to source object names. The head
+measurement therefore targets the exported Face_MorphsMesh object, not the
+unexported Blender source name Face_Morphs. This is an art-direction measurement,
+not a medical anthropometry validator.
 """
 import argparse
 import json
@@ -16,7 +16,6 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
 
 
 def parse_args():
@@ -62,11 +61,12 @@ def main():
     bpy.ops.import_scene.gltf(filepath=str(asset))
 
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
-    head_meshes = [obj for obj in meshes if obj.name == "Face_Morphs"]
+    # Blender's glTF exporter names this mesh Face_MorphsMesh.
+    head_meshes = [obj for obj in meshes if obj.name == "Face_MorphsMesh"]
     if len(head_meshes) != 1:
         names = [obj.name for obj in meshes if "Face" in obj.name or "Head" in obj.name]
         raise RuntimeError(
-            "Expected exactly one exported Face_Morphs mesh; "
+            "Expected exactly one exported Face_MorphsMesh; "
             f"found {len(head_meshes)}. Related meshes: {names}"
         )
 
@@ -82,6 +82,7 @@ def main():
         "schema_version": 1,
         "asset": asset.name,
         "measurement": "exported_mesh_world_bounds",
+        "head_mesh": head_meshes[0].name,
         "stature": stature,
         "head_mesh_height": head_height,
         "head_height_to_stature": ratio,
@@ -92,7 +93,7 @@ def main():
         "head_bounds_min": head_min,
         "head_bounds_max": head_max,
         "limitations": [
-            "Uses the Face_Morphs mesh bounds, not clinical cranial anthropometry.",
+            "Uses the Face_MorphsMesh bounds, not clinical cranial anthropometry.",
             "Total stature uses all exported mesh geometry, including hair and footwear.",
             "This is an art-direction regression measurement, not medical validation.",
         ],
@@ -100,7 +101,7 @@ def main():
     rendered = json.dumps(result, indent=2, sort_keys=True)
     print(rendered)
     if args.report:
-        Path(args.report).resolve().write_text(rendered + "\n", encoding="utf-8")
+        Path(args.report).resolve().write_text(rendered + "\\n", encoding="utf-8")
     if args.enforce and not result["within_target_band"]:
         raise SystemExit(
             f"Head/stature ratio {ratio:.4f} is outside "
