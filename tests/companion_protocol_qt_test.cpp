@@ -54,6 +54,41 @@ int main(int argc, char* argv[]) {
     assert(!gazeBytes.isEmpty() && error.isEmpty());
     assert(automind::companion::decode(gazeBytes).success);
 
+    // MHR expression frames are a fixed 72-value, normalized host-to-avatar contract.
+    Message mhr;
+    mhr.type = QStringLiteral("avatar.mhr.expression");
+    mhr.session_id = QStringLiteral("test-session");
+    mhr.sequence = 5;
+    QJsonArray coefficients;
+    for (int index = 0; index < 72; ++index) coefficients.append(index / 71.0);
+    mhr.payload.insert(QStringLiteral("coefficients"), coefficients);
+    const QByteArray mhrBytes = automind::companion::encode(mhr, &error);
+    assert(!mhrBytes.isEmpty() && error.isEmpty());
+    const auto mhrDecoded = automind::companion::decode(mhrBytes);
+    assert(mhrDecoded.success);
+    assert(mhrDecoded.message.payload.value(QStringLiteral("coefficients")).toArray().size() == 72);
+
+    auto invalidCoefficients = coefficients;
+    invalidCoefficients.removeLast();
+    mhr.payload.insert(QStringLiteral("coefficients"), invalidCoefficients);
+    assert(automind::companion::encode(mhr, &error).isEmpty());
+    invalidCoefficients = coefficients;
+    invalidCoefficients.replace(17, QJsonValue(QStringLiteral("0.5")));
+    mhr.payload.insert(QStringLiteral("coefficients"), invalidCoefficients);
+    assert(automind::companion::encode(mhr, &error).isEmpty());
+    invalidCoefficients = coefficients;
+    invalidCoefficients.replace(17, QJsonValue(1.01));
+    mhr.payload.insert(QStringLiteral("coefficients"), invalidCoefficients);
+    assert(automind::companion::encode(mhr, &error).isEmpty());
+
+    Message mhrCleared;
+    mhrCleared.type = QStringLiteral("avatar.mhr.expression.cleared");
+    mhrCleared.session_id = QStringLiteral("test-session");
+    mhrCleared.sequence = 6;
+    assert(!automind::companion::encode(mhrCleared, &error).isEmpty());
+    mhrCleared.payload.insert(QStringLiteral("unexpected"), true);
+    assert(automind::companion::encode(mhrCleared, &error).isEmpty());
+
     // Decode must enforce the same validation as encode, including atomic rejection.
     auto malformedRoot = QJsonDocument::fromJson(gazeBytes).object();
     auto malformedPayload = malformedRoot.value(QStringLiteral("payload")).toObject();
