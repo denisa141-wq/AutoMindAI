@@ -16,7 +16,7 @@
     "mouthFrownLeft": {"mhr": ["lipCornerDepressor_L"], "indices": [30]},
     "mouthFrownRight": {"mhr": ["lipCornerDepressor_R"], "indices": [31]},
     "jawOpen": {"mhr": ["jawDrop"], "indices": [24]},
-    "mouthPucker": {"mhr": ["lipPucker_L", "lipPucker_R"], "indices": [40, 41], "combine": "duplicate"},
+    "mouthPucker": {"mhr": ["lipPucker_L", "lipPucker_R"], "indices": [40, 41], "combine": "average"},
     "cheekPuffLeft": {"mhr": ["cheekPuff_L"], "indices": [2]},
     "cheekPuffRight": {"mhr": ["cheekPuff_R"], "indices": [3]},
     "cheekSquintLeft": {"mhr": ["cheekRaiser_L"], "indices": [4], "approximation": true},
