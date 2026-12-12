@@ -181,6 +181,7 @@ private:
     TMap<FName, float> SmoothedEmotion;
     TMap<FName, float> FaceCurves;
     TMap<FName, float> ExternalFaceCurves;
+    TMap<FName, float> SmoothedExternalFaceCurves;
     FCompanionBodyPoseParameters BodyPoseParameters;
     FCompanionGazeParameters TargetGazeParameters;
     FCompanionGazeParameters GazeParameters;
