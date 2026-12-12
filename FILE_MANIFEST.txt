@@ -28,12 +28,14 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvata
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EmotionAvatarComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EyeOpticsMaterialComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionTestAvatar.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EmotionAvatarComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EyeOpticsMaterialComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComponent.h
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h
 Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
 Unreal/AutoMindAICompanionSample/Config/DefaultEngine.ini
@@ -393,6 +395,7 @@ tests/test_canora_worker_contract.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
+tests/test_mhr_unreal_runtime_bridge.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
 tests/test_unreal_companion_client_contract.py

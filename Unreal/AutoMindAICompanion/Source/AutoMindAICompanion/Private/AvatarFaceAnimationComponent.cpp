@@ -43,6 +43,8 @@ UAvatarFaceAnimationComponent::UAvatarFaceAnimationComponent()
     MorphNames.Add(TEXT("eyeLookOutRight"), NAME_EyeLookOutRight);
     MorphNames.Add(TEXT("eyeLookUpRight"), NAME_EyeLookUpRight);
     MorphNames.Add(TEXT("eyeLookDownRight"), NAME_EyeLookDownRight);
+    MorphNames.Add(TEXT("cheekPuffLeft"), TEXT("cheekPuffLeft"));
+    MorphNames.Add(TEXT("cheekPuffRight"), TEXT("cheekPuffRight"));
     MorphNames.Add(TEXT("jawOpen"), TEXT("jawOpen"));
     MorphNames.Add(TEXT("mouthPucker"), TEXT("mouthPucker"));
     MorphNames.Add(TEXT("mouthFunnel"), TEXT("mouthFunnel"));
@@ -258,6 +260,23 @@ void UAvatarFaceAnimationComponent::SetSpeechPose(float InJawOpen, float InMouth
     TargetInput.TongueCurl = 0.f;
 }
 
+void UAvatarFaceAnimationComponent::SetExternalMorphWeights(const TMap<FName, float>& Weights)
+{
+    ExternalMorphWeights.Reset();
+    for (const TPair<FName, float>& Pair : Weights)
+    {
+        if (!Pair.Key.IsNone())
+        {
+            ExternalMorphWeights.Add(Pair.Key, SafeUnit(Pair.Value));
+        }
+    }
+}
+
+void UAvatarFaceAnimationComponent::ClearExternalMorphWeights()
+{
+    ExternalMorphWeights.Reset();
+}
+
 void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
 {
     bEnableAutomaticBlink = bEnabled;
@@ -279,6 +298,7 @@ void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
 void UAvatarFaceAnimationComponent::ResetFacePose()
 {
     TargetInput = FCompanionFaceAnimationInput{};
+    ExternalMorphWeights.Reset();
     ManualBlinkLeft = 0.f;
     ManualBlinkRight = 0.f;
     BlinkPhase = 0.f;
@@ -454,6 +474,14 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Add(TEXT("browDownRight"), CurrentInput.Motivation);
     Add(TEXT("mouthPucker"), CurrentInput.Curiosity);
 
+    // External expression inputs share the same smoothing and morph writer.
+    // Max-composition prevents MHR from destructively replacing emotion/speech.
+    for (const TPair<FName, float>& Pair : ExternalMorphWeights)
+    {
+        float& DesiredWeight = Desired.FindOrAdd(Pair.Key);
+        DesiredWeight = FMath::Max(DesiredWeight, SafeUnit(Pair.Value));
+    }
+
     for (const TPair<FName, float>& Pair : Desired)
     {
         const FName* MorphName = MorphNames.Find(Pair.Key);
@@ -462,5 +490,19 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
         CurrentWeight = FMath::FInterpTo(CurrentWeight, Pair.Value,
             FMath::Min(DeltaTime, 0.1f), Speed);
         FaceMesh->SetMorphTarget(*MorphName, SafeUnit(CurrentWeight), false);
+    }
+
+    // Targets that were supplied only by the external layer (for example cheek
+    // puff) must also return to neutral after that layer is cleared.
+    for (TPair<FName, float>& Current : CurrentMorphWeights)
+    {
+        if (Desired.Contains(Current.Key)) continue;
+        Current.Value = FMath::FInterpTo(Current.Value, 0.0f,
+            FMath::Min(DeltaTime, 0.1f), Speed);
+        const FName* MorphName = MorphNames.Find(Current.Key);
+        if (MorphName && !MorphName->IsNone())
+        {
+            FaceMesh->SetMorphTarget(*MorphName, SafeUnit(Current.Value), false);
+        }
     }
 }
