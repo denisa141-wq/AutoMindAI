@@ -15,7 +15,7 @@ Call `SubmitExpressionCoefficients(Coefficients)` with exactly 72 values on the 
 
 Call `ClearExpression()` when the MHR source stops or changes avatar. The MetaHuman curve layer releases smoothly; the generic morph layer returns through the existing morph smoothing. Do not attach both facial output components as active writers to the same face mesh. The bridge selects one destination; it does not disable a separately ticking component.
 
-`GetValidationWarnings()` reports missing target components and incomplete MetaHuman curve-name configuration. It cannot verify that a named curve exists in an asset; pass the actual rig inventory to `UFaceCurveDriverComponent::GetCurveInventoryWarnings()` as described below.
+`GetValidationWarnings()` reports missing target components, a missing GLB face mesh, an enabled morph-target writer in MetaHuman mode, and incomplete MetaHuman curve-name configuration. For MHR-specific curve checks, call `GetMetaHumanCurveInventoryWarnings(AvailableCurveNames)` with the exact selected rig inventory. The existing `UFaceCurveDriverComponent::GetCurveInventoryWarnings()` continues to validate its emotion and speech mappings.
 
 ## Blueprint setup
 
