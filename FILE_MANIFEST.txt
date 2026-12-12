@@ -398,6 +398,7 @@ tests/test_generate_avatar_morph_manifest.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
 tests/test_unreal_companion_client_contract.py
+tests/test_mhr_unreal_runtime_bridge.py
 tests/test_unreal_face_curve_driver_contract.py
 tests/test_validate_avatar_geometry.py
 tests/test_validate_avatar_glb.py
