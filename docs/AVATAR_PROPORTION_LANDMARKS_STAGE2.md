@@ -10,7 +10,7 @@ The existing procedural asset uses a head ellipsoid with a vertical diameter of 
 
 ## Target profile
 
-The machine-readable targets are in `assets/avatar_proportion_profile.json`. The initial target is a head height of approximately 13.3% of stature, with an allowed design band of 12.5–14%. Shoulder breadth, pelvis breadth, torso length, and limb lengths are expressed as stature ratios. These are art-direction guardrails, not population reference data or medical measurements.
+The machine-readable targets are in `assets/avatar_proportion_profile.json`. The initial neutral reference target is a head height of approximately 13.3% of stature, with an allowed design band of 12.5–14%. Shoulder breadth, pelvis breadth, torso length, and limb lengths are expressed as stature ratios. These are art-direction guardrails for a neutral base reference, not population reference data or medical measurements. Additional body-morphology presets should be separate and selectable.
 
 ## Required landmarks
 
