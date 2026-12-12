@@ -26,7 +26,7 @@ def load_document(path: Path) -> dict[str,Any]:
             if end>len(raw): raise ImportErrorSafe("Chunk exceeds file bounds")
             if kind==JSON_CHUNK:
                 if doc is not None: raise ImportErrorSafe("Multiple JSON chunks")
-                doc=json.loads(raw[off:end].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+                doc=json.loads(raw[off:end].decode("utf-8").rstrip(" \t\r\n\0"))
             off=end
         if doc is None: raise ImportErrorSafe("Missing JSON chunk")
     elif path.suffix.lower()==".gltf": doc=json.loads(raw.decode("utf-8"))
@@ -106,7 +106,7 @@ def main(argv=None)->int:
         if a.copy_to and result["compatible_for_review"]:
             a.copy_to.mkdir(parents=True,exist_ok=True); shutil.copy2(a.asset,a.copy_to/a.asset.name)
             result["copied_to"]=str(a.copy_to/a.asset.name)
-        payload=json.dumps(result,indent=2,ensure_ascii=False)+"\\n"
+        payload=json.dumps(result,indent=2,ensure_ascii=False)+"\n"
         if a.report: a.report.parent.mkdir(parents=True,exist_ok=True); a.report.write_text(payload,encoding="utf-8")
         print(payload); return 0 if not result["structural_errors"] else 2
     except (OSError,ValueError,KeyError,TypeError,json.JSONDecodeError,struct.error) as e:
