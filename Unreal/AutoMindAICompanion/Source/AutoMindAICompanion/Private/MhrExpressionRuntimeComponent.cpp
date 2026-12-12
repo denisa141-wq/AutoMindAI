@@ -223,6 +223,24 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
         {
             Warnings.Add(TEXT("FaceCurveDriverComponent is also assigned; ensure it is not independently writing to the same face mesh."));
         }
+        if (AvatarFaceComponent)
+        {
+            for (const FMhrMorphBinding& Binding : MhrBindings)
+            {
+                const FName MorphName(Binding.Name);
+                const FName* TargetName = AvatarFaceComponent->MorphNames.Find(MorphName);
+                if (!TargetName || TargetName->IsNone())
+                {
+                    Warnings.Add(FString::Printf(
+                        TEXT("Avatar morph mapping for MHR channel '%s' is not configured."), Binding.Name));
+                }
+            }
+            const FName* PuckerTarget = AvatarFaceComponent->MorphNames.Find(FName(TEXT("mouthPucker")));
+            if (!PuckerTarget || PuckerTarget->IsNone())
+            {
+                Warnings.Add(TEXT("Avatar morph mapping for MHR channel 'mouthPucker' is not configured."));
+            }
+        }
         return Warnings;
     }
 
