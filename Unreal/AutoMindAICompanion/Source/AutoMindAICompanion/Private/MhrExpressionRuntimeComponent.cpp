@@ -140,6 +140,58 @@ void UMhrExpressionRuntimeComponent::ClearExpression()
     }
 }
 
+TArray<FString> UMhrExpressionRuntimeComponent::GetMetaHumanCurveInventoryWarnings(
+    const TArray<FName>& AvailableCurveNames) const
+{
+    TArray<FString> Warnings;
+    if (AvailableCurveNames.IsEmpty())
+    {
+        Warnings.Add(TEXT("No MetaHuman curve inventory was supplied; MHR curve mappings remain unvalidated."));
+        return Warnings;
+    }
+
+    TSet<FName> Available;
+    for (const FName CurveName : AvailableCurveNames)
+    {
+        if (!CurveName.IsNone())
+        {
+            Available.Add(CurveName);
+        }
+    }
+
+    for (const FMhrMorphBinding& Binding : MhrBindings)
+    {
+        const FName MorphName(Binding.Name);
+        const FName* CurveName = MetaHumanCurveNames.Find(MorphName);
+        if (!CurveName || CurveName->IsNone())
+        {
+            Warnings.Add(FString::Printf(
+                TEXT("MHR morph '%s' has no configured MetaHuman curve."), Binding.Name));
+            continue;
+        }
+        if (!Available.Contains(*CurveName))
+        {
+            Warnings.Add(FString::Printf(
+                TEXT("MHR curve '%s' for morph '%s' is absent from the supplied rig inventory."),
+                *CurveName->ToString(), Binding.Name));
+        }
+    }
+
+    const FName* PuckerCurve = MetaHumanCurveNames.Find(TEXT("mouthPucker"));
+    if (!PuckerCurve || PuckerCurve->IsNone())
+    {
+        Warnings.Add(TEXT("MHR morph 'mouthPucker' has no configured MetaHuman curve."));
+    }
+    else if (!Available.Contains(*PuckerCurve))
+    {
+        Warnings.Add(FString::Printf(
+            TEXT("MHR curve '%s' for morph 'mouthPucker' is absent from the supplied rig inventory."),
+            *PuckerCurve->ToString()));
+    }
+
+    return Warnings;
+}
+
 TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
 {
     TArray<FString> Warnings;
