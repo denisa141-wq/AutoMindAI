@@ -442,9 +442,9 @@ for side, sign in (("L", -1.0), ("R", 1.0)):
     create_muscle_volume(f"Muscle_PectoralisMajor_{side}",
         (sign * 0.205, -0.245, 1.225), (0.205, 0.075, 0.125), "Spine_03")
     create_muscle_volume(f"Muscle_LatissimusDorsi_{side}",
-        (sign * 0.335, 0.205, 1.105), (0.145, 0.075, 0.235), "Spine_02")
+        (sign * 0.335, 0.305, 1.105), (0.145, 0.080, 0.235), "Spine_02")
     create_muscle_volume(f"Muscle_GluteusMaximus_{side}",
-        (sign * 0.135, 0.175, 0.585), (0.155, 0.105, 0.135), "Pelvis")
+        (sign * 0.135, 0.275, 0.585), (0.155, 0.120, 0.135), "Pelvis")
 
     # Lower limb: quadriceps, hamstrings, calf and anterior shin.
     create_muscle_volume(f"Muscle_Quadriceps_{side}",
