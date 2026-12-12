@@ -56,6 +56,10 @@ public:
     UFUNCTION(BlueprintPure, Category="AutoMindAI|MHR")
     TArray<FString> GetValidationWarnings() const;
 
+    /** Validates configured MetaHuman output names against the selected rig inventory. */
+    UFUNCTION(BlueprintPure, Category="AutoMindAI|MHR|MetaHuman")
+    TArray<FString> GetMetaHumanCurveInventoryWarnings(const TArray<FName>& AvailableCurveNames) const;
+
 protected:
     virtual void BeginPlay() override;
 
