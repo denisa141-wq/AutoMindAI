@@ -703,12 +703,27 @@ void UFaceCurveDriverComponent::ApplyCurrentCurves(float DeltaTime)
 
     EvaluateSpeechCurves(FaceCurves, DeltaTime);
 
-    // MHR expression weights are composed into the existing output map.
-    // Max-composition preserves independent emotion and speech contributions.
+    // MHR expression weights are smoothed independently, then composed into
+    // the same output map as emotion and speech. Clearing the target map releases
+    // the previous expression smoothly instead of leaving a stale face pose.
+    const float ExternalSpeed = FMath::Clamp(SmoothingSpeed, 0.1f, 30.0f);
+    for (TPair<FName, float>& ExternalCurve : SmoothedExternalFaceCurves)
+    {
+        const float Target = ExternalFaceCurves.FindRef(ExternalCurve.Key);
+        ExternalCurve.Value = FMath::FInterpTo(ExternalCurve.Value,
+            FMath::Clamp(Target, 0.0f, 1.0f), FMath::Min(DeltaTime, 0.1f), ExternalSpeed);
+    }
     for (const TPair<FName, float>& ExternalCurve : ExternalFaceCurves)
     {
+        float& Smoothed = SmoothedExternalFaceCurves.FindOrAdd(ExternalCurve.Key);
+        Smoothed = FMath::FInterpTo(Smoothed, FMath::Clamp(ExternalCurve.Value, 0.0f, 1.0f),
+            FMath::Min(DeltaTime, 0.1f), ExternalSpeed);
+    }
+    for (const TPair<FName, float>& ExternalCurve : SmoothedExternalFaceCurves)
+    {
+        if (ExternalCurve.Value <= KINDA_SMALL_NUMBER) continue;
         float& Combined = FaceCurves.FindOrAdd(ExternalCurve.Key);
-        Combined = FMath::Max(Combined, FMath::Clamp(ExternalCurve.Value, 0.0f, 1.0f));
+        Combined = FMath::Max(Combined, ExternalCurve.Value);
     }
 
     for (TPair<FName, float>& Curve : FaceCurves)
