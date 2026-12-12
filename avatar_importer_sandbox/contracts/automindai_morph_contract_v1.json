@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "contract_id": "automindai_facial_morphs_18_v1",
+  "format": "glTF 2.0",
+  "channels": [
+    {"name":"eyeBlinkLeft","aliases":["eyeBlinkLeft","Blink_L","blink_left","CTRL_expressions_eyeBlinkL"],"required":false},
+    {"name":"eyeBlinkRight","aliases":["eyeBlinkRight","Blink_R","blink_right","CTRL_expressions_eyeBlinkR"],"required":false},
+    {"name":"browDownLeft","aliases":["browDownLeft","BrowDown_L","CTRL_expressions_browDownL"],"required":false},
+    {"name":"browDownRight","aliases":["browDownRight","BrowDown_R","CTRL_expressions_browDownR"],"required":false},
+    {"name":"browInnerUpLeft","aliases":["browInnerUpLeft","BrowInnerUp_L","CTRL_expressions_browRaiseInL"],"required":false},
+    {"name":"browInnerUpRight","aliases":["browInnerUpRight","BrowInnerUp_R","CTRL_expressions_browRaiseInR"],"required":false},
+    {"name":"mouthSmileLeft","aliases":["mouthSmileLeft","MouthSmile_L","CTRL_expressions_mouthCornerPullL"],"required":false},
+    {"name":"mouthSmileRight","aliases":["mouthSmileRight","MouthSmile_R","CTRL_expressions_mouthCornerPullR"],"required":false},
+    {"name":"mouthFrownLeft","aliases":["mouthFrownLeft","MouthFrown_L","CTRL_expressions_mouthCornerDepressL"],"required":false},
+    {"name":"mouthFrownRight","aliases":["mouthFrownRight","MouthFrown_R","CTRL_expressions_mouthCornerDepressR"],"required":false},
+    {"name":"jawOpen","aliases":["jawOpen","JawOpen","CTRL_expressions_jawOpen"],"required":false},
+    {"name":"mouthPucker","aliases":["mouthPucker","MouthPucker","CTRL_expressions_mouthPucker"],"required":false},
+    {"name":"cheekPuffLeft","aliases":["cheekPuffLeft","CheekPuff_L","cheekPuff_L"],"required":false},
+    {"name":"cheekPuffRight","aliases":["cheekPuffRight","CheekPuff_R","cheekPuff_R"],"required":false},
+    {"name":"cheekSquintLeft","aliases":["cheekSquintLeft","CheekSquint_L"],"required":false},
+    {"name":"cheekSquintRight","aliases":["cheekSquintRight","CheekSquint_R"],"required":false},
+    {"name":"mouthStretchLeft","aliases":["mouthStretchLeft","MouthStretch_L"],"required":false},
+    {"name":"mouthStretchRight","aliases":["mouthStretchRight","MouthStretch_R"],"required":false}
+  ],
+  "rig_aliases": {
+    "root":["root","Root","Armature","Hips","pelvis"],
+    "hips":["Hips","hips","pelvis"],
+    "spine":["Spine","spine","Spine1","spine_01"],
+    "neck":["Neck","neck","neck_01"],
+    "head":["Head","head","head_01"],
+    "left_eye":["Eye.L","eye.L","LeftEye"],
+    "right_eye":["Eye.R","eye.R","RightEye"]
+  }
+}
