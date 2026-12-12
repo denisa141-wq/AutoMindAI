@@ -164,7 +164,7 @@ jobs:
             tests/test_validate_avatar_glb.py \
             tests/test_avatar_production_readiness.py \
             tests/test_avatar_anatomy_reference_stage1.py \
-            tests/test_avatar_proportion_landmarks_stage2.py \\
+            tests/test_avatar_proportion_landmarks_stage2.py \
             tests/test_avatar_proportion_measurement_stage3.py
 
       - name: Upload generated avatar and visual QA renders
