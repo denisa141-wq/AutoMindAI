@@ -100,7 +100,7 @@ def main():
     rendered = json.dumps(result, indent=2, sort_keys=True)
     print(rendered)
     if args.report:
-        Path(args.report).resolve().write_text(rendered + "\\n", encoding="utf-8")
+        Path(args.report).resolve().write_text(rendered + "\n", encoding="utf-8")
     if args.enforce and not result["within_target_band"]:
         raise SystemExit(
             f"Head/stature ratio {ratio:.4f} is outside "
