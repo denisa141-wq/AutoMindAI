@@ -3,6 +3,11 @@
 #include "AvatarFaceAnimationComponent.h"
 #include "FaceCurveDriverComponent.h"
 #include "GameFramework/Actor.h"
+#include "CompanionClientSubsystem.h"
+#include "Dom/JsonObject.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "Serialization/JsonSerializer.h"
 
 namespace
 {
@@ -40,6 +45,80 @@ void UMhrExpressionRuntimeComponent::BeginPlay()
 {
     Super::BeginPlay();
     ResolveTargetComponents();
+
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (UCompanionClientSubsystem* Companion = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
+            {
+                Companion->OnMhrExpressionFrame.AddDynamic(this,
+                    &UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame);
+            }
+        }
+    }
+}
+
+void UMhrExpressionRuntimeComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (UCompanionClientSubsystem* Companion = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
+            {
+                Companion->OnMhrExpressionFrame.RemoveDynamic(this,
+                    &UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame);
+            }
+        }
+    }
+    ClearExpression();
+    Super::EndPlay(EndPlayReason);
+}
+
+void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame(const FString& Json)
+{
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+
+    FString Type;
+    if (!Root->TryGetStringField(TEXT("type"), Type)) return;
+    if (Type == TEXT("avatar.mhr.expression.cleared"))
+    {
+        ClearExpression();
+        return;
+    }
+    if (Type != TEXT("avatar.mhr.expression")) return;
+
+    const TSharedPtr<FJsonObject>* Payload = nullptr;
+    const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
+    if (!Root->TryGetObjectField(TEXT("payload"), Payload) || !Payload || !Payload->IsValid() ||
+        !(*Payload)->TryGetArrayField(TEXT("coefficients"), Values) || !Values || Values->Num() != 72)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("AutoMindAI MHR: rejected expression frame; expected 72 coefficients."));
+        return;
+    }
+
+    TArray<float> Coefficients;
+    Coefficients.Reserve(72);
+    for (const TSharedPtr<FJsonValue>& Value : *Values)
+    {
+        if (!Value.IsValid() || Value->Type != EJson::Number)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("AutoMindAI MHR: rejected expression frame with a non-numeric coefficient."));
+            return;
+        }
+        const double Number = Value->AsNumber();
+        if (!FMath::IsFinite(Number))
+        {
+            UE_LOG(LogTemp, Warning, TEXT("AutoMindAI MHR: rejected expression frame with a non-finite coefficient."));
+            return;
+        }
+        Coefficients.Add(static_cast<float>(FMath::Clamp(Number, 0.0, 1.0)));
+    }
+
+    SubmitExpressionCoefficients(Coefficients);
 }
 
 float UMhrExpressionRuntimeComponent::SafeWeight(float Value)
