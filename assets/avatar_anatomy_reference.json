@@ -4,7 +4,7 @@
   "status": "reference_catalog_stage1",
   "coordinate_policy": "Anatomical attachment descriptions are authoritative reference text. Do not convert them directly into mesh coordinates without a rig-specific landmark map and visual review.",
   "laterality": "Bilateral structures are instantiated for left and right sides unless noted.",
-  "evidence_policy": "Origins, insertions and actions are simplified educational summaries. Some muscles have multiple heads, variable attachments or region-specific actions; preserve those details in geometry/rig metadata rather than collapsing them into a single point.",
+  "evidence_policy": "This catalog is not a complete anatomical atlas or a medically validated source. Origins, insertions and actions are simplified educational summaries. Some muscles have multiple heads, variable attachments or region-specific actions; preserve those details in geometry/rig metadata rather than collapsing them into a single point.",
   "muscles": [
     {
       "id": "pectoralis_major",
