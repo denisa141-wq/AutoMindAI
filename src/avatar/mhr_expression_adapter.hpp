@@ -9,7 +9,7 @@
 namespace automind::avatar {
 
 enum class MhrExpressionStatus {
-    Ready,
+    Partial,
     InvalidCoefficientCount
 };
 
@@ -17,8 +17,8 @@ struct MhrExpressionReport {
     MhrExpressionStatus status{MhrExpressionStatus::InvalidCoefficientCount};
     std::vector<std::string> unsupported_targets;
 
-    [[nodiscard]] bool ready() const noexcept {
-        return status == MhrExpressionStatus::Ready;
+    [[nodiscard]] bool has_valid_input() const noexcept {
+        return status == MhrExpressionStatus::Partial;
     }
 };
 
