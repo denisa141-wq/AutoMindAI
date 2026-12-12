@@ -27,7 +27,7 @@ MhrExpressionReport MhrExpressionAdapter::validate(std::size_t coefficient_count
         report.unsupported_targets.emplace_back(name);
     }
     report.status = coefficient_count == kCoefficientCount
-        ? MhrExpressionStatus::Ready
+        ? MhrExpressionStatus::Partial
         : MhrExpressionStatus::InvalidCoefficientCount;
     return report;
 }
