@@ -34,6 +34,11 @@ def test_central_abdominal_groups_exist():
     assert "Muscle_RectusAbdominis_Lower" in SOURCE
 
 
+def test_back_and_gluteal_contours_project_beyond_the_back_surface():
+    assert "(sign * 0.335, 0.305, 1.105)" in SOURCE
+    assert "(sign * 0.135, 0.275, 0.585)" in SOURCE
+
+
 def test_manifest_documents_muscle_stage_and_limitations():
     contract = MANIFEST["muscle_system"]
     assert contract["stage"] == 1
