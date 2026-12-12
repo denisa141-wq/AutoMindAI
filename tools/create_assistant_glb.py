@@ -162,13 +162,13 @@ def bone(name, head, tail, parent=None):
 
 bone("Root", (0, 0, 0.05), (0, 0, 0.45))
 # Continuous humanoid axial chain: pelvis -> three spine segments -> two neck segments -> head.
-bone("Pelvis", (0, 0.0, 0.70), (0, 0.0, 0.94), "Root")
-bone("Spine_01", (0, 0.0, 0.88), (0, 0.0, 1.10), "Pelvis")
+bone("Pelvis", (0, 0.0, 0.45), (0, 0.0, 0.90), "Root")
+bone("Spine_01", (0, 0.0, 0.90), (0, 0.0, 1.10), "Pelvis")
 bone("Spine_02", (0, 0.0, 1.10), (0, 0.0, 1.30), "Spine_01")
 bone("Spine_03", (0, 0.0, 1.30), (0, 0.0, 1.49), "Spine_02")
-bone("Neck_01", (0, 0.0, 1.45), (0, 0.0, 1.63), "Spine_03")
+bone("Neck_01", (0, 0.0, 1.49), (0, 0.0, 1.63), "Spine_03")
 bone("Neck_02", (0, 0.0, 1.63), (0, 0.0, 1.80), "Neck_01")
-bone("Head", (0, 0.0, 1.75), (0, 0.0, 2.45), "Neck_02")
+bone("Head", (0, 0.0, 1.80), (0, 0.0, 2.45), "Neck_02")
 # Shoulder girdle and upper-arm pivots; mirrored and parented to the upper spine.
 bone("Clavicle.L", (-0.08, 0.0, 1.43), (-0.34, 0.0, 1.39), "Spine_03")
 bone("UpperArm.L", (-0.34, 0.0, 1.39), (-0.62, 0.0, 1.18), "Clavicle.L")
