@@ -58,6 +58,7 @@ android/build.gradle.kts
 android/settings.gradle.kts
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
+assets/avatar_anatomy_reference.json
 assets/avatar_identity_profile.json
 assets/avatar_rig_manifest.json
 config/default.ini
@@ -76,6 +77,7 @@ docs/ANDROID_RUNTIME_PROFILE.md
 docs/ARCHITECTURE.md
 docs/ASSISTANT_PROFILE.md
 docs/AUDIT_0.26.1.md
+docs/AVATAR_ANATOMY_REFERENCE_STAGE1.md
 docs/AVATAR_CONNECTIVE_TISSUE_STAGE2.md
 docs/AVATAR_DESIGN.md
 docs/AVATAR_EYE_ANATOMY_AND_GAZE.md
@@ -375,6 +377,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_avatar_anatomy_reference_stage1.py
 tests/test_avatar_connective_tissue_stage2.py
 tests/test_avatar_head_geometry_contract.py
 tests/test_avatar_muscle_stage1.py
