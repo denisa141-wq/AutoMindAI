@@ -8,7 +8,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "avatar-asset-validation.yml"
 
 def test_head_proportion_correction_is_coordinated_across_geometry_and_morphs():
     source = GENERATOR.read_text(encoding="utf-8")
-    assert "HEAD_PROPORTION_SCALE = 0.28" in source
+    assert "HEAD_PROPORTION_SCALE = 0.95" in source
     assert "HEAD_PROPORTION_PIVOT = Vector((0.0, 0.0, 1.80))" in source
     assert "HEAD_DEFORM_GROUPS" in source
     assert "def apply_coordinated_head_proportion_correction" in source
