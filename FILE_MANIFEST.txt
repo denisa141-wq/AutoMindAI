@@ -59,8 +59,8 @@ android/settings.gradle.kts
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
 assets/avatar_anatomy_reference.json
-assets/avatar_proportion_profile.json
 assets/avatar_identity_profile.json
+assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
@@ -79,7 +79,6 @@ docs/ARCHITECTURE.md
 docs/ASSISTANT_PROFILE.md
 docs/AUDIT_0.26.1.md
 docs/AVATAR_ANATOMY_REFERENCE_STAGE1.md
-docs/AVATAR_PROPORTION_LANDMARKS_STAGE2.md
 docs/AVATAR_CONNECTIVE_TISSUE_STAGE2.md
 docs/AVATAR_DESIGN.md
 docs/AVATAR_EYE_ANATOMY_AND_GAZE.md
@@ -87,6 +86,7 @@ docs/AVATAR_HEAD_GEOMETRY_STAGE1.md
 docs/AVATAR_HEAD_SKELETON_SPEC.md
 docs/AVATAR_MUSCLE_SYSTEM_STAGE1.md
 docs/AVATAR_ORAL_ANATOMY.md
+docs/AVATAR_PROPORTION_LANDMARKS_STAGE2.md
 docs/AVATAR_RIGGING_GUIDE.md
 docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
 docs/AVATAR_SKELETON_STAGE1.md
@@ -380,11 +380,11 @@ tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
 tests/test_avatar_anatomy_reference_stage1.py
-tests/test_avatar_proportion_landmarks_stage2.py
 tests/test_avatar_connective_tissue_stage2.py
 tests/test_avatar_head_geometry_contract.py
 tests/test_avatar_muscle_stage1.py
 tests/test_avatar_production_readiness.py
+tests/test_avatar_proportion_landmarks_stage2.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_skeleton_stage1.py
 tests/test_avatar_skeleton_stage2.py
