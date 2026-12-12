@@ -1,0 +1,35 @@
+AutoMindAI Avatar Importer Sandbox — локальный отчёт
+Дата: 2026-12-12
+
+ЛОКАЛЬНЫЕ ПРОВЕРКИ
+- Новый importer sandbox: 8 passed.
+- Существующие Python-тесты проекта: 45 passed, 8 subtests passed.
+- CMake Release configure: passed.
+- C++20 build: passed.
+- CTest: 37/37 passed.
+
+РЕЗУЛЬТАТ РАЗРАБОТКИ
+- Изолированный GLB/glTF 2.0 анализатор.
+- Контракт 18 morph-каналов, включая cheekPuffLeft и cheekPuffRight.
+- Сопоставление костей по алиасам.
+- Проверка структуры, morph target count, skin joints, SHA-256 и безопасных путей внешних ресурсов.
+- Копирование в assets/imported только после структурной проверки.
+- PowerShell bootstrap для Ara 3D Gen и MakeHuman.
+- Существующий skeleton/anatomy/runtime manifest не перезаписывались.
+
+СЕТЕВОЕ ОГРАНИЧЕНИЕ
+Git clone Ara 3D Gen в рабочей песочнице завершился ошибкой DNS: Could not resolve host: github.com. GitHub connector позволил проверить исходные LICENSE-файлы и условия использования, но не предоставил бинарные файлы моделей. В исследованных архивах AutoMindAI не найдено GLB/GLTF/FBX/OBJ персонажа.
+
+НЕ ВЫПОЛНЕНО
+- Фактическая загрузка Ara/MakeHuman моделей и текстур.
+- Импорт реального персонажа.
+- Визуальная проверка skin weights, rest pose, масштаба/осей.
+- Проверка 18 morph-каналов на реальной модели.
+- Проверка в Unreal Engine 5.6; UE toolchain отсутствует.
+- Qt GUI target не собирался: Qt 6 отсутствует.
+
+ЛИЦЕНЗИИ
+Ara 3D Gen source — MIT. MakeHuman-derived character data — CC0 1.0. MakeHuman source — AGPL-3.0-or-later; bundled core assets — CC0 1.0. Часть Ara animation clips происходит из CMU Motion Capture Database: запрещена прямая перепродажа этих данных, в том числе в конвертированной форме; требуется acknowledgement.
+
+СТАТУС
+Importer sandbox протестирован и опубликован в отдельной ветке. Реальная модель пока не загружена; интеграция в основной runtime и слияние не выполнялись.
