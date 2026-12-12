@@ -1,8 +1,46 @@
 """Blender FBX import audit for the official Meta MHR asset bundle."""
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
+
+
+def weight_stats(obj):
+    sums = []
+    influences = []
+    unweighted = 0
+    non_finite = 0
+    for vertex in obj.data.vertices:
+        total = 0.0
+        count = 0
+        for assignment in vertex.groups:
+            weight = float(assignment.weight)
+            if not math.isfinite(weight):
+                non_finite += 1
+                continue
+            total += weight
+            if weight > 1e-8:
+                count += 1
+        sums.append(total)
+        influences.append(count)
+        if count == 0:
+            unweighted += 1
+    if not sums:
+        return {"vertex_count": 0, "unweighted_vertices": 0, "non_finite_weights": non_finite}
+    return {
+        "vertex_count": len(sums),
+        "unweighted_vertices": unweighted,
+        "non_finite_weights": non_finite,
+        "weight_sum_min": min(sums),
+        "weight_sum_max": max(sums),
+        "weight_sum_mean": sum(sums) / len(sums),
+        "vertices_sum_within_1e_3": sum(abs(value - 1.0) <= 1e-3 for value in sums),
+        "max_influences_per_vertex": max(influences),
+        "influence_count_histogram": {
+            str(count): influences.count(count) for count in sorted(set(influences))
+        },
+    }
 
 
 def main():
@@ -24,6 +62,7 @@ def main():
         bpy.ops.import_scene.fbx(filepath=str(source.resolve()), use_anim=False)
         meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
         rigs = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
+        rig_bone_names = set(rigs[0].data.bones.keys()) if len(rigs) == 1 else set()
         mesh_rows = []
         for obj in meshes:
             groups = [group.name for group in obj.vertex_groups]
@@ -37,6 +76,9 @@ def main():
                 "vertex_groups": len(groups),
                 "vertex_group_names": groups,
                 "shape_keys": shape_keys,
+                "vertex_weight_stats": weight_stats(obj),
+                "vertex_groups_without_bones": sorted(set(groups) - rig_bone_names),
+                "bones_without_vertex_groups": sorted(rig_bone_names - set(groups)),
                 "armature_modifiers": [
                     mod.object.name for mod in obj.modifiers
                     if mod.type == "ARMATURE" and mod.object
@@ -46,6 +88,10 @@ def main():
             "name": rig.name,
             "bone_count": len(rig.data.bones),
             "bones": [bone.name for bone in rig.data.bones],
+            "bone_hierarchy": [
+                {"name": bone.name, "parent": bone.parent.name if bone.parent else None}
+                for bone in rig.data.bones
+            ],
             "root_bones": [bone.name for bone in rig.data.bones if bone.parent is None],
         } for rig in rigs]
         bone_sets = [set(rig["bones"]) for rig in rig_rows]
@@ -92,7 +138,7 @@ def main():
             set(rig["bones"]) == reference_bones
             for row in reports for rig in row["armatures"]
         ),
-        "note": "Import structure only; vertex weights, corrective deformation and UE5 compatibility require separate review.",
+        "note": "Import structure and vertex weight statistics; visual deformation and UE5 compatibility require separate review.",
     }
     (args.out / "mhr_blender_import_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
