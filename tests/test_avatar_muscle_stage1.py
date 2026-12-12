@@ -19,19 +19,18 @@ def test_bilateral_upper_body_muscle_groups_exist():
         "ForearmFlexors", "ForearmExtensors",
         "PectoralisMajor", "LatissimusDorsi",
     ):
-        for side in ("L", "R"):
-            assert f"Muscle_{group}_{side}" in SOURCE
+        assert f'create_muscle_volume(f"Muscle_{group}_' in SOURCE
+    assert 'for side, sign in (("L", -1.0), ("R", 1.0)):' in SOURCE
 
 
 def test_bilateral_lower_body_muscle_groups_exist():
     for group in ("GluteusMaximus", "Quadriceps", "Hamstrings", "Gastrocnemius", "TibialisAnterior"):
-        for side in ("L", "R"):
-            assert f"Muscle_{group}_{side}" in SOURCE
+        assert f'create_muscle_volume(f"Muscle_{group}_' in SOURCE
 
 
 def test_central_abdominal_groups_exist():
-    assert "Muscle_RectusAbdominis_Upper" in SOURCE
-    assert "Muscle_RectusAbdominis_Lower" in SOURCE
+    assert 'create_muscle_volume("Muscle_RectusAbdominis_Upper"' in SOURCE
+    assert 'create_muscle_volume("Muscle_RectusAbdominis_Lower"' in SOURCE
 
 
 def test_back_and_gluteal_contours_project_beyond_the_back_surface():
