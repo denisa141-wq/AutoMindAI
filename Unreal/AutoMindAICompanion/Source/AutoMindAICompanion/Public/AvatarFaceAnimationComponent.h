@@ -91,6 +91,13 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face")
     void SetAutomaticBlinkEnabled(bool bEnabled);
 
+    /** Applies a normalized external expression layer (for example MHR) without replacing speech or emotion state. */
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|External")
+    void SetExternalMorphWeights(const TMap<FName, float>& Weights);
+
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|External")
+    void ClearExternalMorphWeights();
+
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face")
     void ResetFacePose();
 
@@ -134,6 +141,7 @@ private:
     float BlinkDirection = 0.f;
     float NextBlinkTime = 0.f;
     TMap<FName, float> CurrentMorphWeights;
+    TMap<FName, float> ExternalMorphWeights;
     float PreviousQualityTickInterval = 0.f;
     bool bHasQualityTickInterval = false;
 };

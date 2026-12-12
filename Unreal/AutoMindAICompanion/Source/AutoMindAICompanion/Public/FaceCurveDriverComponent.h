@@ -114,6 +114,13 @@ public:
     UFUNCTION(BlueprintPure, Category="AutoMindAI|Face")
     TMap<FName, float> GetFaceCurves() const { return FaceCurves; }
 
+    /** Adds a separately supplied expression layer to the same curve composition as emotion and speech. */
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|External")
+    void SetExternalFaceCurves(const TMap<FName, float>& Curves);
+
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|External")
+    void ClearExternalFaceCurves();
+
     /** Read smoothed, bounded eye controls from the AnimBP. Missing gaze returns to neutral. */
     UFUNCTION(BlueprintPure, Category="AutoMindAI|Gaze")
     FCompanionGazeParameters GetGazeParameters() const { return GazeParameters; }
@@ -173,6 +180,8 @@ private:
     TMap<FName, float> TargetEmotion;
     TMap<FName, float> SmoothedEmotion;
     TMap<FName, float> FaceCurves;
+    TMap<FName, float> ExternalFaceCurves;
+    TMap<FName, float> SmoothedExternalFaceCurves;
     FCompanionBodyPoseParameters BodyPoseParameters;
     FCompanionGazeParameters TargetGazeParameters;
     FCompanionGazeParameters GazeParameters;

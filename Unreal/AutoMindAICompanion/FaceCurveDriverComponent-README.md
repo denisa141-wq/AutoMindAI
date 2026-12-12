@@ -2,6 +2,23 @@
 
 The Unreal companion has two facial output paths. The generic `UAvatarFaceAnimationComponent` writes ARKit-style morph targets and is intended for the generated GLB/test rig. For a MetaHuman, use `UFaceCurveDriverComponent` only and leave `bApplyAsMorphTargets` disabled. This avoids trying to write MetaHuman Control Rig channels as mesh morph targets.
 
+## MHR expression runtime integration
+
+`UMhrExpressionRuntimeComponent` is the runtime bridge for the reviewed 72-value Meta MHR expression vector. It does not replace either facial system and does not write to a mesh or animation graph directly.
+
+### Select one output path
+
+- **Generated GLB / generic morph rig:** set `OutputMode = AvatarMorphTargets`. Assign (or allow auto-discovery of) `UAvatarFaceAnimationComponent`. The bridge forwards the 14 reviewed canonical morph channels through `SetExternalMorphWeights()`; the existing component remains the only morph writer and continues to own gaze, blinking, emotion and speech.
+- **MetaHuman:** set `OutputMode = MetaHumanFaceCurves`. Assign (or allow auto-discovery of) `UFaceCurveDriverComponent`. Configure `MetaHumanCurveNames` from canonical MHR morph names to the exact curve names exposed by the selected Face Animation Blueprint. The bridge forwards only configured targets through `SetExternalFaceCurves()`; the driver composes them with emotion and speech and smooths the external layer independently.
+
+The bridge is the Unreal-side consumer API: it does not run the MHR reconstruction model, import an FBX, or generate coefficient frames itself. The upstream MHR inference/import pipeline must supply each 72-value frame to `SubmitExpressionCoefficients()` on the game thread.
+
+Call `SubmitExpressionCoefficients(Coefficients)` with exactly 72 values on the game thread. Values are finite-checked and clamped to [0,1]. Bilateral MHR pucker values at indices 40 and 41 are averaged into the single `mouthPucker` channel. The four tongue channels remain intentionally unmapped because the current reviewed MHR expression set does not establish reliable tongue deformation targets. An input vector with any other length is rejected and leaves the previous pose unchanged.
+
+Call `ClearExpression()` when the MHR source stops or changes avatar. The MetaHuman curve layer releases smoothly; the generic morph layer returns through the existing morph smoothing. Do not attach both facial output components as active writers to the same face mesh. The bridge selects one destination; it does not disable a separately ticking component.
+
+`GetValidationWarnings()` reports missing target components, a missing GLB face mesh, an enabled morph-target writer in MetaHuman mode, and incomplete MetaHuman curve-name configuration. For MHR-specific curve checks, call `GetMetaHumanCurveInventoryWarnings(AvailableCurveNames)` with the exact selected rig inventory. The existing `UFaceCurveDriverComponent::GetCurveInventoryWarnings()` continues to validate its emotion and speech mappings.
+
 ## Blueprint setup
 
 1. Open the MetaHuman character Blueprint and add `UFaceCurveDriverComponent`.
