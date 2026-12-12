@@ -25,7 +25,7 @@ REQUIRED_LANDMARKS = (
     "AM_L_Eyebrow_Groom", "AM_R_Eyebrow_Groom",
 )
 REQUIRED_BONES = (
-    "Root", "Neck", "Head", "Eye.L", "Eye.R",
+    "Root", "Head", "Eye.L", "Eye.R",
     "Hair.Front.01", "Hair.Front.02", "Hair.Side.L.01", "Hair.Side.R.01",
 )
 EXPECTED_BINDINGS = {
@@ -123,7 +123,6 @@ def validate_spatial_contract(
         errors.append("Neck must be below the face")
 
     expected_parent = {
-        "Neck": "Root", "Head": "Neck",
         "Eye.L": "Head", "Eye.R": "Head",
         "Hair.Front.01": "Head", "Hair.Front.02": "Hair.Front.01",
         "Hair.Side.L.01": "Head", "Hair.Side.R.01": "Head",
@@ -131,6 +130,26 @@ def validate_spatial_contract(
     for bone in REQUIRED_BONES:
         if bone not in bone_parents:
             errors.append(f"Missing rig bone: {bone}")
+
+    # Accept both the original single-neck rig and the articulated axial chain.
+    # New stage-1 skeletons use Spine_03 -> Neck_01 -> Neck_02 -> Head.
+    segmented_chain = any(name in bone_parents for name in ("Neck_01", "Neck_02", "Spine_03"))
+    if segmented_chain:
+        axial_parent = {
+            "Spine_03": "Spine_02",
+            "Neck_01": "Spine_03",
+            "Neck_02": "Neck_01",
+            "Head": "Neck_02",
+        }
+        for bone in ("Spine_02", "Spine_03", "Neck_01", "Neck_02"):
+            if bone not in bone_parents:
+                errors.append(f"Missing articulated axial bone: {bone}")
+        expected_parent.update(axial_parent)
+    else:
+        expected_parent.update({"Neck": "Root", "Head": "Neck"})
+        if "Neck" not in bone_parents:
+            errors.append("Missing rig bone: Neck (legacy single-neck rig)")
+
     for bone, parent in expected_parent.items():
         if bone in bone_parents and bone_parents[bone] != parent:
             errors.append(f"Incorrect bone hierarchy: {bone} must be parented to {parent}")
