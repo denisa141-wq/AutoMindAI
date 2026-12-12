@@ -186,6 +186,9 @@ src/avatar/avatar_controller.hpp
 src/avatar/eye_gaze_controller.cpp
 src/avatar/eye_gaze_controller.hpp
 src/avatar/glb_morph_adapter.cpp
+tests/mhr_expression_adapter_tests.cpp
+src/avatar/mhr_expression_adapter.hpp
+src/avatar/mhr_expression_adapter.cpp
 src/avatar/glb_morph_adapter.hpp
 src/backup/backup_change_watcher.cpp
 src/backup/backup_change_watcher.hpp
