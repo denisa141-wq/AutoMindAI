@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "profile_id": "automindai_adult_female_human_proportions_v1",
+  "profile_id": "automindai_adult_human_reference_proportions_v1",
   "status": "reference_targets_not_yet_applied_to_mesh",
   "coordinate_convention": {
     "stature_axis": "+Z",
     "forward_axis": "-Y",
     "lateral_axis": "X",
     "normalized_stature": 1,
-    "note": "Ratios are proportion targets for a stylized-realistic adult female digital human, not population norms or medical measurements."
+    "note": "Ratios are art-direction targets for an adult human reference mesh. Separate morphology presets may be added for different avatar identities; these are not population norms or medical measurements."
   },
   "proportion_targets": {
     "head_height_to_stature": {
