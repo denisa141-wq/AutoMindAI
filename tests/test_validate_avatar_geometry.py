@@ -73,6 +73,33 @@ class AvatarSpatialContractTests(unittest.TestCase):
         errors = validate_spatial_contract(positions, (0, -1, 0), (0, 0, 1), parents, bindings)
         self.assertTrue(any("vertically out of order" in error for error in errors))
 
+
+    def test_accepts_articulated_neck_chain(self):
+        positions, parents, bindings = fixture()
+        parents.pop("Neck")
+        parents["Pelvis"] = "Root"
+        parents["Spine_01"] = "Pelvis"
+        parents["Spine_02"] = "Spine_01"
+        parents["Spine_03"] = "Spine_02"
+        parents["Neck_01"] = "Spine_03"
+        parents["Neck_02"] = "Neck_01"
+        parents["Head"] = "Neck_02"
+        self.assertEqual(
+            validate_spatial_contract(positions, (0, -1, 0), (0, 0, 1), parents, bindings),
+            [],
+        )
+
+    def test_rejects_incomplete_articulated_neck_chain(self):
+        positions, parents, bindings = fixture()
+        parents.pop("Neck")
+        parents["Spine_02"] = "Spine_01"
+        parents["Spine_03"] = "Spine_02"
+        parents["Neck_01"] = "Spine_03"
+        parents["Head"] = "Neck_01"
+        errors = validate_spatial_contract(positions, (0, -1, 0), (0, 0, 1), parents, bindings)
+        self.assertTrue(any("Missing articulated axial bone: Neck_02" in error for error in errors))
+        self.assertTrue(any("Head must be parented to Neck_02" in error for error in errors))
+
     def test_rejects_wrong_bone_parent(self):
         positions, parents, bindings = fixture()
         parents["Head"] = "Root"
