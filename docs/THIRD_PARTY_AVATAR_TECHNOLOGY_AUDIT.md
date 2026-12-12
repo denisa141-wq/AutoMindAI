@@ -69,17 +69,34 @@ Official starting points:
 - https://www.unrealengine.com/eula
 - https://dev.epicgames.com/documentation/en-us/metahuman
 
-## AutoMindAI compatibility observations
+## AutoMindAI source-level findings
 
-The current project is a C++20/Qt application, not a Svelte/React application. Utsuwa and Amica should therefore not be integrated as complete replacement front ends. The preferred architecture is a stable C++ presentation contract with optional renderer adapters.
+The following files were fetched from the current main branch and inspected:
 
-Current repository documentation states:
-- A platform-neutral avatar presentation controller and Qt bridge exist.
-- GLB/glTF loading and a rig manifest/validator exist.
-- The imported GLB facial morphs, eye joints, hair joints and physics are not yet fully driven by the state bridge.
-- The current geometric preview is not a production rigged digital human.
-- Voice/viseme foundations exist, but microphone capture and production-grade end-to-end lip sync remain incomplete.
-- Local Ollama is the default provider; cloud fallback is explicitly optional and disabled by default.
+- `assets/avatar_rig_manifest.json`: schema version 3; glTF 2.0; identity profile `automindai_female_primary_v1`; 18 required facial morph names; required head/neck/eye/jaw/hair joints; eye, oral and hair control ranges; muscle and connective-tissue proxy metadata.
+- `docs/AVATAR_RIGGING_GUIDE.md`: authoring/export contract for facial morphs and skinned joints.
+- `tools/validate_avatar_glb.py`: structural GLB/glTF validator; explicitly does not prove rendered deformation quality.
+- `src/avatar/avatar_controller.hpp`: platform-neutral state and facial weights; current facial-weight structure exposes 16 channels.
+- `src/avatar/glb_morph_adapter.cpp`: requires and maps 16 morph targets.
+- `src/avatar/eye_gaze_controller.cpp`: gaze/blink controller exists.
+- `src/runtime/avatar_quality_policy.cpp`: High/Balanced/Minimal quality settings exist; quality selection can disable 3D in critical thermal conditions and does not change Windows power/driver settings.
+- `src/voice/viseme_timeline.cpp`: phoneme/viseme timeline implementation exists.
+- `qml/Avatar3D.qml`: Qt Quick 3D preview exposes facial, eye, hair and motion properties.
+
+### Confirmed contract discrepancy — fix before rig integration
+
+The schema-v3 rig manifest lists 18 required morph targets, including `cheekPuffLeft` and `cheekPuffRight`. The current C++ `FacialMorphWeights` structure and `GlbMorphAdapter` require/map only 16 targets and do not expose the two cheek-puff channels.
+
+This means the asset validator/manifest and runtime binding contract are not fully aligned. Before connecting any production GLB, establish one canonical list and explicitly decide whether cheek-puff targets are required, optional, or unsupported. Update the manifest, validator, C++ weights/adapter and regression tests together. Do not silently drop the two channels or weaken validation without an explicit decision.
+
+### Additional integration gaps
+
+- The rig manifest describes eye controls, but the inspected GLB morph adapter only maps morph weights; eye-joint/gaze control needs a separate renderer adapter and must be validated against actual imported nodes.
+- The rig manifest's muscle and connective-tissue entries describe proxy geometry and explicitly disclaim production anatomical simulation or medical validation.
+- The Qt Quick 3D scene exposes presentation properties, but repository design documentation states that imported GLB morphs, eye bones, hair bones and physics are not yet fully driven end-to-end.
+- The adaptive quality policy is already a useful base: it changes resolution, texture pool, shadows, effects, animation rate and hair representation; at critical thermal state it disables 3D. The renderer adapter must preserve the same visual identity and use a high-quality portrait/chat fallback rather than a cartoon style.
+
+These findings are a source audit, not a build or visual validation. No target GLB was imported or rendered during this audit.
 
 ## Decision record
 
@@ -88,4 +105,4 @@ Approved direction for preparation:
 - Study Utsuwa and Amica as references; do not import their full applications.
 - Evaluate Unreal/MetaHuman as an optional photorealistic renderer.
 - Maintain a high-quality still portrait/chat fallback rather than a cartoon avatar when hardware is insufficient.
-- Do not merge or modify existing anatomy/proportion work as part of this audit.
+- Do not merge or modify existing anatomy/proportion pull requests as part of this audit.
