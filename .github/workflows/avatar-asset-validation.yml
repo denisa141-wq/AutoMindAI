@@ -120,6 +120,12 @@ jobs:
           blender --background --python-exit-code 1 --python tools/validate_avatar_geometry.py -- \
             --asset "$RUNNER_TEMP/automindai_assistant_female.glb"
 
+      - name: Measure exported avatar proportions
+        run: |
+          blender --background --python-exit-code 1 --python tools/validate_avatar_proportions.py -- \
+            --asset "$RUNNER_TEMP/automindai_assistant_female.glb" \
+            --report "$RUNNER_TEMP/avatar-proportion-report.json"
+
       - name: Install Qt Quick 3D 6.8.3 for Balsam import
         uses: jurplel/install-qt-action@v4
         with:
@@ -166,5 +172,6 @@ jobs:
             ${{ runner.temp }}/automindai_assistant_female.glb
             build/avatar_preview/
             ${{ runner.temp }}/balsam_avatar/
+            ${{ runner.temp }}/avatar-proportion-report.json
           if-no-files-found: warn
           retention-days: 14
