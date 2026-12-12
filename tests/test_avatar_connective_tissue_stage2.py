@@ -15,17 +15,16 @@ def test_rigged_link_uses_two_vertex_groups_and_armature():
 
 
 def test_bilateral_elbow_and_wrist_ligament_links_exist():
-    for side in ("L", "R"):
-        for group in ("ElbowMedial", "ElbowLateral", "WristRetinaculum"):
-            assert f"Ligament_{group}_{side}" in SOURCE
+    for group in ("ElbowMedial", "ElbowLateral", "WristRetinaculum"):
+        assert f'create_rigged_link(f"Ligament_{group}_' in SOURCE
+    assert 'for side, sign in (("L", -1.0), ("R", 1.0)):' in SOURCE
 
 
 def test_bilateral_knee_ligaments_and_tendons_exist():
-    for side in ("L", "R"):
-        for group in ("KneeMedial", "KneeLateral"):
-            assert f"Ligament_{group}_{side}" in SOURCE
-        assert f"Tendon_Patellar_{side}" in SOURCE
-        assert f"Tendon_Achilles_{side}" in SOURCE
+    for group in ("KneeMedial", "KneeLateral"):
+        assert f'create_rigged_link(f"Ligament_{group}_' in SOURCE
+    assert 'create_rigged_link(f"Tendon_Patellar_' in SOURCE
+    assert 'create_rigged_link(f"Tendon_Achilles_' in SOURCE
 
 
 def test_connective_tissue_manifest_declares_limits():
