@@ -3,7 +3,7 @@
   "asset_format": "glTF 2.0",
   "updated": "2026-12-12",
   "identity_profile_id": "automindai_female_primary_v1",
-  "description": "AutoMindAI articulated humanoid rig with axial torso, full arm and hand chains, finger phalanges, legs and feet; facial morph controls retained.",
+  "description": "AutoMindAI articulated humanoid rig with axial torso, full arm and hand chains, finger phalanges, legs and feet; facial morph controls retained. Stage 3 adds rig-bound first-pass muscle contour volumes for the torso, shoulders, arms and legs.",
   "required_morph_targets": [
     "eyeBlinkLeft",
     "eyeBlinkRight",
@@ -220,7 +220,8 @@
     "The Qt procedural mouth is a visual proxy; it is not a substitute for the production facial mesh or phoneme-driven viseme rig.",
     "Visual identity is defined only by assets/avatar_identity_profile.json; this manifest must not override its colors or appearance.",
     "This face/head joint list is a minimum facial rig contract, not a complete full-body skeleton.",
-    "Skeleton stage 2 adds mirrored forearms, hands, thumbs, three-segment fingers, thighs, shins, feet and toes. All required limb deform bones are referenced by skinned GLB geometry."
+    "Skeleton stage 2 adds mirrored forearms, hands, thumbs, three-segment fingers, thighs, shins, feet and toes. All required limb deform bones are referenced by skinned GLB geometry.",
+    "Skeleton stage 3 adds first-pass bilateral muscle contour volumes bound to the corresponding arm, torso and leg deform bones; these are not production anatomical deformation."
   ],
   "optional_joint_groups": {
     "tongue": {
@@ -249,5 +250,35 @@
       "browInnerUpRight"
     ],
     "description": "Cool ash/taupe eyebrow groom matching the canonical identity profile."
+  },
+  "muscle_system": {
+    "stage": 1,
+    "status": "first_pass_rig_bound_contour_volumes",
+    "geometry": "separate_low_poly_uv_sphere_muscle_volumes",
+    "deformation": "each_volume_weighted_to_its_primary_deform_bone",
+    "bilateral_groups": [
+      "Deltoid",
+      "BicepsBrachii",
+      "TricepsBrachii",
+      "ForearmFlexors",
+      "ForearmExtensors",
+      "PectoralisMajor",
+      "LatissimusDorsi",
+      "GluteusMaximus",
+      "Quadriceps",
+      "Hamstrings",
+      "Gastrocnemius",
+      "TibialisAnterior"
+    ],
+    "central_groups": [
+      "RectusAbdominis_Upper",
+      "RectusAbdominis_Lower"
+    ],
+    "limitations": [
+      "Not a production anatomical muscle simulation.",
+      "No tendon meshes, fascia, secondary muscle sliding or corrective joint deformation.",
+      "Each muscle volume is rigidly weighted to one primary bone; blended skinning is a later stage.",
+      "UE5.6 visual and animation validation remains required."
+    ]
   }
 }
