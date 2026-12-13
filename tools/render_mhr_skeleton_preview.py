@@ -1,0 +1,129 @@
+"""Render a PNG preview of the official Meta MHR LOD0 armature in Blender."""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--assets", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    source = args.assets / "lod0.fbx"
+    if not source.is_file():
+        raise FileNotFoundError(source)
+
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    bpy.ops.import_scene.fbx(filepath=str(source.resolve()), use_anim=False)
+
+    armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+    if len(armatures) != 1:
+        raise RuntimeError(f"Expected exactly one armature, found {len(armatures)}")
+
+    arm = armatures[0]
+    bones = list(arm.data.bones)
+    if not bones:
+        raise RuntimeError("Imported armature has no bones")
+
+    points = []
+    for bone in bones:
+        points.extend((arm.matrix_world @ bone.head_local, arm.matrix_world @ bone.tail_local))
+    low = Vector(tuple(min(p[i] for p in points) for i in range(3)))
+    high = Vector(tuple(max(p[i] for p in points) for i in range(3)))
+    center = (low + high) * 0.5
+    span = max(high.x-low.x, high.y-low.y, high.z-low.z, 0.1)
+    radius = span * 0.0022
+    joint_radius = span * 0.004
+
+    def make_mat(name, color):
+        mat = bpy.data.materials.new(name)
+        mat.diffuse_color = (*color, 1)
+        mat.use_nodes = True
+        mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*color, 1)
+        mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.55
+        return mat
+
+    bone_mat = make_mat("MHR_Bone_Cyan", (0.08, 0.55, 0.72))
+    joint_mat = make_mat("MHR_Joint_Amber", (0.95, 0.48, 0.08))
+    collection = bpy.data.collections.new("MHR_RENDER_PREVIEW_ONLY")
+    bpy.context.scene.collection.children.link(collection)
+
+    def move_to_preview(obj):
+        for coll in list(obj.users_collection):
+            coll.objects.unlink(obj)
+        collection.objects.link(obj)
+
+    for bone in bones:
+        head = arm.matrix_world @ bone.head_local
+        tail = arm.matrix_world @ bone.tail_local
+        delta = tail - head
+        if delta.length > 1e-6:
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=radius, depth=delta.length, location=(head+tail)*0.5)
+            rod = bpy.context.object
+            rod.name = "PREVIEW_BONE_" + bone.name
+            rod.rotation_euler = delta.to_track_quat("Z", "Y").to_euler()
+            rod.data.materials.append(bone_mat)
+            move_to_preview(rod)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=joint_radius, location=head)
+        joint = bpy.context.object
+        joint.name = "PREVIEW_JOINT_" + bone.name
+        joint.data.materials.append(joint_mat)
+        move_to_preview(joint)
+
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.resolution_x = 1200
+    scene.render.resolution_y = 1600
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "Standard"
+    world = scene.world or bpy.data.worlds.new("MHRPreviewWorld")
+    scene.world = world
+    world.color = (0.025, 0.03, 0.04)
+
+    light_data = bpy.data.lights.new("MHR_Key", "AREA")
+    light = bpy.data.objects.new("MHR_Key", light_data)
+    scene.collection.objects.link(light)
+    light.location = center + Vector((span, -span*1.5, span*1.4))
+    light_data.energy = 2200
+    light_data.shape = "DISK"
+    light_data.size = span
+
+    camera_data = bpy.data.cameras.new("MHR_Preview_Camera")
+    camera = bpy.data.objects.new("MHR_Preview_Camera", camera_data)
+    scene.collection.objects.link(camera)
+    camera.location = center + Vector((0, -span*3.2, span*0.15))
+    camera.rotation_euler = (center-camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = span * 1.28
+    scene.camera = camera
+
+    png = args.out / "mhr_lod0_skeleton_preview.png"
+    scene.render.filepath = str(png)
+    bpy.ops.render.render(write_still=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(args.out / "mhr_lod0_skeleton_preview.blend"))
+
+    report = {
+        "source": "official Meta MHR v1.0.1 lod0.fbx",
+        "blender_version": bpy.app.version_string,
+        "armature": arm.name,
+        "bone_count": len(bones),
+        "png": png.name,
+        "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; original armature and source FBX are not modified. This is not a skin-deformation validation."
+    }
+    (args.out / "mhr_skeleton_preview_report.json").write_text(json.dumps(report, indent=2)+"\\n", encoding="utf-8")
+    print(json.dumps(report))
+
+
+if __name__ == "__main__":
+    main()
