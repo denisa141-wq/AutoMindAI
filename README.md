@@ -55,7 +55,7 @@ Implemented source components are not automatically wired into every application
 
 Vehicle support currently stops at the documented OBD-II/ELM327 foundation. The following are not implemented as production-ready vehicle functions:
 
-- ISO-TP multi-frame transport, K-line and J2534/raw CAN hardware interfaces.
+- Standalone receive-side ISO-TP classic-CAN multi-frame reassembly is implemented and tested, but is not yet integrated with a physical CAN/J2534 adapter or an outgoing flow-control/transport path; K-line and J2534/raw CAN hardware interfaces remain unimplemented.
 - OEM diagnostic sessions, manufacturer-specific DTC databases and live-data scaling.
 - ECU identification/capability discovery, actuator tests, DTC clearing, coding or adaptation.
 - Flash/EEPROM read/write, ECU programming and immobilizer operations.
