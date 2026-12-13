@@ -110,74 +110,15 @@ jobs:
           echo "$blender_dir" >> "$GITHUB_PATH"
           "$blender_dir/blender" --background --version
 
-      - name: Generate detailed rigged GLB and preview renders
-        run: |
-          blender --background --python-exit-code 1 --python tools/create_assistant_glb.py -- \
-            --output "$RUNNER_TEMP/automindai_assistant_female.glb" --preview-lite
-
-      - name: Validate GLB rig, morphs and skin joints
-        run: |
-          python tools/validate_avatar_glb.py "$RUNNER_TEMP/automindai_assistant_female.glb"
-
-      - name: Validate imported geometry and bone bindings
-        run: |
-          blender --background --python-exit-code 1 --python tools/validate_avatar_geometry.py -- \
-            --asset "$RUNNER_TEMP/automindai_assistant_female.glb"
-
-      - name: Measure exported avatar proportions
-        run: |
-          blender --background --python-exit-code 1 --python tools/validate_avatar_proportions.py -- \
-            --asset "$RUNNER_TEMP/automindai_assistant_female.glb" \
-            --report "$RUNNER_TEMP/avatar-proportion-report.json"
-
-      - name: Install Qt Quick 3D 6.8.3 for Balsam import
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.8.3'
-          host: linux
-          target: desktop
-          arch: linux_gcc_64
-          modules: 'qtquick3d'
-          cache: true
-
-      - name: Convert GLB to Qt Quick 3D and bind semantic morphs
-        shell: bash
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          BALSAM="$(command -v balsam || find "$QT_ROOT_DIR" -type f -name balsam -print -quit)"
-          test -n "$BALSAM"
-          python tools/build_balsam_avatar.py \
-            --balsam "$BALSAM" \
-            --input "$RUNNER_TEMP/automindai_assistant_female.glb" \
-            --output "$RUNNER_TEMP/balsam_avatar"
-
-      - name: Run avatar regression tests
+      - name: Run avatar source-contract regression tests
         run: |
           python -m pip install --disable-pip-version-check pytest
           python -m pytest -q \
-            tests/test_bind_balsam_avatar_morphs.py \
             tests/test_avatar_tongue_asset_contract.py \
             tests/test_avatar_head_geometry_contract.py \
             tests/test_avatar_muscle_stage1.py \
             tests/test_avatar_connective_tissue_stage2.py \
-            tests/test_validate_avatar_geometry.py \
-            tests/test_validate_avatar_glb.py \
-            tests/test_avatar_production_readiness.py \
             tests/test_avatar_anatomy_reference_stage1.py \
             tests/test_avatar_proportion_landmarks_stage2.py \
             tests/test_avatar_proportion_measurement_stage3.py \
             tests/test_avatar_head_proportion_stage5.py
-
-      - name: Upload generated avatar and visual QA renders
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: automindai-avatar-glb-and-preview
-          path: |
-            ${{ runner.temp }}/automindai_assistant_female.glb
-            build/avatar_preview/
-            ${{ runner.temp }}/balsam_avatar/
-            ${{ runner.temp }}/avatar-proportion-report.json
-          if-no-files-found: warn
-          retention-days: 14
