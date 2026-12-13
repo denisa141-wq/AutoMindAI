@@ -62,6 +62,7 @@ add_library(automind_core
     src/avatar/mhr_expression_adapter.cpp
     src/avatar/eye_gaze_controller.cpp
     src/anatomy/deformation_kernel.cpp
+    src/anatomy/muscle_tendon_system.cpp
     src/core/application.cpp
     src/core/config.cpp
     src/core/assistant_profile.cpp
@@ -186,6 +187,16 @@ else()
     target_compile_options(mhr_expression_adapter_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME mhr_expression_adapter_tests COMMAND mhr_expression_adapter_tests)
+
+add_executable(muscle_tendon_system_tests tests/muscle_tendon_system_tests.cpp)
+target_link_libraries(muscle_tendon_system_tests PRIVATE automind_core)
+automindai_enable_warnings(muscle_tendon_system_tests)
+if(MSVC)
+    target_compile_options(muscle_tendon_system_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(muscle_tendon_system_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME muscle_tendon_system_tests COMMAND muscle_tendon_system_tests)
 endif()
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
