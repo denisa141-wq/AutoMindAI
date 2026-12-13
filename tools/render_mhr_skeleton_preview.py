@@ -45,8 +45,8 @@ def main():
     high = Vector(tuple(max(p[i] for p in points) for i in range(3)))
     center = (low + high) * 0.5
     span = max(high.x-low.x, high.y-low.y, high.z-low.z, 0.1)
-    radius = span * 0.0045
-    joint_radius = span * 0.007
+    radius = span * 0.006
+    joint_radius = span * 0.0045
 
     def make_mat(name, color):
         mat = bpy.data.materials.new(name)
@@ -71,7 +71,7 @@ def main():
         tail = arm.matrix_world @ bone.tail_local
         delta = tail - head
         if delta.length > 1e-6:
-            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=radius, depth=delta.length, location=(head+tail)*0.5)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=radius, depth=delta.length, location=(head+tail)*0.5)
             rod = bpy.context.object
             rod.name = "PREVIEW_BONE_" + bone.name
             rod.rotation_euler = delta.to_track_quat("Z", "Y").to_euler()
@@ -126,11 +126,21 @@ def main():
     bpy.ops.render.render(write_still=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out / "mhr_lod0_skeleton_preview.blend"))
 
+    bone_lengths = {
+        bone.name: round((bone.tail_local - bone.head_local).length, 8)
+        for bone in bones
+    }
     report = {
         "source": "official Meta MHR v1.0.1 lod0.fbx",
         "blender_version": bpy.app.version_string,
         "armature": arm.name,
         "bone_count": len(bones),
+        "bone_length_min": min(bone_lengths.values()),
+        "bone_length_max": max(bone_lengths.values()),
+        "zero_or_near_zero_length_bones": [
+            name for name, length in bone_lengths.items() if length <= 1e-6
+        ],
+        "bone_lengths": bone_lengths,
         "png": png.name,
         "source_meshes_hidden_from_render": len(source_meshes),
         "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Original armature and source FBX are not modified. This is not a skin-deformation validation."
