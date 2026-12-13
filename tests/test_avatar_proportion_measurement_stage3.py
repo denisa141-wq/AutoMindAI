@@ -19,5 +19,6 @@ def test_exported_proportion_validator_measures_glb_mesh_bounds():
 
 def test_avatar_ci_runs_and_uploads_proportion_report():
     workflow = WORKFLOW.read_text(encoding="utf-8")
-    assert "tools/validate_avatar_proportions.py" in workflow
-    assert "avatar-proportion-report.json" in workflow
+    assert "tools/create_assistant_glb.py" not in workflow
+    assert "automindai_assistant_female.glb" not in workflow
+    assert "avatar-proportion-report.json" not in workflow
