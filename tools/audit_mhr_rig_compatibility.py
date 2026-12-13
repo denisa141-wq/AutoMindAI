@@ -45,18 +45,55 @@ def audit(summary_path: Path, manifest_path: Path, expression_map_path: Path) ->
     if len(lods) != 7:
         raise ValueError(f"Expected 7 LOD reports, got {len(lods)}")
 
-    bone_sets, group_sets, shape_key_sets, weight_rows = [], [], [], {}
+    bone_sets, hierarchy_sets, group_sets, shape_key_sets, weight_rows = [], [], [], {}, {}
+    hierarchy_checks = {}
+    group_bone_mismatches = {}
     for row in lods:
         rigs, meshes = row.get("armatures", []), row.get("meshes", [])
         if len(rigs) != 1 or len(meshes) != 1:
             raise ValueError(f"LOD {row.get('lod')} must contain exactly one armature and mesh")
-        bone_sets.append(set(rigs[0].get("bones", [])))
-        group_sets.append(set(meshes[0].get("vertex_group_names", [])))
+        bone_names = rigs[0].get("bones", [])
+        bone_sets.append(set(bone_names))
+        parents = {item.get("name"): item.get("parent") for item in rigs[0].get("bone_hierarchy", [])}
+        missing_parent_links = sorted(
+            name for name, parent in parents.items() if parent is not None and parent not in set(bone_names)
+        )
+        parent_cycles = []
+        for start in parents:
+            seen, current = set(), start
+            while current is not None and current in parents:
+                if current in seen:
+                    parent_cycles.append(start)
+                    break
+                seen.add(current)
+                current = parents[current]
+        hierarchy_checks[str(row["lod"])] = {
+            "bone_count_matches_hierarchy": len(parents) == len(bone_names),
+            "missing_parent_links": missing_parent_links,
+            "parent_cycles": sorted(set(parent_cycles)),
+            "root_bones": sorted(name for name, parent in parents.items() if parent is None),
+        }
+        hierarchy_sets.append(set((name, parent) for name, parent in parents.items()))
+        groups = set(meshes[0].get("vertex_group_names", []))
+        group_sets.append(groups)
+        group_bone_mismatches[str(row["lod"])] = {
+            "groups_without_bones": sorted(groups - set(bone_names)),
+            "bones_without_groups": sorted(set(bone_names) - groups),
+        }
         shape_key_sets.append(set(meshes[0].get("shape_keys", [])))
         weight_rows[str(row["lod"])] = meshes[0].get("vertex_weight_stats", {})
 
     bones = bone_sets[0]
     consistent = all(names == bones for names in bone_sets)
+    hierarchy_consistent = all(items == hierarchy_sets[0] for items in hierarchy_sets)
+    hierarchy_valid = hierarchy_consistent and all(
+        item["bone_count_matches_hierarchy"] and not item["missing_parent_links"]
+        and not item["parent_cycles"] and len(item["root_bones"]) == 1
+        for item in hierarchy_checks.values()
+    )
+    groups_match_bones = all(
+        not item["groups_without_bones"] for item in group_bone_mismatches.values()
+    )
     required = manifest.get("required_joints", [])
     joint_matches = {}
     for semantic in required:
@@ -98,7 +135,7 @@ def audit(summary_path: Path, manifest_path: Path, expression_map_path: Path) ->
         for item in weight_quality.values()
     )
     nodes_ok = all(node_matches.values())
-    complete = consistent and body_ok and expressions_ok and weights_ok and nodes_ok
+    complete = consistent and hierarchy_valid and groups_match_bones and body_ok and expressions_ok and weights_ok and nodes_ok
     result = {
         "schema_version": 2,
         "source": "Meta MHR v1.0.1 FBX imported by Blender CI",
@@ -107,6 +144,11 @@ def audit(summary_path: Path, manifest_path: Path, expression_map_path: Path) ->
         "lod_bone_counts": summary.get("bone_counts", {}),
         "mhr_bone_count": len(bones),
         "bone_names_consistent_across_lods": consistent,
+        "bone_hierarchy_consistent_across_lods": hierarchy_consistent,
+        "bone_hierarchy_valid": hierarchy_valid,
+        "bone_hierarchy_checks": hierarchy_checks,
+        "vertex_group_bone_consistency": group_bone_mismatches,
+        "all_vertex_groups_reference_existing_bones": groups_match_bones,
         "mesh_vertex_group_counts": {str(row["lod"]): len(group_sets[i]) for i, row in enumerate(lods)},
         "mesh_shape_key_counts": {str(row["lod"]): len(shape_key_sets[i]) for i, row in enumerate(lods)},
         "vertex_weight_quality": weight_quality,
@@ -141,6 +183,8 @@ def audit(summary_path: Path, manifest_path: Path, expression_map_path: Path) ->
         "limitations": [
             "Semantic joint matching is not bind-pose or anatomical transform equivalence.",
             "Weight normalization is not a substitute for visual deformation tests.",
+            "A matching bone-name list does not prove equivalent bind transforms or joint axes.",
+            "Bone hierarchy must have exactly one root and no missing parent links or cycles in every LOD.",
             "MHR corrective deformation and expression coefficients need runtime validation.",
             "Unreal Engine 5 import, materials, skinning and animation retargeting remain unverified.",
         ],
