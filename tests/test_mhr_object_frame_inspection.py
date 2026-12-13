@@ -27,3 +27,12 @@ def test_legacy_avatar_is_only_an_isolated_audit_input():
     assert "$RUNNER_TEMP/automindai_assistant_female.glb" in workflow
     assert "upload-artifact" in workflow
     assert "assets/automindai_assistant_female.glb" not in workflow
+
+
+def test_inventory_reports_nonzero_vertex_group_weight_usage():
+    source = (ROOT / "tools/inspect_avatar_object_frames.py").read_text(encoding="utf-8")
+    assert "vertex_group_weight_usage" in source
+    assert "weighted_vertex_count" in source
+    assert "unweighted_vertex_count" in source
+    assert "max_influences_per_vertex" in source
+    assert "assignment.weight <= 0.0" in source
