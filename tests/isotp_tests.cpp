@@ -60,6 +60,27 @@ void expires_incomplete_message() {
     CHECK(!rx.in_progress());
 }
 
+void rejects_interleaved_can_identifiers_and_resets() {
+    IsoTpReassembler rx;
+    const auto now = std::chrono::steady_clock::now();
+    auto first = frame({0x10, 0x09, 1, 2, 3, 4, 5, 6});
+    CHECK(rx.feed(first, now));
+    CHECK(rx.in_progress());
+
+    auto other_id = frame({0x21, 7, 8});
+    other_id.identifier = 0x7E9U;
+    const auto mixed = rx.feed(other_id, now + std::chrono::milliseconds(1));
+    CHECK(!mixed);
+    CHECK(!rx.in_progress());
+
+    CHECK(rx.feed(first, now + std::chrono::milliseconds(2)));
+    auto other_format = frame({0x21, 7, 8});
+    other_format.extended_identifier = true;
+    const auto mixed_format = rx.feed(other_format, now + std::chrono::milliseconds(3));
+    CHECK(!mixed_format);
+    CHECK(!rx.in_progress());
+}
+
 void rejects_empty_consecutive_frame_and_resets() {
     IsoTpReassembler rx;
     const auto now = std::chrono::steady_clock::now();
@@ -106,12 +127,13 @@ int main() {
     expires_incomplete_message();
     rejects_malformed_frames();
     validates_can_identifier_and_flow_status();
+    rejects_interleaved_can_identifiers_and_resets();
     rejects_empty_consecutive_frame_and_resets();
     expires_at_exact_deadline();
     if (failures != 0) {
-        std::cerr << failures << " ISO-TP tests failed\\n";
+        std::cerr << failures << " ISO-TP tests failed\n";
         return 1;
     }
-    std::cout << "All ISO-TP tests passed\\n";
+    std::cout << "All ISO-TP tests passed\n";
     return 0;
 }
