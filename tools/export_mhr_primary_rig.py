@@ -102,7 +102,7 @@ def main() -> None:
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if errors:
-        args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         raise SystemExit(json.dumps(report, indent=2))
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
@@ -178,7 +178,7 @@ def main() -> None:
     if len(exported_rigs) != 1 or exported_count != EXPECTED_BONES:
         report["status"] = "FAIL"
         report["errors"].append(f"Exported GLB must contain one 126-bone armature; found {len(exported_rigs)} armatures and {exported_count} bones")
-    args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     if report["status"] != "PASS":
         raise SystemExit(2)
