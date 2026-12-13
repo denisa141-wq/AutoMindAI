@@ -7,6 +7,8 @@ on:
       - "tools/blender_import_mhr_fbx.py"
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
+      - "tools/compare_mhr_rest_transforms.py"
+      - "tools/create_assistant_glb.py"
       - "tools/import_mhr_lods_into_unreal.py"
       - "tools/import_mhr_native_rig.py"
       - "assets/mhr_skeleton_mapping_v1.json"
@@ -115,6 +117,21 @@ jobs:
             --python tools/render_mhr_skeleton_preview.py -- \
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
+
+      - name: Generate the preserved AutoMindAI target GLB
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/create_assistant_glb.py -- \
+            --skip-preview \
+            --output "$RUNNER_TEMP/automindai_assistant_female.glb"
+
+      - name: Compare normalized MHR and AutoMindAI rest transforms
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/compare_mhr_rest_transforms.py -- \
+            --mhr-fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --target-glb "$RUNNER_TEMP/automindai_assistant_female.glb" \
+            --out "$RUNNER_TEMP/mhr-blender-report/mhr_rest_transform_comparison.json"
 
       - name: Upload MHR FBX and compatibility reports
         if: always()
