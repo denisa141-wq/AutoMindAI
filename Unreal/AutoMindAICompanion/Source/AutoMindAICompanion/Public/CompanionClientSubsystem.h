@@ -10,6 +10,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSpeechEventReceived, const FString&
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarQualityReceived, const FString&, Json);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAvatarQualityReset);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAvatarGazeReceived, const FString&, Json);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMhrExpressionFrameReceived, const FString&, Json);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FSpeechAudioReadyReceived, const FString&, TurnId, const TArray<uint8>&, PcmS16Le);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FSpeechAudioChunkReceived,
     const FString&, TurnId, const TArray<uint8>&, PcmS16Le, int32, SampleRate,
@@ -53,6 +54,10 @@ public:
 
     UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion")
     FAvatarGazeReceived OnAvatarGaze;
+
+    /** Authenticated 72-coefficient MHR frames and expression-clear events. */
+    UPROPERTY(BlueprintAssignable, Category="AutoMindAI|Companion|MHR")
+    FMhrExpressionFrameReceived OnMhrExpressionFrame;
 
 protected:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;

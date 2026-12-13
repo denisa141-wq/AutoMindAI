@@ -70,3 +70,9 @@ Example host event:
 - The companion has no ECU, shell, arbitrary file, or diagnostic-command interface.
 - Unreal compilation and in-editor runtime tests require an installed UE 5.6+ environment; GitHub Qt CI does not validate Unreal compilation.
 - UE automation tests and the exact MetaHuman Control Rig adapter remain future work.
+
+## MHR expression transport
+
+After the existing authenticated v1 WebSocket handshake, the host may send an `avatar.mhr.expression` envelope. Its `payload.coefficients` field must be an array of exactly 72 numeric values. The client validates the normal v1 protocol version, session ID, monotonic sequence and 64 KiB message bound before broadcasting the frame. The runtime component rejects malformed arrays and non-finite values, clamps finite coefficients to [0,1], and forwards the frame to the selected existing face output component.
+
+To release the MHR layer, send `avatar.mhr.expression.cleared` with an empty payload. The component unsubscribes during EndPlay. Example payload shape (the outer protocol/session/sequence fields are still required): `{"type":"avatar.mhr.expression","payload":{"coefficients":[/* 72 numeric values */]}}`.

@@ -14,6 +14,8 @@ namespace {
 bool isKnownType(const QString& type) {
     return type == QStringLiteral("host.hello") ||
            type == QStringLiteral("avatar.state") ||
+           type == QStringLiteral("avatar.mhr.expression") ||
+           type == QStringLiteral("avatar.mhr.expression.cleared") ||
            type == QStringLiteral("avatar.quality.recommendation") ||
            type == QStringLiteral("speech.started") ||
            type == QStringLiteral("speech.audio") ||
@@ -96,6 +98,32 @@ bool validGazePayload(const QJsonObject& payload, QString* error) {
         if (!luminance.isDouble() || !std::isfinite(luminance.toDouble()) ||
             luminance.toDouble() < 0.0 || luminance.toDouble() > 1.0) {
             if (error) *error = QStringLiteral("Gaze ambient_luminance must be numeric in [0,1]");
+            return false;
+        }
+    }
+    return true;
+}
+
+bool validMhrExpressionPayload(const QJsonObject& payload, QString* error) {
+    const auto value = payload.value(QStringLiteral("coefficients"));
+    if (!value.isArray()) {
+        if (error) *error = QStringLiteral("avatar.mhr.expression requires a coefficients array");
+        return false;
+    }
+    const auto coefficients = value.toArray();
+    if (coefficients.size() != 72) {
+        if (error) *error = QStringLiteral("avatar.mhr.expression requires exactly 72 coefficients");
+        return false;
+    }
+    for (qsizetype index = 0; index < coefficients.size(); ++index) {
+        const auto coefficient = coefficients.at(index);
+        if (!coefficient.isDouble()) {
+            if (error) *error = QStringLiteral("MHR coefficient must be numeric at index ") + QString::number(index);
+            return false;
+        }
+        const double number = coefficient.toDouble();
+        if (!std::isfinite(number) || number < 0.0 || number > 1.0) {
+            if (error) *error = QStringLiteral("MHR coefficient outside [0,1] at index ") + QString::number(index);
             return false;
         }
     }
@@ -267,6 +295,13 @@ bool validate(const Message& message, QString* error) {
     }
     if (message.sequence == 0 || message.sequence > 9007199254740991ULL) {
         if (error) *error = QStringLiteral("Sequence must be greater than zero");
+        return false;
+    }
+    if (message.type == QStringLiteral("avatar.mhr.expression") &&
+        !validMhrExpressionPayload(message.payload, error)) return false;
+    if (message.type == QStringLiteral("avatar.mhr.expression.cleared") &&
+        !message.payload.isEmpty()) {
+        if (error) *error = QStringLiteral("avatar.mhr.expression.cleared payload must be empty");
         return false;
     }
     if (message.type == QStringLiteral("speech.visemes") &&
