@@ -429,6 +429,7 @@ tests/test_canora_worker_contract.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
+tests/test_mhr_anatomy_alignment_plan.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_import_scripts.py
 tests/test_mhr_object_frame_inspection.py
@@ -465,6 +466,7 @@ tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
 tools/build_balsam_avatar.py
+tools/build_mhr_anatomy_alignment_plan.py
 tools/canora_worker.py
 tools/cleanup_repo.sh
 tools/compare_mhr_rest_transforms.py
@@ -500,4 +502,4 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt\ntools/build_mhr_anatomy_alignment_plan.py\ntests/test_mhr_anatomy_alignment_plan.py\n
+FILE_MANIFEST.txt
