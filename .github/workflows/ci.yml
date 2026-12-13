@@ -20,6 +20,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Disable unreachable Microsoft apt feed on Ubuntu runner
+        shell: bash
+        run: |
+          # The hosted image's optional Microsoft feed can return HTTP 403 and abort apt-get update.
+          for source_file in /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; do
+            if [ -f "$source_file" ]; then
+              sudo mv "$source_file" "$source_file.automindai-disabled"
+              echo "Temporarily disabled unreachable feed: $source_file"
+            fi
+          done
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
       - name: Install Python worker test dependency
@@ -58,6 +68,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Disable unreachable Microsoft apt feed on Ubuntu runner
+        shell: bash
+        run: |
+          # The hosted image's optional Microsoft feed can return HTTP 403 and abort apt-get update.
+          for source_file in /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; do
+            if [ -f "$source_file" ]; then
+              sudo mv "$source_file" "$source_file.automindai-disabled"
+              echo "Temporarily disabled unreachable feed: $source_file"
+            fi
+          done
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
       - name: Configure
