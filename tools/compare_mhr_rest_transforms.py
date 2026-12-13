@@ -1,7 +1,8 @@
 """Compare MHR and AutoMindAI rest-pose landmarks in a shared Blender scene.
 
 This is a diagnostic comparison only: it never changes either source rig or weights.
-Distances are normalized by each rig's Root-to-Head height before comparison.
+Distances are normalized by each rig's pelvis-to-head height before comparison.
+The report also inventories every bone and its vertex-group usage for review.
 """
 from __future__ import annotations
 
@@ -106,6 +107,27 @@ def bone_row(armature, name, frame):
     }
 
 
+def rig_registry(armature, frame):
+    """Return every bone, including unmapped/deformation-helper bones, read-only."""
+    group_names = set()
+    for obj in bpy.context.scene.objects:
+        if obj.type == "MESH" and any(mod.type == "ARMATURE" and mod.object == armature for mod in obj.modifiers):
+            group_names.update(group.name for group in obj.vertex_groups)
+    records = []
+    for bone in armature.data.bones:
+        row = bone_row(armature, bone.name, frame)
+        records.append({
+            "name": bone.name,
+            "parent": bone.parent.name if bone.parent else None,
+            "head_normalized": row["head_normalized"],
+            "tail_normalized": row["tail_normalized"],
+            "length_normalized": row["length_normalized"],
+            "direction": row["direction"],
+            "has_vertex_group": bone.name in group_names,
+            "is_deform": bool(bone.use_deform),
+        })
+    return records
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     parser = argparse.ArgumentParser()
@@ -176,6 +198,12 @@ def main():
         "deferred_joint_mappings": DEFERRED_CHAINS,
         "missing_joints": missing,
         "joint_comparisons": rows,
+        "bone_registry": {
+            "target_count": len(target.data.bones),
+            "mhr_count": len(mhr.data.bones),
+            "target_bones": rig_registry(target, target_frame),
+            "mhr_bones": rig_registry(mhr, mhr_frame),
+        },
         "limitations": [
             "This compares normalized rest-pose landmarks and bone directions only.",
             "It does not prove bind-matrix equivalence, local joint-axis equivalence, skin deformation quality, or animation retargeting quality.",
