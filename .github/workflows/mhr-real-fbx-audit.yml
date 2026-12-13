@@ -8,6 +8,8 @@ on:
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/compare_mhr_rest_transforms.py"
+      - "tools/mhr_retarget_preflight.py"
+      - "tests/test_mhr_retarget_preflight.py"
       - "tools/create_assistant_glb.py"
       - "tools/export_mhr_primary_rig.py"
       - "tools/import_mhr_lods_into_unreal.py"
@@ -142,6 +144,13 @@ jobs:
             --mhr-fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
             --target-glb "$RUNNER_TEMP/automindai_assistant_female.glb" \
             --out "$RUNNER_TEMP/mhr-blender-report/mhr_rest_transform_comparison.json"
+
+      - name: Evaluate safe retarget readiness (no weights modified)
+        run: |
+          python tools/mhr_retarget_preflight.py \
+            --input "$RUNNER_TEMP/mhr-blender-report/mhr_rest_transform_comparison.json" \
+            --output "$RUNNER_TEMP/mhr-blender-report/mhr_retarget_preflight.json"
+          python -m unittest discover -s tests -p "test_mhr_retarget_preflight.py" -v
 
       - name: Upload MHR FBX and compatibility reports
         if: always()
