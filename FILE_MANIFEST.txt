@@ -11,6 +11,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ue56-native-validation.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -428,6 +429,7 @@ tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_import_scripts.py
+tests/test_mhr_primary_rig_contract.py
 tests/test_mhr_rig_compatibility.py
 tests/test_mhr_skeleton_transfer_contract.py
 tests/test_mhr_unreal_runtime_bridge.py
@@ -462,6 +464,7 @@ tools/cleanup_repo.sh
 tools/compare_mhr_rest_transforms.py
 tools/create_assistant_glb.py
 tools/create_avatar_preview_gif.py
+tools/export_mhr_primary_rig.py
 tools/extract_glb_morph_metadata.py
 tools/generate_avatar_morph_manifest.py
 tools/hardware/README_RU.md
@@ -487,4 +490,3 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
