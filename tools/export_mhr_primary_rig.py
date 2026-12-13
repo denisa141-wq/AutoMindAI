@@ -131,7 +131,30 @@ def main() -> None:
         if helper not in meshes and helper.name in bpy.data.objects:
             removed_helpers.append(name)
             bpy.data.objects.remove(helper, do_unlink=True)
+
+    # Some FBX import paths create auxiliary objects that are not exposed as
+    # pose-bone custom_shape references. The glTF exporter can still traverse
+    # those objects through armature/parent relationships even when they are
+    # not selected. This export is deliberately limited to the exact source
+    # armature and the source skinned body meshes captured above.
+    keep_objects = {rig, *meshes}
+    removed_non_avatar_objects = []
+    for obj in list(bpy.data.objects):
+        if obj not in keep_objects:
+            removed_non_avatar_objects.append({
+                "name": obj.name,
+                "type": obj.type,
+                "data": obj.data.name if obj.data else None,
+            })
+            bpy.data.objects.remove(obj, do_unlink=True)
+
     bpy.context.view_layer.update()
+    remaining_objects = sorted(
+        {"name": obj.name, "type": obj.type}
+        for obj in bpy.data.objects
+    , key=lambda item: (item["type"], item["name"]))
+    if {obj.name for obj in bpy.data.objects} != {obj.name for obj in keep_objects}:
+        raise RuntimeError("Unexpected Blender objects remain before canonical MHR export")
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     for mesh in meshes:
@@ -139,6 +162,8 @@ def main() -> None:
     bpy.context.view_layer.objects.active = rig
     report["excluded_armature_custom_shapes"] = detached_custom_shapes
     report["removed_armature_display_helpers"] = removed_helpers
+    report["removed_non_avatar_objects"] = removed_non_avatar_objects
+    report["remaining_pre_export_objects"] = remaining_objects
     report["selected_export_objects"] = sorted([rig.name] + [mesh.name for mesh in meshes])
     bpy.ops.export_scene.gltf(
         filepath=str(args.output.resolve()), export_format="GLB",
