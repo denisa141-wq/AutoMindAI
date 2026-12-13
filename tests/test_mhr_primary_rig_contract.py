@@ -19,7 +19,7 @@ def test_native_exporter_enforces_exactly_126_bones():
     source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
     assert "EXPECTED_BONES = 126" in source
     assert "exported_glb_bone_count" in source
-    assert "exported_count != EXPECTED_BONES" in source
+    assert "report[\"exported_glb_bone_count\"] != EXPECTED_BONES" in source
 
 
 def test_mhr_workflow_runs_native_export_before_upload():
