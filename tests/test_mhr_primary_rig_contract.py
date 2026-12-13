@@ -26,3 +26,10 @@ def test_mhr_workflow_runs_native_export_before_upload():
     assert "tools/export_mhr_primary_rig.py" in workflow
     assert "automindai_mhr_primary_126.glb" in workflow
     assert "mhr_primary_126_report.json" in workflow
+
+
+def test_rest_pose_comparison_reports_scale_without_mutating_rigs():
+    source = (ROOT / "tools/compare_mhr_rest_transforms.py").read_text()
+    assert '"scale_diagnostic"' in source
+    assert '"uniform_scale_factor_to_match_mhr_height"' in source
+    assert '"automatic_scale_applied": False' in source
