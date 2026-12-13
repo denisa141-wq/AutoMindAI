@@ -36,7 +36,10 @@ def main() -> None:
     if not meshes:
         errors.append("No skinned MHR meshes imported")
     rig = armatures[0] if len(armatures) == 1 else None
+    source_hierarchy = {}
+    source_weight_stats = []
     if rig:
+        source_hierarchy = {b.name: (b.parent.name if b.parent else None) for b in rig.data.bones}
         count = len(rig.data.bones)
         if count != EXPECTED_BONES:
             errors.append(f"Expected exactly {EXPECTED_BONES} bones, found {count}")
@@ -61,6 +64,23 @@ def main() -> None:
             missing = sorted({g.name for g in mesh.vertex_groups if g.name not in rig.data.bones})
             if missing:
                 errors.append(f"{mesh.name}: vertex groups without MHR bones: {missing[:20]}")
+            group_indices = {group.index for group in mesh.vertex_groups if group.name in rig.data.bones}
+            weighted_vertices = 0
+            max_influences = 0
+            for vertex in mesh.data.vertices:
+                influences = [assignment for assignment in vertex.groups
+                              if assignment.group in group_indices and assignment.weight > 0.0]
+                if influences:
+                    weighted_vertices += 1
+                    max_influences = max(max_influences, len(influences))
+            source_weight_stats.append({
+                "mesh": mesh.name,
+                "vertex_count": len(mesh.data.vertices),
+                "weighted_vertex_count": weighted_vertices,
+                "max_influences_per_vertex": max_influences,
+            })
+            if weighted_vertices == 0:
+                errors.append(f"{mesh.name}: no vertices have non-zero weights to native MHR bones")
     report = {
         "schema_version": 1,
         "status": "FAIL" if errors else "PASS",
@@ -69,6 +89,7 @@ def main() -> None:
         "actual_bones": len(rig.data.bones) if rig else 0,
         "root_bones": [b.name for b in rig.data.bones if b.parent is None] if rig else [],
         "mesh_count": len(meshes),
+        "source_skin_weight_stats": source_weight_stats,
         "bone_names": [b.name for b in rig.data.bones] if rig else [],
         "errors": errors,
         "legacy_66_bone_avatar_retargeted": False,
@@ -100,6 +121,59 @@ def main() -> None:
     exported_rigs = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
     exported_count = len(exported_rigs[0].data.bones) if len(exported_rigs) == 1 else 0
     report["exported_glb_armature_count"] = len(exported_rigs)
+    exported_meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    report["exported_glb_mesh_count"] = len(exported_meshes)
+    if len(exported_meshes) != len(meshes):
+        report["status"] = "FAIL"
+        report["errors"].append(
+            f"Exported GLB mesh count changed: source={len(meshes)}, exported={len(exported_meshes)}"
+        )
+    exported_hierarchy = (
+        {b.name: (b.parent.name if b.parent else None) for b in exported_rigs[0].data.bones}
+        if len(exported_rigs) == 1 else {}
+    )
+    report["exported_hierarchy_matches_source"] = exported_hierarchy == source_hierarchy
+    if exported_hierarchy != source_hierarchy:
+        missing_bones = sorted(set(source_hierarchy) - set(exported_hierarchy))
+        extra_bones = sorted(set(exported_hierarchy) - set(source_hierarchy))
+        changed_parents = sorted(
+            name for name in set(source_hierarchy) & set(exported_hierarchy)
+            if source_hierarchy[name] != exported_hierarchy[name]
+        )
+        report["errors"].append(
+            f"Exported hierarchy mismatch: missing={missing_bones[:20]}, "
+            f"extra={extra_bones[:20]}, changed_parents={changed_parents[:20]}"
+        )
+        report["status"] = "FAIL"
+    exported_weight_stats = []
+    if len(exported_rigs) == 1:
+        exported_rig = exported_rigs[0]
+        for mesh in exported_meshes:
+            arm_mods = [m for m in mesh.modifiers if m.type == "ARMATURE"]
+            if not any(m.object == exported_rig for m in arm_mods):
+                report["errors"].append(
+                    f"Exported {mesh.name}: missing armature modifier targeting exported MHR rig"
+                )
+                report["status"] = "FAIL"
+            valid_group_indices = {
+                group.index for group in mesh.vertex_groups
+                if group.name in exported_rig.data.bones
+            }
+            weighted_vertices = 0
+            for vertex in mesh.data.vertices:
+                if any(a.group in valid_group_indices and a.weight > 0.0 for a in vertex.groups):
+                    weighted_vertices += 1
+            exported_weight_stats.append({
+                "mesh": mesh.name,
+                "vertex_count": len(mesh.data.vertices),
+                "weighted_vertex_count": weighted_vertices,
+            })
+            if weighted_vertices == 0:
+                report["errors"].append(
+                    f"Exported {mesh.name}: no non-zero skin weights reference the exported MHR rig"
+                )
+                report["status"] = "FAIL"
+    report["exported_skin_weight_stats"] = exported_weight_stats
     report["exported_glb_bone_count"] = exported_count
     if len(exported_rigs) != 1 or exported_count != EXPECTED_BONES:
         report["status"] = "FAIL"
