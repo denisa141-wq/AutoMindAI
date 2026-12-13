@@ -61,6 +61,7 @@ add_library(automind_core
     src/avatar/glb_morph_adapter.cpp
     src/avatar/mhr_expression_adapter.cpp
     src/avatar/eye_gaze_controller.cpp
+    src/anatomy/deformation_kernel.cpp
     src/core/application.cpp
     src/core/config.cpp
     src/core/assistant_profile.cpp
