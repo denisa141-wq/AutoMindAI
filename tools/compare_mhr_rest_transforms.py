@@ -14,6 +14,7 @@ from pathlib import Path
 
 import bpy
 from mathutils import Vector
+from mhr_parent_chain import compare_semantic_parents
 
 DEFERRED_CHAINS = {
     "Foot.L": {"mhr_chain": ["l_foot", "l_talocrural", "l_subtalar", "l_transversetarsal", "l_ball"],
@@ -46,6 +47,15 @@ ALIASES = {
     "Finger.Middle.R.02": "r_middle2", "Finger.Middle.R.03": "r_middle3",
     "Finger.Ring.R.01": "r_ring1", "Finger.Ring.R.02": "r_ring2",
     "Finger.Ring.R.03": "r_ring3",
+}
+
+# Structural joints are used only to resolve semantic parent chains. They are
+# not added to the skin-transfer map and do not authorize weight transfer.
+PARENT_ONLY_ALIASES = {
+    "Spine_03": "c_spine3",
+    "Clavicle.L": "l_clavicle",
+    "Clavicle.R": "r_clavicle",
+    "Pelvis": "root",
 }
 
 
@@ -173,6 +183,21 @@ def main():
     mhr_frame = normalized_rig(mhr, "l_upleg", "r_upleg", "c_head", "l_clavicle", "r_clavicle")
     mhr_root, mhr_height, mhr_axes = mhr_frame
     rows = {}
+    target_parent_by_name = {
+        bone.name: bone.parent.name if bone.parent else None
+        for bone in target.data.bones
+    }
+    mhr_parent_by_name = {
+        bone.name: bone.parent.name if bone.parent else None
+        for bone in mhr.data.bones
+    }
+    semantic_reverse_aliases = {
+        name: name for name in set(ALIASES) | set(PARENT_ONLY_ALIASES)
+    }
+    semantic_reverse_aliases.update({
+        mhr_name: target_name
+        for target_name, mhr_name in {**ALIASES, **PARENT_ONLY_ALIASES}.items()
+    })
     for target_name, mhr_name in ALIASES.items():
         if target_name not in target.data.bones or mhr_name not in mhr.data.bones:
             rows[target_name] = {"status": "MISSING", "target_bone": target_name, "mhr_bone": mhr_name}
@@ -183,9 +208,11 @@ def main():
         tail_delta = Vector(t["tail_normalized"]) - Vector(m["tail_normalized"])
         dot = max(-1.0, min(1.0, sum(a*b for a, b in zip(t["direction"], m["direction"]))))
         angle = math.degrees(math.acos(dot)) if t["length_normalized"] > 1e-9 and m["length_normalized"] > 1e-9 else None
-        reverse_aliases = {value: key for key, value in ALIASES.items()}
-        expected_target_parent = reverse_aliases.get(m["parent"])
-        parent_relation = "MATCH" if t["parent"] == expected_target_parent else ("ROOT_OR_UNMAPPED" if expected_target_parent is None else "MISMATCH")
+        parent_relation, expected_target_parent = compare_semantic_parents(
+            t["parent"], target_parent_by_name,
+            m["parent"], mhr_parent_by_name,
+            semantic_reverse_aliases,
+        )
         rows[target_name] = {
             "status": "COMPARED", "target_bone": target_name, "mhr_bone": mhr_name,
             "parent_relation": parent_relation,
