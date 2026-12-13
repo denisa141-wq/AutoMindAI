@@ -24,7 +24,7 @@ def digest_numbers(values) -> str:
 def source_snapshot(armature, mesh):
     bone_data = []
     for bone in armature.data.bones:
-        bone_data.extend(bone.matrix_local[:])
+        bone_data.extend(component for row in bone.matrix_local for component in row)
     vertex_data = []
     for vertex in mesh.data.vertices:
         vertex_data.extend(vertex.co)
@@ -100,7 +100,7 @@ def probe_pose(armature, mesh, bone_names, axis, degrees):
         bone.rotation_euler = Euler(rotation, "XYZ")
         found.append(name)
     if not found:
-        return {"status": "SKIPPED_NO_BONE", "requested_bones": bone_names}
+        return {"status": "FAIL_MISSING_BONE", "requested_bones": bone_names}
     bpy.context.view_layer.update()
     after = evaluated_positions(mesh)
     changed = sum(
@@ -145,7 +145,7 @@ def run(fbx_path: Path, output_dir: Path):
     unchanged = source_before == source_after
     report = {
         "schema_version": 1,
-        "status": "PASS" if unchanged and all(item["status"] in ("PASS", "SKIPPED_NO_BONE") for item in probes.values()) else "FAIL",
+        "status": "PASS" if unchanged and all(item["status"] == "PASS" for item in probes.values()) else "FAIL",
         "test_type": "native_mhr_disposable_duplicate_deformation_probe",
         "source_rig": source_before,
         "source_unchanged": unchanged,
