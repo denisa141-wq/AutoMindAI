@@ -198,11 +198,13 @@ jobs:
             --output "$RUNNER_TEMP/mhr-blender-report/mhr_joint_correction_map.json"
           python -m pytest -q tests/test_mhr_joint_correction_map.py
 
-      - name: Upload MHR FBX and compatibility reports
+      - name: Upload MHR FBX, isolated comparison GLB, and compatibility reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: automindai-mhr-rig-compatibility-audit
-          path: ${{ runner.temp }}/mhr-blender-report/
+          path: |
+            ${{ runner.temp }}/mhr-blender-report/
+            ${{ runner.temp }}/automindai_assistant_female.glb
           if-no-files-found: error
           retention-days: 30
