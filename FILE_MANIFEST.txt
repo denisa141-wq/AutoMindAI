@@ -399,6 +399,7 @@ tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_mhr_expression_transport.py
+tests/test_mhr_rig_compatibility.py
 tests/test_mhr_unreal_runtime_bridge.py
 tests/test_open_anatomy_manifest.py
 tests/test_qwen3_tts_worker_contract.py
