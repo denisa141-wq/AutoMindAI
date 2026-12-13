@@ -3,7 +3,7 @@
 ## Verified source payload
 
 Seven native FBX files (LOD0–LOD6) were extracted from the supplied `assets.zip`.
-Combined size: 47,890,104 bytes. SHA-256 values are recorded in
+Combined size: 47,679,104 bytes (sum of the seven verified per-file sizes). SHA-256 values are recorded in
 `MHR_FBX_SHA256_MANIFEST.json`.
 
 ## Git LFS policy
