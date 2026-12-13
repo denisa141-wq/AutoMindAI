@@ -9,12 +9,14 @@ on:
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/compare_mhr_rest_transforms.py"
       - "tools/create_assistant_glb.py"
+      - "tools/export_mhr_primary_rig.py"
       - "tools/import_mhr_lods_into_unreal.py"
       - "tools/import_mhr_native_rig.py"
       - "assets/mhr_skeleton_mapping_v1.json"
       - "MHR_FBX_SHA256_MANIFEST.json"
       - "FILE_MANIFEST.txt"
       - "tests/test_mhr_rig_compatibility.py"
+      - "tests/test_mhr_primary_rig_contract.py"
       - "assets/mhr_expression_map_v1.json"
       - ".github/workflows/mhr-real-fbx-audit.yml"
 
@@ -92,6 +94,14 @@ jobs:
               raise SystemExit(f"Aggregate FBX size mismatch: {total_size} != {manifest.get('total_bytes')}")
           print(f"Verified aggregate FBX size: {total_size} bytes")
           PY
+
+      - name: Export and verify canonical 126-bone MHR GLB
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/export_mhr_primary_rig.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --output "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \
+            --report "$RUNNER_TEMP/mhr-blender-report/mhr_primary_126_report.json"
 
       - name: Import all seven real MHR FBX LODs and inspect rigs
         run: |

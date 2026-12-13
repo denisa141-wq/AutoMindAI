@@ -222,7 +222,8 @@
     "This face/head joint list is a minimum facial rig contract, not a complete full-body skeleton.",
     "Skeleton stage 2 adds mirrored forearms, hands, thumbs, three-segment fingers, thighs, shins, feet and toes. All required limb deform bones are referenced by skinned GLB geometry.",
     "Skeleton stage 3 adds first-pass bilateral muscle contour volumes bound to the corresponding arm, torso and leg deform bones; these are not production anatomical deformation.",
-    "Connective-tissue stage 2 adds tapered proxy links with blended weights across adjacent bones at elbows, wrists and knees, plus patellar and Achilles tendon proxies; no physical tension simulation is included."
+    "Connective-tissue stage 2 adds tapered proxy links with blended weights across adjacent bones at elbows, wrists and knees, plus patellar and Achilles tendon proxies; no physical tension simulation is included.",
+    "Canonical full-body skeleton target is the official Meta MHR LOD0 rig with exactly 126 bones. The legacy 66-bone procedural GLB is not an acceptable primary runtime skeleton."
   ],
   "optional_joint_groups": {
     "tongue": {
@@ -302,5 +303,16 @@
       "Linear two-bone skin weights are a visual deformation approximation.",
       "UE5.6 runtime import and joint-motion review remain required."
     ]
+  },
+  "primary_skeleton_contract": {
+    "status": "native_mhr_126_bone_asset_exported_separately_pending_runtime_avatar_integration",
+    "canonical_source": "Meta MHR v1.0.1 official LOD0 FBX",
+    "expected_bone_count": 126,
+    "required_in_primary_runtime": true,
+    "canonical_asset": "automindai_mhr_primary_126.glb",
+    "validation_report": "mhr_primary_126_report.json",
+    "policy": "Preserve all 126 native MHR bone names, hierarchy, bind pose and skin weights. Do not silently substitute the legacy 66-bone procedural rig.",
+    "legacy_asset_policy": "The procedural 66-bone assistant GLB is legacy/face-prototype content only until its meshes, facial controls, muscles and connective tissues are safely retargeted to the native MHR rig.",
+    "integration_gate": "Runtime integration is not complete until the application loads the 126-bone asset as its primary body rig and passes face/morph, muscle, tendon, ligament and animation deformation tests."
   }
 }
