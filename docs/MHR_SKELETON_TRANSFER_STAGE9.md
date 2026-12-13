@@ -25,8 +25,19 @@ The MHR audit already checks seven imported FBX LODs, bone hierarchy, vertex-gro
 - [x] MHR audit across LOD0–LOD6 merged and CI passed.
 - [x] Explicit semantic mapping contract created for 47 body joints.
 - [x] Legacy preservation and rollback policy documented.
-- [ ] Extract and archive the complete audit report for detailed transform review.
+- [x] Generate and upload the full Blender/compatibility report bundle as the GitHub Actions artifact `automindai-mhr-rig-compatibility-audit` (30-day retention; run 49064020004). The bundle includes all seven per-LOD reports, the compatibility JSON, the Blender inspection scene and the first skeleton preview.
+- [ ] Preserve the full report bundle in long-term project storage before the 30-day Actions artifact expires.
 - [ ] Compare bind/rest transforms, local axes and segment lengths for each mapped pair.
+
+## Verified audit findings (Blender 4.2.23)
+
+- All seven official MHR LOD FBXs import; each contains one mesh and one armature with 126 bones.
+- Bone names and parent hierarchy are consistent across all seven LODs; the hierarchy has one root and no missing parent links or cycles.
+- All mesh vertices have finite, normalized weights; no unweighted vertices were reported.
+- 47/47 required body-joint aliases match by name. Eight AutoMindAI hair joints remain explicitly preserved as secondary rig controls.
+- The expression contract maps 14/18 required facial targets. Four tongue targets are not supplied by the MHR expression map.
+- The target-only node `Neck_02` is not present under that exact name in MHR. Do not silently alias it to a neck twist helper.
+- The report status remains `REVIEW_REQUIRED`: name matches and normalized weights do not prove rest-pose, axis, bind-transform or deformation equivalence. Weight transfer and UE5.6 validation have not been performed.
 - [ ] Build duplicate staging skeleton and transfer weights.
 - [ ] Validate symmetry, joint motion, deformation and all LODs in Blender.
 - [ ] Validate skeleton, Physics Asset, IK, animation retargeting and morph integration in UE5.6 Win64.
