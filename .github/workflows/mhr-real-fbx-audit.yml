@@ -132,7 +132,7 @@ jobs:
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
 
-      - name: Generate the preserved AutoMindAI target GLB
+      - name: Generate isolated legacy comparison GLB (audit only; never packaged)
         run: |
           blender --background --python-exit-code 1 \
             --python tools/create_assistant_glb.py -- \
