@@ -114,13 +114,32 @@ def main() -> None:
     # helper (for example "Icosphere") as a second mesh. These are viewport
     # visualization objects, not avatar geometry, so detach them for export.
     detached_custom_shapes = []
+    helper_objects = {}
     for pose_bone in rig.pose.bones:
         shape = pose_bone.custom_shape
         if shape is not None:
-            detached_custom_shapes.append((pose_bone.name, shape.name))
+            detached_custom_shapes.append({"bone": pose_bone.name, "object": shape.name})
+            helper_objects[shape.name] = shape
             pose_bone.custom_shape = None
+    # Clearing the custom_shape pointer alone is insufficient for the glTF
+    # exporter: FBX-created display meshes can remain linked to the armature
+    # and be emitted as unskinned avatar geometry. Remove only those helper
+    # objects from this disposable import scene; original MHR body meshes and
+    # source FBX on disk are untouched.
+    removed_helpers = []
+    for name, helper in helper_objects.items():
+        if helper not in meshes and helper.name in bpy.data.objects:
+            removed_helpers.append(name)
+            bpy.data.objects.remove(helper, do_unlink=True)
     bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    for mesh in meshes:
+        mesh.select_set(True)
+    bpy.context.view_layer.objects.active = rig
     report["excluded_armature_custom_shapes"] = detached_custom_shapes
+    report["removed_armature_display_helpers"] = removed_helpers
+    report["selected_export_objects"] = sorted([rig.name] + [mesh.name for mesh in meshes])
     bpy.ops.export_scene.gltf(
         filepath=str(args.output.resolve()), export_format="GLB",
         use_selection=True, export_skins=True, export_morph=True,
