@@ -25,8 +25,14 @@ All values are raw standard OBD-II conversions. They must not be treated as manu
 - Ignores `SEARCHING...` and prompt/echo noise where unambiguous; reports adapter responses such as `NO DATA`, `UNABLE TO CONNECT`, and `CAN ERROR` as errors.
 - Extracts positive Mode 01 (`41 PID`) and Mode 03 (`43`) payloads and delegates value conversion to the existing OBD-II decoders.
 
-The parser does not open a COM/TTY device, configure an adapter, send requests, or reassemble ISO-TP multi-frame messages. It is a protocol parsing layer only; physical communication is a separate milestone.
+The ELM327 text parser does not open a COM/TTY device, configure an adapter, send requests, or reassemble ISO-TP multi-frame messages. ISO-TP is a separate classic-CAN receive-side component described below; neither component currently connects to physical CAN hardware.
 
+
+## ISO-TP classic-CAN receive reassembly
+
+The standalone `IsoTpReassembler` accepts classic CAN frames (up to 8 data bytes) and reassembles ISO-TP single-frame and first/consecutive-frame payloads. It validates 11-bit/29-bit CAN identifier ranges, payload bounds, consecutive-frame sequence numbers and inter-frame timeouts. A multi-frame message is bound to the CAN identifier and identifier format of its first frame so frames from different ECUs cannot be combined.
+
+The component is receive-side only. It does not transmit flow-control frames, schedule outgoing diagnostic requests, interface with a CAN/J2534 adapter, or integrate with the ELM327 serial client. Automated tests use synthetic CAN frames; physical CAN hardware validation remains outstanding.
 
 ## ELM327 transport (0.10.0)
 
