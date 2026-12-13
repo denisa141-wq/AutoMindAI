@@ -8,6 +8,7 @@ on:
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/compare_mhr_rest_transforms.py"
+      - "tools/audit_mhr_bind_pose.py"
       - "tools/inspect_avatar_object_frames.py"
       - "tests/test_mhr_object_frame_inspection.py"
       - "tools/mhr_retarget_preflight.py"
@@ -113,6 +114,13 @@ jobs:
             --python tools/blender_import_mhr_fbx.py -- \
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
+
+      - name: Audit native MHR bind-pose deformation (read-only)
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/audit_mhr_bind_pose.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --out "$RUNNER_TEMP/mhr-blender-report/mhr_bind_pose_deformation.json"
 
       - name: Test MHR rig compatibility audit
         run: python tests/test_mhr_rig_compatibility.py
