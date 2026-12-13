@@ -8,6 +8,7 @@ on:
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/compare_mhr_rest_transforms.py"
+      - "tools/inspect_avatar_object_frames.py"
       - "tools/create_assistant_glb.py"
       - "tools/export_mhr_primary_rig.py"
       - "tools/import_mhr_lods_into_unreal.py"
@@ -134,6 +135,14 @@ jobs:
             --python tools/create_assistant_glb.py -- \
             --skip-preview \
             --output "$RUNNER_TEMP/automindai_assistant_female.glb"
+
+      - name: Inspect source object coordinate frames (read-only)
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/inspect_avatar_object_frames.py -- \
+            --mhr-fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --target-glb "$RUNNER_TEMP/automindai_assistant_female.glb" \
+            --out "$RUNNER_TEMP/mhr-blender-report/avatar_object_frames.json"
 
       - name: Compare normalized MHR and AutoMindAI rest transforms
         run: |
