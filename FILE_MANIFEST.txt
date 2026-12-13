@@ -64,6 +64,7 @@ assets/assistant_portrait_speaking.jpg
 assets/avatar_identity_profile.json
 assets/avatar_rig_manifest.json
 assets/mhr_expression_map_v1.json
+assets/open_anatomy_source_manifest.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
@@ -111,6 +112,7 @@ docs/MEMORY_RECONCILIATION.md
 docs/METAHUMAN_COMPANION_INTEGRATION.md
 docs/OBD2_FOUNDATION.md
 docs/ONNXRUNTIME_GENAI.md
+docs/OPEN_ANATOMY_INTEGRATION_PREFLIGHT.md
 docs/PHOTOREALISTIC_AVATAR_PRODUCTION_PIPELINE.md
 docs/PLATFORM_COMPATIBILITY_STATUS.md
 docs/RESOURCE_GOVERNOR.md
@@ -398,6 +400,7 @@ tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_unreal_runtime_bridge.py
+tests/test_open_anatomy_manifest.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
 tests/test_sam3d_mhr_worker.py
@@ -415,6 +418,7 @@ tests/voice_engine_tests.cpp
 tests/windows_device_inventory_test.cpp
 tests/windows_hardware_inventory_test.cpp
 third_party/LibreHardwareMonitor/README.md
+third_party/open_anatomy/ATTRIBUTION.md
 tools/audit_mhr_rig_compatibility.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
