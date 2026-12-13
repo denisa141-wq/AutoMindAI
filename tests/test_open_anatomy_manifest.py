@@ -43,3 +43,10 @@ def test_import_policy_is_non_destructive_and_requires_runtime_validation():
     assert policy["require_meshopt_import_validation"] is True
     assert policy["require_blender_visual_validation"] is True
     assert policy["require_unreal_5_6_win64_validation"] is True
+
+if __name__ == "__main__":
+    test_open_anatomy_source_is_pinned_and_attributed()
+    test_both_model_variants_and_meshopt_requirement_are_declared()
+    test_anatomy_catalog_counts_and_required_bones_are_consistent()
+    test_import_policy_is_non_destructive_and_requires_runtime_validation()
+    print("Open Anatomy manifest contract checks passed.")
