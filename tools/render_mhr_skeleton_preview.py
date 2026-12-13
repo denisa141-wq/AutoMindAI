@@ -29,6 +29,11 @@ def main():
         raise RuntimeError(f"Expected exactly one armature, found {len(armatures)}")
 
     arm = armatures[0]
+    # Keep the imported source mesh in the inspection scene, but hide it from
+    # the render so the bone-coordinate proxy rig is not occluded by the body.
+    source_meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    for mesh in source_meshes:
+        mesh.hide_render = True
     bones = list(arm.data.bones)
     if not bones:
         raise RuntimeError("Imported armature has no bones")
@@ -40,8 +45,8 @@ def main():
     high = Vector(tuple(max(p[i] for p in points) for i in range(3)))
     center = (low + high) * 0.5
     span = max(high.x-low.x, high.y-low.y, high.z-low.z, 0.1)
-    radius = span * 0.0022
-    joint_radius = span * 0.004
+    radius = span * 0.0045
+    joint_radius = span * 0.007
 
     def make_mat(name, color):
         mat = bpy.data.materials.new(name)
@@ -74,9 +79,17 @@ def main():
             move_to_preview(rod)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=joint_radius, location=head)
         joint = bpy.context.object
-        joint.name = "PREVIEW_JOINT_" + bone.name
+        joint.name = "PREVIEW_JOINT_HEAD_" + bone.name
         joint.data.materials.append(joint_mat)
         move_to_preview(joint)
+
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=10, ring_count=6, radius=joint_radius, location=tail
+        )
+        tail_joint = bpy.context.object
+        tail_joint.name = "PREVIEW_JOINT_TAIL_" + bone.name
+        tail_joint.data.materials.append(joint_mat)
+        move_to_preview(tail_joint)
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
@@ -119,7 +132,8 @@ def main():
         "armature": arm.name,
         "bone_count": len(bones),
         "png": png.name,
-        "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; original armature and source FBX are not modified. This is not a skin-deformation validation."
+        "source_meshes_hidden_from_render": len(source_meshes),
+        "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Original armature and source FBX are not modified. This is not a skin-deformation validation."
     }
     (args.out / "mhr_skeleton_preview_report.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
     print(json.dumps(report))
