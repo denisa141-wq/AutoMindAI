@@ -150,9 +150,9 @@ def main() -> None:
 
     bpy.context.view_layer.update()
     remaining_objects = sorted(
-        {"name": obj.name, "type": obj.type}
-        for obj in bpy.data.objects
-    , key=lambda item: (item["type"], item["name"]))
+        ({"name": obj.name, "type": obj.type} for obj in bpy.data.objects),
+        key=lambda item: (item["type"], item["name"]),
+    )
     if {obj.name for obj in bpy.data.objects} != {obj.name for obj in keep_objects}:
         raise RuntimeError("Unexpected Blender objects remain before canonical MHR export")
     bpy.ops.object.select_all(action="DESELECT")
