@@ -35,13 +35,19 @@ def test_skips_unmapped_neck_segment_to_nearest_semantic_parent():
 
 
 def test_detects_real_semantic_parent_mismatch():
-    aliases = {"Spine_03": "Spine_03", "l_clavicle": "Clavicle.L", "c_spine3": "Spine_03"}
-    status, _ = module.compare_semantic_parents(
-        "Spine_03", {"Spine_03": "Pelvis"},
+    aliases = {
+        "Spine_03": "Spine_03",
+        "Clavicle.L": "Clavicle.L",
+        "c_spine3": "Spine_03",
+        "l_clavicle": "Clavicle.L",
+    }
+    status, expected = module.compare_semantic_parents(
+        "Clavicle.L", {"Clavicle.L": "Spine_03"},
         "c_spine3", {"c_spine3": "root"},
-        {value: key for key, value in aliases.items()}
+        aliases
     )
-    assert status == "MATCH"
+    assert status == "MISMATCH"
+    assert expected == "Spine_03"
 
 
 def test_parent_cycles_fail_closed():
