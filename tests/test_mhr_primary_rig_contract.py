@@ -62,3 +62,10 @@ def test_exporter_excludes_armature_display_shapes_from_avatar_geometry():
     assert "excluded_armature_custom_shapes" in source
     assert "exported_glb_mesh_count" in source
     assert "exported_skin_weight_stats" in source
+
+
+def test_exporter_removes_detached_armature_display_helpers_before_export():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "bpy.data.objects.remove(helper, do_unlink=True)" in source
+    assert "removed_armature_display_helpers" in source
+    assert "selected_export_objects" in source
