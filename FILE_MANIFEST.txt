@@ -64,6 +64,7 @@ assets/assistant_portrait_speaking.jpg
 assets/avatar_identity_profile.json
 assets/avatar_rig_manifest.json
 assets/mhr_expression_map_v1.json
+assets/mhr_skeleton_mapping_v1.json
 assets/open_anatomy_source_manifest.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
@@ -110,6 +111,7 @@ docs/HARDWARE_UPGRADE_ADVISOR.md
 docs/LOCAL_AI_SETUP.md
 docs/MEMORY_RECONCILIATION.md
 docs/METAHUMAN_COMPANION_INTEGRATION.md
+docs/MHR_SKELETON_TRANSFER_STAGE9.md
 docs/OBD2_FOUNDATION.md
 docs/ONNXRUNTIME_GENAI.md
 docs/OPEN_ANATOMY_INTEGRATION_PREFLIGHT.md
@@ -400,6 +402,7 @@ tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_rig_compatibility.py
+tests/test_mhr_skeleton_transfer_contract.py
 tests/test_mhr_unreal_runtime_bridge.py
 tests/test_open_anatomy_manifest.py
 tests/test_qwen3_tts_worker_contract.py
