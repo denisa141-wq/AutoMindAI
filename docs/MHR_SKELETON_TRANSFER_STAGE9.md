@@ -32,6 +32,7 @@ The MHR audit already checks seven imported FBX LODs, bone hierarchy, vertex-gro
 ## Verified audit findings (Blender 4.2.23)
 
 - All seven official MHR LOD FBXs import; each contains one mesh and one armature with 126 bones.
+- The current AutoMindAI GLB baseline contains 66 skin joints; MHR contains 126 rig bones. These are animation-rig joint counts, not the 206 bones of the adult human anatomical skeleton. More rig bones improve realism only when they represent useful articulation and have validated weights/constraints.
 - Bone names and parent hierarchy are consistent across all seven LODs; the hierarchy has one root and no missing parent links or cycles.
 - All mesh vertices have finite, normalized weights; no unweighted vertices were reported.
 - 47/47 required body-joint aliases match by name. Eight AutoMindAI hair joints remain explicitly preserved as secondary rig controls.
