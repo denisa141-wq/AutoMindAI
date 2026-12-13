@@ -51,13 +51,15 @@ def world_point(armature, point):
     return armature.matrix_world @ point
 
 
-def normalized_rig(armature, root_name, head_name, left_shoulder_name, right_shoulder_name):
+def normalized_rig(armature, left_hip_name, right_hip_name, head_name, left_shoulder_name, right_shoulder_name):
     bones = armature.data.bones
-    required = (root_name, head_name, left_shoulder_name, right_shoulder_name)
+    required = (left_hip_name, right_hip_name, head_name, left_shoulder_name, right_shoulder_name)
     missing = [name for name in required if name not in bones]
     if missing:
         raise ValueError(f"{armature.name}: missing frame landmarks {missing}")
-    origin = world_point(armature, bones[root_name].head_local)
+    left_hip = world_point(armature, bones[left_hip_name].head_local)
+    right_hip = world_point(armature, bones[right_hip_name].head_local)
+    origin = (left_hip + right_hip) * 0.5
     head = world_point(armature, bones[head_name].tail_local)
     up = (head - origin).normalized()
     height = (head - origin).length
@@ -129,9 +131,9 @@ def main():
         raise RuntimeError(f"Expected one AutoMindAI armature, found {len(target_arms)}")
     target = target_arms[0]
 
-    target_frame = normalized_rig(target, "Root", "Head", "Clavicle.L", "Clavicle.R")
+    target_frame = normalized_rig(target, "Thigh.L", "Thigh.R", "Head", "Clavicle.L", "Clavicle.R")
     target_root, target_height, target_axes = target_frame
-    mhr_frame = normalized_rig(mhr, "root", "c_head", "l_clavicle", "r_clavicle")
+    mhr_frame = normalized_rig(mhr, "l_upleg", "r_upleg", "c_head", "l_clavicle", "r_clavicle")
     mhr_root, mhr_height, mhr_axes = mhr_frame
     rows = {}
     for target_name, mhr_name in ALIASES.items():
@@ -163,11 +165,11 @@ def main():
         "source_mhr": str(args.mhr_fbx.name),
         "source_target": str(args.target_glb.name),
         "blender_version": bpy.app.version_string,
-        "coordinate_policy": "Each rig independently aligned to a right-handed anatomical frame: origin at Root head, +Z along Root-to-Head, +X from left to right clavicle projected perpendicular to +Z, +Y = +Z cross +X; positions and lengths normalized by Root-to-Head height.",
+        "coordinate_policy": "Each rig independently aligned to a right-handed anatomical frame: origin at midpoint of left/right hip (upper-leg) heads, +Z toward Head tail, +X from left to right clavicle projected perpendicular to +Z, +Y = +Z cross +X; positions and lengths normalized by pelvis-to-head height.",
         "target_armature": target.name,
         "mhr_armature": mhr.name,
-        "target_root_to_head_height_scene_units": round(target_height, 8),
-        "mhr_root_to_head_height_scene_units": round(mhr_height, 8),
+        "target_pelvis_to_head_height_scene_units": round(target_height, 8),
+        "mhr_pelvis_to_head_height_scene_units": round(mhr_height, 8),
         "mapped_joint_count": len(compared),
         "required_joint_count": len(ALIASES),
         "deferred_joint_count": len(DEFERRED_CHAINS),
@@ -185,7 +187,7 @@ def main():
     args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": result["status"], "mapped": len(compared), "missing": missing,
                       "deferred_chains": sorted(DEFERRED_CHAINS),
-                      "target_height": target_height, "mhr_height": mhr_height}))
+                      "target_pelvis_to_head_height": target_height, "mhr_pelvis_to_head_height": mhr_height}))
 
 
 if __name__ == "__main__":
