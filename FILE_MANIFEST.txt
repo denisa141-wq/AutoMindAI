@@ -11,7 +11,6 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ue56-native-validation.yml
 .gitignore
 CMakeLists.txt
-FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
