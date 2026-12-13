@@ -500,4 +500,4 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
+FILE_MANIFEST.txt\ntools/build_mhr_anatomy_alignment_plan.py\ntests/test_mhr_anatomy_alignment_plan.py\n
