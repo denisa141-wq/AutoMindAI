@@ -24,6 +24,8 @@ DEFERRED_CHAINS = {
     "Toe.R": {"mhr_chain": ["r_transversetarsal", "r_ball"], "reason": "Toe/forefoot belongs to the complete MHR foot chain; standalone alias deferred."},
     "Thumb.L": {"mhr_chain": ["l_thumb0", "l_thumb1", "l_thumb2", "l_thumb3"], "reason": "MHR thumb has four linked joints while AutoMindAI currently has two segments; defer index-based mapping."},
     "Thumb.R": {"mhr_chain": ["r_thumb0", "r_thumb1", "r_thumb2", "r_thumb3"], "reason": "MHR thumb has four linked joints while AutoMindAI currently has two segments; defer index-based mapping."},
+    "Pinky.L": {"mhr_chain": ["l_pinky0", "l_pinky1", "l_pinky2", "l_pinky3"], "reason": "MHR pinky has four linked joints while AutoMindAI currently has three segments; defer index-based mapping."},
+    "Pinky.R": {"mhr_chain": ["r_pinky0", "r_pinky1", "r_pinky2", "r_pinky3"], "reason": "MHR pinky has four linked joints while AutoMindAI currently has three segments; defer index-based mapping."},
 }
 
 ALIASES = {
@@ -38,14 +40,12 @@ ALIASES = {
     "Finger.Index.L.03": "l_index3", "Finger.Middle.L.01": "l_middle1",
     "Finger.Middle.L.02": "l_middle2", "Finger.Middle.L.03": "l_middle3",
     "Finger.Ring.L.01": "l_ring1", "Finger.Ring.L.02": "l_ring2",
-    "Finger.Ring.L.03": "l_ring3", "Finger.Pinky.L.01": "l_pinky0",
-    "Finger.Pinky.L.02": "l_pinky1", "Finger.Pinky.L.03": "l_pinky2",
+    "Finger.Ring.L.03": "l_ring3",
     "Finger.Index.R.01": "r_index1", "Finger.Index.R.02": "r_index2",
     "Finger.Index.R.03": "r_index3", "Finger.Middle.R.01": "r_middle1",
     "Finger.Middle.R.02": "r_middle2", "Finger.Middle.R.03": "r_middle3",
     "Finger.Ring.R.01": "r_ring1", "Finger.Ring.R.02": "r_ring2",
-    "Finger.Ring.R.03": "r_ring3", "Finger.Pinky.R.01": "r_pinky0",
-    "Finger.Pinky.R.02": "r_pinky1", "Finger.Pinky.R.03": "r_pinky2",
+    "Finger.Ring.R.03": "r_ring3",
 }
 
 
@@ -230,7 +230,8 @@ def main():
             "Parent-chain differences are reported per mapped joint; unmapped intermediate MHR bones require chain-level review.",
             "Direction angles compare head-to-tail landmarks and can be affected by rig-specific bone roll and endpoint conventions.",
             "No source rig, mesh, weights, or FBX/GLB assets are modified.",
-            "Neck_02 has no exact MHR semantic alias and is intentionally excluded from automatic mapping.",
+            "Neck_02 has no exact MHR semantic alias and is intentionally excluded from automatic mapping; this creates a parent-chain difference at Head that requires explicit retargeting review.",
+            "MHR pinky chains contain four linked joints while AutoMindAI pinky chains contain three; both pinky mappings are deferred rather than shifted by index.",
         ],
     }
     args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
