@@ -71,9 +71,9 @@ jobs:
 
       - name: Render imported MHR LOD0 skeleton preview
         run: |
-          blender --background --python-exit-code 1 \\
-            --python tools/render_mhr_skeleton_preview.py -- \\
-            --assets "$RUNNER_TEMP/mhr/assets" \\
+          blender --background --python-exit-code 1 \
+            --python tools/render_mhr_skeleton_preview.py -- \
+            --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
 
       - name: Upload MHR FBX and compatibility reports
