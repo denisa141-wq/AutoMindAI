@@ -212,6 +212,17 @@ def main():
         "mhr_armature": mhr.name,
         "target_pelvis_to_head_height_scene_units": round(target_height, 8),
         "mhr_pelvis_to_head_height_scene_units": round(mhr_height, 8),
+        "scale_diagnostic": {
+            "status": "REVIEW_REQUIRED" if abs(target_height / mhr_height - 1.0) > 0.05 else "WITHIN_5_PERCENT",
+            "target_to_mhr_height_ratio": round(target_height / mhr_height, 8),
+            "uniform_scale_factor_to_match_mhr_height": round(mhr_height / target_height, 8),
+            "automatic_scale_applied": False,
+            "interpretation": (
+                "The rigs use different scene-space pelvis-to-head heights. The factor is diagnostic only; "
+                "do not apply it globally until mesh bounds, armature object transforms, FBX unit settings, "
+                "and corresponding anatomical landmarks have been checked."
+            ),
+        },
         "mapped_joint_count": len(compared),
         "required_joint_count": len(ALIASES),
         "deferred_joint_count": len(DEFERRED_CHAINS),
