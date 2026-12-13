@@ -124,6 +124,7 @@ docs/M10_MUSCLE_DEFORMATION_INTEGRATION_RU.md
 docs/M9_DEFORMATION_KERNEL_RU.md
 docs/MEMORY_RECONCILIATION.md
 docs/METAHUMAN_COMPANION_INTEGRATION.md
+docs/MHR_ANATOMICAL_LANDMARK_CALIBRATION.md
 docs/MHR_FBX_GIT_LFS_STAGE4.md
 docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md
 docs/MHR_SKELETON_TRANSFER_STAGE9.md
@@ -429,6 +430,7 @@ tests/test_canora_worker_contract.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
+tests/test_mhr_anatomical_landmark_calibration.py
 tests/test_mhr_anatomy_alignment_plan.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_import_scripts.py
@@ -467,6 +469,7 @@ tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
 tools/build_balsam_avatar.py
+tools/build_mhr_anatomical_landmark_calibration.py
 tools/build_mhr_anatomy_alignment_plan.py
 tools/build_mhr_joint_correction_map.py
 tools/canora_worker.py
