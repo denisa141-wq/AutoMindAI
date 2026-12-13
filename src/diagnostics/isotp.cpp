@@ -62,6 +62,8 @@ common::Result<std::optional<std::vector<std::uint8_t>>> IsoTpReassembler::feed(
         payload_.assign(frame.data.begin() + 2, frame.data.end());
         if (payload_.size() > length) payload_.resize(length);
         expected_size_ = length;
+        active_identifier_ = frame.identifier;
+        active_extended_identifier_ = frame.extended_identifier;
         next_sequence_ = 1U;
         deadline_ = now + settings_.consecutive_frame_timeout;
         active_ = payload_.size() < expected_size_;
@@ -83,6 +85,12 @@ common::Result<std::optional<std::vector<std::uint8_t>>> IsoTpReassembler::feed(
         if (!active_)
             return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
                 state_error("ISO-TP consecutive frame received without an active first frame"));
+        if (frame.identifier != active_identifier_ ||
+            frame.extended_identifier != active_extended_identifier_) {
+            reset();
+            return common::Result<std::optional<std::vector<std::uint8_t>>>::failure(
+                protocol_error("ISO-TP consecutive frame CAN identifier does not match the first frame"));
+        }
         const auto sequence = static_cast<std::uint8_t>(frame.data[0] & 0x0FU);
         if (sequence != next_sequence_) {
             reset();
@@ -125,6 +133,8 @@ void IsoTpReassembler::reset() noexcept {
     expected_size_ = 0U;
     next_sequence_ = 1U;
     deadline_ = {};
+    active_identifier_ = 0U;
+    active_extended_identifier_ = false;
     active_ = false;
 }
 
