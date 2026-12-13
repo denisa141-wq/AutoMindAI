@@ -23,9 +23,12 @@ ROOT = Path(__file__).resolve().parents[1]
 script_args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 arg_parser = argparse.ArgumentParser()
 arg_parser.add_argument("--output", type=Path, default=ROOT / "assets" / "automindai_assistant_female.glb")
+arg_parser.add_argument("--allow-legacy-66bone-prototype", action="store_true", help="Explicitly allow archival generation of the retired 66-bone prototype")
 arg_parser.add_argument("--skip-preview", action="store_true")
 arg_parser.add_argument("--preview-lite", action="store_true", help="Render a compact QA set while keeping the full 24-frame facial animation")
 parsed_args = arg_parser.parse_args(script_args)
+if not parsed_args.allow_legacy_66bone_prototype:
+    raise SystemExit("Retired 66-bone prototype: generation is disabled. Use the canonical Meta MHR 126-bone pipeline.")
 OUT = parsed_args.output.resolve()
 SKIP_PREVIEW = parsed_args.skip_preview
 PREVIEW_LITE = parsed_args.preview_lite

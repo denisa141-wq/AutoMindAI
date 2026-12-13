@@ -36,7 +36,10 @@ def main() -> None:
     if not meshes:
         errors.append("No skinned MHR meshes imported")
     rig = armatures[0] if len(armatures) == 1 else None
+    source_hierarchy = {}
+    source_weight_stats = []
     if rig:
+        source_hierarchy = {b.name: (b.parent.name if b.parent else None) for b in rig.data.bones}
         count = len(rig.data.bones)
         if count != EXPECTED_BONES:
             errors.append(f"Expected exactly {EXPECTED_BONES} bones, found {count}")
@@ -61,6 +64,23 @@ def main() -> None:
             missing = sorted({g.name for g in mesh.vertex_groups if g.name not in rig.data.bones})
             if missing:
                 errors.append(f"{mesh.name}: vertex groups without MHR bones: {missing[:20]}")
+            group_indices = {group.index for group in mesh.vertex_groups if group.name in rig.data.bones}
+            weighted_vertices = 0
+            max_influences = 0
+            for vertex in mesh.data.vertices:
+                influences = [assignment for assignment in vertex.groups
+                              if assignment.group in group_indices and assignment.weight > 0.0]
+                if influences:
+                    weighted_vertices += 1
+                    max_influences = max(max_influences, len(influences))
+            source_weight_stats.append({
+                "mesh": mesh.name,
+                "vertex_count": len(mesh.data.vertices),
+                "weighted_vertex_count": weighted_vertices,
+                "max_influences_per_vertex": max_influences,
+            })
+            if weighted_vertices == 0:
+                errors.append(f"{mesh.name}: no vertices have non-zero weights to native MHR bones")
     report = {
         "schema_version": 1,
         "status": "FAIL" if errors else "PASS",
@@ -69,6 +89,7 @@ def main() -> None:
         "actual_bones": len(rig.data.bones) if rig else 0,
         "root_bones": [b.name for b in rig.data.bones if b.parent is None] if rig else [],
         "mesh_count": len(meshes),
+        "source_skin_weight_stats": source_weight_stats,
         "bone_names": [b.name for b in rig.data.bones] if rig else [],
         "errors": errors,
         "legacy_66_bone_avatar_retargeted": False,
@@ -81,30 +102,240 @@ def main() -> None:
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if errors:
-        args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         raise SystemExit(json.dumps(report, indent=2))
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     for mesh in meshes:
         mesh.select_set(True)
     bpy.context.view_layer.objects.active = rig
+    # FBX importers may represent armature display shapes as mesh objects.
+    # The glTF exporter follows those references and can export an unskinned
+    # helper (for example "Icosphere") as a second mesh. These are viewport
+    # visualization objects, not avatar geometry, so detach them for export.
+    detached_custom_shapes = []
+    helper_objects = {}
+    for pose_bone in rig.pose.bones:
+        shape = pose_bone.custom_shape
+        if shape is not None:
+            detached_custom_shapes.append({"bone": pose_bone.name, "object": shape.name})
+            helper_objects[shape.name] = shape
+            pose_bone.custom_shape = None
+    # Clearing the custom_shape pointer alone is insufficient for the glTF
+    # exporter: FBX-created display meshes can remain linked to the armature
+    # and be emitted as unskinned avatar geometry. Remove only those helper
+    # objects from this disposable import scene; original MHR body meshes and
+    # source FBX on disk are untouched.
+    removed_helpers = []
+    for name, helper in helper_objects.items():
+        if helper not in meshes and helper.name in bpy.data.objects:
+            removed_helpers.append(name)
+            bpy.data.objects.remove(helper, do_unlink=True)
+
+    # Some FBX import paths create auxiliary objects that are not exposed as
+    # pose-bone custom_shape references. The glTF exporter can still traverse
+    # those objects through armature/parent relationships even when they are
+    # not selected. This export is deliberately limited to the exact source
+    # armature and the source skinned body meshes captured above.
+    keep_objects = {rig, *meshes}
+    removed_non_avatar_objects = []
+    for obj in list(bpy.data.objects):
+        if obj not in keep_objects:
+            removed_non_avatar_objects.append({
+                "name": obj.name,
+                "type": obj.type,
+                "data": obj.data.name if obj.data else None,
+            })
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+    bpy.context.view_layer.update()
+    remaining_objects = sorted(
+        ({"name": obj.name, "type": obj.type} for obj in bpy.data.objects),
+        key=lambda item: (item["type"], item["name"]),
+    )
+    if {obj.name for obj in bpy.data.objects} != {obj.name for obj in keep_objects}:
+        raise RuntimeError("Unexpected Blender objects remain before canonical MHR export")
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    for mesh in meshes:
+        mesh.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    report["excluded_armature_custom_shapes"] = detached_custom_shapes
+    report["removed_armature_display_helpers"] = removed_helpers
+    report["removed_non_avatar_objects"] = removed_non_avatar_objects
+    report["remaining_pre_export_objects"] = remaining_objects
+    report["selected_export_objects"] = sorted([rig.name] + [mesh.name for mesh in meshes])
     bpy.ops.export_scene.gltf(
         filepath=str(args.output.resolve()), export_format="GLB",
         use_selection=True, export_skins=True, export_morph=True,
         export_animations=True, export_apply=False
     )
-    # Re-import the exported GLB and independently verify the delivered skeleton.
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    bpy.ops.import_scene.gltf(filepath=str(args.output.resolve()))
-    exported_rigs = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
-    exported_count = len(exported_rigs[0].data.bones) if len(exported_rigs) == 1 else 0
-    report["exported_glb_armature_count"] = len(exported_rigs)
-    report["exported_glb_bone_count"] = exported_count
-    if len(exported_rigs) != 1 or exported_count != EXPECTED_BONES:
+    # Validate the actual GLB payload, not Blender's re-imported scene.
+    # Blender's glTF importer may synthesize an Icosphere display helper for
+    # armature visualization; that helper is not present in the GLB payload.
+    import struct
+
+    glb_bytes = args.output.read_bytes()
+    if len(glb_bytes) < 20:
+        raise RuntimeError("Exported GLB is truncated")
+    magic, version, declared_length = struct.unpack_from("<4sII", glb_bytes, 0)
+    if magic != b"glTF" or version != 2 or declared_length != len(glb_bytes):
+        raise RuntimeError("Exported file is not a valid GLB 2.0 container")
+
+    glb_json = None
+    binary_chunk = b""
+    offset = 12
+    while offset < len(glb_bytes):
+        if offset + 8 > len(glb_bytes):
+            raise RuntimeError("Truncated GLB chunk header")
+        chunk_length, chunk_type = struct.unpack_from("<II", glb_bytes, offset)
+        offset += 8
+        chunk_end = offset + chunk_length
+        if chunk_end > len(glb_bytes):
+            raise RuntimeError("GLB chunk extends beyond container length")
+        chunk = glb_bytes[offset:chunk_end]
+        offset = chunk_end
+        if chunk_type == 0x4E4F534A:
+            if glb_json is not None:
+                raise RuntimeError("GLB contains multiple JSON chunks")
+            glb_json = json.loads(chunk.rstrip(b" \\t\\r\\n\\0").decode("utf-8"))
+        elif chunk_type == 0x004E4942:
+            binary_chunk = chunk
+    if glb_json is None:
+        raise RuntimeError("GLB has no JSON chunk")
+
+    glb_nodes = glb_json.get("nodes", [])
+    glb_meshes = glb_json.get("meshes", [])
+    glb_skins = glb_json.get("skins", [])
+    mesh_node_pairs = [
+        (node_index, node.get("mesh"))
+        for node_index, node in enumerate(glb_nodes)
+        if "mesh" in node
+    ]
+    report["exported_glb_mesh_count"] = len(glb_meshes)
+    report["exported_glb_mesh_node_count"] = len(mesh_node_pairs)
+    report["exported_glb_mesh_names"] = [mesh.get("name", "") for mesh in glb_meshes]
+    report["exported_glb_armature_count"] = len(glb_skins)
+
+    if len(glb_meshes) != len(meshes) or len(mesh_node_pairs) != len(meshes):
         report["status"] = "FAIL"
-        report["errors"].append(f"Exported GLB must contain one 126-bone armature; found {len(exported_rigs)} armatures and {exported_count} bones")
-    args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        report["errors"].append(
+            f"Exported GLB mesh count changed: source={len(meshes)}, "
+            f"glb_meshes={len(glb_meshes)}, mesh_nodes={len(mesh_node_pairs)}"
+        )
+    if len(glb_skins) != 1:
+        report["status"] = "FAIL"
+        report["errors"].append(
+            f"Exported GLB must contain one skin for the native MHR rig; found {len(glb_skins)}"
+        )
+
+    exported_hierarchy = {}
+    if len(glb_skins) == 1:
+        skin = glb_skins[0]
+        joint_indices = skin.get("joints", [])
+        joint_set = set(joint_indices)
+        node_parents = {}
+        for parent_index, node in enumerate(glb_nodes):
+            for child_index in node.get("children", []):
+                node_parents[child_index] = parent_index
+        for joint_index in joint_indices:
+            if not isinstance(joint_index, int) or joint_index < 0 or joint_index >= len(glb_nodes):
+                report["errors"].append(f"GLB skin contains invalid joint node index: {joint_index!r}")
+                report["status"] = "FAIL"
+                continue
+            node = glb_nodes[joint_index]
+            name = node.get("name")
+            parent_index = node_parents.get(joint_index)
+            parent_name = (
+                glb_nodes[parent_index].get("name")
+                if parent_index in joint_set else None
+            )
+            if not name:
+                report["errors"].append(f"GLB joint node {joint_index} has no name")
+                report["status"] = "FAIL"
+            else:
+                exported_hierarchy[name] = parent_name
+        if len(joint_indices) != EXPECTED_BONES:
+            report["errors"].append(
+                f"Exported GLB skin must reference {EXPECTED_BONES} joints; found {len(joint_indices)}"
+            )
+            report["status"] = "FAIL"
+
+    report["exported_hierarchy_matches_source"] = exported_hierarchy == source_hierarchy
+    if exported_hierarchy != source_hierarchy:
+        missing_bones = sorted(set(source_hierarchy) - set(exported_hierarchy))
+        extra_bones = sorted(set(exported_hierarchy) - set(source_hierarchy))
+        changed_parents = sorted(
+            name for name in set(source_hierarchy) & set(exported_hierarchy)
+            if source_hierarchy[name] != exported_hierarchy[name]
+        )
+        report["errors"].append(
+            f"Exported hierarchy mismatch: missing={missing_bones[:20]}, "
+            f"extra={extra_bones[:20]}, changed_parents={changed_parents[:20]}"
+        )
+        report["status"] = "FAIL"
+
+    exported_weight_stats = []
+    if len(glb_meshes) == 1 and len(mesh_node_pairs) == 1 and len(glb_skins) == 1:
+        primitive_stats = []
+        for primitive_index, primitive in enumerate(glb_meshes[0].get("primitives", [])):
+            attributes = primitive.get("attributes", {})
+            position_accessor_index = attributes.get("POSITION")
+            joints_accessor_index = attributes.get("JOINTS_0")
+            weights_accessor_index = attributes.get("WEIGHTS_0")
+            if joints_accessor_index is None or weights_accessor_index is None:
+                report["errors"].append(
+                    f"GLB primitive {primitive_index}: missing JOINTS_0 or WEIGHTS_0 skin attributes"
+                )
+                report["status"] = "FAIL"
+                continue
+            try:
+                position_accessor = glb_json["accessors"][position_accessor_index]
+                joints_accessor = glb_json["accessors"][joints_accessor_index]
+                weights_accessor = glb_json["accessors"][weights_accessor_index]
+                vertex_count = position_accessor["count"]
+                if joints_accessor["count"] != vertex_count or weights_accessor["count"] != vertex_count:
+                    raise ValueError("POSITION, JOINTS_0 and WEIGHTS_0 accessor counts differ")
+                if joints_accessor.get("type") != "VEC4" or weights_accessor.get("type") != "VEC4":
+                    raise ValueError("JOINTS_0 and WEIGHTS_0 must be VEC4 accessors")
+                if weights_accessor.get("componentType") != 5126:
+                    raise ValueError("WEIGHTS_0 must use FLOAT components")
+                weights_view = glb_json["bufferViews"][weights_accessor["bufferView"]]
+                component_size = 4
+                stride = weights_view.get("byteStride", 4 * component_size)
+                base = weights_view.get("byteOffset", 0) + weights_accessor.get("byteOffset", 0)
+                weighted_vertices = 0
+                for vertex_index in range(vertex_count):
+                    values = struct.unpack_from("<4f", binary_chunk, base + vertex_index * stride)
+                    if any(value > 0.0 for value in values):
+                        weighted_vertices += 1
+                primitive_stats.append({
+                    "primitive": primitive_index,
+                    "vertex_count": vertex_count,
+                    "weighted_vertex_count": weighted_vertices,
+                })
+                if weighted_vertices == 0:
+                    report["errors"].append(
+                        f"GLB primitive {primitive_index}: no non-zero skin weights"
+                    )
+                    report["status"] = "FAIL"
+            except (KeyError, IndexError, TypeError, ValueError, struct.error) as exc:
+                report["errors"].append(
+                    f"GLB primitive {primitive_index}: invalid skin accessor data: {exc}"
+                )
+                report["status"] = "FAIL"
+        exported_weight_stats = primitive_stats
+    report["exported_skin_weight_stats"] = exported_weight_stats
+    report["exported_glb_bone_count"] = len(glb_skins[0].get("joints", [])) if len(glb_skins) == 1 else 0
+    report["blender_reimport_scene_mesh_count"] = None
+    report["validation_method"] = "direct GLB 2.0 JSON and binary accessor inspection"
+    if report["exported_glb_bone_count"] != EXPECTED_BONES:
+        report["status"] = "FAIL"
+        report["errors"].append(
+            f"Exported GLB must contain {EXPECTED_BONES} joints; "
+            f"found {report['exported_glb_bone_count']}"
+        )
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     if report["status"] != "PASS":
         raise SystemExit(2)

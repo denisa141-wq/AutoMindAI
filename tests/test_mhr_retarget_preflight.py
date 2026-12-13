@@ -42,5 +42,36 @@ class RetargetPreflightTests(unittest.TestCase):
         self.assertFalse(report["transfer_performed"])
 
 
+    def test_empty_comparison_cannot_be_marked_ready(self):
+        source = {
+            "status": "PASS",
+            "scale_diagnostic": {"target_to_mhr_height_ratio": 1.0},
+            "deferred_joint_mappings": {},
+            "joint_comparisons": {},
+        }
+        report = build_report(source)
+        self.assertEqual(report["status"], "BLOCKED")
+        self.assertIn("no_joint_comparisons", {b["reason"] for b in report["blockers"]})
+
+    def test_non_finite_or_negative_transform_metrics_are_blocked(self):
+        source = {
+            "status": "PASS",
+            "scale_diagnostic": {"target_to_mhr_height_ratio": float("nan")},
+            "deferred_joint_mappings": {},
+            "joint_comparisons": {
+                "Head": {"status": "COMPARED", "bone_direction_angle_degrees": float("inf"),
+                         "head_position_delta_normalized": -0.1,
+                         "tail_position_delta_normalized": 0.0,
+                         "parent_relation": "MATCH"}
+            }
+        }
+        report = build_report(source)
+        self.assertEqual(report["status"], "BLOCKED")
+        reasons = {b["reason"] for b in report["blockers"]}
+        self.assertIn("global_scale_mismatch", reasons)
+        self.assertIn("bone_direction_out_of_tolerance", reasons)
+        self.assertIn("head_position_delta_normalized_out_of_tolerance", reasons)
+
+
 if __name__ == "__main__":
     unittest.main()

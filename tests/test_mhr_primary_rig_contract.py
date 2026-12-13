@@ -11,14 +11,15 @@ def test_manifest_requires_native_126_bone_primary_skeleton():
     assert contract["expected_bone_count"] == 126
     assert contract["required_in_primary_runtime"] is True
     assert contract["canonical_asset"] == "automindai_mhr_primary_126.glb"
-    assert "66-bone" in contract["legacy_asset_policy"]
+    assert "retired" in contract["legacy_asset_policy"]
+    assert "must not be generated" in contract["legacy_asset_policy"]
 
 
 def test_native_exporter_enforces_exactly_126_bones():
     source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
     assert "EXPECTED_BONES = 126" in source
     assert "exported_glb_bone_count" in source
-    assert "exported_count != EXPECTED_BONES" in source
+    assert "report[\"exported_glb_bone_count\"] != EXPECTED_BONES" in source
 
 
 def test_mhr_workflow_runs_native_export_before_upload():
@@ -33,3 +34,57 @@ def test_rest_pose_comparison_reports_scale_without_mutating_rigs():
     assert '"scale_diagnostic"' in source
     assert '"uniform_scale_factor_to_match_mhr_height"' in source
     assert '"automatic_scale_applied": False' in source
+
+
+def test_native_exporter_checks_roundtrip_hierarchy_and_skin_weights():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "source_hierarchy" in source
+    assert "exported_hierarchy_matches_source" in source
+    assert "source_skin_weight_stats" in source
+    assert "exported_skin_weight_stats" in source
+    assert "no non-zero skin weights" in source
+
+
+def test_avatar_ci_restores_unit_validators_without_running_legacy_generator():
+    workflow = (ROOT / ".github/workflows/avatar-asset-validation.yml").read_text()
+    assert "tests/test_validate_avatar_glb.py" in workflow
+    assert "tests/test_validate_avatar_geometry.py" in workflow
+    assert "tests/test_avatar_production_readiness.py" in workflow
+    assert "tests/test_bind_balsam_avatar_morphs.py" in workflow
+    job_steps = workflow.split("jobs:", 1)[1]
+    assert "tools/create_assistant_glb.py" not in job_steps
+    assert "automindai_assistant_female.glb" not in job_steps
+
+
+def test_exporter_excludes_armature_display_shapes_from_avatar_geometry():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "pose_bone.custom_shape = None" in source
+    assert "excluded_armature_custom_shapes" in source
+    assert "exported_glb_mesh_count" in source
+    assert "exported_skin_weight_stats" in source
+
+
+def test_exporter_removes_detached_armature_display_helpers_before_export():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "bpy.data.objects.remove(helper, do_unlink=True)" in source
+    assert "removed_armature_display_helpers" in source
+    assert "selected_export_objects" in source
+
+
+def test_exporter_prunes_every_non_avatar_object_before_glb_export():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "keep_objects = {rig, *meshes}" in source
+    assert "for obj in list(bpy.data.objects)" in source
+    assert "bpy.data.objects.remove(obj, do_unlink=True)" in source
+    assert "remaining_pre_export_objects" in source
+    assert "Unexpected Blender objects remain before canonical MHR export" in source
+
+def test_exporter_validates_glb_payload_without_blender_reimport_helpers():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert 'magic != b"glTF"' in source
+    assert "glb_json.get(\"meshes\", [])" in source
+    assert "glb_json.get(\"skins\", [])" in source
+    assert "JOINTS_0" in source
+    assert "WEIGHTS_0" in source
+    assert "validation_method" in source
+    assert "bpy.ops.import_scene.gltf" not in source
