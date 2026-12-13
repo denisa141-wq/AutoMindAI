@@ -1,8 +1,8 @@
 #pragma once
+#include "anatomy/deformation_kernel.hpp"
 #include <string>
 #include <vector>
 namespace automind::anatomy {
-struct Vec3 { double x{0.0}; double y{0.0}; double z{0.0}; };
 enum class MuscleKind { Skeletal, Facial, Smooth, Cardiac, TendonProxy };
 enum class Side { Midline, Left, Right, Bilateral };
 struct MuscleAttachment { std::string bone_name; Vec3 local_position{}; };
