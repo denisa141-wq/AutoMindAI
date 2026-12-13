@@ -124,6 +124,8 @@ void UCompanionClientSubsystem::HandleMessage(const FString& Message)
 
     LastInboundSequence = static_cast<uint64>(Sequence);
     if (Type == TEXT("avatar.state")) OnAvatarState.Broadcast(Message);
+    else if (Type == TEXT("avatar.mhr.expression") || Type == TEXT("avatar.mhr.expression.cleared"))
+        OnMhrExpressionFrame.Broadcast(Message);
     else if (Type == TEXT("speech.started") || Type == TEXT("speech.visemes") ||
              Type == TEXT("speech.ended"))
     {
@@ -263,7 +265,7 @@ void UCompanionClientSubsystem::SendReady()
     TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
     Payload->SetStringField(TEXT("runtime"), TEXT("UnrealEngine"));
     Payload->SetStringField(TEXT("runtime_version"), FEngineVersion::Current().ToString());
-    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes,speech-pcm-s16le-16khz,gaze-intent"));
+    Payload->SetStringField(TEXT("capabilities"), TEXT("test-avatar,emotion-channels,speech-visemes,speech-pcm-s16le-16khz,gaze-intent,mhr-expression-72"));
     SendEnvelope(TEXT("companion.ready"), Payload);
 }
 
