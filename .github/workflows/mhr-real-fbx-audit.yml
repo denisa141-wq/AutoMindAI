@@ -226,7 +226,7 @@ jobs:
             --mhr "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \
             --legacy "$RUNNER_TEMP/automindai_assistant_female.glb" \
             --out "$RUNNER_TEMP/mhr-blender-report/anatomy-staging"
-          blender --background --python-exit-code 1 --python tests/test_mhr_anatomy_staging.py
+          python -m unittest -v tests.test_mhr_anatomy_staging
 
       - name: Upload MHR FBX, isolated comparison GLB, and compatibility reports
         if: always()
