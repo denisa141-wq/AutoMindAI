@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(AutoMindAI VERSION 0.28.0 LANGUAGES CXX)
 
+include(CTest)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -152,6 +154,7 @@ target_link_libraries(automindai PRIVATE automind_core)
 target_compile_definitions(automindai PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
 automindai_enable_warnings(automindai)
 
+if(BUILD_TESTING)
 add_executable(eye_gaze_controller_tests tests/eye_gaze_controller_tests.cpp)
 target_link_libraries(eye_gaze_controller_tests PRIVATE automind_core)
 automindai_enable_warnings(eye_gaze_controller_tests)
@@ -182,6 +185,7 @@ else()
     target_compile_options(mhr_expression_adapter_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME mhr_expression_adapter_tests COMMAND mhr_expression_adapter_tests)
+endif()
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -481,7 +485,6 @@ else()
     message(STATUS "ONNX Runtime GenAI provider disabled (optional SDK not requested)")
 endif()
 
-include(CTest)
 if(BUILD_TESTING)
 
     # Backup security and recovery tests were present in the repository but were
