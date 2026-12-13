@@ -4,12 +4,14 @@ Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
 
 .github/workflows/avatar-asset-validation.yml
+.gitattributes
 .github/workflows/ci.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/qt-build.yml
 .github/workflows/ue56-native-validation.yml
 .gitignore
 CMakeLists.txt
+MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
 TEST_REPORT.txt
@@ -112,6 +114,7 @@ docs/HARDWARE_UPGRADE_ADVISOR.md
 docs/LOCAL_AI_SETUP.md
 docs/MEMORY_RECONCILIATION.md
 docs/METAHUMAN_COMPANION_INTEGRATION.md
+docs/MHR_FBX_GIT_LFS_STAGE4.md
 docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md
 docs/MHR_SKELETON_TRANSFER_STAGE9.md
 docs/OBD2_FOUNDATION.md
