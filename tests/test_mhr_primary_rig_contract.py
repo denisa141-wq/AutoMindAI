@@ -78,3 +78,13 @@ def test_exporter_prunes_every_non_avatar_object_before_glb_export():
     assert "bpy.data.objects.remove(obj, do_unlink=True)" in source
     assert "remaining_pre_export_objects" in source
     assert "Unexpected Blender objects remain before canonical MHR export" in source
+
+def test_exporter_validates_glb_payload_without_blender_reimport_helpers():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert 'magic != b"glTF"' in source
+    assert "glb_json.get(\"meshes\", [])" in source
+    assert "glb_json.get(\"skins\", [])" in source
+    assert "JOINTS_0" in source
+    assert "WEIGHTS_0" in source
+    assert "validation_method" in source
+    assert "bpy.ops.import_scene.gltf" not in source
