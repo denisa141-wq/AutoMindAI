@@ -14,6 +14,13 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+DEFERRED_CHAINS = {
+    "Foot.L": {"mhr_chain": ["l_foot", "l_talocrural", "l_subtalar", "l_transversetarsal"],
+               "reason": "MHR foot is represented by multiple linked joints; l_foot alone is a near-zero-length pivot."},
+    "Foot.R": {"mhr_chain": ["r_foot", "r_talocrural", "r_subtalar", "r_transversetarsal"],
+               "reason": "MHR foot is represented by multiple linked joints; r_foot alone is a near-zero-length pivot."},
+}
+
 ALIASES = {
     "Head": "c_head", "Neck_01": "c_neck", "Eye.L": "l_eye",
     "Eye.R": "r_eye", "Jaw": "c_jaw",
@@ -24,7 +31,6 @@ ALIASES = {
     "Thumb.R.01": "r_thumb1", "Thumb.R.02": "r_thumb2",
     "Thigh.L": "l_upleg", "Thigh.R": "r_upleg",
     "Shin.L": "l_lowleg", "Shin.R": "r_lowleg",
-    "Foot.L": "l_foot", "Foot.R": "r_foot",
     "Toe.L": "l_ball", "Toe.R": "r_ball",
     "Finger.Index.L.01": "l_index1", "Finger.Index.L.02": "l_index2",
     "Finger.Index.L.03": "l_index3", "Finger.Middle.L.01": "l_middle1",
@@ -164,6 +170,8 @@ def main():
         "mhr_root_to_head_height_scene_units": round(mhr_height, 8),
         "mapped_joint_count": len(compared),
         "required_joint_count": len(ALIASES),
+        "deferred_joint_count": len(DEFERRED_CHAINS),
+        "deferred_joint_mappings": DEFERRED_CHAINS,
         "missing_joints": missing,
         "joint_comparisons": rows,
         "limitations": [
@@ -176,6 +184,7 @@ def main():
     }
     args.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": result["status"], "mapped": len(compared), "missing": missing,
+                      "deferred_chains": sorted(DEFERRED_CHAINS),
                       "target_height": target_height, "mhr_height": mhr_height}))
 
 
