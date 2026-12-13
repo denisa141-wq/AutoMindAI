@@ -1,6 +1,7 @@
 """Regression tests for the MHR-to-AutoMindAI rig compatibility audit."""
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,18 +50,26 @@ def make_inputs(tmp_path: Path, *, broken_parent=False):
     return paths
 
 
-def test_accepts_consistent_seven_lod_hierarchy(tmp_path):
-    summary, manifest, expressions = make_inputs(tmp_path)
-    report = audit(summary, manifest, expressions)
-    assert report["lod_count"] == 7
-    assert report["bone_hierarchy_valid"] is True
-    assert report["all_vertex_groups_reference_existing_bones"] is True
-    assert report["status"] == "PASS_BODY_RIG_BASELINE"
+def test_accepts_consistent_seven_lod_hierarchy():
+    with tempfile.TemporaryDirectory() as directory:
+        summary, manifest, expressions = make_inputs(Path(directory))
+        report = audit(summary, manifest, expressions)
+        assert report["lod_count"] == 7
+        assert report["bone_hierarchy_valid"] is True
+        assert report["all_vertex_groups_reference_existing_bones"] is True
+        assert report["status"] == "PASS_BODY_RIG_BASELINE"
 
 
-def test_rejects_missing_parent_link_in_hierarchy(tmp_path):
-    summary, manifest, expressions = make_inputs(tmp_path, broken_parent=True)
-    report = audit(summary, manifest, expressions)
-    assert report["bone_hierarchy_valid"] is False
-    assert report["status"] == "REVIEW_REQUIRED"
-    assert report["bone_hierarchy_checks"]["0"]["missing_parent_links"] == ["Neck_02"]
+def test_rejects_missing_parent_link():
+    with tempfile.TemporaryDirectory() as directory:
+        summary, manifest, expressions = make_inputs(Path(directory), broken_parent=True)
+        report = audit(summary, manifest, expressions)
+        assert report["bone_hierarchy_valid"] is False
+        assert report["status"] == "REVIEW_REQUIRED"
+        assert report["bone_hierarchy_checks"]["0"]["missing_parent_links"] == ["Neck_02"]
+
+
+if __name__ == "__main__":
+    test_accepts_consistent_seven_lod_hierarchy()
+    test_rejects_missing_parent_link()
+    print("MHR rig compatibility regression tests: PASS (2/2)")
