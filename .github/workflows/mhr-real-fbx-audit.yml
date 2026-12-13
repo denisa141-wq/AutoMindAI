@@ -97,10 +97,10 @@ jobs:
 
       - name: Export and verify canonical 126-bone MHR GLB
         run: |
-          blender --background --python-exit-code 1 \\
-            --python tools/export_mhr_primary_rig.py -- \\
-            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \\
-            --output "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \\
+          blender --background --python-exit-code 1 \
+            --python tools/export_mhr_primary_rig.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --output "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \
             --report "$RUNNER_TEMP/mhr-blender-report/mhr_primary_126_report.json"
 
       - name: Import all seven real MHR FBX LODs and inspect rigs
