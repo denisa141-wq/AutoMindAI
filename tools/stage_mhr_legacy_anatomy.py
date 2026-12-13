@@ -2,13 +2,13 @@
 from __future__ import annotations
 import argparse, json
 from pathlib import Path
-import bpy
-
 def clear_scene():
+    import bpy
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
 
 def import_glb(path):
+    import bpy
     if not path.is_file():
         raise FileNotFoundError(path)
     before=set(bpy.data.objects)
@@ -16,6 +16,7 @@ def import_glb(path):
     return [o for o in bpy.data.objects if o not in before]
 
 def isolate(objects,name):
+    import bpy
     collection=bpy.data.collections.new(name)
     bpy.context.scene.collection.children.link(collection)
     for obj in objects:
@@ -42,6 +43,7 @@ def inventory(objects):
     return {"object_count":len(objects),"armatures":rig_rows,"meshes":mesh_rows,"anatomy_meshes":named}
 
 def run(mhr_path,legacy_path,out_dir):
+    import bpy
     out_dir.mkdir(parents=True,exist_ok=True)
     clear_scene()
     mhr_objects=import_glb(mhr_path)
