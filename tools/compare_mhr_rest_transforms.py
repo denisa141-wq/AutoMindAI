@@ -14,6 +14,7 @@ from pathlib import Path
 
 import bpy
 from mathutils import Vector
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mhr_parent_chain import compare_semantic_parents
 
 DEFERRED_CHAINS = {
