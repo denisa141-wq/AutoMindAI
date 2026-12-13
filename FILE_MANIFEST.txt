@@ -112,6 +112,7 @@ docs/HARDWARE_MONITORING.md
 docs/HARDWARE_SENSOR_COLLECTION.md
 docs/HARDWARE_UPGRADE_ADVISOR.md
 docs/LOCAL_AI_SETUP.md
+docs/M10_MUSCLE_DEFORMATION_INTEGRATION_RU.md
 docs/M9_DEFORMATION_KERNEL_RU.md
 docs/MEMORY_RECONCILIATION.md
 docs/METAHUMAN_COMPANION_INTEGRATION.md
@@ -196,6 +197,10 @@ src/ai/source_provenance.cpp
 src/ai/source_provenance.hpp
 src/anatomy/deformation_kernel.cpp
 src/anatomy/deformation_kernel.hpp
+src/anatomy/muscle_deformation_adapter.cpp
+src/anatomy/muscle_deformation_adapter.hpp
+src/anatomy/muscle_system.cpp
+src/anatomy/muscle_system.hpp
 src/avatar/avatar_controller.cpp
 src/avatar/avatar_controller.hpp
 src/avatar/eye_gaze_controller.cpp
@@ -376,6 +381,8 @@ tests/local_model_catalog_tests.cpp
 tests/memory_candidate_extractor_tests.cpp
 tests/memory_reconciler_tests.cpp
 tests/mhr_expression_adapter_tests.cpp
+tests/muscle_deformation_integration_tests.cpp
+tests/muscle_system_tests.cpp
 tests/onnxruntime_directml_adapter_tests.cpp
 tests/onnxruntime_genai_model_smoke.cpp
 tests/onnxruntime_genai_provider_tests.cpp
