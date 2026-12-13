@@ -14,6 +14,8 @@ on:
       - "tools/inspect_avatar_object_frames.py"
       - "tests/test_mhr_object_frame_inspection.py"
       - "tools/mhr_retarget_preflight.py"
+      - "tools/build_mhr_anatomy_alignment_plan.py"
+      - "tests/test_mhr_anatomy_alignment_plan.py"
       - "tests/test_mhr_retarget_preflight.py"
       - "tools/create_assistant_glb.py"
       - "tools/export_mhr_primary_rig.py"
@@ -180,6 +182,14 @@ jobs:
             --input "$RUNNER_TEMP/mhr-blender-report/mhr_rest_transform_comparison.json" \
             --output "$RUNNER_TEMP/mhr-blender-report/mhr_retarget_preflight.json"
           python -m unittest discover -s tests -p "test_mhr_retarget_preflight.py" -v
+
+      - name: Build read-only anatomy alignment plan
+        run: |
+          python tools/build_mhr_anatomy_alignment_plan.py \
+            --comparison "$RUNNER_TEMP/mhr-blender-report/mhr_rest_transform_comparison.json" \
+            --object-frames "$RUNNER_TEMP/mhr-blender-report/avatar_object_frames.json" \
+            --output "$RUNNER_TEMP/mhr-blender-report/mhr_anatomy_alignment_plan.json"
+          python -m unittest discover -s tests -p "test_mhr_anatomy_alignment_plan.py" -v
 
       - name: Upload MHR FBX and compatibility reports
         if: always()
