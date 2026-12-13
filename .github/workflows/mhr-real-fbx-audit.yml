@@ -144,6 +144,11 @@ jobs:
             --target-glb "$RUNNER_TEMP/automindai_assistant_female.glb" \
             --out "$RUNNER_TEMP/mhr-blender-report/avatar_object_frames.json"
 
+      - name: Test coordinate-frame inspection contract
+        run: |
+          python -m pip install --disable-pip-version-check pytest
+          python -m pytest -q tests/test_mhr_object_frame_inspection.py
+
       - name: Compare normalized MHR and AutoMindAI rest transforms
         run: |
           blender --background --python-exit-code 1 \
