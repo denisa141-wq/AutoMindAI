@@ -305,14 +305,14 @@
     ]
   },
   "primary_skeleton_contract": {
-    "status": "native_mhr_126_bone_asset_exported_separately_pending_runtime_avatar_integration",
+    "status": "native_mhr_126_bone_primary_runtime_required_legacy_prototype_quarantined",
     "canonical_source": "Meta MHR v1.0.1 official LOD0 FBX",
     "expected_bone_count": 126,
     "required_in_primary_runtime": true,
     "canonical_asset": "automindai_mhr_primary_126.glb",
     "validation_report": "mhr_primary_126_report.json",
     "policy": "Preserve all 126 native MHR bone names, hierarchy, bind pose and skin weights. Do not silently substitute the legacy 66-bone procedural rig.",
-    "legacy_asset_policy": "The procedural 66-bone assistant GLB is legacy/face-prototype content only until its meshes, facial controls, muscles and connective tissues are safely retargeted to the native MHR rig.",
-    "integration_gate": "Runtime integration is not complete until the application loads the 126-bone asset as its primary body rig and passes face/morph, muscle, tendon, ligament and animation deformation tests."
+    "legacy_asset_policy": "The former procedural 66-bone avatar is retired and quarantined: it must not be generated, loaded, packaged, or used by the runtime. Its source is retained only as a recovery reference until facial geometry, controls, muscles and connective tissues are transferred and validated on the native MHR 126-bone rig.",
+    "integration_gate": "The only permitted primary body skeleton is the official native Meta MHR LOD0 rig with exactly 126 bones. The application must not fall back to the retired 66-bone prototype. Facial geometry, morphs, muscle, tendon, ligament and animation deformation must pass validation on the MHR rig before production release."
   }
 }
