@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Export the official Meta MHR LOD0 rig as AutoMindAI's canonical 126-bone rig.
+
+This preserves the native MHR armature, hierarchy, meshes and skin groups.
+It deliberately does not pretend that the legacy 66-bone procedural avatar has
+been retargeted. Run inside Blender 4.2:
+  blender --background --python tools/export_mhr_primary_rig.py -- --fbx path/to/lod0.fbx --output out.glb --report out.json
+"""
+from __future__ import annotations
+import argparse
+import json
+import sys
+from pathlib import Path
+import bpy
+
+EXPECTED_BONES = 126
+
+def main() -> None:
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fbx", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if not args.fbx.is_file():
+        raise FileNotFoundError(args.fbx)
+
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    bpy.ops.import_scene.fbx(filepath=str(args.fbx.resolve()), automatic_bone_orientation=False)
+    armatures = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    errors = []
+    if len(armatures) != 1:
+        errors.append(f"Expected one native MHR armature, found {len(armatures)}")
+    if not meshes:
+        errors.append("No skinned MHR meshes imported")
+    rig = armatures[0] if len(armatures) == 1 else None
+    if rig:
+        count = len(rig.data.bones)
+        if count != EXPECTED_BONES:
+            errors.append(f"Expected exactly {EXPECTED_BONES} bones, found {count}")
+        roots = [b.name for b in rig.data.bones if b.parent is None]
+        if len(roots) != 1:
+            errors.append(f"Expected one root, found {roots}")
+        cycles = []
+        for bone in rig.data.bones:
+            seen, current = set(), bone
+            while current:
+                if current.name in seen:
+                    cycles.append(bone.name)
+                    break
+                seen.add(current.name)
+                current = current.parent
+        if cycles:
+            errors.append(f"Bone hierarchy cycles: {sorted(set(cycles))}")
+        for mesh in meshes:
+            arm_mods = [m for m in mesh.modifiers if m.type == "ARMATURE"]
+            if not any(m.object == rig for m in arm_mods):
+                errors.append(f"{mesh.name}: missing armature modifier targeting native MHR rig")
+            missing = sorted({g.name for g in mesh.vertex_groups if g.name not in rig.data.bones})
+            if missing:
+                errors.append(f"{mesh.name}: vertex groups without MHR bones: {missing[:20]}")
+    report = {
+        "schema_version": 1,
+        "status": "FAIL" if errors else "PASS",
+        "canonical_rig": "Meta MHR LOD0",
+        "expected_bones": EXPECTED_BONES,
+        "actual_bones": len(rig.data.bones) if rig else 0,
+        "root_bones": [b.name for b in rig.data.bones if b.parent is None] if rig else [],
+        "mesh_count": len(meshes),
+        "bone_names": [b.name for b in rig.data.bones] if rig else [],
+        "errors": errors,
+        "legacy_66_bone_avatar_retargeted": False,
+        "notes": [
+            "This artifact is the native 126-bone MHR rig and its original skinned LOD0 geometry.",
+            "The legacy procedural avatar remains a separate asset until facial geometry and skin weights are safely retargeted.",
+            "No MHR bone names, hierarchy, bind pose, mesh weights or source FBX data are modified."
+        ]
+    }
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    if errors:
+        args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        raise SystemExit(json.dumps(report, indent=2))
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    for mesh in meshes:
+        mesh.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.gltf(
+        filepath=str(args.output.resolve()), export_format="GLB",
+        use_selection=True, export_skins=True, export_morph=True,
+        export_animations=True, export_apply=False
+    )
+    # Re-import the exported GLB and independently verify the delivered skeleton.
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    bpy.ops.import_scene.gltf(filepath=str(args.output.resolve()))
+    exported_rigs = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
+    exported_count = len(exported_rigs[0].data.bones) if len(exported_rigs) == 1 else 0
+    report["exported_glb_armature_count"] = len(exported_rigs)
+    report["exported_glb_bone_count"] = exported_count
+    if len(exported_rigs) != 1 or exported_count != EXPECTED_BONES:
+        report["status"] = "FAIL"
+        report["errors"].append(f"Exported GLB must contain one 126-bone armature; found {len(exported_rigs)} armatures and {exported_count} bones")
+    args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    print(json.dumps(report, indent=2))
+    if report["status"] != "PASS":
+        raise SystemExit(2)
+
+if __name__ == "__main__":
+    main()
