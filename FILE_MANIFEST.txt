@@ -439,6 +439,7 @@ tests/test_mhr_object_frame_inspection.py
 tests/test_mhr_parent_chain.py
 tests/test_mhr_primary_rig_contract.py
 tests/test_mhr_retarget_preflight.py
+tests/test_mhr_anatomy_staging.py
 tests/test_mhr_rig_compatibility.py
 tests/test_mhr_skeleton_transfer_contract.py
 tests/test_mhr_unreal_runtime_bridge.py
@@ -503,6 +504,7 @@ tools/validate_avatar_glb.py
 tools/validate_avatar_production_readiness.py
 tools/validate_avatar_proportions.py
 tools/validate_balsam_avatar.py
+tools/stage_mhr_legacy_anatomy.py
 tools/validate_mhr_disposable_deformation.py
 tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
