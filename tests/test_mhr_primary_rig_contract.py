@@ -69,3 +69,12 @@ def test_exporter_removes_detached_armature_display_helpers_before_export():
     assert "bpy.data.objects.remove(helper, do_unlink=True)" in source
     assert "removed_armature_display_helpers" in source
     assert "selected_export_objects" in source
+
+
+def test_exporter_prunes_every_non_avatar_object_before_glb_export():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "keep_objects = {rig, *meshes}" in source
+    assert "for obj in list(bpy.data.objects)" in source
+    assert "bpy.data.objects.remove(obj, do_unlink=True)" in source
+    assert "remaining_pre_export_objects" in source
+    assert "Unexpected Blender objects remain before canonical MHR export" in source
