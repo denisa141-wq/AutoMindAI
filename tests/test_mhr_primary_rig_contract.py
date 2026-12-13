@@ -11,7 +11,8 @@ def test_manifest_requires_native_126_bone_primary_skeleton():
     assert contract["expected_bone_count"] == 126
     assert contract["required_in_primary_runtime"] is True
     assert contract["canonical_asset"] == "automindai_mhr_primary_126.glb"
-    assert "66-bone" in contract["legacy_asset_policy"]
+    assert "retired" in contract["legacy_asset_policy"]
+    assert "must not be generated" in contract["legacy_asset_policy"]
 
 
 def test_native_exporter_enforces_exactly_126_bones():
