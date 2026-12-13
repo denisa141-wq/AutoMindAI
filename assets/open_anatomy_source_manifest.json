@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "source": {
+    "name": "Open Anatomy 3D",
+    "repository": "https://github.com/MervinR07/open-anatomy-3d",
+    "pinned_commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
+    "license": "CC-BY-4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "models_license_file": "packages/open-anatomy-3d/LICENSE-MODELS.md",
+    "attribution_file": "packages/open-anatomy-3d/ATTRIBUTION.md"
+  },
+  "models": {
+    "male": {
+      "file": "anatomy-male.glb",
+      "source_path": "packages/open-anatomy-3d/models/anatomy-male.glb",
+      "source_size_bytes": 7614076
+    },
+    "female": {
+      "file": "anatomy-female.glb",
+      "source_path": "packages/open-anatomy-3d/models/anatomy-female.glb",
+      "source_size_bytes": 8134732
+    }
+  },
+  "format": {
+    "container": "glb",
+    "gltf_version": "2.0",
+    "coordinate_system": "Y-up",
+    "units": "metres",
+    "mesh_compression_extension": "EXT_meshopt_compression",
+    "approximate_triangles_per_model": 1000000
+  },
+  "catalog": {
+    "source_path": "packages/open-anatomy-3d/catalog.json",
+    "structure_count": 147,
+    "system_counts": {
+      "joints": 12,
+      "muscles": 41,
+      "nerves": 2,
+      "organs": 41,
+      "skeleton": 28,
+      "skin": 1,
+      "vessels": 22
+    },
+    "required_skeleton_keys": [
+      "spine_cervical", "spine_thoracic", "spine_lumbar",
+      "skull", "mandible", "ribs_l", "ribs_r", "sternum", "pelvis",
+      "clavicle_l", "clavicle_r", "scapula_l", "scapula_r",
+      "humerus_l", "humerus_r", "forearm_l", "forearm_r",
+      "hand_l", "hand_r", "femur_l", "femur_r",
+      "patella_l", "patella_r", "lower_leg_l", "lower_leg_r",
+      "foot_l", "foot_r"
+    ]
+  },
+  "integration_policy": {
+    "preserve_existing_automindai_rig": true,
+    "import_as_anatomy_reference_layer_first": true,
+    "do_not_replace_existing_skeleton_automatically": true,
+    "require_meshopt_import_validation": true,
+    "require_blender_visual_validation": true,
+    "require_unreal_5_6_win64_validation": true
+  }
+}
