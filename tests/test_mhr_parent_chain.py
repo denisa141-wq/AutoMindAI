@@ -11,7 +11,7 @@ spec.loader.exec_module(module)
 
 
 def test_skips_unmapped_twist_helper_between_semantic_parent_bones():
-    aliases = {"l_lowarm": "Forearm.L", "l_wrist": "Hand.L"}
+    aliases = {"Forearm.L": "Forearm.L", "Hand.L": "Hand.L", "l_lowarm": "Forearm.L", "l_wrist": "Hand.L"}
     target_parents = {"Hand.L": "Forearm.L", "Forearm.L": "UpperArm.L"}
     mhr_parents = {"l_wrist": "l_wrist_twist", "l_wrist_twist": "l_lowarm"}
     status, expected = module.compare_semantic_parents(
@@ -23,7 +23,7 @@ def test_skips_unmapped_twist_helper_between_semantic_parent_bones():
 
 
 def test_skips_unmapped_neck_segment_to_nearest_semantic_parent():
-    aliases = {"c_neck": "Neck_01", "c_spine3": "Spine_03"}
+    aliases = {"Neck_01": "Neck_01", "Spine_03": "Spine_03", "c_neck": "Neck_01", "c_spine3": "Spine_03"}
     target_parents = {"Head": "Neck_02", "Neck_02": "Neck_01"}
     mhr_parents = {"c_head": "c_neck", "c_neck": "c_spine3"}
     status, expected = module.compare_semantic_parents(
@@ -35,7 +35,7 @@ def test_skips_unmapped_neck_segment_to_nearest_semantic_parent():
 
 
 def test_detects_real_semantic_parent_mismatch():
-    aliases = {"l_clavicle": "Clavicle.L", "c_spine3": "Spine_03"}
+    aliases = {"Spine_03": "Spine_03", "l_clavicle": "Clavicle.L", "c_spine3": "Spine_03"}
     status, _ = module.compare_semantic_parents(
         "Spine_03", {"Spine_03": "Pelvis"},
         "c_spine3", {"c_spine3": "root"},
