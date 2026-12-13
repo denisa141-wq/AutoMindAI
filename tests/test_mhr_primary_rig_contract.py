@@ -34,3 +34,23 @@ def test_rest_pose_comparison_reports_scale_without_mutating_rigs():
     assert '"scale_diagnostic"' in source
     assert '"uniform_scale_factor_to_match_mhr_height"' in source
     assert '"automatic_scale_applied": False' in source
+
+
+def test_native_exporter_checks_roundtrip_hierarchy_and_skin_weights():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "source_hierarchy" in source
+    assert "exported_hierarchy_matches_source" in source
+    assert "source_skin_weight_stats" in source
+    assert "exported_skin_weight_stats" in source
+    assert "no non-zero skin weights" in source
+
+
+def test_avatar_ci_restores_unit_validators_without_running_legacy_generator():
+    workflow = (ROOT / ".github/workflows/avatar-asset-validation.yml").read_text()
+    assert "tests/test_validate_avatar_glb.py" in workflow
+    assert "tests/test_validate_avatar_geometry.py" in workflow
+    assert "tests/test_avatar_production_readiness.py" in workflow
+    assert "tests/test_bind_balsam_avatar_morphs.py" in workflow
+    job_steps = workflow.split("jobs:", 1)[1]
+    assert "tools/create_assistant_glb.py" not in job_steps
+    assert "automindai_assistant_female.glb" not in job_steps
