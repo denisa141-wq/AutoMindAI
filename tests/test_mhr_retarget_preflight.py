@@ -42,10 +42,6 @@ class RetargetPreflightTests(unittest.TestCase):
         self.assertFalse(report["transfer_performed"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_empty_comparison_cannot_be_marked_ready(self):
         source = {
             "status": "PASS",
@@ -75,3 +71,7 @@ if __name__ == "__main__":
         self.assertIn("global_scale_mismatch", reasons)
         self.assertIn("bone_direction_out_of_tolerance", reasons)
         self.assertIn("head_position_delta_normalized_out_of_tolerance", reasons)
+
+
+if __name__ == "__main__":
+    unittest.main()
