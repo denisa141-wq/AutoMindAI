@@ -1,4 +1,4 @@
-name: AutoMindAI avatar GLB validation
+name: AutoMindAI avatar contract validation
 
 concurrency:
   group: avatar-validation-${{ github.ref }}
@@ -50,13 +50,13 @@ on:
       - ".github/workflows/avatar-asset-validation.yml"
 
 jobs:
-  blender-glb:
+  avatar-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run avatar source-contract regression tests
+      - name: Run avatar and MHR contract regression tests
         run: |
           python -m pip install --disable-pip-version-check pytest
           python -m pytest -q \
@@ -67,4 +67,9 @@ jobs:
             tests/test_avatar_anatomy_reference_stage1.py \
             tests/test_avatar_proportion_landmarks_stage2.py \
             tests/test_avatar_proportion_measurement_stage3.py \
-            tests/test_avatar_head_proportion_stage5.py
+            tests/test_avatar_head_proportion_stage5.py \
+            tests/test_validate_avatar_glb.py \
+            tests/test_validate_avatar_geometry.py \
+            tests/test_avatar_production_readiness.py \
+            tests/test_bind_balsam_avatar_morphs.py \
+            tests/test_mhr_primary_rig_contract.py
