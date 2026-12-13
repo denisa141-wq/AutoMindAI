@@ -45,23 +45,46 @@ def world_point(armature, point):
     return armature.matrix_world @ point
 
 
-def normalized_rig(armature, root_name, head_name):
+def normalized_rig(armature, root_name, head_name, left_shoulder_name, right_shoulder_name):
     bones = armature.data.bones
-    if root_name not in bones or head_name not in bones:
-        raise ValueError(f"{armature.name}: missing normalization landmarks {root_name}/{head_name}")
-    root = world_point(armature, bones[root_name].head_local)
+    required = (root_name, head_name, left_shoulder_name, right_shoulder_name)
+    missing = [name for name in required if name not in bones]
+    if missing:
+        raise ValueError(f"{armature.name}: missing frame landmarks {missing}")
+    origin = world_point(armature, bones[root_name].head_local)
     head = world_point(armature, bones[head_name].tail_local)
-    height = (head - root).length
+    up = (head - origin).normalized()
+    height = (head - origin).length
     if not math.isfinite(height) or height < 1e-6:
         raise ValueError(f"{armature.name}: invalid Root-to-Head height {height}")
-    z_axis = Vector((0.0, 0.0, 1.0))
-    return root, height, z_axis
+    left = world_point(armature, bones[left_shoulder_name].head_local)
+    right = world_point(armature, bones[right_shoulder_name].head_local)
+    lateral = right - left
+    lateral = lateral - up * lateral.dot(up)
+    if lateral.length < 1e-6:
+        raise ValueError(f"{armature.name}: shoulder landmarks cannot define lateral axis")
+    x_axis = lateral.normalized()
+    y_axis = x_axis.cross(up).normalized()
+    # Re-orthogonalize to avoid accumulated numerical error.
+    x_axis = up.cross(y_axis).normalized()
+    return origin, height, (x_axis, y_axis, up)
 
 
-def bone_row(armature, name, origin, height):
+def project_point(armature, point, frame):
+    origin, height, axes = frame
+    delta = world_point(armature, point) - origin
+    return Vector(tuple(delta.dot(axis) / height for axis in axes))
+
+
+def project_vector(vector, axes):
+    return Vector(tuple(vector.dot(axis) for axis in axes))
+
+
+def bone_row(armature, name, frame):
     bone = armature.data.bones[name]
-    head = (world_point(armature, bone.head_local) - origin) / height
-    tail = (world_point(armature, bone.tail_local) - origin) / height
+    origin, height, axes = frame
+    head = project_point(armature, bone.head_local, frame)
+    tail = project_point(armature, bone.tail_local, frame)
     vector = tail - head
     length = vector.length
     direction = vector.normalized() if length > 1e-9 else Vector((0, 0, 0))
@@ -99,15 +122,17 @@ def main():
         raise RuntimeError(f"Expected one AutoMindAI armature, found {len(target_arms)}")
     target = target_arms[0]
 
-    target_root, target_height, _ = normalized_rig(target, "Root", "Head")
-    mhr_root, mhr_height, _ = normalized_rig(mhr, "root", "c_head")
+    target_frame = normalized_rig(target, "Root", "Head", "Clavicle.L", "Clavicle.R")
+    target_root, target_height, target_axes = target_frame
+    mhr_frame = normalized_rig(mhr, "root", "c_head", "l_clavicle", "r_clavicle")
+    mhr_root, mhr_height, mhr_axes = mhr_frame
     rows = {}
     for target_name, mhr_name in ALIASES.items():
         if target_name not in target.data.bones or mhr_name not in mhr.data.bones:
             rows[target_name] = {"status": "MISSING", "target_bone": target_name, "mhr_bone": mhr_name}
             continue
-        t = bone_row(target, target_name, target_root, target_height)
-        m = bone_row(mhr, mhr_name, mhr_root, mhr_height)
+        t = bone_row(target, target_name, target_frame)
+        m = bone_row(mhr, mhr_name, mhr_frame)
         head_delta = Vector(t["head_normalized"]) - Vector(m["head_normalized"])
         tail_delta = Vector(t["tail_normalized"]) - Vector(m["tail_normalized"])
         dot = max(-1.0, min(1.0, sum(a*b for a, b in zip(t["direction"], m["direction"]))))
@@ -131,7 +156,7 @@ def main():
         "source_mhr": str(args.mhr_fbx.name),
         "source_target": str(args.target_glb.name),
         "blender_version": bpy.app.version_string,
-        "coordinate_policy": "Blender world coordinates after native FBX/glTF import; each rig independently translated to Root-head and uniformly normalized by Root-head to Head-tail height.",
+        "coordinate_policy": "Each rig independently aligned to a right-handed anatomical frame: origin at Root head, +Z along Root-to-Head, +X from left to right clavicle projected perpendicular to +Z, +Y = +X cross +Z; positions and lengths normalized by Root-to-Head height.",
         "target_armature": target.name,
         "mhr_armature": mhr.name,
         "target_root_to_head_height_scene_units": round(target_height, 8),
