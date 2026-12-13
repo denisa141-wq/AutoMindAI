@@ -109,6 +109,13 @@ jobs:
             --expression-map assets/mhr_expression_map_v1.json \
             --out "$RUNNER_TEMP/mhr-blender-report/mhr_automindai_compatibility.json"
 
+      - name: Render imported MHR LOD0 skeleton preview
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/render_mhr_skeleton_preview.py -- \
+            --assets "$RUNNER_TEMP/mhr/assets" \
+            --out "$RUNNER_TEMP/mhr-blender-report"
+
       - name: Upload MHR FBX and compatibility reports
         if: always()
         uses: actions/upload-artifact@v4
