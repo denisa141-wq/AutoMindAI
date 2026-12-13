@@ -20,6 +20,8 @@ DEFERRED_CHAINS = {
                "reason": "MHR foot is represented by multiple linked joints; l_foot alone is a near-zero-length pivot."},
     "Foot.R": {"mhr_chain": ["r_foot", "r_talocrural", "r_subtalar", "r_transversetarsal", "r_ball"],
                "reason": "MHR foot is represented by multiple linked joints; r_foot alone is a near-zero-length pivot."},
+    "Toe.L": {"mhr_chain": ["l_transversetarsal", "l_ball"], "reason": "Toe/forefoot belongs to the complete MHR foot chain; standalone alias deferred."},
+    "Toe.R": {"mhr_chain": ["r_transversetarsal", "r_ball"], "reason": "Toe/forefoot belongs to the complete MHR foot chain; standalone alias deferred."},
     "Thumb.L": {"mhr_chain": ["l_thumb0", "l_thumb1", "l_thumb2", "l_thumb3"], "reason": "MHR thumb has four linked joints while AutoMindAI currently has two segments; defer index-based mapping."},
     "Thumb.R": {"mhr_chain": ["r_thumb0", "r_thumb1", "r_thumb2", "r_thumb3"], "reason": "MHR thumb has four linked joints while AutoMindAI currently has two segments; defer index-based mapping."},
 }
@@ -32,7 +34,6 @@ ALIASES = {
     "Hand.L": "l_wrist", "Hand.R": "r_wrist",
     "Thigh.L": "l_upleg", "Thigh.R": "r_upleg",
     "Shin.L": "l_lowleg", "Shin.R": "r_lowleg",
-    "Toe.L": "l_ball", "Toe.R": "r_ball",
     "Finger.Index.L.01": "l_index1", "Finger.Index.L.02": "l_index2",
     "Finger.Index.L.03": "l_index3", "Finger.Middle.L.01": "l_middle1",
     "Finger.Middle.L.02": "l_middle2", "Finger.Middle.L.03": "l_middle3",
@@ -182,8 +183,13 @@ def main():
         tail_delta = Vector(t["tail_normalized"]) - Vector(m["tail_normalized"])
         dot = max(-1.0, min(1.0, sum(a*b for a, b in zip(t["direction"], m["direction"]))))
         angle = math.degrees(math.acos(dot)) if t["length_normalized"] > 1e-9 and m["length_normalized"] > 1e-9 else None
+        reverse_aliases = {value: key for key, value in ALIASES.items()}
+        expected_target_parent = reverse_aliases.get(m["parent"])
+        parent_relation = "MATCH" if t["parent"] == expected_target_parent else ("ROOT_OR_UNMAPPED" if expected_target_parent is None else "MISMATCH")
         rows[target_name] = {
             "status": "COMPARED", "target_bone": target_name, "mhr_bone": mhr_name,
+            "parent_relation": parent_relation,
+            "expected_target_parent_from_mhr": expected_target_parent,
             "target": t, "mhr": m,
             "head_position_delta_normalized": round(head_delta.length, 7),
             "tail_position_delta_normalized": round(tail_delta.length, 7),
@@ -221,7 +227,8 @@ def main():
         "limitations": [
             "This compares normalized rest-pose landmarks and bone directions only.",
             "It does not prove bind-matrix equivalence, local joint-axis equivalence, skin deformation quality, or animation retargeting quality.",
-            "Parent-chain differences and coordinate conventions require expert review before weight transfer.",
+            "Parent-chain differences are reported per mapped joint; unmapped intermediate MHR bones require chain-level review.",
+            "Direction angles compare head-to-tail landmarks and can be affected by rig-specific bone roll and endpoint conventions.",
             "No source rig, mesh, weights, or FBX/GLB assets are modified.",
             "Neck_02 has no exact MHR semantic alias and is intentionally excluded from automatic mapping.",
         ],
