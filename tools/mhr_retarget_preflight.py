@@ -7,6 +7,7 @@ unsafe transfer while rest-pose, parent-chain, or scale differences remain.
 from __future__ import annotations
 import argparse
 import json
+import math
 from pathlib import Path
 
 
@@ -16,18 +17,23 @@ def build_report(source: dict, max_angle: float = 15.0,
     comparisons = source.get("joint_comparisons", {})
     blockers: list[dict] = []
     compared = 0
+    if not isinstance(comparisons, dict) or not comparisons:
+        blockers.append({"reason": "no_joint_comparisons"})
+        comparisons = {}
     for target_name, row in comparisons.items():
         if row.get("status") != "COMPARED":
             blockers.append({"joint": target_name, "reason": "joint_not_compared"})
             continue
         compared += 1
         angle = row.get("bone_direction_angle_degrees")
-        if angle is None or angle > max_angle:
+        if (not isinstance(angle, (int, float)) or isinstance(angle, bool)
+                or not math.isfinite(angle) or angle < 0 or angle > max_angle):
             blockers.append({"joint": target_name, "reason": "bone_direction_out_of_tolerance",
                              "value": angle, "limit": max_angle})
         for key in ("head_position_delta_normalized", "tail_position_delta_normalized"):
             value = row.get(key)
-            if value is None or value > max_position_delta:
+            if (not isinstance(value, (int, float)) or isinstance(value, bool)
+                    or not math.isfinite(value) or value < 0 or value > max_position_delta):
                 blockers.append({"joint": target_name, "reason": key + "_out_of_tolerance",
                                  "value": value, "limit": max_position_delta})
         if row.get("parent_relation") != "MATCH":
@@ -35,7 +41,9 @@ def build_report(source: dict, max_angle: float = 15.0,
                              "value": row.get("parent_relation")})
     scale = source.get("scale_diagnostic", {})
     ratio = scale.get("target_to_mhr_height_ratio")
-    if ratio is None or abs(ratio - 1.0) > max_scale_deviation:
+    if (not isinstance(ratio, (int, float)) or isinstance(ratio, bool)
+            or not math.isfinite(ratio) or ratio <= 0
+            or abs(ratio - 1.0) > max_scale_deviation):
         blockers.append({"reason": "global_scale_mismatch", "value": ratio,
                          "max_deviation": max_scale_deviation})
     deferred = source.get("deferred_joint_mappings", {})
