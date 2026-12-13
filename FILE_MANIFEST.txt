@@ -112,6 +112,7 @@ docs/HARDWARE_MONITORING.md
 docs/HARDWARE_SENSOR_COLLECTION.md
 docs/HARDWARE_UPGRADE_ADVISOR.md
 docs/LOCAL_AI_SETUP.md
+docs/M9_DEFORMATION_KERNEL_RU.md
 docs/MEMORY_RECONCILIATION.md
 docs/METAHUMAN_COMPANION_INTEGRATION.md
 docs/MHR_FBX_GIT_LFS_STAGE4.md
@@ -193,6 +194,8 @@ src/ai/semantic_memory.cpp
 src/ai/semantic_memory.hpp
 src/ai/source_provenance.cpp
 src/ai/source_provenance.hpp
+src/anatomy/deformation_kernel.cpp
+src/anatomy/deformation_kernel.hpp
 src/avatar/avatar_controller.cpp
 src/avatar/avatar_controller.hpp
 src/avatar/eye_gaze_controller.cpp
@@ -321,6 +324,7 @@ tests/agent_orchestrator_tests.cpp
 tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
+tests/anatomy_deformation_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
