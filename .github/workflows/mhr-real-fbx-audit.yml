@@ -8,6 +8,8 @@ on:
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/compare_mhr_rest_transforms.py"
+      - "tools/build_mhr_anatomical_landmark_calibration.py"
+      - "tests/test_mhr_anatomical_landmark_calibration.py"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
@@ -197,6 +199,15 @@ jobs:
             --comparison "$RUNNER_TEMP/mhr-blender-report/mhr_rest_transform_comparison.json" \
             --output "$RUNNER_TEMP/mhr-blender-report/mhr_joint_correction_map.json"
           python -m pytest -q tests/test_mhr_joint_correction_map.py
+
+
+      - name: Build read-only anatomical landmark calibration dataset
+        run: |
+          python tools/build_mhr_anatomical_landmark_calibration.py \
+            --comparison "$RUNNER_TEMP/mhr-blender-report/mhr_rest_transform_comparison.json" \
+            --json "$RUNNER_TEMP/mhr-blender-report/mhr_anatomical_landmark_calibration.json" \
+            --csv "$RUNNER_TEMP/mhr-blender-report/mhr_anatomical_landmark_calibration.csv"
+          python -m pytest -q tests/test_mhr_anatomical_landmark_calibration.py
 
       - name: Upload MHR FBX, isolated comparison GLB, and compatibility reports
         if: always()
