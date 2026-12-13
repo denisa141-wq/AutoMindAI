@@ -6,6 +6,7 @@ on:
     paths:
       - "tools/blender_import_mhr_fbx.py"
       - "tools/audit_mhr_rig_compatibility.py"
+      - "tests/test_mhr_rig_compatibility.py"
       - "assets/mhr_expression_map_v1.json"
       - ".github/workflows/mhr-real-fbx-audit.yml"
 
@@ -56,6 +57,9 @@ jobs:
             --python tools/blender_import_mhr_fbx.py -- \
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
+
+      - name: Test MHR rig compatibility audit
+        run: python tests/test_mhr_rig_compatibility.py
 
       - name: Audit MHR to AutoMindAI rig compatibility
         run: |
