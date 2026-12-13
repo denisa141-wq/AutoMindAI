@@ -64,9 +64,10 @@ def normalized_rig(armature, root_name, head_name, left_shoulder_name, right_sho
     if lateral.length < 1e-6:
         raise ValueError(f"{armature.name}: shoulder landmarks cannot define lateral axis")
     x_axis = lateral.normalized()
-    y_axis = x_axis.cross(up).normalized()
+    # For a right-handed frame, +Y = +Z cross +X and +X cross +Y = +Z.
+    y_axis = up.cross(x_axis).normalized()
     # Re-orthogonalize to avoid accumulated numerical error.
-    x_axis = up.cross(y_axis).normalized()
+    x_axis = y_axis.cross(up).normalized()
     return origin, height, (x_axis, y_axis, up)
 
 
@@ -156,7 +157,7 @@ def main():
         "source_mhr": str(args.mhr_fbx.name),
         "source_target": str(args.target_glb.name),
         "blender_version": bpy.app.version_string,
-        "coordinate_policy": "Each rig independently aligned to a right-handed anatomical frame: origin at Root head, +Z along Root-to-Head, +X from left to right clavicle projected perpendicular to +Z, +Y = +X cross +Z; positions and lengths normalized by Root-to-Head height.",
+        "coordinate_policy": "Each rig independently aligned to a right-handed anatomical frame: origin at Root head, +Z along Root-to-Head, +X from left to right clavicle projected perpendicular to +Z, +Y = +Z cross +X; positions and lengths normalized by Root-to-Head height.",
         "target_armature": target.name,
         "mhr_armature": mhr.name,
         "target_root_to_head_height_scene_units": round(target_height, 8),
