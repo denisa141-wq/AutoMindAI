@@ -1,0 +1,454 @@
+{
+  "schema_version": 1,
+  "asset": "AutoMindAI humanoid avatar",
+  "status": "reference_catalog_stage1",
+  "coordinate_policy": "Anatomical attachment descriptions are authoritative reference text. Do not convert them directly into mesh coordinates without a rig-specific landmark map and visual review.",
+  "laterality": "Bilateral structures are instantiated for left and right sides unless noted.",
+  "evidence_policy": "This catalog is not a complete anatomical atlas or a medically validated source. Origins, insertions and actions are simplified educational summaries. Some muscles have multiple heads, variable attachments or region-specific actions; preserve those details in geometry/rig metadata rather than collapsing them into a single point.",
+  "muscles": [
+    {
+      "id": "pectoralis_major",
+      "name": "Pectoralis major",
+      "region": "thorax_anterior",
+      "depth": "superficial",
+      "origin": "Medial clavicle; sternum; costal cartilages of upper ribs; aponeurotic contribution from external oblique.",
+      "insertion": "Lateral lip of the intertubercular sulcus of the humerus.",
+      "actions": [
+        "Shoulder flexion (especially clavicular head)",
+        "Shoulder adduction",
+        "Medial rotation"
+      ],
+      "fiber_architecture": "convergent_fan",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ]
+    },
+    {
+      "id": "latissimus_dorsi",
+      "name": "Latissimus dorsi",
+      "region": "back_posterior",
+      "depth": "superficial",
+      "origin": "Spinous processes of lower thoracic and lumbar vertebrae via thoracolumbar fascia; iliac crest; lower ribs; variable scapular contribution.",
+      "insertion": "Floor of the intertubercular sulcus of the humerus.",
+      "actions": [
+        "Shoulder extension",
+        "Shoulder adduction",
+        "Medial rotation"
+      ],
+      "fiber_architecture": "convergent_broad_flat",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ]
+    },
+    {
+      "id": "deltoid",
+      "name": "Deltoid",
+      "region": "shoulder",
+      "depth": "superficial",
+      "origin": "Lateral third of clavicle; acromion; spine of scapula.",
+      "insertion": "Deltoid tuberosity of humerus.",
+      "actions": [
+        "Middle fibers abduct the arm",
+        "Anterior fibers flex and medially rotate",
+        "Posterior fibers extend and laterally rotate"
+      ],
+      "fiber_architecture": "multipennate",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ]
+    },
+    {
+      "id": "supraspinatus",
+      "name": "Supraspinatus",
+      "region": "rotator_cuff",
+      "depth": "deep",
+      "origin": "Supraspinous fossa of scapula.",
+      "insertion": "Superior facet of greater tubercle of humerus.",
+      "actions": [
+        "Initiates shoulder abduction",
+        "Stabilizes humeral head in glenoid"
+      ],
+      "fiber_architecture": "parallel",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ]
+    },
+    {
+      "id": "infraspinatus",
+      "name": "Infraspinatus",
+      "region": "rotator_cuff",
+      "depth": "deep",
+      "origin": "Infraspinous fossa of scapula.",
+      "insertion": "Middle facet of greater tubercle of humerus.",
+      "actions": [
+        "Lateral rotation of shoulder",
+        "Stabilizes humeral head"
+      ],
+      "fiber_architecture": "convergent",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ]
+    },
+    {
+      "id": "teres_minor",
+      "name": "Teres minor",
+      "region": "rotator_cuff",
+      "depth": "deep",
+      "origin": "Lateral border of scapula.",
+      "insertion": "Inferior facet of greater tubercle of humerus.",
+      "actions": [
+        "Lateral rotation",
+        "Assists adduction",
+        "Stabilizes humeral head"
+      ],
+      "fiber_architecture": "parallel",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ]
+    },
+    {
+      "id": "subscapularis",
+      "name": "Subscapularis",
+      "region": "rotator_cuff",
+      "depth": "deep",
+      "origin": "Subscapular fossa on anterior surface of scapula.",
+      "insertion": "Lesser tubercle of humerus.",
+      "actions": [
+        "Medial rotation",
+        "Assists adduction",
+        "Stabilizes humeral head"
+      ],
+      "fiber_architecture": "multipennate",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ]
+    },
+    {
+      "id": "biceps_brachii",
+      "name": "Biceps brachii",
+      "region": "upper_arm_anterior",
+      "depth": "superficial",
+      "origin": "Long head: supraglenoid tubercle; short head: coracoid process of scapula.",
+      "insertion": "Radial tuberosity and bicipital aponeurosis.",
+      "actions": [
+        "Elbow flexion",
+        "Forearm supination",
+        "Assists shoulder flexion"
+      ],
+      "fiber_architecture": "fusiform_two_heads",
+      "crossed_joints": [
+        "shoulder",
+        "elbow",
+        "proximal_radioulnar"
+      ],
+      "source_ids": [
+        "openstax_forearm"
+      ]
+    },
+    {
+      "id": "brachialis",
+      "name": "Brachialis",
+      "region": "upper_arm_anterior",
+      "depth": "deep",
+      "origin": "Distal half of anterior humerus.",
+      "insertion": "Coronoid process and tuberosity of ulna.",
+      "actions": [
+        "Primary elbow flexor"
+      ],
+      "fiber_architecture": "fusiform",
+      "crossed_joints": [
+        "elbow"
+      ],
+      "source_ids": [
+        "openstax_forearm"
+      ]
+    },
+    {
+      "id": "triceps_brachii",
+      "name": "Triceps brachii",
+      "region": "upper_arm_posterior",
+      "depth": "superficial",
+      "origin": "Long head: infraglenoid tubercle; lateral and medial heads: posterior humerus on respective sides of radial groove.",
+      "insertion": "Olecranon of ulna via common tendon.",
+      "actions": [
+        "Elbow extension",
+        "Long head assists shoulder extension and adduction"
+      ],
+      "fiber_architecture": "three_heads",
+      "crossed_joints": [
+        "shoulder",
+        "elbow"
+      ],
+      "source_ids": [
+        "openstax_forearm"
+      ]
+    },
+    {
+      "id": "brachioradialis",
+      "name": "Brachioradialis",
+      "region": "forearm_lateral",
+      "depth": "superficial",
+      "origin": "Lateral supracondylar ridge of distal humerus.",
+      "insertion": "Distal radius near styloid process.",
+      "actions": [
+        "Elbow flexion, strongest in neutral forearm position"
+      ],
+      "fiber_architecture": "fusiform",
+      "crossed_joints": [
+        "elbow"
+      ],
+      "source_ids": [
+        "openstax_forearm"
+      ]
+    },
+    {
+      "id": "rectus_abdominis",
+      "name": "Rectus abdominis",
+      "region": "abdomen_anterior",
+      "depth": "superficial",
+      "origin": "Pubic crest and pubic symphysis.",
+      "insertion": "Xiphoid process and costal cartilages of ribs 5–7.",
+      "actions": [
+        "Trunk flexion",
+        "Compresses abdominal contents",
+        "Assists posterior pelvic tilt"
+      ],
+      "fiber_architecture": "parallel_with_tendinous_intersections",
+      "crossed_joints": [
+        "trunk"
+      ],
+      "source_ids": [
+        "openstax_muscular_system"
+      ]
+    },
+    {
+      "id": "external_oblique",
+      "name": "External oblique",
+      "region": "abdomen_lateral",
+      "depth": "superficial",
+      "origin": "External surfaces of lower ribs.",
+      "insertion": "Linea alba, pubic tubercle and anterior iliac crest.",
+      "actions": [
+        "Contralateral trunk rotation",
+        "Trunk flexion bilaterally",
+        "Abdominal compression"
+      ],
+      "fiber_architecture": "broad_flat_oblique",
+      "crossed_joints": [
+        "trunk"
+      ],
+      "source_ids": [
+        "openstax_muscular_system"
+      ]
+    },
+    {
+      "id": "gluteus_maximus",
+      "name": "Gluteus maximus",
+      "region": "hip_posterior",
+      "depth": "superficial",
+      "origin": "Posterior ilium; dorsal sacrum and coccyx; associated sacrotuberous ligament.",
+      "insertion": "Iliotibial tract and gluteal tuberosity of femur.",
+      "actions": [
+        "Hip extension",
+        "Lateral rotation"
+      ],
+      "fiber_architecture": "large_parallel_oblique",
+      "crossed_joints": [
+        "hip"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ]
+    },
+    {
+      "id": "gluteus_medius",
+      "name": "Gluteus medius",
+      "region": "hip_lateral",
+      "depth": "intermediate",
+      "origin": "External surface of ilium between gluteal lines.",
+      "insertion": "Lateral surface of greater trochanter.",
+      "actions": [
+        "Hip abduction",
+        "Pelvic stabilization during single-leg stance",
+        "Anterior/posterior fibers assist rotation"
+      ],
+      "fiber_architecture": "fan",
+      "crossed_joints": [
+        "hip"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ]
+    },
+    {
+      "id": "iliopsoas",
+      "name": "Iliopsoas",
+      "region": "hip_anterior",
+      "depth": "deep",
+      "origin": "Psoas major: bodies/discs and transverse processes of lumbar vertebrae; iliacus: iliac fossa.",
+      "insertion": "Lesser trochanter of femur via common tendon.",
+      "actions": [
+        "Powerful hip flexion",
+        "Assists trunk flexion when femur is fixed"
+      ],
+      "fiber_architecture": "convergent_combined",
+      "crossed_joints": [
+        "hip"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ]
+    },
+    {
+      "id": "quadriceps_femoris",
+      "name": "Quadriceps femoris",
+      "region": "thigh_anterior",
+      "depth": "superficial_and_deep",
+      "origin": "Rectus femoris: anterior inferior iliac spine and superior acetabular rim; vasti: femoral shaft and linea aspera regions.",
+      "insertion": "Patella via quadriceps tendon, then tibial tuberosity via patellar ligament.",
+      "actions": [
+        "Knee extension",
+        "Rectus femoris also assists hip flexion"
+      ],
+      "fiber_architecture": "four_heads_multipennate",
+      "crossed_joints": [
+        "knee",
+        "hip_rectus_femoris_only"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ]
+    },
+    {
+      "id": "hamstrings",
+      "name": "Hamstrings",
+      "region": "thigh_posterior",
+      "depth": "superficial",
+      "origin": "Primarily ischial tuberosity; short head of biceps femoris originates from linea aspera and lateral supracondylar line.",
+      "insertion": "Biceps femoris to head of fibula; semitendinosus and semimembranosus to proximal medial tibia.",
+      "actions": [
+        "Knee flexion",
+        "Hip extension by long heads"
+      ],
+      "fiber_architecture": "three_muscle_group",
+      "crossed_joints": [
+        "hip",
+        "knee"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ]
+    },
+    {
+      "id": "gastrocnemius",
+      "name": "Gastrocnemius",
+      "region": "calf_posterior",
+      "depth": "superficial",
+      "origin": "Medial and lateral femoral condyles.",
+      "insertion": "Posterior calcaneus via calcaneal (Achilles) tendon.",
+      "actions": [
+        "Ankle plantarflexion",
+        "Assists knee flexion"
+      ],
+      "fiber_architecture": "two_heads_pennate",
+      "crossed_joints": [
+        "knee",
+        "ankle"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ]
+    },
+    {
+      "id": "soleus",
+      "name": "Soleus",
+      "region": "calf_posterior",
+      "depth": "deep_to_gastrocnemius",
+      "origin": "Posterior proximal fibula and soleal line/medial border of tibia.",
+      "insertion": "Posterior calcaneus via calcaneal tendon.",
+      "actions": [
+        "Ankle plantarflexion",
+        "Postural stabilization"
+      ],
+      "fiber_architecture": "pennate",
+      "crossed_joints": [
+        "ankle"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ]
+    },
+    {
+      "id": "tibialis_anterior",
+      "name": "Tibialis anterior",
+      "region": "leg_anterior",
+      "depth": "superficial",
+      "origin": "Lateral condyle and proximal lateral tibia; interosseous membrane.",
+      "insertion": "Medial cuneiform and base of first metatarsal.",
+      "actions": [
+        "Ankle dorsiflexion",
+        "Foot inversion"
+      ],
+      "fiber_architecture": "fusiform",
+      "crossed_joints": [
+        "ankle",
+        "subtalar"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ]
+    }
+  ],
+  "implementation_gates": [
+    "Keep the skeleton and neutral-pose proportions as the shared reference frame.",
+    "Add scapula and clavicle articulation before detailed shoulder muscle placement.",
+    "Represent each multi-head muscle with separate heads where anatomy requires it.",
+    "Use tendon paths between muscle belly and insertion rather than attaching a whole muscle volume directly to one bone.",
+    "Blend skin weights across adjacent bones and add pose-space corrective shapes for shoulder, elbow, wrist, hip and knee extremes.",
+    "Validate neutral, flexion, extension, abduction, rotation and deep-squat poses in Blender and UE 5.6.",
+    "Do not label the result medically validated; this is a visual educational avatar unless reviewed by a qualified anatomist."
+  ],
+  "sources": [
+    {
+      "id": "openstax_muscular_system",
+      "title": "OpenStax Anatomy & Physiology 2e, Chapter 11.1–11.3",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-1-interactions-of-skeletal-muscles-their-fascicle-arrangement-and-their-lever-systems"
+    },
+    {
+      "id": "openstax_upper_limb",
+      "title": "OpenStax Anatomy & Physiology 2e, Chapter 11.5 — Pectoral girdle and upper limbs",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs"
+    },
+    {
+      "id": "openstax_forearm",
+      "title": "OpenStax Anatomy & Physiology — Muscles that move the forearm",
+      "url": "https://openstax.org/books/anatomy-and-physiology/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs"
+    },
+    {
+      "id": "openstax_lower_limb",
+      "title": "OpenStax Anatomy & Physiology 2e, Chapter 11.6 — Pelvic girdle and lower limbs",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs"
+    }
+  ]
+}
