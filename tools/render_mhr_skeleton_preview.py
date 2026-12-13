@@ -121,7 +121,7 @@ def main():
         "png": png.name,
         "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; original armature and source FBX are not modified. This is not a skin-deformation validation."
     }
-    (args.out / "mhr_skeleton_preview_report.json").write_text(json.dumps(report, indent=2)+"\\n", encoding="utf-8")
+    (args.out / "mhr_skeleton_preview_report.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
     print(json.dumps(report))
 
 
