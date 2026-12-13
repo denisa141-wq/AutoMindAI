@@ -43,6 +43,8 @@ private:
     std::size_t expected_size_{0};
     std::uint8_t next_sequence_{1};
     std::chrono::steady_clock::time_point deadline_{};
+    std::uint32_t active_identifier_{0};
+    bool active_extended_identifier_{false};
     bool active_{false};
 };
 

@@ -6,6 +6,12 @@ on:
     paths:
       - "tools/blender_import_mhr_fbx.py"
       - "tools/audit_mhr_rig_compatibility.py"
+      - "tools/render_mhr_skeleton_preview.py"
+      - "tools/import_mhr_lods_into_unreal.py"
+      - "tools/import_mhr_native_rig.py"
+      - "assets/mhr_skeleton_mapping_v1.json"
+      - "MHR_FBX_SHA256_MANIFEST.json"
+      - "FILE_MANIFEST.txt"
       - "tests/test_mhr_rig_compatibility.py"
       - "assets/mhr_expression_map_v1.json"
       - ".github/workflows/mhr-real-fbx-audit.yml"
@@ -50,6 +56,40 @@ jobs:
             -o "$RUNNER_TEMP/mhr/assets.zip"
           unzip -t "$RUNNER_TEMP/mhr/assets.zip"
           unzip -q "$RUNNER_TEMP/mhr/assets.zip" -d "$RUNNER_TEMP/mhr"
+
+      - name: Verify all seven FBX files against the SHA-256 manifest
+        run: |
+          python - "$RUNNER_TEMP/mhr/assets" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          asset_dir = Path(sys.argv[1]).resolve()
+          manifest = json.loads(Path("MHR_FBX_SHA256_MANIFEST.json").read_text(encoding="utf-8"))
+          entries = manifest.get("assets", [])
+          if len(entries) != 7:
+              raise SystemExit(f"Expected 7 FBX manifest entries, got {len(entries)}")
+          seen = set()
+          total_size = 0
+          for entry in entries:
+              name = entry.get("file", "")
+              if not name or Path(name).name != name or name in seen:
+                  raise SystemExit(f"Unsafe or duplicate FBX manifest filename: {name!r}")
+              seen.add(name)
+              path = asset_dir / name
+              if not path.is_file():
+                  raise SystemExit(f"Missing FBX asset: {path}")
+              size = path.stat().st_size
+              total_size += size
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              if size != entry.get("size_bytes") or digest.lower() != entry.get("sha256", "").lower():
+                  raise SystemExit(f"FBX integrity mismatch for {name}: size={size}, sha256={digest}")
+              print(f"Verified {name}: {size} bytes, SHA-256 {digest}")
+          if total_size != manifest.get("total_bytes"):
+              raise SystemExit(f"Aggregate FBX size mismatch: {total_size} != {manifest.get('total_bytes')}")
+          print(f"Verified aggregate FBX size: {total_size} bytes")
+          PY
 
       - name: Import all seven real MHR FBX LODs and inspect rigs
         run: |
