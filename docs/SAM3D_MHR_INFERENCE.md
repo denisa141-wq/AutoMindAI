@@ -35,8 +35,10 @@ Send one JSON object per line:
 
 `bbox` is optional; when present it must be a finite, non-empty xyxy rectangle inside the decoded frame. Images must be JPEG or PNG, 64..4096 pixels per dimension, and no larger than 5 MiB decoded. Input lines are bounded to 7 MiB, and frame IDs must increase strictly. On no detected output, the worker emits `avatar.mhr.expression.cleared`.
 
-## Integration boundary
+## Signed expression domain and integration boundary
 
-Output events contain raw signed coefficients with `coefficient_domain=mhr_signed`. The current Unreal ingress clamps external values to [0,1]. Do not connect this worker directly until a signed-MHR-to-avatar mapping policy is reviewed and tested. The Qt/Companion host must capture frames, manage worker lifecycle/backpressure, and forward events through the authenticated Companion protocol.
+MHR v1.x defines 72 semantic face blendshape coefficients with a typical signed range of [-1, +1]. They are not PCA components. Negative values are meaningful deformation weights and must not be clamped to zero by the MHR adapter. The portable C++ `MhrExpressionAdapter` now preserves the signed range and averages bilateral pucker values before any target-specific conversion.
 
-The worker does not capture a camera or open a WebSocket itself.
+The current Unreal runtime still clamps incoming values to [0,1] in its JSON ingress and morph writer. Therefore, the raw worker output and the portable signed adapter are **not yet connected to the Unreal avatar**. Do not remove that guard or forward signed values to the current MetaHuman curve route until the actual rig's negative-weight behavior and curve semantics are validated. The next integration step must provide an explicit, tested signed-to-rig conversion policy and validate it against the real avatar assets.
+
+The Qt/Companion host must capture frames, manage worker lifecycle/backpressure, and forward events through the authenticated Companion protocol. The worker does not capture a camera or open a WebSocket itself.
