@@ -16,10 +16,12 @@ import bpy
 from mathutils import Vector
 
 DEFERRED_CHAINS = {
-    "Foot.L": {"mhr_chain": ["l_foot", "l_talocrural", "l_subtalar", "l_transversetarsal"],
+    "Foot.L": {"mhr_chain": ["l_foot", "l_talocrural", "l_subtalar", "l_transversetarsal", "l_ball"],
                "reason": "MHR foot is represented by multiple linked joints; l_foot alone is a near-zero-length pivot."},
-    "Foot.R": {"mhr_chain": ["r_foot", "r_talocrural", "r_subtalar", "r_transversetarsal"],
+    "Foot.R": {"mhr_chain": ["r_foot", "r_talocrural", "r_subtalar", "r_transversetarsal", "r_ball"],
                "reason": "MHR foot is represented by multiple linked joints; r_foot alone is a near-zero-length pivot."},
+    "Thumb.L": {"mhr_chain": ["l_thumb0", "l_thumb1", "l_thumb2", "l_thumb3"], "reason": "MHR thumb has four linked joints while AutoMindAI currently has two segments; defer index-based mapping."},
+    "Thumb.R": {"mhr_chain": ["r_thumb0", "r_thumb1", "r_thumb2", "r_thumb3"], "reason": "MHR thumb has four linked joints while AutoMindAI currently has two segments; defer index-based mapping."},
 }
 
 ALIASES = {
@@ -28,8 +30,6 @@ ALIASES = {
     "UpperArm.L": "l_uparm", "UpperArm.R": "r_uparm",
     "Forearm.L": "l_lowarm", "Forearm.R": "r_lowarm",
     "Hand.L": "l_wrist", "Hand.R": "r_wrist",
-    "Thumb.L.01": "l_thumb1", "Thumb.L.02": "l_thumb2",
-    "Thumb.R.01": "r_thumb1", "Thumb.R.02": "r_thumb2",
     "Thigh.L": "l_upleg", "Thigh.R": "r_upleg",
     "Shin.L": "l_lowleg", "Shin.R": "r_lowleg",
     "Toe.L": "l_ball", "Toe.R": "r_ball",
@@ -107,6 +107,18 @@ def bone_row(armature, name, frame):
     }
 
 
+def classify_bone(name):
+    lower = name.lower()
+    if "_twist" in lower or lower.endswith("_proc"): return "procedural_twist"
+    if lower.endswith("_null"): return "terminal_or_null_helper"
+    if any(x in lower for x in ("tongue", "teeth", "jaw")): return "facial_oral"
+    if "eye" in lower: return "eye"
+    if any(x in lower for x in ("thumb", "index", "middle", "ring", "pinky")): return "hand_digit"
+    if any(x in lower for x in ("talocrural", "subtalar", "transversetarsal", "ball", "foot")): return "foot_joint"
+    if any(x in lower for x in ("upleg", "lowleg", "uparm", "lowarm", "clavicle")): return "limb_segment"
+    if any(x in lower for x in ("spine", "neck", "head", "root")): return "axial"
+    return "other"
+
 def rig_registry(armature, frame):
     """Return every bone, including unmapped/deformation-helper bones, read-only."""
     group_names = set()
@@ -125,6 +137,8 @@ def rig_registry(armature, frame):
             "direction": row["direction"],
             "has_vertex_group": bone.name in group_names,
             "is_deform": bool(bone.use_deform),
+            "role_classification": classify_bone(bone.name),
+            "skin_influence_status": "vertex_group_present" if bone.name in group_names else "no_vertex_group",
         })
     return records
 
