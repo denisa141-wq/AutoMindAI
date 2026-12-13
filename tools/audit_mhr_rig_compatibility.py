@@ -45,7 +45,7 @@ def audit(summary_path: Path, manifest_path: Path, expression_map_path: Path) ->
     if len(lods) != 7:
         raise ValueError(f"Expected 7 LOD reports, got {len(lods)}")
 
-    bone_sets, hierarchy_sets, group_sets, shape_key_sets, weight_rows = [], [], [], {}, {}
+    bone_sets, hierarchy_sets, group_sets, shape_key_sets, weight_rows = [], [], [], [], {}
     hierarchy_checks = {}
     group_bone_mismatches = {}
     for row in lods:
