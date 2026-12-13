@@ -55,4 +55,4 @@ Memory and knowledge stores are also local. Personal memory writes and deletes r
 - It does not implement OEM diagnostic protocols, ECU coding, calibration editing, flash/EEPROM read/write, or immobilizer functions.
 - Do not use it to program an ECU. ECU programming requires a separate implementation with ECU identity checks, verified backups, stable power checks, explicit confirmation, and recovery procedures.
 - TLS certificate verification remains enabled for HTTPS transport.
-- Voice capture, speech synthesis, and audio-derived phoneme/viseme lip synchronization are not implemented.
+- Voice input/output is an optional local subsystem: push-to-talk Faster-Whisper recognition, Canora/Piper/Qwen3 synthesis adapters, and an optional MFA-to-viseme bridge are implemented in source. They require separately installed model assets, a supported microphone/audio device, and optional Qt Multimedia. Real-audio quality and end-to-end MetaHuman animation still require validation on target hardware; see [VOICE_ENGINE.md](VOICE_ENGINE.md).
