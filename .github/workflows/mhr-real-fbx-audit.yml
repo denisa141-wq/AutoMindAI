@@ -71,6 +71,7 @@ jobs:
           if len(entries) != 7:
               raise SystemExit(f"Expected 7 FBX manifest entries, got {len(entries)}")
           seen = set()
+          total_size = 0
           for entry in entries:
               name = entry.get("file", "")
               if not name or Path(name).name != name or name in seen:
@@ -80,10 +81,14 @@ jobs:
               if not path.is_file():
                   raise SystemExit(f"Missing FBX asset: {path}")
               size = path.stat().st_size
+              total_size += size
               digest = hashlib.sha256(path.read_bytes()).hexdigest()
               if size != entry.get("size_bytes") or digest.lower() != entry.get("sha256", "").lower():
                   raise SystemExit(f"FBX integrity mismatch for {name}: size={size}, sha256={digest}")
               print(f"Verified {name}: {size} bytes, SHA-256 {digest}")
+          if total_size != manifest.get("total_bytes"):
+              raise SystemExit(f"Aggregate FBX size mismatch: {total_size} != {manifest.get('total_bytes')}")
+          print(f"Verified aggregate FBX size: {total_size} bytes")
           PY
 
       - name: Import all seven real MHR FBX LODs and inspect rigs
