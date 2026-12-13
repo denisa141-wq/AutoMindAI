@@ -60,6 +60,44 @@ def inventory(label):
         else:
             row["vertex_count"] = len(obj.data.vertices)
             row["vertex_group_names"] = [g.name for g in obj.vertex_groups]
+            # Record actual non-zero influence usage, not merely the existence of
+            # vertex groups. Legacy anatomical proxies currently expose every
+            # rig group, so group-name presence alone is not evidence of binding.
+            usage = {
+                group.index: {
+                    "name": group.name,
+                    "weighted_vertex_count": 0,
+                    "total_weight": 0.0,
+                    "max_weight": 0.0,
+                }
+                for group in obj.vertex_groups
+            }
+            unweighted_vertices = 0
+            max_influences_per_vertex = 0
+            for vertex in obj.data.vertices:
+                active = 0
+                for assignment in vertex.groups:
+                    if assignment.weight <= 0.0 or assignment.group not in usage:
+                        continue
+                    record = usage[assignment.group]
+                    record["weighted_vertex_count"] += 1
+                    record["total_weight"] += float(assignment.weight)
+                    record["max_weight"] = max(record["max_weight"], float(assignment.weight))
+                    active += 1
+                if active == 0:
+                    unweighted_vertices += 1
+                max_influences_per_vertex = max(max_influences_per_vertex, active)
+            row["vertex_group_weight_usage"] = [
+                {
+                    "name": item["name"],
+                    "weighted_vertex_count": item["weighted_vertex_count"],
+                    "total_weight": round(item["total_weight"], 8),
+                    "max_weight": round(item["max_weight"], 8),
+                }
+                for item in usage.values()
+            ]
+            row["unweighted_vertex_count"] = unweighted_vertices
+            row["max_influences_per_vertex"] = max_influences_per_vertex
             row["armature_modifiers"] = [
                 {"name": m.name, "target": m.object.name if m.object else None}
                 for m in obj.modifiers if m.type == "ARMATURE"
