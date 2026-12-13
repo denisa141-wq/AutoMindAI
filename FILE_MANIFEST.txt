@@ -449,6 +449,7 @@ tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
 tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
+tools/render_mhr_skeleton_preview.py
 tools/qwen3_tts_worker.py
 tools/sam3d_mhr_worker.py
 tools/setup_canora_voice.ps1
