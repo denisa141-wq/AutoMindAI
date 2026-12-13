@@ -438,6 +438,7 @@ tools/blender_import_mhr_fbx.py
 tools/build_balsam_avatar.py
 tools/canora_worker.py
 tools/cleanup_repo.sh
+tools/compare_mhr_rest_transforms.py
 tools/create_assistant_glb.py
 tools/create_avatar_preview_gif.py
 tools/extract_glb_morph_metadata.py
