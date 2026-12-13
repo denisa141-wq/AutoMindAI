@@ -16,6 +16,7 @@ on:
       - "tools/build_balsam_avatar.py"
       - "assets/avatar_rig_manifest.json"
       - "assets/avatar_identity_profile.json"
+      - "assets/avatar_anatomy_reference.json"
       - "qml/Avatar3D.qml"
       - "FILE_MANIFEST.txt"
       - "tests/test_avatar_tongue_asset_contract.py"
@@ -23,6 +24,10 @@ on:
       - "tests/test_avatar_muscle_stage1.py"
       - "tests/test_avatar_connective_tissue_stage2.py"
       - "tests/test_avatar_production_readiness.py"
+      - "assets/avatar_proportion_profile.json"
+      - "assets/avatar_anatomy_reference.json"
+      - "tests/test_avatar_anatomy_reference_stage1.py"
+      - "tests/test_avatar_proportion_landmarks_stage2.py"
       - "tests/test_bind_balsam_avatar_morphs.py"
       - ".github/workflows/avatar-asset-validation.yml"
   push:
@@ -149,7 +154,9 @@ jobs:
             tests/test_avatar_connective_tissue_stage2.py \
             tests/test_validate_avatar_geometry.py \
             tests/test_validate_avatar_glb.py \
-            tests/test_avatar_production_readiness.py
+            tests/test_avatar_production_readiness.py \
+            tests/test_avatar_anatomy_reference_stage1.py \
+            tests/test_avatar_proportion_landmarks_stage2.py
 
       - name: Upload generated avatar and visual QA renders
         if: always()
