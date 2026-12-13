@@ -18,3 +18,12 @@ def test_mhr_workflow_runs_coordinate_frame_inspection_before_transform_comparis
     assert inspect_step < compare_step
     assert "avatar_object_frames.json" in workflow
     assert "--allow-legacy-66bone-prototype" in workflow
+
+
+def test_legacy_avatar_is_only_an_isolated_audit_input():
+    workflow = (ROOT / ".github/workflows/mhr-real-fbx-audit.yml").read_text(encoding="utf-8")
+    step = "Generate isolated legacy comparison GLB (audit only; never packaged)"
+    assert step in workflow
+    assert "$RUNNER_TEMP/automindai_assistant_female.glb" in workflow
+    assert "upload-artifact" in workflow
+    assert "assets/automindai_assistant_female.glb" not in workflow
