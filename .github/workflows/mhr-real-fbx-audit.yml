@@ -59,7 +59,7 @@ jobs:
             --out "$RUNNER_TEMP/mhr-blender-report"
 
       - name: Test MHR rig compatibility audit
-        run: python -m pytest -q tests/test_mhr_rig_compatibility.py
+        run: python tests/test_mhr_rig_compatibility.py
 
       - name: Audit MHR to AutoMindAI rig compatibility
         run: |
