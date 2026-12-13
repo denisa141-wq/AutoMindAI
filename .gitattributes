@@ -1,0 +1,2 @@
+# MHR native source meshes are stored with Git LFS.
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/*.fbx filter=lfs diff=lfs merge=lfs -text
