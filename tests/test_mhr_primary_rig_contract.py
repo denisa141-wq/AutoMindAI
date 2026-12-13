@@ -54,3 +54,11 @@ def test_avatar_ci_restores_unit_validators_without_running_legacy_generator():
     job_steps = workflow.split("jobs:", 1)[1]
     assert "tools/create_assistant_glb.py" not in job_steps
     assert "automindai_assistant_female.glb" not in job_steps
+
+
+def test_exporter_excludes_armature_display_shapes_from_avatar_geometry():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "pose_bone.custom_shape = None" in source
+    assert "excluded_armature_custom_shapes" in source
+    assert "exported_glb_mesh_count" in source
+    assert "exported_skin_weight_stats" in source
