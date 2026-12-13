@@ -432,6 +432,7 @@ tests/test_generate_avatar_morph_manifest.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_import_scripts.py
 tests/test_mhr_object_frame_inspection.py
+tests/test_mhr_parent_chain.py
 tests/test_mhr_primary_rig_contract.py
 tests/test_mhr_retarget_preflight.py
 tests/test_mhr_rig_compatibility.py
@@ -480,6 +481,7 @@ tools/hardware_sensor_worker/README.md
 tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
 tools/inspect_avatar_object_frames.py
+tools/mhr_parent_chain.py
 tools/mhr_retarget_preflight.py
 tools/qwen3_tts_worker.py
 tools/render_mhr_skeleton_preview.py
