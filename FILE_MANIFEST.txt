@@ -96,6 +96,7 @@ docs/AVATAR_HEAD_GEOMETRY_STAGE1.md
 docs/AVATAR_HEAD_SKELETON_SPEC.md
 docs/AVATAR_MUSCLE_SYSTEM_STAGE1.md
 docs/AVATAR_ORAL_ANATOMY.md
+docs/AVATAR_PROPORTION_CORRECTION_STAGE4.md
 docs/AVATAR_PROPORTION_LANDMARKS_STAGE2.md
 docs/AVATAR_RIGGING_GUIDE.md
 docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
@@ -414,9 +415,11 @@ tests/sync_event_tests.cpp
 tests/test_avatar_anatomy_reference_stage1.py
 tests/test_avatar_connective_tissue_stage2.py
 tests/test_avatar_head_geometry_contract.py
+tests/test_avatar_head_proportion_stage5.py
 tests/test_avatar_muscle_stage1.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_proportion_landmarks_stage2.py
+tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_skeleton_stage1.py
 tests/test_avatar_skeleton_stage2.py
@@ -482,6 +485,7 @@ tools/update_file_manifest.py
 tools/validate_avatar_geometry.py
 tools/validate_avatar_glb.py
 tools/validate_avatar_production_readiness.py
+tools/validate_avatar_proportions.py
 tools/validate_balsam_avatar.py
 tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
