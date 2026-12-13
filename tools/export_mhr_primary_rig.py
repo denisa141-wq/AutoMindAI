@@ -109,6 +109,18 @@ def main() -> None:
     for mesh in meshes:
         mesh.select_set(True)
     bpy.context.view_layer.objects.active = rig
+    # FBX importers may represent armature display shapes as mesh objects.
+    # The glTF exporter follows those references and can export an unskinned
+    # helper (for example "Icosphere") as a second mesh. These are viewport
+    # visualization objects, not avatar geometry, so detach them for export.
+    detached_custom_shapes = []
+    for pose_bone in rig.pose.bones:
+        shape = pose_bone.custom_shape
+        if shape is not None:
+            detached_custom_shapes.append((pose_bone.name, shape.name))
+            pose_bone.custom_shape = None
+    bpy.context.view_layer.update()
+    report["excluded_armature_custom_shapes"] = detached_custom_shapes
     bpy.ops.export_scene.gltf(
         filepath=str(args.output.resolve()), export_format="GLB",
         use_selection=True, export_skins=True, export_morph=True,
