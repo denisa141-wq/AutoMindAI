@@ -133,7 +133,7 @@ jobs:
         run: |
           blender --background --python-exit-code 1 \
             --python tools/create_assistant_glb.py -- \
-            --skip-preview \\
+            --skip-preview \
             --allow-legacy-66bone-prototype \
             --output "$RUNNER_TEMP/automindai_assistant_female.glb"
 
