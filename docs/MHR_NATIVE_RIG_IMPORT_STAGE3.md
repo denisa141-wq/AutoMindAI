@@ -30,17 +30,22 @@ A PASS means the scripted import and structural checks passed. It does not prove
 
 Enable the Editor Scripting Utilities / Python Editor Script Plugin as required by the installed UE build. Run `tools/import_mhr_lods_into_unreal.py` in the UE 5.6 Editor Python environment.
 
-The script imports LOD0 as `/Game/AutoMindAI/Characters/MHR/SK_MHR_Body`, then calls the editor LOD import API for LOD1–LOD6 on that same SkeletalMesh. It does not intentionally create seven separate Skeleton assets. If the Python API signature differs, it stops with an explicit error.
+The script imports LOD0 as `/Game/AutoMindAI/Characters/MHR/SK_MHR_Body`, then calls the documented UE 5.6 API `SkeletalMeshEditorSubsystem.import_lod(base_mesh, lod_index, source_filename)` for LOD1–LOD6 on that same SkeletalMesh. It checks the returned LOD index and fails on `INDEX_NONE` or any unexpected result.
+
+Before adding LODs, the script validates the destination Skeleton against all 126 canonical names in `assets/avatar_rig_manifest.json`. It explicitly enables morph-target import and requires all 117 source morph targets to be present. After import it verifies exactly seven LODs and non-zero vertex counts for each LOD, then writes `ue56_mhr_import_report.json`.
+
+The script refuses to continue if an existing destination asset does not match the canonical 126-bone rig and 117 morph targets. It does not rename bones, rebuild the hierarchy, modify source FBX files, transfer legacy weights or create a Physics Asset automatically.
 
 ## Required editor acceptance checks
 
 - One shared MHR Skeleton assigned to the body SkeletalMesh.
 - Seven LOD levels visible on the same SkeletalMesh.
 - Skeleton Tree and reference pose match the supplied MHR rig (source audit reports 126 bones).
-- Morph target/shape-key import behavior is inspected; source audit reports 117 shape keys, but Unreal import count must be measured.
-- Preview representative joint poses and facial/corrective shapes.
+- All 117 morph targets are present and facial/corrective shapes are inspected.
+- Preview representative joint poses.
 - Inspect weight deformation, seams, normals, and LOD transitions.
 - Confirm the legacy AutoMindAI rig remains unchanged.
+- Create/review Physics Asset, IK Rig and retargeting only after the imported hierarchy and reference pose are confirmed.
 
 ## Verification boundary
 
