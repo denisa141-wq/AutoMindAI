@@ -113,8 +113,8 @@
       "commercial_use_status": "CC-BY-4.0_SUBJECT_TO_ATTRIBUTION_AND_AS_IS_DISCLAIMER"
     },
     {
-      "source_id": "user_supplied_skull_stl_pending",
-      "title": "User-supplied skull STL pair (cranial/maxilla and mandible)",
+      "source_id": "user_supplied_skull_stl_visible_human_pending",
+      "title": "User-supplied Visible Human-derived skull STL pair (cranial/maxilla and mandible)",
       "source_files": [
         {
           "name": "SKULL_CRANIAL_MAXILLA.stl",
@@ -151,8 +151,8 @@
           ]
         }
       ],
-      "provenance_status": "USER_SUPPLIED_FILES_INSPECTED; ORIGINATING_DATASET_OR_AUTHOR_UNKNOWN",
-      "license": "UNKNOWN_PENDING_SOURCE_PROVENANCE",
+      "provenance_status": "USER_IDENTIFIED_SOURCE_FAMILY_AS_VISIBLE_HUMAN; EXACT_VISIBLE_HUMAN_COLLECTION_DONOR_SERIES_AND_STL_DERIVATION_NOT_YET_VERIFIED",
+      "license": "PENDING_EXACT_DATASET_AND_DERIVATIVE_TERMS_REVIEW",
       "intended_use": [
         "skull_reference_geometry",
         "craniofacial_landmark_review"
@@ -163,8 +163,12 @@
       "attach_to_mhr": false,
       "transfer_skin_weights": false,
       "runtime_deformation": false,
-      "commercial_use_status": "NOT_CLEARED_UNTIL_SOURCE_LICENSE_IS_IDENTIFIED",
-      "geometry_audit_report": "assets/skull_reference_stl_audit.v1.json"
+      "commercial_use_status": "NOT_CLEARED_PENDING_EXACT_COLLECTION_AND_DERIVATIVE_TERMS_REVIEW",
+      "geometry_audit_report": "assets/skull_reference_stl_audit.v1.json",
+      "source_family": "Visible Human",
+      "source_family_reference": "https://www.nlm.nih.gov/research/visible/index.html",
+      "license_status_note": "NLM Visible Human Project publishes source image datasets under NLM Terms and Conditions; the user's STL derivatives and exact collection/version must be matched to the source terms before redistribution or commercial use is cleared.",
+      "attribution_pending": "If confirmed as NLM Visible Human Project material, follow current NLM Terms and Conditions and acknowledge the U.S. National Library of Medicine as the source; do not imply NLM endorsement."
     }
   ]
 }
