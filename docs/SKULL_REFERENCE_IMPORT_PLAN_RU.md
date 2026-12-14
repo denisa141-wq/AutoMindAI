@@ -88,6 +88,12 @@ This license applies to the current LSDB distribution, **not automatically to th
 
 Detailed machine-readable report: `assets/skull_reference_stl_audit.v1.json`.
 
+## Blender staging tool
+
+Добавлен `tools/stage_visible_human_skull.py`. Скрипт рассчитан на Blender 4.2 и принимает официальный MHR LOD0 FBX плюс два STL. Он создаёт отдельные коллекции `MHR_126_SOURCE_IMMUTABLE` и `REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_VISIBLE_HUMAN_PENDING`, проверяет наличие 126 костей и `c_head`/`c_jaw`, сохраняет `.blend`, JSON-отчёт и шесть ортографических диагностических изображений исходной пары. Скрипт намеренно не совмещает меши и не меняет исходные вершины, bind pose, веса, иерархию или facial rig.
+
+Скрипт добавлен в ветку, но ещё не исполнен: в текущей рабочей среде Blender runtime и исходный MHR FBX отсутствуют. Следующий шаг — запуск в Blender 4.2 с официальным `lod0.fbx` и двумя локальными STL; затем landmark-based alignment на disposable copy.
+
 ## Current status
 - Binary file integrity and mesh topology: PASSED for both files.
 - Coordinate frame and units: PENDING.
