@@ -119,27 +119,52 @@
         {
           "name": "SKULL_CRANIAL_MAXILLA.stl",
           "reported_size_bytes": 41478484,
-          "asset_role": "cranial_and_maxillary_mesh_content_unverified"
+          "asset_role": "cranial_mesh_filename_indicates_maxilla_but_anatomical_coverage_pending_landmark_review",
+          "sha256": "45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647",
+          "triangle_count": 829568,
+          "bounds_min": [
+            166.47909545898438,
+            126.41311645507812,
+            1562.6531982421875
+          ],
+          "bounds_max": [
+            307.37353515625,
+            316.2377014160156,
+            1723.7093505859375
+          ]
         },
         {
           "name": "SKULL_MANDIBLE.stl",
           "reported_size_bytes": 3785484,
-          "asset_role": "mandible_mesh_content_unverified"
+          "asset_role": "mandible_mesh_content_unverified",
+          "sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4",
+          "triangle_count": 75708,
+          "bounds_min": [
+            178.78208923339844,
+            134.14498901367188,
+            1515.3995361328125
+          ],
+          "bounds_max": [
+            298.79638671875,
+            224.0627899169922,
+            1596.66064453125
+          ]
         }
       ],
-      "provenance_status": "USER_SUPPLIED_FILE_METADATA_KNOWN; ORIGINAL_GEOMETRY_NOT_INSPECTED_IN_THIS_PASS",
+      "provenance_status": "USER_SUPPLIED_FILES_INSPECTED; ORIGINATING_DATASET_OR_AUTHOR_UNKNOWN",
       "license": "UNKNOWN_PENDING_SOURCE_PROVENANCE",
       "intended_use": [
         "skull_reference_geometry",
         "craniofacial_landmark_review"
       ],
-      "coordinate_frame_status": "UNKNOWN_UNITS_AXES_ORIGIN_HANDEDNESS_NOT_VERIFIED",
-      "validation_status": "PENDING_BINARY_INTEGRITY_MESH_TOPOLOGY_AND_DIMENSION_AUDIT",
+      "coordinate_frame_status": "BINARY_STL_COORDINATES_RECORDED; UNITS_AXES_ORIGIN_HANDEDNESS_UNKNOWN; PAIR_OVERLAY_VISUALLY_PLAUSIBLE_NOT_LANDMARK_VALIDATED",
+      "validation_status": "BOTH_BINARY_STL_FILES_INTACT; WATERTIGHT_SINGLE_COMPONENT_MESHES; NO_DEGENERATE_FACETS; NO_BOUNDARY_OR_NONMANIFOLD_EDGES",
       "import_collection": "REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_PENDING",
       "attach_to_mhr": false,
       "transfer_skin_weights": false,
       "runtime_deformation": false,
-      "commercial_use_status": "NOT_CLEARED_UNTIL_SOURCE_LICENSE_IS_IDENTIFIED"
+      "commercial_use_status": "NOT_CLEARED_UNTIL_SOURCE_LICENSE_IS_IDENTIFIED",
+      "geometry_audit_report": "assets/skull_reference_stl_audit.v1.json"
     }
   ]
 }
