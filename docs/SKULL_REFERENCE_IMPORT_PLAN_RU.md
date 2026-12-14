@@ -1,6 +1,6 @@
 # Skull reference import plan — AutoMindAI
 
-Status: STL integrity/topology audit passed; coordinate-frame, anatomical-landmark and license review pending.
+Status: User approved proceeding toward skeleton integration. STL integrity/topology audit passed; coordinate-frame, anatomical-landmark, source-derivative and license review remain required before placement.
 
 ## Scope
 
@@ -43,6 +43,18 @@ The official BodyParts3D LSDB Release 4.0 catalog is a separate possible source 
 - Current LSDB download license: CC BY 4.0, with required attribution to the Database Center for Life Science.
 
 This license applies to the current LSDB distribution, **not automatically to the user-supplied STL pair**. The supplied pair's own provenance and license remain unknown until their originating source is identified. Do not redistribute those files in the repository or commercial build until rights are confirmed.
+
+## Approved integration direction
+
+Пользователь подтвердил, что череп и нижнюю челюсть будем переносить к скелету AutoMindAI. Целевой способ интеграции: отдельные reference-меши с калиброванным преобразованием в систему координат MHR; череп привязывается к `head` только после проверки landmarks и масштаба. Нижняя челюсть остаётся отдельным объектом; ось/центр вращения ВНЧС определяется по обоим мыщелкам и суставным поверхностям, а не задаётся приблизительно. На этом этапе не добавлять новые deform joints и не перепривязывать skin weights.
+
+Порядок работ:
+1. Импортировать исходные STL в отдельную Blender-сцену/коллекцию без изменения вершин исходников.
+2. Установить единицы, оси, handedness и origin по достоверным метаданным; построить диагностические landmark-маркеры.
+3. Проверить симметрию, срединную плоскость, орбиты, скуловые дуги, зубные/альвеолярные области, мыщелки и суставные поверхности.
+4. Сопоставить череп с MHR head через временный calibration transform; проверить положение относительно шеи и лицевой области.
+5. Проверить челюстную артикуляцию на отдельном preview-контроллере; только после проверки предложить runtime-схему.
+6. Сохранить front/left/right/top/bottom/oblique renders и машинный отчёт; исходные STL и MHR остаются неизменными.
 
 ## Rig and deformation safeguards
 
