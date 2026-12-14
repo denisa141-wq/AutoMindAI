@@ -14,12 +14,12 @@ int main(){
  assert(r.resolve("l_uparm").matched);
  assert(r.resolve("left_upper_arm").canonical_name=="l_uparm");
  assert(!r.resolve("L_UpperArm").matched);
- MuscleBoneRoute route{"BicepsBrachii_L","left_upper_arm","left_forearm",{1,2,3},{4,5,6},false};
+ MuscleBoneRoute route{"BicepsBrachii_L","left_upper_arm","left_forearm",{1,2,3},{4,5,6}};
  auto pending=resolve_muscle_route(r,route);
  assert(pending.bone_names_resolved && !pending.deformation_ready);
  assert(pending.origin_bone=="l_uparm" && pending.insertion_bone=="l_lowarm");
- route.surface_landmarks_calibrated=true;
- assert(resolve_muscle_route(r,route).deformation_ready);
+ // Name resolution and finite coordinates must never enable deformation.
+ assert(!resolve_muscle_route(r,route).deformation_ready);
  route.insertion_bone="nonexistent";
  assert(!resolve_muscle_route(r,route).bone_names_resolved);
  route.insertion_bone="left_forearm"; route.origin_local.x=std::numeric_limits<double>::quiet_NaN();
