@@ -153,5 +153,5 @@ report = {
     ],
 }
 report_path = REPO_ROOT / "Unreal" / "AutoMindAICompanion" / "Content" / "Characters" / "MHR" / "ue56_mhr_import_report.json"
-report_path.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 unreal.log("UE 5.6 MHR import validation passed: " + str(report_path))
