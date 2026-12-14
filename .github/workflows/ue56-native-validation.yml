@@ -22,6 +22,14 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Stage companion plugin in sample project
+        shell: pwsh
+        run: |
+          $pluginSource = Join-Path $PWD "Unreal/AutoMindAICompanion"
+          $pluginDestination = Join-Path $PWD "Unreal/AutoMindAICompanionSample/Plugins/AutoMindAICompanion"
+          if (!(Test-Path (Join-Path $pluginSource "AutoMindAICompanion.uplugin"))) { throw "Companion plugin source is missing." }
+          New-Item -ItemType Directory -Path $pluginDestination -Force | Out-Null
+          Copy-Item -Path (Join-Path $pluginSource "*") -Destination $pluginDestination -Recurse -Force
       - name: Verify UE 5.6 installation
         shell: pwsh
         run: |
