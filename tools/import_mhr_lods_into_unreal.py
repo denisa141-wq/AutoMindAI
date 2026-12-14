@@ -1,8 +1,9 @@
 """Run inside the UE 5.6 Editor Python environment.
 
-Imports LOD0 once, then adds LOD1-6 to the same SkeletalMesh asset.
-The source FBXs are not modified and the rig is not rebuilt.
+Imports native MHR LOD0 once, then adds LOD1-6 to the same SkeletalMesh.
+This script does not rebuild or retarget the native 126-bone rig. Source FBXs and source skin weights are not modified.
 """
+import json
 import unreal
 from pathlib import Path
 
@@ -11,8 +12,11 @@ FBX_DIR = (
     REPO_ROOT / "Unreal" / "AutoMindAICompanion"
     / "Content" / "Characters" / "MHR"
 )
+MANIFEST_PATH = REPO_ROOT / "assets" / "avatar_rig_manifest.json"
 DEST = "/Game/AutoMindAI/Characters/MHR"
 BASE_NAME = "SK_MHR_Body"
+EXPECTED_LOD_COUNT = 7
+EXPECTED_MORPH_TARGET_COUNT = 117
 
 
 def require_file(path):
@@ -23,19 +27,59 @@ def require_file(path):
         )
 
 
-for lod_index in range(7):
+def get_expected_bones():
+    if not MANIFEST_PATH.is_file():
+        raise RuntimeError("Canonical rig manifest is missing: " + str(MANIFEST_PATH))
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    names = manifest.get("required_joints", [])
+    if len(names) != 126 or len(set(names)) != 126:
+        raise RuntimeError(
+            "The canonical manifest must contain exactly 126 unique required_joints."
+        )
+    return set(names)
+
+
+def validate_skeletal_mesh(mesh, expected_bones, stage):
+    if not mesh or not isinstance(mesh, unreal.SkeletalMesh):
+        raise RuntimeError(stage + ": target is not a valid SkeletalMesh.")
+
+    skeleton = mesh.get_editor_property("skeleton")
+    if not skeleton:
+        raise RuntimeError(stage + ": SkeletalMesh has no Skeleton asset.")
+
+    reference_pose = skeleton.get_reference_pose()
+    actual_bones = {str(name) for name in reference_pose.get_bone_names()}
+    if len(actual_bones) != 126 or actual_bones != expected_bones:
+        missing = sorted(expected_bones - actual_bones)
+        unexpected = sorted(actual_bones - expected_bones)
+        raise RuntimeError(
+            stage + ": canonical MHR skeleton mismatch; "
+            + f"actual_count={len(actual_bones)}, "
+            + f"missing={missing[:12]}, unexpected={unexpected[:12]}"
+        )
+
+    morph_targets = mesh.get_editor_property("morph_targets")
+    morph_count = len(morph_targets)
+    if morph_count != EXPECTED_MORPH_TARGET_COUNT:
+        raise RuntimeError(
+            stage + ": expected "
+            + f"{EXPECTED_MORPH_TARGET_COUNT} imported morph targets, got {morph_count}."
+        )
+    return morph_count
+
+
+for lod_index in range(EXPECTED_LOD_COUNT):
     require_file(FBX_DIR / f"lod{lod_index}.fbx")
 
-asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-base_path = DEST + "/" + BASE_NAME
-if unreal.EditorAssetLibrary.does_asset_exist(base_path):
-    skeletal_mesh = unreal.load_asset(base_path)
-    if not isinstance(skeletal_mesh, unreal.SkeletalMesh):
-        raise RuntimeError("Destination exists but is not a SkeletalMesh: " + base_path)
-    unreal.log_warning(
-        "Existing SkeletalMesh will be used. Confirm it is the intended MHR LOD0 "
-        "before adding LODs."
+expected_bones = get_expected_bones()
+asset_path = DEST + "/" + BASE_NAME
+
+if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+    skeletal_mesh = unreal.load_asset(asset_path)
+    validate_skeletal_mesh(
+        skeletal_mesh, expected_bones, "Existing destination preflight"
     )
+    unreal.log("Validated existing destination as canonical MHR-126 with 117 morph targets.")
 else:
     task = unreal.AssetImportTask()
     task.filename = str(FBX_DIR / "lod0.fbx")
@@ -53,33 +97,62 @@ else:
     options.mesh_type_to_import = unreal.FBXImportType.FBXIT_SKELETAL_MESH
     options.import_animations = False
     options.create_physics_asset = False
+    options.skeletal_mesh_import_data.import_morph_targets = True
     task.options = options
-    asset_tools.import_asset_tasks([task])
-    skeletal_mesh = unreal.load_asset(base_path)
-    if not skeletal_mesh:
-        raise RuntimeError("LOD0 import failed: " + base_path)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
 
-lod_subsystem = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
-if not lod_subsystem:
-    raise RuntimeError("SkeletalMeshEditorSubsystem is unavailable in this UE build.")
+    skeletal_mesh = unreal.load_asset(asset_path)
+    validate_skeletal_mesh(skeletal_mesh, expected_bones, "LOD0 import")
 
-for lod_index in range(1, 7):
+# UE 5.6 API signature is import_lod(base_mesh, lod_index, source_filename).
+# It returns the imported LOD index, or INDEX_NONE (-1) on failure.
+for lod_index in range(1, EXPECTED_LOD_COUNT):
     source = str(FBX_DIR / f"lod{lod_index}.fbx")
-    try:
-        imported = lod_subsystem.import_lod(skeletal_mesh, lod_index, source, True)
-    except TypeError as error:
+    imported_index = unreal.SkeletalMeshEditorSubsystem.import_lod(
+        skeletal_mesh, lod_index, source
+    )
+    if imported_index != lod_index:
         raise RuntimeError(
-            "UE 5.6 import_lod Python signature differs from this script. "
-            "No success is assumed; inspect the installed API. " + str(error)
-        ) from error
-    if imported is False:
-        raise RuntimeError(
-            f"Failed to import LOD{lod_index} into the shared SkeletalMesh."
+            f"UE failed to import LOD{lod_index}; API returned {imported_index}."
         )
-    unreal.log(f"Imported MHR LOD{lod_index} into {base_path}")
+    unreal.log(f"Imported MHR LOD{lod_index} into {asset_path}")
 
-unreal.EditorAssetLibrary.save_loaded_asset(skeletal_mesh)
-unreal.log(
-    "LOD import calls completed. Verify Skeleton Tree, 7 LODs, morph targets, "
-    "reference pose and deformation previews before production use."
+lod_count = unreal.SkeletalMeshEditorSubsystem.get_lod_count(skeletal_mesh)
+if lod_count != EXPECTED_LOD_COUNT:
+    raise RuntimeError(
+        f"Expected {EXPECTED_LOD_COUNT} LODs on one SkeletalMesh, got {lod_count}."
+    )
+
+vertices_per_lod = {}
+for lod_index in range(EXPECTED_LOD_COUNT):
+    vertex_count = unreal.SkeletalMeshEditorSubsystem.get_num_verts(
+        skeletal_mesh, lod_index
+    )
+    if vertex_count <= 0:
+        raise RuntimeError(f"LOD{lod_index} has no imported vertices.")
+    vertices_per_lod[str(lod_index)] = vertex_count
+
+morph_count = validate_skeletal_mesh(
+    skeletal_mesh, expected_bones, "Final post-import validation"
 )
+if not unreal.EditorAssetLibrary.save_loaded_asset(skeletal_mesh):
+    raise RuntimeError("Unreal Editor failed to save the imported MHR SkeletalMesh.")
+
+report = {
+    "status": "PASS",
+    "asset": asset_path,
+    "bone_count": len(expected_bones),
+    "lod_count": lod_count,
+    "vertices_per_lod": vertices_per_lod,
+    "morph_target_count": morph_count,
+    "source_assets_modified": False,
+    "legacy_skin_weights_transferred": False,
+    "notes": [
+        "UE 5.6 Editor import API executed for all seven native MHR LODs.",
+        "Review bind pose, Skin Weights, Physics Asset, IK, retargeting and visual deformation in the Editor.",
+        "This automated import report does not replace visual deformation acceptance."
+    ],
+}
+report_path = REPO_ROOT / "Unreal" / "AutoMindAICompanion" / "Content" / "Characters" / "MHR" / "ue56_mhr_import_report.json"
+report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+unreal.log("UE 5.6 MHR import validation passed: " + str(report_path))

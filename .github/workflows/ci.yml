@@ -42,6 +42,8 @@ jobs:
         run: python tests/test_avatar_runtime_morph_contract.py
       - name: Run MHR Unreal runtime bridge contract checks
         run: python tests/test_mhr_unreal_runtime_bridge.py
+      - name: Run MHR UE 5.6 import script contract checks
+        run: python tests/test_mhr_import_scripts.py
       - name: Run MHR expression transport contract checks
         run: python tests/test_mhr_expression_transport.py
       - name: Run MHR skeleton transfer contract checks
