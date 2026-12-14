@@ -282,3 +282,28 @@ Z-Anatomy подходит как второй источник для мышц 
 Официальная запись и ссылки на загрузку проверены. Попытка получить ZIP непосредственно в текущей вычислительной среде не удалась из-за отсутствия сетевого DNS-доступа из контейнера; поэтому ZIP не считается загруженным, SHA-256 не заявляется, Blender import не выполнялся. Следующий реальный шаг после предоставления файла в чат/Dropbox либо восстановления сетевого доступа — сверить ZIP по опубликованному набору, распаковать только final STL и metadata, записать фактический SHA-256, проверить состав файлов и импортировать копии в отдельную Blender reference collection.
 
 **Источник:** Andreassen et al., “Three Dimensional Lower Extremity Musculoskeletal Geometry of the Visible Human Female and Male”, Scientific Data 10, 34 (2023), DOI 10.1038/s41597-022-01905-2; Visible Human Female record DOI 10.56902/COB.vh.2022.1. Страница набора: https://digitalcommons.du.edu/visiblehuman/1/.
+
+
+### Фактическая проверка полученного Visible Human Female Final STL ZIP (2026-12-14)
+
+Получен от пользователя архив `Final 3D STL Models-stl.zip`. Проверен непосредственно ZIP, без изменения исходных STL.
+
+- Размер ZIP: 92,019,989 байт.
+- SHA-256 ZIP: `9886eda040f6087bbb65182530f8bd262be456f366b155025c12b3dc56da774e`.
+- В архиве 128 STL: 76 muscle, 28 bone, 16 cartilage, 8 ligament.
+- Мышечные STL представлены 38 файлами в каталоге Left и 38 файлами в каталоге Right.
+- Сторонние каталоги содержат 65 файлов Left и 63 файла Right. Coccyx и sacrum находятся только в Left; это следует трактовать как хранение срединных объектов в одном каталоге, а не как анатомическую односторонность.
+- 126 STL имеют бинарный формат, 2 STL — ASCII. Два ASCII-файла — правые `BicepsFemorisLongHead` и `BicepsFemorisShortHead`.
+- Во всех 126 бинарных STL проверено 2,306,858 треугольников: координаты вершин конечны, вырожденных треугольников с нулевой площадью не обнаружено.
+- Два ASCII STL прочитаны отдельно: 17,434 и 11,098 треугольников; координаты и связность чтения подтверждены, но обе сетки не замкнуты (watertight=false).
+- В ZIP не найден файл metadata. Поэтому единицы измерения, оси, handedness, origin и точный transform по одному этому ZIP не подтверждены. Координатный диапазон STL нельзя считать подтверждением миллиметров или сантиметров без metadata.
+- Обнаружено несовпадение нейминга между сторонами: Left содержит `BicepsFemorisLong` и `BicepsFemorisShort`, Right — `BicepsFemorisLongHead` и `BicepsFemorisShortHead`. Это нужно разрешить по первоисточнику/segmentation masks, не переименовывать автоматически.
+- Наименования имеют орфографические варианты: `Illiacus`, `QuadratisFemoris`, `Semitendonosus` встречаются в именах STL; не исправлять их без таблицы соответствия upstream.
+- Набор включает отдельные модели gluteus maximus/medius/minimus, iliacus, psoas major, rectus femoris, vastus intermedius/lateralis/medialis, biceps femoris long/short, semimembranosus, semitendinosus, gastrocnemius medial/lateral, soleus и tibialis anterior. Это подтверждает геометрическое наличие перечисленных структур, но не координаты их origins/insertions.
+
+#### Решение после проверки файла
+
+1. ZIP соответствует ожидаемой категории Final STL по структуре и числу файлов, однако отсутствие metadata оставляет transform и единицы неопределёнными.
+2. До получения metadata нельзя выполнять совмещение с MHR, масштабирование к росту 175 см, вычисление surface landmarks или экспорт attachments.
+3. Следующий безопасный шаг — получить опубликованный metadata-файл и, если нужны точные границы сегментации, соответствующие segmentation masks. Затем выполнить отдельный read-only импорт копий в Blender collection `REFERENCE_VISIBLE_HUMAN_LOWER_LIMB`.
+4. Оригинальные STL, MHR-126, FBX, bind pose, skin weights и face system не изменялись. Runtime deformation остаётся выключенной; перенос весов не выполнялся.
