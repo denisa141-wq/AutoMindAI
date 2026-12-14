@@ -313,6 +313,10 @@
     "validation_report": "mhr_primary_126_report.json",
     "policy": "Preserve all 126 native MHR bone names, hierarchy, bind pose and skin weights. Do not silently substitute the legacy 66-bone procedural rig.",
     "legacy_asset_policy": "The former procedural 66-bone avatar is retired and quarantined: it must not be generated, loaded, packaged, or used by the runtime. Its source is retained only as a recovery reference until facial geometry, controls, muscles and connective tissues are transferred and validated on the native MHR 126-bone rig.",
-    "integration_gate": "The only permitted primary body skeleton is the official native Meta MHR LOD0 rig with exactly 126 bones. The application must not fall back to the retired 66-bone prototype. Facial geometry, morphs, muscle, tendon, ligament and animation deformation must pass validation on the MHR rig before production release."
+    "integration_gate": "The only permitted primary body skeleton is the official native Meta MHR LOD0 rig with exactly 126 bones. The application must not fall back to the retired 66-bone prototype. Facial geometry, morphs, muscle, tendon, ligament and animation deformation must pass validation on the MHR rig before production release.",
+    "bone_label_catalog": "assets/mhr_126_bone_catalog_ru.json",
+    "bone_label_field": "name_en",
+    "bone_label_metadata": "glTF node extras: automindai_bone_label",
+    "bone_runtime_name_policy": "Keep all canonical MHR node and bone names unchanged; labels are display metadata only."
   }
 }
