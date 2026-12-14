@@ -1,0 +1,116 @@
+{
+  "schema": "automindai.external_anatomy_sources",
+  "schema_version": 1,
+  "generated_at": "2026-12-15",
+  "policy": {
+    "import_collection": "REFERENCE_EXTERNAL_ANATOMY",
+    "preserve_source_assets": true,
+    "attach_to_mhr": false,
+    "transfer_skin_weights": false,
+    "enable_runtime_deformation": false,
+    "infer_coordinate_frame_from_mesh_appearance": false
+  },
+  "sources": [
+    {
+      "source_id": "bodyparts3d_lsdb_4_0",
+      "title": "BodyParts3D / LSDB Archive",
+      "source_url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      "license_url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
+      "license": "CC-BY-4.0",
+      "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+      "published_assets": [
+        {
+          "name": "isa_BP3D_4.0_obj_99.zip",
+          "tree": "IS-A",
+          "polygon_reduction_rate": "99%",
+          "published_size": "136 MB"
+        },
+        {
+          "name": "partof_BP3D_4.0_obj_99.zip",
+          "tree": "PART-OF",
+          "polygon_reduction_rate": "99%",
+          "published_size": "62 MB"
+        }
+      ],
+      "intended_use": [
+        "bone_reference",
+        "general_anatomical_surfaces",
+        "FMA_name_catalog"
+      ],
+      "coordinate_frame_status": "NOT_YET_INSPECTED",
+      "retrieval_status": "SOURCE_IDENTIFIED_NOT_DOWNLOADED",
+      "commercial_use_status": "CC-BY-4.0_SUBJECT_TO_ATTRIBUTION_AND_LICENSE_SCOPE"
+    },
+    {
+      "source_id": "z_anatomy_human_model",
+      "title": "Z-Anatomy human model",
+      "source_url": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
+      "license_url": "https://github.com/Z-Anatomy/Models-of-human-anatomy/blob/master/License.txt",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "Z-Anatomy - The libre 3D atlas of anatomy; authors and third-party credits as specified in Z-LICENSE / License.txt",
+      "intended_use": [
+        "muscle_reference",
+        "ligament_reference",
+        "fascia_reference",
+        "anatomical_nomenclature"
+      ],
+      "exclusions": [
+        {
+          "asset": "Anatomy of the Inner Ear",
+          "license": "CC-BY-NC-SA-4.0",
+          "commercial_use": "NOT_PERMITTED_WITHOUT_SEPARATE_PERMISSION"
+        },
+        {
+          "asset": "Kidney",
+          "license": "CC-BY-NC-4.0",
+          "commercial_use": "NOT_PERMITTED_WITHOUT_SEPARATE_PERMISSION"
+        }
+      ],
+      "coordinate_frame_status": "NOT_YET_INSPECTED",
+      "retrieval_status": "SOURCE_IDENTIFIED_NOT_DOWNLOADED",
+      "commercial_use_status": "CC-BY-SA-4.0_DERIVATIVES_MUST_RETAIN_SAME_LICENSE"
+    },
+    {
+      "source_id": "visible_human_female_denver",
+      "title": "Visible Human Female — Center for Orthopaedic Biomechanics, University of Denver",
+      "source_url": "https://digitalcommons.du.edu/visiblehuman/1/",
+      "doi": "10.56902/COB.vh.2022.1",
+      "publication_doi": "10.1038/s41597-022-01905-2",
+      "license": "CC-BY-4.0",
+      "attribution": "Andreassen et al., Three Dimensional Lower Extremity Musculoskeletal Geometry of the Visible Human Female and Male, Scientific Data 10, 34 (2023), DOI 10.1038/s41597-022-01905-2; dataset DOI 10.56902/COB.vh.2022.1",
+      "intended_use": [
+        "lower_limb_bone_reference",
+        "lower_limb_muscle_reference",
+        "knee_ligament_reference",
+        "cartilage_reference",
+        "segmentation_frame_research"
+      ],
+      "published_downloads": [
+        {
+          "name": "Original 3D STL Models",
+          "size": "506.2 MB"
+        },
+        {
+          "name": "Original Segmentation Masks and Aligned Scans (.mhd)",
+          "size": "1318.1 MB"
+        },
+        {
+          "name": "Original Segmentation Masks and Aligned Scans (3D Slicer)",
+          "size": "2616.3 MB"
+        },
+        {
+          "name": "Metadata",
+          "size": "55 KB"
+        }
+      ],
+      "known_limits": [
+        "Dataset covers lower-extremity geometry, not a complete whole-body anatomy.",
+        "Segmentation was manual and may involve subjective boundary decisions.",
+        "MHD/NRRD headers and aligned scan metadata must be inspected to establish spatial transforms."
+      ],
+      "coordinate_frame_status": "STL_LINEAR_SCALE_MM_CONFIRMED_FROM_USER_SUPPLIED_VOLUME_METADATA; AXES_ORIGIN_HANDEDNESS_NOT_ESTABLISHED",
+      "retrieval_status": "USER_SUPPLIED_FINAL_STL_AND_METADATA_INSPECTED; ORIGINAL_ARCHIVE_UPLOAD_INCOMPLETE",
+      "commercial_use_status": "CC-BY-4.0_SUBJECT_TO_ATTRIBUTION_AND_AS_IS_DISCLAIMER"
+    }
+  ]
+}
