@@ -159,10 +159,6 @@ def render_skull_views(objects, out_dir: Path):
     for label, direction in views.items():
         direction = Vector(direction)
         camera.location = center + direction * span * 3.2
-        up = Vector((0, 0, 1)) if abs(direction.z) < 0.9 else Vector((0, 1, 0))
-        camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
-        camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
-        # Stabilize roll using a view quaternion built from the selected up vector.
         camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = str((out_dir / f"skull_{label}.png").resolve())
         bpy.ops.render.render(write_still=True)
@@ -205,6 +201,8 @@ def main():
         move_to(obj, mhr_collection)
         obj["source_asset"] = "Official Meta MHR v1.0.1 LOD0 FBX"
         obj["source_immutable"] = True
+        if obj.type == "MESH":
+            obj.hide_render = True
 
     cranial = import_stl(args.cranial, skull_collection)
     mandible = import_stl(args.mandible, skull_collection)
