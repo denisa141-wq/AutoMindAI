@@ -80,7 +80,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          open_prs="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq '.[] | "#\\(.number) \\(.title)"')"
+          open_prs="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq '.[] | "#\(.number) \(.title)"')"
           if [[ -n "$open_prs" ]]; then
             echo "Close or merge all open pull requests before rewriting shared commit history:"
             echo "$open_prs"
@@ -110,30 +110,30 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git -C "$MIRROR" filter-repo --force --invert-paths \\
-            --path tools/create_assistant_glb.py \\
-            --path tools/validate_avatar_geometry.py \\
-            --path tests/test_validate_avatar_geometry.py \\
-            --path tests/test_avatar_muscle_stage1.py \\
-            --path tests/test_avatar_skeleton_stage1.py \\
-            --path tests/test_avatar_skeleton_stage2.py \\
-            --path tests/test_avatar_tongue_asset_contract.py \\
-            --path tests/test_avatar_head_proportion_stage5.py \\
-            --path tests/test_avatar_head_geometry_contract.py \\
-            --path tests/test_avatar_connective_tissue_stage2.py \\
-            --path tools/build_mhr_anatomy_alignment_plan.py \\
-            --path tests/test_mhr_anatomy_alignment_plan.py \\
-            --path tests/test_mhr_object_frame_inspection.py \\
-            --path tools/inspect_avatar_object_frames.py \\
-            --path tools/compare_mhr_rest_transforms.py \\
-            --path tools/mhr_retarget_preflight.py \\
-            --path tests/test_mhr_retarget_preflight.py \\
-            --path tools/build_mhr_joint_correction_map.py \\
-            --path tests/test_mhr_joint_correction_map.py \\
-            --path tools/build_mhr_anatomical_landmark_calibration.py \\
-            --path tests/test_mhr_anatomical_landmark_calibration.py \\
-            --path tools/stage_mhr_legacy_anatomy.py \\
-            --path tests/test_mhr_anatomy_staging.py \\
+          git -C "$MIRROR" filter-repo --force --invert-paths \
+            --path tools/create_assistant_glb.py \
+            --path tools/validate_avatar_geometry.py \
+            --path tests/test_validate_avatar_geometry.py \
+            --path tests/test_avatar_muscle_stage1.py \
+            --path tests/test_avatar_skeleton_stage1.py \
+            --path tests/test_avatar_skeleton_stage2.py \
+            --path tests/test_avatar_tongue_asset_contract.py \
+            --path tests/test_avatar_head_proportion_stage5.py \
+            --path tests/test_avatar_head_geometry_contract.py \
+            --path tests/test_avatar_connective_tissue_stage2.py \
+            --path tools/build_mhr_anatomy_alignment_plan.py \
+            --path tests/test_mhr_anatomy_alignment_plan.py \
+            --path tests/test_mhr_object_frame_inspection.py \
+            --path tools/inspect_avatar_object_frames.py \
+            --path tools/compare_mhr_rest_transforms.py \
+            --path tools/mhr_retarget_preflight.py \
+            --path tests/test_mhr_retarget_preflight.py \
+            --path tools/build_mhr_joint_correction_map.py \
+            --path tests/test_mhr_joint_correction_map.py \
+            --path tools/build_mhr_anatomical_landmark_calibration.py \
+            --path tests/test_mhr_anatomical_landmark_calibration.py \
+            --path tools/stage_mhr_legacy_anatomy.py \
+            --path tests/test_mhr_anatomy_staging.py \
             --path tools/render_mhr_anatomy_comparison.py
 
       - name: Verify filtered refs and preserve the MHR-126 contract
@@ -167,7 +167,7 @@ jobs:
             "tests/test_mhr_anatomy_staging.py"
             "tools/render_mhr_anatomy_comparison.py"
           )
-          printf "%s\\n" "${forbidden_paths[@]}" > "$RUNNER_TEMP/forbidden-paths.txt"
+          printf "%s\n" "${forbidden_paths[@]}" > "$RUNNER_TEMP/forbidden-paths.txt"
           git --git-dir="$MIRROR" rev-list --objects --all > "$RUNNER_TEMP/remaining-objects.txt"
           for path in "${forbidden_paths[@]}"; do
             if grep -F " $path" "$RUNNER_TEMP/remaining-objects.txt"; then
@@ -194,7 +194,7 @@ jobs:
           set -euo pipefail
           git --git-dir="$MIRROR" remote remove origin || true
           git --git-dir="$MIRROR" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git --git-dir="$MIRROR" push --force --prune --atomic origin \\
+          git --git-dir="$MIRROR" push --force --prune --atomic origin \
             '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
 
       - name: Verify remote refs after rewrite
