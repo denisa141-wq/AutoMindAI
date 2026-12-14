@@ -88,3 +88,28 @@ def test_exporter_validates_glb_payload_without_blender_reimport_helpers():
     assert "WEIGHTS_0" in source
     assert "validation_method" in source
     assert "bpy.ops.import_scene.gltf" not in source
+
+ 
+def test_primary_mhr_rig_has_complete_126_bone_display_labels():
+    catalog = json.loads((ROOT / "assets/mhr_126_bone_catalog_ru.json").read_text())
+    manifest = json.loads((ROOT / "assets/avatar_rig_manifest.json").read_text())
+    contract = manifest["primary_skeleton_contract"]
+    bones = catalog["bones"]
+    names = [bone["name"] for bone in bones]
+    assert catalog["expected_bone_count"] == 126
+    assert len(bones) == 126
+    assert len(set(names)) == 126
+    assert all(bone.get("name_en", "").strip() for bone in bones)
+    assert all(bone.get("name_ru", "").strip() for bone in bones)
+    assert contract["bone_label_catalog"] == "assets/mhr_126_bone_catalog_ru.json"
+    assert contract["bone_label_field"] == "name_en"
+    assert "unchanged" in contract["bone_runtime_name_policy"]
+
+
+def test_native_exporter_embeds_display_labels_without_renaming_bones():
+    source = (ROOT / "tools/export_mhr_primary_rig.py").read_text()
+    assert "automindai_bone_label" in source
+    assert "name_en" in source
+    assert "bone_label_coverage" in source
+    assert 'node.get("name")' in source
+    assert 'node["name"] =' not in source
