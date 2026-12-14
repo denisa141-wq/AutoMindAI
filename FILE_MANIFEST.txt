@@ -11,6 +11,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/purge-legacy-66bone-history.yml
 .github/workflows/qt-build.yml
 .github/workflows/ue56-native-validation.yml
+.github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
 MHR_FBX_SHA256_MANIFEST.json
