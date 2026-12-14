@@ -101,7 +101,10 @@ def duplicate_pair(source_rig, source_mesh):
 
 def rig_bone_lengths(rig):
     return {
-        b.name: (b.tail_local - b.head_local).length
+        b.name: (
+            (rig.matrix_world @ b.tail_local) -
+            (rig.matrix_world @ b.head_local)
+        ).length
         for b in rig.data.bones
     }
 
