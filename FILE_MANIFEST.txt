@@ -32,6 +32,7 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EmotionAvatarCompo
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EyeOpticsMaterialComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrMuscleBindingRegistryComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionTestAvatar.h
@@ -39,6 +40,7 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EmotionAvatarCompon
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EyeOpticsMaterialComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrMuscleBindingRegistryComponent.h
 Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
 Unreal/AutoMindAICompanionSample/Config/DefaultEngine.ini
@@ -68,6 +70,8 @@ assets/avatar_anatomy_reference.json
 assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
+assets/mhr_126_bone_catalog_ru.json
+assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
 assets/mhr_skeleton_mapping_v1.json
 assets/open_anatomy_source_manifest.json
@@ -124,6 +128,8 @@ docs/M10_MUSCLE_DEFORMATION_INTEGRATION_RU.md
 docs/M9_DEFORMATION_KERNEL_RU.md
 docs/MEMORY_RECONCILIATION.md
 docs/METAHUMAN_COMPANION_INTEGRATION.md
+docs/MHR126_MUSCLE_BINDING_LOADER_RU.md
+docs/MHR126_MUSCLE_BINDING_RU.md
 docs/MHR_ANATOMICAL_LANDMARK_CALIBRATION.md
 docs/MHR_FBX_GIT_LFS_STAGE4.md
 docs/MHR_LEGACY_ANATOMY_STAGING.md
@@ -437,6 +443,7 @@ tests/test_mhr_anatomy_staging.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_import_scripts.py
 tests/test_mhr_joint_correction_map.py
+tests/test_mhr_muscle_binding_registry.py
 tests/test_mhr_object_frame_inspection.py
 tests/test_mhr_parent_chain.py
 tests/test_mhr_primary_rig_contract.py
