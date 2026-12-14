@@ -10,6 +10,8 @@ def test_history_rewrite_is_manual_and_audit_only_by_default():
     assert "workflow_dispatch:" in source
     assert "default: audit" in source
     assert "PURGE_66_BONE_HISTORY" in source
+    assert "Block rewrite while pull requests are open" in source
+    assert "gh pr list" in source
     assert "if: github.ref == 'refs/heads/main'" in source
     assert "pull_request:" not in source
     assert "schedule:" not in source
