@@ -1,0 +1,72 @@
+name: Legacy 66-bone history inventory (read-only)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/audit_legacy_66bone_history.py"
+      - "tests/test_legacy_66bone_history_audit.py"
+      - "tests/test_legacy_history_purge_workflow.py"
+      - ".github/workflows/purge-legacy-66bone-history.yml"
+      - ".github/workflows/legacy-66bone-history-audit.yml"
+      - "FILE_MANIFEST.txt"
+      - "assets/avatar_rig_manifest.json"
+      - "assets/mhr_126_bone_catalog_ru.json"
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Fetch all remote branches and tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --force --prune origin \
+            '+refs/heads/*:refs/remotes/origin/*' \
+            '+refs/tags/*:refs/tags/*'
+
+      - name: Verify the canonical MHR-126 contract is present
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("assets/avatar_rig_manifest.json").read_text(encoding="utf-8"))
+          contract = manifest.get("primary_skeleton_contract", {})
+          assert contract.get("expected_bone_count") == 126, contract
+          assert contract.get("required_in_primary_runtime") is True, contract
+          assert contract.get("canonical_asset") == "automindai_mhr_primary_126.glb", contract
+          print("MHR-126 primary skeleton contract: verified")
+          PY
+
+      - name: Validate tracked source manifest
+        run: python tools/update_file_manifest.py --check
+
+      - name: Test GLB skeleton inventory classification
+        run: PYTHONPATH=. python tests/test_legacy_66bone_history_audit.py
+
+      - name: Test guarded history-purge workflow
+        run: PYTHONPATH=. python tests/test_legacy_history_purge_workflow.py
+
+      - name: Inventory historical candidate blobs (read-only)
+        run: python tools/audit_legacy_66bone_history.py
+
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-66bone-history-inventory
+          path: legacy-66bone-history-audit.json
+          if-no-files-found: warn
+          retention-days: 30
