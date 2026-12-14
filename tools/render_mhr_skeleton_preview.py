@@ -150,6 +150,29 @@ def main():
         bone.name: round((bone.tail_local - bone.head_local).length, 8)
         for bone in bones
     }
+    bone_geometry = {}
+    for bone in bones:
+        head_world = arm.matrix_world @ bone.head_local
+        tail_world = arm.matrix_world @ bone.tail_local
+        bone_geometry[bone.name] = {
+            "parent": bone.parent.name if bone.parent else None,
+            "connected": bool(bone.use_connect),
+            "deform": bool(bone.use_deform),
+            "length_blender_units": round((bone.tail_local - bone.head_local).length, 8),
+            "head_local": [round(float(v), 8) for v in bone.head_local],
+            "tail_local": [round(float(v), 8) for v in bone.tail_local],
+            "head_world": [round(float(v), 8) for v in head_world],
+            "tail_world": [round(float(v), 8) for v in tail_world],
+        }
+    foot_bone_review = {
+        name: {
+            **bone_geometry[name],
+            "review_flag": "SHORT_SEGMENT_REQUIRES_SEMANTIC_REVIEW"
+            if bone_geometry[name]["length_blender_units"] < 0.02
+            else "NO_SHORT_SEGMENT_FLAG",
+        }
+        for name in ("l_foot", "r_foot") if name in bone_geometry
+    }
     report = {
         "source": "official Meta MHR v1.0.1 lod0.fbx",
         "blender_version": bpy.app.version_string,
@@ -161,6 +184,8 @@ def main():
             name for name, length in bone_lengths.items() if length <= 1e-6
         ],
         "bone_lengths": bone_lengths,
+        "bone_geometry": bone_geometry,
+        "foot_bone_review": foot_bone_review,
         "png": rendered_views["front"],
         "rendered_views": rendered_views,
         "source_meshes_hidden_from_render": len(source_meshes),
