@@ -221,7 +221,8 @@ def audit_archive(path: str) -> dict:
             "json_sha256": hashlib.sha256(json_bytes).hexdigest(),
             "obj_bytes": len(obj_text.encode("utf-8")),
             "license_files_found": license_candidates,
-            "license_status": "FOUND_REQUIRES_REVIEW" if license_candidates else "NOT_FOUND",
+            "license_status": "FOUND_SCOPE_UNVERIFIED" if license_candidates else "NOT_FOUND",
+            "license_scope_review_required": bool(license_candidates),
         })
         return report
 
