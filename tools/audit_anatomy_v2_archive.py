@@ -211,7 +211,7 @@ def main() -> int:
     print(rendered)
     if args.report:
         with open(args.report, "w", encoding="utf-8") as stream:
-            stream.write(rendered + "\\n")
+            stream.write(rendered + "\n")
     return 0 if report["status"] == "PASS" else 1
 
 
