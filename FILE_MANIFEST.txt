@@ -79,6 +79,7 @@ assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
 assets/mhr_skeleton_mapping_v1.json
 assets/open_anatomy_source_manifest.json
+assets/skull_reference_stl_audit.v1.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
