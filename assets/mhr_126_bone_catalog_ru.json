@@ -3,7 +3,7 @@
   "source": "Meta MHR v1.0.1 official LOD0 FBX, verified by Blender CI",
   "expected_bone_count": 126,
   "canonical_names_preserved": true,
-  "translation_note": "Russian labels are explanatory UI labels only; never rename source bones or use translated labels as runtime identifiers.",
+  "translation_note": "English labels are explanatory UI labels only; preserve canonical source bone names as runtime identifiers. Russian labels are retained as secondary metadata.",
   "bones": [
     {
       "index": 0,
@@ -11,7 +11,8 @@
       "name_ru": "Корень скелета",
       "side": "midline",
       "region": "root",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Root"
     },
     {
       "index": 1,
@@ -19,7 +20,8 @@
       "name_ru": "Бедренная кость (сегмент бедра) (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left upper leg (femur segment)"
     },
     {
       "index": 2,
@@ -27,7 +29,8 @@
       "name_ru": "Большеберцовый сегмент голени (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left lower leg (tibia segment)"
     },
     {
       "index": 3,
@@ -35,7 +38,8 @@
       "name_ru": "Стопа (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left foot"
     },
     {
       "index": 4,
@@ -43,7 +47,8 @@
       "name_ru": "Голеностопный сустав (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left ankle joint"
     },
     {
       "index": 5,
@@ -51,7 +56,8 @@
       "name_ru": "Подтаранный сустав (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left subtalar joint"
     },
     {
       "index": 6,
@@ -59,7 +65,8 @@
       "name_ru": "Поперечный сустав предплюсны (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left transverse tarsal joint"
     },
     {
       "index": 7,
@@ -67,7 +74,8 @@
       "name_ru": "Передний отдел стопы (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left forefoot"
     },
     {
       "index": 8,
@@ -75,7 +83,8 @@
       "name_ru": "Вспомогательная twist-кость lowleg №1 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left lower-leg twist helper 1"
     },
     {
       "index": 9,
@@ -83,7 +92,8 @@
       "name_ru": "Вспомогательная twist-кость lowleg №2 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left lower-leg twist helper 2"
     },
     {
       "index": 10,
@@ -91,7 +101,8 @@
       "name_ru": "Вспомогательная twist-кость lowleg №3 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left lower-leg twist helper 3"
     },
     {
       "index": 11,
@@ -99,7 +110,8 @@
       "name_ru": "Вспомогательная twist-кость lowleg №4 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left lower-leg twist helper 4"
     },
     {
       "index": 12,
@@ -107,7 +119,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №0 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-leg twist helper 0"
     },
     {
       "index": 13,
@@ -115,7 +128,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №1 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-leg twist helper 1"
     },
     {
       "index": 14,
@@ -123,7 +137,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №2 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-leg twist helper 2"
     },
     {
       "index": 15,
@@ -131,7 +146,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №3 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-leg twist helper 3"
     },
     {
       "index": 16,
@@ -139,7 +155,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №4 (слева)",
       "side": "left",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-leg twist helper 4"
     },
     {
       "index": 17,
@@ -147,7 +164,8 @@
       "name_ru": "Бедренная кость (сегмент бедра) (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right upper leg (femur segment)"
     },
     {
       "index": 18,
@@ -155,7 +173,8 @@
       "name_ru": "Большеберцовый сегмент голени (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right lower leg (tibia segment)"
     },
     {
       "index": 19,
@@ -163,7 +182,8 @@
       "name_ru": "Стопа (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right foot"
     },
     {
       "index": 20,
@@ -171,7 +191,8 @@
       "name_ru": "Голеностопный сустав (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right ankle joint"
     },
     {
       "index": 21,
@@ -179,7 +200,8 @@
       "name_ru": "Подтаранный сустав (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right subtalar joint"
     },
     {
       "index": 22,
@@ -187,7 +209,8 @@
       "name_ru": "Поперечный сустав предплюсны (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right transverse tarsal joint"
     },
     {
       "index": 23,
@@ -195,7 +218,8 @@
       "name_ru": "Передний отдел стопы (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right forefoot"
     },
     {
       "index": 24,
@@ -203,7 +227,8 @@
       "name_ru": "Вспомогательная twist-кость lowleg №1 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right lower-leg twist helper 1"
     },
     {
       "index": 25,
@@ -211,7 +236,8 @@
       "name_ru": "Вспомогательная twist-кость lowleg №2 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right lower-leg twist helper 2"
     },
     {
       "index": 26,
@@ -219,7 +245,8 @@
       "name_ru": "Вспомогательная twist-кость lowleg №3 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right lower-leg twist helper 3"
     },
     {
       "index": 27,
@@ -227,7 +254,8 @@
       "name_ru": "Вспомогательная twist-кость lowleg №4 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right lower-leg twist helper 4"
     },
     {
       "index": 28,
@@ -235,7 +263,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №0 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-leg twist helper 0"
     },
     {
       "index": 29,
@@ -243,7 +272,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №1 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-leg twist helper 1"
     },
     {
       "index": 30,
@@ -251,7 +281,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №2 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-leg twist helper 2"
     },
     {
       "index": 31,
@@ -259,7 +290,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №3 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-leg twist helper 3"
     },
     {
       "index": 32,
@@ -267,7 +299,8 @@
       "name_ru": "Вспомогательная twist-кость upleg №4 (справа)",
       "side": "right",
       "region": "lower_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-leg twist helper 4"
     },
     {
       "index": 33,
@@ -275,7 +308,8 @@
       "name_ru": "Нижний сегмент туловища / позвоночного столба",
       "side": "midline",
       "region": "axial",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Lower torso / lumbar spine segment"
     },
     {
       "index": 34,
@@ -283,7 +317,8 @@
       "name_ru": "Нижнегрудной сегмент позвоночника",
       "side": "midline",
       "region": "axial",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Lower thoracic spine segment"
     },
     {
       "index": 35,
@@ -291,7 +326,8 @@
       "name_ru": "Среднегрудной сегмент позвоночника",
       "side": "midline",
       "region": "axial",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Middle thoracic spine segment"
     },
     {
       "index": 36,
@@ -299,7 +335,8 @@
       "name_ru": "Верхнегрудной сегмент позвоночника",
       "side": "midline",
       "region": "axial",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Upper thoracic spine segment"
     },
     {
       "index": 37,
@@ -307,7 +344,8 @@
       "name_ru": "Ключица (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right clavicle"
     },
     {
       "index": 38,
@@ -315,7 +353,8 @@
       "name_ru": "Плечевой сегмент (плечевая кость) (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right upper arm (humerus segment)"
     },
     {
       "index": 39,
@@ -323,7 +362,8 @@
       "name_ru": "Предплечье (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right forearm"
     },
     {
       "index": 40,
@@ -331,7 +371,8 @@
       "name_ru": "Вспомогательная кость вращения правого запястья",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right wrist rotation helper"
     },
     {
       "index": 41,
@@ -339,7 +380,8 @@
       "name_ru": "Запястье (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right wrist"
     },
     {
       "index": 42,
@@ -347,7 +389,8 @@
       "name_ru": "Мизинец, основание (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right little finger base"
     },
     {
       "index": 43,
@@ -355,7 +398,8 @@
       "name_ru": "Мизинец, проксимальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right little finger proximal phalanx"
     },
     {
       "index": 44,
@@ -363,7 +407,8 @@
       "name_ru": "Мизинец, средняя фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right little finger middle phalanx"
     },
     {
       "index": 45,
@@ -371,7 +416,8 @@
       "name_ru": "Мизинец, дистальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right little finger distal phalanx"
     },
     {
       "index": 46,
@@ -379,7 +425,8 @@
       "name_ru": "Вспомогательный ориентир мизинца (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right little finger helper"
     },
     {
       "index": 47,
@@ -387,7 +434,8 @@
       "name_ru": "Безымянный палец, проксимальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right ring finger proximal phalanx"
     },
     {
       "index": 48,
@@ -395,7 +443,8 @@
       "name_ru": "Безымянный палец, средняя фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right ring finger middle phalanx"
     },
     {
       "index": 49,
@@ -403,7 +452,8 @@
       "name_ru": "Безымянный палец, дистальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right ring finger distal phalanx"
     },
     {
       "index": 50,
@@ -411,7 +461,8 @@
       "name_ru": "Вспомогательный ориентир безымянного пальца (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right ring finger helper"
     },
     {
       "index": 51,
@@ -419,7 +470,8 @@
       "name_ru": "Средний палец, проксимальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right middle finger proximal phalanx"
     },
     {
       "index": 52,
@@ -427,7 +479,8 @@
       "name_ru": "Средний палец, средняя фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right middle finger middle phalanx"
     },
     {
       "index": 53,
@@ -435,7 +488,8 @@
       "name_ru": "Средний палец, дистальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right middle finger distal phalanx"
     },
     {
       "index": 54,
@@ -443,7 +497,8 @@
       "name_ru": "Вспомогательный ориентир среднего пальца (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right middle finger helper"
     },
     {
       "index": 55,
@@ -451,7 +506,8 @@
       "name_ru": "Указательный палец, проксимальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right index finger proximal phalanx"
     },
     {
       "index": 56,
@@ -459,7 +515,8 @@
       "name_ru": "Указательный палец, средняя фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right index finger middle phalanx"
     },
     {
       "index": 57,
@@ -467,7 +524,8 @@
       "name_ru": "Указательный палец, дистальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right index finger distal phalanx"
     },
     {
       "index": 58,
@@ -475,7 +533,8 @@
       "name_ru": "Вспомогательный ориентир указательного пальца (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right index finger helper"
     },
     {
       "index": 59,
@@ -483,7 +542,8 @@
       "name_ru": "Большой палец, основание (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right thumb base"
     },
     {
       "index": 60,
@@ -491,7 +551,8 @@
       "name_ru": "Большой палец, проксимальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right thumb proximal phalanx"
     },
     {
       "index": 61,
@@ -499,7 +560,8 @@
       "name_ru": "Большой палец, дистальная фаланга (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right thumb middle phalanx"
     },
     {
       "index": 62,
@@ -507,7 +569,8 @@
       "name_ru": "Большой палец, концевой сегмент (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right thumb distal phalanx"
     },
     {
       "index": 63,
@@ -515,7 +578,8 @@
       "name_ru": "Вспомогательный ориентир большого пальца (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right thumb helper"
     },
     {
       "index": 64,
@@ -523,7 +587,8 @@
       "name_ru": "Вспомогательная twist-кость lowarm №1 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right forearm twist helper 1"
     },
     {
       "index": 65,
@@ -531,7 +596,8 @@
       "name_ru": "Вспомогательная twist-кость lowarm №2 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right forearm twist helper 2"
     },
     {
       "index": 66,
@@ -539,7 +605,8 @@
       "name_ru": "Вспомогательная twist-кость lowarm №3 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right forearm twist helper 3"
     },
     {
       "index": 67,
@@ -547,7 +614,8 @@
       "name_ru": "Вспомогательная twist-кость lowarm №4 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right forearm twist helper 4"
     },
     {
       "index": 68,
@@ -555,7 +623,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №0 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-arm twist helper 0"
     },
     {
       "index": 69,
@@ -563,7 +632,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №1 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-arm twist helper 1"
     },
     {
       "index": 70,
@@ -571,7 +641,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №2 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-arm twist helper 2"
     },
     {
       "index": 71,
@@ -579,7 +650,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №3 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-arm twist helper 3"
     },
     {
       "index": 72,
@@ -587,7 +659,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №4 (справа)",
       "side": "right",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right upper-arm twist helper 4"
     },
     {
       "index": 73,
@@ -595,7 +668,8 @@
       "name_ru": "Ключица (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left clavicle"
     },
     {
       "index": 74,
@@ -603,7 +677,8 @@
       "name_ru": "Плечевой сегмент (плечевая кость) (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left upper arm (humerus segment)"
     },
     {
       "index": 75,
@@ -611,7 +686,8 @@
       "name_ru": "Предплечье (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left forearm"
     },
     {
       "index": 76,
@@ -619,7 +695,8 @@
       "name_ru": "Вспомогательная кость вращения левого запястья",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left wrist rotation helper"
     },
     {
       "index": 77,
@@ -627,7 +704,8 @@
       "name_ru": "Запястье (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left wrist"
     },
     {
       "index": 78,
@@ -635,7 +713,8 @@
       "name_ru": "Мизинец, основание (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left little finger base"
     },
     {
       "index": 79,
@@ -643,7 +722,8 @@
       "name_ru": "Мизинец, проксимальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left little finger proximal phalanx"
     },
     {
       "index": 80,
@@ -651,7 +731,8 @@
       "name_ru": "Мизинец, средняя фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left little finger middle phalanx"
     },
     {
       "index": 81,
@@ -659,7 +740,8 @@
       "name_ru": "Мизинец, дистальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left little finger distal phalanx"
     },
     {
       "index": 82,
@@ -667,7 +749,8 @@
       "name_ru": "Вспомогательный ориентир мизинца (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left little finger helper"
     },
     {
       "index": 83,
@@ -675,7 +758,8 @@
       "name_ru": "Безымянный палец, проксимальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left ring finger proximal phalanx"
     },
     {
       "index": 84,
@@ -683,7 +767,8 @@
       "name_ru": "Безымянный палец, средняя фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left ring finger middle phalanx"
     },
     {
       "index": 85,
@@ -691,7 +776,8 @@
       "name_ru": "Безымянный палец, дистальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left ring finger distal phalanx"
     },
     {
       "index": 86,
@@ -699,7 +785,8 @@
       "name_ru": "Вспомогательный ориентир безымянного пальца (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left ring finger helper"
     },
     {
       "index": 87,
@@ -707,7 +794,8 @@
       "name_ru": "Средний палец, проксимальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left middle finger proximal phalanx"
     },
     {
       "index": 88,
@@ -715,7 +803,8 @@
       "name_ru": "Средний палец, средняя фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left middle finger middle phalanx"
     },
     {
       "index": 89,
@@ -723,7 +812,8 @@
       "name_ru": "Средний палец, дистальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left middle finger distal phalanx"
     },
     {
       "index": 90,
@@ -731,7 +821,8 @@
       "name_ru": "Вспомогательный ориентир среднего пальца (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left middle finger helper"
     },
     {
       "index": 91,
@@ -739,7 +830,8 @@
       "name_ru": "Указательный палец, проксимальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left index finger proximal phalanx"
     },
     {
       "index": 92,
@@ -747,7 +839,8 @@
       "name_ru": "Указательный палец, средняя фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left index finger middle phalanx"
     },
     {
       "index": 93,
@@ -755,7 +848,8 @@
       "name_ru": "Указательный палец, дистальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left index finger distal phalanx"
     },
     {
       "index": 94,
@@ -763,7 +857,8 @@
       "name_ru": "Вспомогательный ориентир указательного пальца (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left index finger helper"
     },
     {
       "index": 95,
@@ -771,7 +866,8 @@
       "name_ru": "Большой палец, основание (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left thumb base"
     },
     {
       "index": 96,
@@ -779,7 +875,8 @@
       "name_ru": "Большой палец, проксимальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left thumb proximal phalanx"
     },
     {
       "index": 97,
@@ -787,7 +884,8 @@
       "name_ru": "Большой палец, дистальная фаланга (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left thumb middle phalanx"
     },
     {
       "index": 98,
@@ -795,7 +893,8 @@
       "name_ru": "Большой палец, концевой сегмент (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left thumb distal phalanx"
     },
     {
       "index": 99,
@@ -803,7 +902,8 @@
       "name_ru": "Вспомогательный ориентир большого пальца (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left thumb helper"
     },
     {
       "index": 100,
@@ -811,7 +911,8 @@
       "name_ru": "Вспомогательная twist-кость lowarm №1 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left forearm twist helper 1"
     },
     {
       "index": 101,
@@ -819,7 +920,8 @@
       "name_ru": "Вспомогательная twist-кость lowarm №2 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left forearm twist helper 2"
     },
     {
       "index": 102,
@@ -827,7 +929,8 @@
       "name_ru": "Вспомогательная twist-кость lowarm №3 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left forearm twist helper 3"
     },
     {
       "index": 103,
@@ -835,7 +938,8 @@
       "name_ru": "Вспомогательная twist-кость lowarm №4 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left forearm twist helper 4"
     },
     {
       "index": 104,
@@ -843,7 +947,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №0 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-arm twist helper 0"
     },
     {
       "index": 105,
@@ -851,7 +956,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №1 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-arm twist helper 1"
     },
     {
       "index": 106,
@@ -859,7 +965,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №2 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-arm twist helper 2"
     },
     {
       "index": 107,
@@ -867,7 +974,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №3 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-arm twist helper 3"
     },
     {
       "index": 108,
@@ -875,7 +983,8 @@
       "name_ru": "Вспомогательная twist-кость uparm №4 (слева)",
       "side": "left",
       "region": "upper_limb",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left upper-arm twist helper 4"
     },
     {
       "index": 109,
@@ -883,7 +992,8 @@
       "name_ru": "Шейный сегмент позвоночника",
       "side": "midline",
       "region": "axial",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Neck"
     },
     {
       "index": 110,
@@ -891,7 +1001,8 @@
       "name_ru": "Вспомогательная twist-кость шеи, сегмент 1",
       "side": "midline",
       "region": "axial",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Neck twist helper 1"
     },
     {
       "index": 111,
@@ -899,7 +1010,8 @@
       "name_ru": "Вспомогательная twist-кость шеи, сегмент 0",
       "side": "midline",
       "region": "axial",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Neck twist helper 0"
     },
     {
       "index": 112,
@@ -907,7 +1019,8 @@
       "name_ru": "Анатомический сегмент c_head",
       "side": "midline",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Head"
     },
     {
       "index": 113,
@@ -915,7 +1028,8 @@
       "name_ru": "Анатомический сегмент c_jaw",
       "side": "midline",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Jaw"
     },
     {
       "index": 114,
@@ -923,7 +1037,8 @@
       "name_ru": "Анатомический сегмент c_teeth",
       "side": "midline",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Teeth"
     },
     {
       "index": 115,
@@ -931,7 +1046,8 @@
       "name_ru": "Анатомический сегмент c_jaw_null",
       "side": "midline",
       "region": "head_neck",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Jaw helper"
     },
     {
       "index": 116,
@@ -939,7 +1055,8 @@
       "name_ru": "Язык: основание",
       "side": "midline",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Tongue base"
     },
     {
       "index": 117,
@@ -947,7 +1064,8 @@
       "name_ru": "Язык: задний сегмент",
       "side": "midline",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Posterior tongue segment"
     },
     {
       "index": 118,
@@ -955,7 +1073,8 @@
       "name_ru": "Язык: средний сегмент",
       "side": "midline",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Middle tongue segment"
     },
     {
       "index": 119,
@@ -963,7 +1082,8 @@
       "name_ru": "Язык: передний сегмент",
       "side": "midline",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Anterior tongue segment"
     },
     {
       "index": 120,
@@ -971,7 +1091,8 @@
       "name_ru": "Язык: кончик",
       "side": "midline",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Tongue tip"
     },
     {
       "index": 121,
@@ -979,7 +1100,8 @@
       "name_ru": "Глазное яблоко (справа)",
       "side": "right",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Right eye"
     },
     {
       "index": 122,
@@ -987,7 +1109,8 @@
       "name_ru": "Анатомический сегмент eye_null (справа)",
       "side": "right",
       "region": "head_neck",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Right eye helper"
     },
     {
       "index": 123,
@@ -995,7 +1118,8 @@
       "name_ru": "Глазное яблоко (слева)",
       "side": "left",
       "region": "head_neck",
-      "role": "deform_or_control"
+      "role": "deform_or_control",
+      "name_en": "Left eye"
     },
     {
       "index": 124,
@@ -1003,7 +1127,8 @@
       "name_ru": "Анатомический сегмент eye_null (слева)",
       "side": "left",
       "region": "head_neck",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Left eye helper"
     },
     {
       "index": 125,
@@ -1011,7 +1136,8 @@
       "name_ru": "Анатомический сегмент c_head_null",
       "side": "midline",
       "region": "head_neck",
-      "role": "helper_or_twist"
+      "role": "helper_or_twist",
+      "name_en": "Head helper"
     }
   ]
 }
