@@ -475,6 +475,7 @@ tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
+tools/calibrate_mhr_175cm_disposable.py
 tools/blender_import_mhr_fbx.py
 tools/build_balsam_avatar.py
 tools/canora_worker.py
