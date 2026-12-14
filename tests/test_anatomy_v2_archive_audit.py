@@ -11,7 +11,7 @@ SPEC.loader.exec_module(MODULE)
 def sample_payload():
     return {
         "units": {"length": "cm", "angle": "deg"},
-        "frame": {"up": "+Z", "forward": "-Y"},
+        "frame": "+Z up, -Y forward, X lateral, neutral pose",
         "bones": [
             {"name": "pelvis", "parent": "", "head": [0, 0, 0], "tail": [0, 0, 1]},
             {"name": "femur_l", "parent": "pelvis", "head": [1, 0, 0], "tail": [1, 0, -1]},
