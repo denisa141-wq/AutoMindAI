@@ -1,4 +1,5 @@
 name: Meta MHR real FBX import and rig compatibility audit
+# Re-run the full Blender audit whenever the disposable calibration logic changes.
 
 on:
   workflow_dispatch:
