@@ -1,6 +1,6 @@
 # Unreal Engine 5.6 self-hosted runner setup
 
-This runner is required by `.github/workflows/ue56-native-validation.yml`. It compiles the sample game and editor targets against the locally installed Unreal Engine 5.6 toolchain.
+This runner is required by `.github/workflows/ue56-native-validation.yml`. It compiles the sample game and editor targets against the locally installed Unreal Engine 5.6 toolchain, then imports the official Meta MHR FBX set into a temporary sample-project content folder for native UE validation.
 
 ## Security first
 
@@ -22,7 +22,7 @@ Do not publish or paste the runner registration token into issues, pull requests
 - Unreal Engine 5.6 installed locally, with the Win64 toolchain required by the engine.
 - Visual Studio 2022 with the C++ desktop workload and Windows SDK components required by the installed UE 5.6 release.
 - Git for Windows.
-- Sufficient free disk space for the engine, sample project, intermediate files, and build cache.
+- At least 100 GB of free disk space recommended for the engine, sample project, downloaded MHR FBX archive, imported assets, intermediate files and build cache.
 - A dedicated Windows account for the runner is recommended.
 
 ## Configure the engine path
@@ -38,7 +38,7 @@ if (-not (Test-Path (Join-Path $ueRoot "Engine\Build\BatchFiles\Build.bat"))) {
 $env:UE_ROOT = $ueRoot
 ```
 
-The workflow checks both `Build.bat` and `UnrealEditor.exe`, and verifies that the sample project's `EngineAssociation` is `5.6`.
+The workflow checks `Build.bat`, `UnrealEditor.exe` and `UnrealEditor-Cmd.exe`, and verifies that the sample project's `EngineAssociation` is `5.6`.
 
 ## Register the GitHub Actions runner
 
@@ -51,20 +51,33 @@ The workflow checks both `Build.bat` and `UnrealEditor.exe`, and verifies that t
 
 Do not commit the downloaded runner package or its `.credentials` files to this repository.
 
+## What the UE 5.6 workflow validates
+
+1. Builds `AutoMindAICompanionSample` for Win64 Development.
+2. Builds `AutoMindAICompanionSampleEditor` for Win64 Development.
+3. Downloads official Meta MHR v1.0.1 `assets.zip` from the upstream release and verifies all seven FBX files against `MHR_FBX_SHA256_MANIFEST.json`.
+4. Runs `tools/import_mhr_lods_into_unreal.py` in `UnrealEditor-Cmd.exe` using the project's enabled Python Editor Script and Editor Scripting Utilities plugins.
+5. Requires one MHR SkeletalMesh with 126 canonical bones, seven LODs, non-zero vertices in every LOD and 117 morph targets.
+6. Packages the AutoMindAI Companion plugin for Win64.
+
+The importer does not transfer legacy skin weights, rename bones, rebuild the hierarchy or modify the source FBX files. It writes `ue56_mhr_import_report.json` only after the import and automated checks pass.
+
 ## Run and verify
 
 - In GitHub, open **Actions → AutoMindAI Unreal Engine 5.6 native validation**.
-- Run the workflow manually with **Run workflow** from an authorized account, or push a change under `Unreal/**` to `ci/ue56-native-validation`.
+- Run the workflow manually with **Run workflow** from an authorized account, or push a change under the listed validation paths to `ci/ue56-native-validation`.
 - Confirm that the runner is shown as **Idle** before dispatch.
-- The job must complete both `AutoMindAICompanionSample Win64 Development` and `AutoMindAICompanionSampleEditor Win64 Development` builds.
-- Inspect the uploaded `ue56-native-build-logs` artifact if a build fails.
+- Confirm all build steps and the native MHR import step complete successfully.
+- Download `ue56-native-build-and-mhr-import-report` and inspect the report and Unreal logs.
 
-A successful native compile validates C++/UHT/editor integration. It does **not** prove live MetaHuman facial animation, curve-name compatibility, Russian phoneme quality, or audio/viseme timing in a running scene. Those require a licensed MetaHuman asset, the project's Face Animation Blueprint wiring, and a Russian audio test fixture.
+A successful commandlet import verifies asset creation and structural import gates. It does **not** by itself prove visual deformation quality, Physics Asset correctness, IK behavior, animation retargeting, MetaHuman RigLogic or facial animation quality. Those require a visual Editor review and recorded deformation tests.
 
 ## Troubleshooting
 
 - **Job remains queued:** verify the runner is online and has the exact `UE5.6` label.
 - **UE_ROOT is missing:** set the user environment variable, then restart the runner process/service.
-- **Build.bat or UnrealEditor.exe missing:** correct `UE_ROOT` to the engine installation root.
-- **Toolchain errors:** install the C++ and Windows SDK components required by that exact UE 5.6 installation.
+- **Build.bat, UnrealEditor.exe or UnrealEditor-Cmd.exe missing:** correct `UE_ROOT` to the engine installation root.
+- **Python commandlet unavailable:** confirm `PythonScriptPlugin` and `EditorScriptingUtilities` are enabled in the sample `.uproject`.
+- **MHR download/hash fails:** do not bypass the SHA-256 check; verify upstream release availability and the committed manifest.
+- **Import reports an existing destination mismatch:** inspect the sample project's generated MHR asset and remove/rename only that disposable sample asset after review. Do not overwrite any production avatar asset.
 - **Out of disk space:** clean only generated build/cache directories after stopping the runner; never delete the engine or source workspace while a job is active.
