@@ -272,7 +272,7 @@
     {
       "index": 33,
       "name": "c_spine0",
-      "name_ru": "Анатомический сегмент c_spine0",
+      "name_ru": "Нижний сегмент туловища / позвоночного столба",
       "side": "midline",
       "region": "axial",
       "role": "deform_or_control"
@@ -280,7 +280,7 @@
     {
       "index": 34,
       "name": "c_spine1",
-      "name_ru": "Анатомический сегмент c_spine1",
+      "name_ru": "Нижнегрудной сегмент позвоночника",
       "side": "midline",
       "region": "axial",
       "role": "deform_or_control"
@@ -288,7 +288,7 @@
     {
       "index": 35,
       "name": "c_spine2",
-      "name_ru": "Анатомический сегмент c_spine2",
+      "name_ru": "Среднегрудной сегмент позвоночника",
       "side": "midline",
       "region": "axial",
       "role": "deform_or_control"
@@ -296,7 +296,7 @@
     {
       "index": 36,
       "name": "c_spine3",
-      "name_ru": "Анатомический сегмент c_spine3",
+      "name_ru": "Верхнегрудной сегмент позвоночника",
       "side": "midline",
       "region": "axial",
       "role": "deform_or_control"
@@ -328,7 +328,7 @@
     {
       "index": 40,
       "name": "r_wrist_twist",
-      "name_ru": "Вспомогательная twist-кость  № (справа)",
+      "name_ru": "Вспомогательная кость вращения правого запястья",
       "side": "right",
       "region": "upper_limb",
       "role": "deform_or_control"
@@ -616,7 +616,7 @@
     {
       "index": 76,
       "name": "l_wrist_twist",
-      "name_ru": "Вспомогательная twist-кость  № (слева)",
+      "name_ru": "Вспомогательная кость вращения левого запястья",
       "side": "left",
       "region": "upper_limb",
       "role": "deform_or_control"
@@ -880,7 +880,7 @@
     {
       "index": 109,
       "name": "c_neck",
-      "name_ru": "Анатомический сегмент c_neck",
+      "name_ru": "Шейный сегмент позвоночника",
       "side": "midline",
       "region": "axial",
       "role": "deform_or_control"
@@ -888,7 +888,7 @@
     {
       "index": 110,
       "name": "c_neck_twist1_proc",
-      "name_ru": "Вспомогательная twist-кость neck №1",
+      "name_ru": "Вспомогательная twist-кость шеи, сегмент 1",
       "side": "midline",
       "region": "axial",
       "role": "helper_or_twist"
@@ -896,7 +896,7 @@
     {
       "index": 111,
       "name": "c_neck_twist0_proc",
-      "name_ru": "Вспомогательная twist-кость neck №0",
+      "name_ru": "Вспомогательная twist-кость шеи, сегмент 0",
       "side": "midline",
       "region": "axial",
       "role": "helper_or_twist"
@@ -936,7 +936,7 @@
     {
       "index": 116,
       "name": "c_tongue0",
-      "name_ru": "Анатомический сегмент c_tongue0",
+      "name_ru": "Язык: основание",
       "side": "midline",
       "region": "head_neck",
       "role": "deform_or_control"
@@ -944,7 +944,7 @@
     {
       "index": 117,
       "name": "c_tongue1",
-      "name_ru": "Анатомический сегмент c_tongue1",
+      "name_ru": "Язык: задний сегмент",
       "side": "midline",
       "region": "head_neck",
       "role": "deform_or_control"
@@ -952,7 +952,7 @@
     {
       "index": 118,
       "name": "c_tongue2",
-      "name_ru": "Анатомический сегмент c_tongue2",
+      "name_ru": "Язык: средний сегмент",
       "side": "midline",
       "region": "head_neck",
       "role": "deform_or_control"
@@ -960,7 +960,7 @@
     {
       "index": 119,
       "name": "c_tongue3",
-      "name_ru": "Анатомический сегмент c_tongue3",
+      "name_ru": "Язык: передний сегмент",
       "side": "midline",
       "region": "head_neck",
       "role": "deform_or_control"
@@ -968,7 +968,7 @@
     {
       "index": 120,
       "name": "c_tongue4",
-      "name_ru": "Анатомический сегмент c_tongue4",
+      "name_ru": "Язык: кончик",
       "side": "midline",
       "region": "head_neck",
       "role": "deform_or_control"
