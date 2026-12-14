@@ -135,7 +135,8 @@ for lod_index in range(EXPECTED_LOD_COUNT):
 morph_count = validate_skeletal_mesh(
     skeletal_mesh, expected_bones, "Final post-import validation"
 )
-unreal.EditorAssetLibrary.save_loaded_asset(skeletal_mesh)
+if not unreal.EditorAssetLibrary.save_loaded_asset(skeletal_mesh):
+    raise RuntimeError("Unreal Editor failed to save the imported MHR SkeletalMesh.")
 
 report = {
     "status": "PASS",
