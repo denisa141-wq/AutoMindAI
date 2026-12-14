@@ -12,7 +12,8 @@ from pathlib import PurePosixPath
 
 
 def _unique(values, label, errors):
-    if len(values) != len(set(values)):
+    valid = [value for value in values if isinstance(value, str) and value]
+    if len(valid) != len(set(valid)):
         errors.append(f"{label}: duplicate identifiers")
 
 
