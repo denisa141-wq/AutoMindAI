@@ -62,7 +62,7 @@ def snapshot_source(armature):
             ]
             for obj in bpy.context.scene.objects
             if obj.type == "MESH" and any(mod.type == "ARMATURE" and mod.object == armature for mod in obj.modifiers)
-        },,
+        },
     }
 
 
@@ -123,6 +123,7 @@ def main():
     data = bpy.data.armatures.new("AutoMindAI_Anatomical_Auxiliary_Data")
     obj = bpy.data.objects.new("AutoMindAI_Anatomical_Auxiliary_Rig", data)
     bpy.context.scene.collection.objects.link(obj)
+    obj.matrix_world = source.matrix_world.copy()
     bpy.context.view_layer.objects.active = obj
     obj.select_set(True)
     source.select_set(False)
@@ -142,7 +143,13 @@ def main():
         # Apply the reviewed local orientation as bone roll around its longitudinal axis.
         direction = (tail - head).normalized()
         desired_y = quat @ Vector((0.0, 1.0, 0.0))
-        bone.align_roll(desired_y - direction * desired_y.dot(direction))
+        roll_axis = desired_y - direction * desired_y.dot(direction)
+        if roll_axis.length <= 1e-6:
+            fallback = quat @ Vector((1.0, 0.0, 0.0))
+            roll_axis = fallback - direction * fallback.dot(direction)
+        if roll_axis.length <= 1e-6:
+            raise ValueError(record['id'] + ': orientation cannot define a stable bone roll')
+        bone.align_roll(roll_axis)
     bpy.ops.object.mode_set(mode="OBJECT")
 
     after = snapshot_source(source)
