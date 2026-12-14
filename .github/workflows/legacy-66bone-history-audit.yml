@@ -47,6 +47,9 @@ jobs:
           print("MHR-126 primary skeleton contract: verified")
           PY
 
+      - name: Validate tracked source manifest
+        run: python tools/update_file_manifest.py --check
+
       - name: Test GLB skeleton inventory classification
         run: PYTHONPATH=. python tests/test_legacy_66bone_history_audit.py
 
