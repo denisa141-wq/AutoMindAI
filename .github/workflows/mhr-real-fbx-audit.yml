@@ -11,6 +11,8 @@ on:
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
+      - "tools/build_anatomical_auxiliary_armature.py"
+      - "assets/anatomical_auxiliary_bones_v1.json"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
@@ -159,6 +161,8 @@ jobs:
 
       - name: Test MHR rig compatibility audit
         run: python tests/test_mhr_rig_compatibility.py
+      - name: Verify auxiliary armature builder blocks uncalibrated anatomy
+        run: blender --background --python-exit-code 1 --python tools/build_anatomical_auxiliary_armature.py -- --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" --catalog assets/anatomical_auxiliary_bones_v1.json --out "$RUNNER_TEMP/mhr-blender-report/auxiliary-anatomical-rig.blend" --report "$RUNNER_TEMP/mhr-blender-report/auxiliary-anatomical-rig-report.json" --validate-only
 
       - name: Audit MHR to AutoMindAI rig compatibility
         run: |
