@@ -69,6 +69,20 @@ def bounds_world(obj):
     return {"min": lo, "max": hi, "extent": [hi[i] - lo[i] for i in range(3)]}
 
 
+def bounds_armature(armature):
+    # Armature objects commonly have an empty object-level bounding box.
+    # Measure actual rest-pose bone endpoints in world space instead.
+    points = []
+    for bone in armature.data.bones:
+        points.append(armature.matrix_world @ Vector(bone.head_local))
+        points.append(armature.matrix_world @ Vector(bone.tail_local))
+    if not points:
+        raise RuntimeError("MHR armature has no bones")
+    lo = [min(p[i] for p in points) for i in range(3)]
+    hi = [max(p[i] for p in points) for i in range(3)]
+    return {"min": lo, "max": hi, "extent": [hi[i] - lo[i] for i in range(3)]}
+
+
 def import_stl(path: Path, target):
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -220,7 +234,7 @@ def main():
             "bone_count": len(armature.data.bones),
             "head_bone": "c_head",
             "jaw_bone": "c_jaw",
-            "bounds_world": bounds_world(armature),
+            "bounds_world": bounds_armature(armature),
             "source_meshes": [{"name": o.name, "bounds_world": bounds_world(o),
                                "vertex_count": len(o.data.vertices)} for o in meshes],
         },
