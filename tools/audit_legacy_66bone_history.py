@@ -22,6 +22,7 @@ BINARY_ASSET_SUFFIXES = {".glb", ".gltf", ".fbx", ".blend", ".usd", ".usdz"}
 AUDIT_TOOL_PATHS = {
     "tools/audit_legacy_66bone_history.py",
     "tests/test_legacy_66bone_history_audit.py",
+    "tests/test_legacy_history_purge_workflow.py",
     ".github/workflows/purge-legacy-66bone-history.yml",
     ".github/workflows/legacy-66bone-history-audit.yml",
 }
