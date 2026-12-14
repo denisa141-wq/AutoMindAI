@@ -144,6 +144,9 @@ jobs:
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
 
+      - name: Install pytest for MHR regression tests
+        run: python -m pip install --disable-pip-version-check pytest
+
       - name: Test semantic parent-chain resolver
         run: python -m pytest -q tests/test_mhr_parent_chain.py
 
