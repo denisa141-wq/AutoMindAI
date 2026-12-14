@@ -6,11 +6,11 @@ Status: STL integrity/topology audit passed; coordinate-frame, anatomical-landma
 
 Add a separate cranial/facial skeleton reference without replacing the Meta MHR v1.0.1 LOD0 head mesh or changing its 126-joint rig.
 
-The user previously supplied two STL files in Dropbox metadata:
+The user supplied two STL files directly in this conversation:
 - `SKULL_CRANIAL_MAXILLA.stl` — reported size 41,478,484 bytes.
 - `SKULL_MANDIBLE.stl` — reported size 3,785,484 bytes.
 
-Оба STL-файла получены и проверены 2026-12-15. Оба файла — бинарные STL Rhino; размеры и SHA-256 зафиксированы в `assets/skull_reference_stl_audit.v1.json`. Топология обеих сеток прошла первичную проверку. Точное анатомическое покрытие первого меша по-прежнему не подтверждено только его именем; необходима проверка ориентиров и поверхностей.
+Пользователь указал источник моделей: Visible Human. Точная коллекция/серия Visible Human, донор, способ получения STL и версия исходных данных пока не установлены. Оба STL-файла получены и проверены 2026-12-15. Оба файла — бинарные STL Rhino; размеры и SHA-256 зафиксированы в `assets/skull_reference_stl_audit.v1.json`. Топология обеих сеток прошла первичную проверку. Точное анатомическое покрытие первого меша по-прежнему не подтверждено только его именем; необходима проверка ориентиров и поверхностей.
 
 ## Reference organization
 
@@ -71,7 +71,7 @@ This license applies to the current LSDB distribution, **not automatically to th
 - In the supplied numeric coordinate values, the mandible lies below the cranial mesh and their bounding regions overlap. This is only a preliminary geometric observation, not proof of correct occlusion, bite, or condylar articulation.
 - STL does not encode linear units. The dimensions are plausible if interpreted as millimetres, but this is not evidence sufficient to declare mm.
 - Axes, handedness, origin and transform are unknown.
-- Originating dataset/author and license are unknown. Redistribution and commercial use are not cleared.
+- Пользователь идентифицировал источник как Visible Human. Точная коллекция/серия, донор и происхождение STL-производных не подтверждены. Лицензионные/условия использования именно этих STL требуют сверки с точным набором данных; распространение и коммерческое использование пока не разрешены.
 - No mesh was transformed, repaired, merged, attached to MHR, or used for skinning/deformation.
 
 Detailed machine-readable report: `assets/skull_reference_stl_audit.v1.json`.
@@ -80,6 +80,11 @@ Detailed machine-readable report: `assets/skull_reference_stl_audit.v1.json`.
 - Binary file integrity and mesh topology: PASSED for both files.
 - Coordinate frame and units: PENDING.
 - Anatomical landmark and joint fit review: PENDING.
-- Source provenance and license: PENDING.
+- Source family: USER-IDENTIFIED AS VISIBLE HUMAN; exact collection/series and STL derivation PENDING.
+- License/terms for these STL derivatives: PENDING exact source match.
 - Blender scene import and final multi-view render: NOT YET PERFORMED.
 - MHR-126, source FBX, bind pose, hierarchy, skin weights and facial animation remain unchanged.
+
+## Visible Human source note
+
+The user identified the skull pair as originating from Visible Human. This is recorded as user-provided provenance, not as independently verified file lineage. The NLM Visible Human Project includes male/female whole-body image datasets and additional head images; the exact collection and donor behind these STL derivatives must still be identified. NLM states that access to its datasets has been governed by current Terms and Conditions since July 2019; these terms and source attribution must be checked against the exact derivative workflow before repository redistribution or commercial release. See https://www.nlm.nih.gov/research/visible/index.html and https://www.nlm.nih.gov/research/visible/getting_data.html.
