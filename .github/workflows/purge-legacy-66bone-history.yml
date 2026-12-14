@@ -164,8 +164,8 @@ jobs:
           set -euo pipefail
           git --git-dir="$MIRROR" remote remove origin || true
           git --git-dir="$MIRROR" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git --git-dir="$MIRROR" push --force --prune --all origin
-          git --git-dir="$MIRROR" push --force --prune --tags origin
+          git --git-dir="$MIRROR" push --force --prune --atomic origin \
+            '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
 
       - name: Verify remote refs after rewrite
         if: inputs.mode == 'rewrite'
