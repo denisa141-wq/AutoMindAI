@@ -21,6 +21,7 @@ PATTERNS = {
 BINARY_ASSET_SUFFIXES = {".glb", ".gltf", ".fbx", ".blend", ".usd", ".usdz"}
 AUDIT_TOOL_PATHS = {
     "tools/audit_legacy_66bone_history.py",
+    "tests/test_legacy_66bone_history_audit.py",
     ".github/workflows/legacy-66bone-history-audit.yml",
 }
 MAX_PATHS_PER_BLOB = 100
