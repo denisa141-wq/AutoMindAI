@@ -10,7 +10,7 @@ Resolve muscle attachment references against exact names in the imported Meta MH
 - No fuzzy matching, side inference, automatic left/right swapping, or silent fallback.
 - Each muscle route stores origin and insertion bone names plus local coordinates.
 - Non-finite coordinates are rejected.
-- Name resolution alone does not enable deformation. Surface landmarks must be calibrated and reviewed against native MHR geometry.
+- Name resolution alone never enables deformation. This resolver has no API to mark a route calibrated; a separately validated calibration artifact and review gate are required before any future deformation integration.
 - The module does not modify the 126-bone skeleton, bind pose, mesh, skin weights, or current MuscleSystem API.
 
 ## Integration boundary
