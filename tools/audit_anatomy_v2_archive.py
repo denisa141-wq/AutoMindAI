@@ -21,7 +21,7 @@ def validate_payload(model: dict, obj_text: str) -> dict:
     frame = model.get("frame", {})
     if units != {"length": "cm", "angle": "deg"}:
         errors.append(f"unexpected units: {units!r}")
-    if frame.get("up") != "+Z" or frame.get("forward") != "-Y":
+    if not isinstance(frame, str) or "+Z up" not in frame or "-Y forward" not in frame:
         errors.append(f"unexpected coordinate frame: {frame!r}")
 
     bones = model.get("bones", [])
