@@ -1,6 +1,8 @@
 name: Purge retired 66-bone rig from Git history
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -35,7 +37,7 @@ jobs:
       - name: Validate destructive confirmation
         shell: bash
         env:
-          MODE: ${{ inputs.mode }}
+          MODE: ${{ inputs.mode || 'audit' }}
           CONFIRMATION: ${{ inputs.confirmation }}
         run: |
           set -euo pipefail
@@ -87,6 +89,14 @@ jobs:
           set -euo pipefail
           git --git-dir="$MIRROR" bundle create "$RUNNER_TEMP/AutoMindAI-before-history-rewrite.bundle" --all
           test -s "$RUNNER_TEMP/AutoMindAI-before-history-rewrite.bundle"
+
+      - name: Preserve pre-rewrite bundle as a protected Actions artifact
+        if: inputs.mode == 'rewrite'
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-pre-history-rewrite-bundle-${{ github.run_id }}
+          path: ${{ runner.temp }}/AutoMindAI-before-history-rewrite.bundle
+          retention-days: 90
 
       - name: Rewrite all branch and tag histories
         if: inputs.mode == 'rewrite'
@@ -193,4 +203,3 @@ jobs:
             fi
           done < "$RUNNER_TEMP/forbidden-paths.txt"
           echo "All requested refs were rewritten. MHR-126 catalog remains intact." >> "$GITHUB_STEP_SUMMARY"
-          rm -f "$RUNNER_TEMP/AutoMindAI-before-history-rewrite.bundle"
