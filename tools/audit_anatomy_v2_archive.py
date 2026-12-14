@@ -151,8 +151,10 @@ def validate_payload(model: dict, obj_text: str) -> dict:
                 errors.append(f"muscle {muscle.get('id')}: {field} must be an object")
                 point = {}
             point_bone = point.get("bone")
-            if not isinstance(point_bone, str) or point_bone not in bone_set:
-                errors.append(f"muscle {muscle.get('id')}: unknown/invalid {field} bone")
+            if not isinstance(point_bone, str) or not point_bone:
+                errors.append(f"muscle {muscle.get('id')}: invalid {field} bone")
+            elif point_bone not in bone_set:
+                errors.append(f"muscle {muscle.get('id')}: unknown {field} bone {point_bone}")
             if not _vector(point.get("local")):
                 errors.append(f"muscle {muscle.get('id')}: invalid/non-finite {field} local vector")
         crossed_joints = muscle.get("crossed_joints", [])
