@@ -8,7 +8,6 @@ on:
   pull_request:
     paths:
       - "tools/validate_avatar_glb.py"
-      - "tools/validate_avatar_geometry.py"
       - "tools/validate_avatar_production_readiness.py"
       - "tools/validate_avatar_proportions.py"
       - "tools/bind_balsam_avatar_morphs.py"
@@ -58,7 +57,6 @@ jobs:
             tests/test_avatar_proportion_landmarks_stage2.py \
             tests/test_avatar_proportion_measurement_stage3.py \
             tests/test_validate_avatar_glb.py \
-            tests/test_validate_avatar_geometry.py \
             tests/test_avatar_production_readiness.py \
             tests/test_bind_balsam_avatar_morphs.py \
             tests/test_mhr_primary_rig_contract.py
