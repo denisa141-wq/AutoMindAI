@@ -113,8 +113,8 @@ def validate_payload(model: dict, obj_text: str) -> dict:
             parent_map[name] = parent if isinstance(parent, str) and parent else None
         if not parent:
             roots.append(name)
-        elif parent not in bone_set:
-            errors.append(f"bone {name}: unknown parent {parent}")
+        elif not isinstance(parent, str) or parent not in bone_set:
+            errors.append(f"bone {name}: unknown/invalid parent {parent}")
         head, tail = bone.get("head"), bone.get("tail")
         if not _vector(head):
             errors.append(f"bone {name}: invalid/non-finite head vector")
@@ -140,15 +140,19 @@ def validate_payload(model: dict, obj_text: str) -> dict:
     for joint in joints:
         for field in ("parent_bone", "child_bone"):
             value = joint.get(field)
-            if value not in bone_set:
-                errors.append(f"joint {joint.get('id')}: unknown {field} {value}")
+            if not isinstance(value, str) or value not in bone_set:
+                errors.append(f"joint {joint.get('id')}: unknown/invalid {field} {value}")
         if not _vector(joint.get("center")):
             errors.append(f"joint {joint.get('id')}: invalid/non-finite center vector")
     for muscle in muscles:
         for field in ("origin", "insertion"):
             point = muscle.get(field, {})
-            if point.get("bone") not in bone_set:
-                errors.append(f"muscle {muscle.get('id')}: unknown {field} bone")
+            if not isinstance(point, dict):
+                errors.append(f"muscle {muscle.get('id')}: {field} must be an object")
+                point = {}
+            point_bone = point.get("bone")
+            if not isinstance(point_bone, str) or point_bone not in bone_set:
+                errors.append(f"muscle {muscle.get('id')}: unknown/invalid {field} bone")
             if not _vector(point.get("local")):
                 errors.append(f"muscle {muscle.get('id')}: invalid/non-finite {field} local vector")
         crossed_joints = muscle.get("crossed_joints", [])
@@ -162,11 +166,14 @@ def validate_payload(model: dict, obj_text: str) -> dict:
         if not isinstance(rest, (int, float)) or isinstance(rest, bool) or not math.isfinite(rest) or rest <= 0:
             errors.append(f"muscle {muscle.get('id')}: invalid rest_length")
     for tendon in tendons:
-        if tendon.get("muscle") not in muscle_set:
-            errors.append(f"tendon {tendon.get('id')}: unknown muscle")
-        if tendon.get("bone") not in bone_set:
-            errors.append(f"tendon {tendon.get('id')}: unknown bone")
-        if tendon.get("end") not in {"origin", "insertion"}:
+        tendon_muscle = tendon.get("muscle")
+        tendon_bone = tendon.get("bone")
+        tendon_end = tendon.get("end")
+        if not isinstance(tendon_muscle, str) or tendon_muscle not in muscle_set:
+            errors.append(f"tendon {tendon.get('id')}: unknown/invalid muscle")
+        if not isinstance(tendon_bone, str) or tendon_bone not in bone_set:
+            errors.append(f"tendon {tendon.get('id')}: unknown/invalid bone")
+        if not isinstance(tendon_end, str) or tendon_end not in {"origin", "insertion"}:
             errors.append(f"tendon {tendon.get('id')}: invalid end")
         length = tendon.get("rest_length")
         if not isinstance(length, (int, float)) or isinstance(length, bool) or not math.isfinite(length) or length <= 0:
