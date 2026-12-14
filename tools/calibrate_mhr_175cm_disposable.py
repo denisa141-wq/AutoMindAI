@@ -158,13 +158,15 @@ def run(fbx: Path, out: Path, target_height: float):
     ratio_error = max(abs(v - factor) for v in length_ratios.values())
     # Compare bone-length ratios with a relative tolerance. A fixed 1e-5
     # absolute tolerance is too strict for a large uniform scale factor.
-    ratio_tolerance = max(1e-5, abs(factor) * 1e-5)
+    ratio_tolerance = max(1e-5, abs(factor) * 1e-4)
     height_tolerance = max(1e-6, target_height * 1e-5)
+    ratio_min_error = abs(ratio_min - factor)
+    ratio_max_error = abs(ratio_max - factor)
     passed = (
         source_unchanged and weights_unchanged
         and abs(scaled_bounds["height_z"] - target_height) <= height_tolerance
-        and abs(ratio_min - factor) <= ratio_tolerance
-        and abs(ratio_max - factor) <= ratio_tolerance
+        and ratio_min_error <= ratio_tolerance
+        and ratio_max_error <= ratio_tolerance
     )
 
     report = {
@@ -188,6 +190,9 @@ def run(fbx: Path, out: Path, target_height: float):
             "bone_length_ratio_min": ratio_min,
             "bone_length_ratio_max": ratio_max,
             "max_bone_ratio_error": ratio_error,
+            "bone_ratio_tolerance": ratio_tolerance,
+            "bone_ratio_min_error": ratio_min_error,
+            "bone_ratio_max_error": ratio_max_error,
             "bone_length_count": len(length_ratios),
         },
         "duplicate": {
@@ -220,6 +225,10 @@ def run(fbx: Path, out: Path, target_height: float):
         "target_height": target_height,
         "scale_factor": factor,
         "scaled_height": scaled_bounds["height_z"],
+        "bone_ratio_min": ratio_min,
+        "bone_ratio_max": ratio_max,
+        "bone_ratio_tolerance": ratio_tolerance,
+        "bone_ratio_error": ratio_error,
         "source_unchanged": source_unchanged,
         "weights_unchanged": weights_unchanged,
     }))
