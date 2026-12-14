@@ -138,6 +138,7 @@ jobs:
             "tests/test_mhr_anatomy_staging.py"
             "tools/render_mhr_anatomy_comparison.py"
           )
+          printf "%s\\n" "${forbidden_paths[@]}" > "$RUNNER_TEMP/forbidden-paths.txt"
           git --git-dir="$MIRROR" rev-list --objects --all > "$RUNNER_TEMP/remaining-objects.txt"
           for path in "${forbidden_paths[@]}"; do
             if grep -F " $path" "$RUNNER_TEMP/remaining-objects.txt"; then
@@ -173,9 +174,11 @@ jobs:
           set -euo pipefail
           git --git-dir="$MIRROR" fetch --force --prune origin '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
           git --git-dir="$MIRROR" rev-list --objects --all > "$RUNNER_TEMP/remote-objects.txt"
-          if grep -E ' (tools/create_assistant_glb\.py|tools/validate_avatar_geometry\.py|tests/test_avatar_(muscle_stage1|skeleton_stage1|skeleton_stage2|tongue_asset_contract|head_proportion_stage5|head_geometry_contract|connective_tissue_stage2)\.py)$' "$RUNNER_TEMP/remote-objects.txt"; then
-            echo "Legacy generator or legacy rig test path remains reachable after push."
-            exit 1
-          fi
+          while IFS= read -r path; do
+            if grep -F " $path" "$RUNNER_TEMP/remote-objects.txt"; then
+              echo "Filtered path remains reachable after push: $path"
+              exit 1
+            fi
+          done < "$RUNNER_TEMP/forbidden-paths.txt"
           echo "All requested refs were rewritten. MHR-126 catalog remains intact." >> "$GITHUB_STEP_SUMMARY"
           rm -f "$RUNNER_TEMP/AutoMindAI-before-history-rewrite.bundle"
