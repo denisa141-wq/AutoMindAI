@@ -363,48 +363,19 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     else()
         message(STATUS "Qt WebSockets not found: UE5 companion integration is disabled")
     endif()
-    if(AUTOMINDAI_BALSAM_EXECUTABLE AND AUTOMINDAI_BLENDER_EXECUTABLE AND Python3_Interpreter_FOUND)
-        set(AUTOMINDAI_RIGGED_AVATAR_DIR "${CMAKE_CURRENT_BINARY_DIR}/rigged_avatar")
-        set(AUTOMINDAI_RIGGED_AVATAR_GLB "${CMAKE_CURRENT_BINARY_DIR}/generated_avatar/automindai_assistant_female.glb")
-        set(AUTOMINDAI_RIGGED_AVATAR_QML "${AUTOMINDAI_RIGGED_AVATAR_DIR}/Automindai_assistant_female.qml")
-        add_custom_command(
-            OUTPUT "${AUTOMINDAI_RIGGED_AVATAR_GLB}"
-            COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/generated_avatar"
-            COMMAND ${AUTOMINDAI_BLENDER_EXECUTABLE} --background
-                --python "${CMAKE_CURRENT_SOURCE_DIR}/tools/create_assistant_glb.py" --
-                --output "${AUTOMINDAI_RIGGED_AVATAR_GLB}" --skip-preview
-            DEPENDS
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/create_assistant_glb.py"
-                "${CMAKE_CURRENT_SOURCE_DIR}/assets/avatar_rig_manifest.json"
-            COMMENT "Generating the rigged assistant GLB source asset"
-            VERBATIM
-        )
-        add_custom_command(
-            OUTPUT "${AUTOMINDAI_RIGGED_AVATAR_QML}"
-            COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_balsam_avatar.py"
-                --balsam "${AUTOMINDAI_BALSAM_EXECUTABLE}"
-                --input "${AUTOMINDAI_RIGGED_AVATAR_GLB}"
-                --output "${AUTOMINDAI_RIGGED_AVATAR_DIR}"
-            DEPENDS
-                "${AUTOMINDAI_RIGGED_AVATAR_GLB}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/build_balsam_avatar.py"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tools/bind_balsam_avatar_morphs.py"
-            COMMENT "Generating Qt Quick 3D rigged assistant avatar with semantic facial controls"
-            VERBATIM
-        )
-        add_custom_target(automindai_rigged_avatar DEPENDS "${AUTOMINDAI_RIGGED_AVATAR_QML}")
-        add_dependencies(automindai_gui automindai_rigged_avatar)
-        add_custom_command(TARGET automindai_gui POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${AUTOMINDAI_RIGGED_AVATAR_DIR}"
-                "$<TARGET_FILE_DIR:automindai_gui>/avatar"
-            COMMENT "Copying rigged avatar QML and mesh resources beside the application"
-        )
-        target_compile_definitions(automindai_gui PRIVATE AUTOMINDAI_HAS_RIGGED_AVATAR=1)
-    elseif(AUTOMINDAI_REQUIRE_BALSAM)
-        message(FATAL_ERROR "Blender 4.2+, Python 3 and Qt Balsam are required for the rigged avatar pipeline")
+    # The former procedural avatar generator used the retired 66-bone rig.
+    # Do not generate or package that rig. The Qt companion uses its built-in
+    # non-rigged presentation until the canonical MHR-126 asset is wired into
+    # this pipeline; UE5.6 remains the native MHR runtime path.
+    if(AUTOMINDAI_REQUIRE_BALSAM)
+        message(FATAL_ERROR
+            "The legacy procedural avatar pipeline has been retired. "
+            "A Qt MHR-126 asset pipeline is not yet configured; "
+            "disable AUTOMINDAI_REQUIRE_BALSAM or use the UE5.6 MHR runtime.")
     else()
-        message(STATUS "Blender/Balsam/Python unavailable: built-in rigged avatar disabled; GLB preview remains available")
+        message(STATUS
+            "Legacy procedural avatar generation is disabled; "
+            "using the built-in Qt avatar presentation until MHR-126 Qt import is available.")
     endif()
 
     qt_add_qml_module(automindai_gui
