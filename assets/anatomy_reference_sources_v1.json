@@ -114,21 +114,22 @@
         "STEP"
       ],
       "provenance": "Dataset page states it derives from Visible Human Project aligned whole-body CT, using the University of Denver aligned CT series.",
-      "license": "UNVERIFIED",
-      "license_url": null,
-      "verification_status": "DO_NOT_DOWNLOAD_OR_INTEGRATE_UNTIL_LICENSE_AND_PROVENANCE_AUDIT",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "verification_status": "DECLARED_CC_BY_4_0_PROVENANCE_AND_FILE_SCOPE_REVIEW_REQUIRED",
       "limitations": [
         "This is a third-party derivative, not the original University of Denver lower-extremity geometry release.",
-        "The upstream CC BY 4.0 license does not automatically establish the license of this derivative.",
         "Dataset page reports grouped labels for phalanges, skull, sternum and sacrum/coccyx.",
-        "Verify repository revision, data files, license terms, attribution, redistribution rights, metadata, units and coordinate frame."
+        "Verify repository revision, data files, license terms, attribution, redistribution rights, metadata, units and coordinate frame.",
+        "The dataset card declares CC BY 4.0 for this derivative dataset; retain both source-paper and dataset attribution and verify exact revision and included-file scope before redistribution."
       ],
       "integration_policy": {
         "reference_only_after_license_review": true,
         "preserve_mhr_126": true,
         "runtime_deformation_enabled": false,
         "skin_weights_transfer_allowed": false
-      }
+      },
+      "license_evidence": "Dataset card on Hugging Face declares cc-by-4.0; this is the dataset publisher's stated license and should be retained with attribution and exact revision."
     }
   ]
 }
