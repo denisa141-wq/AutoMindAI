@@ -25,3 +25,8 @@
 - Координаты мышечных прикреплений, сухожилий и связок требуют Blender-калибровки.
 - Нужны Blender deformation tests на disposable copy и проверка импорта в UE5.6.
 - Нельзя считать эту работу завершённой анатомической деформацией до прохождения этих проверок.
+
+
+## MHR bone display labels
+
+The primary MHR-126 export uses the canonical source bone identifiers (for example, `c_spine3`, `l_uparm`, and `l_talocrural`) unchanged. The complete 126-entry catalog supplies English UI labels through `name_en` and Russian secondary descriptions through `name_ru`. The Blender export pipeline embeds these values into each corresponding glTF joint node under `extras.automindai_bone_label`. This is display metadata only: it does not rename bones or alter hierarchy, bind pose, mesh geometry, or skin weights. The exporter fails closed if the catalog and exported 126 joints do not match exactly.
