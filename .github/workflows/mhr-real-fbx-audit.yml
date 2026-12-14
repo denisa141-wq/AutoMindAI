@@ -154,7 +154,7 @@ jobs:
             --python tools/calibrate_mhr_175cm_disposable.py -- \
             --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
             --out "$RUNNER_TEMP/mhr-blender-report/175cm-calibration" \
-            --target-height 175.0
+            --target-height 1.75
 
       - name: Test MHR rig compatibility audit
         run: python tests/test_mhr_rig_compatibility.py
