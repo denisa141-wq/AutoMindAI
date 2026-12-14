@@ -75,6 +75,7 @@ assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
 assets/mhr_126_bone_catalog_ru.json
 assets/mhr_126_muscle_bindings.json
+assets/mhr_126_surface_calibration_queue.json
 assets/mhr_expression_map_v1.json
 assets/mhr_skeleton_mapping_v1.json
 assets/open_anatomy_source_manifest.json
@@ -140,6 +141,7 @@ docs/MHR_FBX_GIT_LFS_STAGE4.md
 docs/MHR_LEGACY_ANATOMY_STAGING.md
 docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md
 docs/MHR_SKELETON_TRANSFER_STAGE9.md
+docs/MHR_SURFACE_CALIBRATION_INVENTORY_RU.md
 docs/OBD2_FOUNDATION.md
 docs/ONNXRUNTIME_GENAI.md
 docs/OPEN_ANATOMY_INTEGRATION_PREFLIGHT.md
@@ -441,6 +443,7 @@ tests/test_generate_avatar_morph_manifest.py
 tests/test_legacy_66bone_history_audit.py
 tests/test_legacy_history_purge_workflow.py
 tests/test_mhr_bone_name_catalog_contract.py
+tests/test_mhr_surface_calibration_queue.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_import_scripts.py
 tests/test_mhr_muscle_binding_registry.py
