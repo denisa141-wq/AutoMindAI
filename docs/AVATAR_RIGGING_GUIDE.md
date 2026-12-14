@@ -1,77 +1,32 @@
 # AutoMindAI avatar rigging guide
 
-This guide is the production asset contract for the first animated assistant character. The reference portrait is a visual target only; it is not itself a rigged model.
+## Canonical skeleton
 
-## Required facial morph targets
+The only permitted full-body skeleton is the official Meta MHR v1.0.1 LOD0 rig with exactly 126 joints.
 
-Create these glTF morph targets on the face mesh. Names are case-sensitive and must be exported in `mesh.extras.targetNames`.
+- Preserve all native joint names, hierarchy, bind pose and source skin weights.
+- Use `assets/mhr_126_bone_catalog_ru.json` for English UI labels and Russian descriptions.
+- Display labels are metadata only; they must never rename glTF nodes or runtime bones.
+- Validate the exported GLB against the 126-joint catalog and inspect all seven source LODs.
 
-| Morph target | Purpose |
-| --- | --- |
-| `eyeBlinkLeft`, `eyeBlinkRight` | Independent eyelid closure |
-| `browDownLeft`, `browDownRight` | Frown / concern |
-| `browInnerUpLeft`, `browInnerUpRight` | Sad expression |
-| `mouthSmileLeft`, `mouthSmileRight` | Smile / happiness |
-| `mouthFrownLeft`, `mouthFrownRight` | Sad mouth |
-| `jawOpen` | Open mouth / future speech |
-| `mouthPucker` | Lip pursing / future visemes |
+## Facial animation
 
-The first runtime adapter will combine these weights rather than relying on one baked expression per emotion. Keep neutral at weight 0 and clamp each target to 0..1.
+The MHR expression runtime adapter is the integration path for facial controls. The expression map and the actual imported mesh must agree on every channel before the channel is enabled.
 
-## Required skin joints
+Required validation includes independent blink, brow, gaze, jaw, lip and tongue motion. A declared expression channel is not proof that the target mesh contains a working morph or joint binding.
 
-These exact joint names must exist in the glTF node list and be referenced by at least one `skin.joints` array:
+## Muscle and connective tissue
 
-- `Neck` and `Head` for head pose.
-- `Eye.L` and `Eye.R` for eye direction.
-- `Hair.Front.01` and `Hair.Front.02` for front locks.
-- `Hair.Side.L.01` and `Hair.Side.R.01` for side locks.
+`assets/mhr_126_muscle_bindings.json` currently contains 26 coarse muscle-to-segment mappings. It does not contain calibrated anatomical origins, insertions, entheses or production attachment coordinates.
 
-Hair meshes must have valid skin weights for the hair joints. Use additional child joints for longer strands if needed; the adapter can later support more than one segment per lock.
+No production muscle, tendon or ligament deformation is currently claimed. Calibrate landmarks directly on the MHR surface and validate weights on disposable duplicates before runtime use.
 
-## Blender export checklist
+## Qt and Unreal runtime
 
-1. Keep the character mesh, armature, face shape keys and hair weights in one Blender scene.
-2. Apply object scale and rotation before binding the mesh to the armature.
-3. Ensure every required joint has a unique exact name and is included in the exported skin.
-4. Create all required face shape keys on the face mesh. Avoid duplicate names.
-5. Give hair locks enough geometry segments to bend; weight them to the named hair joints with smooth transitions.
-6. Export glTF 2.0 as binary `.glb`, with skinning and shape keys enabled.
-7. Keep texture images embedded or use valid relative paths. Do not rely on temporary absolute paths.
-8. Run `python tools/validate_avatar_glb.py path/to/assistant.glb`.
-9. Open the exported GLB in a viewer and visually test blinking, every expression, head movement and hair deformation.
+The former Qt/Balsam procedural avatar generator has been retired because it produced a different skeleton. The Qt companion uses its built-in presentation until a Qt-native MHR-126 asset pipeline is implemented.
+
+UE5.6 is the native MHR runtime target. Import, animation, IK, Physics Asset, facial controls, skin deformation and LOD behavior must be validated in UE5.6 on supported hardware before production release.
 
 ## Validation limits
 
-The validator checks file structure, morph target names/counts and skin joint membership. It does not evaluate mesh topology, vertex weights, facial quality, bone orientation, animation range, texture appearance or frame rate. A successful validation is necessary but not sufficient for accepting the asset.
-
-## Runtime integration status
-
-The app currently targets Qt 6.8.3. Qt Quick 3D's documented `RuntimeLoader.queryAll()` API is introduced in Qt 6.12, so the existing 6.8 runtime loader cannot yet be used with that newer query-based discovery path. The next adapter must either use a compatible pre-converted/static scene representation or deliberately raise the Qt baseline after testing Windows and Android. Do not silently depend on a 6.12-only API while claiming 6.8 support.
-
-
-## Qt 6.8 runtime asset path
-
-Qt Quick 3D 6.8 supports morph targets through `Model.morphTargets` and `MorphTarget.weight`. The current application uses `RuntimeLoader`, which loads GLB/GLTF into a Node but does not expose a documented API for enumerating child mesh Models and attaching morph targets dynamically.
-
-For the first rigged assistant asset, use a controlled offline import pipeline:
-1. Validate the source GLB with `tools/validate_avatar_glb.py`.
-2. Import it with the Qt 6.8 Balsam tool into the Qt Quick 3D runtime asset format.
-3. Inspect the generated scene and identify the face mesh by a stable asset manifest entry; do not assume the character is a single mesh.
-4. Verify the generated face mesh morph target order against the source GLB target names. Qt binds `Model.morphTargets` by target position, not by target name.
-5. Generate explicit QML Model/MorphTarget bindings for the validated face mesh and bind each weight to the matching AvatarPresentationBridge property.
-6. Keep RuntimeLoader available for unrigged user-selected previews until the conversion pipeline and face mesh are validated.
-
-The Balsam conversion and runtime binding are not yet implemented by this document change. A successful GLB structural validation alone does not prove that Balsam preserved the face mesh, morph target order, skeleton, or textures.
-
-
-## Semantic Balsam binding adapter
-
-The generated Balsam QML contains explicit `Model.morphTargets` arrays. For the current female reference asset, the semantic face controls are split across two face meshes:
-
-- `Face_Morphs`: `morphTarget102` through `morphTarget107` map in order to the two eye blinks, two brow-down controls and two inner-brow-up controls.
-- `FaceLower_Morphs`: `morphTarget111` through `morphTarget116` map in order to the two smile controls, two frown controls, jaw opening and lip pucker.
-
-`tools/bind_balsam_avatar_morphs.py` adds root properties and `MorphTarget.weight` bindings to this generated QML. It fails closed if any expected generated target is missing, duplicated or already has a weight binding. The mapping is specific to the current generated asset and must be revalidated whenever the source GLB or Balsam output changes.
-
-This adapter is a generation step, not yet the complete application runtime integration. The generated component and its mesh resources still need to be packaged into the Qt QML module and instantiated by the avatar view. No audio-derived viseme synchronization is implied.
+A successful Blender export or CI contract test does not prove photorealistic appearance, correct skin deformation, facial quality, runtime performance or UE5.6 compatibility. Report each validation gate separately.
