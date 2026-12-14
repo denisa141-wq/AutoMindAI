@@ -97,3 +97,12 @@ def test_boolean_is_not_accepted_as_numeric_measurement():
     result = MODULE.validate_payload(model, valid_obj())
     assert result["status"] == "FAIL"
     assert any("invalid rest_length" in item for item in result["errors"])
+
+
+def test_falsey_non_string_parent_is_rejected_not_counted_as_root():
+    model = sample_payload()
+    model["bones"][1]["parent"] = []
+    result = MODULE.validate_payload(model, valid_obj())
+    assert result["status"] == "FAIL"
+    assert any("unknown/invalid parent" in item for item in result["errors"])
+    assert result["bone_roots"] == ["pelvis"]
