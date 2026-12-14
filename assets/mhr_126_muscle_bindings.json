@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "rig": "Meta MHR v1.0.1 LOD0",
+  "expected_bone_count": 126,
+  "entry_count": 26,
+  "status": "SEMANTIC_BONE_BINDINGS_ONLY",
+  "safety": "No source geometry, bind pose or skin weights are changed. Bone references define candidate anatomical segments, not verified attachment coordinates.",
+  "muscles": [
+    {
+      "id": "Deltoid_L",
+      "display_name": "Дельтовидная мышца (слева)",
+      "side": "left",
+      "origin_bone": "l_clavicle",
+      "insertion_bone": "l_uparm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Deltoid_R",
+      "display_name": "Дельтовидная мышца (справа)",
+      "side": "right",
+      "origin_bone": "r_clavicle",
+      "insertion_bone": "r_uparm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "BicepsBrachii_L",
+      "display_name": "Двуглавая мышца плеча (слева)",
+      "side": "left",
+      "origin_bone": "l_clavicle",
+      "insertion_bone": "l_lowarm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "BicepsBrachii_R",
+      "display_name": "Двуглавая мышца плеча (справа)",
+      "side": "right",
+      "origin_bone": "r_clavicle",
+      "insertion_bone": "r_lowarm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "TricepsBrachii_L",
+      "display_name": "Трёхглавая мышца плеча (слева)",
+      "side": "left",
+      "origin_bone": "l_uparm",
+      "insertion_bone": "l_lowarm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "TricepsBrachii_R",
+      "display_name": "Трёхглавая мышца плеча (справа)",
+      "side": "right",
+      "origin_bone": "r_uparm",
+      "insertion_bone": "r_lowarm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "ForearmFlexors_L",
+      "display_name": "Сгибатели предплечья (слева)",
+      "side": "left",
+      "origin_bone": "l_lowarm",
+      "insertion_bone": "l_wrist",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "ForearmFlexors_R",
+      "display_name": "Сгибатели предплечья (справа)",
+      "side": "right",
+      "origin_bone": "r_lowarm",
+      "insertion_bone": "r_wrist",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "ForearmExtensors_L",
+      "display_name": "Разгибатели предплечья (слева)",
+      "side": "left",
+      "origin_bone": "l_lowarm",
+      "insertion_bone": "l_wrist",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "ForearmExtensors_R",
+      "display_name": "Разгибатели предплечья (справа)",
+      "side": "right",
+      "origin_bone": "r_lowarm",
+      "insertion_bone": "r_wrist",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "PectoralisMajor_L",
+      "display_name": "Большая грудная мышца (слева)",
+      "side": "left",
+      "origin_bone": "c_spine3",
+      "insertion_bone": "l_uparm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "PectoralisMajor_R",
+      "display_name": "Большая грудная мышца (справа)",
+      "side": "right",
+      "origin_bone": "c_spine3",
+      "insertion_bone": "r_uparm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "LatissimusDorsi_L",
+      "display_name": "Широчайшая мышца спины (слева)",
+      "side": "left",
+      "origin_bone": "c_spine0",
+      "insertion_bone": "l_uparm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "LatissimusDorsi_R",
+      "display_name": "Широчайшая мышца спины (справа)",
+      "side": "right",
+      "origin_bone": "c_spine0",
+      "insertion_bone": "r_uparm",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "GluteusMaximus_L",
+      "display_name": "Большая ягодичная мышца (слева)",
+      "side": "left",
+      "origin_bone": "root",
+      "insertion_bone": "l_upleg",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "GluteusMaximus_R",
+      "display_name": "Большая ягодичная мышца (справа)",
+      "side": "right",
+      "origin_bone": "root",
+      "insertion_bone": "r_upleg",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Quadriceps_L",
+      "display_name": "Четырёхглавая мышца бедра (слева)",
+      "side": "left",
+      "origin_bone": "l_upleg",
+      "insertion_bone": "l_lowleg",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Quadriceps_R",
+      "display_name": "Четырёхглавая мышца бедра (справа)",
+      "side": "right",
+      "origin_bone": "r_upleg",
+      "insertion_bone": "r_lowleg",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Hamstrings_L",
+      "display_name": "Задняя группа мышц бедра (слева)",
+      "side": "left",
+      "origin_bone": "root",
+      "insertion_bone": "l_lowleg",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Hamstrings_R",
+      "display_name": "Задняя группа мышц бедра (справа)",
+      "side": "right",
+      "origin_bone": "root",
+      "insertion_bone": "r_lowleg",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Gastrocnemius_L",
+      "display_name": "Икроножная мышца (слева)",
+      "side": "left",
+      "origin_bone": "l_lowleg",
+      "insertion_bone": "l_foot",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Gastrocnemius_R",
+      "display_name": "Икроножная мышца (справа)",
+      "side": "right",
+      "origin_bone": "r_lowleg",
+      "insertion_bone": "r_foot",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "TibialisAnterior_L",
+      "display_name": "Передняя большеберцовая мышца (слева)",
+      "side": "left",
+      "origin_bone": "l_lowleg",
+      "insertion_bone": "l_foot",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "TibialisAnterior_R",
+      "display_name": "Передняя большеберцовая мышца (справа)",
+      "side": "right",
+      "origin_bone": "r_lowleg",
+      "insertion_bone": "r_foot",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "RectusAbdominis_Upper",
+      "display_name": "Прямая мышца живота, верхняя часть",
+      "side": "midline",
+      "origin_bone": "c_spine3",
+      "insertion_bone": "c_spine1",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "RectusAbdominis_Lower",
+      "display_name": "Прямая мышца живота, нижняя часть",
+      "side": "midline",
+      "origin_bone": "c_spine1",
+      "insertion_bone": "root",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    }
+  ]
+}
