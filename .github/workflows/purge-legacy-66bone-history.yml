@@ -31,7 +31,6 @@ jobs:
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      MIRROR: ${{ runner.temp }}/AutoMindAI.git
     steps:
       - name: Validate manual dispatch and destructive confirmation
         shell: bash
@@ -40,6 +39,7 @@ jobs:
           CONFIRMATION: ${{ inputs.confirmation }}
         run: |
           set -euo pipefail
+          echo "MIRROR=$RUNNER_TEMP/AutoMindAI.git" >> "$GITHUB_ENV"
           test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
           if [[ "$MODE" != "audit" && "$MODE" != "rewrite" ]]; then
             echo "Unsupported mode: $MODE"
