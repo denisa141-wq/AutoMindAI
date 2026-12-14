@@ -2,6 +2,26 @@ name: Meta MHR real FBX import and rig compatibility audit
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/blender_import_mhr_fbx.py"
+      - "tools/audit_mhr_rig_compatibility.py"
+      - "tools/render_mhr_skeleton_preview.py"
+      - "tools/validate_mhr_disposable_deformation.py"
+      - "tools/mhr_parent_chain.py"
+      - "tests/test_mhr_parent_chain.py"
+      - "tools/audit_mhr_bind_pose.py"
+      - "tools/export_mhr_primary_rig.py"
+      - "tools/import_mhr_lods_into_unreal.py"
+      - "tools/import_mhr_native_rig.py"
+      - "assets/mhr_skeleton_mapping_v1.json"
+      - "MHR_FBX_SHA256_MANIFEST.json"
+      - "FILE_MANIFEST.txt"
+      - "tests/test_mhr_rig_compatibility.py"
+      - "tests/test_mhr_primary_rig_contract.py"
+      - "assets/mhr_expression_map_v1.json"
+      - ".github/workflows/mhr-real-fbx-audit.yml"
   pull_request:
     paths:
       - "tools/blender_import_mhr_fbx.py"
