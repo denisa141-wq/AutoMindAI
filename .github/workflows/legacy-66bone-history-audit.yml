@@ -9,6 +9,9 @@ on:
       - "tests/test_legacy_history_purge_workflow.py"
       - ".github/workflows/purge-legacy-66bone-history.yml"
       - ".github/workflows/legacy-66bone-history-audit.yml"
+      - "FILE_MANIFEST.txt"
+      - "assets/avatar_rig_manifest.json"
+      - "assets/mhr_126_bone_catalog_ru.json"
 
 permissions:
   contents: read
