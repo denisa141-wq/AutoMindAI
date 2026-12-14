@@ -6,7 +6,6 @@ import argparse
 import hashlib
 import json
 import math
-import re
 import zipfile
 from pathlib import PurePosixPath
 
@@ -19,7 +18,7 @@ def _unique(values, label, errors):
 
 def _vector(value):
     return (isinstance(value, list) and len(value) == 3
-            and all(isinstance(n, (int, float)) and math.isfinite(n) for n in value))
+            and all(isinstance(n, (int, float)) and not isinstance(n, bool) and math.isfinite(n) for n in value))
 
 
 def _obj_audit(text):
@@ -68,6 +67,8 @@ def _obj_audit(text):
 
 def validate_payload(model: dict, obj_text: str) -> dict:
     errors: list[str] = []
+    if not isinstance(model, dict):
+        return {"status": "FAIL", "errors": ["model root must be an object"]}
     units = model.get("units", {})
     frame = model.get("frame", "")
     if units != {"length": "cm", "angle": "deg"}:
@@ -75,10 +76,20 @@ def validate_payload(model: dict, obj_text: str) -> dict:
     if not isinstance(frame, str) or "+Z up" not in frame or "-Y forward" not in frame:
         errors.append(f"unexpected coordinate frame: {frame!r}")
 
-    bones = model.get("bones", [])
-    joints = model.get("joints", [])
-    muscles = model.get("muscles", [])
-    tendons = model.get("tendons", [])
+    collections = {}
+    for key in ("bones", "joints", "muscles", "tendons"):
+        value = model.get(key, [])
+        if not isinstance(value, list):
+            errors.append(f"{key}: expected an array")
+            value = []
+        invalid_records = sum(not isinstance(item, dict) for item in value)
+        if invalid_records:
+            errors.append(f"{key}: {invalid_records} record(s) are not objects")
+        collections[key] = [item for item in value if isinstance(item, dict)]
+    bones = collections["bones"]
+    joints = collections["joints"]
+    muscles = collections["muscles"]
+    tendons = collections["tendons"]
     bone_names = [x.get("name") for x in bones]
     joint_ids = [x.get("id") for x in joints]
     muscle_ids = [x.get("id") for x in muscles]
@@ -89,14 +100,17 @@ def validate_payload(model: dict, obj_text: str) -> dict:
             errors.append(f"{label}: missing/invalid identifier")
         _unique(values, label, errors)
 
-    bone_set, joint_set, muscle_set = set(bone_names), set(joint_ids), set(muscle_ids)
+    bone_set = {value for value in bone_names if isinstance(value, str) and value}
+    joint_set = {value for value in joint_ids if isinstance(value, str) and value}
+    muscle_set = {value for value in muscle_ids if isinstance(value, str) and value}
     roots = []
     parent_map = {}
     zero_length = []
     for bone in bones:
         name = bone.get("name")
         parent = bone.get("parent")
-        parent_map[name] = parent or None
+        if isinstance(name, str) and name:
+            parent_map[name] = parent if isinstance(parent, str) and parent else None
         if not parent:
             roots.append(name)
         elif parent not in bone_set:
@@ -137,11 +151,15 @@ def validate_payload(model: dict, obj_text: str) -> dict:
                 errors.append(f"muscle {muscle.get('id')}: unknown {field} bone")
             if not _vector(point.get("local")):
                 errors.append(f"muscle {muscle.get('id')}: invalid/non-finite {field} local vector")
-        for joint_id in muscle.get("crossed_joints", []):
-            if joint_id not in joint_set:
+        crossed_joints = muscle.get("crossed_joints", [])
+        if not isinstance(crossed_joints, list):
+            errors.append(f"muscle {muscle.get('id')}: crossed_joints must be an array")
+            crossed_joints = []
+        for joint_id in crossed_joints:
+            if not isinstance(joint_id, str) or joint_id not in joint_set:
                 errors.append(f"muscle {muscle.get('id')}: unknown crossed joint {joint_id}")
         rest = muscle.get("rest_length")
-        if not isinstance(rest, (int, float)) or not math.isfinite(rest) or rest <= 0:
+        if not isinstance(rest, (int, float)) or isinstance(rest, bool) or not math.isfinite(rest) or rest <= 0:
             errors.append(f"muscle {muscle.get('id')}: invalid rest_length")
     for tendon in tendons:
         if tendon.get("muscle") not in muscle_set:
@@ -151,7 +169,7 @@ def validate_payload(model: dict, obj_text: str) -> dict:
         if tendon.get("end") not in {"origin", "insertion"}:
             errors.append(f"tendon {tendon.get('id')}: invalid end")
         length = tendon.get("rest_length")
-        if not isinstance(length, (int, float)) or not math.isfinite(length) or length <= 0:
+        if not isinstance(length, (int, float)) or isinstance(length, bool) or not math.isfinite(length) or length <= 0:
             errors.append(f"tendon {tendon.get('id')}: invalid rest_length")
 
     obj = _obj_audit(obj_text)
