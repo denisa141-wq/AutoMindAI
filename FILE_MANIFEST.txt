@@ -2,11 +2,12 @@ AutoMindAI current mainline source manifest (maintenance branch snapshot)
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
-
 .gitattributes
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/ci.yml
+.github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
+.github/workflows/purge-legacy-66bone-history.yml
 .github/workflows/qt-build.yml
 .github/workflows/ue56-native-validation.yml
 .gitignore
@@ -431,6 +432,8 @@ tests/test_canora_worker_contract.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
+tests/test_legacy_66bone_history_audit.py
+tests/test_legacy_history_purge_workflow.py
 tests/test_mhr_anatomical_landmark_calibration.py
 tests/test_mhr_anatomy_alignment_plan.py
 tests/test_mhr_anatomy_staging.py
@@ -463,6 +466,7 @@ tests/windows_device_inventory_test.cpp
 tests/windows_hardware_inventory_test.cpp
 third_party/LibreHardwareMonitor/README.md
 third_party/open_anatomy/ATTRIBUTION.md
+tools/audit_legacy_66bone_history.py
 tools/audit_mhr_bind_pose.py
 tools/audit_mhr_rig_compatibility.py
 tools/backup/README_RU.md
