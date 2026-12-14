@@ -111,7 +111,7 @@ def validate_payload(model: dict, obj_text: str) -> dict:
         parent = bone.get("parent")
         if isinstance(name, str) and name:
             parent_map[name] = parent if isinstance(parent, str) and parent else None
-        if not parent:
+        if parent is None or parent == "":
             roots.append(name)
         elif not isinstance(parent, str) or parent not in bone_set:
             errors.append(f"bone {name}: unknown/invalid parent {parent}")
