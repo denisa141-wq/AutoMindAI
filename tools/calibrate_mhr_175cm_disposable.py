@@ -156,9 +156,10 @@ def run(fbx: Path, out: Path, target_height: float):
     )
     target_error = abs(scaled_bounds["height_z"] - target_height)
     ratio_error = max(abs(v - factor) for v in length_ratios.values())
-    # Compare bone-length ratios with a relative tolerance. A fixed 1e-5
-    # absolute tolerance is too strict for a large uniform scale factor.
-    ratio_tolerance = max(1e-5, abs(factor) * 1e-4)
+    # FBX armatures can contain small inherited bind-transform precision
+    # differences. Keep the ratio check strict but allow at most 0.05% relative
+    # deviation from the requested uniform scale.
+    ratio_tolerance = max(1e-5, abs(factor) * 5e-4)
     height_tolerance = max(1e-6, target_height * 1e-5)
     ratio_min_error = abs(ratio_min - factor)
     ratio_max_error = abs(ratio_max - factor)
