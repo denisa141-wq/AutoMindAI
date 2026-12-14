@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import zipfile
 from pathlib import PurePosixPath
@@ -15,10 +16,59 @@ def _unique(values, label, errors):
         errors.append(f"{label}: duplicate identifiers")
 
 
+def _vector(value):
+    return (isinstance(value, list) and len(value) == 3
+            and all(isinstance(n, (int, float)) and math.isfinite(n) for n in value))
+
+
+def _obj_audit(text):
+    names, vertices, faces = [], [], []
+    errors = []
+    for line_no, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        kind = parts[0]
+        if kind in {"o", "g"}:
+            if len(parts) < 2:
+                errors.append(f"OBJ line {line_no}: empty object/group name")
+            else:
+                names.append(" ".join(parts[1:]))
+        elif kind == "v":
+            if len(parts) < 4:
+                errors.append(f"OBJ line {line_no}: malformed vertex")
+                continue
+            try:
+                xyz = [float(x) for x in parts[1:4]]
+                if not all(math.isfinite(x) for x in xyz):
+                    raise ValueError
+                vertices.append(xyz)
+            except ValueError:
+                errors.append(f"OBJ line {line_no}: non-finite/non-numeric vertex")
+        elif kind == "f":
+            if len(parts) < 4:
+                errors.append(f"OBJ line {line_no}: face has fewer than three vertices")
+                continue
+            for token in parts[1:]:
+                try:
+                    raw_index = int(token.split("/", 1)[0])
+                    resolved = raw_index - 1 if raw_index > 0 else len(vertices) + raw_index
+                    if raw_index == 0 or resolved < 0 or resolved >= len(vertices):
+                        raise ValueError
+                except ValueError:
+                    errors.append(f"OBJ line {line_no}: invalid face vertex index {token!r}")
+                    break
+            faces.append(parts[1:])
+    if len(names) != len(set(names)):
+        errors.append("OBJ: duplicate object/group names")
+    return {"names": names, "vertex_count": len(vertices), "face_count": len(faces), "errors": errors}
+
+
 def validate_payload(model: dict, obj_text: str) -> dict:
     errors: list[str] = []
     units = model.get("units", {})
-    frame = model.get("frame", {})
+    frame = model.get("frame", "")
     if units != {"length": "cm", "angle": "deg"}:
         errors.append(f"unexpected units: {units!r}")
     if not isinstance(frame, str) or "+Z up" not in frame or "-Y forward" not in frame:
@@ -39,30 +89,59 @@ def validate_payload(model: dict, obj_text: str) -> dict:
         _unique(values, label, errors)
 
     bone_set, joint_set, muscle_set = set(bone_names), set(joint_ids), set(muscle_ids)
+    roots = []
+    parent_map = {}
+    zero_length = []
     for bone in bones:
+        name = bone.get("name")
         parent = bone.get("parent")
-        if parent and parent not in bone_set:
-            errors.append(f"bone {bone.get('name')}: unknown parent {parent}")
-        for field in ("head", "tail"):
-            v = bone.get(field)
-            if not isinstance(v, list) or len(v) != 3 or not all(isinstance(n, (int, float)) for n in v):
-                errors.append(f"bone {bone.get('name')}: invalid {field} vector")
+        parent_map[name] = parent or None
+        if not parent:
+            roots.append(name)
+        elif parent not in bone_set:
+            errors.append(f"bone {name}: unknown parent {parent}")
+        head, tail = bone.get("head"), bone.get("tail")
+        if not _vector(head):
+            errors.append(f"bone {name}: invalid/non-finite head vector")
+        if not _vector(tail):
+            errors.append(f"bone {name}: invalid/non-finite tail vector")
+        if _vector(head) and _vector(tail):
+            length = math.dist(head, tail)
+            if length <= 1e-9:
+                zero_length.append(name)
+    if len(roots) != 1:
+        errors.append(f"bone hierarchy: expected one root, found {len(roots)}")
+    for start in parent_map:
+        seen, current = set(), start
+        while current and current in parent_map:
+            if current in seen:
+                errors.append(f"bone hierarchy: parent cycle through {current}")
+                break
+            seen.add(current)
+            current = parent_map[current]
+    if zero_length:
+        errors.append(f"zero-length bones: {zero_length}")
+
     for joint in joints:
         for field in ("parent_bone", "child_bone"):
             value = joint.get(field)
-            if value and value not in bone_set:
+            if value not in bone_set:
                 errors.append(f"joint {joint.get('id')}: unknown {field} {value}")
+        if not _vector(joint.get("center")):
+            errors.append(f"joint {joint.get('id')}: invalid/non-finite center vector")
     for muscle in muscles:
         for field in ("origin", "insertion"):
             point = muscle.get(field, {})
             if point.get("bone") not in bone_set:
                 errors.append(f"muscle {muscle.get('id')}: unknown {field} bone")
-            local = point.get("local")
-            if not isinstance(local, list) or len(local) != 3 or not all(isinstance(n, (int, float)) for n in local):
-                errors.append(f"muscle {muscle.get('id')}: invalid {field} local vector")
+            if not _vector(point.get("local")):
+                errors.append(f"muscle {muscle.get('id')}: invalid/non-finite {field} local vector")
         for joint_id in muscle.get("crossed_joints", []):
             if joint_id not in joint_set:
                 errors.append(f"muscle {muscle.get('id')}: unknown crossed joint {joint_id}")
+        rest = muscle.get("rest_length")
+        if not isinstance(rest, (int, float)) or not math.isfinite(rest) or rest <= 0:
+            errors.append(f"muscle {muscle.get('id')}: invalid rest_length")
     for tendon in tendons:
         if tendon.get("muscle") not in muscle_set:
             errors.append(f"tendon {tendon.get('id')}: unknown muscle")
@@ -70,21 +149,26 @@ def validate_payload(model: dict, obj_text: str) -> dict:
             errors.append(f"tendon {tendon.get('id')}: unknown bone")
         if tendon.get("end") not in {"origin", "insertion"}:
             errors.append(f"tendon {tendon.get('id')}: invalid end")
+        length = tendon.get("rest_length")
+        if not isinstance(length, (int, float)) or not math.isfinite(length) or length <= 0:
+            errors.append(f"tendon {tendon.get('id')}: invalid rest_length")
 
-    obj_names = re.findall(r"^(?:o|g)\s+(.+)$", obj_text, re.MULTILINE)
-    if len(obj_names) != len(set(obj_names)):
-        errors.append("OBJ: duplicate object/group names")
+    obj = _obj_audit(obj_text)
+    errors.extend(obj["errors"])
     expected = set(muscle_ids) | set(tendon_ids)
-    actual = set(obj_names)
+    actual = set(obj["names"])
     if expected != actual:
         errors.append(f"OBJ names mismatch: missing={len(expected-actual)}, extra={len(actual-expected)}")
 
     return {
         "status": "PASS" if not errors else "FAIL",
         "counts": {"bones": len(bones), "joints": len(joints), "muscles": len(muscles),
-                   "tendons": len(tendons), "obj_objects": len(obj_names)},
+                   "tendons": len(tendons), "obj_objects": len(obj["names"]),
+                   "obj_vertices": obj["vertex_count"], "obj_faces": obj["face_count"]},
         "units": units,
         "frame": frame,
+        "bone_roots": roots,
+        "zero_length_bones": zero_length,
         "issues_declared": len(model.get("issues", [])),
         "skipped_muscles": len(model.get("skipped_muscles", [])),
         "obj_names_match_catalog": expected == actual,
@@ -126,7 +210,7 @@ def main() -> int:
     print(rendered)
     if args.report:
         with open(args.report, "w", encoding="utf-8") as stream:
-            stream.write(rendered + "\n")
+            stream.write(rendered + "\\n")
     return 0 if report["status"] == "PASS" else 1
 
 
