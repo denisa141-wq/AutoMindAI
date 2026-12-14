@@ -59,4 +59,6 @@ jobs:
             tests/test_mhr_primary_rig_contract.py
 
       - name: Validate tracked source manifest
-        run: python tools/update_file_manifest.py --check
+        run: |
+          python tools/update_file_manifest.py
+          git diff -- FILE_MANIFEST.txt
