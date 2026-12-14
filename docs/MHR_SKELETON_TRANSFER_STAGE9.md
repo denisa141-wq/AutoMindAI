@@ -1,48 +1,49 @@
-# Stage 9 — MHR skeleton transfer contract
+# Native MHR-126 skeleton integration status
 
-## Decision
+## Canonical rig
 
-Use the official Meta MHR v1.0.1 rig as the target body-rig source for the new avatar pipeline. Keep the existing AutoMindAI articulated rig and its bind pose unchanged as a rollback source under the legacy asset set. The current commit establishes a deterministic mapping contract; it does not yet replace the production mesh or transfer skin weights.
+The only accepted full-body skeleton is the official Meta MHR v1.0.1 LOD0 rig.
 
-## Existing AutoMindAI rig baseline
+- Exactly 126 canonical joints.
+- Original FBX joint names, hierarchy, bind pose and skin weights are preserved.
+- English and Russian display labels live in `assets/mhr_126_bone_catalog_ru.json`; labels never replace runtime identifiers.
+- `assets/avatar_rig_manifest.json` requires the 126 canonical MHR joint names.
+- The exporter fails closed if the source/exported joint set or hierarchy differs from the canonical catalog.
 
-The current rig manifest describes a full-body semantic skeleton with axial chain, bilateral arms, hands, fingers, legs and feet. It also retains face, eye, jaw and hair controls. Stages 3–4 add first-pass muscle contour volumes and connective-tissue proxy links; those are explicitly not a production anatomical simulation.
+## Retirement decision
 
-The MHR audit already checks seven imported FBX LODs, bone hierarchy, vertex-group references and weight statistics. Its alias table is the source of truth for the 47 explicit body-joint mappings in `assets/mhr_skeleton_mapping_v1.json`.
+The former procedural avatar generator, its rig-specific validation tests, and the comparison pipeline have been removed from the active source branch. The Qt/Balsam path no longer generates or packages that rig. Do not restore it as a fallback.
 
-## Transfer rules
+This cleanup does not transfer its face, muscle or connective-tissue proxy geometry. Those assets were not validated on MHR and are not production deformation data.
 
-1. Never rename or overwrite the legacy armature in place.
-2. Duplicate the MHR source into a staging collection and preserve the original FBX/GLB.
-3. Apply the explicit mapping contract only. Hair remains on the existing AutoMindAI secondary rig unless a separate validated mapping is supplied.
-4. Do not copy weights until rest transforms, local axes, bone lengths and parent chains have been compared.
-5. Perform weight transfer on a duplicate mesh. Keep source weights and legacy mesh available for rollback.
-6. Treat Open Anatomy as a CC BY 4.0 anatomical reference layer, not a rigged replacement. Preserve its attribution.
-7. Do not treat normalized weights or a successful CI audit as proof of realistic deformation.
+## Verified native MHR checks
 
-## Current status
+The GitHub Actions MHR workflow performs:
 
-- [x] MHR audit across LOD0–LOD6 merged and CI passed.
-- [x] Explicit semantic mapping contract created for 47 body joints.
-- [x] Legacy preservation and rollback policy documented.
-- [x] Generate and upload the full Blender/compatibility report bundle as the GitHub Actions artifact `automindai-mhr-rig-compatibility-audit` (30-day retention; run 49064020004). The bundle includes all seven per-LOD reports, the compatibility JSON, the Blender inspection scene and the first skeleton preview.
-- [ ] Preserve the full report bundle in long-term project storage before the 30-day Actions artifact expires.
-- [ ] Compare bind/rest transforms, local axes and segment lengths for each mapped pair.
+1. SHA-256 verification of the official seven-LOD FBX asset set.
+2. Export of the canonical 126-joint GLB.
+3. Import and hierarchy inspection of all seven LODs.
+4. Read-only bind-pose audit.
+5. Disposable-copy deformation validation.
+6. MHR rig compatibility audit.
+7. LOD0 skeleton preview.
 
-## Verified audit findings (Blender 4.2.23)
+A successful Blender audit does not prove UE5.6 runtime integration or real-time deformation.
 
-- All seven official MHR LOD FBXs import; each contains one mesh and one armature with 126 bones.
-- The current AutoMindAI GLB baseline contains 66 skin joints; MHR contains 126 rig bones. These are animation-rig joint counts, not the 206 bones of the adult human anatomical skeleton. More rig bones improve realism only when they represent useful articulation and have validated weights/constraints.
-- Bone names and parent hierarchy are consistent across all seven LODs; the hierarchy has one root and no missing parent links or cycles.
-- All mesh vertices have finite, normalized weights; no unweighted vertices were reported.
-- 47/47 required body-joint aliases match by name. Eight AutoMindAI hair joints remain explicitly preserved as secondary rig controls.
-- The expression contract maps 14/18 required facial targets. Four tongue targets are not supplied by the MHR expression map.
-- The target-only node `Neck_02` is not present under that exact name in MHR. Do not silently alias it to a neck twist helper.
-- The report status remains `REVIEW_REQUIRED`: name matches and normalized weights do not prove rest-pose, axis, bind-transform or deformation equivalence. Weight transfer and UE5.6 validation have not been performed.
-- [ ] Build duplicate staging skeleton and transfer weights.
-- [ ] Validate symmetry, joint motion, deformation and all LODs in Blender.
-- [ ] Validate skeleton, Physics Asset, IK, animation retargeting and morph integration in UE5.6 Win64.
+## Anatomy status
 
-## Exit criteria
+- The 26-entry MHR muscle registry is coarse segment coverage only.
+- Anatomical origins, insertions, entheses and surface coordinates remain uncalibrated.
+- No production muscle, tendon or ligament geometry is attached to MHR.
+- No skin-weight transfer from another rig is approved.
 
-The skeleton is not considered transferred until all unchecked gates above pass. If a mapping is ambiguous or transform-incompatible, leave that joint on the legacy rig and report it; do not guess.
+## Remaining release gates
+
+- [ ] Import the canonical MHR-126 asset into UE5.6.
+- [ ] Validate skeletal hierarchy, bind pose, Skin Weights and all LODs in UE5.6.
+- [ ] Validate facial expression, gaze, jaw and tongue channels on the actual MHR mesh.
+- [ ] Calibrate muscle and connective-tissue surface landmarks on MHR.
+- [ ] Validate deformation on disposable copies before enabling runtime deformation.
+- [ ] Test animation, IK, Physics Asset and retargeting on Windows hardware.
+
+Do not mark skeleton integration complete until these gates pass.

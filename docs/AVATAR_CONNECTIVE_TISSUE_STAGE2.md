@@ -1,24 +1,22 @@
-# Avatar connective-tissue system — stage 2
+# Avatar connective tissue — MHR-126 integration status
 
-## Scope
+## Anatomical coverage target
 
-Adds tapered tendon and ligament proxy meshes to the full-body rig. The links use two vertex groups and interpolate weights between adjacent deform bones, unlike the single-bone muscle contour volumes from the previous stage.
+The anatomy plan includes:
+- Medial and lateral elbow collateral ligaments.
+- Wrist retinaculum.
+- Medial and lateral knee collateral ligaments.
+- Patellar tendon.
+- Achilles tendon.
 
-## Included structures
+These names define a coverage target only; they do not indicate that production meshes or attachments exist.
 
-Bilateral proxy links:
-- Medial and lateral elbow collateral bands
-- Wrist retinaculum band
-- Medial and lateral knee collateral bands
-- Patellar tendon
-- Achilles tendon
+## Current implementation
 
-## Deformation
+The former procedural tendon and ligament proxy meshes have been removed with their retired rig generator. No validated tendon or ligament geometry is currently attached to the native MHR-126 mesh.
 
-Each link is generated as a tapered ring mesh. Vertex weights interpolate linearly from the first bone at the start to the second bone at the end. This is a skinning approximation intended to keep each link attached across a joint during basic motion.
+## Required calibration and validation
 
-## Limitations
+For each structure, define anatomical origins and insertions on the MHR surface, identify the associated native MHR segments, record local coordinate frames, and review the points anatomically. Generate and weight geometry only on disposable duplicates.
 
-- These are visual proxy structures, not a medically validated anatomical model.
-- No tendon wrapping, ligament tension solver, collision constraints or nonlinear stretch is implemented.
-- Unreal Engine 5.6 import and joint-motion review remain necessary.
+No tendon wrapping, ligament tension solver, collision constraints, nonlinear stretch or production connective-tissue deformation is implemented. UE5.6 import and joint-motion review remain mandatory.
