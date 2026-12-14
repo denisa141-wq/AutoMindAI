@@ -70,6 +70,7 @@ android/settings.gradle.kts
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
 assets/avatar_anatomy_reference.json
+assets/anatomical_auxiliary_bones_v1.json
 assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
@@ -88,6 +89,7 @@ docs/AI_MEMORY_INTEGRATION.md
 docs/AI_RESOURCE_SCHEDULER.md
 docs/AI_RUNTIME_STACK_DECISION.md
 docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
+docs/ANATOMICAL_AUXILIARY_BONES_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
