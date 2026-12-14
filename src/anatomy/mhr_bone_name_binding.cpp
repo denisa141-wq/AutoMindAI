@@ -34,8 +34,8 @@ ResolvedMuscleRoute resolve_muscle_route(const BoneNameResolver& resolver,const 
  if(!finite(route.origin_local)||!finite(route.insertion_local)){out.status="invalid_local_coordinates";return out;}
  out.origin_bone=a.canonical_name; out.insertion_bone=b.canonical_name;
  out.origin_local=route.origin_local; out.insertion_local=route.insertion_local;
- out.deformation_ready=route.surface_landmarks_calibrated;
- out.status=out.deformation_ready?"resolved_and_surface_calibrated":"names_resolved_surface_calibration_pending";
+ out.deformation_ready=false;
+ out.status="names_resolved_surface_calibration_pending";
  return out;
 }
 } // namespace automind::anatomy::mhr
