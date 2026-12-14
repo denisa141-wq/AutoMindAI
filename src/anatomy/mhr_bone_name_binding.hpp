@@ -19,7 +19,6 @@ struct LocalPoint { double x{0.0}; double y{0.0}; double z{0.0}; };
 struct MuscleBoneRoute {
  std::string muscle_id, origin_bone, insertion_bone;
  LocalPoint origin_local, insertion_local;
- bool surface_landmarks_calibrated{false};
 };
 struct ResolvedMuscleRoute {
  std::string muscle_id, origin_bone, insertion_bone;
