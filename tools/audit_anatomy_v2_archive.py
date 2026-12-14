@@ -181,7 +181,8 @@ def validate_payload(model: dict, obj_text: str) -> dict:
 
     obj = _obj_audit(obj_text)
     errors.extend(obj["errors"])
-    expected = set(muscle_ids) | set(tendon_ids)
+    tendon_set = {value for value in tendon_ids if isinstance(value, str) and value}
+    expected = muscle_set | tendon_set
     actual = set(obj["names"])
     if expected != actual:
         errors.append(f"OBJ names mismatch: missing={len(expected-actual)}, extra={len(actual-expected)}")
