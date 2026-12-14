@@ -63,6 +63,7 @@ add_library(automind_core
     src/avatar/eye_gaze_controller.cpp
     src/anatomy/deformation_kernel.cpp
     src/anatomy/muscle_system.cpp
+    src/anatomy/mhr_bone_name_binding.cpp
     src/anatomy/muscle_deformation_adapter.cpp
     src/core/application.cpp
     src/core/config.cpp

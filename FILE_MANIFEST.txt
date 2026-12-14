@@ -134,6 +134,8 @@ docs/METAHUMAN_COMPANION_INTEGRATION.md
 docs/MHR126_MUSCLE_BINDING_LOADER_RU.md
 docs/MHR126_MUSCLE_BINDING_RU.md
 docs/MHR_ANATOMICAL_LANDMARK_CALIBRATION.md
+docs/MHR_ARCHIVE_MUSCLE_TENDON_COMPATIBILITY_AUDIT_RU.md
+docs/MHR_BONE_NAME_BINDING_V2.md
 docs/MHR_FBX_GIT_LFS_STAGE4.md
 docs/MHR_LEGACY_ANATOMY_STAGING.md
 docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md
@@ -217,6 +219,8 @@ src/ai/source_provenance.cpp
 src/ai/source_provenance.hpp
 src/anatomy/deformation_kernel.cpp
 src/anatomy/deformation_kernel.hpp
+src/anatomy/mhr_bone_name_binding.cpp
+src/anatomy/mhr_bone_name_binding.hpp
 src/anatomy/muscle_deformation_adapter.cpp
 src/anatomy/muscle_deformation_adapter.hpp
 src/anatomy/muscle_system.cpp
@@ -400,6 +404,7 @@ tests/learning_review_queue_tests.cpp
 tests/local_model_catalog_tests.cpp
 tests/memory_candidate_extractor_tests.cpp
 tests/memory_reconciler_tests.cpp
+tests/mhr_bone_name_binding_tests.cpp
 tests/mhr_expression_adapter_tests.cpp
 tests/muscle_deformation_integration_tests.cpp
 tests/muscle_system_tests.cpp
@@ -435,6 +440,7 @@ tests/test_eye_optics_material_contract.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_legacy_66bone_history_audit.py
 tests/test_legacy_history_purge_workflow.py
+tests/test_mhr_bone_name_catalog_contract.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_import_scripts.py
 tests/test_mhr_muscle_binding_registry.py
