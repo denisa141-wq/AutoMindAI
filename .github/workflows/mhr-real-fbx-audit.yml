@@ -13,6 +13,8 @@ on:
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_anatomical_auxiliary_armature.py"
       - "assets/anatomical_auxiliary_bones_v1.json"
+      - "tools/build_anatomical_auxiliary_armature.py"
+      - "assets/anatomical_auxiliary_bones_v1.json"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
