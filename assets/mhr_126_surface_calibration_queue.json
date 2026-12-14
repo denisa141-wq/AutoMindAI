@@ -1,0 +1,426 @@
+{
+  "schema_version": 1,
+  "rig": "Meta MHR v1.0.1 LOD0",
+  "expected_bone_count": 126,
+  "source_registry": "assets/mhr_126_muscle_bindings.json",
+  "status": "SURFACE_CALIBRATION_NOT_STARTED",
+  "safety": "This is a work queue derived from coarse segment coverage only. It contains no anatomical attachment coordinates and must not drive runtime deformation.",
+  "entries": [
+    {
+      "id": "Deltoid_L",
+      "side": "left",
+      "segment_bones": [
+        "l_clavicle",
+        "l_uparm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "Deltoid_R",
+      "side": "right",
+      "segment_bones": [
+        "r_clavicle",
+        "r_uparm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "BicepsBrachii_L",
+      "side": "left",
+      "segment_bones": [
+        "l_uparm",
+        "l_lowarm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "BicepsBrachii_R",
+      "side": "right",
+      "segment_bones": [
+        "r_uparm",
+        "r_lowarm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "TricepsBrachii_L",
+      "side": "left",
+      "segment_bones": [
+        "l_uparm",
+        "l_lowarm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "TricepsBrachii_R",
+      "side": "right",
+      "segment_bones": [
+        "r_uparm",
+        "r_lowarm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "ForearmFlexors_L",
+      "side": "left",
+      "segment_bones": [
+        "l_lowarm",
+        "l_wrist"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "ForearmFlexors_R",
+      "side": "right",
+      "segment_bones": [
+        "r_lowarm",
+        "r_wrist"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "ForearmExtensors_L",
+      "side": "left",
+      "segment_bones": [
+        "l_lowarm",
+        "l_wrist"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "ForearmExtensors_R",
+      "side": "right",
+      "segment_bones": [
+        "r_lowarm",
+        "r_wrist"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "PectoralisMajor_L",
+      "side": "left",
+      "segment_bones": [
+        "c_spine3",
+        "l_uparm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "PectoralisMajor_R",
+      "side": "right",
+      "segment_bones": [
+        "c_spine3",
+        "r_uparm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "LatissimusDorsi_L",
+      "side": "left",
+      "segment_bones": [
+        "c_spine0",
+        "l_uparm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "LatissimusDorsi_R",
+      "side": "right",
+      "segment_bones": [
+        "c_spine0",
+        "r_uparm"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "GluteusMaximus_L",
+      "side": "left",
+      "segment_bones": [
+        "root",
+        "l_upleg"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "GluteusMaximus_R",
+      "side": "right",
+      "segment_bones": [
+        "root",
+        "r_upleg"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "Quadriceps_L",
+      "side": "left",
+      "segment_bones": [
+        "l_upleg",
+        "l_lowleg"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "Quadriceps_R",
+      "side": "right",
+      "segment_bones": [
+        "r_upleg",
+        "r_lowleg"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "Hamstrings_L",
+      "side": "left",
+      "segment_bones": [
+        "root",
+        "l_lowleg"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "Hamstrings_R",
+      "side": "right",
+      "segment_bones": [
+        "root",
+        "r_lowleg"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "Gastrocnemius_L",
+      "side": "left",
+      "segment_bones": [
+        "l_lowleg",
+        "l_foot"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "Gastrocnemius_R",
+      "side": "right",
+      "segment_bones": [
+        "r_lowleg",
+        "r_foot"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "TibialisAnterior_L",
+      "side": "left",
+      "segment_bones": [
+        "l_lowleg",
+        "l_foot"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "TibialisAnterior_R",
+      "side": "right",
+      "segment_bones": [
+        "r_lowleg",
+        "r_foot"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "RectusAbdominis_Upper",
+      "side": "midline",
+      "segment_bones": [
+        "c_spine3",
+        "c_spine1"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    },
+    {
+      "id": "RectusAbdominis_Lower",
+      "side": "midline",
+      "segment_bones": [
+        "c_spine1",
+        "root"
+      ],
+      "anatomical_origin": null,
+      "anatomical_insertion": null,
+      "origin_surface_point": null,
+      "insertion_surface_point": null,
+      "coordinate_frame": null,
+      "source_reference": null,
+      "reviewer": null,
+      "status": "pending_source_level_anatomical_review"
+    }
+  ]
+}
