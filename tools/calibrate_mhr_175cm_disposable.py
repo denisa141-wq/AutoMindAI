@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -227,7 +228,11 @@ def main():
     parser.add_argument("--fbx", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--target-height", type=float, default=175.0)
-    args = parser.parse_args()
+    # Blender passes script arguments after the explicit "--" separator.
+    # When run directly with Python, accept ordinary argv as a fallback.
+    argv = sys.argv
+    script_args = argv[argv.index("--") + 1:] if "--" in argv else argv[1:]
+    args = parser.parse_args(script_args)
     run(args.fbx, args.out, args.target_height)
 
 
