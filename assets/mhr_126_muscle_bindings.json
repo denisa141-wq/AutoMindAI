@@ -1,0 +1,297 @@
+{
+  "schema_version": 2,
+  "rig": "Meta MHR v1.0.1 LOD0",
+  "expected_bone_count": 126,
+  "entry_count": 26,
+  "status": "COARSE_SEGMENT_PROXY_ONLY",
+  "safety": "segment_bones identify approximate rig coverage only; they are not anatomical origins, insertions, entheses, joint centers or calibrated attachment coordinates. No source geometry, bind pose or skin weights are changed. Runtime deformation is disabled until surface landmarks are calibrated and independently validated.",
+  "muscles": [
+    {
+      "id": "Deltoid_L",
+      "display_name": "Дельтовидная мышца (слева)",
+      "side": "left",
+      "segment_bones": [
+        "l_clavicle",
+        "l_uparm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Deltoid_R",
+      "display_name": "Дельтовидная мышца (справа)",
+      "side": "right",
+      "segment_bones": [
+        "r_clavicle",
+        "r_uparm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "BicepsBrachii_L",
+      "display_name": "Двуглавая мышца плеча (слева)",
+      "side": "left",
+      "segment_bones": [
+        "l_uparm",
+        "l_lowarm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "BicepsBrachii_R",
+      "display_name": "Двуглавая мышца плеча (справа)",
+      "side": "right",
+      "segment_bones": [
+        "r_uparm",
+        "r_lowarm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "TricepsBrachii_L",
+      "display_name": "Трёхглавая мышца плеча (слева)",
+      "side": "left",
+      "segment_bones": [
+        "l_uparm",
+        "l_lowarm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "TricepsBrachii_R",
+      "display_name": "Трёхглавая мышца плеча (справа)",
+      "side": "right",
+      "segment_bones": [
+        "r_uparm",
+        "r_lowarm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "ForearmFlexors_L",
+      "display_name": "Сгибатели предплечья (слева)",
+      "side": "left",
+      "segment_bones": [
+        "l_lowarm",
+        "l_wrist"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "ForearmFlexors_R",
+      "display_name": "Сгибатели предплечья (справа)",
+      "side": "right",
+      "segment_bones": [
+        "r_lowarm",
+        "r_wrist"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "ForearmExtensors_L",
+      "display_name": "Разгибатели предплечья (слева)",
+      "side": "left",
+      "segment_bones": [
+        "l_lowarm",
+        "l_wrist"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "ForearmExtensors_R",
+      "display_name": "Разгибатели предплечья (справа)",
+      "side": "right",
+      "segment_bones": [
+        "r_lowarm",
+        "r_wrist"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "PectoralisMajor_L",
+      "display_name": "Большая грудная мышца (слева)",
+      "side": "left",
+      "segment_bones": [
+        "c_spine3",
+        "l_uparm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "PectoralisMajor_R",
+      "display_name": "Большая грудная мышца (справа)",
+      "side": "right",
+      "segment_bones": [
+        "c_spine3",
+        "r_uparm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "LatissimusDorsi_L",
+      "display_name": "Широчайшая мышца спины (слева)",
+      "side": "left",
+      "segment_bones": [
+        "c_spine0",
+        "l_uparm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "LatissimusDorsi_R",
+      "display_name": "Широчайшая мышца спины (справа)",
+      "side": "right",
+      "segment_bones": [
+        "c_spine0",
+        "r_uparm"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "GluteusMaximus_L",
+      "display_name": "Большая ягодичная мышца (слева)",
+      "side": "left",
+      "segment_bones": [
+        "root",
+        "l_upleg"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "GluteusMaximus_R",
+      "display_name": "Большая ягодичная мышца (справа)",
+      "side": "right",
+      "segment_bones": [
+        "root",
+        "r_upleg"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Quadriceps_L",
+      "display_name": "Четырёхглавая мышца бедра (слева)",
+      "side": "left",
+      "segment_bones": [
+        "l_upleg",
+        "l_lowleg"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Quadriceps_R",
+      "display_name": "Четырёхглавая мышца бедра (справа)",
+      "side": "right",
+      "segment_bones": [
+        "r_upleg",
+        "r_lowleg"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Hamstrings_L",
+      "display_name": "Задняя группа мышц бедра (слева)",
+      "side": "left",
+      "segment_bones": [
+        "root",
+        "l_lowleg"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Hamstrings_R",
+      "display_name": "Задняя группа мышц бедра (справа)",
+      "side": "right",
+      "segment_bones": [
+        "root",
+        "r_lowleg"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Gastrocnemius_L",
+      "display_name": "Икроножная мышца (слева)",
+      "side": "left",
+      "segment_bones": [
+        "l_lowleg",
+        "l_foot"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "Gastrocnemius_R",
+      "display_name": "Икроножная мышца (справа)",
+      "side": "right",
+      "segment_bones": [
+        "r_lowleg",
+        "r_foot"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "TibialisAnterior_L",
+      "display_name": "Передняя большеберцовая мышца (слева)",
+      "side": "left",
+      "segment_bones": [
+        "l_lowleg",
+        "l_foot"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "TibialisAnterior_R",
+      "display_name": "Передняя большеберцовая мышца (справа)",
+      "side": "right",
+      "segment_bones": [
+        "r_lowleg",
+        "r_foot"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "RectusAbdominis_Upper",
+      "display_name": "Прямая мышца живота, верхняя часть",
+      "side": "midline",
+      "segment_bones": [
+        "c_spine3",
+        "c_spine1"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    },
+    {
+      "id": "RectusAbdominis_Lower",
+      "display_name": "Прямая мышца живота, нижняя часть",
+      "side": "midline",
+      "segment_bones": [
+        "c_spine1",
+        "root"
+      ],
+      "mapping_kind": "coarse_segment_proxy",
+      "landmark_status": "coordinates_pending_surface_landmark_review"
+    }
+  ],
+  "migration_note": "Schema v2 replaces misleading origin_bone/insertion_bone fields with segment_bones. The registry is metadata-only and must not be passed to MuscleSystem as physical attachments."
+}
