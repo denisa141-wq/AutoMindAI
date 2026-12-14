@@ -1,6 +1,6 @@
 # Skull reference import plan — AutoMindAI
 
-Status: reference asset intake only; geometry and license audit pending.
+Status: STL integrity/topology audit passed; coordinate-frame, anatomical-landmark and license review pending.
 
 ## Scope
 
@@ -10,7 +10,7 @@ The user previously supplied two STL files in Dropbox metadata:
 - `SKULL_CRANIAL_MAXILLA.stl` — reported size 41,478,484 bytes.
 - `SKULL_MANDIBLE.stl` — reported size 3,785,484 bytes.
 
-The file names and metadata are known. The STL payloads have **not** been opened or inspected in this work pass. The first file's exact anatomical contents must not be inferred from its name alone.
+Оба STL-файла получены и проверены 2026-12-15. Оба файла — бинарные STL Rhino; размеры и SHA-256 зафиксированы в `assets/skull_reference_stl_audit.v1.json`. Топология обеих сеток прошла первичную проверку. Точное анатомическое покрытие первого меша по-прежнему не подтверждено только его именем; необходима проверка ориентиров и поверхностей.
 
 ## Reference organization
 
@@ -51,10 +51,35 @@ This license applies to the current LSDB distribution, **not automatically to th
 - No parenting, constraints, skinning, weight transfer or runtime deformation.
 - Jaw articulation may be evaluated only on a disposable preview rig after the source meshes' frame and landmarks are verified. It must not replace the existing facial animation or jaw controls.
 
-## Current status
+## Results of STL integrity and topology audit (2026-12-15)
 
-- File names and reported byte sizes recorded from prior Dropbox metadata.
-- STL geometry not inspected in this pass.
-- Source license and coordinate frame unknown.
-- No skull mesh has been downloaded, imported, transformed, or committed.
-- This document records the safe intake plan only.
+### SKULL_CRANIAL_MAXILLA.stl
+- Size: 41,478,484 bytes; binary STL; 829,568 triangles.
+- SHA-256: `45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647`.
+- Bounds: X 166.479–307.374, Y 126.413–316.238, Z 1562.653–1723.709.
+- One connected component; watertight; consistent winding.
+- Zero-area facets: 0; repeated-vertex facets: 0; duplicate facets: 0; boundary edges: 0; non-manifold edges: 0.
+
+### SKULL_MANDIBLE.stl
+- Size: 3,785,484 bytes; binary STL; 75,708 triangles.
+- SHA-256: `97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4`.
+- Bounds: X 178.782–298.796, Y 134.145–224.063, Z 1515.400–1596.661.
+- One connected component; watertight; consistent winding.
+- Zero-area facets: 0; repeated-vertex facets: 0; duplicate facets: 0; boundary edges: 0; non-manifold edges: 0.
+
+### Pair placement and unresolved data
+- In the supplied numeric coordinate values, the mandible lies below the cranial mesh and their bounding regions overlap. This is only a preliminary geometric observation, not proof of correct occlusion, bite, or condylar articulation.
+- STL does not encode linear units. The dimensions are plausible if interpreted as millimetres, but this is not evidence sufficient to declare mm.
+- Axes, handedness, origin and transform are unknown.
+- Originating dataset/author and license are unknown. Redistribution and commercial use are not cleared.
+- No mesh was transformed, repaired, merged, attached to MHR, or used for skinning/deformation.
+
+Detailed machine-readable report: `assets/skull_reference_stl_audit.v1.json`.
+
+## Current status
+- Binary file integrity and mesh topology: PASSED for both files.
+- Coordinate frame and units: PENDING.
+- Anatomical landmark and joint fit review: PENDING.
+- Source provenance and license: PENDING.
+- Blender scene import and final multi-view render: NOT YET PERFORMED.
+- MHR-126, source FBX, bind pose, hierarchy, skin weights and facial animation remain unchanged.
