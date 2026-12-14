@@ -1,7 +1,7 @@
 """Run inside the UE 5.6 Editor Python environment.
 
 Imports native MHR LOD0 once, then adds LOD1-6 to the same SkeletalMesh.
-The source FBXs, native 126-bone hierarchy and source skin weights are not modified.
+This script does not rebuild or retarget the native 126-bone rig. Source FBXs and source skin weights are not modified.
 """
 import json
 import unreal
