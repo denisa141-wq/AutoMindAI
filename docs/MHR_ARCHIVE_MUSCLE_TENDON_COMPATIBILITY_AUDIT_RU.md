@@ -195,3 +195,49 @@ OBJ прямо помечает себя как proxy geometry: прямые л�
 **Источники, указанные в исходном каталоге:** OpenStax Anatomy & Physiology 2e, разделы 11.5 (плечевой пояс и верхняя конечность), 11.6 (тазовый пояс и нижняя конечность), 11.1 (архитектура мышц и сухожилия). Ссылки: `https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs`, `https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs`, `https://openstax.org/books/anatomy-and-physiology-2e/pages/11-1-interactions-of-skeletal-muscles-their-fascicle-arrangement-and-their-lever-systems`.
 
 **Следующий этап:** сопоставить каждую исходную точку с реальными анатомическими поверхностями в лицензированном 3D-наборе Visible Human Female/Lower Extremities, затем отдельно проверить трансформацию в координаты MHR на disposable duplicate. До этого не создавать production attachments и не включать runtime deformation.
+
+
+### Проверка внешних 3D-источников для калибровки (2026-12-14)
+
+Проверены первичные страницы источников, а не только поисковые сниппеты.
+
+#### 1. University of Denver — Visible Human lower-extremity geometries
+
+Официальная страница проекта: https://digitalcommons.du.edu/visiblehuman/ ; DOI страницы: https://doi.org/10.56902/COB.vh.2022.0 ; публикация набора: Andreassen et al., Scientific Data (2023), DOI 10.1038/s41597-022-01905-2.
+
+Подтверждённые возможности набора:
+
+- 3D-геометрии получены сегментацией cryosection Visible Human Female и Male.
+- На каждый половой образец заявлены 76 отдельных геометрий мышц (38 типов мышц с обеих сторон), 28 костей, 16 хрящей, 8 связок и 2 жировых компонента.
+- Доступны исходные STL, сглаженные и финальные STL, а также segmentation masks/label maps для проверки в 3D Slicer.
+- Лицензия на странице набора: Creative Commons Attribution 4.0 International (CC BY 4.0).
+- Авторы отмечают, что сегментация выполнялась вручную и в неоднозначных местах границы тканей могли требовать субъективных решений. Поэтому mesh — проверяемая геометрическая ссылка, но не автоматически эталонная точка энтезиса.
+
+Для текущего каталога особенно полезно подтверждённое наличие отдельных моделей: biceps femoris long/short, gastrocnemius medial/lateral, gluteus maximus/medius, iliacus, psoas major, rectus femoris, semimembranosus, semitendinosus, soleus, tibialis anterior, vastus intermedius/lateralis/medialis. В списке также есть patella, tibia, fibula, pelvis и femur. Это закрывает часть пробелов по нижней конечности и позволяет проверить раздельные головки/мышцы вместо укрупнённых групп.
+
+Ограничение: этот набор охватывает pelvis-to-ankle, а не плечевой пояс, предплечье и грудную клетку. Он не может служить источником координат для всех 21 групп. Для Visible Human Female final STL заявлен архив около 87.8 MB (распакованный объём около 117 MB); исходные и segmentation-mask наборы значительно крупнее. Следующий безопасный шаг — скачать только финальные STL правой/левой стороны и metadata, не весь медицинский том.
+
+#### 2. NLM Visible Human Project
+
+Официальная страница NLM: https://www.nlm.nih.gov/research/visible/visible_human.html . NLM указывает, что данные Visible Human являются публично доступными; с 2019 года отдельная лицензия для доступа к набору не требуется. Female cryosection содержит 5,189 изображений с интервалом 0.33 mm. Это исходные cross-sectional изображения, а не готовые индивидуальные мышечные поверхности. Для настоящего проекта предпочтительнее использовать уже сегментированные и описанные University of Denver модели нижней конечности, а NLM — как дополнительный исходный визуальный материал.
+
+#### 3. Z-Anatomy — полный анатомический охват
+
+Официальная лицензия репозитория: https://github.com/Z-Anatomy/Models-of-human-anatomy/blob/master/License.txt . Репозиторий разрешает получать, распространять и создавать производные наборы, но требует атрибуцию и ShareAlike: производные данные должны распространяться под CC BY-SA 4.0. Это важное отличие от CC BY 4.0 у набора University of Denver.
+
+Z-Anatomy подходит как второй источник для мышц туловища, плечевого пояса, верхней конечности, костей, связок и анатомических областей прикрепления. Перед импортом нужно закрепить конкретный release/commit и проверить лицензии всех отдельных моделей: в upstream notice указаны также сторонние компоненты с ограничениями CC BY-NC-SA 4.0 и CC BY-NC 4.0. Поэтому нельзя автоматически объявлять весь экспортированный пакет пригодным для коммерческого AutoMindAI.
+
+#### Решение по источникам
+
+- Нижняя конечность: приоритет — University of Denver Visible Human Female final STL + соответствующие metadata/segmentation masks (CC BY 4.0), с сохранением атрибуции и исходных идентификаторов.
+- Туловище и верхняя конечность: Z-Anatomy как геометрический и attachment-area reference, только после фиксации версии и проверки лицензии каждой используемой структуры; производные файлы подчиняются CC BY-SA 4.0.
+- NLM Visible Human: дополнительная проверка срезов и формы тканей; не считать исходные срезы готовыми muscle meshes.
+- Никакие внешние меши пока не импортированы в MHR, не привязаны к 126 костям и не включены в runtime. Координаты landmarks не вычислялись и не выдумывались.
+
+#### План следующего технического шага
+
+1. Скачать из University of Denver только final STL и metadata для правой/левой нижней конечности; записать URL, дату получения, SHA-256, лицензию и attribution.
+2. Импортировать копии в отдельную Blender collection `REFERENCE_VISIBLE_HUMAN_LOWER_LIMB`; исходные файлы не редактировать.
+3. Проверить единицы, оси, handedness, origin и scale по metadata; не совмещать с MHR до вычисления и документирования transform.
+4. Составить список пар «анатомическая мышца — source mesh — side — source bone — origin region — insertion region — confidence — reviewer». Для объединённых групп (quadriceps, hamstrings, iliopsoas, gastrocnemius) сохранить индивидуальные составляющие.
+5. Только после этого строить landmark candidates на disposable MHR duplicate; проверять расстояние проекции до поверхности и ручное совпадение в Blender. Bind pose, FBX и skin weights оригинального MHR остаются неизменными.
