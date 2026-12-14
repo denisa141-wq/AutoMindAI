@@ -121,9 +121,29 @@ def main():
     camera_data.ortho_scale = span * 1.28
     scene.camera = camera
 
-    png = args.out / "mhr_lod0_skeleton_preview.png"
-    scene.render.filepath = str(png)
-    bpy.ops.render.render(write_still=True)
+    # Keep the existing front preview and render four additional orthographic views.
+    # Camera-only changes: imported FBX, armature, mesh and weights remain untouched.
+    views = {
+        "front": (Vector((0, -span * 3.2, 0.15 * span)), Vector((0, 0, 1))),
+        "left": (Vector((-span * 3.2, 0, 0.15 * span)), Vector((0, 0, 1))),
+        "right": (Vector((span * 3.2, 0, 0.15 * span)), Vector((0, 0, 1))),
+        "top": (Vector((0, 0, span * 3.2)), Vector((0, 1, 0))),
+        "bottom": (Vector((0, 0, -span * 3.2)), Vector((0, 1, 0))),
+    }
+    rendered_views = {}
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = span * 1.28
+    for view_name, (offset, up_axis) in views.items():
+        camera.location = center + offset
+        camera.rotation_euler = (center-camera.location).to_track_quat("-Z", "Y").to_euler()
+        # For vertical views, use the body's longitudinal axis as camera up.
+        if view_name in ("top", "bottom"):
+            camera.rotation_euler = (center-camera.location).to_track_quat("-Z", "Y").to_euler()
+        view_png = args.out / f"mhr_lod0_skeleton_{view_name}.png"
+        scene.render.filepath = str(view_png)
+        bpy.ops.render.render(write_still=True)
+        rendered_views[view_name] = view_png.name
+
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out / "mhr_lod0_skeleton_preview.blend"))
 
     bone_lengths = {
@@ -141,7 +161,8 @@ def main():
             name for name, length in bone_lengths.items() if length <= 1e-6
         ],
         "bone_lengths": bone_lengths,
-        "png": png.name,
+        "png": rendered_views["front"],
+        "rendered_views": rendered_views,
         "source_meshes_hidden_from_render": len(source_meshes),
         "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Original armature and source FBX are not modified. This is not a skin-deformation validation."
     }
