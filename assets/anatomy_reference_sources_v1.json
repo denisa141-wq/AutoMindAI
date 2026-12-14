@@ -15,13 +15,13 @@
       "available_assets": {
         "final_3d_stl_models": {
           "archive_size_mb": 87.8,
-          "extracted_size_mb": 117.0,
+          "extracted_size_mb": 117,
           "download_page_label": "Final 3D STL Models",
           "scope": "right or left lower-extremity model sets"
         },
         "smoothed_3d_stl_models": {
-          "archive_size_mb": 173.0,
-          "extracted_size_mb": 601.0,
+          "archive_size_mb": 173,
+          "extracted_size_mb": 601,
           "download_page_label": "Smoothed 3D STL Models",
           "scope": "right or left lower-extremity model sets"
         }
@@ -94,6 +94,40 @@
         "preserve_mhr_126": true,
         "runtime_deformation_enabled": false,
         "require_attribution": true
+      }
+    },
+    {
+      "id": "bonehub_visible_human_full_skeleton_candidate",
+      "title": "BoneHub — visible-human-3d-models",
+      "url": "https://huggingface.co/datasets/BoneHub/visible-human-3d-models",
+      "subject": "male_and_female",
+      "role": "candidate_full_body_individually_segmented_bone_geometry",
+      "reported_coverage": {
+        "male_labels": 142,
+        "female_labels": 143,
+        "individual_bone_labels": true
+      },
+      "reported_formats": [
+        "voxel segmentation",
+        "STL",
+        "IGES",
+        "STEP"
+      ],
+      "provenance": "Dataset page states it derives from Visible Human Project aligned whole-body CT, using the University of Denver aligned CT series.",
+      "license": "UNVERIFIED",
+      "license_url": null,
+      "verification_status": "DO_NOT_DOWNLOAD_OR_INTEGRATE_UNTIL_LICENSE_AND_PROVENANCE_AUDIT",
+      "limitations": [
+        "This is a third-party derivative, not the original University of Denver lower-extremity geometry release.",
+        "The upstream CC BY 4.0 license does not automatically establish the license of this derivative.",
+        "Dataset page reports grouped labels for phalanges, skull, sternum and sacrum/coccyx.",
+        "Verify repository revision, data files, license terms, attribution, redistribution rights, metadata, units and coordinate frame."
+      ],
+      "integration_policy": {
+        "reference_only_after_license_review": true,
+        "preserve_mhr_126": true,
+        "runtime_deformation_enabled": false,
+        "skin_weights_transfer_allowed": false
       }
     }
   ]
