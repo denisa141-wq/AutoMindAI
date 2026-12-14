@@ -195,8 +195,8 @@ def validate_payload(model: dict, obj_text: str) -> dict:
         "frame": frame,
         "bone_roots": roots,
         "zero_length_bones": zero_length,
-        "issues_declared": len(model.get("issues", [])),
-        "skipped_muscles": len(model.get("skipped_muscles", [])),
+        "issues_declared": len(model.get("issues", [])) if isinstance(model.get("issues", []), list) else 0,
+        "skipped_muscles": len(model.get("skipped_muscles", [])) if isinstance(model.get("skipped_muscles", []), list) else 0,
         "obj_names_match_catalog": expected == actual,
         "errors": errors,
     }
