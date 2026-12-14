@@ -156,11 +156,15 @@ def run(fbx: Path, out: Path, target_height: float):
     )
     target_error = abs(scaled_bounds["height_z"] - target_height)
     ratio_error = max(abs(v - factor) for v in length_ratios.values())
+    # Compare bone-length ratios with a relative tolerance. A fixed 1e-5
+    # absolute tolerance is too strict for a large uniform scale factor.
+    ratio_tolerance = max(1e-5, abs(factor) * 1e-5)
+    height_tolerance = max(1e-6, target_height * 1e-5)
     passed = (
         source_unchanged and weights_unchanged
-        and abs(scaled_bounds["height_z"] - target_height) <= max(1e-4, target_height * 1e-5)
-        and abs(ratio_min - factor) <= 1e-5
-        and abs(ratio_max - factor) <= 1e-5
+        and abs(scaled_bounds["height_z"] - target_height) <= height_tolerance
+        and abs(ratio_min - factor) <= ratio_tolerance
+        and abs(ratio_max - factor) <= ratio_tolerance
     )
 
     report = {
@@ -169,8 +173,9 @@ def run(fbx: Path, out: Path, target_height: float):
         "test": "mhr_175cm_disposable_uniform_calibration",
         "source_fbx": fbx.name,
         "blender_version": bpy.app.version_string,
-        "coordinate_unit_note": "Target is 175 FBX coordinate units, interpreted as 175 cm under the official MHR FBX centimeter convention; confirm importer unit settings before UE production use.",
-        "target_height_fbx_units": target_height,
+        "coordinate_unit_note": "Blender evaluated mesh bounds are measured in Blender scene units. The workflow target 1.75 assumes the imported FBX represents meters (1 Blender unit = 1 meter); verify the FBX importer unit settings before production use.",
+        "target_height_blender_units": target_height,
+        "target_height_centimeters_assuming_meter_scene_units": target_height * 100.0,
         "source": {
             "snapshot": source_before,
             "evaluated_mesh_bounds": source_bounds,
@@ -179,7 +184,7 @@ def run(fbx: Path, out: Path, target_height: float):
             "scale_factor": factor,
             "scale_percent": (factor - 1.0) * 100.0,
             "scaled_mesh_bounds": scaled_bounds,
-            "height_error_fbx_units": target_error,
+            "height_error_blender_units": target_error,
             "bone_length_ratio_min": ratio_min,
             "bone_length_ratio_max": ratio_max,
             "max_bone_ratio_error": ratio_error,
@@ -227,7 +232,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fbx", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--target-height", type=float, default=175.0)
+    parser.add_argument("--target-height", type=float, default=1.75)
     # Blender passes script arguments after the explicit "--" separator.
     # When run directly with Python, accept ordinary argv as a fallback.
     argv = sys.argv
