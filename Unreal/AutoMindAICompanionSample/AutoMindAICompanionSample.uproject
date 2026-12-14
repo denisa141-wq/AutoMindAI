@@ -8,7 +8,7 @@
   ],
   "Plugins": [
     { "Name": "AutoMindAICompanion", "Enabled": true },
-    { "Name": "PythonScriptPlugin", "Enabled": true },
-    { "Name": "EditorScriptingUtilities", "Enabled": true }
+    { "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": ["Editor"] },
+    { "Name": "EditorScriptingUtilities", "Enabled": true, "TargetAllowList": ["Editor"] }
   ]
 }
