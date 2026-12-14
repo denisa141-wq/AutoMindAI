@@ -73,6 +73,7 @@ assets/avatar_anatomy_reference.json
 assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
+assets/external_anatomy_sources.v1.json
 assets/mhr_126_bone_catalog_ru.json
 assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
@@ -122,6 +123,7 @@ docs/DESKTOP_UI.md
 docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
+docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
 docs/HARDWARE_MONITORING.md
 docs/HARDWARE_SENSOR_COLLECTION.md
 docs/HARDWARE_UPGRADE_ADVISOR.md
