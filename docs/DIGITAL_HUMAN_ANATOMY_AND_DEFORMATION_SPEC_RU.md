@@ -6,15 +6,15 @@
 
 Сохранить текущий Meta MHR v1.0.1 rig (126 joints) как исходный animation rig. Не считать 126 joints полной анатомической моделью человека: это структура деформации и управления, а не полный набор отдельных анатомических костей, суставных поверхностей, связок, мышц и сухожилий.
 
-Разделить данные на независимые, версионируемые слои:
+Разделить данные на пять связанных, независимо версионируемых анатомических уровней:
 
-1. **Rig layer** — исходные 126 joint names, parent hierarchy, bind transforms, per-LOD joint subsets.
-2. **Anatomical reference layer** — анатомические структуры, стороны, происхождение/прикрепление, варианты и источники.
-3. **Muscle-tendon path layer** — мышечные головки, сухожилия, via points, wrapping surfaces, направления действия и суставные зависимости.
-4. **Surface correspondence layer** — проверенные точки на native MHR LOD0 и соответствие анатомическим ориентирам.
-5. **Deformation layer** — skinning, correctives, helper joints, shape deltas и мягкие ткани.
-6. **Motion/validation layer** — суставные диапазоны, контрольные позы, измерения и автоматические регрессионные проверки.
-7. **Face layer** — FACS/AU, лицевые мышцы, blendshapes, joint animation, gaze, eyelids, jaw, tongue and speech synchronization.
+1. **Скелет и суставы** — неизменяемый исходный Meta MHR v1.0.1 rig из 126 joints: канонические имена, parent hierarchy, bind transforms, суставные центры, оси, степени свободы и per-LOD joint subsets.
+2. **Мышцы и сухожилия** — отдельные анатомические структуры и головки, начало/прикрепление, tendon/aponeurosis/ligament records, мышечные пути, via points, wrapping surfaces и функциональные связи с суставами.
+3. **Поверхность тела и пропорции** — исходная геометрия MHR LOD0, анатомические ориентиры, измеряемые пропорции сегментов и проверенные соответствия attachment sites поверхности.
+4. **Кожа и мягкие ткани** — подкожная жировая ткань, слои кожи, скольжение, складки, объёмные корректives и локальная симуляция мягких тканей.
+5. **Лицо и мимика** — лицевая анатомия, FACS/AU, blendshapes, joint animation, gaze, eyelids, jaw, tongue и синхронизация речи.
+
+Происхождение данных (source/provenance), лицензии, единицы измерения и confidence хранятся вместе с соответствующими структурами и не образуют отдельный анатомический уровень. Валидация является сквозным механизмом для всех пяти уровней: rig integrity, anatomy coverage, surface attachment, path/joint motion, deformation, face, LOD/runtime и Unreal Engine 5.6 gates.
 
 Любая связь между анатомической структурой и MHR joint должна быть явной и иметь источник, систему координат, confidence и статус независимой проверки. Запрещены fuzzy-name matching и автоматическая подмена отсутствующей кости ближайшим joint.
 
