@@ -1,0 +1,107 @@
+{
+  "schema": "automindai.skull_stl_audit",
+  "schema_version": 1,
+  "audit_date": "2026-12-15",
+  "source_files": [
+    {
+      "name": "SKULL_CRANIAL_MAXILLA.stl",
+      "size_bytes": 41478484,
+      "sha256": "45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647",
+      "encoding": "binary_stl",
+      "header": "Rhinoceros Binary STL ( Nov 10 2025 )",
+      "triangle_count": 829568,
+      "bounds_min": [
+        166.47909545898438,
+        126.41311645507812,
+        1562.6531982421875
+      ],
+      "bounds_max": [
+        307.37353515625,
+        316.2377014160156,
+        1723.7093505859375
+      ],
+      "extents": [
+        140.89443969726562,
+        189.8245849609375,
+        161.05615234375
+      ],
+      "finite_vertex_components": 2488704,
+      "zero_area_facets": 0,
+      "repeated_vertex_facets": 0,
+      "duplicate_facets": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "connected_components": 1,
+      "watertight": true,
+      "winding_consistent": true,
+      "file_normals_match_face_orientation": true,
+      "source_content_label": "Filename says cranial/maxilla; exact anatomical coverage still requires landmark review."
+    },
+    {
+      "name": "SKULL_MANDIBLE.stl",
+      "size_bytes": 3785484,
+      "sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4",
+      "encoding": "binary_stl",
+      "header": "Rhinoceros Binary STL ( Nov 10 2025 )",
+      "triangle_count": 75708,
+      "bounds_min": [
+        178.78208923339844,
+        134.14498901367188,
+        1515.3995361328125
+      ],
+      "bounds_max": [
+        298.79638671875,
+        224.0627899169922,
+        1596.66064453125
+      ],
+      "extents": [
+        120.01429748535156,
+        89.91780090332031,
+        81.2611083984375
+      ],
+      "finite_vertex_components": 227124,
+      "zero_area_facets": 0,
+      "repeated_vertex_facets": 0,
+      "duplicate_facets": 0,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0,
+      "connected_components": 1,
+      "watertight": true,
+      "winding_consistent": true,
+      "file_normals_match_face_orientation": true
+    }
+  ],
+  "pair_review": {
+    "shared_coordinate_range_overlap": true,
+    "visual_positioning": "Mandible appears below the cranial mesh in the supplied coordinate values; this is a preliminary geometric observation only.",
+    "articulation_verified": false,
+    "occlusion_verified": false,
+    "anatomical_landmarks_verified": false
+  },
+  "coordinate_frame": {
+    "units": "UNKNOWN",
+    "axis_orientation": "UNKNOWN",
+    "handedness": "UNKNOWN",
+    "origin": "UNKNOWN",
+    "note": "Numeric extents are compatible with human skull dimensions if interpreted as millimetres, but STL does not encode units; do not convert or align based on plausibility alone."
+  },
+  "provenance": {
+    "source": "User-uploaded files",
+    "originating_dataset_or_author": "UNKNOWN",
+    "license": "UNKNOWN",
+    "redistribution_allowed": false,
+    "commercial_use_cleared": false
+  },
+  "integration_policy": {
+    "collection": "REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_PENDING",
+    "preserve_original_files": true,
+    "preserve_mhr_126": true,
+    "modify_mhr_source_fbx": false,
+    "modify_mhr_bind_pose": false,
+    "modify_mhr_skin_weights": false,
+    "attach_to_mhr": false,
+    "runtime_deformation": false,
+    "weight_transfer": false
+  },
+  "validation_status": "STL_BINARY_INTEGRITY_AND_TOPOLOGY_PASSED; COORDINATE_FRAME_PROVENANCE_AND_LANDMARK_REVIEW_PENDING"
+}
