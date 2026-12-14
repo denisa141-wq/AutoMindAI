@@ -241,3 +241,44 @@ Z-Anatomy подходит как второй источник для мышц 
 3. Проверить единицы, оси, handedness, origin и scale по metadata; не совмещать с MHR до вычисления и документирования transform.
 4. Составить список пар «анатомическая мышца — source mesh — side — source bone — origin region — insertion region — confidence — reviewer». Для объединённых групп (quadriceps, hamstrings, iliopsoas, gastrocnemius) сохранить индивидуальные составляющие.
 5. Только после этого строить landmark candidates на disposable MHR duplicate; проверять расстояние проекции до поверхности и ручное совпадение в Blender. Bind pose, FBX и skin weights оригинального MHR остаются неизменными.
+
+
+### Точная сверка Visible Human Female: покрытие нижней конечности
+
+Проверена официальная запись набора Visible Human Female (University of Denver, DOI 10.56902/COB.vh.2022.1) и её опубликованные таблицы Data Records. Ниже фиксируется только то, что явно перечислено на странице набора; наличие геометрии не означает, что координаты прикреплений уже извлечены или привязаны к MHR.
+
+**Доступные форматы и размеры:**
+
+- Final 3D STL Models: ZIP 87.8 MB, распакованный объём около 117 MB.
+- Smoothed 3D STL Models: ZIP 173.0 MB.
+- Original 3D STL Models: ZIP 506.2 MB.
+- Metadata: 55 KB.
+- Final 3D Models прошли визуальную проверку на острые края и обработку перекрытий; исходные segmentation masks доступны отдельно для проверки границ.
+- Лицензия записи: CC BY 4.0. Источник указывает, что сегментация выполнялась вручную и в неоднозначных местах могла требовать субъективных решений.
+
+**Опубликованные 38 типов мышц (по две стороны, 76 геометрий на образец):** adductor brevis, adductor longus, adductor magnus, biceps femoris long, biceps femoris short, extensor digitorum longus, extensor hallucis longus, flexor digitorum longus, flexor hallucis longus, gastrocnemius lateral, gastrocnemius medial, gluteus maximus, gluteus medius, gluteus minimus, gracilis, iliacus, inferior gemellus, obturator externus, obturator internus, pectineus, peroneus longus, piriformis, plantaris, popliteus, psoas major, quadratus femoris, rectus femoris, sartorius, semimembranosus, semitendinosus, soleus, superior gemellus, tensor fasciae latae, tibialis anterior, tibialis posterior, vastus intermedius, vastus lateralis, vastus medialis.
+
+**Опубликованные костные геометрии:** coccyx, sacrum, pelvis (ischium + ilium + pubis), femur, patella, tibia, fibula, talus, calcaneus, navicular, cuboid, lateral/intermediate/medial cuneiforms, phalanges/metatarsals/tarsals. Нижние конечности представлены раздельно справа и слева.
+
+#### Прямое покрытие 21-группового каталога AutoMindAI
+
+| Группа AutoMindAI | Опубликованные Visible Human структуры | Статус соответствия |
+|---|---|---|
+| gluteus_maximus | Gluteus Maximus | Прямое по названию |
+| gluteus_medius | Gluteus Medius | Прямое по названию |
+| iliopsoas | Iliacus + Psoas Major | Две отдельные составляющие; не объединять mesh заранее |
+| quadriceps_femoris | Rectus Femoris + Vastus Intermedius/Lateralis/Medialis | Четыре отдельные мышцы; сохранять раздельно |
+| hamstrings | Biceps Femoris Long/Short + Semimembranosus + Semitendinosus | Четыре отдельных компонента; сохранить разные прикрепления |
+| gastrocnemius | Gastrocnemius Medial/Lateral | Две головки |
+| soleus | Soleus | Прямое по названию |
+| tibialis_anterior | Tibialis Anterior | Прямое по названию |
+| external_oblique | Нет в списке lower-extremity | В этом наборе отсутствует |
+| pectoralis_major, latissimus_dorsi, deltoid, rotator cuff, biceps_brachii, brachialis, triceps_brachii, brachioradialis, rectus_abdominis | Нет в списке lower-extremity | Нужен отдельный источник для туловища/верхней конечности |
+
+**Ограничения:** Visible Human lower-extremity не содержит мышц стопы/голени полного набора всех 21 групп? На странице перечислены отдельные мышцы голени и стопы, но не все мышцы стопы и не вся анатомия верхней конечности. Набор не содержит scapula, radius, ulna или clavicle, поскольку это геометрии от таза до лодыжки. Не переносить его координаты на MHR без отдельного transform/landmark процесса.
+
+#### Статус получения файлов в текущем рабочем сеансе
+
+Официальная запись и ссылки на загрузку проверены. Попытка получить ZIP непосредственно в текущей вычислительной среде не удалась из-за отсутствия сетевого DNS-доступа из контейнера; поэтому ZIP не считается загруженным, SHA-256 не заявляется, Blender import не выполнялся. Следующий реальный шаг после предоставления файла в чат/Dropbox либо восстановления сетевого доступа — сверить ZIP по опубликованному набору, распаковать только final STL и metadata, записать фактический SHA-256, проверить состав файлов и импортировать копии в отдельную Blender reference collection.
+
+**Источник:** Andreassen et al., “Three Dimensional Lower Extremity Musculoskeletal Geometry of the Visible Human Female and Male”, Scientific Data 10, 34 (2023), DOI 10.1038/s41597-022-01905-2; Visible Human Female record DOI 10.56902/COB.vh.2022.1. Страница набора: https://digitalcommons.du.edu/visiblehuman/1/.
