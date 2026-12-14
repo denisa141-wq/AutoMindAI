@@ -190,3 +190,22 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload lightweight MHR view pack and JSON reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-mhr-view-pack
+          path: |
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_front.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_left.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_right.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_top.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_bottom.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_skeleton_preview_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
+            ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 30
