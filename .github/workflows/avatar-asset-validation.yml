@@ -15,6 +15,7 @@ on:
       - "assets/avatar_rig_manifest.json"
       - "assets/avatar_identity_profile.json"
       - "assets/avatar_anatomy_reference.json"
+      - "assets/anatomical_auxiliary_bones_v1.json"
       - "qml/Avatar3D.qml"
       - "FILE_MANIFEST.txt"
       - "docs/AVATAR_RIGGING_GUIDE.md"
@@ -25,10 +26,12 @@ on:
       - "docs/MHR_SKELETON_TRANSFER_STAGE9.md"
       - "docs/MHR_LEGACY_ANATOMY_STAGING.md"
       - "docs/MHR_ANATOMICAL_LANDMARK_CALIBRATION.md"
+      - "docs/ANATOMICAL_AUXILIARY_BONES_RU.md"
       - "tests/test_avatar_production_readiness.py"
       - "tests/test_mhr_bone_name_catalog_contract.py"
       - "assets/avatar_proportion_profile.json"
       - "assets/avatar_anatomy_reference.json"
+      - "tests/test_anatomical_auxiliary_bones_contract.py"
       - "tests/test_avatar_anatomy_reference_stage1.py"
       - "tests/test_avatar_proportion_landmarks_stage2.py"
       - "tests/test_avatar_proportion_measurement_stage3.py"
@@ -66,7 +69,8 @@ jobs:
             tests/test_avatar_production_readiness.py \
             tests/test_bind_balsam_avatar_morphs.py \
             tests/test_mhr_primary_rig_contract.py \
-            tests/test_mhr_bone_name_catalog_contract.py
+            tests/test_mhr_bone_name_catalog_contract.py \
+            tests/test_anatomical_auxiliary_bones_contract.py
 
       - name: Validate tracked source manifest
         run: python tools/update_file_manifest.py --check
