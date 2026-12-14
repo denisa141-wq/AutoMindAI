@@ -124,3 +124,30 @@ OBJ прямо помечает себя как proxy geometry: прямые л�
 ### Уточнение по атрибуции ZIP
 
 Повторный полный поиск по ZIP обнаружил `third_party/open_anatomy/ATTRIBUTION.md`. Этот файл относится к Open Anatomy 3D и перечисленным там BodyParts3D / HuBMAP / MakeHuman источникам, с лицензией CC BY 4.0 и pinned upstream commit. Он **не подтверждает автоматически** лицензию или происхождение `assets/anatomy_reference_model.json` и `assets/anatomy/reference_muscle_proxies.obj`: область действия атрибуции на эти два файла не указана. Поэтому статус прав на anatomy-v2 JSON/OBJ остаётся `UNVERIFIED — SCOPE REVIEW REQUIRED`, а не «в ZIP вообще нет атрибуции».
+
+
+### Дополнительный аудит фактического покрытия мышц в текущем main
+
+Проверены непосредственно файлы текущей ветки `main`:
+
+- `assets/mhr_126_bone_catalog_ru.json`
+- `assets/mhr_126_muscle_bindings.json`
+- `assets/avatar_anatomy_reference.json`
+
+Результат структурной сверки:
+
+- Каталог канонического MHR содержит 126 костей; поле `expected_bone_count` также равно 126.
+- Каталог описаний анатомии содержит 21 группу мышц. Это текстовые справочные описания, а не геометрия и не координаты креплений.
+- MHR binding-файл содержит 26 записей: 12 левых, 12 правых и 2 срединные.
+- Все 26 записей имеют статус `coordinates_pending_surface_landmark_review`.
+- Все имена костей в `segment_bones` разрешаются в каноническом каталоге MHR; неразрешённых ссылок не найдено.
+- Записи охватывают 18 уникальных MHR-костей.
+- Файл binding прямо ограничивает назначение записей приблизительным покрытием сегментов; это не origins, insertions, entheses, суставные центры или откалиброванные точки.
+
+При сопоставлении по смысловым названиям 26 coarse-записей покрывают 11 из 21 групп каталога описаний: deltoid, biceps brachii, triceps brachii, pectoralis major, latissimus dorsi, gluteus maximus, quadriceps femoris, hamstrings, gastrocnemius, tibialis anterior и rectus abdominis (последняя группа представлена двумя срединными записями upper/lower).
+
+В каталоге описаний пока не имеют отдельной соответствующей coarse binding-записи следующие 10 групп: supraspinatus, infraspinatus, teres minor, subscapularis, brachialis, brachioradialis, external oblique, gluteus medius, iliopsoas и soleus. Дополнительно binding-файл содержит общие группы сгибателей и разгибателей предплечья, для которых в 21-записном каталоге нет отдельных одноимённых групп.
+
+Это сравнение является инвентаризацией покрытия по идентификаторам и смысловым названиям, а не анатомическим подтверждением. Нельзя автоматически выводить attachment points из сегментного покрытия. До калибровки landmarks и визуального review все 26 записей остаются справочными, runtime deformation выключена, skin weights и исходный MHR не изменяются.
+
+**Следующий технический этап:** построить отдельную проверяемую матрицу coverage для каждой мышцы с раздельными полями: наличие описания, наличие coarse binding, MHR-сегменты, наличие surface landmarks, источник анатомического подтверждения, статус reviewer. Отсутствие binding не должно автоматически создавать новую запись или назначать ближайшую кость.
