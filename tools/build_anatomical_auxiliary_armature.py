@@ -55,13 +55,14 @@ def snapshot_source(armature):
         "bone_count": len(armature.data.bones),
         "parents": {bone.name: bone.parent.name if bone.parent else None for bone in armature.data.bones},
         "mesh_weights": {
-            obj.name: {
-                group.name: len(group.weights)
-                for group in obj.vertex_groups
-            }
+            obj.name: [
+                [int(item.group), round(float(item.weight), 8)]
+                for vertex in obj.data.vertices
+                for item in vertex.groups
+            ]
             for obj in bpy.context.scene.objects
             if obj.type == "MESH" and any(mod.type == "ARMATURE" and mod.object == armature for mod in obj.modifiers)
-        },
+        },,
     }
 
 
