@@ -6,6 +6,8 @@ on:
     paths:
       - "tools/audit_legacy_66bone_history.py"
       - "tests/test_legacy_66bone_history_audit.py"
+      - "tests/test_legacy_history_purge_workflow.py"
+      - ".github/workflows/purge-legacy-66bone-history.yml"
       - ".github/workflows/legacy-66bone-history-audit.yml"
 
 permissions:
@@ -47,6 +49,9 @@ jobs:
 
       - name: Test GLB skeleton inventory classification
         run: PYTHONPATH=. python tests/test_legacy_66bone_history_audit.py
+
+      - name: Test guarded history-purge workflow
+        run: PYTHONPATH=. python tests/test_legacy_history_purge_workflow.py
 
       - name: Inventory historical candidate blobs (read-only)
         run: python tools/audit_legacy_66bone_history.py
