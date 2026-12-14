@@ -46,3 +46,12 @@ def test_rewrite_preserves_a_recoverable_backup_artifact():
     assert "retention-days: 90" in source
     assert "automindai-pre-history-rewrite-bundle-${{ github.run_id }}" in source
     assert "rm -f \"$RUNNER_TEMP/AutoMindAI-before-history-rewrite.bundle\"" not in source
+
+
+def test_push_event_uses_safe_audit_mode():
+    source = WORKFLOW.read_text(encoding="utf-8")
+    assert "push:\\n    branches: [main]" in source
+    assert "MODE: ${{ inputs.mode || 'audit' }}" in source
+    assert "if: env.MODE == 'audit'" in source
+    assert "if: env.MODE == 'rewrite'" in source
+    assert "if: inputs.mode ==" not in source

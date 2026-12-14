@@ -33,6 +33,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       MIRROR: ${{ runner.temp }}/AutoMindAI.git
+      MODE: ${{ inputs.mode || 'audit' }}
     steps:
       - name: Validate destructive confirmation
         shell: bash
@@ -63,7 +64,7 @@ jobs:
           git --git-dir="$MIRROR" show-ref --tags || true
 
       - name: Audit-only analysis
-        if: inputs.mode == 'audit'
+        if: env.MODE == 'audit'
         shell: bash
         run: |
           set -euo pipefail
@@ -71,7 +72,7 @@ jobs:
           echo "Audit complete. No refs or objects were rewritten and nothing was pushed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Block rewrite while pull requests are open
-        if: inputs.mode == 'rewrite'
+        if: env.MODE == 'rewrite'
         shell: bash
         run: |
           set -euo pipefail
@@ -83,7 +84,7 @@ jobs:
           fi
 
       - name: Create temporary local rollback bundle
-        if: inputs.mode == 'rewrite'
+        if: env.MODE == 'rewrite'
         shell: bash
         run: |
           set -euo pipefail
@@ -91,7 +92,7 @@ jobs:
           test -s "$RUNNER_TEMP/AutoMindAI-before-history-rewrite.bundle"
 
       - name: Preserve pre-rewrite bundle as a protected Actions artifact
-        if: inputs.mode == 'rewrite'
+        if: env.MODE == 'rewrite'
         uses: actions/upload-artifact@v4
         with:
           name: automindai-pre-history-rewrite-bundle-${{ github.run_id }}
@@ -99,7 +100,7 @@ jobs:
           retention-days: 90
 
       - name: Rewrite all branch and tag histories
-        if: inputs.mode == 'rewrite'
+        if: env.MODE == 'rewrite'
         shell: bash
         run: |
           set -euo pipefail
@@ -130,7 +131,7 @@ jobs:
             --path tools/render_mhr_anatomy_comparison.py
 
       - name: Verify filtered refs and preserve the MHR-126 contract
-        if: inputs.mode == 'rewrite'
+        if: env.MODE == 'rewrite'
         shell: bash
         run: |
           set -euo pipefail
@@ -180,7 +181,7 @@ jobs:
           PY
 
       - name: Force-update all branches and tags
-        if: inputs.mode == 'rewrite'
+        if: env.MODE == 'rewrite'
         shell: bash
         run: |
           set -euo pipefail
@@ -190,7 +191,7 @@ jobs:
             '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
 
       - name: Verify remote refs after rewrite
-        if: inputs.mode == 'rewrite'
+        if: env.MODE == 'rewrite'
         shell: bash
         run: |
           set -euo pipefail
