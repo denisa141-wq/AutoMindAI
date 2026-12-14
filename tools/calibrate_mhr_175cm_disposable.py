@@ -211,7 +211,7 @@ def run(fbx: Path, out: Path, target_height: float):
         },
         "limitations": [
             "Height is evaluated mesh world-space Z bounds in the imported neutral FBX pose; it is not a clinical anthropometric measurement.",
-            "The 175-unit target assumes the FBX coordinate convention corresponds to centimeters.",
+            "The target is 1.75 Blender scene units, interpreted as 175 cm only when the imported scene uses meters; confirm FBX importer unit conversion before production use.",
             "Uniform scaling does not validate anatomical joint placement, muscle/tendon attachments, animation retargeting or Unreal Engine import.",
             "Only the disposable duplicate is scaled; source FBX and production assets remain unchanged."
         ],
