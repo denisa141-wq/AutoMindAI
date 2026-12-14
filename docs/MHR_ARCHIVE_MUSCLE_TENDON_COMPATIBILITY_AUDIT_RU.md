@@ -361,3 +361,23 @@ Z-Anatomy подходит как второй источник для мышц 
 - Для ориентации требуется исходный aligned image/segmentation volume с его spatial metadata (например, MHD/Nrrd/DICOM direction, origin, spacing) либо официальное описание авторов набора. Paper описывает создание offsets из исходных Cartesian image coordinates и регистрацию областей, но не публикует в доступном описании готовую STL-to-MHR transform matrix.
 
 **Безопасный вывод:** для локального анализа размеров можно считать STL coordinates в mm. Для ориентации пока использовать нейтральную импортную систему без поворота/отражения и не фиксировать её как anatomical frame. Перед landmark projection и MHR registration получить пространственные metadata сегментаций/сканов.
+
+
+### Следующий источник пространственной ориентации: aligned scans и segmentation masks
+
+Проверена официальная страница набора Visible Human Female в Digital Commons Университета Денвера и статья авторов (Andreassen et al., Scientific Data, 2023; DOI 10.1038/s41597-022-01905-2).
+
+Авторы указывают:
+- исходные cryosection/CT volumes были загружены и обработаны в ScanIP;
+- offsets создавались с использованием исходных Cartesian coordinates;
+- segmentation masks экспортировались в MHD, затем объединялись в NRRD для 3D Slicer;
+- доступны aligned cryosection DICOM, aligned scans, original segmentation masks + aligned scans (MHD), а также segmentation masks в NRRD/3D Slicer;
+- final STL являются экспортированными поверхностями после remeshing/smoothing и устранения overclosure.
+
+Это устанавливает правильный путь к пространственной системе: использовать согласованные исходные volume/segmentation данные и их header metadata, а не угадывать ориентацию по STL. MHD/NRRD/DICOM могут содержать spacing, origin и direction/orientation, необходимые для восстановления координат; фактические значения должны быть прочитаны из конкретных файлов.
+
+**Ограничение:** сама статья не приводит готовую матрицу STL-to-MHR и не задаёт в доступном тексте явную пару «ось X/Y/Z = анатомическое направление». Поэтому ориентация STL пока остаётся неподтверждённой. Нельзя зеркалить, вращать или размещать эти модели относительно MHR на основании только публикации.
+
+Официальный источник данных: Digital Commons @ University of Denver, Visible Human Female, DOI 10.56902/COB.vh.2022.1. Статья: Andreassen et al., Scientific Data 10, 34 (2023), DOI 10.1038/s41597-022-01905-2.
+
+**Следующий необходимый входной файл:** aligned segmentation mask (предпочтительно MHD + RAW или NRRD) для одной стороны/области, вместе с соответствующими header/data файлами. По ним можно извлечь пространственные параметры и сопоставить физические координаты с STL; затем проверить несколько костных ориентиров. До проверки этих параметров MHR и веса не трогать.
