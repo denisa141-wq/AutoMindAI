@@ -9,6 +9,7 @@ on:
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/validate_mhr_disposable_deformation.py"
+      - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
@@ -28,6 +29,7 @@ on:
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/validate_mhr_disposable_deformation.py"
+      - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
@@ -145,6 +147,14 @@ jobs:
             --python tools/validate_mhr_disposable_deformation.py -- \
             --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
             --out "$RUNNER_TEMP/mhr-blender-report/disposable-deformation"
+
+      - name: Validate 175 cm uniform calibration on a disposable MHR duplicate
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/calibrate_mhr_175cm_disposable.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --out "$RUNNER_TEMP/mhr-blender-report/175cm-calibration" \
+            --target-height 175.0
 
       - name: Test MHR rig compatibility audit
         run: python tests/test_mhr_rig_compatibility.py
