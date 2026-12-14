@@ -77,3 +77,23 @@ def test_non_finite_bone_coordinate_is_rejected():
     result = MODULE.validate_payload(model, valid_obj())
     assert result["status"] == "FAIL"
     assert any("non-finite head vector" in item for item in result["errors"])
+
+
+def test_malformed_record_types_fail_without_crashing():
+    model = sample_payload()
+    model["bones"].append({"name": ["not", "hashable"], "parent": {"bad": "parent"}})
+    model["joints"][0]["parent_bone"] = {"bad": "bone"}
+    model["muscles"][0]["origin"] = None
+    model["tendons"][0]["muscle"] = ["not", "hashable"]
+    result = MODULE.validate_payload(model, valid_obj())
+    assert result["status"] == "FAIL"
+    assert any("invalid identifier" in item for item in result["errors"])
+    assert any("origin must be an object" in item for item in result["errors"])
+
+
+def test_boolean_is_not_accepted_as_numeric_measurement():
+    model = sample_payload()
+    model["muscles"][0]["rest_length"] = True
+    result = MODULE.validate_payload(model, valid_obj())
+    assert result["status"] == "FAIL"
+    assert any("invalid rest_length" in item for item in result["errors"])
