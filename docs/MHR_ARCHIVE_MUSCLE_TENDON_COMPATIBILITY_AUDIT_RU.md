@@ -93,7 +93,7 @@ SHA-256 исходного JSON: `91d6b5b2a74eb3eebf537599599c9cbca41a427b4f3f86
 
 ### Ограничения передачи в репозиторий
 
-Этот PR фиксирует аудит и безопасный статус данных, но **не импортирует JSON/OBJ в runtime и не объявляет их production assets**. В текущем GitHub main уже присутствуют каталог из 100 описаний мышц, 26 coarse MHR bindings и 47-entry mapping contract; дублировать их нельзя.
+Этот PR фиксирует аудит и безопасный статус данных, но **не импортирует JSON/OBJ в runtime и не объявляет их production assets**. В текущем GitHub main уже присутствуют каталог из 21 описания мышц, 26 coarse MHR bindings и 47-entry mapping contract; дублировать их нельзя.
 
 До добавления полного JSON/OBJ набора необходимо отдельно подтвердить происхождение и лицензию именно этих файлов, а также воспроизводимо перенести исходные байты в репозиторий. До этого момента данные anatomy-v2 считаются проверенными локально по структуре, но не включёнными в GitHub.
 
@@ -151,3 +151,47 @@ OBJ прямо помечает себя как proxy geometry: прямые л�
 Это сравнение является инвентаризацией покрытия по идентификаторам и смысловым названиям, а не анатомическим подтверждением. Нельзя автоматически выводить attachment points из сегментного покрытия. До калибровки landmarks и визуального review все 26 записей остаются справочными, runtime deformation выключена, skin weights и исходный MHR не изменяются.
 
 **Следующий технический этап:** построить отдельную проверяемую матрицу coverage для каждой мышцы с раздельными полями: наличие описания, наличие coarse binding, MHR-сегменты, наличие surface landmarks, источник анатомического подтверждения, статус reviewer. Отсутствие binding не должно автоматически создавать новую запись или назначать ближайшую кость.
+
+
+### Матрица анатомических прикреплений каталога AutoMindAI (2026-12-14)
+
+Матрица сформирована непосредственно из `assets/avatar_anatomy_reference.json` ветки `main` (21 запись) и сверена с `assets/mhr_126_muscle_bindings.json` ветки `main` (26 coarse-записей). Формулировки origin/insertion ниже сохранены из исходного JSON; это справочные описания, не координаты и не независимо подтверждённые энтезисы. Не добавлялись придуманные локальные координаты или точки поверхности.
+
+| ID | Группа | Начало (origin, как в каталоге) | Прикрепление (insertion, как в каталоге) | Существующие coarse MHR записи | Источник в каталоге |
+|---|---|---|---|---|---|
+| `pectoralis_major` | Pectoralis major | Medial clavicle; sternum; costal cartilages of upper ribs; aponeurotic contribution from external oblique. | Lateral lip of the intertubercular sulcus of the humerus. | PectoralisMajor_L: c_spine3, l_uparm; PectoralisMajor_R: c_spine3, r_uparm | `openstax_upper_limb` |
+| `latissimus_dorsi` | Latissimus dorsi | Spinous processes of lower thoracic and lumbar vertebrae via thoracolumbar fascia; iliac crest; lower ribs; variable scapular contribution. | Floor of the intertubercular sulcus of the humerus. | LatissimusDorsi_L: c_spine0, l_uparm; LatissimusDorsi_R: c_spine0, r_uparm | `openstax_upper_limb` |
+| `deltoid` | Deltoid | Lateral third of clavicle; acromion; spine of scapula. | Deltoid tuberosity of humerus. | Deltoid_L: l_clavicle, l_uparm; Deltoid_R: r_clavicle, r_uparm | `openstax_upper_limb` |
+| `supraspinatus` | Supraspinatus | Supraspinous fossa of scapula. | Superior facet of greater tubercle of humerus. | Нет отдельной записи | `openstax_upper_limb` |
+| `infraspinatus` | Infraspinatus | Infraspinous fossa of scapula. | Middle facet of greater tubercle of humerus. | Нет отдельной записи | `openstax_upper_limb` |
+| `teres_minor` | Teres minor | Lateral border of scapula. | Inferior facet of greater tubercle of humerus. | Нет отдельной записи | `openstax_upper_limb` |
+| `subscapularis` | Subscapularis | Subscapular fossa on anterior surface of scapula. | Lesser tubercle of humerus. | Нет отдельной записи | `openstax_upper_limb` |
+| `biceps_brachii` | Biceps brachii | Long head: supraglenoid tubercle; short head: coracoid process of scapula. | Radial tuberosity and bicipital aponeurosis. | BicepsBrachii_L: l_uparm, l_lowarm; BicepsBrachii_R: r_uparm, r_lowarm | `openstax_forearm` |
+| `brachialis` | Brachialis | Distal half of anterior humerus. | Coronoid process and tuberosity of ulna. | Нет отдельной записи | `openstax_forearm` |
+| `triceps_brachii` | Triceps brachii | Long head: infraglenoid tubercle; lateral and medial heads: posterior humerus on respective sides of radial groove. | Olecranon of ulna via common tendon. | TricepsBrachii_L: l_uparm, l_lowarm; TricepsBrachii_R: r_uparm, r_lowarm | `openstax_forearm` |
+| `brachioradialis` | Brachioradialis | Lateral supracondylar ridge of distal humerus. | Distal radius near styloid process. | Нет отдельной записи | `openstax_forearm` |
+| `rectus_abdominis` | Rectus abdominis | Pubic crest and pubic symphysis. | Xiphoid process and costal cartilages of ribs 5–7. | RectusAbdominis_Upper: c_spine3, c_spine1; RectusAbdominis_Lower: c_spine1, root | `openstax_muscular_system` |
+| `external_oblique` | External oblique | External surfaces of lower ribs. | Linea alba, pubic tubercle and anterior iliac crest. | Нет отдельной записи | `openstax_muscular_system` |
+| `gluteus_maximus` | Gluteus maximus | Posterior ilium; dorsal sacrum and coccyx; associated sacrotuberous ligament. | Iliotibial tract and gluteal tuberosity of femur. | GluteusMaximus_L: root, l_upleg; GluteusMaximus_R: root, r_upleg | `openstax_lower_limb` |
+| `gluteus_medius` | Gluteus medius | External surface of ilium between gluteal lines. | Lateral surface of greater trochanter. | Нет отдельной записи | `openstax_lower_limb` |
+| `iliopsoas` | Iliopsoas | Psoas major: bodies/discs and transverse processes of lumbar vertebrae; iliacus: iliac fossa. | Lesser trochanter of femur via common tendon. | Нет отдельной записи | `openstax_lower_limb` |
+| `quadriceps_femoris` | Quadriceps femoris | Rectus femoris: anterior inferior iliac spine and superior acetabular rim; vasti: femoral shaft and linea aspera regions. | Patella via quadriceps tendon, then tibial tuberosity via patellar ligament. | Quadriceps_L: l_upleg, l_lowleg; Quadriceps_R: r_upleg, r_lowleg | `openstax_lower_limb` |
+| `hamstrings` | Hamstrings | Primarily ischial tuberosity; short head of biceps femoris originates from linea aspera and lateral supracondylar line. | Biceps femoris to head of fibula; semitendinosus and semimembranosus to proximal medial tibia. | Hamstrings_L: root, l_lowleg; Hamstrings_R: root, r_lowleg | `openstax_lower_limb` |
+| `gastrocnemius` | Gastrocnemius | Medial and lateral femoral condyles. | Posterior calcaneus via calcaneal (Achilles) tendon. | Gastrocnemius_L: l_lowleg, l_foot; Gastrocnemius_R: r_lowleg, r_foot | `openstax_lower_limb` |
+| `soleus` | Soleus | Posterior proximal fibula and soleal line/medial border of tibia. | Posterior calcaneus via calcaneal tendon. | Нет отдельной записи | `openstax_lower_limb` |
+| `tibialis_anterior` | Tibialis anterior | Lateral condyle and proximal lateral tibia; interosseous membrane. | Medial cuneiform and base of first metatarsal. | TibialisAnterior_L: l_lowleg, l_foot; TibialisAnterior_R: r_lowleg, r_foot | `openstax_lower_limb` |
+
+**Ограничения интерпретации:**
+
+- 11 групп из 21 имеют смысловое соответствие coarse-записям. Эти записи указывают лишь приблизительные сегменты MHR, не анатомические точки начала/прикрепления.
+- 10 групп не имеют отдельной coarse-записи: supraspinatus, infraspinatus, teres minor, subscapularis, brachialis, brachioradialis, external oblique, gluteus medius, iliopsoas, soleus.
+- Сопоставления предплечья требуют особой осторожности: у MHR нет отдельных radius/ulna, а общие flexors/extensors не заменяют индивидуальные мышечные траектории.
+- Плечевой пояс: MHR не содержит отдельной scapula; поэтому четыре мышцы rotator cuff нельзя привязать к clavicle или humerus по принципу ближайшей кости. Нужен отдельный auxiliary anatomical reference и landmark review.
+- Quadriceps: в описании указана patella и patellar ligament, но отдельной patella-кости в MHR нет. Нельзя сводить весь путь к одной кости бедра/голени.
+- Hamstrings: группа объединяет три мышцы с разными дистальными прикреплениями; их нельзя представлять одной общей точкой.
+- Iliopsoas: объединяет psoas major и iliacus; для точной геометрии нужны раздельные головки/пути, несмотря на общую группу в каталоге.
+- Для каждой строки surface landmarks остаются `NOT_CALIBRATED`, независимый анатомический reviewer не назначен. Все координаты должны быть получены из проверяемых 3D-источников и откалиброваны относительно конкретного MHR LOD0, а не вычислены из названий костей.
+
+**Источники, указанные в исходном каталоге:** OpenStax Anatomy & Physiology 2e, разделы 11.5 (плечевой пояс и верхняя конечность), 11.6 (тазовый пояс и нижняя конечность), 11.1 (архитектура мышц и сухожилия). Ссылки: `https://openstax.org/books/anatomy-and-physiology-2e/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs`, `https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs`, `https://openstax.org/books/anatomy-and-physiology-2e/pages/11-1-interactions-of-skeletal-muscles-their-fascicle-arrangement-and-their-lever-systems`.
+
+**Следующий этап:** сопоставить каждую исходную точку с реальными анатомическими поверхностями в лицензированном 3D-наборе Visible Human Female/Lower Extremities, затем отдельно проверить трансформацию в координаты MHR на disposable duplicate. До этого не создавать production attachments и не включать runtime deformation.
