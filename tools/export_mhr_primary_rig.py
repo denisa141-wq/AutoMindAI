@@ -184,6 +184,7 @@ def main() -> None:
 
     glb_json = None
     binary_chunk = b""
+    glb_chunks = []
     offset = 12
     while offset < len(glb_bytes):
         if offset + 8 > len(glb_bytes):
@@ -195,6 +196,7 @@ def main() -> None:
             raise RuntimeError("GLB chunk extends beyond container length")
         chunk = glb_bytes[offset:chunk_end]
         offset = chunk_end
+        glb_chunks.append((chunk_type, chunk))
         if chunk_type == 0x4E4F534A:
             if glb_json is not None:
                 raise RuntimeError("GLB contains multiple JSON chunks")
@@ -203,6 +205,55 @@ def main() -> None:
             binary_chunk = chunk
     if glb_json is None:
         raise RuntimeError("GLB has no JSON chunk")
+
+    # Attach human-readable labels as glTF node extras. Canonical MHR names,
+    # joint order, hierarchy, bind pose and skin weights remain untouched.
+    catalog_path = Path(__file__).resolve().parents[1] / "assets/mhr_126_bone_catalog_ru.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    catalog_bones = catalog.get("bones", [])
+    labels_by_name = {item.get("name"): item for item in catalog_bones}
+    if len(catalog_bones) != EXPECTED_BONES or len(labels_by_name) != EXPECTED_BONES:
+        raise RuntimeError("MHR display-label catalog must contain exactly 126 unique canonical bone names")
+    if any(not item.get("name_en", "").strip() or not item.get("name_ru", "").strip() for item in catalog_bones):
+        raise RuntimeError("Every MHR bone must have non-empty English and Russian display labels")
+    label_skins = glb_json.get("skins", [])
+    if len(label_skins) != 1:
+        raise RuntimeError(f"Expected one skin before label embedding, found {len(label_skins)}")
+    label_nodes = glb_json.get("nodes", [])
+    label_joint_indices = label_skins[0].get("joints", [])
+    exported_joint_names = [
+        label_nodes[index].get("name") for index in label_joint_indices
+        if isinstance(index, int) and 0 <= index < len(label_nodes)
+    ]
+    if len(exported_joint_names) != EXPECTED_BONES or set(exported_joint_names) != set(labels_by_name):
+        missing = sorted(set(labels_by_name) - set(exported_joint_names))
+        unexpected = sorted(set(exported_joint_names) - set(labels_by_name))
+        raise RuntimeError(f"MHR label catalog does not exactly match exported joints: missing={missing}, unexpected={unexpected}")
+    for joint_index in label_joint_indices:
+        node = label_nodes[joint_index]
+        label = labels_by_name[node["name"]]
+        extras = node.setdefault("extras", {})
+        extras["automindai_bone_label"] = {
+            "name_en": label["name_en"],
+            "name_ru": label["name_ru"],
+            "side": label["side"],
+            "region": label["region"],
+            "role": label["role"],
+        }
+    # Rewrite only the GLB JSON chunk; preserve all binary and other chunks.
+    patched_json = json.dumps(glb_json, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    patched_json += b" " * ((-len(patched_json)) % 4)
+    rebuilt_chunks = []
+    for chunk_type, chunk in glb_chunks:
+        if chunk_type == 0x4E4F534A:
+            chunk = patched_json
+        rebuilt_chunks.append(struct.pack("<II", len(chunk), chunk_type) + chunk)
+    rebuilt_glb = b"glTF" + struct.pack("<II", 2, 12 + sum(map(len, rebuilt_chunks))) + b"".join(rebuilt_chunks)
+    args.output.write_bytes(rebuilt_glb)
+    report["bone_label_catalog"] = str(catalog_path)
+    report["bone_label_coverage"] = len(label_joint_indices)
+    report["bone_labels_embedded_as_extras"] = True
+    report["canonical_bone_names_preserved"] = True
 
     glb_nodes = glb_json.get("nodes", [])
     glb_meshes = glb_json.get("meshes", [])
