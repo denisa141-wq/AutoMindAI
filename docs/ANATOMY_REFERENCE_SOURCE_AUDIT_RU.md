@@ -1,111 +1,61 @@
-{
-  "schema_version": 1,
-  "sources": [
-    {
-      "id": "visible_human_female_3d_geometry_2022",
-      "title": "3D Models of the Visible Human Male and Female — Visible Human Female",
-      "url": "https://digitalcommons.du.edu/visiblehuman/1/",
-      "doi": "10.56902/COB.vh.2022.1",
-      "publication": "Andreassen et al., Scientific Data 10, 34 (2023), DOI 10.1038/s41597-022-01905-2",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "subject": "female",
-      "coordinate_frame": "not yet normalized; verify from metadata before import",
-      "units": "not yet normalized; verify from metadata before import",
-      "available_assets": {
-        "final_3d_stl_models": {
-          "archive_size_mb": 87.8,
-          "extracted_size_mb": 117.0,
-          "download_page_label": "Final 3D STL Models",
-          "scope": "right or left lower-extremity model sets"
-        },
-        "smoothed_3d_stl_models": {
-          "archive_size_mb": 173.0,
-          "extracted_size_mb": 601.0,
-          "download_page_label": "Smoothed 3D STL Models",
-          "scope": "right or left lower-extremity model sets"
-        }
-      },
-      "verified_anatomical_coverage": {
-        "fibula_left": true,
-        "fibula_right": true,
-        "radius_left": false,
-        "radius_right": false,
-        "ulna_left": false,
-        "ulna_right": false,
-        "scapula_left": false,
-        "scapula_right": false
-      },
-      "additional_content": {
-        "lower_extremity_bone_geometries_per_subject": 28,
-        "lower_extremity_muscle_geometries_per_subject": 76,
-        "ligament_and_cartilage_geometries_per_subject": 24
-      },
-      "limitations": [
-        "This is a female-specific lower-extremity geometry dataset, not a complete-body skeleton.",
-        "The listed download page does not provide scapula, radius or ulna geometry.",
-        "Do not infer missing upper-limb bones from the lower-extremity dataset.",
-        "Do not treat this geometry as already registered to the MHR coordinate frame.",
-        "Verify per-archive metadata, file inventory, units, axes, anatomical labels and attribution before use."
-      ],
-      "integration_policy": {
-        "import_as_reference_only": true,
-        "preserve_mhr_126": true,
-        "runtime_deformation_enabled": false,
-        "skin_weights_transfer_allowed": false,
-        "require_blender_visual_review": true,
-        "require_independent_landmark_validation": true
-      }
-    },
-    {
-      "id": "z_anatomy_models_of_human_anatomy",
-      "title": "Z-Anatomy — Models of Human Anatomy",
-      "url": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
-      "license": "CC-BY-SA-4.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "subject": "male_reference_model",
-      "role": "candidate_source_for_upper_limb_bone_geometry_and_cross_check",
-      "limitations": [
-        "Share-alike obligations apply to redistributed derivatives.",
-        "The model is not a female-specific reference.",
-        "Inspect exact asset provenance for embedded third-party components and license exceptions."
-      ],
-      "integration_policy": {
-        "import_as_reference_only": true,
-        "preserve_mhr_126": true,
-        "runtime_deformation_enabled": false
-      }
-    },
-    {
-      "id": "open_anatomy_3d_female",
-      "title": "Open Anatomy 3D — female GLB",
-      "url": "https://github.com/MervinR07/open-anatomy-3d",
-      "license": "CC-BY-4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "subject": "female",
-      "role": "female_surface_and_system_visual_reference",
-      "limitations": [
-        "The published catalog reports 28 skeleton structures, with several grouped structures.",
-        "Not a complete individually segmented 206-bone skeleton.",
-        "The model is an educational visualization asset, not a medical-grade patient-specific model."
-      ],
-      "integration_policy": {
-        "import_as_reference_only": true,
-        "preserve_mhr_126": true,
-        "runtime_deformation_enabled": false,
-        "require_attribution": true
-      }
-    }
-  ]
-}
+# Аудит источников анатомических моделей
 
+## Назначение
 
-## Новый кандидат: BoneHub full-body bone dataset (лицензия не подтверждена)
+Документ фиксирует внешние источники геометрии и ограничения их применения в AutoMindAI. Все внешние модели рассматриваются как справочная анатомия. Они не заменяют канонический Meta MHR-126 и не подключаются к деформации аватара без отдельной проверки.
 
-Найден сторонний набор BoneHub Visible Human 3D Models: https://huggingface.co/datasets/BoneHub/visible-human-3d-models. Страница набора заявляет индивидуально размеченные кости всего тела, 142 метки для мужской модели и 143 для женской, с экспортом STL, IGES и STEP. Это потенциально закрывает пробелы по scapula, radius и ulna, которых нет в опубликованном наборе Visible Human Female lower-extremity.
+## 1. Visible Human Female — University of Denver
 
-**Критически важно:** это сторонний производный набор, основанный, согласно его описанию, на CT-данных Visible Human и выровненных CT University of Denver. Лицензия исходного датасета CC BY 4.0 автоматически не подтверждает лицензию производного набора. Поэтому статус в реестре установлен как UNVERIFIED. Не скачивать для интеграции, не коммитить геометрию и не использовать в продукте до проверки лицензии, условий распространения, provenance, точной версии, метаданных, единиц и координатной системы.
+- Страница проекта: https://digitalcommons.du.edu/visiblehuman/1/
+- DOI набора: 10.56902/COB.vh.2022.1
+- Публикация: Andreassen et al., *Scientific Data* 10, 34 (2023), DOI: 10.1038/s41597-022-01905-2.
+- Лицензия, указанная для набора: CC BY 4.0.
+- Доступные архивы: Final 3D STL Models и Smoothed 3D STL Models.
+- Область данных: модели нижних конечностей, правая и левая стороны.
+- Каталог содержит геометрию костей, мышц, связок и хрящей нижней конечности.
 
-Также страница сообщает о группировке некоторых меток (фаланги, череп, грудина, крестец/копчик), поэтому цифры 142/143 нельзя трактовать как число отдельных костей без изучения label map.
+**Ограничения:** это не полный скелет тела. Наличие геометрии scapula, radius и ulna этим источником не подтверждено. Данные не считаются совмещёнными с координатной системой MHR. Перед импортом необходимо отдельно подтвердить состав файлов, маркировку, единицы, оси, начало координат и атрибуцию.
 
-Источник: https://huggingface.co/datasets/BoneHub/visible-human-3d-models
+## 2. Z-Anatomy
+
+- Репозиторий: https://github.com/Z-Anatomy/Models-of-human-anatomy
+- Указанная лицензия проекта: CC BY-SA 4.0.
+- Назначение: справочная модель для проверки мышц, связок, фасций и анатомической номенклатуры; возможный источник геометрии верхней конечности.
+
+**Ограничения:** модель не является женской специфической. Для отдельных объектов требуется проверка происхождения и сторонних лицензионных исключений. При распространении производных материалов необходимо учитывать ShareAlike.
+
+## 3. Open Anatomy 3D — female GLB
+
+- Репозиторий: https://github.com/MervinR07/open-anatomy-3d
+- Указанная лицензия: CC BY 4.0.
+- Назначение: визуальная справка по женской поверхности тела и анатомическим системам.
+
+**Ограничения:** опубликованный каталог сообщает о 28 структурах скелета, включая сгруппированные элементы. Это не полный индивидуально сегментированный скелет из 206 костей и не медицинская модель конкретного пациента.
+
+## 4. BoneHub — Visible Human 3D Models
+
+- Страница: https://huggingface.co/datasets/BoneHub/visible-human-3d-models
+- Страница набора заявляет 142 метки для мужской и 143 для женской модели, а также экспорт STL, IGES и STEP.
+- Заявленное происхождение: производный набор на основе CT Visible Human и выровненных CT University of Denver.
+- Статус лицензии: **не подтверждена**.
+
+Это сторонний производный набор. Лицензия исходного датасета CC BY 4.0 автоматически не подтверждает лицензию производного набора. Не скачивать для интеграции, не коммитить геометрию и не использовать в продукте до проверки лицензии, условий распространения, provenance, точной версии, метаданных, единиц и координатной системы.
+
+Страница также сообщает о группировке некоторых меток (фаланги, череп, грудина, крестец/копчик). Поэтому значения 142/143 нельзя трактовать как число отдельных костей без изучения label map.
+
+## 5. Политика интеграции AutoMindAI
+
+1. Meta MHR v1.0.1 LOD0 с 126 костями остаётся каноническим и неизменяемым ригом.
+2. Внешняя геометрия импортируется в отдельные reference-коллекции Blender.
+3. Не менять MHR-иерархию, bind pose, исходную геометрию, skin weights или систему лицевой анимации.
+4. Не выполнять автоматический перенос весов.
+5. Не включать skinning, constraints или runtime deformation для внешней анатомии до проверки координат, ориентиров и деформации на отдельной копии.
+6. Для каждого источника фиксировать точную версию, происхождение, лицензию, атрибуцию, состав файлов, единицы и координатную систему.
+
+## Текущий статус
+
+- Visible Human Female: источник и лицензия набора идентифицированы; координатная система STL и совмещение с MHR требуют отдельной проверки.
+- Z-Anatomy: источник идентифицирован; требуется проверка лицензий отдельных компонентов.
+- Open Anatomy 3D: кандидат для визуальной справки; полнота скелета ограничена.
+- BoneHub: лицензия и права на распространение не подтверждены; использование заблокировано.
+- Ни один из перечисленных источников не разрешает изменять канонический MHR-126 или автоматически переносить skin weights.
