@@ -99,6 +99,9 @@ def test_primary_mhr_rig_has_complete_126_bone_display_labels():
     assert catalog["expected_bone_count"] == 126
     assert len(bones) == 126
     assert len(set(names)) == 126
+    assert manifest["required_joints"] == names
+    assert len(manifest["required_joints"]) == 126
+    assert manifest["required_nodes"] == []
     assert all(bone.get("name_en", "").strip() for bone in bones)
     assert all(bone.get("name_ru", "").strip() for bone in bones)
     assert contract["bone_label_catalog"] == "assets/mhr_126_bone_catalog_ru.json"
