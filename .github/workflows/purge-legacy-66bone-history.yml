@@ -68,6 +68,18 @@ jobs:
           git --git-dir="$MIRROR" filter-repo --analyze --force
           echo "Audit complete. No refs or objects were rewritten and nothing was pushed." >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Block rewrite while pull requests are open
+        if: inputs.mode == 'rewrite'
+        shell: bash
+        run: |
+          set -euo pipefail
+          open_prs="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title --jq '.[] | "#\\(.number) \\(.title)"')"
+          if [[ -n "$open_prs" ]]; then
+            echo "Close or merge all open pull requests before rewriting shared commit history:"
+            echo "$open_prs"
+            exit 1
+          fi
+
       - name: Create temporary local rollback bundle
         if: inputs.mode == 'rewrite'
         shell: bash
