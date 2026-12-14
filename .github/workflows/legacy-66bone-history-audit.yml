@@ -46,7 +46,7 @@ jobs:
           PY
 
       - name: Test GLB skeleton inventory classification
-        run: python -m unittest tests/test_legacy_66bone_history_audit.py -v
+        run: python tests/test_legacy_66bone_history_audit.py
 
       - name: Inventory historical candidate blobs (read-only)
         run: python tools/audit_legacy_66bone_history.py
