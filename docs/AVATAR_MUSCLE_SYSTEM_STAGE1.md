@@ -1,10 +1,8 @@
-# Avatar muscle system — stage 1
+# Avatar muscle system — MHR-126 integration status
 
-## Scope
+## Anatomical coverage target
 
-This stage adds first-pass muscle contour volumes to the procedural GLB avatar. It is built on the full-body skeleton stage 2 branch and keeps the existing armature, face morphs and identity profile intact.
-
-## Muscle groups
+The anatomy plan retains these muscle groups as the coverage target.
 
 Bilateral groups:
 - Deltoid
@@ -18,17 +16,18 @@ Bilateral groups:
 Central groups:
 - Upper and lower rectus abdominis
 
-## Binding
+## Current implementation
 
-Each contour volume is a separate smooth mesh, parented to the existing armature and weighted 100% to its primary deform bone. This guarantees a valid bone reference and predictable first-pass motion with the current rig.
+`assets/mhr_126_muscle_bindings.json` contains 26 coarse semantic muscle-to-MHR-segment mappings. These are registry entries, not anatomical origins, insertions, entheses, calibrated surface points or generated production meshes.
 
-## Known limitations
+The earlier procedural muscle proxy geometry has been removed with its retired rig generator. No production muscle geometry is currently attached to the MHR mesh.
 
-- These volumes are a visual and rigging foundation, not a complete anatomical muscle simulation.
-- No tendon, fascia, muscle sliding, multi-bone weight blending or corrective shape keys are included.
-- Single-bone weighting can cause visible gaps or intersections at joints during large rotations.
-- Unreal Engine 5.6 import, material review and animation deformation must still be checked in the target runtime.
+## Remaining work
 
-## Validation
+- Calibrate origins and insertions directly on the native MHR surface.
+- Record side, MHR segment identifiers, local coordinate frame and confidence for each attachment.
+- Generate geometry only on disposable MHR duplicates.
+- Validate blended skin weights, joint motion and deformation in Blender.
+- Validate the result in UE5.6 before enabling runtime deformation.
 
-The avatar CI regenerates the GLB with Blender 4.2.23, validates skin joint references and geometry, then runs the muscle source-contract regression test. The tests do not replace visual review in Unreal Engine.
+No physical muscle simulation, sliding, fascia behavior or production corrective deformation is claimed.
