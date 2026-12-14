@@ -3,7 +3,6 @@ Historical archives, legacy snapshots, and generated release archives are intent
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
 
-
 .gitattributes
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/ci.yml
