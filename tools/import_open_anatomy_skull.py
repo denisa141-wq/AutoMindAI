@@ -50,6 +50,38 @@ def remove_exact_duplicate_faces(obj):
     bm.free()
     return removed
 
+def mesh_component_stats(obj):
+    """Report disconnected face islands without merging or deleting any geometry."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    unseen = set(bm.faces)
+    sizes = []
+    while unseen:
+        seed = unseen.pop()
+        stack = [seed]
+        count = 0
+        while stack:
+            face = stack.pop()
+            count += 1
+            for vertex in face.verts:
+                for neighbor in vertex.link_faces:
+                    if neighbor in unseen:
+                        unseen.remove(neighbor)
+                        stack.append(neighbor)
+        sizes.append(count)
+    bm.free()
+    sizes.sort(reverse=True)
+    small = [size for size in sizes if size < 10]
+    return {
+        "connected_components": len(sizes),
+        "components_under_10_faces": len(small),
+        "faces_in_components_under_10": sum(small),
+        "largest_component_faces": sizes[0] if sizes else 0
+    }
+
 def main():
     import bpy
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -83,7 +115,7 @@ def main():
         before_faces = len(obj.data.polygons)
         duplicate_faces_removed = remove_exact_duplicate_faces(obj)
         if not obj.data.vertices or not obj.data.polygons: raise RuntimeError("Duplicate-face cleanup emptied mesh: " + obj.name)
-        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
+        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "topology": mesh_component_stats(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
     bpy.ops.object.select_all(action="DESELECT")
     for obj in selected: obj.select_set(True)
     bpy.context.view_layer.objects.active = selected[0]
