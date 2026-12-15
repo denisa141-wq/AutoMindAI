@@ -51,6 +51,9 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('"c_head"', source)
         self.assertIn('"c_jaw"', source)
         self.assertIn('combined_bounds_world', source)
+        self.assertIn('point_to_object_bounds_distance', source)
+        self.assertIn('alignment_diagnostics', source)
+        self.assertIn('scene.view_settings.exposure = -0.8', source)
         self.assertIn('scene_visibility_state = [(obj, bool(obj.hide_render)) for obj in list(scene.objects)]', source)
 
     def test_valid_preflight_report(self):

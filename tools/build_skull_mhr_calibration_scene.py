@@ -92,6 +92,8 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
     scene.render.image_settings.color_depth = "8"
     scene.render.image_settings.compression = 20
     scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = -0.8
 
     def material(name, color):
         mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -104,9 +106,9 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         return mat
 
     cranium.data.materials.clear()
-    cranium.data.materials.append(material("Review_Cranium_Matte", (0.72, 0.78, 0.84)))
+    cranium.data.materials.append(material("Review_Cranium_Matte", (0.38, 0.46, 0.56)))
     mandible.data.materials.clear()
-    mandible.data.materials.append(material("Review_Mandible_Matte", (0.88, 0.55, 0.24)))
+    mandible.data.materials.append(material("Review_Mandible_Matte", (0.62, 0.28, 0.09)))
 
     # Calculate framing from both anatomy objects and the native target joints.
     points = []
@@ -131,8 +133,8 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
     if scene.world is None:
         scene.world = bpy.data.worlds.new("ReviewWorld")
     scene.world.use_nodes = True
-    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.055, 0.065, 0.08, 1.0)
-    scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.8
+    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.025, 0.032, 0.045, 1.0)
+    scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.35
 
     helper_collection = bpy.data.collections.new("REVIEW_ONLY_MHR_JOINT_MARKERS")
     scene.collection.children.link(helper_collection)
@@ -172,8 +174,23 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         add_marker("Review_" + joint_name + "_pivot", head, mat, max(extent * 0.022, 0.0025))
         add_marker("Review_" + joint_name + "_tail", tail, mat, max(extent * 0.014, 0.0018))
 
+    def point_to_object_bounds_distance(point, obj):
+        corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+        lo = [min(p[i] for p in corners) for i in range(3)]
+        hi = [max(p[i] for p in corners) for i in range(3)]
+        delta = [max(lo[i] - point[i], 0.0, point[i] - hi[i]) for i in range(3)]
+        return math.sqrt(sum(value * value for value in delta))
+
+    # AABB proximity is a diagnostic only, not an anatomical landmark or
+    # an approved attachment transform. Keep the rig and meshes untouched.
+    alignment_diagnostics = {
+        "c_head_to_cranium_bounds_distance_m": point_to_object_bounds_distance(joint_points["c_head"][0], cranium),
+        "c_jaw_to_mandible_bounds_distance_m": point_to_object_bounds_distance(joint_points["c_jaw"][0], mandible),
+        "method": "joint_head_to_world_AABB_distance_only_not_anatomical_calibration",
+    }
+
     key_data = bpy.data.lights.new("ReviewKey", type="AREA")
-    key_data.energy = 500
+    key_data.energy = 260
     key_data.shape = "DISK"
     key_data.size = extent * 2.2
     key = bpy.data.objects.new("ReviewKey", key_data)
@@ -182,7 +199,7 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
     key.rotation_euler = (target - key.location).to_track_quat("-Z", "Y").to_euler()
 
     fill_data = bpy.data.lights.new("ReviewFill", type="AREA")
-    fill_data.energy = 260
+    fill_data.energy = 110
     fill_data.size = extent * 2.8
     fill = bpy.data.objects.new("ReviewFill", fill_data)
     scene.collection.objects.link(fill)
@@ -242,6 +259,11 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
             for name, (head, tail) in joint_points.items()
         },
         "combined_bounds_world": {"min": vector(minimum), "max": vector(maximum)},
+        "alignment_diagnostics": alignment_diagnostics,
+        "alignment_warnings": [
+            key for key, value in alignment_diagnostics.items()
+            if key.endswith("_distance_m") and value > 0.01
+        ],
         "attachment_created": False,
     }
 
