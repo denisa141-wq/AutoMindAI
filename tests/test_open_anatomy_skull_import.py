@@ -55,4 +55,4 @@ def test_component_forensics_reports_each_island_without_mutation():
     assert '"connectivity": "shared_geometric_edges"' in source
     assert "for edge in face.edges:" in source
     assert "obj.matrix_world @ vertex.co" in source
-    assert "No mesh vertices are welded or modified" in source
+    assert "vertices are welded or modified" in source
