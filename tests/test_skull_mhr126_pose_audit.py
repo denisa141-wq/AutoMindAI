@@ -16,6 +16,10 @@ assert data["validation"]["neutral_alignment"] == "PENDING_REVIEW"
 assert data["validation"]["jaw_pivot_validation"] == "PENDING_REVIEW"
 assert data["validation"]["jaw_articulation"] == "PENDING"
 assert data["validation"]["production_ready"] is False
+assert data["source_mesh_topology"]["status"] == "EXPORTED_WITH_TOPOLOGY_WARNINGS"
+assert data["source_mesh_topology"]["duplicate_faces_removed"] == 1223
+assert data["source_mesh_topology"]["degenerate_faces_removed"] == 38
+assert data["source_mesh_topology"]["production_ready"] is False
 assert {"rear", "bottom"}.issubset(set(data["validation"]["required_views_missing"]))
 assert data["policy"]["do_not_guess_translation_or_rotation"] is True
 print("PASS: MHR-126 is preserved; skull/jaw remain blocked pending anatomical calibration.")
