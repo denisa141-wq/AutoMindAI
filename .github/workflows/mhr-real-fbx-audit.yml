@@ -48,6 +48,10 @@ on:
       - "tests/test_mhr_primary_rig_contract.py"
       - "assets/mhr_expression_map_v1.json"
       - ".github/workflows/mhr-real-fbx-audit.yml"
+      - "tools/import_open_anatomy_skull.py"
+      - "tests/test_open_anatomy_skull_import.py"
+      - "docs/ANATOMICAL_SKULL_REFERENCE.md"
+      - ".github/workflows/open-anatomy-skull-audit.yml"
 
 permissions:
   contents: read
@@ -272,10 +276,10 @@ jobs:
         with:
           name: automindai-open-anatomy-skull-reference
           path: |
-            \${{ runner.temp }}/open-anatomy/skull-reference.glb
-            \${{ runner.temp }}/open-anatomy/skull-import-report.json
-            \${{ runner.temp }}/open-anatomy/LICENSE-MODELS.md
-            \${{ runner.temp }}/open-anatomy/ATTRIBUTION.md
-            \${{ runner.temp }}/open-anatomy/source.sha256
+            ${{ runner.temp }}/open-anatomy/skull-reference.glb
+            ${{ runner.temp }}/open-anatomy/skull-import-report.json
+            ${{ runner.temp }}/open-anatomy/LICENSE-MODELS.md
+            ${{ runner.temp }}/open-anatomy/ATTRIBUTION.md
+            ${{ runner.temp }}/open-anatomy/source.sha256
           if-no-files-found: error
           retention-days: 30
