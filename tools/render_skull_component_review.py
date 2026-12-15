@@ -168,6 +168,7 @@ def main():
         # Put numeric IDs on a camera-facing plane in front of the model.
         label_plane = target + direction * radius * 2.4
         label_size = max(camera_data.ortho_scale * 0.018, 0.007)
+        min_gap = label_size * 1.65
         # Keep each ID close to its own projected component centroid. Long
         # perimeter callouts made the six-view sheet unreadable because their
         # leader lines crossed the skull and one another. A deterministic local
