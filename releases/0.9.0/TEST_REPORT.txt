@@ -1,0 +1,31 @@
+AutoMindAI 0.9.0 verification report
+
+Environment
+- OS: Linux x86_64
+- Compiler: GNU C++ 14.2.0
+- CMake: 3.31.6
+- C++ standard: C++20
+- Qt 6: not installed; GUI target disabled by CMake
+
+Build and tests
+- Debug: configure/build passed with -Werror; CTest 10/10 passed.
+- Release: configure/build passed with -Werror; CTest 10/10 passed.
+- AddressSanitizer + UndefinedBehaviorSanitizer: configure/build passed with -Werror; CTest 10/10 passed.
+- ASAN_OPTIONS=detect_leaks=1; UBSAN_OPTIONS=print_stacktrace=1.
+- The core_tests executable includes the new ELM327 parser and service-decoder regression checks.
+
+New in 0.9.0
+- ELM327 text parsing for compact and spaced hexadecimal replies.
+- Optional 11-bit and 29-bit CAN header extraction.
+- Conservative DLC removal only when the DLC equals the remaining byte count.
+- Handling of common adapter status/error lines.
+- Positive Mode 01 and Mode 03 response extraction using the existing OBD-II decoders.
+
+Not verified / not implemented
+- Qt GUI compilation/runtime; Qt 6 is unavailable in this environment.
+- Windows/MSVC build and GitHub Actions execution.
+- Physical USB/serial/Bluetooth/Wi-Fi adapter communication.
+- Adapter initialization and command/timeout/retry management.
+- ISO-TP multi-frame reassembly, K-line, J2534, CAN hardware interface.
+- Vehicle-specific diagnostic sessions, manufacturer DTC descriptions, ECU programming, Flash/EEPROM writing, immobilizer operations.
+- TTS/STT, rendered 3D avatar, lip synchronization, and AI learning engine.

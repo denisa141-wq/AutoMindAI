@@ -1,0 +1,27 @@
+name: Workflow dispatch smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-dispatch-smoke
+  cancel-in-progress: false
+
+jobs:
+  dispatch-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Confirm workflow_dispatch event
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = "workflow_dispatch"
+          test "$GITHUB_REF" = "refs/heads/main"
+          echo "workflow_dispatch event received"
+          echo "ref=$GITHUB_REF"
+          echo "sha=$GITHUB_SHA"
+          echo "Smoke test passed. No repository files or refs were modified."

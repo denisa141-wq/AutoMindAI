@@ -1,0 +1,42 @@
+#include "ai/conversation_engine.hpp"
+#include <iostream>
+#include <memory>
+#include <stdexcept>
+using namespace automind::ai;
+namespace {
+int failures=0;
+void check(bool v,const char* e,int line){if(!v){++failures;std::cerr<<"FAIL line "<<line<<": "<<e<<'\n';}}
+#define CHECK(...) check(static_cast<bool>((__VA_ARGS__)),#__VA_ARGS__,__LINE__)
+class FakeProvider final:public IModelProvider{
+public:
+ std::string_view id()const noexcept override{return "fake";}
+ GenerationResult generate(const std::vector<ChatMessage>& m,const GenerationOptions& o)override{
+  last=m; options=o; ++calls; if(throws)throw std::runtime_error("test exception");
+  if(fail) return {false,{},"simulated failure"};
+  return {true,"Test answer",{}};
+ }
+ std::vector<ChatMessage> last; GenerationOptions options; int calls=0; bool fail=false; bool throws=false;
+};
+void success_context(){auto p=std::make_shared<FakeProvider>();ConversationSettings s;s.system_prompt="General assistant";ConversationEngine e(p,s);auto r=e.send("Hello");CHECK(r.success);CHECK(r.answer=="Test answer");CHECK(e.provider_id()=="fake");CHECK(p->last.size()==2);CHECK(p->last[0].role==MessageRole::System);CHECK(e.history().size()==2);}
+void empty_rejected(){auto p=std::make_shared<FakeProvider>();ConversationEngine e(p);auto r=e.send("");CHECK(!r.success);CHECK(e.history().empty());CHECK(p->calls==0);}
+void failure_rolls_back(){auto p=std::make_shared<FakeProvider>();p->fail=true;ConversationEngine e(p);auto r=e.send("Hi");CHECK(!r.success);CHECK(e.history().empty());}
+void exception_caught(){auto p=std::make_shared<FakeProvider>();p->throws=true;ConversationEngine e(p);auto r=e.send("Hi");CHECK(!r.success);CHECK(r.error.find("test exception")!=std::string::npos);CHECK(e.history().empty());}
+void bounded_history(){auto p=std::make_shared<FakeProvider>();ConversationSettings s;s.max_history_messages=3;ConversationEngine e(p,s);CHECK(e.send("one").success);CHECK(e.send("two").success);CHECK(e.history().size()==3);e.reset();CHECK(e.history().empty());}
+void failed_turn_preserves_trimmed_history(){
+ auto p=std::make_shared<FakeProvider>();
+ ConversationSettings s;s.max_history_messages=2;
+ ConversationEngine e(p,s);
+ CHECK(e.send("first").success);
+ auto before=e.history();
+ p->fail=true;
+ auto failed=e.send("second");
+ CHECK(!failed.success);
+ auto after=e.history();
+ CHECK(after.size()==before.size());
+ CHECK(after[0].content==before[0].content);
+ CHECK(after[1].content==before[1].content);
+}
+void options_sanitized(){auto p=std::make_shared<FakeProvider>();ConversationSettings s;s.generation.temperature=9;s.generation.max_output_tokens=0;ConversationEngine e(p,s);CHECK(e.send("Hi").success);CHECK(p->options.temperature==0.7);CHECK(p->options.max_output_tokens==2048);}
+void no_provider(){ConversationEngine e(nullptr);auto r=e.send("Hi");CHECK(!r.success);CHECK(r.error.find("provider")!=std::string::npos);}
+}
+int main(){success_context();empty_rejected();failure_rolls_back();exception_caught();bounded_history();failed_turn_preserves_trimmed_history();options_sanitized();no_provider();if(failures){std::cerr<<failures<<" AI tests failed\n";return 1;}std::cout<<"All AI core tests passed\n";return 0;}

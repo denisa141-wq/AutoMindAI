@@ -1,0 +1,389 @@
+{
+  "schema_version": 1,
+  "status": "mapping_contract_only_transfer_not_yet_performed",
+  "source": {
+    "name": "Meta MHR",
+    "version": "1.0.1",
+    "rig": "official FBX LOD0-LOD6"
+  },
+  "target": {
+    "name": "AutoMindAI legacy semantic rig",
+    "manifest": "assets/avatar_rig_manifest.json"
+  },
+  "mapping_policy": "Exact aliases from tools/audit_mhr_rig_compatibility.py; no automatic renaming or bind-pose assumptions.",
+  "mapped_body_joint_count": 47,
+  "mappings": [
+    {
+      "target_joint": "Head",
+      "source_bone": "c_head",
+      "region": "head",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Neck_01",
+      "source_bone": "c_neck",
+      "region": "neck",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Eye.L",
+      "source_bone": "l_eye",
+      "region": "head",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Eye.R",
+      "source_bone": "r_eye",
+      "region": "head",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Jaw",
+      "source_bone": "c_jaw",
+      "region": "head",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "UpperArm.L",
+      "source_bone": "l_uparm",
+      "region": "upper_limb",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "UpperArm.R",
+      "source_bone": "r_uparm",
+      "region": "upper_limb",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Forearm.L",
+      "source_bone": "l_lowarm",
+      "region": "upper_limb",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Forearm.R",
+      "source_bone": "r_lowarm",
+      "region": "upper_limb",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Hand.L",
+      "source_bone": "l_wrist",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Hand.R",
+      "source_bone": "r_wrist",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Thumb.L.01",
+      "source_bone": "l_thumb1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Thumb.L.02",
+      "source_bone": "l_thumb2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Thumb.R.01",
+      "source_bone": "r_thumb1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Thumb.R.02",
+      "source_bone": "r_thumb2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Thigh.L",
+      "source_bone": "l_upleg",
+      "region": "lower_limb",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Thigh.R",
+      "source_bone": "r_upleg",
+      "region": "lower_limb",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Shin.L",
+      "source_bone": "l_lowleg",
+      "region": "lower_limb",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Shin.R",
+      "source_bone": "r_lowleg",
+      "region": "lower_limb",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Foot.L",
+      "source_bone": "l_foot",
+      "region": "foot",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Foot.R",
+      "source_bone": "r_foot",
+      "region": "foot",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Toe.L",
+      "source_bone": "l_ball",
+      "region": "foot",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Toe.R",
+      "source_bone": "r_ball",
+      "region": "foot",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Index.L.01",
+      "source_bone": "l_index1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Index.L.02",
+      "source_bone": "l_index2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Index.L.03",
+      "source_bone": "l_index3",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Middle.L.01",
+      "source_bone": "l_middle1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Middle.L.02",
+      "source_bone": "l_middle2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Middle.L.03",
+      "source_bone": "l_middle3",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Ring.L.01",
+      "source_bone": "l_ring1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Ring.L.02",
+      "source_bone": "l_ring2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Ring.L.03",
+      "source_bone": "l_ring3",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Pinky.L.01",
+      "source_bone": "l_pinky0",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Pinky.L.02",
+      "source_bone": "l_pinky1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Pinky.L.03",
+      "source_bone": "l_pinky2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Index.R.01",
+      "source_bone": "r_index1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Index.R.02",
+      "source_bone": "r_index2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Index.R.03",
+      "source_bone": "r_index3",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Middle.R.01",
+      "source_bone": "r_middle1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Middle.R.02",
+      "source_bone": "r_middle2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Middle.R.03",
+      "source_bone": "r_middle3",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Ring.R.01",
+      "source_bone": "r_ring1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Ring.R.02",
+      "source_bone": "r_ring2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Ring.R.03",
+      "source_bone": "r_ring3",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Pinky.R.01",
+      "source_bone": "r_pinky0",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Pinky.R.02",
+      "source_bone": "r_pinky1",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    },
+    {
+      "target_joint": "Finger.Pinky.R.03",
+      "source_bone": "r_pinky2",
+      "region": "hand",
+      "transform_conversion": "REQUIRED_VALIDATION",
+      "skin_weight_transfer": "NOT_PERFORMED"
+    }
+  ],
+  "preserved_without_mhr_replacement": [
+    "Hair.* secondary joints",
+    "existing AutoMindAI facial controls not semantically represented by MHR",
+    "legacy armature and original bind pose"
+  ],
+  "anatomical_reference": {
+    "source": "Open Anatomy 3D",
+    "license": "CC-BY-4.0",
+    "policy": "Reference landmarks only; no direct skin binding or assumed joint equivalence.",
+    "regions": [
+      "skull",
+      "mandible",
+      "spine_cervical",
+      "clavicle_l",
+      "clavicle_r",
+      "humerus_l",
+      "humerus_r",
+      "forearm_l",
+      "forearm_r",
+      "hand_l",
+      "hand_r",
+      "pelvis",
+      "femur_l",
+      "femur_r",
+      "lower_leg_l",
+      "lower_leg_r",
+      "foot_l",
+      "foot_r"
+    ]
+  },
+  "acceptance_gates": [
+    "Compare bone rest transforms and local axes for every mapped pair.",
+    "Verify parent-chain equivalence and one-root hierarchy in every LOD.",
+    "Transfer weights to a duplicate staging mesh only; preserve source and legacy meshes.",
+    "Run per-joint deformation poses for neck, shoulders, elbows, wrists, fingers, hips, knees, ankles and feet.",
+    "Check left/right symmetry, max influences, normalized finite weights and LOD consistency.",
+    "Import staging asset into Unreal Engine 5.6 Win64 and validate skeleton, Physics Asset, IK, animation retargeting and morph integration."
+  ],
+  "explicit_non_claims": [
+    "This file does not perform FBX retargeting or skin-weight transfer.",
+    "Matching names does not prove equivalent bind transforms, axes, proportions or deformation.",
+    "CI audit success does not prove anatomical correctness or UE5.6 runtime compatibility."
+  ]
+}

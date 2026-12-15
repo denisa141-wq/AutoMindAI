@@ -1,0 +1,25 @@
+AutoMindAI local verification report — 2026-12-10
+
+Build:
+- CMake configure: PASS (GNU C++ 14.2, C++20, CMake 3.31.6).
+- Core + CLI build: PASS.
+- CTest: 38/38 PASS.
+- Secure backup tests: PASS (AES-GCM round-trip, wrong passphrase rejection, tamper detection, failed-rotation preservation, successful re-encryption).
+- Qt desktop UI: NOT BUILT; Qt 6.2+ is unavailable in this Linux environment.
+- Unreal Engine 5.6 native build: NOT RUN; requires a Windows runner with UE 5.6 installed.
+
+Security:
+- AES-256-GCM authenticated encryption with PBKDF2-HMAC-SHA256 (600,000 iterations), random per-file salt and nonce.
+- Passphrases are entered interactively and are not written to a key file.
+- Rotation verifies replacement ciphertext before atomic replacement.
+- The utility remains separate from the application's automatic backup scheduler and legacy backup format; no automatic migration is claimed.
+
+SMART:
+- Added read-only Windows PowerShell inventory using Get-PhysicalDisk and Get-StorageReliabilityCounter; optional smartctl adapter scan.
+- Physical SATA/NVMe validation NOT RUN: no Windows host or physical disks were exposed to this environment.
+- A successful script run on actual SATA and NVMe hardware is still required before closing this item.
+
+GitHub:
+- Secure backup utility, tests, and SMART inventory files committed to the main branch.
+- FILE_MANIFEST.txt and README.md updated.
+- Native Windows/Unreal build and physical-disk validation remain outstanding.

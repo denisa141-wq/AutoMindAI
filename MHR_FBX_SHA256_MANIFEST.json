@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "asset_set": "Meta MHR v1.0.1 native FBX LODs",
+  "status": "source_assets_verified_locally_not_yet_uploaded_to_git_lfs",
+  "destination": "Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/",
+  "assets": [
+    {
+      "file": "lod0.fbx",
+      "size_bytes": 30376016,
+      "sha256": "f741aff3c3d00f45faececc17e9fb25ea13dd7fce32cb869326a78b48a2e9320"
+    },
+    {
+      "file": "lod1.fbx",
+      "size_bytes": 7884560,
+      "sha256": "d66fbca815bcde6532f728f1f63071003c5d43ff44f56e263a0807baec1ae055"
+    },
+    {
+      "file": "lod2.fbx",
+      "size_bytes": 4354768,
+      "sha256": "2d49872b57f07181302e268124f6528a64de319a048b375d3cb5af5e8bcf94da"
+    },
+    {
+      "file": "lod3.fbx",
+      "size_bytes": 2181136,
+      "sha256": "5d5fe30ba09488e96a06b2fe6306202c4048083df9e1003f1051ad541e06aafa"
+    },
+    {
+      "file": "lod4.fbx",
+      "size_bytes": 1289120,
+      "sha256": "0f78a225ef57e79fa6cc09a2924268e265f9c473d3398e2e30b5789ddf4c13d4"
+    },
+    {
+      "file": "lod5.fbx",
+      "size_bytes": 932048,
+      "sha256": "ab95315a711bcf83ff82969f84fd2f00ccdc1c91b84b50a11bf04c6fb0c8f93f"
+    },
+    {
+      "file": "lod6.fbx",
+      "size_bytes": 661456,
+      "sha256": "a2b26d205bfc4664079f43b4d722b7923124cfbbd0476e972ed45fb2ff5b6c72"
+    }
+  ],
+  "total_bytes": 47679104,
+  "validation_basis": "SHA-256 computed from the seven FBX files extracted from the user-provided assets.zip archive."
+}
