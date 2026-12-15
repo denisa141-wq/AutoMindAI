@@ -9,3 +9,9 @@ def test_skull_import_is_non_destructive_and_pinned():
     for invariant in ['"bound_to_mhr":False','"mhr_126_bone_rig_modified":False','"facial_rig_modified":False','"skin_weights_modified":False']:
         assert invariant in source
     assert any(isinstance(node, ast.FunctionDef) and node.name == "main" for node in tree.body)
+
+def test_unreal_static_reference_export_is_present():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert 'parser.add_argument("--fbx-output"' in source
+    assert 'bpy.ops.export_scene.fbx' in source
+    assert '"bound_to_mhr":False' in source
