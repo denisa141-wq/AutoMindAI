@@ -4,8 +4,7 @@ on:
   pull_request:
     paths:
       - "tools/import_open_anatomy_skull.py"
-      - "assets/open_anatomy_source_manifest.json"
-      - "docs/OPEN_ANATOMY_INTEGRATION_PREFLIGHT.md"
+      - "docs/ANATOMICAL_SKULL_REFERENCE.md"
       - ".github/workflows/open-anatomy-skull-audit.yml"
       - "tests/test_open_anatomy_skull_import.py"
 permissions:
