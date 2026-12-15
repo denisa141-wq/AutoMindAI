@@ -9,9 +9,9 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
-.github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/purge-legacy-66bone-history.yml
 .github/workflows/qt-build.yml
+.github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/ue56-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
