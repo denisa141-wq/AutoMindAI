@@ -27,7 +27,7 @@ def matrix(value, label):
 
 def validate_scene_report(report):
     warnings=[]
-    require(report.get("schema_version",1) in (1,2,3), "Unsupported scene report schema")
+    require(report.get("schema_version",1) in (1,2,3,4), "Unsupported scene report schema")
     schema = report.get("schema_version",1)
     require(report.get("status") in ("MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT", "RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION"),
             "Scene must report a supported skull attachment state")
@@ -45,11 +45,20 @@ def validate_scene_report(report):
     for name in REQUIRED_JOINTS: matrix(joints[name].get("rest_world_matrix"), f"joint.{name}")
     skull=report.get("skull_reference") or {}
     meshes=skull.get("mesh_objects",skull.get("meshes",[]))
-    require(isinstance(meshes,list) and len(meshes)==2, "Expected separate cranium and mandible meshes")
-    names={str(x.get("name","")).casefold() for x in meshes}
-    require(any(n=="skull" or n.startswith("skull.") for n in names), "Cranium mesh missing")
-    require(any(n=="mandible" or n.startswith("mandible.") for n in names), "Mandible mesh missing")
-    for item in meshes:
+    if schema >= 4:
+        require(isinstance(meshes,list) and len(meshes)==1, "Schema 4 requires exactly one Blender mesh object")
+        components=skull.get("components",[])
+        require(isinstance(components,list) and len(components)==2, "Single object must retain two anatomical components")
+        names={str(x.get("name","")).casefold() for x in components}
+        require(any(n=="skull" or n.startswith("skull.") for n in names), "Cranium component missing")
+        require(any(n=="mandible" or n.startswith("mandible.") for n in names), "Mandible component missing")
+        require(skull.get("object_count")==1 and skull.get("component_count")==2, "Invalid single-object/component counts")
+    else:
+        require(isinstance(meshes,list) and len(meshes)==2, "Expected separate cranium and mandible meshes")
+        names={str(x.get("name","")).casefold() for x in meshes}
+        require(any(n=="skull" or n.startswith("skull.") for n in names), "Cranium mesh missing")
+        require(any(n=="mandible" or n.startswith("mandible.") for n in names), "Mandible mesh missing")
+    for item in (skull.get("components",[]) if schema >= 4 else meshes):
         require(int(item.get("vertices",0))>0 and int(item.get("polygons",item.get("faces",0)))>0, f"Empty mesh: {item.get('name')}")
         bounds=item.get("bounds_world") or {}
         for key in ("min","max","dimensions"): numeric(bounds.get(key),3,f"{item.get('name')}.key")
@@ -104,12 +113,17 @@ def validate_scene_report(report):
     for key in ("transforms_calibrated","objects_parented","weights_transferred","meshes_welded"):
         require(attach.get(key, False) is False, f"Unsafe attachment flag: {key}")
     if schema >= 3:
-        require(report.get("status")=="RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION", "Schema 3 must report the rigid attachment state")
+        require(report.get("status")=="RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION", "Schema 3+ must report the rigid attachment state")
         require(attach.get("rigid_armature_bindings_created") is True, "Rigid skull attachment was not created")
-        require(attach.get("binding_mode")=="single_joint_vertex_group_and_armature_modifier", "Unexpected attachment binding mode")
+        expected_binding = "single_joint_vertex_groups_on_one_mesh_object" if schema >= 4 else "single_joint_vertex_group_and_armature_modifier"
+        require(attach.get("binding_mode")==expected_binding, "Unexpected attachment binding mode")
         require(attach.get("mhr_rig_modified") is False and attach.get("mhr_body_weights_modified") is False,
                 "Canonical MHR rig/body weights must remain unchanged")
         require(gates.get("rigid_attachment_binding")=="PASS", "Rigid attachment binding gate not passed")
+    if schema >= 4:
+        require(attach.get("objects_joined") is True and attach.get("meshes_welded") is False,
+                "Anatomical parts must be joined as one object without welding geometry")
+        require(gates.get("single_blender_mesh_object")=="PASS", "Single Blender mesh object gate not passed")
     require(gates.get("mhr_126_immutable_contract")=="PASS" and gates.get("separate_nonempty_skull_and_mandible")=="PASS", "MHR/separate-mesh contract not passed")
     for key in ("neutral_alignment","jaw_articulation","ue56_runtime","blender_visual_review"):
         if gates.get(key) not in (None,"PASS"): warnings.append(f"{key} remains {gates[key]}")
