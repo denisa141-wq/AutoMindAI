@@ -60,6 +60,13 @@ jobs:
             --output "$RUNNER_TEMP/open-anatomy/skull-reference.glb" \
             --fbx-output "$RUNNER_TEMP/open-anatomy/skull-reference-unreal.fbx" \
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
+      - name: Render six-view skull component review
+        run: |
+          set -euo pipefail
+          blender --background --python-exit-code 1 \
+            --python tools/render_skull_component_review.py -- \
+            --input "$RUNNER_TEMP/open-anatomy/skull-reference.glb" \
+            --output-dir "$RUNNER_TEMP/open-anatomy/component-review"
       - name: Run skull import contract test
         run: |
           python -m pip install --disable-pip-version-check pytest
@@ -73,6 +80,8 @@ jobs:
             ${{ runner.temp }}/open-anatomy/skull-reference.glb
             ${{ runner.temp }}/open-anatomy/skull-reference-unreal.fbx
             ${{ runner.temp }}/open-anatomy/skull-import-report.json
+            ${{ runner.temp }}/open-anatomy/component-review/*.png
+            ${{ runner.temp }}/open-anatomy/component-review/component-review-manifest.json
             ${{ runner.temp }}/open-anatomy/LICENSE-MODELS.md
             ${{ runner.temp }}/open-anatomy/ATTRIBUTION.md
             ${{ runner.temp }}/open-anatomy/source.sha256
