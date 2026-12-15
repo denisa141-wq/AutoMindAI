@@ -169,19 +169,20 @@ def main():
         label_plane = target + direction * radius * 2.4
         label_size = max(camera_data.ortho_scale * 0.018, 0.007)
         min_gap = label_size * 1.65
-        # Keep each ID close to its own projected component centroid. Long
-        # perimeter callouts made the six-view sheet unreadable because their
-        # leader lines crossed the skull and one another. A deterministic local
-        # spiral search resolves label collisions without sending labels across
-        # the frame; short leaders are drawn only for labels that need moving.
+        # IDs stay on the projected component itself. No leader lines are
+        # generated: they crossed neighboring components and obscured anatomy.
+        # Resolve collisions with short local offsets, keeping every label in
+        # the same screen-space sector as its component centroid.
         frame_limit = camera_data.ortho_scale * 0.47
         placed = []
         golden_angle = math.pi * (3.0 - math.sqrt(5.0))
         ordered = sorted(
             component_centroids,
             key=lambda item: (
-                (item["centroid"] - target).dot(camera_up),
-                (item["centroid"] - target).dot(camera_right),
+                math.atan2(
+                    (item["centroid"] - target).dot(camera_up),
+                    (item["centroid"] - target).dot(camera_right),
+                ),
                 item["component_id"],
             ),
         )
@@ -190,14 +191,12 @@ def main():
             desired_x = offset.dot(camera_right)
             desired_y = offset.dot(camera_up)
             chosen = None
-            # Search progressively larger local rings. Clamp to the camera frame
-            # and reject occupied slots; tie-breaking is deterministic.
-            max_radius = camera_data.ortho_scale * 0.19
-            for attempt in range(2400):
+            max_radius = camera_data.ortho_scale * 0.075
+            for attempt in range(1600):
                 if attempt == 0:
                     px, py = desired_x, desired_y
                 else:
-                    ring = min(max_radius, math.sqrt(attempt) * label_size * 0.9)
+                    ring = min(max_radius, math.sqrt(attempt) * label_size * 0.72)
                     angle = attempt * golden_angle
                     px = desired_x + math.cos(angle) * ring
                     py = desired_y + math.sin(angle) * ring
@@ -207,30 +206,10 @@ def main():
                     chosen = (px, py)
                     break
             if chosen is None:
-                # The dense fallback remains local and does not create a long
-                # cross-skull leader. A small ID offset is preferable to a web
-                # of ambiguous callout lines.
-                chosen = (
-                    max(-frame_limit, min(frame_limit, desired_x)),
-                    max(-frame_limit, min(frame_limit, desired_y)),
+                raise RuntimeError(
+                    "Could not place readable local label for component %d" % item["component_id"]
                 )
             placed.append(chosen)
-
-            start = label_plane + camera_right * desired_x + camera_up * desired_y
-            end = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
-            if (end - start).length > label_size * 0.75:
-                line_curve = bpy.data.curves.new("ComponentLeader_%03d" % item["component_id"], type="CURVE")
-                line_curve.dimensions = "3D"
-                line_curve.resolution_u = 1
-                line_curve.bevel_depth = label_size * 0.035
-                line_curve.bevel_resolution = 0
-                spline = line_curve.splines.new("POLY")
-                spline.points.add(1)
-                spline.points[0].co = (*start, 1.0)
-                spline.points[1].co = (*end, 1.0)
-                line_obj = bpy.data.objects.new("ComponentLeader_%03d" % item["component_id"], line_curve)
-                label_collection.objects.link(line_obj)
-                line_obj.data.materials.append(label_material)
 
             curve = bpy.data.curves.new("ComponentID_%03d" % item["component_id"], type="FONT")
             curve.body = str(item["component_id"])
@@ -255,8 +234,23 @@ def main():
         "components": palette,
         "policy": "Diagnostic visualization only. No geometry, topology, transforms, weights, or source assets are modified.",
     }
+    manifest["legend"] = [
+        {
+            "component_id": item["component_id"],
+            "face_count": item["faces"],
+            "material": item["material"],
+            "label_policy": "number rendered at local projected centroid; no leader lines",
+        }
+        for item in palette
+    ]
     (args.output_dir / "component-review-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"rendered_views": list(views), "component_count": len(groups)}))
+    legend_lines = ["SKULL COMPONENT LEGEND", "IDs correspond to colored disconnected mesh components."]
+    legend_lines.extend(
+        "%03d | %d faces | %s" % (item["component_id"], item["faces"], item["material"])
+        for item in palette
+    )
+    (args.output_dir / "component-legend.txt").write_text("\n".join(legend_lines) + "\n", encoding="utf-8")
+    print(json.dumps({"rendered_views": list(views), "component_count": len(groups), "leader_lines": 0}))
 
 if __name__ == "__main__":
     main()
