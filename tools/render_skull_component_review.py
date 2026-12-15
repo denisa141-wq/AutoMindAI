@@ -12,12 +12,15 @@ def component_groups(obj, tolerance=1e-6):
     bm.faces.ensure_lookup_table()
     bm.faces.index_update()
     edge_faces = {}
-    for face in bm.faces:
+    def edge_key(edge):
         endpoints = []
-        for vertex in face.verts:
+        for vertex in edge.verts:
             point = obj.matrix_world @ vertex.co
             endpoints.append(tuple(int(round(float(point[i]) / tolerance)) for i in range(3)))
-        edge_faces.setdefault(tuple(sorted(endpoints)), []).append(face)
+        return tuple(sorted(endpoints))
+    for face in bm.faces:
+        for edge in face.edges:
+            edge_faces.setdefault(edge_key(edge), []).append(face)
     unseen = set(bm.faces)
     groups = []
     while unseen:
