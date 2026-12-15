@@ -71,6 +71,39 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('"mhr_rig_modified": False', source)
         self.assertIn('"mhr_body_weights_modified": False', source)
         self.assertIn('"attachment_created": True', source)
+        self.assertIn('bpy.ops.object.join()', source)
+        self.assertIn('joined["automindai_single_mesh_object"] = True', source)
+        self.assertIn('cranium:c_head;mandible:c_jaw', source)
+    def test_schema_v4_accepts_one_object_with_two_unwelded_components(self):
+        r=scene()
+        r["schema_version"]=4
+        r["mhr"].pop("required_joints")
+        r["mhr"]["joints"]={"c_head":{"rest_world_matrix":I},"c_jaw":{"rest_world_matrix":I}}
+        for k in ("joint_signature_sha256","skin_weight_signature_sha256","mesh_geometry_signature_sha256"):
+            r["mhr"][k]="a"*64
+        r["validation"].update({
+            "mhr_joint_signature_stable_during_import":"PASS",
+            "mhr_skin_weights_stable_during_import":"PASS",
+            "mhr_mesh_geometry_stable_during_import":"PASS",
+            "rigid_attachment_binding":"PASS",
+            "single_blender_mesh_object":"PASS"})
+        r["skull_reference"]={
+            "mesh_objects":[{"name":"Skull_Cranium_Mandible","vertices":120,"polygons":144,"bounds_world":bounds()}],
+            "components":[
+                {"name":"skull","vertices":100,"polygons":120,"bounds_world":bounds()},
+                {"name":"mandible","vertices":20,"polygons":24,"bounds_world":bounds()}],
+            "object_count":1,"component_count":2}
+        r["status"]="RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION"
+        r["attachment"].update({
+            "rigid_armature_bindings_created":True,
+            "binding_mode":"single_joint_vertex_groups_on_one_mesh_object",
+            "mhr_rig_modified":False,"mhr_body_weights_modified":False,
+            "objects_joined":True})
+        self.assertEqual(validator.validate_scene_report(r), [])
+        r["attachment"]["meshes_welded"]=True
+        with self.assertRaises(validator.ValidationError):
+            validator.validate_scene_report(r)
+
     def test_valid_preflight_report(self):
         self.assertTrue(validator.validate_scene_report(scene()))
 
