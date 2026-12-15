@@ -8,6 +8,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ci.yml
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
+.github/workflows/open-anatomy-skull-audit.yml
 .github/workflows/purge-legacy-66bone-history.yml
 .github/workflows/qt-build.yml
 .github/workflows/ue56-native-validation.yml
@@ -21,6 +22,7 @@ TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
 Unreal/AutoMindAICompanion/Build-UE56.ps1
+Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
 Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md
 Unreal/AutoMindAICompanion/EYE_OPTICS_MATERIAL_PARAMETERS.md
 Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md
@@ -87,6 +89,7 @@ docs/AI_MEMORY.md
 docs/AI_MEMORY_INTEGRATION.md
 docs/AI_RESOURCE_SCHEDULER.md
 docs/AI_RUNTIME_STACK_DECISION.md
+docs/ANATOMICAL_SKULL_REFERENCE.md
 docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
@@ -453,6 +456,7 @@ tests/test_mhr_rig_compatibility.py
 tests/test_mhr_skeleton_transfer_contract.py
 tests/test_mhr_unreal_runtime_bridge.py
 tests/test_open_anatomy_manifest.py
+tests/test_open_anatomy_skull_import.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
 tests/test_sam3d_mhr_worker.py
@@ -493,6 +497,7 @@ tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
 tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
+tools/import_open_anatomy_skull.py
 tools/mhr_parent_chain.py
 tools/qwen3_tts_worker.py
 tools/render_mhr_skeleton_preview.py

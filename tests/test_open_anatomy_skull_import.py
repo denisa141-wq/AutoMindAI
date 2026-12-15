@@ -1,0 +1,43 @@
+import ast
+from pathlib import Path
+SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "import_open_anatomy_skull.py"
+def test_skull_import_is_non_destructive_and_pinned():
+    source = SCRIPT.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    assert "c050aa7b1bc56ceed668199b01ea017341928d7b" in source
+    assert 'EXPECTED_KEYS = ("skull", "mandible")' in source
+    for invariant in ['"bound_to_mhr":False','"mhr_126_bone_rig_modified":False','"facial_rig_modified":False','"skin_weights_modified":False']:
+        assert invariant in source
+    assert any(isinstance(node, ast.FunctionDef) and node.name == "main" for node in tree.body)
+
+def test_unreal_static_reference_export_is_present():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert 'parser.add_argument("--fbx-output"' in source
+    assert 'bpy.ops.export_scene.fbx' in source
+    assert '"bound_to_mhr":False' in source
+
+def test_exported_glb_and_fbx_are_reimported_and_topology_is_reported():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "def validate_exported_asset(filepath, kind):" in source
+    assert 'bpy.ops.import_scene.gltf' in source
+    assert 'bpy.ops.import_scene.fbx' in source
+    assert '"zero_area_faces": zero_area_faces' in source
+    assert '"export_validation":{"glb":glb_validation,"fbx":fbx_validation}' in source
+    assert '"EXPORTED_WITH_TOPOLOGY_WARNINGS"' in source
+
+def test_source_bounds_are_captured_before_export_reimport():
+    source = SCRIPT.read_text(encoding="utf-8")
+    capture = "bounds_before_export = object_bounds(selected)"
+    validate = 'glb_validation = validate_exported_asset(args.output, "GLB")'
+    assert capture in source
+    assert validate in source
+    assert source.index(capture) < source.index(validate)
+    assert '"bounds_blender_world":bounds_before_export' in source
+
+def test_export_audit_flags_disconnected_topology_and_zero_area_faces():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert 'if topology["connected_components"] > 10:' in source
+    assert 'if topology["components_under_10_faces"] > 0:' in source
+    assert 'if row["zero_area_faces"] > 0:' in source
+    assert '"excessive_disconnected_components"' in source
+    assert '"tiny_disconnected_components"' in source

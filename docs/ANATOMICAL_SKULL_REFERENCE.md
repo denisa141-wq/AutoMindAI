@@ -1,0 +1,36 @@
+# AutoMindAI skull reference layer
+
+Status: extraction pipeline added; the generated binary asset is produced by CI and remains pending visual and Unreal Engine validation.
+
+## Source and license
+
+- Source: Open Anatomy 3D, pinned commit \`c050aa7b1bc56ceed668199b01ea017341928d7b\`.
+- Model: female anatomy GLB, upstream size 8,134,732 bytes.
+- Extracted catalog structures: \`skull\` and \`mandible\`.
+- License: CC BY 4.0. Preserve the full upstream attribution and indicate modifications.
+- The upstream model is for education and visualization, not diagnosis or clinical decisions.
+
+Required attribution:
+> Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0);
+> female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0);
+> female body: MakeHuman (CC0). Modified by open-anatomy-3d
+> (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0.
+
+## Integration boundary
+
+The skull and mandible are extracted as separate meshes into a standalone GLB anatomy-reference layer. They are not automatically attached to the live MHR rig. The 126-bone MHR source, hierarchy, transforms, bind pose, skin weights, facial curves, jaw controls and expression components must remain unchanged.
+
+The mandible is retained separately so a later, separately reviewed adapter can align it with the existing jaw control. No guessed bone binding or skin-weight transfer is allowed.
+
+## Validation gates
+
+1. Download the pinned upstream asset and verify its expected byte size and source commit.
+2. Decode the upstream \`EXT_meshopt_compression\` payload without lossy optimization.
+3. Import into the pinned Blender version and locate both catalog structures by semantic node name.
+4. Reject missing/empty meshes and non-finite vertex coordinates.
+5. Export the selected skull and mandible as a separate GLB and record bounds, topology counts and SHA-256.
+6. Inspect front, side, rear and three-quarter views for missing cranial regions, holes, normals and scale.
+7. Import the generated GLB into Unreal Engine 5.6 as a separate reference asset.
+8. Only after visual approval, build a disposable jaw alignment test. Do not bind it to production MHR until transform and deformation checks pass.
+
+A successful extraction CI is not production acceptance. The final asset remains pending visual inspection and UE 5.6 validation.
