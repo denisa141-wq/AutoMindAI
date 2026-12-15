@@ -204,6 +204,7 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_bottom.png
             ${{ runner.temp }}/mhr-blender-report/mhr_skeleton_preview_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
           if-no-files-found: warn
