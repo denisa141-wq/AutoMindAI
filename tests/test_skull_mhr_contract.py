@@ -41,6 +41,16 @@ def config():
       "articulation":{"skull_and_mandible_welded":False,"skin_weights_transferred":False}}
 
 class SkullContractTests(unittest.TestCase):
+
+    def test_preview_builder_renders_anatomy_without_skin_occlusion(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn('obj.hide_render = True', source)
+        self.assertIn('"anatomy_only_with_native_joint_markers"', source)
+        self.assertIn('"c_head"', source)
+        self.assertIn('"c_jaw"', source)
+        self.assertIn('combined_bounds_world', source)
+        self.assertIn('for obj, was_hidden in hidden_state:', source)
+
     def test_valid_preflight_report(self):
         self.assertTrue(validator.validate_scene_report(scene()))
 

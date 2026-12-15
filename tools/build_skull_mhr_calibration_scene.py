@@ -73,8 +73,13 @@ def find_mesh(meshes, name):
 
 
 
-def render_visual_previews(output_dir, target):
-    """Render fixed orthographic review views without changing source mesh or rig data."""
+def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
+    """Render anatomy-only review views with exact native MHR joint markers.
+
+    MHR body meshes are hidden only during these renders, so they cannot occlude
+    the internal reference anatomy. Their render visibility is restored afterward.
+    No source vertices, rig data, weights, or attachment transforms are changed.
+    """
     output_dir.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
@@ -84,57 +89,149 @@ def render_visual_previews(output_dir, target):
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
     scene.render.image_settings.color_mode = "RGBA"
-    scene.render.resolution_percentage = 100
-    scene.render.filepath = str((output_dir / "skull_mhr_front.png").resolve())
     scene.render.image_settings.color_depth = "8"
     scene.render.image_settings.compression = 20
     scene.view_settings.view_transform = "AgX"
+
+    def material(name, color):
+        mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+        mat.diffuse_color = (*color, 1.0)
+        mat.use_nodes = True
+        shader = mat.node_tree.nodes.get("Principled BSDF")
+        if shader:
+            shader.inputs["Base Color"].default_value = (*color, 1.0)
+            shader.inputs["Roughness"].default_value = 0.72
+        return mat
+
+    cranium.data.materials.clear()
+    cranium.data.materials.append(material("Review_Cranium_Matte", (0.72, 0.78, 0.84)))
+    mandible.data.materials.clear()
+    mandible.data.materials.append(material("Review_Mandible_Matte", (0.88, 0.55, 0.24)))
+
+    # Calculate framing from both anatomy objects and the native target joints.
+    points = []
+    for obj in (cranium, mandible):
+        points.extend(obj.matrix_world @ Vector(corner) for corner in obj.bound_box)
+    joint_points = {}
+    for name in JOINTS:
+        bone = rig.data.bones[name]
+        head = rig.matrix_world @ bone.head_local
+        tail = rig.matrix_world @ bone.tail_local
+        joint_points[name] = (head.copy(), tail.copy())
+        points.extend((head, tail))
+    minimum = Vector(tuple(min(p[i] for p in points) for i in range(3)))
+    maximum = Vector(tuple(max(p[i] for p in points) for i in range(3)))
+    target = (minimum + maximum) * 0.5
+    extent = max(maximum[i] - minimum[i] for i in range(3))
+    if not math.isfinite(extent) or extent <= 0:
+        raise RuntimeError("Invalid combined anatomy/joint preview bounds")
+    distance = extent * 4.0
+    ortho_scale = extent * 1.42
+
     if scene.world is None:
         scene.world = bpy.data.worlds.new("ReviewWorld")
     scene.world.use_nodes = True
     scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.055, 0.065, 0.08, 1.0)
     scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.8
 
-    light_data = bpy.data.lights.new("ReviewKey", type="AREA")
-    light_data.energy = 900
-    light_data.shape = "DISK"
-    light_data.size = 1.5
-    light = bpy.data.objects.new("ReviewKey", light_data)
-    scene.collection.objects.link(light)
-    light.location = (2.5, -3.0, 3.2)
-    light.rotation_euler = (Vector(target) - light.location).to_track_quat("-Z", "Y").to_euler()
+    helper_collection = bpy.data.collections.new("REVIEW_ONLY_MHR_JOINT_MARKERS")
+    scene.collection.children.link(helper_collection)
+    head_material = material("Review_c_head_marker", (0.08, 0.68, 0.82))
+    jaw_material = material("Review_c_jaw_marker", (0.95, 0.42, 0.08))
+
+    def add_marker(name, location, mat, radius):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=radius, location=location)
+        obj = bpy.context.object
+        obj.name = name
+        for collection in list(obj.users_collection):
+            collection.objects.unlink(obj)
+        helper_collection.objects.link(obj)
+        obj.data.materials.append(mat)
+        for polygon in obj.data.polygons:
+            polygon.use_smooth = True
+        return obj
+
+    def add_bone_guide(name, start_point, end_point, mat):
+        curve = bpy.data.curves.new(name + "_curve", "CURVE")
+        curve.dimensions = "3D"
+        curve.resolution_u = 1
+        curve.bevel_depth = max(extent * 0.006, 0.0007)
+        curve.bevel_resolution = 2
+        spline = curve.splines.new("POLY")
+        spline.points.add(1)
+        spline.points[0].co = (*start_point, 1.0)
+        spline.points[1].co = (*end_point, 1.0)
+        obj = bpy.data.objects.new(name, curve)
+        helper_collection.objects.link(obj)
+        obj.data.materials.append(mat)
+        return obj
+
+    for joint_name, (head, tail) in joint_points.items():
+        mat = head_material if joint_name == "c_head" else jaw_material
+        add_bone_guide("Review_" + joint_name + "_axis", head, tail, mat)
+        add_marker("Review_" + joint_name + "_pivot", head, mat, max(extent * 0.022, 0.0025))
+        add_marker("Review_" + joint_name + "_tail", tail, mat, max(extent * 0.014, 0.0018))
+
+    key_data = bpy.data.lights.new("ReviewKey", type="AREA")
+    key_data.energy = 500
+    key_data.shape = "DISK"
+    key_data.size = extent * 2.2
+    key = bpy.data.objects.new("ReviewKey", key_data)
+    scene.collection.objects.link(key)
+    key.location = target + Vector((distance * 0.7, -distance, distance * 0.8))
+    key.rotation_euler = (target - key.location).to_track_quat("-Z", "Y").to_euler()
 
     fill_data = bpy.data.lights.new("ReviewFill", type="AREA")
-    fill_data.energy = 450
-    fill_data.size = 2.0
+    fill_data.energy = 260
+    fill_data.size = extent * 2.8
     fill = bpy.data.objects.new("ReviewFill", fill_data)
     scene.collection.objects.link(fill)
-    fill.location = (-2.0, -1.5, 1.8)
-    fill.rotation_euler = (Vector(target) - fill.location).to_track_quat("-Z", "Y").to_euler()
+    fill.location = target + Vector((-distance * 0.8, -distance * 0.5, distance * 0.25))
+    fill.rotation_euler = (target - fill.location).to_track_quat("-Z", "Y").to_euler()
 
     camera_data = bpy.data.cameras.new("ReviewCamera")
     camera_data.type = "ORTHO"
-    camera_data.ortho_scale = 0.38
+    camera_data.ortho_scale = ortho_scale
     camera = bpy.data.objects.new("ReviewCamera", camera_data)
     scene.collection.objects.link(camera)
     scene.camera = camera
+
     views = {
-        "front": (0.0, -1.2, target[2]),
-        "left": (-1.2, 0.0, target[2]),
-        "right": (1.2, 0.0, target[2]),
-        "top": (0.0, 0.0, target[2] + 1.2),
+        "front": Vector((0.0, -distance, 0.0)),
+        "left": Vector((-distance, 0.0, 0.0)),
+        "right": Vector((distance, 0.0, 0.0)),
+        "top": Vector((0.0, 0.0, distance)),
     }
+    hidden_state = [(obj, obj.hide_render) for obj in meshes]
     outputs = []
-    for view, position in views.items():
-        camera.location = position
-        camera.rotation_euler = (Vector(target) - camera.location).to_track_quat("-Z", "Y").to_euler()
-        path = (output_dir / f"skull_mhr_{view}.png").resolve()
-        scene.render.filepath = str(path)
-        bpy.ops.render.render(write_still=True)
-        if not path.is_file() or path.stat().st_size < 1000:
-            raise RuntimeError(f"Visual preview was not created: {path}")
-        outputs.append({"view": view, "file": path.name, "bytes": path.stat().st_size})
-    return outputs
+    try:
+        # The skin mesh otherwise completely hides the skull reference.
+        for obj, _ in hidden_state:
+            obj.hide_render = True
+        for view, offset in views.items():
+            camera.location = target + offset
+            camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+            path = (output_dir / f"skull_mhr_{view}.png").resolve()
+            scene.render.filepath = str(path)
+            bpy.ops.render.render(write_still=True)
+            if not path.is_file() or path.stat().st_size < 1000:
+                raise RuntimeError(f"Visual preview was not created: {path}")
+            outputs.append({"view": view, "file": path.name, "bytes": path.stat().st_size})
+    finally:
+        for obj, was_hidden in hidden_state:
+            obj.hide_render = was_hidden
+
+    return {
+        "images": outputs,
+        "mode": "anatomy_only_with_native_joint_markers",
+        "hidden_mhr_meshes_during_render": [obj.name for obj, _ in hidden_state],
+        "joint_markers": {
+            name: {"head_world": vector(head), "tail_world": vector(tail)}
+            for name, (head, tail) in joint_points.items()
+        },
+        "combined_bounds_world": {"min": vector(minimum), "max": vector(maximum)},
+        "attachment_created": False,
+    }
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -191,8 +288,8 @@ def main():
         "separate_nonempty_skull_and_mandible": "PASS", "neutral_alignment": "PENDING_REVIEW",
         "jaw_articulation": "PENDING", "facial_runtime": "NOT_TESTED", "blender_visual_review": "PENDING", "ue56_runtime": "PENDING"}}
     a.output_blend.parent.mkdir(parents=True, exist_ok=True); a.report.parent.mkdir(parents=True, exist_ok=True)
-    preview_rows = render_visual_previews(a.output_blend.parent / "previews", mesh_rows[0]["bounds_world"]["center"])
-    report["visual_previews"] = preview_rows
+    preview_report = render_visual_previews(a.output_blend.parent / "previews", cranium, mandible, rig, meshes)
+    report["visual_previews"] = preview_report
     report["validation"]["visual_preview_render"] = "PASS"
     bpy.ops.wm.save_as_mainfile(filepath=str(a.output_blend.resolve()))
     tmp = a.report.with_name(a.report.name + ".tmp")
