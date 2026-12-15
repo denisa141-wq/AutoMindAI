@@ -34,3 +34,9 @@ The mandible is retained separately so a later, separately reviewed adapter can 
 8. Only after visual approval, build a disposable jaw alignment test. Do not bind it to production MHR until transform and deformation checks pass.
 
 A successful extraction CI is not production acceptance. The final asset remains pending visual inspection and UE 5.6 validation.
+
+## Disconnected-component forensics
+
+The Blender audit now records every disconnected face island separately for both skull and mandible. Each island receives a stable report-local component ID and includes face count, vertex count, surface area, world-space bounds, centroid, and a descriptive size class (tiny, small, medium, large). The report includes aggregate counts by size class.
+
+These fields are diagnostic only. A small island is not automatically classified as scan noise or removed: anatomical fragments, thin structures, and source segmentation artifacts require visual review against the source anatomy. No vertex welding, component deletion, remeshing, hole filling, smoothing, or normal changes are performed by this audit. The original source and MHR rig remain unchanged.
