@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "profile_id": "automindai_adult_human_reference_proportions_v1",
+  "status": "reference_targets_not_yet_applied_to_mesh",
+  "coordinate_convention": {
+    "stature_axis": "+Z",
+    "forward_axis": "-Y",
+    "lateral_axis": "X",
+    "normalized_stature": 1,
+    "note": "Ratios are art-direction targets for an adult human reference mesh. Separate morphology presets may be added for different avatar identities; these are not population norms or medical measurements."
+  },
+  "proportion_targets": {
+    "head_height_to_stature": {
+      "min": 0.125,
+      "max": 0.14,
+      "target": 0.133
+    },
+    "head_width_to_stature": {
+      "min": 0.105,
+      "max": 0.135,
+      "target": 0.12
+    },
+    "biacromial_width_to_stature": {
+      "min": 0.22,
+      "max": 0.26,
+      "target": 0.24
+    },
+    "pelvis_width_to_stature": {
+      "min": 0.16,
+      "max": 0.21,
+      "target": 0.185
+    },
+    "torso_length_shoulder_to_pelvis_to_stature": {
+      "min": 0.29,
+      "max": 0.34,
+      "target": 0.315
+    },
+    "upper_limb_length_to_stature": {
+      "min": 0.43,
+      "max": 0.48,
+      "target": 0.455
+    },
+    "lower_limb_length_to_stature": {
+      "min": 0.47,
+      "max": 0.52,
+      "target": 0.495
+    }
+  },
+  "normalized_landmarks": {
+    "vertex": {
+      "z": 1,
+      "required": true
+    },
+    "chin_menton": {
+      "z": 0.867,
+      "required": true
+    },
+    "cervical_notch": {
+      "z": 0.79,
+      "required": true
+    },
+    "shoulder_acromion_left": {
+      "z": 0.77,
+      "required": true
+    },
+    "shoulder_acromion_right": {
+      "z": 0.77,
+      "required": true
+    },
+    "xiphoid_process": {
+      "z": 0.62,
+      "required": true
+    },
+    "umbilicus": {
+      "z": 0.53,
+      "required": true
+    },
+    "iliac_crest_left": {
+      "z": 0.49,
+      "required": true
+    },
+    "iliac_crest_right": {
+      "z": 0.49,
+      "required": true
+    },
+    "greater_trochanter_left": {
+      "z": 0.46,
+      "required": true
+    },
+    "greater_trochanter_right": {
+      "z": 0.46,
+      "required": true
+    },
+    "knee_joint_left": {
+      "z": 0.285,
+      "required": true
+    },
+    "knee_joint_right": {
+      "z": 0.285,
+      "required": true
+    },
+    "ankle_joint_left": {
+      "z": 0.045,
+      "required": true
+    },
+    "ankle_joint_right": {
+      "z": 0.045,
+      "required": true
+    },
+    "heel_left": {
+      "z": 0.025,
+      "required": true
+    },
+    "heel_right": {
+      "z": 0.025,
+      "required": true
+    }
+  },
+  "rigging_requirements": [
+    "Head, jaw, neck, clavicle, scapula, thorax, pelvis and limb landmarks must be explicit before remapping mesh vertices.",
+    "Scapulae must be represented as independent moving rig elements or documented control surfaces; clavicles must not substitute for scapular motion.",
+    "Muscle origins and insertions remain anatomical references; mapping them to rig coordinates requires named landmarks and review.",
+    "Facial mesh, eye pivots, hair roots, morph targets and visemes must be transformed as one coordinated head-space operation.",
+    "Skin weights must be normalized and blended across adjacent joints; rigid one-bone weighting is not acceptable for production deformation.",
+    "Proportion validation must run on exported GLB bounds and landmark coordinates, not only on source-code constants."
+  ],
+  "evidence_policy": "Targets are engineering guardrails for visual consistency. They are not clinical anthropometry, do not define a unique body type, and do not claim medical validation.",
+  "sources": [
+    {
+      "id": "openstax_anatomy_2e_11_1",
+      "title": "OpenStax Anatomy & Physiology 2e, 11.1 Interactions of Skeletal Muscles, Their Fascicle Arrangement, and Their Lever Systems",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-1-interactions-of-skeletal-muscles-their-fascicle-arrangement-and-their-lever-systems",
+      "use": "Muscle architecture and functional context; not used as a source of numeric body proportion norms."
+    },
+    {
+      "id": "blender_studio_rigging",
+      "title": "Blender Studio — Rigging",
+      "url": "https://studio.blender.org/training/rigging/",
+      "use": "Production rigging workflow context; supports separate rigging and deformation validation."
+    },
+    {
+      "id": "unreal_skin_weights",
+      "title": "Unreal Engine Documentation — Skeletal Mesh Skin Weights",
+      "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-skin-weights-in-unreal-engine",
+      "use": "Skin-weight normalization and deformation implementation guidance."
+    }
+  ]
+}

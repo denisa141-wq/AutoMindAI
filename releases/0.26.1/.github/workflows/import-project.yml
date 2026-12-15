@@ -1,0 +1,435 @@
+
+name: Import and integrate AutoMindAI 0.26.1
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - codex/automindai-fix
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++
+
+      - name: Extract base project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="AutoMindAI-Full-Project-0.11.0-working-backup.zip"
+
+          test -f "$ARCHIVE" || {
+            echo "ERROR: Base archive not found"
+            exit 1
+          }
+
+          unzip -t "$ARCHIVE"
+          mkdir -p /tmp/automindai/base
+          unzip -q "$ARCHIVE" -d /tmp/automindai/base
+
+          RELEASE_CMAKE="$(find /tmp/automindai/base \
+            -type f \
+            -path '*/releases/0.11.0/CMakeLists.txt' \
+            -print -quit)"
+
+          test -n "$RELEASE_CMAKE" || {
+            echo "ERROR: Base release 0.11.0 not found"
+            exit 1
+          }
+
+          PACKAGE_ROOT="$(dirname "$RELEASE_CMAKE")"
+
+          cp -a "$PACKAGE_ROOT/." .
+
+          echo "Base project extracted"
+
+      - name: Extract and integrate all patches
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          PATCH_ARCHIVE="AutoMindAI-All-Patches-0.12.0-to-0.26.1.zip"
+
+          test -f "$PATCH_ARCHIVE" || {
+            echo "ERROR: Patch archive not found"
+            exit 1
+          }
+
+          unzip -t "$PATCH_ARCHIVE"
+
+          mkdir -p /tmp/automindai/patches
+
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          import io
+
+          archive = Path(
+              "AutoMindAI-All-Patches-0.12.0-to-0.26.1.zip"
+          )
+
+          order = [
+              "AutoMindAI-0.12.0-ai-memory-patch-reviewed.zip",
+              "AutoMindAI-0.13.0-ai-memory-integration-patch.zip",
+              "AutoMindAI-0.14.0-memory-candidate-extraction.zip",
+              "AutoMindAI-0.15.0-memory-reconciliation.zip",
+              "AutoMindAI-0.16.0-semantic-memory.zip",
+              "AutoMindAI-0.17.0-knowledge-graph.zip",
+              "AutoMindAI-0.18.0-source-provenance.zip",
+              "AutoMindAI-0.19.0-persistent-vector-index.zip",
+              "AutoMindAI-0.20.0-hybrid-search.zip",
+              "AutoMindAI-0.21.0-conflict-detection.zip",
+              "AutoMindAI-0.22.0-knowledge-archive.zip",
+              "AutoMindAI-0.22.1-archive-atomic-import-fix.zip",
+              "AutoMindAI-0.23.0-data-governance.zip",
+              "AutoMindAI-0.24.0-document-processing.zip",
+              "AutoMindAI-0.25.0-rag-context-builder.zip",
+              "AutoMindAI-0.26.0-controlled-learning-review.zip",
+              "AutoMindAI-0.26.1-learning-queue-persistence-fix.zip",
+          ]
+
+          root = Path(".")
+          changed = set()
+
+          def destination(name):
+              parts = Path(name).parts
+
+              for marker in ("src", "tests", "docs"):
+                  if marker in parts:
+                      index = parts.index(marker)
+                      relative = Path(*parts[index:])
+
+                      if marker == "src" and not str(relative).startswith("src/ai/"):
+                          return None
+
+                      return relative
+
+              return None
+
+          with zipfile.ZipFile(archive) as bundle:
+              for patch_name in order:
+                  member = "patches/" + patch_name
+
+                  if member not in bundle.namelist():
+                      raise RuntimeError(
+                          "Missing patch: " + patch_name
+                      )
+
+                  patch_data = bundle.read(member)
+
+                  with zipfile.ZipFile(io.BytesIO(patch_data)) as patch:
+                      bad = patch.testzip()
+
+                      if bad:
+                          raise RuntimeError(
+                              f"Damaged file {bad} in {patch_name}"
+                          )
+
+                      print("Integrating:", patch_name)
+
+                      for item in patch.namelist():
+                          if item.endswith("/"):
+                              continue
+
+                          target = destination(item)
+
+                          if target is None:
+                              continue
+
+                          output = root / target
+                          output.parent.mkdir(
+                              parents=True,
+                              exist_ok=True
+                          )
+
+                          output.write_bytes(patch.read(item))
+                          changed.add(str(target))
+
+          required = [
+              "src/ai/local_knowledge_store.cpp",
+              "src/ai/memory_candidate_extractor.cpp",
+              "src/ai/memory_reconciler.cpp",
+              "src/ai/semantic_memory.cpp",
+              "src/ai/knowledge_graph.cpp",
+              "src/ai/source_provenance.cpp",
+              "src/ai/persistent_vector_index.cpp",
+              "src/ai/hybrid_search.cpp",
+              "src/ai/conflict_detection.cpp",
+              "src/ai/knowledge_archive.cpp",
+              "src/ai/data_governance.cpp",
+              "src/ai/document_processor.cpp",
+              "src/ai/rag_context_builder.cpp",
+              "src/ai/learning_review_queue.cpp",
+          ]
+
+          missing = [
+              name for name in required
+              if not (root / name).is_file()
+          ]
+
+          if missing:
+              raise RuntimeError(
+                  "Missing integrated source files:\n" +
+                  "\n".join(missing)
+              )
+
+          print("Integrated files:", len(changed))
+          print("All required AI modules found.")
+          PY
+
+      - name: Apply knowledge-store batch API compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          header = Path("src/ai/local_knowledge_store.hpp")
+          source = Path("src/ai/local_knowledge_store.cpp")
+
+          h = header.read_text(encoding="utf-8")
+          declaration = "    StoreResult upsert(KnowledgeRecord record);"
+          batch_declaration = "    StoreResult upsert_many(std::vector<KnowledgeRecord> records);"
+          if batch_declaration not in h:
+              if declaration not in h:
+                  raise RuntimeError("Cannot find LocalKnowledgeStore::upsert declaration")
+              h = h.replace(declaration, declaration + "\n" + batch_declaration, 1)
+              header.write_text(h, encoding="utf-8")
+
+          cpp = source.read_text(encoding="utf-8")
+          if "LocalKnowledgeStore::upsert_many(" not in cpp:
+              anchor = "StoreResult LocalKnowledgeStore::erase(const std::string& id) {"
+              if anchor not in cpp:
+                  raise RuntimeError("Cannot find insertion point for upsert_many")
+              implementation = r'''StoreResult LocalKnowledgeStore::upsert_many(std::vector<KnowledgeRecord> records) {
+              std::unordered_set<std::string> batch_ids;
+              batch_ids.reserve(records.size());
+              for (const auto& record : records) {
+                  std::string error;
+                  if (!valid_record(record, error)) return {false, std::move(error)};
+                  if (!batch_ids.insert(record.id).second)
+                      return {false, "Batch contains duplicate record identifiers"};
+              }
+
+              if (records.empty()) return {true, {}};
+
+              std::lock_guard lock(mutex_);
+              auto candidate = records_;
+              for (auto& record : records) {
+                  const auto it = std::find_if(candidate.begin(), candidate.end(),
+                      [&](const KnowledgeRecord& item) { return item.id == record.id; });
+                  if (it == candidate.end()) {
+                      if (candidate.size() >= kMaxRecords)
+                          return {false, "Knowledge store record limit reached"};
+                      candidate.push_back(std::move(record));
+                  } else {
+                      *it = std::move(record);
+                  }
+              }
+
+              auto previous = std::move(records_);
+              records_ = std::move(candidate);
+              auto result = save_locked();
+              if (!result.success) records_ = std::move(previous);
+              return result;
+          }
+
+          '''
+              cpp = cpp.replace(anchor, implementation + anchor, 1)
+              source.write_text(cpp, encoding="utf-8")
+
+          print("Knowledge-store batch API compatibility verified.")
+          PY
+
+      - name: Diagnostic source inspection
+        shell: bash
+        run: |
+          echo '--- local_knowledge_store.hpp ---'
+          for f in src/ai/local_knowledge_store.*; do
+            echo "--- $f ---"
+            sed -n '1,280p' "$f"
+          done
+          echo '--- knowledge_archive.cpp ---'
+          sed -n '130,215p' src/ai/knowledge_archive.cpp
+          echo '--- governance and learning tests ---'
+          find . -type f \( -iname '*governance*' -o -iname '*learning*queue*' \) -not -path './build/*' -print -exec sed -n '1,360p' {} \;
+
+      - name: Update CMake configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("CMakeLists.txt")
+          cmake = path.read_text(encoding="utf-8")
+
+          cmake = re.sub(
+              r"project\(AutoMindAI VERSION [^)]+\)",
+              "project(AutoMindAI VERSION 0.26.1 LANGUAGES CXX)",
+              cmake,
+              count=1
+          )
+
+          marker = "target_include_directories(automind_core"
+
+          if marker not in cmake:
+              raise RuntimeError(
+                  "Cannot find automind_core in CMakeLists.txt"
+              )
+
+          addition = """
+          # AutoMindAI AI modules 0.12.0 - 0.26.1
+          file(GLOB AUTOMINDAI_AI_MODULE_SOURCES
+              CONFIGURE_DEPENDS
+              "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/*.cpp"
+          )
+
+          list(REMOVE_ITEM AUTOMINDAI_AI_MODULE_SOURCES
+              "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/conversation_engine.cpp"
+          )
+
+          target_sources(automind_core PRIVATE
+              ${AUTOMINDAI_AI_MODULE_SOURCES}
+          )
+          """
+
+          if "AUTOMINDAI_AI_MODULE_SOURCES" not in cmake:
+              cmake = cmake.replace(
+                  marker,
+                  addition + "\n" + marker,
+                  1
+              )
+
+          test_marker = "include(CTest)"
+
+          if test_marker not in cmake:
+              raise RuntimeError("CTest configuration not found")
+
+          test_addition = """
+          if(BUILD_TESTING)
+              file(GLOB AUTOMINDAI_PATCH_TESTS
+                  CONFIGURE_DEPENDS
+                  "${CMAKE_CURRENT_SOURCE_DIR}/tests/*_tests.cpp"
+              )
+
+              foreach(test_source IN LISTS AUTOMINDAI_PATCH_TESTS)
+                  get_filename_component(test_name
+                      "${test_source}" NAME_WE)
+
+                  if(test_name STREQUAL "ai_core_tests")
+                      continue()
+                  endif()
+
+                  if(NOT TARGET "${test_name}")
+                      add_executable("${test_name}" "${test_source}")
+                      target_link_libraries("${test_name}"
+                          PRIVATE automind_core
+                      )
+                      automindai_enable_warnings("${test_name}")
+                      add_test(NAME "${test_name}" COMMAND "${test_name}")
+                  endif()
+
+                  # Keep assert() active in Release: current tests perform setup inside assert expressions.
+                  if(MSVC)
+                      target_compile_options("${test_name}" PRIVATE /UNDEBUG)
+                  else()
+                      target_compile_options("${test_name}" PRIVATE -UNDEBUG)
+                  endif()
+              endforeach()
+          endif()
+          """
+
+          if "AUTOMINDAI_PATCH_TESTS" not in cmake:
+              cmake += "\n" + test_addition + "\n"
+
+          path.write_text(cmake, encoding="utf-8")
+          PY
+
+      - name: Validate source files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f CMakeLists.txt
+          test -d src/ai
+          test -d tests
+          test -f src/ai/learning_review_queue.cpp
+          test -f src/ai/rag_context_builder.cpp
+
+          echo "Source validation passed"
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=ON
+
+      - name: Build project
+        run: |
+          cmake --build build --parallel 2
+
+      - name: Run tests
+        run: |
+          ctest --test-dir build \
+            --output-on-failure
+
+      - name: Create release snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p releases/0.26.1
+
+          rsync -a \
+            --exclude='.git' \
+            --exclude='build' \
+            --exclude='releases' \
+            ./ releases/0.26.1/
+
+          echo "AutoMindAI 0.26.1" > releases/0.26.1/VERSION.txt
+
+      - name: Commit and push
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email \
+            "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Keep workflow definitions out of this automated commit.
+          # The GitHub App token does not have the workflows permission.
+          git add -A -- . ':(exclude).github/workflows/**'
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+
+          git commit -m \
+            "Integrate AutoMindAI AI modules 0.12.0-0.26.1"
+
+          git push origin "HEAD:${GITHUB_REF_NAME}"

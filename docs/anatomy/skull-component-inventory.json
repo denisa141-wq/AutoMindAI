@@ -1,0 +1,669 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "https://github.com/MervinR07/open-anatomy-3d",
+    "commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
+    "file": "anatomy-female-decoded.glb",
+    "sha256": "06df019507391035840a0741fa244ed3fa4a4eb2b7fc64d1d7327affeee74372",
+    "license": "CC BY 4.0"
+  },
+  "generated_from": "AutoMindAI Blender skull component review artifact, workflow run #41, artifact 16894955603",
+  "coordinate_note": "Centroids are copied from the Blender world-space report. Axis semantics and anatomical orientation must be confirmed from the source scene before assigning anatomical names.",
+  "connectivity": "shared_geometric_edges; coordinate_tolerance_world=1e-6",
+  "totals": {
+    "components": 40,
+    "large": 10,
+    "medium": 10,
+    "small": 14,
+    "tiny": 6,
+    "vertices_before_cleanup": 20080,
+    "vertices_after_cleanup": 19941,
+    "faces_before_cleanup": 26437,
+    "faces_after_cleanup": 26372,
+    "duplicate_faces_removed_in_derived_audit": 27,
+    "degenerate_faces_removed_in_derived_audit": 38
+  },
+  "policy": "Inventory only. No component is classified as noise, deleted, welded, moved, remeshed, or modified. Source mesh remains unchanged.",
+  "components": [
+    {
+      "component_id": 1,
+      "material": "Component_001_large",
+      "face_count": 3177,
+      "vertex_count": 2214,
+      "surface_area_world": 0.0303927484,
+      "centroid_world": [
+        -0.000758,
+        -0.04282,
+        1.556237
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 2,
+      "material": "Component_002_large",
+      "face_count": 2933,
+      "vertex_count": 1834,
+      "surface_area_world": 0.033152302,
+      "centroid_world": [
+        0.000791,
+        0.051897,
+        1.521058
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 3,
+      "material": "Component_003_large",
+      "face_count": 2866,
+      "vertex_count": 2334,
+      "surface_area_world": 0.026472197,
+      "centroid_world": [
+        0.020676,
+        0.030797,
+        1.583491
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 4,
+      "material": "Component_004_large",
+      "face_count": 2824,
+      "vertex_count": 2215,
+      "surface_area_world": 0.025846854,
+      "centroid_world": [
+        -0.025807,
+        0.027979,
+        1.579428
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 5,
+      "material": "Component_005_large",
+      "face_count": 2618,
+      "vertex_count": 1842,
+      "surface_area_world": 0.019775035,
+      "centroid_world": [
+        -0.003333,
+        -0.027241,
+        1.516492
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 6,
+      "material": "Component_006_large",
+      "face_count": 1968,
+      "vertex_count": 1190,
+      "surface_area_world": 0.007736653,
+      "centroid_world": [
+        -0.009693,
+        -0.055102,
+        1.515409
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 7,
+      "material": "Component_007_large",
+      "face_count": 1728,
+      "vertex_count": 1409,
+      "surface_area_world": 0.010322813,
+      "centroid_world": [
+        -0.02504,
+        -0.05754,
+        1.48178
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 8,
+      "material": "Component_008_large",
+      "face_count": 1698,
+      "vertex_count": 1264,
+      "surface_area_world": 0.009669054,
+      "centroid_world": [
+        -0.055,
+        0.0076,
+        1.51423
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 9,
+      "material": "Component_009_large",
+      "face_count": 1694,
+      "vertex_count": 1500,
+      "surface_area_world": 0.010957472,
+      "centroid_world": [
+        0.01402,
+        -0.06329,
+        1.48077
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 10,
+      "material": "Component_010_large",
+      "face_count": 1568,
+      "vertex_count": 1121,
+      "surface_area_world": 0.010093977,
+      "centroid_world": [
+        0.05478,
+        0.00634,
+        1.5146
+      ],
+      "size_class": "large",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 11,
+      "material": "Component_011_medium",
+      "face_count": 540,
+      "vertex_count": 422,
+      "surface_area_world": 0.0034855779,
+      "centroid_world": [
+        -0.02158,
+        -0.03951,
+        1.49161
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 12,
+      "material": "Component_012_medium",
+      "face_count": 512,
+      "vertex_count": 362,
+      "surface_area_world": 0.0036557995,
+      "centroid_world": [
+        0.0104,
+        -0.0428,
+        1.49209
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 13,
+      "material": "Component_013_medium",
+      "face_count": 428,
+      "vertex_count": 333,
+      "surface_area_world": 0.004162442,
+      "centroid_world": [
+        0.04844,
+        -0.04142,
+        1.50692
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 14,
+      "material": "Component_014_medium",
+      "face_count": 402,
+      "vertex_count": 292,
+      "surface_area_world": 0.003572817,
+      "centroid_world": [
+        -0.05628,
+        -0.03149,
+        1.50545
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 15,
+      "material": "Component_015_medium",
+      "face_count": 381,
+      "vertex_count": 207,
+      "surface_area_world": 0.003056663,
+      "centroid_world": [
+        -0.00656,
+        -0.04715,
+        1.49674
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 16,
+      "material": "Component_016_medium",
+      "face_count": 238,
+      "vertex_count": 287,
+      "surface_area_world": 0.0010386227,
+      "centroid_world": [
+        -0.02148,
+        -0.05978,
+        1.4946
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 17,
+      "material": "Component_017_medium",
+      "face_count": 206,
+      "vertex_count": 169,
+      "surface_area_world": 0.0009816837,
+      "centroid_world": [
+        0.00541,
+        -0.06291,
+        1.49246
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 18,
+      "material": "Component_018_medium",
+      "face_count": 116,
+      "vertex_count": 81,
+      "surface_area_world": 0.000387493,
+      "centroid_world": [
+        0.000292,
+        -0.078342,
+        1.520189
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 19,
+      "material": "Component_019_medium",
+      "face_count": 110,
+      "vertex_count": 85,
+      "surface_area_world": 0.000445258,
+      "centroid_world": [
+        -0.005269,
+        -0.077951,
+        1.51901
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 20,
+      "material": "Component_020_medium",
+      "face_count": 102,
+      "vertex_count": 204,
+      "surface_area_world": 0.0000024381,
+      "centroid_world": [
+        -0.015213,
+        -0.052194,
+        1.520643
+      ],
+      "size_class": "medium",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 21,
+      "material": "Component_021_small",
+      "face_count": 30,
+      "vertex_count": 64,
+      "surface_area_world": 7.249e-7,
+      "centroid_world": [
+        -0.013396,
+        -0.064607,
+        1.522873
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 22,
+      "material": "Component_022_small",
+      "face_count": 28,
+      "vertex_count": 60,
+      "surface_area_world": 6.52e-8,
+      "centroid_world": [
+        -0.008567,
+        -0.048695,
+        1.521328
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 23,
+      "material": "Component_023_small",
+      "face_count": 26,
+      "vertex_count": 50,
+      "surface_area_world": 0.0000045594,
+      "centroid_world": [
+        -0.002738,
+        0.06794,
+        1.593589
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 24,
+      "material": "Component_024_small",
+      "face_count": 21,
+      "vertex_count": 47,
+      "surface_area_world": 2.67e-8,
+      "centroid_world": [
+        -0.01046,
+        -0.054428,
+        1.521014
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 25,
+      "material": "Component_025_small",
+      "face_count": 20,
+      "vertex_count": 40,
+      "surface_area_world": 1.474e-7,
+      "centroid_world": [
+        -0.016134,
+        -0.056569,
+        1.521165
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 26,
+      "material": "Component_026_small",
+      "face_count": 14,
+      "vertex_count": 34,
+      "surface_area_world": 1.71e-8,
+      "centroid_world": [
+        -0.010404,
+        -0.060704,
+        1.521706
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 27,
+      "material": "Component_027_small",
+      "face_count": 13,
+      "vertex_count": 16,
+      "surface_area_world": 0.0000043392,
+      "centroid_world": [
+        -0.03382,
+        -0.03721,
+        1.5341
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 28,
+      "material": "Component_028_small",
+      "face_count": 12,
+      "vertex_count": 29,
+      "surface_area_world": 2.032e-7,
+      "centroid_world": [
+        -0.01609,
+        -0.05748,
+        1.52134
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 29,
+      "material": "Component_029_small",
+      "face_count": 12,
+      "vertex_count": 28,
+      "surface_area_world": 1.31e-8,
+      "centroid_world": [
+        -0.01029,
+        -0.06113,
+        1.52178
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 30,
+      "material": "Component_030_small",
+      "face_count": 11,
+      "vertex_count": 25,
+      "surface_area_world": 1.05e-8,
+      "centroid_world": [
+        -0.01587,
+        -0.0604,
+        1.52162
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 31,
+      "material": "Component_031_small",
+      "face_count": 11,
+      "vertex_count": 27,
+      "surface_area_world": 3.02e-8,
+      "centroid_world": [
+        -0.0105,
+        -0.06021,
+        1.52162
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 32,
+      "material": "Component_032_small",
+      "face_count": 11,
+      "vertex_count": 23,
+      "surface_area_world": 1.48e-8,
+      "centroid_world": [
+        -0.00998,
+        -0.06215,
+        1.522
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 33,
+      "material": "Component_033_small",
+      "face_count": 10,
+      "vertex_count": 20,
+      "surface_area_world": 1.58e-8,
+      "centroid_world": [
+        -0.01617,
+        -0.05873,
+        1.52141
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 34,
+      "material": "Component_034_small",
+      "face_count": 10,
+      "vertex_count": 24,
+      "surface_area_world": 3.16e-8,
+      "centroid_world": [
+        -0.00911,
+        -0.0502,
+        1.52132
+      ],
+      "size_class": "small",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 35,
+      "material": "Component_035_tiny",
+      "face_count": 8,
+      "vertex_count": 17,
+      "surface_area_world": 2.37e-8,
+      "centroid_world": [
+        -0.01523,
+        -0.06185,
+        1.52192
+      ],
+      "size_class": "tiny",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 36,
+      "material": "Component_036_tiny",
+      "face_count": 8,
+      "vertex_count": 24,
+      "surface_area_world": 1e-9,
+      "centroid_world": [
+        -0.00902,
+        -0.06446,
+        1.52255
+      ],
+      "size_class": "tiny",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 37,
+      "material": "Component_037_tiny",
+      "face_count": 6,
+      "vertex_count": 16,
+      "surface_area_world": 4.2e-9,
+      "centroid_world": [
+        -0.01057,
+        -0.05981,
+        1.52155
+      ],
+      "size_class": "tiny",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 38,
+      "material": "Component_038_tiny",
+      "face_count": 6,
+      "vertex_count": 16,
+      "surface_area_world": 7.5e-9,
+      "centroid_world": [
+        -0.00848,
+        -0.04819,
+        1.52123
+      ],
+      "size_class": "tiny",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 39,
+      "material": "Component_039_tiny",
+      "face_count": 4,
+      "vertex_count": 12,
+      "surface_area_world": 5.2e-9,
+      "centroid_world": [
+        -0.01017,
+        -0.05331,
+        1.52105
+      ],
+      "size_class": "tiny",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    },
+    {
+      "component_id": 40,
+      "material": "Component_040_tiny",
+      "face_count": 2,
+      "vertex_count": 4,
+      "surface_area_world": 3.74e-7,
+      "centroid_world": [
+        -0.01123,
+        -0.06629,
+        1.52688
+      ],
+      "size_class": "tiny",
+      "anatomical_label": null,
+      "visual_region": null,
+      "review_status": "UNCLASSIFIED"
+    }
+  ]
+}

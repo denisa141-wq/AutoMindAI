@@ -1,0 +1,393 @@
+{
+  "schema_version": 3,
+  "asset_format": "glTF 2.0",
+  "updated": "2026-12-14",
+  "identity_profile_id": "automindai_female_primary_v1",
+  "description": "AutoMindAI articulated humanoid rig with axial torso, full arm and hand chains, finger phalanges, legs and feet; facial morph controls retained. Stage 3 adds rig-bound first-pass muscle contour volumes for the torso, shoulders, arms and legs. Stage 4 adds two-bone blended tendon and ligament proxy links at elbows, wrists and knees, plus Achilles tendon links.",
+  "required_morph_targets": [
+    "eyeBlinkLeft",
+    "eyeBlinkRight",
+    "browDownLeft",
+    "browDownRight",
+    "browInnerUpLeft",
+    "browInnerUpRight",
+    "mouthSmileLeft",
+    "mouthSmileRight",
+    "mouthFrownLeft",
+    "mouthFrownRight",
+    "jawOpen",
+    "mouthPucker",
+    "tongueOut",
+    "tongueUp",
+    "tongueDown",
+    "tongueCurl",
+    "cheekPuffLeft",
+    "cheekPuffRight"
+  ],
+  "required_joints": [
+    "root",
+    "l_upleg",
+    "l_lowleg",
+    "l_foot",
+    "l_talocrural",
+    "l_subtalar",
+    "l_transversetarsal",
+    "l_ball",
+    "l_lowleg_twist1_proc",
+    "l_lowleg_twist2_proc",
+    "l_lowleg_twist3_proc",
+    "l_lowleg_twist4_proc",
+    "l_upleg_twist0_proc",
+    "l_upleg_twist1_proc",
+    "l_upleg_twist2_proc",
+    "l_upleg_twist3_proc",
+    "l_upleg_twist4_proc",
+    "r_upleg",
+    "r_lowleg",
+    "r_foot",
+    "r_talocrural",
+    "r_subtalar",
+    "r_transversetarsal",
+    "r_ball",
+    "r_lowleg_twist1_proc",
+    "r_lowleg_twist2_proc",
+    "r_lowleg_twist3_proc",
+    "r_lowleg_twist4_proc",
+    "r_upleg_twist0_proc",
+    "r_upleg_twist1_proc",
+    "r_upleg_twist2_proc",
+    "r_upleg_twist3_proc",
+    "r_upleg_twist4_proc",
+    "c_spine0",
+    "c_spine1",
+    "c_spine2",
+    "c_spine3",
+    "r_clavicle",
+    "r_uparm",
+    "r_lowarm",
+    "r_wrist_twist",
+    "r_wrist",
+    "r_pinky0",
+    "r_pinky1",
+    "r_pinky2",
+    "r_pinky3",
+    "r_pinky_null",
+    "r_ring1",
+    "r_ring2",
+    "r_ring3",
+    "r_ring_null",
+    "r_middle1",
+    "r_middle2",
+    "r_middle3",
+    "r_middle_null",
+    "r_index1",
+    "r_index2",
+    "r_index3",
+    "r_index_null",
+    "r_thumb0",
+    "r_thumb1",
+    "r_thumb2",
+    "r_thumb3",
+    "r_thumb_null",
+    "r_lowarm_twist1_proc",
+    "r_lowarm_twist2_proc",
+    "r_lowarm_twist3_proc",
+    "r_lowarm_twist4_proc",
+    "r_uparm_twist0_proc",
+    "r_uparm_twist1_proc",
+    "r_uparm_twist2_proc",
+    "r_uparm_twist3_proc",
+    "r_uparm_twist4_proc",
+    "l_clavicle",
+    "l_uparm",
+    "l_lowarm",
+    "l_wrist_twist",
+    "l_wrist",
+    "l_pinky0",
+    "l_pinky1",
+    "l_pinky2",
+    "l_pinky3",
+    "l_pinky_null",
+    "l_ring1",
+    "l_ring2",
+    "l_ring3",
+    "l_ring_null",
+    "l_middle1",
+    "l_middle2",
+    "l_middle3",
+    "l_middle_null",
+    "l_index1",
+    "l_index2",
+    "l_index3",
+    "l_index_null",
+    "l_thumb0",
+    "l_thumb1",
+    "l_thumb2",
+    "l_thumb3",
+    "l_thumb_null",
+    "l_lowarm_twist1_proc",
+    "l_lowarm_twist2_proc",
+    "l_lowarm_twist3_proc",
+    "l_lowarm_twist4_proc",
+    "l_uparm_twist0_proc",
+    "l_uparm_twist1_proc",
+    "l_uparm_twist2_proc",
+    "l_uparm_twist3_proc",
+    "l_uparm_twist4_proc",
+    "c_neck",
+    "c_neck_twist1_proc",
+    "c_neck_twist0_proc",
+    "c_head",
+    "c_jaw",
+    "c_teeth",
+    "c_jaw_null",
+    "c_tongue0",
+    "c_tongue1",
+    "c_tongue2",
+    "c_tongue3",
+    "c_tongue4",
+    "r_eye",
+    "r_eye_null",
+    "l_eye",
+    "l_eye_null",
+    "c_head_null"
+  ],
+  "required_nodes": [],
+  "eye_controls": {
+    "pupilDilate": {
+      "range": [
+        0,
+        1
+      ],
+      "description": "0 = fully constricted, 1 = fully dilated"
+    },
+    "gazeYawLeft": {
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "gazePitchLeft": {
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "gazeYawRight": {
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "gazePitchRight": {
+      "range": [
+        -1,
+        1
+      ]
+    },
+    "blinkLeft": {
+      "range": [
+        0,
+        1
+      ]
+    },
+    "blinkRight": {
+      "range": [
+        0,
+        1
+      ]
+    },
+    "gazeYaw": {
+      "range": [
+        -1,
+        1
+      ],
+      "description": "Shared horizontal gaze control applied to both eye joints"
+    },
+    "gazePitch": {
+      "range": [
+        -1,
+        1
+      ],
+      "description": "Shared vertical gaze control applied to both eye joints"
+    }
+  },
+  "oral_controls": {
+    "jawOpen": {
+      "range": [
+        0,
+        1
+      ]
+    },
+    "mouthPucker": {
+      "range": [
+        0,
+        1
+      ]
+    },
+    "tongueOut": {
+      "range": [
+        0,
+        1
+      ]
+    },
+    "tongueUp": {
+      "range": [
+        0,
+        1
+      ]
+    },
+    "tongueDown": {
+      "range": [
+        0,
+        1
+      ]
+    },
+    "tongueCurl": {
+      "range": [
+        0,
+        1
+      ]
+    }
+  },
+  "hair_controls": {
+    "windStrength": {
+      "range": [
+        0,
+        1
+      ]
+    },
+    "secondaryMotionAmount": {
+      "range": [
+        0,
+        1
+      ]
+    }
+  },
+  "viseme_hint": [
+    "sil",
+    "PP",
+    "FF",
+    "TH",
+    "DD",
+    "kk",
+    "CH",
+    "SS",
+    "nn",
+    "RR",
+    "aa",
+    "E",
+    "ih",
+    "oh",
+    "ou"
+  ],
+  "notes": [
+    "All morph target weights must be finite and clamped to [0, 1].",
+    "The canonical full-body rig is the official Meta MHR LOD0 skeleton with exactly 126 native joints.",
+    "Canonical MHR joint identifiers are immutable; English and Russian labels are display metadata only.",
+    "Facial expression channels are driven through the MHR expression runtime adapter and must be validated against the imported MHR asset.",
+    "Eye gaze, blink, jaw and tongue controls must bind to native MHR joints or validated expression channels; no legacy joint-name fallback is permitted.",
+    "Visual identity is defined only by assets/avatar_identity_profile.json; this manifest must not override its colors or appearance.",
+    "The former procedural avatar generator and its 66-bone rig have been removed from the active source tree and Qt build pipeline.",
+    "The 26-entry MHR muscle registry contains coarse segment proxies only; anatomical origins, insertions, entheses and surface coordinates remain pending calibration.",
+    "No production muscle, tendon or ligament deformation is claimed until calibrated MHR surface landmarks and disposable-copy deformation tests pass.",
+    "UE5.6 native import, full-body deformation, facial animation and real-hardware validation remain required release gates."
+  ],
+  "optional_joint_groups": {
+    "tongue": {
+      "joints": [
+        "c_tongue0",
+        "c_tongue1",
+        "c_tongue2",
+        "c_tongue3",
+        "c_tongue4"
+      ],
+      "required_when": "native_mhr_tongue_deformation_enabled"
+    }
+  },
+  "tongue_deformation_mode": "native_mhr_joints_pending_validation",
+  "eyebrow_groom": {
+    "required_objects": [
+      "AM_L_Eyebrow_Groom",
+      "AM_R_Eyebrow_Groom"
+    ],
+    "strands_per_brow": 360,
+    "geometry": "surface_projected_tapered_mesh_strands",
+    "material_hex_srgb": "#777985",
+    "head_attachment": "c_head",
+    "morph_targets": [
+      "browDownLeft",
+      "browInnerUpLeft",
+      "browDownRight",
+      "browInnerUpRight"
+    ],
+    "description": "Cool ash/taupe eyebrow groom matching the canonical identity profile."
+  },
+  "muscle_system": {
+    "stage": 1,
+    "status": "mhr_126_semantic_registry_pending_surface_landmarks",
+    "geometry": "not_yet_generated_on_native_mhr_mesh",
+    "deformation": "disabled_until_surface_landmark_calibration",
+    "bilateral_groups": [
+      "Deltoid",
+      "BicepsBrachii",
+      "TricepsBrachii",
+      "ForearmFlexors",
+      "ForearmExtensors",
+      "PectoralisMajor",
+      "LatissimusDorsi",
+      "GluteusMaximus",
+      "Quadriceps",
+      "Hamstrings",
+      "Gastrocnemius",
+      "TibialisAnterior"
+    ],
+    "central_groups": [
+      "RectusAbdominis_Upper",
+      "RectusAbdominis_Lower"
+    ],
+    "limitations": [
+      "The former procedural rig-bound muscle proxy geometry has been removed with its legacy generator.",
+      "The MHR registry is coarse segment coverage only, not anatomical origins, insertions, entheses or calibrated attachment coordinates.",
+      "No production muscle sliding, corrective deformation or physical simulation is implemented.",
+      "UE5.6 visual and animation validation remains required."
+    ],
+    "registry": "assets/mhr_126_muscle_bindings.json"
+  },
+  "connective_tissue_system": {
+    "stage": 2,
+    "status": "not_transferred_to_native_mhr_126",
+    "geometry": "no_production_tendon_or_ligament_geometry_on_native_mhr_mesh",
+    "deformation": "disabled_pending_anatomical_attachment_calibration",
+    "bilateral_groups": [
+      "ElbowMedialLigament",
+      "ElbowLateralLigament",
+      "WristRetinaculumLigament",
+      "KneeMedialLigament",
+      "KneeLateralLigament",
+      "PatellarTendon",
+      "AchillesTendon"
+    ],
+    "limitations": [
+      "The former procedural connective-tissue proxy geometry has been removed with its legacy generator.",
+      "No validated MHR tendon or ligament origins, insertions, entheses or attachment coordinates are available yet.",
+      "No tendon wrapping, ligament tension solver, collision constraints or nonlinear stretch is implemented.",
+      "UE5.6 runtime import and joint-motion review remain required."
+    ]
+  },
+  "primary_skeleton_contract": {
+    "status": "native_mhr_126_bone_primary_runtime_required_legacy_generator_removed",
+    "canonical_source": "Meta MHR v1.0.1 official LOD0 FBX",
+    "expected_bone_count": 126,
+    "required_in_primary_runtime": true,
+    "canonical_asset": "automindai_mhr_primary_126.glb",
+    "validation_report": "mhr_primary_126_report.json",
+    "policy": "Preserve all 126 native MHR bone names, hierarchy, bind pose and skin weights. Do not silently substitute any other rig.",
+    "legacy_asset_policy": "The former procedural 66-bone rig is retired: its generator and runtime comparison pipeline have been removed from the active source tree and Qt build. It must not be generated, loaded, packaged, or used by runtime. Historical Git objects remain scheduled for controlled cleanup after this branch is reviewed and validated.",
+    "integration_gate": "The only permitted primary body skeleton is the official native Meta MHR LOD0 rig with exactly 126 bones. The application must not fall back to the retired procedural rig. Facial geometry, morphs, muscle, tendon, ligament and animation deformation must pass validation on the MHR rig before production release.",
+    "bone_label_catalog": "assets/mhr_126_bone_catalog_ru.json",
+    "bone_label_field": "name_en",
+    "bone_label_metadata": "glTF node extras: automindai_bone_label",
+    "bone_runtime_name_policy": "Keep all canonical MHR node and bone names unchanged; labels are display metadata only."
+  }
+}
