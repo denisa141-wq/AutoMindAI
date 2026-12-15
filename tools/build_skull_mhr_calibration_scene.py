@@ -181,12 +181,35 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         delta = [max(lo[i] - point[i], 0.0, point[i] - hi[i]) for i in range(3)]
         return math.sqrt(sum(value * value for value in delta))
 
-    # AABB proximity is a diagnostic only, not an anatomical landmark or
-    # an approved attachment transform. Keep the rig and meshes untouched.
+    def point_to_surface_diagnostic(point_world, obj, depsgraph):
+        # closest_point_on_mesh uses object-local coordinates. Convert its
+        # nearest point back to world space so distance remains in world metres.
+        evaluated = obj.evaluated_get(depsgraph)
+        inverse = evaluated.matrix_world.inverted()
+        point_local = inverse @ point_world
+        hit, nearest_local, _normal, face_index = evaluated.closest_point_on_mesh(
+            point_local, distance=1.0e6
+        )
+        if not hit:
+            raise RuntimeError(f"Could not query nearest surface on {obj.name}")
+        nearest_world = evaluated.matrix_world @ nearest_local
+        return {
+            "distance_m": float((nearest_world - point_world).length),
+            "nearest_surface_point_world": vector(nearest_world),
+            "face_index": int(face_index),
+        }
+
+    # AABB and nearest-surface distances are proximity diagnostics only. They
+    # are not anatomical landmarks and must never generate attachment transforms.
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    head_surface = point_to_surface_diagnostic(joint_points["c_head"][0], cranium, depsgraph)
+    jaw_surface = point_to_surface_diagnostic(joint_points["c_jaw"][0], mandible, depsgraph)
     alignment_diagnostics = {
         "c_head_to_cranium_bounds_distance_m": point_to_object_bounds_distance(joint_points["c_head"][0], cranium),
         "c_jaw_to_mandible_bounds_distance_m": point_to_object_bounds_distance(joint_points["c_jaw"][0], mandible),
-        "method": "joint_head_to_world_AABB_distance_only_not_anatomical_calibration",
+        "c_head_to_cranium_surface": head_surface,
+        "c_jaw_to_mandible_surface": jaw_surface,
+        "method": "joint_head_to_world_AABB_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
     }
 
     key_data = bpy.data.lights.new("ReviewKey", type="AREA")
