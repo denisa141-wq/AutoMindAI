@@ -365,7 +365,7 @@ def main():
     if cranium == mandible or cranium.data == mandible.data: raise RuntimeError("Cranium and mandible must remain separate meshes")
     # Measurement-only preflight: do not create vertex groups or armature modifiers.
     # Native landmarks and neutral-pose alignment must be reviewed before any binding.
-        after, after_bones = rig_state(rig, meshes)
+    after, after_bones = rig_state(rig, meshes)
     if before != after or bone_rows != after_bones: raise RuntimeError("MHR bones, rest pose, weights or geometry changed during import")
     joints = {}
     for name in JOINTS:
