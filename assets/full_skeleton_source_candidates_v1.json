@@ -81,14 +81,54 @@
         "soles_y": 0
       },
       "known_missing_from_206_baseline": [
-        "hyoid",
-        "left_malleus",
-        "right_malleus",
-        "left_incus",
-        "right_incus",
-        "left_stapes",
-        "right_stapes",
-        "coccyx"
+        {
+          "structure": "hyoid",
+          "side": "midline",
+          "fma_id": "FMA52749",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
+          "structure": "left_malleus",
+          "side": "left",
+          "fma_id": "FMA52753",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
+          "structure": "right_malleus",
+          "side": "right",
+          "fma_id": "FMA52753",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
+          "structure": "left_incus",
+          "side": "left",
+          "fma_id": "FMA52752",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
+          "structure": "right_incus",
+          "side": "right",
+          "fma_id": "FMA52752",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
+          "structure": "left_stapes",
+          "side": "left",
+          "fma_id": "FMA52751",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
+          "structure": "right_stapes",
+          "side": "right",
+          "fma_id": "FMA52751",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
+          "structure": "coccyx",
+          "side": "midline",
+          "fma_id": "FMA20229",
+          "candidate_source": "BodyParts3D 4.0"
+        }
       ],
       "strengths": [
         "separate named mesh per structure",
