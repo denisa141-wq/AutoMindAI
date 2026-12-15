@@ -15,9 +15,11 @@ sources = {item["id"]: item for item in data["sources"]}
 bonehub = sources["bonehub_visible_human_full_skeleton"]
 assert bonehub["subjects"]["female_labels"] == 143
 assert bonehub["subjects"]["male_labels"] == 142
-assert set(bonehub["known_groupings"]) == {
-    "phalanges grouped", "skull grouped", "sternum grouped", "sacrum label includes coccyx"
-}
+assert any("SKULL_CRANIAL_MAXILLA" in item and "SKULL_MANDIBLE" in item for item in bonehub["known_groupings"])
+assert any("phalanges grouped by digit" in item for item in bonehub["known_groupings"])
+assert "hyoid bone not segmented" in bonehub["known_omissions"]
+assert "auditory ossicles not segmented" in bonehub["known_omissions"]
+assert sources["user_supplied_skull_stl_pair"]["candidate_dataset_match"]["status"] == "POSSIBLE_MATCH_NOT_CONFIRMED"
 ecorche = sources["ecorche_open_skeleton"]
 assert ecorche["geometry"]["bones"] == 198
 assert ecorche["geometry"]["skull_bones"] == 22
