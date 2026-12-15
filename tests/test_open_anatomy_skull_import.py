@@ -33,3 +33,11 @@ def test_source_bounds_are_captured_before_export_reimport():
     assert validate in source
     assert source.index(capture) < source.index(validate)
     assert '"bounds_blender_world":bounds_before_export' in source
+
+def test_export_audit_flags_disconnected_topology_and_zero_area_faces():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert 'if topology["connected_components"] > 10:' in source
+    assert 'if topology["components_under_10_faces"] > 0:' in source
+    assert 'if row["zero_area_faces"] > 0:' in source
+    assert '"excessive_disconnected_components"' in source
+    assert '"tiny_disconnected_components"' in source
