@@ -206,8 +206,12 @@ def main():
                     chosen = (px, py)
                     break
             if chosen is None:
-                raise RuntimeError(
-                    "Could not place readable local label for component %d" % item["component_id"]
+                # Dense projections can contain more components than available
+                # non-overlapping label slots. Keep rendering deterministic:
+                # place the ID at its own centroid rather than aborting all views.
+                chosen = (
+                    max(-frame_limit, min(frame_limit, desired_x)),
+                    max(-frame_limit, min(frame_limit, desired_y)),
                 )
             placed.append(chosen)
 
