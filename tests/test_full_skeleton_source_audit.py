@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Guard the whole-skeleton source audit and immutable MHR contract."""
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+data = json.loads((ROOT / "assets/full_skeleton_source_candidates_v1.json").read_text(encoding="utf-8"))
+assert data["target"]["adult_human_bone_count"] == 206
+assert data["canonical_rig"]["bone_count"] == 126
+assert data["canonical_rig"]["immutable"] is True
+assert data["canonical_rig"]["source_bones_modified"] is False
+assert data["canonical_rig"]["bind_pose_modified"] is False
+assert data["canonical_rig"]["skin_weights_modified"] is False
+sources = {item["id"]: item for item in data["sources"]}
+bonehub = sources["bonehub_visible_human_full_skeleton"]
+assert bonehub["subjects"]["female_labels"] == 143
+assert bonehub["subjects"]["male_labels"] == 142
+assert set(bonehub["known_groupings"]) == {
+    "phalanges grouped", "skull grouped", "sternum grouped", "sacrum label includes coccyx"
+}
+ecorche = sources["ecorche_open_skeleton"]
+assert ecorche["geometry"]["bones"] == 198
+assert ecorche["geometry"]["skull_bones"] == 22
+assert ecorche["geometry"]["teeth"] == 28
+assert ecorche["geometry"]["cartilages"] == 42
+assert len(ecorche["known_missing_from_206_baseline"]) == 8
+assert ecorche["license"] == "CC-BY-SA-4.0"
+visible = sources["visible_human_female_denver_dropbox"]
+assert visible["coverage"]["bone_geometries_per_subject"] == 28
+assert visible["production_ready"] is False
+skull = sources["user_supplied_skull_stl_pair"]
+assert skull["license"] == "PENDING_EXACT_DERIVATIVE_PROVENANCE"
+assert all(not source["production_ready"] for source in data["sources"])
+assert data["policy"]["keep_mhr_126_immutable"] is True
+assert data["policy"]["automatic_skin_weight_transfer"] is False
+assert data["policy"]["runtime_deformation_enabled"] is False
+print("PASS: whole-skeleton sources are catalogued as reference-only; MHR-126 remains immutable.")
