@@ -72,7 +72,9 @@ def main():
         bsdf = material.node_tree.nodes.get("Principled BSDF")
         if bsdf:
             bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
-            bsdf.inputs["Roughness"].default_value = 0.82
+            bsdf.inputs["Roughness"].default_value = 0.9
+            if "Specular IOR Level" in bsdf.inputs:
+                bsdf.inputs["Specular IOR Level"].default_value = 0.12
         skull.data.materials.append(material)
         palette.append({"component_id": index + 1, "faces": len(faces), "material": material.name})
         for face_index in faces:
@@ -94,12 +96,13 @@ def main():
     scene.render.image_settings.color_mode = "RGBA"
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "Medium High Contrast"
+    scene.view_settings.exposure = -1.25
     scene.world.color = (0.055, 0.055, 0.055)
     # Use broad frontal lighting for topology inspection.
     light_data = bpy.data.lights.new("Review_Key", "AREA")
-    light_data.energy = 450
+    light_data.energy = 65
     light_data.shape = "DISK"
-    light_data.size = 4
+    light_data.size = 7
     light_obj = bpy.data.objects.new("Review_Key", light_data)
     scene.collection.objects.link(light_obj)
     points = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
