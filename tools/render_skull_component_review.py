@@ -145,7 +145,8 @@ def main():
         bpy.ops.render.render(write_still=True)
     manifest = {
         "input": args.input.name,
-        "views": [name + ".png" for name in views],\n        "legend_image": "component-legend.png",
+        "views": [name + ".png" for name in views],
+        "legend_image": "component-legend.png",
         "component_count": len(groups),
         "components": palette,
         "policy": "Diagnostic visualization only. No geometry, topology, transforms, weights, or source assets are modified.",
