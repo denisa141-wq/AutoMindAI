@@ -76,7 +76,7 @@ def main():
             if "Specular IOR Level" in bsdf.inputs:
                 bsdf.inputs["Specular IOR Level"].default_value = 0.12
         skull.data.materials.append(material)
-        palette.append({"component_id": index + 1, "faces": len(faces), "material": material.name})
+        palette.append({"component_id": index + 1, "faces": len(faces), "material": material.name, "rgb": [round(float(channel), 4) for channel in rgb]})
         for face_index in faces:
             skull.data.polygons[face_index].material_index = index
     # Keep the mandible visible as a neutral contrasting object, not included in skull island counts.
@@ -160,52 +160,90 @@ def main():
         }
         for item in palette
     ]
-    # Render a dedicated, readable legend image after the six clean anatomy views.
+    # Render a high-contrast, two-column legend on an explicit white world background.
+    world = scene.world
+    world.use_nodes = True
+    world_nodes = world.node_tree.nodes
+    world_background = world_nodes.get("Background")
+    if world_background is None:
+        world_background = world_nodes.new("ShaderNodeBackground")
+    world_background.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    world_background.inputs["Strength"].default_value = 1.0
+    world_output = world_nodes.get("World Output")
+    if world_output is None:
+        world_output = world_nodes.new("ShaderNodeOutputWorld")
+    if not world_output.inputs["Surface"].is_linked:
+        world.node_tree.links.new(world_background.outputs["Background"], world_output.inputs["Surface"])
+
     legend_collection = bpy.data.collections.new("Review_Component_Legend")
     scene.collection.children.link(legend_collection)
-    black_material = bpy.data.materials.new("Legend_Text_Black")
-    black_material.use_nodes = True
-    black_nodes = black_material.node_tree.nodes
-    black_nodes.clear()
-    black_emission = black_nodes.new("ShaderNodeEmission")
-    black_emission.inputs["Color"].default_value = (0.015, 0.015, 0.015, 1.0)
-    black_output = black_nodes.new("ShaderNodeOutputMaterial")
-    black_material.node_tree.links.new(black_emission.outputs["Emission"], black_output.inputs["Surface"])
 
-    def add_legend_text(body, x, y, size, material):
+    def emission_material(name, color):
+        material = bpy.data.materials.new(name)
+        material.use_nodes = True
+        nodes = material.node_tree.nodes
+        nodes.clear()
+        emission = nodes.new("ShaderNodeEmission")
+        emission.inputs["Color"].default_value = (*color[:3], 1.0)
+        output = nodes.new("ShaderNodeOutputMaterial")
+        material.node_tree.links.new(emission.outputs["Emission"], output.inputs["Surface"])
+        return material
+
+    text_material = emission_material("Legend_Text_Black", (0.015, 0.015, 0.015))
+    add_legend_text = None
+
+    def add_legend_text(body, x, y, size):
         text_curve = bpy.data.curves.new("LegendText", type="FONT")
         text_curve.body = body
         text_curve.size = size
         text_obj = bpy.data.objects.new("LegendText", text_curve)
         legend_collection.objects.link(text_obj)
         text_obj.location = (x, y, 0.0)
-        text_obj.data.materials.append(material)
+        text_obj.data.materials.append(text_material)
 
-    add_legend_text("SKULL COMPONENT LEGEND", -4.45, 7.15, 0.34, black_material)
-    add_legend_text("Color IDs identify disconnected mesh components; face counts are topology counts.", -4.45, 6.72, 0.16, black_material)
-    for index, item in enumerate(palette):
-        row_y = 6.25 - index * 0.30
-        swatch = bpy.data.objects.new("LegendSwatch_%03d" % item["component_id"], None)
-        legend_collection.objects.link(swatch)
+    def add_swatch(item, x, y):
+        rgb = item.get("rgb", [0.5, 0.5, 0.5])
+        swatch_material = emission_material(
+            "Legend_Swatch_%03d" % item["component_id"], tuple(rgb)
+        )
         mesh = bpy.data.meshes.new("LegendSwatchMesh_%03d" % item["component_id"])
         mesh.from_pydata(
-            [(-4.42, row_y - 0.055, 0), (-4.20, row_y - 0.055, 0),
-             (-4.20, row_y + 0.105, 0), (-4.42, row_y + 0.105, 0)],
+            [(x, y, 0), (x + 0.28, y, 0),
+             (x + 0.28, y + 0.22, 0), (x, y + 0.22, 0)],
             [], [(0, 1, 2, 3)]
         )
-        mesh.materials.append(bpy.data.materials[item["material"]])
+        mesh.materials.append(swatch_material)
         swatch_obj = bpy.data.objects.new("LegendSwatch_%03d" % item["component_id"], mesh)
         legend_collection.objects.link(swatch_obj)
+
+    add_legend_text("SKULL COMPONENT LEGEND", -4.55, 6.45, 0.34)
+    add_legend_text(
+        "Color identifies a disconnected mesh component; face count is a topology measure, not a bone count.",
+        -4.55, 5.95, 0.15
+    )
+    column_count = 2
+    rows_per_column = (len(palette) + column_count - 1) // column_count
+    column_x = (-4.55, 0.15)
+    row_pitch = 0.48
+    for index, item in enumerate(palette):
+        column = index // rows_per_column
+        row = index % rows_per_column
+        x = column_x[column]
+        y = 5.25 - row * row_pitch
+        add_swatch(item, x, y - 0.04)
         add_legend_text(
-            "%03d  |  %d faces  |  %s" % (item["component_id"], item["faces"], item["material"]),
-            -4.05, row_y - 0.025, 0.17, black_material
+            "%03d  |  %s  |  %d faces" % (
+                item["component_id"], item["material"], item["faces"]
+            ),
+            x + 0.40, y, 0.145
         )
 
     camera.location = (0.0, 0.0, 20.0)
     camera.rotation_euler = (0.0, 0.0, 0.0)
     camera_data.ortho_scale = 10.0
-    scene.render.resolution_x = 1400
-    scene.render.resolution_y = 2000
+    scene.render.resolution_x = 1600
+    scene.render.resolution_y = 1200
+    scene.render.resolution_percentage = 100
     scene.render.filepath = str((args.output_dir / "component-legend.png").resolve())
     bpy.ops.render.render(write_still=True)
 
