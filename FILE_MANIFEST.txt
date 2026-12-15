@@ -479,6 +479,7 @@ tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
 tools/build_balsam_avatar.py
+tools/calibrate_mhr_175cm_disposable.py
 tools/canora_worker.py
 tools/cleanup_repo.sh
 tools/create_avatar_preview_gif.py

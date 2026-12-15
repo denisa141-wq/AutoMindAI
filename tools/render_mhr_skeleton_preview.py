@@ -121,14 +121,57 @@ def main():
     camera_data.ortho_scale = span * 1.28
     scene.camera = camera
 
-    png = args.out / "mhr_lod0_skeleton_preview.png"
-    scene.render.filepath = str(png)
-    bpy.ops.render.render(write_still=True)
+    # Keep the existing front preview and render four additional orthographic views.
+    # Camera-only changes: imported FBX, armature, mesh and weights remain untouched.
+    views = {
+        "front": (Vector((0, -span * 3.2, 0.15 * span)), Vector((0, 0, 1))),
+        "left": (Vector((-span * 3.2, 0, 0.15 * span)), Vector((0, 0, 1))),
+        "right": (Vector((span * 3.2, 0, 0.15 * span)), Vector((0, 0, 1))),
+        "top": (Vector((0, 0, span * 3.2)), Vector((0, 1, 0))),
+        "bottom": (Vector((0, 0, -span * 3.2)), Vector((0, 1, 0))),
+    }
+    rendered_views = {}
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = span * 1.28
+    for view_name, (offset, up_axis) in views.items():
+        camera.location = center + offset
+        camera.rotation_euler = (center-camera.location).to_track_quat("-Z", "Y").to_euler()
+        # For vertical views, use the body's longitudinal axis as camera up.
+        if view_name in ("top", "bottom"):
+            camera.rotation_euler = (center-camera.location).to_track_quat("-Z", "Y").to_euler()
+        view_png = args.out / f"mhr_lod0_skeleton_{view_name}.png"
+        scene.render.filepath = str(view_png)
+        bpy.ops.render.render(write_still=True)
+        rendered_views[view_name] = view_png.name
+
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out / "mhr_lod0_skeleton_preview.blend"))
 
     bone_lengths = {
         bone.name: round((bone.tail_local - bone.head_local).length, 8)
         for bone in bones
+    }
+    bone_geometry = {}
+    for bone in bones:
+        head_world = arm.matrix_world @ bone.head_local
+        tail_world = arm.matrix_world @ bone.tail_local
+        bone_geometry[bone.name] = {
+            "parent": bone.parent.name if bone.parent else None,
+            "connected": bool(bone.use_connect),
+            "deform": bool(bone.use_deform),
+            "length_blender_units": round((bone.tail_local - bone.head_local).length, 8),
+            "head_local": [round(float(v), 8) for v in bone.head_local],
+            "tail_local": [round(float(v), 8) for v in bone.tail_local],
+            "head_world": [round(float(v), 8) for v in head_world],
+            "tail_world": [round(float(v), 8) for v in tail_world],
+        }
+    foot_bone_review = {
+        name: {
+            **bone_geometry[name],
+            "review_flag": "SHORT_SEGMENT_REQUIRES_SEMANTIC_REVIEW"
+            if bone_geometry[name]["length_blender_units"] < 0.02
+            else "NO_SHORT_SEGMENT_FLAG",
+        }
+        for name in ("l_foot", "r_foot") if name in bone_geometry
     }
     report = {
         "source": "official Meta MHR v1.0.1 lod0.fbx",
@@ -141,7 +184,10 @@ def main():
             name for name, length in bone_lengths.items() if length <= 1e-6
         ],
         "bone_lengths": bone_lengths,
-        "png": png.name,
+        "bone_geometry": bone_geometry,
+        "foot_bone_review": foot_bone_review,
+        "png": rendered_views["front"],
+        "rendered_views": rendered_views,
         "source_meshes_hidden_from_render": len(source_meshes),
         "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Original armature and source FBX are not modified. This is not a skin-deformation validation."
     }
