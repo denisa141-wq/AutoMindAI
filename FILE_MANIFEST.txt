@@ -77,6 +77,7 @@ assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
 assets/external_anatomy_sources.v1.json
+assets/full_skeleton_source_candidates_v1.json
 assets/mhr_126_bone_catalog_ru.json
 assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
@@ -132,6 +133,7 @@ docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
 docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
+docs/FULL_SKELETON_SOURCE_AUDIT_RU.md
 docs/HARDWARE_MONITORING.md
 docs/HARDWARE_SENSOR_COLLECTION.md
 docs/HARDWARE_UPGRADE_ADVISOR.md
@@ -458,6 +460,7 @@ tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
+tests/test_full_skeleton_source_audit.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_legacy_66bone_history_audit.py
 tests/test_legacy_history_purge_workflow.py
