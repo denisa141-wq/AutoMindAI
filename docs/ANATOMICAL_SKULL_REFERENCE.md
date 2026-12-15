@@ -45,3 +45,24 @@ These fields are diagnostic only. A small island is not automatically classified
 ## Conservative degenerate-face cleanup
 
 The derived reference export removes only faces whose triangulated world-space area is at or below 1e-15 world units. This targets collapsed faces with coincident vertices and no surface area. It does not weld or move vertices, fill holes, remesh, smooth, recalculate normals, or modify the pinned upstream source file. The report records the number of duplicate faces and zero-area faces removed separately. Tiny disconnected components are retained for anatomical review.
+
+## Latest MHR calibration evidence — 2026-12-15
+
+The successful Blender 4.2.23 calibration-scene workflow confirms the MHR source remains unchanged:
+- 126 joints; joint signature, skin-weight signature and body-mesh geometry signature match the audit report.
+- The cranium and mandible remain separate non-empty mesh objects and are rigidly bound to `c_head` and `c_jaw` respectively.
+- No mesh welding or skin-weight transfer was performed.
+
+The current pose is **not accepted**. The report measures an 85.4 mm nearest-surface distance from the `c_jaw` joint origin to the mandible and a 48.2 mm distance to its world AABB. These are proximity diagnostics, not anatomical landmark measurements. The preview visibly shows the mandible in a markedly open position. Do not treat this as a calibrated neutral bite or a verified TMJ pivot.
+
+Before accepting the jaw:
+1. identify left and right mandibular condyle centres and corresponding temporal mandibular fossae;
+2. determine the hinge/translation path and neutral occlusion from an anatomically aligned source;
+3. compare upper and lower dental arcades;
+4. create a disposable jaw-pivot test without changing MHR-126;
+5. render front, rear, left, right, top and bottom views;
+6. validate jaw opening/closing in Blender and Unreal Engine 5.6.
+
+The skull object contains 40 edge-connected components, not 40 proven individual bones. The current Open Anatomy source provides one fused cranium object plus a separate mandible. It does not satisfy the requirement for 22 separately identified cranial/facial bones. The 6 components with fewer than 10 faces and 14 small components are retained for review; they are not automatically deleted or assigned bone identities.
+
+Artifact evidence: workflow run #29, artifact `automindai-skull-mhr-calibration-scene`. This is an audit scene, not a production-approved skull.
