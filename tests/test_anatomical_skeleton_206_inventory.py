@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 data = json.loads((ROOT / "assets/anatomical_skeleton_206_inventory_v1.json").read_text(encoding="utf-8"))
 bones = data["bones"]
 assert data["expected_adult_bone_instances"] == 206
+assert sum(data["canonical_region_counts"][k] for k in ("skull", "hyoid", "auditory_ossicles", "vertebral_column", "thoracic_cage", "upper_limb_and_girdle", "lower_limb_and_girdle")) == 206
 assert len(bones) == 206
 ids = [b["bone_instance_id"] for b in bones]
 assert len(set(ids)) == 206
