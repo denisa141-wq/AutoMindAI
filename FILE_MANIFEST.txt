@@ -90,8 +90,6 @@ docs/AI_MEMORY_INTEGRATION.md
 docs/AI_RESOURCE_SCHEDULER.md
 docs/AI_RUNTIME_STACK_DECISION.md
 docs/ANATOMICAL_SKULL_REFERENCE.md
-docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
-docs/anatomy/skull-component-inventory.json
 docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
@@ -166,6 +164,8 @@ docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
+docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
+docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
 experimental/python-memory-adapter/README_RU.md
