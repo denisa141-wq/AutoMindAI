@@ -216,6 +216,25 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         "method": "joint_head_to_world_AABB_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
     }
 
+    # Inspect neighboring native facial joints as candidates only. Their names
+    # do not establish anatomical equivalence or authorize a different target.
+    candidate_joint_names = ("c_neck", "c_teeth", "c_jaw_null", "c_head_null",
+                             "c_tongue0", "c_tongue1", "c_tongue2", "c_tongue3", "c_tongue4")
+    candidate_joint_diagnostics = {}
+    for name in candidate_joint_names:
+        bone = rig.data.bones.get(name)
+        if bone is None:
+            continue
+        head_world = rig.matrix_world @ bone.head_local
+        tail_world = rig.matrix_world @ bone.tail_local
+        candidate_joint_diagnostics[name] = {
+            "parent": bone.parent.name if bone.parent else None,
+            "head_world": vector(head_world),
+            "tail_world": vector(tail_world),
+            "to_cranium_surface": point_to_surface_diagnostic(head_world, cranium, depsgraph),
+            "to_mandible_surface": point_to_surface_diagnostic(head_world, mandible, depsgraph),
+        }
+
     key_data = bpy.data.lights.new("ReviewKey", type="AREA")
     key_data.energy = 260
     key_data.shape = "DISK"
@@ -287,6 +306,8 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         },
         "combined_bounds_world": {"min": vector(minimum), "max": vector(maximum)},
         "alignment_diagnostics": alignment_diagnostics,
+        "candidate_joint_diagnostics": candidate_joint_diagnostics,
+        "candidate_joint_method": "native_joint_head_to_evaluated_surface_proximity_only_no_anatomical_mapping",
         "alignment_warnings": [
             key for key, value in alignment_diagnostics.items()
             if key.endswith("_distance_m") and isinstance(value, (int, float)) and value > 0.01

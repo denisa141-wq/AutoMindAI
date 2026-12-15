@@ -74,6 +74,20 @@ class SkullContractTests(unittest.TestCase):
         r["visual_previews"]["alignment_diagnostics"]["c_jaw_to_mandible_surface"]["distance_m"]=-0.1
         with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
 
+    def test_candidate_joint_diagnostics_are_proximity_only(self):
+        r=scene()
+        r["visual_previews"]={"alignment_diagnostics":{
+          "method":"joint_head_to_world_AABB_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
+          "c_head_to_cranium_surface":{"distance_m":0.0,"nearest_surface_point_world":[0,0,0],"face_index":0},
+          "c_jaw_to_mandible_surface":{"distance_m":0.1,"nearest_surface_point_world":[0,0,0],"face_index":1}},
+          "candidate_joint_method":"native_joint_head_to_evaluated_surface_proximity_only_no_anatomical_mapping",
+          "candidate_joint_diagnostics":{"c_jaw_null":{"head_world":[0,0,0],"tail_world":[0,0,1],
+            "to_cranium_surface":{"distance_m":0.2,"nearest_surface_point_world":[0,0,0],"face_index":0},
+            "to_mandible_surface":{"distance_m":0.01,"nearest_surface_point_world":[0,0,0],"face_index":1}}}}
+        self.assertTrue(validator.validate_scene_report(r))
+        r["visual_previews"]["candidate_joint_method"]="approved_attachment"
+        with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
+
     def test_surface_diagnostic_cannot_claim_anatomical_calibration(self):
         r=scene()
         r["visual_previews"]={"alignment_diagnostics":{

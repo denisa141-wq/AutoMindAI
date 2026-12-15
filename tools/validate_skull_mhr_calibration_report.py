@@ -74,6 +74,28 @@ def validate_scene_report(report):
         require(isinstance(alignment_warnings, list) and all(isinstance(x, str) for x in alignment_warnings),
                 "Invalid alignment warning list")
 
+    candidate_joints = visual.get("candidate_joint_diagnostics", {})
+    if candidate_joints:
+        require(isinstance(candidate_joints, dict), "Invalid candidate joint diagnostics")
+        method = visual.get("candidate_joint_method")
+        require(method == "native_joint_head_to_evaluated_surface_proximity_only_no_anatomical_mapping",
+                "Candidate joint diagnostics must not claim anatomical mapping")
+        for name, item in candidate_joints.items():
+            require(isinstance(name, str) and isinstance(item, dict), "Invalid candidate joint entry")
+            numeric(item.get("head_world"), 3, f"{name}.head_world")
+            numeric(item.get("tail_world"), 3, f"{name}.tail_world")
+            for surface_key in ("to_cranium_surface", "to_mandible_surface"):
+                surface = item.get(surface_key) or {}
+                distance = surface.get("distance_m")
+                require(isinstance(distance, (int, float)) and not isinstance(distance, bool)
+                        and math.isfinite(float(distance)) and distance >= 0,
+                        f"Invalid candidate surface distance: {name}.{surface_key}")
+                numeric(surface.get("nearest_surface_point_world"), 3,
+                        f"{name}.{surface_key}.nearest_surface_point_world")
+                face_index = surface.get("face_index")
+                require(isinstance(face_index, int) and not isinstance(face_index, bool) and face_index >= 0,
+                        f"Invalid candidate face index: {name}.{surface_key}")
+
     attach=report.get("attachment") or {}
     require(attach.get("cranium_target")=="c_head" and attach.get("mandible_target")=="c_jaw", "Wrong attachment targets")
     for key in ("transforms_calibrated","objects_parented","weights_transferred","meshes_welded"):
