@@ -50,60 +50,75 @@ def remove_exact_duplicate_faces(obj):
     bm.free()
     return removed
 
-def mesh_component_stats(obj):
-    """Report disconnected face islands without merging or deleting any geometry."""
+def mesh_component_face_groups(obj, tolerance=1e-6):
+    """Group faces by shared geometric edges, independent of exported vertex indices.
+
+    glTF may split one geometric vertex into several records at normal/UV/material
+    seams. Comparing quantized world-space edge endpoints keeps those seams from
+    being misreported as disconnected anatomy. This is diagnostic only: no mesh
+    vertices are welded or modified.
+    """
     import bmesh
+    if tolerance <= 0:
+        raise ValueError("Component audit tolerance must be positive")
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    bm.verts.ensure_lookup_table()
-    bm.faces.ensure_lookup_table()
+    edge_faces = {}
+    for face in bm.faces:
+        for edge in face.edges:
+            endpoints = []
+            for vertex in edge.verts:
+                point = obj.matrix_world @ vertex.co
+                endpoints.append(tuple(int(round(float(point[i]) / tolerance)) for i in range(3)))
+            key = tuple(sorted(endpoints))
+            edge_faces.setdefault(key, []).append(face)
+
     unseen = set(bm.faces)
-    sizes = []
+    groups = []
     while unseen:
         seed = unseen.pop()
         stack = [seed]
-        count = 0
+        faces = [seed]
         while stack:
             face = stack.pop()
-            count += 1
-            for vertex in face.verts:
-                for neighbor in vertex.link_faces:
+            for edge in face.edges:
+                endpoints = []
+                for vertex in edge.verts:
+                    point = obj.matrix_world @ vertex.co
+                    endpoints.append(tuple(int(round(float(point[i]) / tolerance)) for i in range(3)))
+                key = tuple(sorted(endpoints))
+                for neighbor in edge_faces.get(key, ()):
                     if neighbor in unseen:
                         unseen.remove(neighbor)
                         stack.append(neighbor)
-        sizes.append(count)
+                        faces.append(neighbor)
+        groups.append(faces)
     bm.free()
-    sizes.sort(reverse=True)
+    return groups
+
+
+def mesh_component_stats(obj):
+    """Report edge-connected face islands without merging or deleting geometry."""
+    groups = mesh_component_face_groups(obj)
+    sizes = sorted((len(group) for group in groups), reverse=True)
     small = [size for size in sizes if size < 10]
     return {
+        "connectivity": "shared_geometric_edges",
+        "coordinate_tolerance_world": 1e-6,
         "connected_components": len(sizes),
         "components_under_10_faces": len(small),
         "faces_in_components_under_10": sum(small),
         "largest_component_faces": sizes[0] if sizes else 0
     }
 
+
 def mesh_component_details(obj):
-    """Describe every disconnected face island; diagnostics only, never delete geometry."""
-    import bmesh
+    """Describe every edge-connected face island; diagnostics only, no geometry edits."""
     from mathutils import Vector
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    unseen = set(bm.faces)
+    groups = mesh_component_face_groups(obj)
     components = []
-    while unseen:
-        seed = unseen.pop()
-        stack = [seed]
-        faces = [seed]
-        verts = set(seed.verts)
-        while stack:
-            face = stack.pop()
-            for vertex in face.verts:
-                verts.add(vertex)
-                for neighbor in vertex.link_faces:
-                    if neighbor in unseen:
-                        unseen.remove(neighbor)
-                        stack.append(neighbor)
-                        faces.append(neighbor)
+    for faces in groups:
+        verts = {vertex for face in faces for vertex in face.verts}
         world = [obj.matrix_world @ vertex.co for vertex in verts]
         minimum = [min(float(point[i]) for point in world) for i in range(3)]
         maximum = [max(float(point[i]) for point in world) for i in range(3)]
@@ -115,7 +130,6 @@ def mesh_component_details(obj):
             "bounds_world": {"min": minimum, "max": maximum},
             "centroid_world": center,
         })
-    bm.free()
     components.sort(key=lambda item: (-item["face_count"], item["centroid_world"]))
     for index, item in enumerate(components, 1):
         item["component_id"] = index
@@ -125,6 +139,8 @@ def mesh_component_details(obj):
             "medium" if item["face_count"] < 1000 else "large"
         )
     return {
+        "connectivity": "shared_geometric_edges",
+        "coordinate_tolerance_world": 1e-6,
         "component_count": len(components),
         "tiny_component_count": sum(item["size_class"] == "tiny" for item in components),
         "small_component_count": sum(item["size_class"] == "small" for item in components),
