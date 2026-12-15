@@ -27,8 +27,10 @@ def matrix(value, label):
 
 def validate_scene_report(report):
     warnings=[]
-    require(report.get("schema_version",1) in (1,2), "Unsupported scene report schema")
-    require(report.get("status")=="MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT", "Scene must state no attachment")
+    require(report.get("schema_version",1) in (1,2,3), "Unsupported scene report schema")
+    schema = report.get("schema_version",1)
+    require(report.get("status") in ("MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT", "RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION"),
+            "Scene must report a supported skull attachment state")
     mhr=report.get("mhr") or {}
     require(mhr.get("joint_count")==EXPECTED_JOINTS, "MHR must contain exactly 126 joints")
     if report.get("schema_version",1)>=2:
@@ -99,7 +101,14 @@ def validate_scene_report(report):
     attach=report.get("attachment") or {}
     require(attach.get("cranium_target")=="c_head" and attach.get("mandible_target")=="c_jaw", "Wrong attachment targets")
     for key in ("transforms_calibrated","objects_parented","weights_transferred","meshes_welded"):
-        require(attach.get(key) is False, f"Unsafe attachment flag: {key}")
+        require(attach.get(key, False) is False, f"Unsafe attachment flag: {key}")
+    if schema >= 3:
+        require(report.get("status")=="RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION", "Schema 3 must report the rigid attachment state")
+        require(attach.get("rigid_armature_bindings_created") is True, "Rigid skull attachment was not created")
+        require(attach.get("binding_mode")=="single_joint_vertex_group_and_armature_modifier", "Unexpected attachment binding mode")
+        require(attach.get("mhr_rig_modified") is False and attach.get("mhr_body_weights_modified") is False,
+                "Canonical MHR rig/body weights must remain unchanged")
+        require(gates.get("rigid_attachment_binding")=="PASS", "Rigid attachment binding gate not passed")
     gates=report.get("validation") or {}
     require(gates.get("mhr_126_immutable_contract")=="PASS" and gates.get("separate_nonempty_skull_and_mandible")=="PASS", "MHR/separate-mesh contract not passed")
     for key in ("neutral_alignment","jaw_articulation","ue56_runtime","blender_visual_review"):
@@ -113,11 +122,13 @@ def validate_attachment_config(config):
     meshes=config.get("meshes") or {}
     for role,joint in (("cranium","c_head"),("mandible","c_jaw")):
         item=meshes.get(role) or {}
-        require(item.get("attachment_joint")==joint and item.get("transform_status")=="pending", f"Invalid {role} target")
+        require(item.get("attachment_joint")==joint, f"Invalid {role} target")
         require(item.get("local_matrix") is None and item.get("matrix_source") is None, f"Unverified {role} transform present")
-    require(config.get("status")=="pending_calibration", "Integration must remain pending")
+        require(item.get("transform_status") in ("pending", "source_transform_preserved_rigid_armature_binding"), f"Invalid {role} transform status")
+    require(config.get("status") in ("pending_calibration", "rigid_attachment_created_pending_pose_validation"), "Unsupported integration status")
     cal=config.get("calibration") or {}
-    require(cal.get("status")=="pending" and not cal.get("landmarks"), "Calibration cannot be marked complete without reviewed landmarks")
+    require(cal.get("status") in ("pending", "pending_pose_validation") and not cal.get("landmarks"),
+            "Calibration cannot be marked complete without reviewed landmarks")
     art=config.get("articulation") or {}
     require(art.get("skull_and_mandible_welded") is False and art.get("skin_weights_transferred") is False, "Meshes/weights must remain separate")
 
