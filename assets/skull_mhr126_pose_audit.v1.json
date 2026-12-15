@@ -84,5 +84,11 @@
     "do_not_weld_cranium_and_mandible": true,
     "do_not_modify_mhr_126": true,
     "do_not_transfer_skin_weights": true
+  },
+  "source_mesh_topology": {
+    "status": "EXPORTED_WITH_TOPOLOGY_WARNINGS",
+    "duplicate_faces_removed": 1223,
+    "degenerate_faces_removed": 38,
+    "production_ready": false
   }
 }
