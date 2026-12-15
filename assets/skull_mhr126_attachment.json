@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "integration_id": "open_anatomy_skull_to_mhr126",
-  "status": "rigid_attachment_created_pending_pose_validation",
+  "status": "pending_calibration",
   "source": {
     "name": "Open Anatomy 3D",
     "commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
@@ -20,24 +20,25 @@
     "cranium": {
       "source_node": "skull",
       "attachment_joint": "c_head",
-      "transform_status": "source_transform_preserved_rigid_armature_binding",
+      "transform_status": "pending",
       "matrix_source": null,
       "local_matrix": null
     },
     "mandible": {
       "source_node": "mandible",
       "attachment_joint": "c_jaw",
-      "transform_status": "source_transform_preserved_rigid_armature_binding",
+      "transform_status": "pending",
       "matrix_source": null,
       "local_matrix": null
     }
   },
   "articulation": {
-    "cranium_follows_head": true,
+    "cranium_follows_head": false,
     "mandible_independent": true,
-    "mandible_follows_jaw": true,
+    "mandible_follows_jaw": false,
     "skull_and_mandible_welded": false,
-    "skin_weights_transferred": false
+    "skin_weights_transferred": false,
+    "current_attachment_created": false
   },
   "calibration": {
     "status": "pending_pose_validation",
@@ -47,7 +48,7 @@
     "landmarks": [],
     "reviewer": null,
     "evidence": [],
-    "notes": "Both meshes are rigidly bound to c_head and c_jaw respectively using single-joint vertex groups and an Armature modifier. Source mesh transforms and the canonical MHR-126 rig are preserved. Jaw pivot and neutral fit remain to be validated; no transform offsets are fabricated."
+    "notes": "Measurement-only preflight. No vertex groups, Armature modifiers, parenting or transform offsets are created until reviewed cranial and bilateral TMJ landmarks establish neutral alignment and jaw hinge motion."
   },
   "validation": {
     "mhr_126_contract": "pending_ci",
@@ -57,6 +58,6 @@
     "facial_runtime": "pending",
     "blender_visual_review": "pending",
     "ue56_runtime": "pending",
-    "rigid_attachment_binding": "implemented_pending_ci"
+    "rigid_attachment_binding": "NOT_CREATED_BY_DESIGN"
   }
 }
