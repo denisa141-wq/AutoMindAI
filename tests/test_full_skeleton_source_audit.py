@@ -31,6 +31,7 @@ assert ecorche["geometry"]["skull_bones"] == 22
 assert ecorche["geometry"]["teeth"] == 28
 assert ecorche["geometry"]["cartilages"] == 42
 assert len(ecorche["known_missing_from_206_baseline"]) == 10
+assert sources["bodyparts3d_4_0"]["supplement_candidate_count"] == 10
 assert {item["fma_id"] for item in ecorche["known_missing_from_206_baseline"]} == {"FMA23715", "FMA52749", "FMA52753", "FMA52752", "FMA52751", "FMA20229"}
 assert sum(item["side"] == "left" for item in ecorche["known_missing_from_206_baseline"]) == 4
 assert sum(item["side"] == "right" for item in ecorche["known_missing_from_206_baseline"]) == 4
