@@ -167,16 +167,41 @@ def main():
 
         # Put numeric IDs on a camera-facing plane in front of the model.
         label_plane = target + direction * radius * 2.4
-        label_size = max(camera_data.ortho_scale * 0.022, 0.008)
+        label_size = max(camera_data.ortho_scale * 0.018, 0.007)
+        min_gap = label_size * 1.65
+        placed = []
+        # Greedy screen-space collision avoidance. Keep each label near its projected centroid,
+        # but move crowded labels to the nearest free slot within the camera frame.
+        frame_limit = camera_data.ortho_scale * 0.47
+        golden_angle = math.pi * (3.0 - math.sqrt(5.0))
         for item in component_centroids:
             offset = item["centroid"] - target
-            px, py = offset.dot(camera_right), offset.dot(camera_up)
+            desired_x, desired_y = offset.dot(camera_right), offset.dot(camera_up)
+            chosen = None
+            for attempt in range(500):
+                if attempt == 0:
+                    px, py = desired_x, desired_y
+                else:
+                    ring = math.sqrt(attempt) * min_gap * 0.72
+                    angle = attempt * golden_angle
+                    px = desired_x + math.cos(angle) * ring
+                    py = desired_y + math.sin(angle) * ring
+                px = max(-frame_limit, min(frame_limit, px))
+                py = max(-frame_limit, min(frame_limit, py))
+                if all((px - qx) ** 2 + (py - qy) ** 2 >= min_gap ** 2 for qx, qy in placed):
+                    chosen = (px, py)
+                    break
+            if chosen is None:
+                raise RuntimeError("Could not place non-overlapping label for component %d" % item["component_id"])
+            placed.append(chosen)
             curve = bpy.data.curves.new("ComponentID_%03d" % item["component_id"], type="FONT")
             curve.body = str(item["component_id"])
             curve.size = label_size
+            curve.align_x = "CENTER"
+            curve.align_y = "CENTER"
             text_obj = bpy.data.objects.new("ComponentID_%03d" % item["component_id"], curve)
             label_collection.objects.link(text_obj)
-            text_obj.location = label_plane + camera_right * px + camera_up * py
+            text_obj.location = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
             text_obj.rotation_euler = camera.rotation_euler
             text_obj.data.materials.append(label_material)
 
