@@ -54,6 +54,26 @@ def validate_scene_report(report):
         for i in range(3):
             lo,hi,dim=(float(bounds[k][i]) for k in ("min","max","dimensions"))
             require(hi>=lo and dim>0 and math.isclose(dim,hi-lo,rel_tol=1e-5,abs_tol=1e-7), f"Invalid bounds: {item.get('name')} axis {i}")
+    visual = report.get("visual_previews") or {}
+    proximity = visual.get("alignment_diagnostics")
+    if proximity is not None:
+        method = proximity.get("method")
+        require(isinstance(method, str) and "nearest_surface_proximity_only_not_anatomical_calibration" in method,
+                "Surface proximity diagnostics must not claim anatomical calibration")
+        for key in ("c_head_to_cranium_surface", "c_jaw_to_mandible_surface"):
+            item = proximity.get(key) or {}
+            distance = item.get("distance_m")
+            require(isinstance(distance, (int, float)) and not isinstance(distance, bool)
+                    and math.isfinite(float(distance)) and distance >= 0,
+                    f"Invalid surface proximity distance: {key}")
+            numeric(item.get("nearest_surface_point_world"), 3, f"{key}.nearest_surface_point_world")
+            face_index = item.get("face_index")
+            require(isinstance(face_index, int) and not isinstance(face_index, bool) and face_index >= 0,
+                    f"Invalid nearest surface face index: {key}")
+        alignment_warnings = visual.get("alignment_warnings", [])
+        require(isinstance(alignment_warnings, list) and all(isinstance(x, str) for x in alignment_warnings),
+                "Invalid alignment warning list")
+
     attach=report.get("attachment") or {}
     require(attach.get("cranium_target")=="c_head" and attach.get("mandible_target")=="c_jaw", "Wrong attachment targets")
     for key in ("transforms_calibrated","objects_parented","weights_transferred","meshes_welded"):

@@ -285,7 +285,13 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         "alignment_diagnostics": alignment_diagnostics,
         "alignment_warnings": [
             key for key, value in alignment_diagnostics.items()
-            if key.endswith("_distance_m") and value > 0.01
+            if key.endswith("_distance_m") and isinstance(value, (int, float)) and value > 0.01
+        ] + [
+            "c_head_to_cranium_surface_distance_m"
+            for value in (head_surface["distance_m"],) if value > 0.01
+        ] + [
+            "c_jaw_to_mandible_surface_distance_m"
+            for value in (jaw_surface["distance_m"],) if value > 0.01
         ],
         "attachment_created": False,
     }
