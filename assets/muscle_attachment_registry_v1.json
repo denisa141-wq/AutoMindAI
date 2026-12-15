@@ -1,0 +1,1926 @@
+{
+  "schema_version": 1,
+  "asset": "AutoMindAI MHR-126 muscle attachment and enthesis registry",
+  "status": "REFERENCE_CATALOG_UNCALIBRATED",
+  "rig": {
+    "name": "Meta MHR v1.0.1",
+    "joint_count": 126,
+    "immutable": true,
+    "existing_binding_registry": "assets/mhr_126_muscle_bindings.json"
+  },
+  "units": {
+    "length": "mm",
+    "area": "mm2",
+    "coordinate_policy": "No XYZ values until a named anatomical landmark is independently matched to MHR LOD0."
+  },
+  "measurement_policy": {
+    "footprint_length": "Maximum in-surface geodesic length of the tendon/bone contact footprint, not straight-line tendon length.",
+    "footprint_width": "Maximum transverse in-surface width perpendicular to the footprint long axis.",
+    "footprint_area": "Surface area of the attachment footprint measured on the bone surface mesh.",
+    "geometry_rule": "Measure on native MHR LOD0 surface in millimetres after verifying scene scale. Store raw mesh-local anchor and triangle/barycentric reference; do not infer dimensions from muscle size or generic anatomy illustrations.",
+    "source_rule": "Published dimensions are population- and method-dependent. Store source, sample, method and uncertainty; do not copy a single study value as a universal constant.",
+    "unknown_rule": "Unknown measurements remain null with status UNMEASURED; never substitute estimates or zeros.",
+    "multihead_rule": "Split separate anatomical heads and distinct attachment footprints into independent records before geometry generation."
+  },
+  "coverage_summary": {
+    "source_muscle_records": 21,
+    "existing_coarse_mhr_binding_entries": 26,
+    "calibrated_attachment_sites": 0,
+    "measured_footprints": 0,
+    "note": "The 21 source catalog muscles are descriptive reference records. Existing 26 MHR bindings remain coarse segment proxies and are not promoted to anatomical attachment coordinates."
+  },
+  "muscles": [
+    {
+      "id": "pectoralis_major",
+      "canonical_name": "Pectoralis major",
+      "region": "thorax_anterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "pectoralis_major.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Medial clavicle; sternum; costal cartilages of upper ribs; aponeurotic contribution from external oblique.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "pectoralis_major.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Lateral lip of the intertubercular sulcus of the humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Shoulder flexion (especially clavicular head)",
+        "Shoulder adduction",
+        "Medial rotation"
+      ],
+      "fiber_architecture": "convergent_fan",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "latissimus_dorsi",
+      "canonical_name": "Latissimus dorsi",
+      "region": "back_posterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "latissimus_dorsi.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Spinous processes of lower thoracic and lumbar vertebrae via thoracolumbar fascia; iliac crest; lower ribs; variable scapular contribution.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "latissimus_dorsi.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Floor of the intertubercular sulcus of the humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Shoulder extension",
+        "Shoulder adduction",
+        "Medial rotation"
+      ],
+      "fiber_architecture": "convergent_broad_flat",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "deltoid",
+      "canonical_name": "Deltoid",
+      "region": "shoulder",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "deltoid.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Lateral third of clavicle; acromion; spine of scapula.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "deltoid.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Deltoid tuberosity of humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Middle fibers abduct the arm",
+        "Anterior fibers flex and medially rotate",
+        "Posterior fibers extend and laterally rotate"
+      ],
+      "fiber_architecture": "multipennate",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "supraspinatus",
+      "canonical_name": "Supraspinatus",
+      "region": "rotator_cuff",
+      "depth": "deep",
+      "origin_sites": [
+        {
+          "site_id": "supraspinatus.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Supraspinous fossa of scapula.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "supraspinatus.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Superior facet of greater tubercle of humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Initiates shoulder abduction",
+        "Stabilizes humeral head in glenoid"
+      ],
+      "fiber_architecture": "parallel",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "infraspinatus",
+      "canonical_name": "Infraspinatus",
+      "region": "rotator_cuff",
+      "depth": "deep",
+      "origin_sites": [
+        {
+          "site_id": "infraspinatus.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Infraspinous fossa of scapula.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "infraspinatus.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Middle facet of greater tubercle of humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Lateral rotation of shoulder",
+        "Stabilizes humeral head"
+      ],
+      "fiber_architecture": "convergent",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "teres_minor",
+      "canonical_name": "Teres minor",
+      "region": "rotator_cuff",
+      "depth": "deep",
+      "origin_sites": [
+        {
+          "site_id": "teres_minor.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Lateral border of scapula.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "teres_minor.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Inferior facet of greater tubercle of humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Lateral rotation",
+        "Assists adduction",
+        "Stabilizes humeral head"
+      ],
+      "fiber_architecture": "parallel",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "subscapularis",
+      "canonical_name": "Subscapularis",
+      "region": "rotator_cuff",
+      "depth": "deep",
+      "origin_sites": [
+        {
+          "site_id": "subscapularis.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Subscapular fossa on anterior surface of scapula.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "subscapularis.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Lesser tubercle of humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Medial rotation",
+        "Assists adduction",
+        "Stabilizes humeral head"
+      ],
+      "fiber_architecture": "multipennate",
+      "crossed_joints": [
+        "shoulder"
+      ],
+      "source_ids": [
+        "openstax_upper_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "biceps_brachii",
+      "canonical_name": "Biceps brachii",
+      "region": "upper_arm_anterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "biceps_brachii.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Long head: supraglenoid tubercle; short head: coracoid process of scapula.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "biceps_brachii.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Radial tuberosity and bicipital aponeurosis.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Elbow flexion",
+        "Forearm supination",
+        "Assists shoulder flexion"
+      ],
+      "fiber_architecture": "fusiform_two_heads",
+      "crossed_joints": [
+        "shoulder",
+        "elbow",
+        "proximal_radioulnar"
+      ],
+      "source_ids": [
+        "openstax_forearm"
+      ],
+      "head_decomposition_status": "REQUIRES_SEPARATE_HEAD_RECORDS",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "brachialis",
+      "canonical_name": "Brachialis",
+      "region": "upper_arm_anterior",
+      "depth": "deep",
+      "origin_sites": [
+        {
+          "site_id": "brachialis.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Distal half of anterior humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "brachialis.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Coronoid process and tuberosity of ulna.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Primary elbow flexor"
+      ],
+      "fiber_architecture": "fusiform",
+      "crossed_joints": [
+        "elbow"
+      ],
+      "source_ids": [
+        "openstax_forearm"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "triceps_brachii",
+      "canonical_name": "Triceps brachii",
+      "region": "upper_arm_posterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "triceps_brachii.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Long head: infraglenoid tubercle; lateral and medial heads: posterior humerus on respective sides of radial groove.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "triceps_brachii.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Olecranon of ulna via common tendon.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Elbow extension",
+        "Long head assists shoulder extension and adduction"
+      ],
+      "fiber_architecture": "three_heads",
+      "crossed_joints": [
+        "shoulder",
+        "elbow"
+      ],
+      "source_ids": [
+        "openstax_forearm"
+      ],
+      "head_decomposition_status": "REQUIRES_SEPARATE_HEAD_RECORDS",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "brachioradialis",
+      "canonical_name": "Brachioradialis",
+      "region": "forearm_lateral",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "brachioradialis.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Lateral supracondylar ridge of distal humerus.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "brachioradialis.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Distal radius near styloid process.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Elbow flexion, strongest in neutral forearm position"
+      ],
+      "fiber_architecture": "fusiform",
+      "crossed_joints": [
+        "elbow"
+      ],
+      "source_ids": [
+        "openstax_forearm"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "rectus_abdominis",
+      "canonical_name": "Rectus abdominis",
+      "region": "abdomen_anterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "rectus_abdominis.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Pubic crest and pubic symphysis.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "rectus_abdominis.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Xiphoid process and costal cartilages of ribs 5–7.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Trunk flexion",
+        "Compresses abdominal contents",
+        "Assists posterior pelvic tilt"
+      ],
+      "fiber_architecture": "parallel_with_tendinous_intersections",
+      "crossed_joints": [
+        "trunk"
+      ],
+      "source_ids": [
+        "openstax_muscular_system"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "external_oblique",
+      "canonical_name": "External oblique",
+      "region": "abdomen_lateral",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "external_oblique.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "External surfaces of lower ribs.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "external_oblique.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Linea alba, pubic tubercle and anterior iliac crest.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Contralateral trunk rotation",
+        "Trunk flexion bilaterally",
+        "Abdominal compression"
+      ],
+      "fiber_architecture": "broad_flat_oblique",
+      "crossed_joints": [
+        "trunk"
+      ],
+      "source_ids": [
+        "openstax_muscular_system"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "gluteus_maximus",
+      "canonical_name": "Gluteus maximus",
+      "region": "hip_posterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "gluteus_maximus.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Posterior ilium; dorsal sacrum and coccyx; associated sacrotuberous ligament.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "gluteus_maximus.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Iliotibial tract and gluteal tuberosity of femur.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Hip extension",
+        "Lateral rotation"
+      ],
+      "fiber_architecture": "large_parallel_oblique",
+      "crossed_joints": [
+        "hip"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "gluteus_medius",
+      "canonical_name": "Gluteus medius",
+      "region": "hip_lateral",
+      "depth": "intermediate",
+      "origin_sites": [
+        {
+          "site_id": "gluteus_medius.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "External surface of ilium between gluteal lines.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "gluteus_medius.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Lateral surface of greater trochanter.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Hip abduction",
+        "Pelvic stabilization during single-leg stance",
+        "Anterior/posterior fibers assist rotation"
+      ],
+      "fiber_architecture": "fan",
+      "crossed_joints": [
+        "hip"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "iliopsoas",
+      "canonical_name": "Iliopsoas",
+      "region": "hip_anterior",
+      "depth": "deep",
+      "origin_sites": [
+        {
+          "site_id": "iliopsoas.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Psoas major: bodies/discs and transverse processes of lumbar vertebrae; iliacus: iliac fossa.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "iliopsoas.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Lesser trochanter of femur via common tendon.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Powerful hip flexion",
+        "Assists trunk flexion when femur is fixed"
+      ],
+      "fiber_architecture": "convergent_combined",
+      "crossed_joints": [
+        "hip"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "quadriceps_femoris",
+      "canonical_name": "Quadriceps femoris",
+      "region": "thigh_anterior",
+      "depth": "superficial_and_deep",
+      "origin_sites": [
+        {
+          "site_id": "quadriceps_femoris.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Rectus femoris: anterior inferior iliac spine and superior acetabular rim; vasti: femoral shaft and linea aspera regions.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "quadriceps_femoris.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Patella via quadriceps tendon, then tibial tuberosity via patellar ligament.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Knee extension",
+        "Rectus femoris also assists hip flexion"
+      ],
+      "fiber_architecture": "four_heads_multipennate",
+      "crossed_joints": [
+        "knee",
+        "hip_rectus_femoris_only"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ],
+      "head_decomposition_status": "REQUIRES_SEPARATE_HEAD_RECORDS",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "hamstrings",
+      "canonical_name": "Hamstrings",
+      "region": "thigh_posterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "hamstrings.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Primarily ischial tuberosity; short head of biceps femoris originates from linea aspera and lateral supracondylar line.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "hamstrings.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Biceps femoris to head of fibula; semitendinosus and semimembranosus to proximal medial tibia.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Knee flexion",
+        "Hip extension by long heads"
+      ],
+      "fiber_architecture": "three_muscle_group",
+      "crossed_joints": [
+        "hip",
+        "knee"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ],
+      "head_decomposition_status": "REQUIRES_SEPARATE_HEAD_RECORDS",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "gastrocnemius",
+      "canonical_name": "Gastrocnemius",
+      "region": "calf_posterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "gastrocnemius.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Medial and lateral femoral condyles.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "gastrocnemius.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Posterior calcaneus via calcaneal (Achilles) tendon.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Ankle plantarflexion",
+        "Assists knee flexion"
+      ],
+      "fiber_architecture": "two_heads_pennate",
+      "crossed_joints": [
+        "knee",
+        "ankle"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ],
+      "head_decomposition_status": "REQUIRES_SEPARATE_HEAD_RECORDS",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "soleus",
+      "canonical_name": "Soleus",
+      "region": "calf_posterior",
+      "depth": "deep_to_gastrocnemius",
+      "origin_sites": [
+        {
+          "site_id": "soleus.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Posterior proximal fibula and soleal line/medial border of tibia.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "soleus.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Posterior calcaneus via calcaneal tendon.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Ankle plantarflexion",
+        "Postural stabilization"
+      ],
+      "fiber_architecture": "pennate",
+      "crossed_joints": [
+        "ankle"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    },
+    {
+      "id": "tibialis_anterior",
+      "canonical_name": "Tibialis anterior",
+      "region": "leg_anterior",
+      "depth": "superficial",
+      "origin_sites": [
+        {
+          "site_id": "tibialis_anterior.origin.unresolved",
+          "role": "origin",
+          "anatomical_description": "Lateral condyle and proximal lateral tibia; interosseous membrane.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "insertion_sites": [
+        {
+          "site_id": "tibialis_anterior.insertion.unresolved",
+          "role": "insertion",
+          "anatomical_description": "Medial cuneiform and base of first metatarsal.",
+          "laterality": "bilateral_unexpanded",
+          "bone_or_structure": null,
+          "surface_landmark": null,
+          "rig_mapping": {
+            "status": "NOT_MAPPED",
+            "mhr_joint_name": null,
+            "mhr_joint_index": null
+          },
+          "surface_anchor": {
+            "status": "NOT_CALIBRATED",
+            "coordinate_frame": null,
+            "mesh_lod": null,
+            "triangle_index": null,
+            "barycentric_coordinates": null,
+            "surface_normal": null,
+            "local_position_mm": null
+          },
+          "footprint_measurement": {
+            "status": "UNMEASURED",
+            "length_mm": null,
+            "width_mm": null,
+            "area_mm2": null,
+            "method": null,
+            "source_id": null,
+            "uncertainty_mm": null
+          },
+          "evidence_status": "REFERENCE_TEXT_ONLY"
+        }
+      ],
+      "actions": [
+        "Ankle dorsiflexion",
+        "Foot inversion"
+      ],
+      "fiber_architecture": "fusiform",
+      "crossed_joints": [
+        "ankle",
+        "subtalar"
+      ],
+      "source_ids": [
+        "openstax_lower_limb"
+      ],
+      "head_decomposition_status": "NOT_REVIEWED",
+      "tendon_ids": [],
+      "validation_status": "REFERENCE_ONLY_UNCALIBRATED"
+    }
+  ],
+  "tendons": [],
+  "cartilage_structures": [],
+  "sources": [
+    {
+      "id": "openstax_muscular_system",
+      "title": "OpenStax Anatomy & Physiology 2e, muscle architecture and attachments",
+      "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/11-1-interactions-of-skeletal-muscles-their-fascicle-arrangement-and-their-lever-systems"
+    },
+    {
+      "id": "ncbi_tendons",
+      "title": "StatPearls: Anatomy, Tendons (updated 2024-05-01)",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK513237/"
+    },
+    {
+      "id": "enthesis_review",
+      "title": "Benjamin et al., Where tendons and ligaments meet bone: attachment sites (entheses)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2100202/"
+    },
+    {
+      "id": "enthesis_review_2014",
+      "title": "The enthesis: a review of the tendon-to-bone insertion",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4241425/"
+    }
+  ],
+  "safety": [
+    "Reference catalog only; no muscle/tendon/cartilage meshes are generated by this registry.",
+    "Do not modify MHR source joints, hierarchy, bind transforms, source FBX or skin weights.",
+    "Do not use the 26 coarse MHR segment bindings as attachment points.",
+    "This educational avatar is not a medically validated anatomical model."
+  ]
+}
