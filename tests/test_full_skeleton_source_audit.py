@@ -31,6 +31,9 @@ assert ecorche["geometry"]["skull_bones"] == 22
 assert ecorche["geometry"]["teeth"] == 28
 assert ecorche["geometry"]["cartilages"] == 42
 assert len(ecorche["known_missing_from_206_baseline"]) == 8
+assert {item["fma_id"] for item in ecorche["known_missing_from_206_baseline"]} == {"FMA52749", "FMA52753", "FMA52752", "FMA52751", "FMA20229"}
+assert sum(item["side"] == "left" for item in ecorche["known_missing_from_206_baseline"]) == 3
+assert sum(item["side"] == "right" for item in ecorche["known_missing_from_206_baseline"]) == 3
 assert ecorche["license"] == "CC-BY-SA-4.0"
 visible = sources["visible_human_female_denver_dropbox"]
 assert visible["coverage"]["bone_geometries_per_subject"] == 28
