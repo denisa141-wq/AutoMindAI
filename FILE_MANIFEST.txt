@@ -70,6 +70,7 @@ android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTes
 android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
 android/build.gradle.kts
 android/settings.gradle.kts
+assets/anatomical_skeleton_206_inventory_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
 assets/avatar_anatomy_reference.json
@@ -449,6 +450,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
 tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
