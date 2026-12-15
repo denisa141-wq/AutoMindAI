@@ -6,6 +6,7 @@ on:
     paths:
       - "tools/build_skull_mhr_calibration_scene.py"
       - "tools/validate_skull_mhr_calibration_report.py"
+      - "tests/test_skull_mhr_contract.py"
       - "tools/import_open_anatomy_skull.py"
       - "assets/skull_mhr126_attachment.json"
       - ".github/workflows/skull-mhr-calibration-scene.yml"
@@ -73,7 +74,8 @@ jobs:
       - name: Compile Python tools and validate generated anatomy reports
         run: |
           set -euo pipefail
-          python -m compileall -q tools
+          python -m compileall -q tools tests
+          python -m unittest discover -s tests -p 'test_skull_mhr_contract.py' -v
           python tools/validate_skull_mhr_calibration_report.py \
             --scene-report "$RUNNER_TEMP/skull-mhr-scene/skull_mhr_calibration_report.json" \
             --attachment-config assets/skull_mhr126_attachment.json \

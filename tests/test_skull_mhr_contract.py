@@ -1,0 +1,93 @@
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("skull_validator", ROOT / "tools" / "validate_skull_mhr_calibration_report.py")
+validator = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(validator)
+
+I = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]
+def bounds():
+    return {"min":[-1.,-1.,-1.],"max":[1.,1.,1.],"dimensions":[2.,2.,2.]}
+
+def scene():
+    joint={"rest_world_matrix":I,"head_world":[0,0,0],"tail_world":[0,0,1]}
+    return {"schema_version":1,"status":"MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
+      "mhr":{"joint_count":126,"required_joints":{"c_head":joint,"c_jaw":joint}},
+      "skull_reference":{"meshes":[
+        {"name":"skull","vertices":100,"polygons":120,"bounds_world":bounds()},
+        {"name":"mandible","vertices":20,"polygons":24,"bounds_world":bounds()}]},
+      "attachment":{"cranium_target":"c_head","mandible_target":"c_jaw","transforms_calibrated":False,
+        "objects_parented":False,"weights_transferred":False,"meshes_welded":False},
+      "validation":{"mhr_126_immutable_contract":"PASS","separate_nonempty_skull_and_mandible":"PASS",
+        "neutral_alignment":"PENDING_REVIEW","jaw_articulation":"PENDING","ue56_runtime":"PENDING"}}
+
+def import_report():
+    glb=[{"name":"skull","vertices":21162,"faces":26372,"status":"REVIEW_REQUIRED"},
+         {"name":"mandible","vertices":750,"faces":1296,"status":"PASS"}]
+    fbx=[{"name":"skull","vertices":19941,"faces":26372,"status":"REVIEW_REQUIRED"},
+         {"name":"mandible","vertices":747,"faces":1296,"status":"PASS"}]
+    return {"status":"EXPORTED_WITH_TOPOLOGY_WARNINGS","source_commit":"c050aa7b1bc56ceed668199b01ea017341928d7b",
+      "license":"CC BY 4.0","attribution_required":True,
+      "integration_policy":{"mhr_126_bone_rig_modified":False,"skin_weights_modified":False},
+      "export_validation":{"glb":{"mesh_count":2,"meshes":glb},"fbx":{"mesh_count":2,"meshes":fbx}}}
+
+def config():
+    return {"schema_version":1,"status":"pending_calibration","target_rig":{"joint_count":126,"immutable":True},
+      "meshes":{"cranium":{"attachment_joint":"c_head","transform_status":"pending","local_matrix":None,"matrix_source":None},
+        "mandible":{"attachment_joint":"c_jaw","transform_status":"pending","local_matrix":None,"matrix_source":None}},
+      "calibration":{"status":"pending","landmarks":[]},
+      "articulation":{"skull_and_mandible_welded":False,"skin_weights_transferred":False}}
+
+class SkullContractTests(unittest.TestCase):
+    def test_valid_preflight_report(self):
+        self.assertTrue(validator.validate_scene_report(scene()))
+
+    def test_66_bone_rig_rejected(self):
+        r=scene(); r["mhr"]["joint_count"]=66
+        with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
+
+    def test_fabricated_attachment_matrix_rejected(self):
+        c=config(); c["meshes"]["cranium"]["local_matrix"]=I
+        with self.assertRaises(validator.ValidationError): validator.validate_attachment_config(c)
+
+    def test_welding_rejected(self):
+        r=scene(); r["attachment"]["meshes_welded"]=True
+        with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
+
+    def test_schema_v2_requires_all_three_signatures(self):
+        r=scene(); r["schema_version"]=2; r["mhr"].pop("required_joints")
+        r["mhr"]["joints"]={"c_head":{"rest_world_matrix":I},"c_jaw":{"rest_world_matrix":I}}
+        for k in ("joint_signature_sha256","skin_weight_signature_sha256","mesh_geometry_signature_sha256"): r["mhr"][k]="a"*64
+        r["validation"].update({"mhr_joint_signature_stable_during_import":"PASS",
+          "mhr_skin_weights_stable_during_import":"PASS","mhr_mesh_geometry_stable_during_import":"PASS"})
+        validator.validate_scene_report(r)
+        r["mhr"].pop("skin_weight_signature_sha256")
+        with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
+
+    def test_non_numeric_matrix_rejected(self):
+        with self.assertRaises(validator.ValidationError): validator.matrix([["x",0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]],"test")
+
+    def test_singular_matrix_rejected(self):
+        with self.assertRaises(validator.ValidationError): validator.matrix([[1,0,0,0],[2,0,0,0],[0,0,1,0],[0,0,0,1]],"test")
+
+    def test_bounds_consistency_enforced(self):
+        r=scene(); r["skull_reference"]["meshes"][0]["bounds_world"]["dimensions"][0]=3.
+        with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
+
+    def test_import_report_warns_on_topology_and_roundtrip_counts(self):
+        warnings=validator.validate_import_report(import_report())
+        self.assertTrue(any("topology review warnings" in w for w in warnings))
+        self.assertTrue(any("vertex count differs" in w for w in warnings))
+
+    def test_missing_mandible_rejected(self):
+        r=import_report(); r["export_validation"]["fbx"]["meshes"].pop()
+        with self.assertRaises(validator.ValidationError): validator.validate_import_report(r)
+
+    def test_glb_fbx_mesh_identity_mismatch_rejected(self):
+        r=import_report(); r["export_validation"]["fbx"]["meshes"][1]["name"]="teeth"
+        with self.assertRaises(validator.ValidationError): validator.validate_import_report(r)
+
+if __name__ == "__main__":
+    unittest.main()
