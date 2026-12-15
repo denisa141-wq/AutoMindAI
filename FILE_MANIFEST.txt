@@ -80,6 +80,7 @@ assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
 assets/mhr_skeleton_mapping_v1.json
 assets/open_anatomy_source_manifest.json
+assets/skull_mhr126_attachment.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
@@ -165,6 +166,7 @@ docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
+docs/anatomy/SKULL_TO_MHR126_INTEGRATION.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
