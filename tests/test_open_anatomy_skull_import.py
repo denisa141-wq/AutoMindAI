@@ -51,3 +51,8 @@ def test_component_forensics_reports_each_island_without_mutation():
     assert '"centroid_world": center' in source
     assert '"interpretation": "Descriptive geometry only; component size does not establish whether a fragment is anatomical or noise."' in source
     assert '"component_audit": mesh_component_details(obj)' in source
+    assert "def mesh_component_face_groups(obj, tolerance=1e-6):" in source
+    assert '"connectivity": "shared_geometric_edges"' in source
+    assert "for edge in face.edges:" in source
+    assert "obj.matrix_world @ vertex.co" in source
+    assert "No mesh vertices are welded or modified" in source
