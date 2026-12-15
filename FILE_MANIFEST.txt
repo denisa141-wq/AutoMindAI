@@ -519,6 +519,7 @@ tools/validate_avatar_production_readiness.py
 tools/validate_avatar_proportions.py
 tools/validate_balsam_avatar.py
 tools/validate_mhr_disposable_deformation.py
+tools/validate_skull_mhr_calibration_report.py
 tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md

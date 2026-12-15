@@ -1,139 +1,137 @@
-"""Build a non-destructive Blender scene containing the Open Anatomy skull and Meta MHR.
-
-This is a measurement/preflight scene only. It deliberately does not move, parent,
-skin, weld, or otherwise attach skull geometry to the canonical MHR rig.
-"""
-import argparse
-import json
-import math
-import sys
+"""Build a non-destructive MHR-126/skull measurement scene; never attach or edit source rigs."""
+from __future__ import annotations
+import argparse, hashlib, json, math, sys
 from pathlib import Path
-
 import bpy
 from mathutils import Vector
+JOINTS = ("c_head", "c_jaw")
 
 
-def parse_args():
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--mhr-fbx", required=True)
-    parser.add_argument("--skull-glb", required=True)
-    parser.add_argument("--output-blend", required=True)
-    parser.add_argument("--report", required=True)
-    return parser.parse_args(argv)
+def digest(value):
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+    return hashlib.sha256(raw).hexdigest()
 
 
-def bounds_world(obj):
-    points = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
-    return {
-        "min": [min(p[i] for p in points) for i in range(3)],
-        "max": [max(p[i] for p in points) for i in range(3)],
-        "dimensions": [max(p[i] for p in points) - min(p[i] for p in points) for i in range(3)],
-        "center": [sum(p[i] for p in points) / 8.0 for i in range(3)],
-    }
+def matrix_rows(m):
+    rows = [[float(m[r][c]) for c in range(4)] for r in range(4)]
+    if not all(math.isfinite(x) for row in rows for x in row):
+        raise RuntimeError("Non-finite transform matrix")
+    return rows
 
 
-def matrix_rows(matrix):
-    return [[float(matrix[r][c]) for c in range(4)] for r in range(4)]
+def vector(v):
+    result = [float(x) for x in v]
+    if not all(math.isfinite(x) for x in result):
+        raise RuntimeError("Non-finite vector")
+    return result
+
+
+def bounds(obj):
+    points = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    xyz = [vector(p) for p in points]
+    lo = [min(p[i] for p in xyz) for i in range(3)]
+    hi = [max(p[i] for p in xyz) for i in range(3)]
+    dims = [hi[i] - lo[i] for i in range(3)]
+    if any(not math.isfinite(x) or x <= 0 for x in dims):
+        raise RuntimeError(f"Invalid mesh bounds: {obj.name}")
+    return {"min": lo, "max": hi, "dimensions": dims, "center": [(lo[i]+hi[i])/2 for i in range(3)]}
+
+
+def rig_state(armature, meshes):
+    bones = [{"name": b.name, "parent": b.parent.name if b.parent else None,
+              "deform": bool(b.use_deform), "matrix": matrix_rows(b.matrix_local),
+              "head": vector(b.head_local), "tail": vector(b.tail_local)}
+             for b in sorted(armature.data.bones, key=lambda x: x.name)]
+    weights = []
+    geometry = []
+    for obj in sorted(meshes, key=lambda x: x.name):
+        groups = {g.index: g.name for g in obj.vertex_groups}
+        weights.append({"mesh": obj.name, "groups": sorted(groups.values()),
+                        "weights": [[(groups.get(a.group, f"invalid:{a.group}"), float(a.weight).hex())
+                                     for a in sorted(v.groups, key=lambda x: (groups.get(x.group, ""), x.group))]
+                                    for v in obj.data.vertices],
+                        "modifiers": [(m.name, m.type, m.object.name if m.type == "ARMATURE" and m.object else None)
+                                      for m in obj.modifiers]})
+        geometry.append({"mesh": obj.name, "matrix": matrix_rows(obj.matrix_world),
+                         "vertices": [[float(c).hex() for c in v.co] for v in obj.data.vertices],
+                         "polygons": [list(p.vertices) for p in obj.data.polygons],
+                         "shape_keys": [{"name": k.name, "coords": [[float(c).hex() for c in v.co] for v in k.data]}
+                                        for k in obj.data.shape_keys.key_blocks] if obj.data.shape_keys else []})
+    return {"joints": digest(bones), "weights": digest(weights), "geometry": digest(geometry)}, bones
+
+
+def find_mesh(meshes, name):
+    found = [o for o in meshes if o.name.casefold() == name or o.name.casefold().startswith(name + ".")]
+    if len(found) != 1 or not found[0].data.vertices or not found[0].data.polygons:
+        raise RuntimeError(f"Expected exactly one non-empty {name} mesh; found {[o.name for o in found]}")
+    obj = found[0]
+    if not all(math.isfinite(float(c)) for v in obj.data.vertices for c in v.co):
+        raise RuntimeError(f"Non-finite coordinates in {obj.name}")
+    if abs(obj.matrix_world.to_3x3().determinant()) <= 1e-12:
+        raise RuntimeError(f"Singular transform on {obj.name}")
+    return obj
 
 
 def main():
-    args = parse_args()
-    for obj in list(bpy.data.objects):
-        bpy.data.objects.remove(obj, do_unlink=True)
-
-    bpy.ops.import_scene.fbx(filepath=args.mhr_fbx)
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    p = argparse.ArgumentParser(description=__doc__)
+    for arg in ("mhr-fbx", "skull-glb", "output-blend", "report"):
+        p.add_argument("--" + arg, type=Path, required=True)
+    a = p.parse_args(argv)
+    for source in (a.mhr_fbx, a.skull_glb):
+        if not source.is_file(): p.error(f"Input file not found: {source}")
+    outputs = {a.output_blend.resolve(), a.report.resolve()}
+    sources = {a.mhr_fbx.resolve(), a.skull_glb.resolve()}
+    if len(outputs) != 2 or outputs & sources:
+        p.error("Output paths must be distinct and must not overwrite source assets")
+    bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+    bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), use_anim=False)
     mhr_objects = list(bpy.context.scene.objects)
-    armatures = [o for o in mhr_objects if o.type == "ARMATURE"]
-    if len(armatures) != 1:
-        raise RuntimeError(f"Expected exactly one MHR armature, found {len(armatures)}")
-    armature = armatures[0]
-    required = ("c_head", "c_jaw")
-    missing = [name for name in required if armature.data.bones.get(name) is None]
-    if missing:
-        raise RuntimeError(f"Canonical MHR joints missing: {missing}")
-    if len(armature.data.bones) != 126:
-        raise RuntimeError(f"Expected immutable MHR-126, found {len(armature.data.bones)} joints")
-
-    mhr_meshes = [o for o in mhr_objects if o.type == "MESH"]
-    if not mhr_meshes:
-        raise RuntimeError("MHR FBX contains no mesh objects")
-
-    # Import extracted skull reference without changing its authored transforms.
-    bpy.ops.import_scene.gltf(filepath=args.skull_glb)
-    skull_objects = [o for o in bpy.context.scene.objects if o not in mhr_objects]
-    skull_meshes = [o for o in skull_objects if o.type == "MESH"]
-    by_name = {o.name.lower(): o for o in skull_meshes}
-    cranium = next((o for n, o in by_name.items() if n == "skull" or n.startswith("skull.")), None)
-    mandible = next((o for n, o in by_name.items() if n == "mandible" or n.startswith("mandible.")), None)
-    if cranium is None or mandible is None:
-        raise RuntimeError(f"Expected separate skull and mandible meshes; imported {[o.name for o in skull_meshes]}")
-
-    bpy.context.view_layer.update()
+    rigs = [o for o in mhr_objects if o.type == "ARMATURE"]
+    meshes = [o for o in mhr_objects if o.type == "MESH"]
+    if len(rigs) != 1 or not meshes: raise RuntimeError("MHR FBX must contain one armature and at least one mesh")
+    rig = rigs[0]
+    if len(rig.data.bones) != 126: raise RuntimeError(f"Expected MHR-126; found {len(rig.data.bones)}")
+    missing = [n for n in JOINTS if rig.data.bones.get(n) is None]
+    if missing: raise RuntimeError(f"Missing required MHR joints: {missing}")
+    before, bone_rows = rig_state(rig, meshes)
+    before_objects = {o.as_pointer() for o in bpy.context.scene.objects}
+    bpy.ops.import_scene.gltf(filepath=str(a.skull_glb.resolve()))
+    added = [o for o in bpy.context.scene.objects if o.as_pointer() not in before_objects]
+    skull_meshes = [o for o in added if o.type == "MESH"]
+    cranium, mandible = find_mesh(skull_meshes, "skull"), find_mesh(skull_meshes, "mandible")
+    if cranium == mandible or cranium.data == mandible.data: raise RuntimeError("Cranium and mandible must remain separate meshes")
+    after, after_bones = rig_state(rig, meshes)
+    if before != after or bone_rows != after_bones: raise RuntimeError("MHR bones, rest pose, weights or geometry changed during import")
     joints = {}
-    for name in required:
-        bone = armature.data.bones[name]
-        world = armature.matrix_world @ bone.matrix_local
-        head = armature.matrix_world @ bone.head_local
-        tail = armature.matrix_world @ bone.tail_local
-        joints[name] = {
-            "rest_world_matrix": matrix_rows(world),
-            "head_world": [float(v) for v in head],
-            "tail_world": [float(v) for v in tail],
-            "length_world": float((tail - head).length),
-        }
+    for name in JOINTS:
+        b = rig.data.bones[name]
+        joints[name] = {"parent": b.parent.name if b.parent else None,
+                        "rest_world_matrix": matrix_rows(rig.matrix_world @ b.matrix_local),
+                        "head_world": vector(rig.matrix_world @ b.head_local),
+                        "tail_world": vector(rig.matrix_world @ b.tail_local)}
+    mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
+                  "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world)} for o in (cranium, mandible)]
+    report = {"schema_version": 2, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
+      "blender_version": bpy.app.version_string,
+      "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
+      "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
+        "joint_signature_sha256": before["joints"], "skin_weight_signature_sha256": before["weights"],
+        "mesh_geometry_signature_sha256": before["geometry"], "joints": joints},
+      "skull_reference": {"mesh_objects": mesh_rows, "cranium_object": cranium.name, "mandible_object": mandible.name},
+      "attachment": {"cranium_target": "c_head", "mandible_target": "c_jaw", "transforms_calibrated": False,
+        "objects_parented": False, "weights_transferred": False, "meshes_welded": False,
+        "reason": "No reviewed anatomical landmarks or approved transforms supplied."},
+      "validation": {"mhr_126_immutable_contract": "PASS", "mhr_joint_signature_stable_during_import": "PASS",
+        "mhr_skin_weights_stable_during_import": "PASS", "mhr_mesh_geometry_stable_during_import": "PASS",
+        "separate_nonempty_skull_and_mandible": "PASS", "neutral_alignment": "PENDING_REVIEW",
+        "jaw_articulation": "PENDING", "facial_runtime": "NOT_TESTED", "blender_visual_review": "PENDING", "ue56_runtime": "PENDING"}}
+    a.output_blend.parent.mkdir(parents=True, exist_ok=True); a.report.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(a.output_blend.resolve()))
+    tmp = a.report.with_name(a.report.name + ".tmp")
+    tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    tmp.replace(a.report)
+    print(json.dumps({"status": report["status"], "joint_count": 126, "signatures": before, "attachment_created": False}))
+    return 0
 
-    report = {
-        "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
-        "blender_version": bpy.app.version_string,
-        "coordinate_policy": "source transforms preserved; no automatic axis/unit conversion beyond importer defaults",
-        "mhr": {
-            "source_file": Path(args.mhr_fbx).name,
-            "armature": armature.name,
-            "joint_count": len(armature.data.bones),
-            "mesh_objects": [{"name": o.name, "vertices": len(o.data.vertices), "bounds_world": bounds_world(o)} for o in mhr_meshes],
-            "required_joints": joints,
-        },
-        "skull_reference": {
-            "source_file": Path(args.skull_glb).name,
-            "meshes": [
-                {"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
-                 "bounds_world": bounds_world(o),
-                 "location": [float(v) for v in o.location],
-                 "rotation_euler": [float(v) for v in o.rotation_euler],
-                 "scale": [float(v) for v in o.scale]}
-                for o in (cranium, mandible)
-            ],
-        },
-        "attachment": {
-            "cranium_target": "c_head",
-            "mandible_target": "c_jaw",
-            "transforms_calibrated": False,
-            "objects_parented": False,
-            "weights_transferred": False,
-            "meshes_welded": False,
-            "reason": "No anatomical landmarks or approved alignment transform supplied; this scene is for measurement only."
-        },
-        "validation": {
-            "mhr_126_immutable_contract": "PASS",
-            "head_joint_present": "PASS",
-            "jaw_joint_present": "PASS",
-            "separate_nonempty_skull_and_mandible": "PASS",
-            "common_scene_import": "PASS",
-            "neutral_alignment": "PENDING_REVIEW",
-            "jaw_articulation": "PENDING",
-            "ue56_runtime": "PENDING",
-        },
-    }
-
-    out_blend = Path(args.output_blend)
-    out_blend.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
-    out_report = Path(args.report)
-    out_report.parent.mkdir(parents=True, exist_ok=True)
-    out_report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"status": report["status"], "joint_count": 126, "skull": cranium.name, "mandible": mandible.name}))
-
-
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__": raise SystemExit(main())
