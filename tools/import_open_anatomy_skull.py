@@ -82,6 +82,46 @@ def mesh_component_stats(obj):
         "largest_component_faces": sizes[0] if sizes else 0
     }
 
+def validate_exported_asset(filepath, kind):
+    """Re-import an exported asset and audit the geometry that downstream tools receive."""
+    import bpy
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    if kind == "GLB":
+        bpy.ops.import_scene.gltf(filepath=str(filepath.resolve()))
+    elif kind == "FBX":
+        bpy.ops.import_scene.fbx(filepath=str(filepath.resolve()), use_anim=False)
+    else:
+        raise ValueError("Unsupported export validation kind: " + kind)
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    if len(meshes) != 2:
+        raise RuntimeError("%s export must re-import as exactly two separate mesh objects; found %d" % (kind, len(meshes)))
+    names = sorted(obj.name.casefold() for obj in meshes)
+    if not any("skull" in name for name in names) or not any("mandible" in name for name in names):
+        raise RuntimeError("%s export lost skull/mandible object identity: %s" % (kind, names))
+    rows = []
+    for obj in meshes:
+        if not obj.data.vertices or not obj.data.polygons:
+            raise RuntimeError("%s export contains an empty mesh: %s" % (kind, obj.name))
+        if any(not math.isfinite(float(c)) for vertex in obj.data.vertices for c in vertex.co):
+            raise RuntimeError("%s export contains non-finite coordinates: %s" % (kind, obj.name))
+        zero_area_faces = sum(1 for face in obj.data.polygons if face.area <= 1e-12)
+        if zero_area_faces:
+            raise RuntimeError("%s export contains %d zero-area faces in %s" % (kind, zero_area_faces, obj.name))
+        rows.append({
+            "name": obj.name,
+            "vertices": len(obj.data.vertices),
+            "faces": len(obj.data.polygons),
+            "zero_area_faces": zero_area_faces,
+            "topology": mesh_component_stats(obj),
+            "bounds_world": {
+                "min": [min((obj.matrix_world @ __import__("mathutils").Vector(corner))[i] for corner in obj.bound_box) for i in range(3)],
+                "max": [max((obj.matrix_world @ __import__("mathutils").Vector(corner))[i] for corner in obj.bound_box) for i in range(3)]
+            }
+        })
+    return {"status": "PASS", "mesh_count": len(meshes), "meshes": rows}
+
+
 def main():
     import bpy
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -124,7 +164,9 @@ def main():
     bpy.ops.export_scene.fbx(filepath=str(args.fbx_output.resolve()), use_selection=True, object_types={"MESH"}, add_leaf_bones=False, bake_space_transform=False, apply_unit_scale=True, axis_forward="-Z", axis_up="Y")
     if not args.output.is_file() or args.output.stat().st_size <= 20: raise RuntimeError("Blender did not produce a valid skull reference GLB")
     if not args.fbx_output.is_file() or args.fbx_output.stat().st_size <= 20: raise RuntimeError("Blender did not produce a valid skull reference FBX")
-    report = {"status":"PASS_EXTRACTION","source_repository":"https://github.com/MervinR07/open-anatomy-3d","source_commit":SOURCE_COMMIT,"source_file":args.source.name,"source_sha256":sha256(args.source),"license":"CC BY 4.0","attribution_required":True,"catalog_keys":list(EXPECTED_KEYS),"matched_objects":matched,"mesh_objects":rows,"mesh_count":len(rows),"bounds_blender_world":object_bounds(selected),"blender_version":bpy.app.version_string,"output_file":args.output.name,"output_bytes":args.output.stat().st_size,"unreal_fbx_file":args.fbx_output.name,"unreal_fbx_bytes":args.fbx_output.stat().st_size,"cleanup_policy":{"exact_duplicate_faces_only":True,"coordinate_precision_world_units":0.0000001,"source_asset_modified":False,"welding_or_remeshing":False,"holes_filled":False,"normals_recalculated":False},"integration_policy":{"separate_anatomy_reference_layer":True,"bound_to_mhr":False,"mhr_126_bone_rig_modified":False,"facial_rig_modified":False,"skin_weights_modified":False,"jaw_articulation_binding":"not implemented; mandible retained separately"},"limitations":["Educational visualization asset, not clinically validated.","Visual inspection and UE 5.6 import validation are required.","No automatic fit, skinning, retargeting, or MHR bone modification is performed."]}
+    glb_validation = validate_exported_asset(args.output, "GLB")
+    fbx_validation = validate_exported_asset(args.fbx_output, "FBX")
+    report = {"status":"PASS_EXTRACTION","source_repository":"https://github.com/MervinR07/open-anatomy-3d","source_commit":SOURCE_COMMIT,"source_file":args.source.name,"source_sha256":sha256(args.source),"license":"CC BY 4.0","attribution_required":True,"catalog_keys":list(EXPECTED_KEYS),"matched_objects":matched,"mesh_objects":rows,"mesh_count":len(rows),"bounds_blender_world":object_bounds(selected),"blender_version":bpy.app.version_string,"output_file":args.output.name,"output_bytes":args.output.stat().st_size,"unreal_fbx_file":args.fbx_output.name,"unreal_fbx_bytes":args.fbx_output.stat().st_size,"cleanup_policy":{"exact_duplicate_faces_only":True,"coordinate_precision_world_units":0.0000001,"source_asset_modified":False,"welding_or_remeshing":False,"holes_filled":False,"normals_recalculated":False},"integration_policy":{"separate_anatomy_reference_layer":True,"bound_to_mhr":False,"mhr_126_bone_rig_modified":False,"facial_rig_modified":False,"skin_weights_modified":False,"jaw_articulation_binding":"not implemented; mandible retained separately"},"export_validation":{"glb":glb_validation,"fbx":fbx_validation},"limitations":["Educational visualization asset, not clinically validated.","Visual inspection and UE 5.6 import validation are required.","No automatic fit, skinning, retargeting, or MHR bone modification is performed."]}
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status":report["status"],"mesh_count":report["mesh_count"],"output":str(args.output),"fbx_output":str(args.fbx_output),"duplicate_faces_removed":sum(r["duplicate_faces_removed"] for r in rows)}))
     return 0
