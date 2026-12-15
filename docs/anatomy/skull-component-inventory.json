@@ -39,7 +39,11 @@
       "size_class": "large",
       "anatomical_label": null,
       "visual_region": null,
-      "review_status": "UNCLASSIFIED"
+      "review_status": "PROVISIONAL_IDENTIFICATION",
+      "candidate_anatomical_label": "Frontal bone",
+      "candidate_visual_region": "frontal cranial vault",
+      "identification_confidence": "high",
+      "identification_evidence": "Dominant anterior cranial vault plate; continuous frontal squama above both orbital margins in front and lateral views."
     },
     {
       "component_id": 2,
@@ -55,7 +59,11 @@
       "size_class": "large",
       "anatomical_label": null,
       "visual_region": null,
-      "review_status": "UNCLASSIFIED"
+      "review_status": "PROVISIONAL_IDENTIFICATION",
+      "candidate_anatomical_label": "Occipital bone",
+      "candidate_visual_region": "posterior cranial vault",
+      "identification_confidence": "high",
+      "identification_evidence": "Dominant posterior plate; occupies posterior vault and meets the parietal plates along the lambdoid boundary in posterior view."
     },
     {
       "component_id": 3,
@@ -71,7 +79,11 @@
       "size_class": "large",
       "anatomical_label": null,
       "visual_region": null,
-      "review_status": "UNCLASSIFIED"
+      "review_status": "PROVISIONAL_IDENTIFICATION",
+      "candidate_anatomical_label": "Parietal bone (side pending)",
+      "candidate_visual_region": "parietal cranial vault",
+      "identification_confidence": "high",
+      "identification_evidence": "Large superior-lateral vault plate; paired with component 4 across the sagittal suture. World X-to-anatomical-side mapping is not yet validated."
     },
     {
       "component_id": 4,
@@ -87,7 +99,11 @@
       "size_class": "large",
       "anatomical_label": null,
       "visual_region": null,
-      "review_status": "UNCLASSIFIED"
+      "review_status": "PROVISIONAL_IDENTIFICATION",
+      "candidate_anatomical_label": "Parietal bone (side pending)",
+      "candidate_visual_region": "parietal cranial vault",
+      "identification_confidence": "high",
+      "identification_evidence": "Large contralateral superior-lateral vault plate; paired with component 3 across the sagittal suture. World X-to-anatomical-side mapping is not yet validated."
     },
     {
       "component_id": 5,
@@ -151,7 +167,11 @@
       "size_class": "large",
       "anatomical_label": null,
       "visual_region": null,
-      "review_status": "UNCLASSIFIED"
+      "review_status": "PROVISIONAL_IDENTIFICATION",
+      "candidate_anatomical_label": "Temporal bone (side pending)",
+      "candidate_visual_region": "lateral skull base / temporal region",
+      "identification_confidence": "medium",
+      "identification_evidence": "Lateral inferior cranial component in the temporal region, visible around the ear-side region in oblique views; side mapping pending."
     },
     {
       "component_id": 9,
@@ -183,7 +203,11 @@
       "size_class": "large",
       "anatomical_label": null,
       "visual_region": null,
-      "review_status": "UNCLASSIFIED"
+      "review_status": "PROVISIONAL_IDENTIFICATION",
+      "candidate_anatomical_label": "Temporal bone (side pending)",
+      "candidate_visual_region": "lateral skull base / temporal region",
+      "identification_confidence": "medium",
+      "identification_evidence": "Contralateral lateral inferior cranial component in the temporal region; side mapping pending."
     },
     {
       "component_id": 11,
@@ -665,5 +689,6 @@
       "visual_region": null,
       "review_status": "UNCLASSIFIED"
     }
-  ]
+  ],
+  "identification_note": "Provisional visual identification from six-view Blender contact sheet. Candidate labels are not final anatomical acceptance; side mapping and detailed skull-base/facial-bone confirmation remain open. Original source mesh and protected MHR assets are unchanged."
 }
