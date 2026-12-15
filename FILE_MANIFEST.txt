@@ -164,6 +164,8 @@ docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
+docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
+docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
 experimental/python-memory-adapter/README_RU.md
