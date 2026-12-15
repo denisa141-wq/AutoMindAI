@@ -109,3 +109,19 @@
 4. CoRA osteometric measurement guide — https://docs.coracore.org/en/latest/forensics-anthro-guide/measurements/
 5. Forensic osteology measurement form, CSU Chico — https://www.fossilized.org/instruction/Forensic%20osteology/content/main_skeletal_recording_form.pdf
 6. Epic MetaHuman documentation — https://dev.epicgames.com/documentation/metahuman/metahuman-dna-rig-definition-and-rig-operation
+
+
+## Дополнение к полному черепу: слуховые косточки
+
+В исходной ведомости 190 дополнительных объектов не были отдельно перечислены шесть слуховых косточек. Добавлены шесть самостоятельных экземпляров — не объединять их в одну группу:
+
+| Кость | Сторона | FMA ID | Геометрия |
+|---|---|---|---|
+| Молоточек (Malleus) | левая | FMA52753 | BodyParts3D 4.0, размеры извлечь из mesh |
+| Молоточек (Malleus) | правая | FMA52753 | BodyParts3D 4.0, размеры извлечь из mesh |
+| Наковальня (Incus) | левая | FMA52752 | BodyParts3D 4.0, размеры извлечь из mesh |
+| Наковальня (Incus) | правая | FMA52752 | BodyParts3D 4.0, размеры извлечь из mesh |
+| Стремечко (Stapes) | левое | FMA52751 | BodyParts3D 4.0, размеры извлечь из mesh |
+| Стремечко (Stapes) | правое | FMA52751 | BodyParts3D 4.0, размеры извлечь из mesh |
+
+Лицензия источника BodyParts3D 4.0 — CC BY 4.0. До импорта геометрии не задавать размеры вручную: измерить реальные STL/OBJ bounds, проверить единицы, ориентацию и стороны. После добавления ведомость содержит 196 дополнительных анатомических объектов; это всё ещё не означает, что все 196 mesh-объектов уже импортированы или связаны с MHR.
