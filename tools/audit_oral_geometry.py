@@ -29,8 +29,6 @@ def audit_document(document: dict[str, Any]) -> dict[str, Any]:
 
     names = {node.get("name"): index for index, node in enumerate(nodes)
              if isinstance(node, dict) and isinstance(node.get("name"), str)}
-    mesh_names = {mesh.get("name") for mesh in meshes
-                  if isinstance(mesh, dict) and isinstance(mesh.get("name"), str)}
     node_meshes = {
         node.get("name"): node.get("mesh")
         for node in nodes if isinstance(node, dict) and isinstance(node.get("name"), str)
@@ -116,7 +114,7 @@ def main() -> int:
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(rendered + "\\n", encoding="utf-8")
+        args.report.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
     return 0 if report["status"] == "PASS" else 1
 
