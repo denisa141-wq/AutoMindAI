@@ -181,6 +181,9 @@ jobs:
       - name: Test semantic parent-chain resolver
         run: python -m pytest -q tests/test_mhr_parent_chain.py
 
+      - name: Test canonical MHR rig and skin influence audit contract
+        run: python -m pytest -q tests/test_mhr_primary_rig_contract.py
+
       - name: Upload MHR FBX and native rig compatibility reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -204,6 +207,7 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_bottom.png
             ${{ runner.temp }}/mhr-blender-report/mhr_skeleton_preview_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
           if-no-files-found: warn
