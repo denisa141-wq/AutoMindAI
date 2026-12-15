@@ -69,10 +69,10 @@ jobs:
         with:
           name: automindai-open-anatomy-skull-reference
           path: |
-            \${{ runner.temp }}/open-anatomy/skull-reference.glb
-            \${{ runner.temp }}/open-anatomy/skull-import-report.json
-            \${{ runner.temp }}/open-anatomy/LICENSE-MODELS.md
-            \${{ runner.temp }}/open-anatomy/ATTRIBUTION.md
-            \${{ runner.temp }}/open-anatomy/source.sha256
+            ${{ runner.temp }}/open-anatomy/skull-reference.glb
+            ${{ runner.temp }}/open-anatomy/skull-import-report.json
+            ${{ runner.temp }}/open-anatomy/LICENSE-MODELS.md
+            ${{ runner.temp }}/open-anatomy/ATTRIBUTION.md
+            ${{ runner.temp }}/open-anatomy/source.sha256
           if-no-files-found: error
           retention-days: 30
