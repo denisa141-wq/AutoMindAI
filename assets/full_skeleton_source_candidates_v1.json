@@ -34,10 +34,10 @@
       "dataset_size_gb": 5.33,
       "scope": "whole-body CT bone segmentations",
       "known_groupings": [
-        "phalanges grouped",
-        "skull grouped",
+        "phalanges grouped by digit (finger/toe groups, not each phalanx)",
+        "skull split into SKULL_CRANIAL_MAXILLA and SKULL_MANDIBLE; not 22 separate cranial/facial bones",
         "sternum grouped",
-        "sacrum label includes coccyx"
+        "SACRUM label includes coccyx"
       ],
       "strengths": [
         "female whole-body reference",
@@ -50,7 +50,13 @@
         "CT-derived bone geometry only; no muscles/tendons"
       ],
       "status": "REFERENCE_CANDIDATE_REQUIRES_REVISION_AND_FILE_INVENTORY",
-      "production_ready": false
+      "production_ready": false,
+      "known_omissions": [
+        "hyoid bone not segmented",
+        "auditory ossicles not segmented",
+        "costal cartilages absent",
+        "sesamoid bones other than patella not segmented"
+      ]
     },
     {
       "id": "ecorche_open_skeleton",
@@ -154,7 +160,17 @@
         "mandible joint landmarks and bite alignment need review"
       ],
       "status": "GEOMETRY_INTEGRITY_RECORDED_ANATOMICAL_REVIEW_PENDING",
-      "production_ready": false
+      "production_ready": false,
+      "candidate_dataset_match": {
+        "dataset_id": "bonehub_visible_human_full_skeleton",
+        "candidate_files": [
+          "SKULL_CRANIAL_MAXILLA.stl",
+          "SKULL_MANDIBLE.stl"
+        ],
+        "match_basis": "Dropbox filenames match BoneHub female skull mesh naming; Dropbox byte sizes are close to the published source asset sizes.",
+        "status": "POSSIBLE_MATCH_NOT_CONFIRMED",
+        "required_confirmation": "Compare SHA-256 against the exact pinned BoneHub female file revision before assigning source provenance."
+      }
     }
   ],
   "policy": {
