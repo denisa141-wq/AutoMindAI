@@ -45,3 +45,11 @@ These fields are diagnostic only. A small island is not automatically classified
 ## Conservative degenerate-face cleanup
 
 The derived reference export removes only faces whose triangulated world-space area is at or below 1e-15 world units. This targets collapsed faces with coincident vertices and no surface area. It does not weld or move vertices, fill holes, remesh, smooth, recalculate normals, or modify the pinned upstream source file. The report records the number of duplicate faces and zero-area faces removed separately. Tiny disconnected components are retained for anatomical review.
+
+## Safety correction — measurement-only until landmark review
+
+The calibration-scene builder now imports the MHR FBX and the two separate skull reference meshes only. It records native joint matrices, mesh bounds, signatures and proximity diagnostics. It does **not** create vertex groups, Armature modifiers, parenting, rigid bindings or transform offsets.
+
+The earlier rigid single-joint binding was premature: the measured `c_jaw` proximity warning and the visibly open mandible do not establish a correct temporomandibular pivot or neutral occlusion. The config therefore remains `pending_calibration`. The future targets `c_head` and `c_jaw` are intent only, not active bindings.
+
+The source meshes remain separate, unchanged and independently reviewable. No automatic correction is applied.
