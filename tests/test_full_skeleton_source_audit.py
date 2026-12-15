@@ -11,6 +11,11 @@ assert data["canonical_rig"]["immutable"] is True
 assert data["canonical_rig"]["source_bones_modified"] is False
 assert data["canonical_rig"]["bind_pose_modified"] is False
 assert data["canonical_rig"]["skin_weights_modified"] is False
+assert data["internal_project_state"]["existing_additional_bones_spec"]["listed_additional_object_count"] == 190
+assert "six auditory ossicles are not separately enumerated" in data["internal_project_state"]["existing_additional_bones_spec"]["gaps"]
+assert data["internal_project_state"]["mhr_legacy_mapping"]["mapped_body_joint_count"] == 47
+assert data["internal_project_state"]["mhr_legacy_mapping"]["total_mhr_joints"] == 126
+assert data["internal_project_state"]["mhr_legacy_mapping"]["status"] == "mapping_contract_only_transfer_not_yet_performed"
 sources = {item["id"]: item for item in data["sources"]}
 bonehub = sources["bonehub_visible_human_full_skeleton"]
 assert bonehub["subjects"]["female_labels"] == 143
