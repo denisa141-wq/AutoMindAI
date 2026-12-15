@@ -82,6 +82,18 @@
       },
       "known_missing_from_206_baseline": [
         {
+          "structure": "left_triquetrum",
+          "side": "left",
+          "fma_id": "FMA23715",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
+          "structure": "right_triquetrum",
+          "side": "right",
+          "fma_id": "FMA23715",
+          "candidate_source": "BodyParts3D 4.0"
+        },
+        {
           "structure": "hyoid",
           "side": "midline",
           "fma_id": "FMA52749",
@@ -143,7 +155,11 @@
         "model derivatives must remain CC BY-SA 4.0"
       ],
       "status": "REFERENCE_CANDIDATE_LICENSED_SHARE_ALIKE",
-      "production_ready": false
+      "production_ready": false,
+      "bone_instances_after_sternum_grouping": 196,
+      "known_extras_or_groupings": [
+        "Manubrium, Body of sternum and Xiphoid process are three source mesh objects but represent one adult sternum bone instance (FMA7485) in the 206-bone baseline."
+      ]
     },
     {
       "id": "bodyparts3d_4_0",
