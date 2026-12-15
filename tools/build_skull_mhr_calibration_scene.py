@@ -106,6 +106,11 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
             shader.inputs["Roughness"].default_value = 0.72
         return mat
 
+    # Preserve the imported source material slots in the saved calibration scene.
+    # Review-only materials are restored after rendering; source appearance is not edited.
+    original_materials = {
+        obj: list(obj.data.materials) for obj in (cranium, mandible)
+    }
     cranium.data.materials.clear()
     cranium.data.materials.append(material("Review_Cranium_Matte", (0.38, 0.46, 0.56)))
     mandible.data.materials.clear()
@@ -294,6 +299,10 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
     finally:
         for obj, was_hidden in scene_visibility_state:
             obj.hide_render = was_hidden
+        for obj, materials in original_materials.items():
+            obj.data.materials.clear()
+            for source_material in materials:
+                obj.data.materials.append(source_material)
 
     return {
         "images": outputs,
