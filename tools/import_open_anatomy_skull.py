@@ -114,9 +114,22 @@ def mesh_component_stats(obj):
     }
 
 
+def polygon_world_areas(obj):
+    """Calculate polygon areas after the object's world transform, in world units."""
+    obj.data.calc_loop_triangles()
+    areas = [0.0] * len(obj.data.polygons)
+    for triangle in obj.data.loop_triangles:
+        points = [obj.matrix_world @ obj.data.vertices[index].co for index in triangle.vertices]
+        edge_a = points[1] - points[0]
+        edge_b = points[2] - points[0]
+        areas[triangle.polygon_index] += 0.5 * edge_a.cross(edge_b).length
+    return areas
+
+
 def mesh_component_details(obj):
     """Describe every edge-connected face island; diagnostics only, no geometry edits."""
     groups = mesh_component_face_groups(obj)
+    world_areas = polygon_world_areas(obj)
     components = []
     for face_indices in groups:
         polygons = [obj.data.polygons[index] for index in face_indices]
@@ -128,7 +141,7 @@ def mesh_component_details(obj):
         components.append({
             "face_count": len(polygons),
             "vertex_count": len(vertex_indices),
-            "surface_area": sum(float(face.area) for face in polygons),
+            "surface_area_world": sum(world_areas[index] for index in face_indices),
             "bounds_world": {"min": minimum, "max": maximum},
             "centroid_world": center,
         })
@@ -176,7 +189,8 @@ def validate_exported_asset(filepath, kind):
             raise RuntimeError("%s export contains an empty mesh: %s" % (kind, obj.name))
         if any(not math.isfinite(float(c)) for vertex in obj.data.vertices for c in vertex.co):
             raise RuntimeError("%s export contains non-finite coordinates: %s" % (kind, obj.name))
-        zero_area_faces = sum(1 for face in obj.data.polygons if face.area <= 1e-12)
+        world_areas = polygon_world_areas(obj)
+        zero_area_faces = sum(1 for area in world_areas if area <= 1e-12)
         rows.append({
             "name": obj.name,
             "vertices": len(obj.data.vertices),
