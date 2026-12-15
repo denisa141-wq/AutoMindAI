@@ -117,7 +117,18 @@ def validate_exported_asset(filepath, kind):
                 "max": [max((obj.matrix_world @ __import__("mathutils").Vector(corner))[i] for corner in obj.bound_box) for i in range(3)]
             }
         })
-    status = "PASS" if all(row["zero_area_faces"] == 0 for row in rows) else "REVIEW_REQUIRED"
+    for row in rows:
+        topology = row["topology"]
+        reasons = []
+        if row["zero_area_faces"] > 0:
+            reasons.append("zero_area_faces")
+        if topology["connected_components"] > 10:
+            reasons.append("excessive_disconnected_components")
+        if topology["components_under_10_faces"] > 0:
+            reasons.append("tiny_disconnected_components")
+        row["review_reasons"] = reasons
+        row["status"] = "REVIEW_REQUIRED" if reasons else "PASS"
+    status = "REVIEW_REQUIRED" if any(row["review_reasons"] for row in rows) else "PASS"
     return {"status": status, "mesh_count": len(meshes), "meshes": rows}
 
 
