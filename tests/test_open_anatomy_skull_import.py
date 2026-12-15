@@ -15,3 +15,12 @@ def test_unreal_static_reference_export_is_present():
     assert 'parser.add_argument("--fbx-output"' in source
     assert 'bpy.ops.export_scene.fbx' in source
     assert '"bound_to_mhr":False' in source
+
+def test_exported_glb_and_fbx_are_reimported_and_topology_is_reported():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "def validate_exported_asset(filepath, kind):" in source
+    assert 'bpy.ops.import_scene.gltf' in source
+    assert 'bpy.ops.import_scene.fbx' in source
+    assert '"zero_area_faces": zero_area_faces' in source
+    assert '"export_validation":{"glb":glb_validation,"fbx":fbx_validation}' in source
+    assert '"EXPORTED_WITH_TOPOLOGY_WARNINGS"' in source
