@@ -51,7 +51,7 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('"c_head"', source)
         self.assertIn('"c_jaw"', source)
         self.assertIn('combined_bounds_world', source)
-        self.assertIn('for obj, was_hidden in hidden_state:', source)
+        self.assertIn('scene_visibility_state = [(obj, bool(obj.hide_render)) for obj in list(scene.objects)]', source)
 
     def test_valid_preflight_report(self):
         self.assertTrue(validator.validate_scene_report(scene()))
