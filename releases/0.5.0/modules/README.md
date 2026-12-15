@@ -1,1 +1,0 @@
-Place trusted AutoMindAI native plugin libraries in this directory when `modules.autoload = true` is enabled. Plugin libraries must implement ABI v1 from `src/plugins/plugin_api.h`. Native plugins run in-process with the application's permissions; do not place unreviewed libraries here.

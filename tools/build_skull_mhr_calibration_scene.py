@@ -72,6 +72,70 @@ def find_mesh(meshes, name):
     return obj
 
 
+
+def render_visual_previews(output_dir, target):
+    """Render fixed orthographic review views without changing source mesh or rig data."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.resolution_x = 1200
+    scene.render.resolution_y = 1200
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.resolution_percentage = 100
+    scene.render.filepath = str((output_dir / "skull_mhr_front.png").resolve())
+    scene.render.image_settings.color_depth = "8"
+    scene.render.image_settings.compression = 20
+    scene.view_settings.view_transform = "AgX"
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("ReviewWorld")
+    scene.world.use_nodes = True
+    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.055, 0.065, 0.08, 1.0)
+    scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.8
+
+    light_data = bpy.data.lights.new("ReviewKey", type="AREA")
+    light_data.energy = 900
+    light_data.shape = "DISK"
+    light_data.size = 1.5
+    light = bpy.data.objects.new("ReviewKey", light_data)
+    scene.collection.objects.link(light)
+    light.location = (2.5, -3.0, 3.2)
+    light.rotation_euler = (Vector(target) - light.location).to_track_quat("-Z", "Y").to_euler()
+
+    fill_data = bpy.data.lights.new("ReviewFill", type="AREA")
+    fill_data.energy = 450
+    fill_data.size = 2.0
+    fill = bpy.data.objects.new("ReviewFill", fill_data)
+    scene.collection.objects.link(fill)
+    fill.location = (-2.0, -1.5, 1.8)
+    fill.rotation_euler = (Vector(target) - fill.location).to_track_quat("-Z", "Y").to_euler()
+
+    camera_data = bpy.data.cameras.new("ReviewCamera")
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = 0.38
+    camera = bpy.data.objects.new("ReviewCamera", camera_data)
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+    views = {
+        "front": (0.0, -1.2, target[2]),
+        "left": (-1.2, 0.0, target[2]),
+        "right": (1.2, 0.0, target[2]),
+        "top": (0.0, 0.0, target[2] + 1.2),
+    }
+    outputs = []
+    for view, position in views.items():
+        camera.location = position
+        camera.rotation_euler = (Vector(target) - camera.location).to_track_quat("-Z", "Y").to_euler()
+        path = (output_dir / f"skull_mhr_{view}.png").resolve()
+        scene.render.filepath = str(path)
+        bpy.ops.render.render(write_still=True)
+        if not path.is_file() or path.stat().st_size < 1000:
+            raise RuntimeError(f"Visual preview was not created: {path}")
+        outputs.append({"view": view, "file": path.name, "bytes": path.stat().st_size})
+    return outputs
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser(description=__doc__)
@@ -127,6 +191,9 @@ def main():
         "separate_nonempty_skull_and_mandible": "PASS", "neutral_alignment": "PENDING_REVIEW",
         "jaw_articulation": "PENDING", "facial_runtime": "NOT_TESTED", "blender_visual_review": "PENDING", "ue56_runtime": "PENDING"}}
     a.output_blend.parent.mkdir(parents=True, exist_ok=True); a.report.parent.mkdir(parents=True, exist_ok=True)
+    preview_rows = render_visual_previews(a.output_blend.parent / "previews", mesh_rows[0]["bounds_world"]["center"])
+    report["visual_previews"] = preview_rows
+    report["validation"]["visual_preview_render"] = "PASS"
     bpy.ops.wm.save_as_mainfile(filepath=str(a.output_blend.resolve()))
     tmp = a.report.with_name(a.report.name + ".tmp")
     tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
