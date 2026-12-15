@@ -168,65 +168,79 @@ def main():
         # Put numeric IDs on a camera-facing plane in front of the model.
         label_plane = target + direction * radius * 2.4
         label_size = max(camera_data.ortho_scale * 0.018, 0.007)
-        min_gap = label_size * 1.65
-        # Distribute labels in four stable screen-space columns. The previous
-        # centroid-first greedy layout collapsed many labels into dense central
-        # clusters in frontal and inferior views when projected centroids overlap.
-        # Sorting by projected centroid keeps the assignment deterministic while
-        # reserving equal vertical slots for every component.
+        # Keep each ID close to its own projected component centroid. Long
+        # perimeter callouts made the six-view sheet unreadable because their
+        # leader lines crossed the skull and one another. A deterministic local
+        # spiral search resolves label collisions without sending labels across
+        # the frame; short leaders are drawn only for labels that need moving.
         frame_limit = camera_data.ortho_scale * 0.47
-        column_x = (-frame_limit, -frame_limit * 0.58, frame_limit * 0.58, frame_limit)
+        placed = []
+        golden_angle = math.pi * (3.0 - math.sqrt(5.0))
         ordered = sorted(
             component_centroids,
             key=lambda item: (
-                math.atan2(
-                    (item["centroid"] - target).dot(camera_up),
-                    (item["centroid"] - target).dot(camera_right),
-                ),
+                (item["centroid"] - target).dot(camera_up),
+                (item["centroid"] - target).dot(camera_right),
                 item["component_id"],
             ),
         )
-        columns = [[] for _ in range(4)]
-        for index, item in enumerate(ordered):
-            columns[index % 4].append(item)
-        for column_index, column in enumerate(columns):
-            for row_index, item in enumerate(column):
-                desired_offset = item["centroid"] - target
-                desired_x = desired_offset.dot(camera_right)
-                desired_y = desired_offset.dot(camera_up)
-                row_count = max(len(column), 1)
-                slot_y = frame_limit - (row_index + 0.5) * (2.0 * frame_limit / row_count)
-                slot_x = column_x[column_index]
-                chosen = (slot_x, slot_y)
+        for item in ordered:
+            offset = item["centroid"] - target
+            desired_x = offset.dot(camera_right)
+            desired_y = offset.dot(camera_up)
+            chosen = None
+            # Search progressively larger local rings. Clamp to the camera frame
+            # and reject occupied slots; tie-breaking is deterministic.
+            max_radius = camera_data.ortho_scale * 0.19
+            for attempt in range(2400):
+                if attempt == 0:
+                    px, py = desired_x, desired_y
+                else:
+                    ring = min(max_radius, math.sqrt(attempt) * label_size * 0.9)
+                    angle = attempt * golden_angle
+                    px = desired_x + math.cos(angle) * ring
+                    py = desired_y + math.sin(angle) * ring
+                px = max(-frame_limit, min(frame_limit, px))
+                py = max(-frame_limit, min(frame_limit, py))
+                if all((px - qx) ** 2 + (py - qy) ** 2 >= min_gap ** 2 for qx, qy in placed):
+                    chosen = (px, py)
+                    break
+            if chosen is None:
+                # The dense fallback remains local and does not create a long
+                # cross-skull leader. A small ID offset is preferable to a web
+                # of ambiguous callout lines.
+                chosen = (
+                    max(-frame_limit, min(frame_limit, desired_x)),
+                    max(-frame_limit, min(frame_limit, desired_y)),
+                )
+            placed.append(chosen)
 
-                # Leader lines terminate at the original projected centroid and
-                # begin at the reserved label slot; geometry and source mesh stay untouched.
-                start = label_plane + camera_right * desired_x + camera_up * desired_y
-                end = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
-                if (end - start).length > label_size * 0.35:
-                    line_curve = bpy.data.curves.new("ComponentLeader_%03d" % item["component_id"], type="CURVE")
-                    line_curve.dimensions = "3D"
-                    line_curve.resolution_u = 1
-                    line_curve.bevel_depth = label_size * 0.035
-                    line_curve.bevel_resolution = 0
-                    spline = line_curve.splines.new("POLY")
-                    spline.points.add(1)
-                    spline.points[0].co = (*start, 1.0)
-                    spline.points[1].co = (*end, 1.0)
-                    line_obj = bpy.data.objects.new("ComponentLeader_%03d" % item["component_id"], line_curve)
-                    label_collection.objects.link(line_obj)
-                    line_obj.data.materials.append(label_material)
+            start = label_plane + camera_right * desired_x + camera_up * desired_y
+            end = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
+            if (end - start).length > label_size * 0.75:
+                line_curve = bpy.data.curves.new("ComponentLeader_%03d" % item["component_id"], type="CURVE")
+                line_curve.dimensions = "3D"
+                line_curve.resolution_u = 1
+                line_curve.bevel_depth = label_size * 0.035
+                line_curve.bevel_resolution = 0
+                spline = line_curve.splines.new("POLY")
+                spline.points.add(1)
+                spline.points[0].co = (*start, 1.0)
+                spline.points[1].co = (*end, 1.0)
+                line_obj = bpy.data.objects.new("ComponentLeader_%03d" % item["component_id"], line_curve)
+                label_collection.objects.link(line_obj)
+                line_obj.data.materials.append(label_material)
 
-                curve = bpy.data.curves.new("ComponentID_%03d" % item["component_id"], type="FONT")
-                curve.body = str(item["component_id"])
-                curve.size = label_size
-                curve.align_x = "CENTER"
-                curve.align_y = "CENTER"
-                text_obj = bpy.data.objects.new("ComponentID_%03d" % item["component_id"], curve)
-                label_collection.objects.link(text_obj)
-                text_obj.location = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
-                text_obj.rotation_euler = camera.rotation_euler
-                text_obj.data.materials.append(label_material)
+            curve = bpy.data.curves.new("ComponentID_%03d" % item["component_id"], type="FONT")
+            curve.body = str(item["component_id"])
+            curve.size = label_size
+            curve.align_x = "CENTER"
+            curve.align_y = "CENTER"
+            text_obj = bpy.data.objects.new("ComponentID_%03d" % item["component_id"], curve)
+            label_collection.objects.link(text_obj)
+            text_obj.location = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
+            text_obj.rotation_euler = camera.rotation_euler
+            text_obj.data.materials.append(label_material)
 
         # Softer, lower-energy lighting prevents pale surfaces from clipping to white.
         light_obj.location = target + direction * radius * 2.0 + Vector((radius, -radius, radius))
