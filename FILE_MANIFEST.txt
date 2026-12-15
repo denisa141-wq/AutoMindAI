@@ -80,6 +80,7 @@ assets/mhr_126_bone_catalog_ru.json
 assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
 assets/mhr_skeleton_mapping_v1.json
+assets/muscle_attachment_registry_v1.json
 assets/open_anatomy_source_manifest.json
 assets/skull_mhr126_attachment.json
 config/default.ini
@@ -148,6 +149,7 @@ docs/MHR_FBX_GIT_LFS_STAGE4.md
 docs/MHR_LEGACY_ANATOMY_STAGING.md
 docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md
 docs/MHR_SKELETON_TRANSFER_STAGE9.md
+docs/MUSCLE_ATTACHMENT_REGISTRY_STAGE1_RU.md
 docs/OBD2_FOUNDATION.md
 docs/ONNXRUNTIME_GENAI.md
 docs/OPEN_ANATOMY_INTEGRATION_PREFLIGHT.md
@@ -461,6 +463,7 @@ tests/test_mhr_primary_rig_contract.py
 tests/test_mhr_rig_compatibility.py
 tests/test_mhr_skeleton_transfer_contract.py
 tests/test_mhr_unreal_runtime_bridge.py
+tests/test_muscle_attachment_registry.py
 tests/test_open_anatomy_manifest.py
 tests/test_open_anatomy_skull_import.py
 tests/test_qwen3_tts_worker_contract.py
