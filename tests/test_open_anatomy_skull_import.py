@@ -24,3 +24,12 @@ def test_exported_glb_and_fbx_are_reimported_and_topology_is_reported():
     assert '"zero_area_faces": zero_area_faces' in source
     assert '"export_validation":{"glb":glb_validation,"fbx":fbx_validation}' in source
     assert '"EXPORTED_WITH_TOPOLOGY_WARNINGS"' in source
+
+def test_source_bounds_are_captured_before_export_reimport():
+    source = SCRIPT.read_text(encoding="utf-8")
+    capture = "bounds_before_export = object_bounds(selected)"
+    validate = 'glb_validation = validate_exported_asset(args.output, "GLB")'
+    assert capture in source
+    assert validate in source
+    assert source.index(capture) < source.index(validate)
+    assert '"bounds_blender_world":bounds_before_export' in source
