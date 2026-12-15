@@ -63,6 +63,14 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('for obj, materials in original_materials.items():', source)
         self.assertIn('obj.data.materials.append(source_material)', source)
 
+    def test_builder_creates_rigid_attachments_without_changing_mhr(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn('attachment_bindings = ((cranium, "c_head"), (mandible, "c_jaw"))', source)
+        self.assertIn('anatomy_obj.modifiers.new(name="MHR126_RigidAttachment", type="ARMATURE")', source)
+        self.assertIn('group.add(vertex_indices, 1.0, "REPLACE")', source)
+        self.assertIn('"mhr_rig_modified": False', source)
+        self.assertIn('"mhr_body_weights_modified": False', source)
+        self.assertIn('"attachment_created": True', source)
     def test_valid_preflight_report(self):
         self.assertTrue(validator.validate_scene_report(scene()))
 
