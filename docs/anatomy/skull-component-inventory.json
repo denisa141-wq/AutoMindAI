@@ -690,5 +690,9 @@
       "review_status": "UNCLASSIFIED"
     }
   ],
-  "identification_note": "Provisional visual identification from six-view Blender contact sheet. Candidate labels are not final anatomical acceptance; side mapping and detailed skull-base/facial-bone confirmation remain open. Original source mesh and protected MHR assets are unchanged."
+  "identification_note": "Six-view visual review supports provisional identification of components 1 (frontal bone), 2 (occipital bone), 3 and 4 (paired parietal bones; side pending), and 8 and 10 (paired temporal-region candidates; medium confidence, side pending). The other 34 components remain unclassified. Components are disconnected mesh islands, not necessarily one-to-one anatomical bones. This is the final evidence-backed classification possible from the current six-view render; do not promote candidates to final anatomical labels or assign sides until source-scene orientation and anatomical landmarks are independently verified. Original source mesh and protected MHR assets are unchanged.",
+  "palette_mapping": {
+    "method": "component_id is one-based; hue=((component_id-1)*0.618033988749895) mod 1; HSV saturation=0.72; value=0.92",
+    "note": "Use this mapping to correlate component IDs with the six-view render. Color is an index only, not anatomical evidence."
+  }
 }
