@@ -120,3 +120,15 @@ def test_native_exporter_embeds_display_labels_without_renaming_bones():
     assert "bone_label_coverage" in source
     assert 'node.get("name")' in source
     assert 'node["name"] =' not in source
+
+
+def test_mhr_import_audit_reports_per_bone_skin_influences():
+    source = (ROOT / "tools/blender_import_mhr_fbx.py").read_text()
+    assert "def bone_influence_stats(obj, rig):" in source
+    assert '"weighted_vertex_count"' in source
+    assert '"total_weight"' in source
+    assert '"max_vertex_weight"' in source
+    assert '"weighted_vertices_local_bounds"' in source
+    assert '"bilateral_foot_chain"' in source
+    for bone in ("foot", "talocrural", "subtalar", "transversetarsal", "ball"):
+        assert f'"{bone}"' in source

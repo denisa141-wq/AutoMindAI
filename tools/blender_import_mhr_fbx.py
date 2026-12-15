@@ -43,6 +43,72 @@ def weight_stats(obj):
     }
 
 
+def bone_influence_stats(obj, rig):
+    """Report per-bone skin influence without changing vertex groups or weights."""
+    group_by_index = {group.index: group.name for group in obj.vertex_groups}
+    bone_names = {bone.name for bone in rig.data.bones}
+    stats = {
+        name: {
+            "weighted_vertex_count": 0,
+            "total_weight": 0.0,
+            "max_vertex_weight": 0.0,
+            "weighted_vertices_local_bounds": None,
+        }
+        for name in sorted(bone_names)
+    }
+    for vertex in obj.data.vertices:
+        for assignment in vertex.groups:
+            name = group_by_index.get(assignment.group)
+            if name not in stats:
+                continue
+            weight = float(assignment.weight)
+            if not math.isfinite(weight) or weight <= 1e-8:
+                continue
+            row = stats[name]
+            row["weighted_vertex_count"] += 1
+            row["total_weight"] += weight
+            row["max_vertex_weight"] = max(row["max_vertex_weight"], weight)
+            bounds = row["weighted_vertices_local_bounds"]
+            point = [float(v) for v in vertex.co]
+            if bounds is None:
+                row["weighted_vertices_local_bounds"] = {
+                    "min": point[:], "max": point[:]
+                }
+            else:
+                for axis in range(3):
+                    bounds["min"][axis] = min(bounds["min"][axis], point[axis])
+                    bounds["max"][axis] = max(bounds["max"][axis], point[axis])
+
+    for row in stats.values():
+        row["total_weight"] = round(row["total_weight"], 8)
+        row["max_vertex_weight"] = round(row["max_vertex_weight"], 8)
+        if row["weighted_vertices_local_bounds"] is not None:
+            for key in ("min", "max"):
+                row["weighted_vertices_local_bounds"][key] = [
+                    round(value, 8)
+                    for value in row["weighted_vertices_local_bounds"][key]
+                ]
+
+    foot_chain = (
+        "foot", "talocrural", "subtalar", "transversetarsal", "ball"
+    )
+    bilateral = {}
+    for side in ("l", "r"):
+        bilateral[side] = {
+            bone: stats.get(f"{side}_{bone}")
+            for bone in foot_chain
+        }
+    return {
+        "per_bone": stats,
+        "bilateral_foot_chain": bilateral,
+        "note": (
+            "Counts and bounds describe vertices with non-zero weights in each "
+            "named vertex group. Bounds are mesh-local. This is influence "
+            "coverage, not proof of anatomical correctness or deformation quality."
+        ),
+    }
+
+
 def main():
     import bpy
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -77,6 +143,7 @@ def main():
                 "vertex_group_names": groups,
                 "shape_keys": shape_keys,
                 "vertex_weight_stats": weight_stats(obj),
+                "bone_influence_stats": bone_influence_stats(obj, rigs[0]) if len(rigs) == 1 else None,
                 "vertex_groups_without_bones": sorted(set(groups) - rig_bone_names),
                 "bones_without_vertex_groups": sorted(rig_bone_names - set(groups)),
                 "armature_modifiers": [
