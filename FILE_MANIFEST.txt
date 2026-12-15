@@ -149,6 +149,7 @@ docs/MHR_SKELETON_TRANSFER_STAGE9.md
 docs/OBD2_FOUNDATION.md
 docs/ONNXRUNTIME_GENAI.md
 docs/OPEN_ANATOMY_INTEGRATION_PREFLIGHT.md
+docs/ORAL_GEOMETRY_EXPORT_AUDIT_RU.md
 docs/PHOTOREALISTIC_AVATAR_PRODUCTION_PIPELINE.md
 docs/PLATFORM_COMPATIBILITY_STATUS.md
 docs/RESOURCE_GOVERNOR.md
@@ -436,6 +437,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_proportion_landmarks_stage2.py
@@ -479,6 +481,7 @@ third_party/open_anatomy/ATTRIBUTION.md
 tools/audit_legacy_66bone_history.py
 tools/audit_mhr_bind_pose.py
 tools/audit_mhr_rig_compatibility.py
+tools/audit_oral_geometry.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
