@@ -58,6 +58,7 @@ jobs:
             --python tools/import_open_anatomy_skull.py -- \
             --source "$RUNNER_TEMP/open-anatomy/anatomy-female-decoded.glb" \
             --output "$RUNNER_TEMP/open-anatomy/skull-reference.glb" \
+            --fbx-output "$RUNNER_TEMP/open-anatomy/skull-reference-unreal.fbx" \
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Run skull import contract test
         run: |
@@ -70,6 +71,7 @@ jobs:
           name: automindai-open-anatomy-skull-reference
           path: |
             ${{ runner.temp }}/open-anatomy/skull-reference.glb
+            ${{ runner.temp }}/open-anatomy/skull-reference-unreal.fbx
             ${{ runner.temp }}/open-anatomy/skull-import-report.json
             ${{ runner.temp }}/open-anatomy/LICENSE-MODELS.md
             ${{ runner.temp }}/open-anatomy/ATTRIBUTION.md
