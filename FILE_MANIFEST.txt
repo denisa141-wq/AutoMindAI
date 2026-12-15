@@ -76,6 +76,7 @@ assets/avatar_anatomy_reference.json
 assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
+assets/external_anatomy_sources.v1.json
 assets/mhr_126_bone_catalog_ru.json
 assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
@@ -83,6 +84,7 @@ assets/mhr_skeleton_mapping_v1.json
 assets/muscle_attachment_registry_v1.json
 assets/open_anatomy_source_manifest.json
 assets/skull_mhr126_attachment.json
+assets/skull_reference_stl_audit.v1.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
@@ -129,6 +131,7 @@ docs/DIGITAL_HUMAN_ANATOMY_AND_DEFORMATION_SPEC_RU.md
 docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
+docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
 docs/HARDWARE_MONITORING.md
 docs/HARDWARE_SENSOR_COLLECTION.md
 docs/HARDWARE_UPGRADE_ADVISOR.md
@@ -159,6 +162,7 @@ docs/PLATFORM_COMPATIBILITY_STATUS.md
 docs/RESOURCE_GOVERNOR.md
 docs/SAM3D_MHR_INFERENCE.md
 docs/SEMANTIC_MEMORY.md
+docs/SKULL_REFERENCE_IMPORT_PLAN_RU.md
 docs/SMART_PHYSICAL_VALIDATION.md
 docs/THIRD_PARTY_AVATAR_TECHNOLOGY_AUDIT.md
 docs/UE5_MIGRATION_AUDIT_AND_18_STAGE_PLAN.md
@@ -443,6 +447,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_anatomy_v2_archive_audit.py
 tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
 tests/test_avatar_production_readiness.py
@@ -486,6 +491,7 @@ tests/windows_device_inventory_test.cpp
 tests/windows_hardware_inventory_test.cpp
 third_party/LibreHardwareMonitor/README.md
 third_party/open_anatomy/ATTRIBUTION.md
+tools/audit_anatomy_v2_archive.py
 tools/audit_legacy_66bone_history.py
 tools/audit_mhr_bind_pose.py
 tools/audit_mhr_rig_compatibility.py
@@ -521,6 +527,7 @@ tools/setup_canora_voice.ps1
 tools/setup_qwen3_tts.ps1
 tools/setup_russian_aligner.ps1
 tools/setup_whisper_stt.ps1
+tools/stage_visible_human_skull.py
 tools/update_file_manifest.py
 tools/validate_avatar_glb.py
 tools/validate_avatar_production_readiness.py

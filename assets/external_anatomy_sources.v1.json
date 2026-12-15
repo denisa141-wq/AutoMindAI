@@ -1,0 +1,174 @@
+{
+  "schema": "automindai.external_anatomy_sources",
+  "schema_version": 1,
+  "generated_at": "2026-12-15",
+  "policy": {
+    "import_collection": "REFERENCE_EXTERNAL_ANATOMY",
+    "preserve_source_assets": true,
+    "attach_to_mhr": false,
+    "transfer_skin_weights": false,
+    "enable_runtime_deformation": false,
+    "infer_coordinate_frame_from_mesh_appearance": false
+  },
+  "sources": [
+    {
+      "source_id": "bodyparts3d_lsdb_4_0",
+      "title": "BodyParts3D / LSDB Archive",
+      "source_url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html",
+      "license_url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html",
+      "license": "CC-BY-4.0",
+      "attribution": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+      "published_assets": [
+        {
+          "name": "isa_BP3D_4.0_obj_99.zip",
+          "tree": "IS-A",
+          "polygon_reduction_rate": "99%",
+          "published_size": "136 MB"
+        },
+        {
+          "name": "partof_BP3D_4.0_obj_99.zip",
+          "tree": "PART-OF",
+          "polygon_reduction_rate": "99%",
+          "published_size": "62 MB"
+        }
+      ],
+      "intended_use": [
+        "bone_reference",
+        "general_anatomical_surfaces",
+        "FMA_name_catalog"
+      ],
+      "coordinate_frame_status": "NOT_YET_INSPECTED",
+      "retrieval_status": "SOURCE_IDENTIFIED_NOT_DOWNLOADED",
+      "commercial_use_status": "CC-BY-4.0_SUBJECT_TO_ATTRIBUTION_AND_LICENSE_SCOPE"
+    },
+    {
+      "source_id": "z_anatomy_human_model",
+      "title": "Z-Anatomy human model",
+      "source_url": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
+      "license_url": "https://github.com/Z-Anatomy/Models-of-human-anatomy/blob/master/License.txt",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "Z-Anatomy - The libre 3D atlas of anatomy; authors and third-party credits as specified in Z-LICENSE / License.txt",
+      "intended_use": [
+        "muscle_reference",
+        "ligament_reference",
+        "fascia_reference",
+        "anatomical_nomenclature"
+      ],
+      "exclusions": [
+        {
+          "asset": "Anatomy of the Inner Ear",
+          "license": "CC-BY-NC-SA-4.0",
+          "commercial_use": "NOT_PERMITTED_WITHOUT_SEPARATE_PERMISSION"
+        },
+        {
+          "asset": "Kidney",
+          "license": "CC-BY-NC-4.0",
+          "commercial_use": "NOT_PERMITTED_WITHOUT_SEPARATE_PERMISSION"
+        }
+      ],
+      "coordinate_frame_status": "NOT_YET_INSPECTED",
+      "retrieval_status": "SOURCE_IDENTIFIED_NOT_DOWNLOADED",
+      "commercial_use_status": "CC-BY-SA-4.0_DERIVATIVES_MUST_RETAIN_SAME_LICENSE"
+    },
+    {
+      "source_id": "visible_human_female_denver",
+      "title": "Visible Human Female — Center for Orthopaedic Biomechanics, University of Denver",
+      "source_url": "https://digitalcommons.du.edu/visiblehuman/1/",
+      "doi": "10.56902/COB.vh.2022.1",
+      "publication_doi": "10.1038/s41597-022-01905-2",
+      "license": "CC-BY-4.0",
+      "attribution": "Andreassen et al., Three Dimensional Lower Extremity Musculoskeletal Geometry of the Visible Human Female and Male, Scientific Data 10, 34 (2023), DOI 10.1038/s41597-022-01905-2; dataset DOI 10.56902/COB.vh.2022.1",
+      "intended_use": [
+        "lower_limb_bone_reference",
+        "lower_limb_muscle_reference",
+        "knee_ligament_reference",
+        "cartilage_reference",
+        "segmentation_frame_research"
+      ],
+      "published_downloads": [
+        {
+          "name": "Original 3D STL Models",
+          "size": "506.2 MB"
+        },
+        {
+          "name": "Original Segmentation Masks and Aligned Scans (.mhd)",
+          "size": "1318.1 MB"
+        },
+        {
+          "name": "Original Segmentation Masks and Aligned Scans (3D Slicer)",
+          "size": "2616.3 MB"
+        },
+        {
+          "name": "Metadata",
+          "size": "55 KB"
+        }
+      ],
+      "known_limits": [
+        "Dataset covers lower-extremity geometry, not a complete whole-body anatomy.",
+        "Segmentation was manual and may involve subjective boundary decisions.",
+        "MHD/NRRD headers and aligned scan metadata must be inspected to establish spatial transforms."
+      ],
+      "coordinate_frame_status": "STL_LINEAR_SCALE_MM_CONFIRMED_FROM_USER_SUPPLIED_VOLUME_METADATA; AXES_ORIGIN_HANDEDNESS_NOT_ESTABLISHED",
+      "retrieval_status": "USER_SUPPLIED_FINAL_STL_AND_METADATA_INSPECTED; ORIGINAL_ARCHIVE_UPLOAD_INCOMPLETE",
+      "commercial_use_status": "CC-BY-4.0_SUBJECT_TO_ATTRIBUTION_AND_AS_IS_DISCLAIMER"
+    },
+    {
+      "source_id": "user_supplied_skull_stl_visible_human_pending",
+      "title": "User-supplied Visible Human-derived skull STL pair (cranial/maxilla and mandible)",
+      "source_files": [
+        {
+          "name": "SKULL_CRANIAL_MAXILLA.stl",
+          "reported_size_bytes": 41478484,
+          "asset_role": "cranial_mesh_filename_indicates_maxilla_but_anatomical_coverage_pending_landmark_review",
+          "sha256": "45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647",
+          "triangle_count": 829568,
+          "bounds_min": [
+            166.47909545898438,
+            126.41311645507812,
+            1562.6531982421875
+          ],
+          "bounds_max": [
+            307.37353515625,
+            316.2377014160156,
+            1723.7093505859375
+          ]
+        },
+        {
+          "name": "SKULL_MANDIBLE.stl",
+          "reported_size_bytes": 3785484,
+          "asset_role": "mandible_mesh_content_unverified",
+          "sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4",
+          "triangle_count": 75708,
+          "bounds_min": [
+            178.78208923339844,
+            134.14498901367188,
+            1515.3995361328125
+          ],
+          "bounds_max": [
+            298.79638671875,
+            224.0627899169922,
+            1596.66064453125
+          ]
+        }
+      ],
+      "provenance_status": "USER_IDENTIFIED_SOURCE_FAMILY_AS_VISIBLE_HUMAN; EXACT_VISIBLE_HUMAN_COLLECTION_DONOR_SERIES_AND_STL_DERIVATION_NOT_YET_VERIFIED",
+      "license": "PENDING_EXACT_DATASET_AND_DERIVATIVE_TERMS_REVIEW",
+      "intended_use": [
+        "skull_reference_geometry",
+        "craniofacial_landmark_review"
+      ],
+      "coordinate_frame_status": "BINARY_STL_COORDINATES_RECORDED; UNITS_AXES_ORIGIN_HANDEDNESS_UNKNOWN; PAIR_OVERLAY_VISUALLY_PLAUSIBLE_NOT_LANDMARK_VALIDATED",
+      "validation_status": "BOTH_BINARY_STL_FILES_INTACT; WATERTIGHT_SINGLE_COMPONENT_MESHES; NO_DEGENERATE_FACETS; NO_BOUNDARY_OR_NONMANIFOLD_EDGES",
+      "import_collection": "REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_PENDING",
+      "attach_to_mhr": false,
+      "transfer_skin_weights": false,
+      "runtime_deformation": false,
+      "commercial_use_status": "NOT_CLEARED_PENDING_EXACT_COLLECTION_AND_DERIVATIVE_TERMS_REVIEW",
+      "geometry_audit_report": "assets/skull_reference_stl_audit.v1.json",
+      "source_family": "Visible Human",
+      "source_family_reference": "https://www.nlm.nih.gov/research/visible/index.html",
+      "license_status_note": "NLM Visible Human Project publishes source image datasets under NLM Terms and Conditions; the user's STL derivatives and exact collection/version must be matched to the source terms before redistribution or commercial use is cleared.",
+      "attribution_pending": "If confirmed as NLM Visible Human Project material, follow current NLM Terms and Conditions and acknowledge the U.S. National Library of Medicine as the source; do not imply NLM endorsement."
+    }
+  ]
+}
