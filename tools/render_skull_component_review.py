@@ -194,6 +194,26 @@ def main():
             if chosen is None:
                 raise RuntimeError("Could not place non-overlapping label for component %d" % item["component_id"])
             placed.append(chosen)
+
+            # Leader line connects the label to the projected component centroid.
+            # Both endpoints lie on the camera-facing overlay plane, so this is a
+            # screen-space pointer and does not alter or intersect source geometry.
+            start = label_plane + camera_right * desired_x + camera_up * desired_y
+            end = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
+            if (end - start).length > label_size * 0.35:
+                line_curve = bpy.data.curves.new("ComponentLeader_%03d" % item["component_id"], type="CURVE")
+                line_curve.dimensions = "3D"
+                line_curve.resolution_u = 1
+                line_curve.bevel_depth = label_size * 0.035
+                line_curve.bevel_resolution = 0
+                spline = line_curve.splines.new("POLY")
+                spline.points.add(1)
+                spline.points[0].co = (*start, 1.0)
+                spline.points[1].co = (*end, 1.0)
+                line_obj = bpy.data.objects.new("ComponentLeader_%03d" % item["component_id"], line_curve)
+                label_collection.objects.link(line_obj)
+                line_obj.data.materials.append(label_material)
+
             curve = bpy.data.curves.new("ComponentID_%03d" % item["component_id"], type="FONT")
             curve.body = str(item["component_id"])
             curve.size = label_size
