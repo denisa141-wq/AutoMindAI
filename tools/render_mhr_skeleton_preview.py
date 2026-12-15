@@ -146,30 +146,46 @@ def main():
 
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out / "mhr_lod0_skeleton_preview.blend"))
 
-    bone_lengths = {
-        bone.name: round((bone.tail_local - bone.head_local).length, 8)
-        for bone in bones
-    }
+    # Bone coordinates are armature-local; the imported armature object can carry
+    # a non-identity scale. Use transformed world-space endpoints for all physical
+    # length checks and keep local lengths only as diagnostic metadata.
+    bone_lengths_local = {}
+    bone_lengths_world = {}
     bone_geometry = {}
     for bone in bones:
         head_world = arm.matrix_world @ bone.head_local
         tail_world = arm.matrix_world @ bone.tail_local
+        local_length = (bone.tail_local - bone.head_local).length
+        world_length = (tail_world - head_world).length
+        bone_lengths_local[bone.name] = round(local_length, 8)
+        bone_lengths_world[bone.name] = round(world_length, 8)
         bone_geometry[bone.name] = {
             "parent": bone.parent.name if bone.parent else None,
             "connected": bool(bone.use_connect),
             "deform": bool(bone.use_deform),
-            "length_blender_units": round((bone.tail_local - bone.head_local).length, 8),
+            "length_armature_local_units": round(local_length, 8),
+            "length_world_scene_units": round(world_length, 8),
             "head_local": [round(float(v), 8) for v in bone.head_local],
             "tail_local": [round(float(v), 8) for v in bone.tail_local],
             "head_world": [round(float(v), 8) for v in head_world],
             "tail_world": [round(float(v), 8) for v in tail_world],
         }
+
+    # Relative threshold avoids assuming the FBX/Blender scene uses meters.
+    # This flags unusually tiny segments for review; it does not declare them invalid.
+    short_segment_threshold_world = span * 1e-4
+    short_segment_bones = [
+        name for name, length in bone_lengths_world.items()
+        if length < short_segment_threshold_world
+    ]
     foot_bone_review = {
         name: {
             **bone_geometry[name],
-            "review_flag": "SHORT_SEGMENT_REQUIRES_SEMANTIC_REVIEW"
-            if bone_geometry[name]["length_blender_units"] < 0.02
-            else "NO_SHORT_SEGMENT_FLAG",
+            "review_flag": (
+                "SHORT_WORLDSPACE_SEGMENT_REQUIRES_SEMANTIC_REVIEW"
+                if bone_lengths_world[name] < short_segment_threshold_world
+                else "NO_SHORT_SEGMENT_FLAG"
+            ),
         }
         for name in ("l_foot", "r_foot") if name in bone_geometry
     }
@@ -178,18 +194,23 @@ def main():
         "blender_version": bpy.app.version_string,
         "armature": arm.name,
         "bone_count": len(bones),
-        "bone_length_min": min(bone_lengths.values()),
-        "bone_length_max": max(bone_lengths.values()),
-        "zero_or_near_zero_length_bones": [
-            name for name, length in bone_lengths.items() if length <= 1e-6
+        "bone_length_min_world_scene_units": min(bone_lengths_world.values()),
+        "bone_length_max_world_scene_units": max(bone_lengths_world.values()),
+        "bone_length_min_armature_local_units": min(bone_lengths_local.values()),
+        "bone_length_max_armature_local_units": max(bone_lengths_local.values()),
+        "zero_or_near_zero_length_bones_world": [
+            name for name, length in bone_lengths_world.items() if length <= 1e-8
         ],
-        "bone_lengths": bone_lengths,
+        "short_segment_threshold_world_scene_units": short_segment_threshold_world,
+        "short_segment_bones_world": short_segment_bones,
+        "bone_lengths_armature_local_units": bone_lengths_local,
+        "bone_lengths_world_scene_units": bone_lengths_world,
         "bone_geometry": bone_geometry,
         "foot_bone_review": foot_bone_review,
         "png": rendered_views["front"],
         "rendered_views": rendered_views,
         "source_meshes_hidden_from_render": len(source_meshes),
-        "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Original armature and source FBX are not modified. This is not a skin-deformation validation."
+        "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Physical segment lengths are calculated from world-space endpoints after the armature object transform; local lengths are reported separately. Short-segment flags are relative review prompts, not anatomical failure verdicts. Original armature and source FBX are not modified. This is not a skin-deformation validation."
     }
     (args.out / "mhr_skeleton_preview_report.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
     print(json.dumps(report))
