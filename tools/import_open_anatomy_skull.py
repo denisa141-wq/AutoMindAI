@@ -114,7 +114,6 @@ def mesh_component_stats(obj):
 
 def mesh_component_details(obj):
     """Describe every edge-connected face island; diagnostics only, no geometry edits."""
-    from mathutils import Vector
     groups = mesh_component_face_groups(obj)
     components = []
     for faces in groups:
