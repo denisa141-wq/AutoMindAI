@@ -99,7 +99,8 @@ class SkullContractTests(unittest.TestCase):
             "binding_mode":"single_joint_vertex_groups_on_one_mesh_object",
             "mhr_rig_modified":False,"mhr_body_weights_modified":False,
             "objects_joined":True})
-        self.assertEqual(validator.validate_scene_report(r), [])
+        warnings=validator.validate_scene_report(r)
+        self.assertTrue(any("neutral_alignment remains" in item for item in warnings))
         r["attachment"]["meshes_welded"]=True
         with self.assertRaises(validator.ValidationError):
             validator.validate_scene_report(r)
