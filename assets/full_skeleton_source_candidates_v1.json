@@ -183,7 +183,8 @@
         "not female-specific"
       ],
       "status": "REFERENCE_SOURCE_NOT_DOWNLOADED",
-      "production_ready": false
+      "production_ready": false,
+      "supplement_candidate_count": 10
     },
     {
       "id": "visible_human_female_denver_dropbox",
