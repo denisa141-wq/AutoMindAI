@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "integration_id": "open_anatomy_skull_to_mhr126",
+  "status": "pending_calibration",
+  "source": {
+    "name": "Open Anatomy 3D",
+    "commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
+    "license": "CC-BY-4.0",
+    "source_coordinate_system": "Y-up",
+    "source_units": "metres"
+  },
+  "target_rig": {
+    "source": "Meta MHR v1.0.1 LOD0",
+    "joint_count": 126,
+    "immutable": true,
+    "cranial_joint": "c_head",
+    "mandible_joint": "c_jaw"
+  },
+  "meshes": {
+    "cranium": {
+      "source_node": "skull",
+      "attachment_joint": "c_head",
+      "transform_status": "pending",
+      "matrix_source": null,
+      "local_matrix": null
+    },
+    "mandible": {
+      "source_node": "mandible",
+      "attachment_joint": "c_jaw",
+      "transform_status": "pending",
+      "matrix_source": null,
+      "local_matrix": null
+    }
+  },
+  "articulation": {
+    "cranium_follows_head": true,
+    "mandible_independent": true,
+    "mandible_follows_jaw": true,
+    "skull_and_mandible_welded": false,
+    "skin_weights_transferred": false
+  },
+  "calibration": {
+    "status": "pending",
+    "coordinate_frame": null,
+    "blender_version": null,
+    "mhr_neutral_pose_reference": null,
+    "landmarks": [],
+    "reviewer": null,
+    "evidence": [],
+    "notes": "Do not fill transforms by estimation. Calibrate both assets in one scene."
+  },
+  "validation": {
+    "mhr_126_contract": "pending",
+    "object_separation": "pending",
+    "neutral_alignment": "pending",
+    "jaw_articulation": "pending",
+    "facial_runtime": "pending",
+    "blender_visual_review": "pending",
+    "ue56_runtime": "pending"
+  }
+}
