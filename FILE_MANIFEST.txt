@@ -487,8 +487,8 @@ tools/backup/requirements.txt
 tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
-tools/build_skull_mhr_calibration_scene.py
 tools/build_balsam_avatar.py
+tools/build_skull_mhr_calibration_scene.py
 tools/calibrate_mhr_175cm_disposable.py
 tools/canora_worker.py
 tools/cleanup_repo.sh
