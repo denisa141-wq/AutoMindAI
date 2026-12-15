@@ -202,12 +202,23 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         "right": Vector((distance, 0.0, 0.0)),
         "top": Vector((0.0, 0.0, distance)),
     }
-    hidden_state = [(obj, obj.hide_render) for obj in meshes]
+    # Render through a strict allowlist. Hiding only the known MHR mesh list is
+    # insufficient: imported FBX/glTF helper objects or additional mesh objects
+    # can otherwise leak into the preview and make an invalid alignment look real.
+    allowed_render_objects = {cranium, mandible, key, fill, camera}
+    allowed_render_objects.update(list(helper_collection.objects))
+    scene_visibility_state = [(obj, bool(obj.hide_render)) for obj in list(scene.objects)]
+    hidden_scene_objects = []
     outputs = []
     try:
-        # The skin mesh otherwise completely hides the skull reference.
-        for obj, _ in hidden_state:
-            obj.hide_render = True
+        for obj, _ in scene_visibility_state:
+            if obj not in allowed_render_objects:
+                obj.hide_render = True
+                hidden_scene_objects.append(obj.name)
+            else:
+                obj.hide_render = False
+        if cranium.hide_render or mandible.hide_render:
+            raise RuntimeError("Anatomy review meshes must remain render-visible")
         for view, offset in views.items():
             camera.location = target + offset
             camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
@@ -218,13 +229,14 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
                 raise RuntimeError(f"Visual preview was not created: {path}")
             outputs.append({"view": view, "file": path.name, "bytes": path.stat().st_size})
     finally:
-        for obj, was_hidden in hidden_state:
+        for obj, was_hidden in scene_visibility_state:
             obj.hide_render = was_hidden
 
     return {
         "images": outputs,
-        "mode": "anatomy_only_with_native_joint_markers",
-        "hidden_mhr_meshes_during_render": [obj.name for obj, _ in hidden_state],
+        "mode": "isolated_anatomy_with_native_joint_markers",
+        "hidden_scene_objects_during_render": hidden_scene_objects,
+        "hidden_mhr_meshes_during_render": [obj.name for obj in meshes],
         "joint_markers": {
             name: {"head_world": vector(head), "tail_world": vector(tail)}
             for name, (head, tail) in joint_points.items()

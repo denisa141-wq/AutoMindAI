@@ -45,7 +45,9 @@ class SkullContractTests(unittest.TestCase):
     def test_preview_builder_renders_anatomy_without_skin_occlusion(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
         self.assertIn('obj.hide_render = True', source)
-        self.assertIn('"anatomy_only_with_native_joint_markers"', source)
+        self.assertIn('"isolated_anatomy_with_native_joint_markers"', source)
+        self.assertIn('allowed_render_objects = {cranium, mandible, key, fill, camera}', source)
+        self.assertIn('for obj, was_hidden in scene_visibility_state:', source)
         self.assertIn('"c_head"', source)
         self.assertIn('"c_jaw"', source)
         self.assertIn('combined_bounds_world', source)
