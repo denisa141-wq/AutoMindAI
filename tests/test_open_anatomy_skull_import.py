@@ -41,3 +41,32 @@ def test_export_audit_flags_disconnected_topology_and_zero_area_faces():
     assert 'if row["zero_area_faces"] > 0:' in source
     assert '"excessive_disconnected_components"' in source
     assert '"tiny_disconnected_components"' in source
+
+def test_only_zero_area_faces_are_removed_from_derived_reference():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "def remove_degenerate_faces(obj, area_tolerance=1e-15):" in source
+    assert "if area <= area_tolerance:" in source
+    assert 'bmesh.ops.delete(bm, geom=degenerate, context="FACES")' in source
+    assert '"degenerate_faces_removed": degenerate_faces_removed' in source
+    assert '"degenerate_faces_removed_from_derived_reference_only":True' in source
+    assert '"zero_area_faces_only":True' in source
+    assert "The upstream downloaded asset is never modified." in source
+
+
+def test_component_forensics_reports_each_island_without_mutation():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "def mesh_component_details(obj):" in source
+    assert '"component_count": len(components)' in source
+    assert '"surface_area_world": sum(world_areas[index] for index in face_indices)' in source
+    assert "def polygon_world_areas(obj):" in source
+    assert "edge_a.cross(edge_b).length" in source
+    assert "zero_area_faces = sum(1 for area in world_areas if area <= 1e-12)" in source
+    assert '"bounds_world": {"min": minimum, "max": maximum}' in source
+    assert '"centroid_world": center' in source
+    assert '"interpretation": "Descriptive geometry only; component size does not establish whether a fragment is anatomical or noise."' in source
+    assert '"component_audit": mesh_component_details(obj)' in source
+    assert "def mesh_component_face_groups(obj, tolerance=1e-6):" in source
+    assert '"connectivity": "shared_geometric_edges"' in source
+    assert "for edge in face.edges:" in source
+    assert "obj.matrix_world @ vertex.co" in source
+    assert "vertices are welded or modified" in source

@@ -50,37 +50,155 @@ def remove_exact_duplicate_faces(obj):
     bm.free()
     return removed
 
-def mesh_component_stats(obj):
-    """Report disconnected face islands without merging or deleting any geometry."""
+def remove_degenerate_faces(obj, area_tolerance=1e-15):
+    """Remove only zero-area faces from the derived reference mesh.
+
+    The upstream downloaded asset is never modified. Face area is measured after
+    the object world transform; no vertex welding, movement, remeshing or hole fill.
+    """
     import bmesh
+    if area_tolerance < 0:
+        raise ValueError("Degenerate face area tolerance must be non-negative")
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    bm.verts.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
+    degenerate = []
+    for face in bm.faces:
+        points = [obj.matrix_world @ vertex.co for vertex in face.verts]
+        area = 0.0
+        if len(points) >= 3:
+            origin = points[0]
+            for index in range(1, len(points) - 1):
+                area += 0.5 * (points[index] - origin).cross(points[index + 1] - origin).length
+        if area <= area_tolerance:
+            degenerate.append(face)
+    removed = len(degenerate)
+    if degenerate:
+        bmesh.ops.delete(bm, geom=degenerate, context="FACES")
+        loose = [vertex for vertex in bm.verts if not vertex.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+    return removed
+
+
+def mesh_component_face_groups(obj, tolerance=1e-6):
+    """Group faces by shared geometric edges, independent of exported vertex indices.
+
+    glTF may split one geometric vertex into several records at normal/UV/material
+    seams. Comparing quantized world-space edge endpoints keeps those seams from
+    being misreported as disconnected anatomy. This is diagnostic only: no mesh
+    vertices are welded or modified.
+    """
+    import bmesh
+    if tolerance <= 0:
+        raise ValueError("Component audit tolerance must be positive")
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    bm.faces.index_update()
+    edge_faces = {}
+    for face in bm.faces:
+        for edge in face.edges:
+            endpoints = []
+            for vertex in edge.verts:
+                point = obj.matrix_world @ vertex.co
+                endpoints.append(tuple(int(round(float(point[i]) / tolerance)) for i in range(3)))
+            key = tuple(sorted(endpoints))
+            edge_faces.setdefault(key, []).append(face)
+
     unseen = set(bm.faces)
-    sizes = []
+    groups = []
     while unseen:
         seed = unseen.pop()
         stack = [seed]
-        count = 0
+        faces = [seed]
         while stack:
             face = stack.pop()
-            count += 1
-            for vertex in face.verts:
-                for neighbor in vertex.link_faces:
+            for edge in face.edges:
+                endpoints = []
+                for vertex in edge.verts:
+                    point = obj.matrix_world @ vertex.co
+                    endpoints.append(tuple(int(round(float(point[i]) / tolerance)) for i in range(3)))
+                key = tuple(sorted(endpoints))
+                for neighbor in edge_faces.get(key, ()):
                     if neighbor in unseen:
                         unseen.remove(neighbor)
                         stack.append(neighbor)
-        sizes.append(count)
+                        faces.append(neighbor)
+        groups.append([face.index for face in faces])
     bm.free()
-    sizes.sort(reverse=True)
+    return groups
+
+
+def mesh_component_stats(obj):
+    """Report edge-connected face islands without merging or deleting geometry."""
+    groups = mesh_component_face_groups(obj)
+    sizes = sorted((len(group) for group in groups), reverse=True)
     small = [size for size in sizes if size < 10]
     return {
+        "connectivity": "shared_geometric_edges",
+        "coordinate_tolerance_world": 1e-6,
         "connected_components": len(sizes),
         "components_under_10_faces": len(small),
         "faces_in_components_under_10": sum(small),
         "largest_component_faces": sizes[0] if sizes else 0
     }
+
+
+def polygon_world_areas(obj):
+    """Calculate polygon areas after the object's world transform, in world units."""
+    obj.data.calc_loop_triangles()
+    areas = [0.0] * len(obj.data.polygons)
+    for triangle in obj.data.loop_triangles:
+        points = [obj.matrix_world @ obj.data.vertices[index].co for index in triangle.vertices]
+        edge_a = points[1] - points[0]
+        edge_b = points[2] - points[0]
+        areas[triangle.polygon_index] += 0.5 * edge_a.cross(edge_b).length
+    return areas
+
+
+def mesh_component_details(obj):
+    """Describe every edge-connected face island; diagnostics only, no geometry edits."""
+    groups = mesh_component_face_groups(obj)
+    world_areas = polygon_world_areas(obj)
+    components = []
+    for face_indices in groups:
+        polygons = [obj.data.polygons[index] for index in face_indices]
+        vertex_indices = {vertex_index for face in polygons for vertex_index in face.vertices}
+        world = [obj.matrix_world @ obj.data.vertices[index].co for index in vertex_indices]
+        minimum = [min(float(point[i]) for point in world) for i in range(3)]
+        maximum = [max(float(point[i]) for point in world) for i in range(3)]
+        center = [sum(float(point[i]) for point in world) / len(world) for i in range(3)]
+        components.append({
+            "face_count": len(polygons),
+            "vertex_count": len(vertex_indices),
+            "surface_area_world": sum(world_areas[index] for index in face_indices),
+            "bounds_world": {"min": minimum, "max": maximum},
+            "centroid_world": center,
+        })
+    components.sort(key=lambda item: (-item["face_count"], item["centroid_world"]))
+    for index, item in enumerate(components, 1):
+        item["component_id"] = index
+        item["size_class"] = (
+            "tiny" if item["face_count"] < 10 else
+            "small" if item["face_count"] < 100 else
+            "medium" if item["face_count"] < 1000 else "large"
+        )
+    return {
+        "connectivity": "shared_geometric_edges",
+        "coordinate_tolerance_world": 1e-6,
+        "component_count": len(components),
+        "tiny_component_count": sum(item["size_class"] == "tiny" for item in components),
+        "small_component_count": sum(item["size_class"] == "small" for item in components),
+        "medium_component_count": sum(item["size_class"] == "medium" for item in components),
+        "large_component_count": sum(item["size_class"] == "large" for item in components),
+        "components": components,
+        "interpretation": "Descriptive geometry only; component size does not establish whether a fragment is anatomical or noise.",
+    }
+
 
 def validate_exported_asset(filepath, kind):
     """Re-import an exported asset and audit the geometry that downstream tools receive."""
@@ -105,13 +223,15 @@ def validate_exported_asset(filepath, kind):
             raise RuntimeError("%s export contains an empty mesh: %s" % (kind, obj.name))
         if any(not math.isfinite(float(c)) for vertex in obj.data.vertices for c in vertex.co):
             raise RuntimeError("%s export contains non-finite coordinates: %s" % (kind, obj.name))
-        zero_area_faces = sum(1 for face in obj.data.polygons if face.area <= 1e-12)
+        world_areas = polygon_world_areas(obj)
+        zero_area_faces = sum(1 for area in world_areas if area <= 1e-12)
         rows.append({
             "name": obj.name,
             "vertices": len(obj.data.vertices),
             "faces": len(obj.data.polygons),
             "zero_area_faces": zero_area_faces,
             "topology": mesh_component_stats(obj),
+            "component_audit": mesh_component_details(obj),
             "bounds_world": {
                 "min": [min((obj.matrix_world @ __import__("mathutils").Vector(corner))[i] for corner in obj.bound_box) for i in range(3)],
                 "max": [max((obj.matrix_world @ __import__("mathutils").Vector(corner))[i] for corner in obj.bound_box) for i in range(3)]
@@ -165,8 +285,9 @@ def main():
         before_vertices = len(obj.data.vertices)
         before_faces = len(obj.data.polygons)
         duplicate_faces_removed = remove_exact_duplicate_faces(obj)
-        if not obj.data.vertices or not obj.data.polygons: raise RuntimeError("Duplicate-face cleanup emptied mesh: " + obj.name)
-        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "topology": mesh_component_stats(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
+        degenerate_faces_removed = remove_degenerate_faces(obj)
+        if not obj.data.vertices or not obj.data.polygons: raise RuntimeError("Geometry cleanup emptied mesh: " + obj.name)
+        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "degenerate_faces_removed": degenerate_faces_removed, "topology": mesh_component_stats(obj), "component_audit": mesh_component_details(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
     bounds_before_export = object_bounds(selected)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in selected: obj.select_set(True)
@@ -177,8 +298,8 @@ def main():
     if not args.fbx_output.is_file() or args.fbx_output.stat().st_size <= 20: raise RuntimeError("Blender did not produce a valid skull reference FBX")
     glb_validation = validate_exported_asset(args.output, "GLB")
     fbx_validation = validate_exported_asset(args.fbx_output, "FBX")
-    report = {"status":"PASS_EXTRACTION" if glb_validation["status"] == "PASS" and fbx_validation["status"] == "PASS" else "EXPORTED_WITH_TOPOLOGY_WARNINGS","source_repository":"https://github.com/MervinR07/open-anatomy-3d","source_commit":SOURCE_COMMIT,"source_file":args.source.name,"source_sha256":sha256(args.source),"license":"CC BY 4.0","attribution_required":True,"catalog_keys":list(EXPECTED_KEYS),"matched_objects":matched,"mesh_objects":rows,"mesh_count":len(rows),"bounds_blender_world":bounds_before_export,"blender_version":bpy.app.version_string,"output_file":args.output.name,"output_bytes":args.output.stat().st_size,"unreal_fbx_file":args.fbx_output.name,"unreal_fbx_bytes":args.fbx_output.stat().st_size,"cleanup_policy":{"exact_duplicate_faces_only":True,"coordinate_precision_world_units":0.0000001,"source_asset_modified":False,"welding_or_remeshing":False,"holes_filled":False,"normals_recalculated":False},"integration_policy":{"separate_anatomy_reference_layer":True,"bound_to_mhr":False,"mhr_126_bone_rig_modified":False,"facial_rig_modified":False,"skin_weights_modified":False,"jaw_articulation_binding":"not implemented; mandible retained separately"},"export_validation":{"glb":glb_validation,"fbx":fbx_validation},"limitations":["Educational visualization asset, not clinically validated.","Visual inspection and UE 5.6 import validation are required.","No automatic fit, skinning, retargeting, or MHR bone modification is performed."]}
+    report = {"status":"PASS_EXTRACTION" if glb_validation["status"] == "PASS" and fbx_validation["status"] == "PASS" else "EXPORTED_WITH_TOPOLOGY_WARNINGS","source_repository":"https://github.com/MervinR07/open-anatomy-3d","source_commit":SOURCE_COMMIT,"source_file":args.source.name,"source_sha256":sha256(args.source),"license":"CC BY 4.0","attribution_required":True,"catalog_keys":list(EXPECTED_KEYS),"matched_objects":matched,"mesh_objects":rows,"mesh_count":len(rows),"bounds_blender_world":bounds_before_export,"blender_version":bpy.app.version_string,"output_file":args.output.name,"output_bytes":args.output.stat().st_size,"unreal_fbx_file":args.fbx_output.name,"unreal_fbx_bytes":args.fbx_output.stat().st_size,"cleanup_policy":{"exact_duplicate_faces_only":True,"zero_area_faces_only":True,"zero_area_face_tolerance_world":1e-15,"coordinate_precision_world_units":0.0000001,"source_asset_modified":False,"welding_or_remeshing":False,"holes_filled":False,"degenerate_faces_removed_from_derived_reference_only":True,"normals_recalculated":False},"integration_policy":{"separate_anatomy_reference_layer":True,"bound_to_mhr":False,"mhr_126_bone_rig_modified":False,"facial_rig_modified":False,"skin_weights_modified":False,"jaw_articulation_binding":"not implemented; mandible retained separately"},"export_validation":{"glb":glb_validation,"fbx":fbx_validation},"limitations":["Educational visualization asset, not clinically validated.","Visual inspection and UE 5.6 import validation are required.","No automatic fit, skinning, retargeting, or MHR bone modification is performed."]}
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"status":report["status"],"mesh_count":report["mesh_count"],"output":str(args.output),"fbx_output":str(args.fbx_output),"duplicate_faces_removed":sum(r["duplicate_faces_removed"] for r in rows)}))
+    print(json.dumps({"status":report["status"],"mesh_count":report["mesh_count"],"output":str(args.output),"fbx_output":str(args.fbx_output),"duplicate_faces_removed":sum(r["duplicate_faces_removed"] for r in rows),"degenerate_faces_removed":sum(r["degenerate_faces_removed"] for r in rows)}))
     return 0
 if __name__ == "__main__": raise SystemExit(main())
