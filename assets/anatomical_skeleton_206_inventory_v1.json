@@ -2951,5 +2951,15 @@
       "original_data_license": "CC-BY-4.0",
       "mhr_joint_mapping": null
     }
-  ]
+  ],
+  "canonical_region_counts": {
+    "skull": 22,
+    "hyoid": 1,
+    "auditory_ossicles": 6,
+    "vertebral_column": 26,
+    "thoracic_cage": 25,
+    "upper_limb_and_girdle": 64,
+    "lower_limb_and_girdle": 62,
+    "total": 206
+  }
 }
