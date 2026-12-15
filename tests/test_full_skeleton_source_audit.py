@@ -43,6 +43,9 @@ assert visible["coverage"]["bone_geometries_per_subject"] == 28
 assert visible["production_ready"] is False
 skull = sources["user_supplied_skull_stl_pair"]
 assert skull["license"] == "PENDING_EXACT_DERIVATIVE_PROVENANCE"
+assert [f["name"] for f in skull["files"]] == ["SKULL_CRANIAL_MAXILLA.stl", "SKULL_MANDIBLE.stl"]
+assert [f["size_bytes"] for f in skull["files"]] == [41478484, 3785484]
+assert all(len(f["dropbox_content_hash"]) == 64 for f in skull["files"])
 assert all(not source["production_ready"] for source in data["sources"])
 assert data["policy"]["keep_mhr_126_immutable"] is True
 assert data["policy"]["automatic_skin_weight_transfer"] is False
