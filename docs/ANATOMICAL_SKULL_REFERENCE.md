@@ -37,6 +37,6 @@ A successful extraction CI is not production acceptance. The final asset remains
 
 ## Disconnected-component forensics
 
-The Blender audit now records every disconnected face island separately for both skull and mandible. Each island receives a stable report-local component ID and includes face count, vertex count, surface area, world-space bounds, centroid, and a descriptive size class (tiny, small, medium, large). The report includes aggregate counts by size class.
+The Blender audit now records every edge-connected face island separately for both skull and mandible. Connectivity is based on shared geometric edges with quantized world-space endpoints (1e-6 tolerance), not Blender vertex indices. This avoids treating glTF's duplicated vertex records at UV/normal/material seams as real anatomical gaps. The tolerance is used only for diagnostics; no vertices are welded or moved. Each island receives a stable report-local component ID and includes face count, vertex count, surface area, world-space bounds, centroid, and a descriptive size class (tiny, small, medium, large). The report includes aggregate counts by size class.
 
 These fields are diagnostic only. A small island is not automatically classified as scan noise or removed: anatomical fragments, thin structures, and source segmentation artifacts require visual review against the source anatomy. No vertex welding, component deletion, remeshing, hole filling, smoothing, or normal changes are performed by this audit. The original source and MHR rig remain unchanged.
