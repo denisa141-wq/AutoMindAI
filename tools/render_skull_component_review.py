@@ -241,8 +241,11 @@ def main():
     camera.location = (0.0, 0.0, 20.0)
     camera.rotation_euler = (0.0, 0.0, 0.0)
     camera_data.ortho_scale = 10.0
-    scene.render.resolution_x = 1600
-    scene.render.resolution_y = 1200
+    # Hide anatomy meshes during the legend pass so they cannot cover text or swatches.
+    for obj in meshes:
+        obj.hide_render = True
+    scene.render.resolution_x = 1200
+    scene.render.resolution_y = 1600
     scene.render.resolution_percentage = 100
     scene.render.filepath = str((args.output_dir / "component-legend.png").resolve())
     bpy.ops.render.render(write_still=True)
