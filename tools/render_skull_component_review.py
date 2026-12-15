@@ -97,9 +97,9 @@ def main():
     scene.world.color = (0.055, 0.055, 0.055)
     # Use broad frontal lighting for topology inspection.
     light_data = bpy.data.lights.new("Review_Key", "AREA")
-    light_data.energy = 1800
+    light_data.energy = 450
     light_data.shape = "DISK"
-    light_data.size = 8
+    light_data.size = 4
     light_obj = bpy.data.objects.new("Review_Key", light_data)
     scene.collection.objects.link(light_obj)
     points = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
@@ -112,7 +112,7 @@ def main():
     scene.collection.objects.link(camera)
     scene.camera = camera
     camera_data.type = "ORTHO"
-    camera_data.ortho_scale = radius * 2.25
+    camera_data.ortho_scale = radius * 2.25  # Recomputed per view from projected mesh bounds below.
     views = {
         "front": Vector((0, -1, 0)),
         "back": Vector((0, 1, 0)),
@@ -124,6 +124,18 @@ def main():
     for name, direction in views.items():
         camera.location = target + direction * radius * 3.5
         camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+        # Fit the orthographic camera to the actual projected bounds for each view.
+        # A single 3D bounding-box diagonal wastes most of the image area.
+        rotation = camera.rotation_euler.to_quaternion()
+        camera_right = rotation @ Vector((1, 0, 0))
+        camera_up = rotation @ Vector((0, 1, 0))
+        projected_x = [(point - target).dot(camera_right) for point in points]
+        projected_y = [(point - target).dot(camera_up) for point in points]
+        projected_width = max(projected_x) - min(projected_x)
+        projected_height = max(projected_y) - min(projected_y)
+        camera_data.ortho_scale = max(projected_width, projected_height, 1e-3) * 1.28
+
+        # Softer, lower-energy lighting prevents pale surfaces from clipping to white.
         light_obj.location = target + direction * radius * 2.0 + Vector((radius, -radius, radius))
         light_obj.rotation_euler = (target - light_obj.location).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = str((args.output_dir / (name + ".png")).resolve())
