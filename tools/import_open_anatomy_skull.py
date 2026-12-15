@@ -50,6 +50,40 @@ def remove_exact_duplicate_faces(obj):
     bm.free()
     return removed
 
+def remove_degenerate_faces(obj, area_tolerance=1e-15):
+    """Remove only zero-area faces from the derived reference mesh.
+
+    The upstream downloaded asset is never modified. Face area is measured after
+    the object world transform; no vertex welding, movement, remeshing or hole fill.
+    """
+    import bmesh
+    if area_tolerance < 0:
+        raise ValueError("Degenerate face area tolerance must be non-negative")
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    degenerate = []
+    for face in bm.faces:
+        points = [obj.matrix_world @ vertex.co for vertex in face.verts]
+        area = 0.0
+        if len(points) >= 3:
+            origin = points[0]
+            for index in range(1, len(points) - 1):
+                area += 0.5 * (points[index] - origin).cross(points[index + 1] - origin).length
+        if area <= area_tolerance:
+            degenerate.append(face)
+    removed = len(degenerate)
+    if degenerate:
+        bmesh.ops.delete(bm, geom=degenerate, context="FACES")
+        loose = [vertex for vertex in bm.verts if not vertex.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        bm.to_mesh(obj.data)
+        obj.data.update()
+    bm.free()
+    return removed
+
+
 def mesh_component_face_groups(obj, tolerance=1e-6):
     """Group faces by shared geometric edges, independent of exported vertex indices.
 
@@ -251,8 +285,9 @@ def main():
         before_vertices = len(obj.data.vertices)
         before_faces = len(obj.data.polygons)
         duplicate_faces_removed = remove_exact_duplicate_faces(obj)
-        if not obj.data.vertices or not obj.data.polygons: raise RuntimeError("Duplicate-face cleanup emptied mesh: " + obj.name)
-        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "topology": mesh_component_stats(obj), "component_audit": mesh_component_details(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
+        degenerate_faces_removed = remove_degenerate_faces(obj)
+        if not obj.data.vertices or not obj.data.polygons: raise RuntimeError("Geometry cleanup emptied mesh: " + obj.name)
+        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "degenerate_faces_removed": degenerate_faces_removed, "topology": mesh_component_stats(obj), "component_audit": mesh_component_details(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
     bounds_before_export = object_bounds(selected)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in selected: obj.select_set(True)
@@ -263,8 +298,8 @@ def main():
     if not args.fbx_output.is_file() or args.fbx_output.stat().st_size <= 20: raise RuntimeError("Blender did not produce a valid skull reference FBX")
     glb_validation = validate_exported_asset(args.output, "GLB")
     fbx_validation = validate_exported_asset(args.fbx_output, "FBX")
-    report = {"status":"PASS_EXTRACTION" if glb_validation["status"] == "PASS" and fbx_validation["status"] == "PASS" else "EXPORTED_WITH_TOPOLOGY_WARNINGS","source_repository":"https://github.com/MervinR07/open-anatomy-3d","source_commit":SOURCE_COMMIT,"source_file":args.source.name,"source_sha256":sha256(args.source),"license":"CC BY 4.0","attribution_required":True,"catalog_keys":list(EXPECTED_KEYS),"matched_objects":matched,"mesh_objects":rows,"mesh_count":len(rows),"bounds_blender_world":bounds_before_export,"blender_version":bpy.app.version_string,"output_file":args.output.name,"output_bytes":args.output.stat().st_size,"unreal_fbx_file":args.fbx_output.name,"unreal_fbx_bytes":args.fbx_output.stat().st_size,"cleanup_policy":{"exact_duplicate_faces_only":True,"coordinate_precision_world_units":0.0000001,"source_asset_modified":False,"welding_or_remeshing":False,"holes_filled":False,"normals_recalculated":False},"integration_policy":{"separate_anatomy_reference_layer":True,"bound_to_mhr":False,"mhr_126_bone_rig_modified":False,"facial_rig_modified":False,"skin_weights_modified":False,"jaw_articulation_binding":"not implemented; mandible retained separately"},"export_validation":{"glb":glb_validation,"fbx":fbx_validation},"limitations":["Educational visualization asset, not clinically validated.","Visual inspection and UE 5.6 import validation are required.","No automatic fit, skinning, retargeting, or MHR bone modification is performed."]}
+    report = {"status":"PASS_EXTRACTION" if glb_validation["status"] == "PASS" and fbx_validation["status"] == "PASS" else "EXPORTED_WITH_TOPOLOGY_WARNINGS","source_repository":"https://github.com/MervinR07/open-anatomy-3d","source_commit":SOURCE_COMMIT,"source_file":args.source.name,"source_sha256":sha256(args.source),"license":"CC BY 4.0","attribution_required":True,"catalog_keys":list(EXPECTED_KEYS),"matched_objects":matched,"mesh_objects":rows,"mesh_count":len(rows),"bounds_blender_world":bounds_before_export,"blender_version":bpy.app.version_string,"output_file":args.output.name,"output_bytes":args.output.stat().st_size,"unreal_fbx_file":args.fbx_output.name,"unreal_fbx_bytes":args.fbx_output.stat().st_size,"cleanup_policy":{"exact_duplicate_faces_only":True,"zero_area_faces_only":True,"zero_area_face_tolerance_world":1e-15,"coordinate_precision_world_units":0.0000001,"source_asset_modified":False,"welding_or_remeshing":False,"holes_filled":False,"degenerate_faces_removed_from_derived_reference_only":True,"normals_recalculated":False},"integration_policy":{"separate_anatomy_reference_layer":True,"bound_to_mhr":False,"mhr_126_bone_rig_modified":False,"facial_rig_modified":False,"skin_weights_modified":False,"jaw_articulation_binding":"not implemented; mandible retained separately"},"export_validation":{"glb":glb_validation,"fbx":fbx_validation},"limitations":["Educational visualization asset, not clinically validated.","Visual inspection and UE 5.6 import validation are required.","No automatic fit, skinning, retargeting, or MHR bone modification is performed."]}
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"status":report["status"],"mesh_count":report["mesh_count"],"output":str(args.output),"fbx_output":str(args.fbx_output),"duplicate_faces_removed":sum(r["duplicate_faces_removed"] for r in rows)}))
+    print(json.dumps({"status":report["status"],"mesh_count":report["mesh_count"],"output":str(args.output),"fbx_output":str(args.fbx_output),"duplicate_faces_removed":sum(r["duplicate_faces_removed"] for r in rows),"degenerate_faces_removed":sum(r["degenerate_faces_removed"] for r in rows)}))
     return 0
 if __name__ == "__main__": raise SystemExit(main())
