@@ -124,7 +124,34 @@ def main():
         "top": Vector((0, 0, 1)),
         "bottom": Vector((0, 0, -1)),
     }
+    # Camera-facing numeric overlays; source geometry remains untouched.
+    component_centroids = []
+    for component_id, face_indices in enumerate(groups, start=1):
+        vertex_ids = {vertex_index for face_index in face_indices for vertex_index in skull.data.polygons[face_index].vertices}
+        world_points = [skull.matrix_world @ skull.data.vertices[index].co for index in vertex_ids]
+        centroid = sum(world_points, Vector((0.0, 0.0, 0.0))) / max(len(world_points), 1)
+        component_centroids.append({"component_id": component_id, "centroid": centroid})
+    label_collection = bpy.data.collections.new("Review_Labels_Overlay")
+    scene.collection.children.link(label_collection)
+    label_material = bpy.data.materials.new("Review_Label_White")
+    label_material.use_nodes = True
+    nodes = label_material.node_tree.nodes
+    nodes.clear()
+    emission = nodes.new("ShaderNodeEmission")
+    emission.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    output = nodes.new("ShaderNodeOutputMaterial")
+    label_material.node_tree.links.new(emission.outputs["Emission"], output.inputs["Surface"])
+    views = {
+        "front": Vector((0, -1, 0)),
+        "back": Vector((0, 1, 0)),
+        "left": Vector((-1, 0, 0)),
+        "right": Vector((1, 0, 0)),
+        "top": Vector((0, 0, 1)),
+        "bottom": Vector((0, 0, -1)),
+    }
     for name, direction in views.items():
+        for obj in list(label_collection.objects):
+            bpy.data.objects.remove(obj, do_unlink=True)
         camera.location = target + direction * radius * 3.5
         camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
         # Fit the orthographic camera to the actual projected bounds for each view.
@@ -137,6 +164,21 @@ def main():
         projected_width = max(projected_x) - min(projected_x)
         projected_height = max(projected_y) - min(projected_y)
         camera_data.ortho_scale = max(projected_width, projected_height, 1e-3) * 1.28
+
+        # Put numeric IDs on a camera-facing plane in front of the model.
+        label_plane = target + direction * radius * 2.4
+        label_size = max(camera_data.ortho_scale * 0.022, 0.008)
+        for item in component_centroids:
+            offset = item["centroid"] - target
+            px, py = offset.dot(camera_right), offset.dot(camera_up)
+            curve = bpy.data.curves.new("ComponentID_%03d" % item["component_id"], type="FONT")
+            curve.body = str(item["component_id"])
+            curve.size = label_size
+            text_obj = bpy.data.objects.new("ComponentID_%03d" % item["component_id"], curve)
+            label_collection.objects.link(text_obj)
+            text_obj.location = label_plane + camera_right * px + camera_up * py
+            text_obj.rotation_euler = camera.rotation_euler
+            text_obj.data.materials.append(label_material)
 
         # Softer, lower-energy lighting prevents pale surfaces from clipping to white.
         light_obj.location = target + direction * radius * 2.0 + Vector((radius, -radius, radius))
