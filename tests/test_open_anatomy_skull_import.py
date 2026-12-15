@@ -42,6 +42,17 @@ def test_export_audit_flags_disconnected_topology_and_zero_area_faces():
     assert '"excessive_disconnected_components"' in source
     assert '"tiny_disconnected_components"' in source
 
+def test_only_zero_area_faces_are_removed_from_derived_reference():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "def remove_degenerate_faces(obj, area_tolerance=1e-15):" in source
+    assert "if area <= area_tolerance:" in source
+    assert 'bmesh.ops.delete(bm, geom=degenerate, context="FACES")' in source
+    assert '"degenerate_faces_removed": degenerate_faces_removed' in source
+    assert '"degenerate_faces_removed_from_derived_reference_only":True' in source
+    assert '"zero_area_faces_only":True' in source
+    assert "The upstream downloaded asset is never modified." in source
+
+
 def test_component_forensics_reports_each_island_without_mutation():
     source = SCRIPT.read_text(encoding="utf-8")
     assert "def mesh_component_details(obj):" in source
