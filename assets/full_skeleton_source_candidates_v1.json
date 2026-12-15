@@ -227,7 +227,21 @@
         "match_basis": "Dropbox filenames match BoneHub female skull mesh naming; Dropbox byte sizes are close to the published source asset sizes.",
         "status": "POSSIBLE_MATCH_NOT_CONFIRMED",
         "required_confirmation": "Compare SHA-256 against the exact pinned BoneHub female file revision before assigning source provenance."
-      }
+      },
+      "files": [
+        {
+          "name": "SKULL_CRANIAL_MAXILLA.stl",
+          "size_bytes": 41478484,
+          "dropbox_content_hash": "5e78c137df82139bd689fc25ad235164546c99d0f291ea7034a9aff0ebe3f106",
+          "hash_algorithm": "Dropbox content_hash"
+        },
+        {
+          "name": "SKULL_MANDIBLE.stl",
+          "size_bytes": 3785484,
+          "dropbox_content_hash": "ed8cf422b842b78c3dbd20f3865935a52bb38f00b6eb45da5dd291700d249620",
+          "hash_algorithm": "Dropbox content_hash"
+        }
+      ]
     }
   ],
   "policy": {
