@@ -4,6 +4,7 @@ import argparse, hashlib, json, math, sys
 from pathlib import Path
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 JOINTS = ("c_head", "c_jaw")
 
 
@@ -182,22 +183,25 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         return math.sqrt(sum(value * value for value in delta))
 
     def point_to_surface_diagnostic(point_world, obj, depsgraph):
-        # closest_point_on_mesh uses object-local coordinates. Convert its
-        # nearest point back to world space so distance remains in world metres.
+        # Build the BVH from evaluated vertices transformed into world space.
+        # This makes nearest-point distance correct even with non-uniform scale.
         evaluated = obj.evaluated_get(depsgraph)
-        inverse = evaluated.matrix_world.inverted()
-        point_local = inverse @ point_world
-        hit, nearest_local, _normal, face_index = evaluated.closest_point_on_mesh(
-            point_local, distance=1.0e6
-        )
-        if not hit:
-            raise RuntimeError(f"Could not query nearest surface on {obj.name}")
-        nearest_world = evaluated.matrix_world @ nearest_local
-        return {
-            "distance_m": float((nearest_world - point_world).length),
-            "nearest_surface_point_world": vector(nearest_world),
-            "face_index": int(face_index),
-        }
+        mesh = evaluated.to_mesh()
+        try:
+            world_vertices = [evaluated.matrix_world @ vertex.co for vertex in mesh.vertices]
+            polygons = [list(poly.vertices) for poly in mesh.polygons]
+            tree = BVHTree.FromPolygons(world_vertices, polygons, all_triangles=False, epsilon=0.0)
+            nearest = tree.find_nearest(point_world)
+            if nearest is None or nearest[0] is None:
+                raise RuntimeError(f"Could not query nearest surface on {obj.name}")
+            nearest_world, _normal, face_index, distance = nearest
+            return {
+                "distance_m": float(distance),
+                "nearest_surface_point_world": vector(nearest_world),
+                "face_index": int(face_index),
+            }
+        finally:
+            evaluated.to_mesh_clear()
 
     # AABB and nearest-surface distances are proximity diagnostics only. They
     # are not anatomical landmarks and must never generate attachment transforms.
