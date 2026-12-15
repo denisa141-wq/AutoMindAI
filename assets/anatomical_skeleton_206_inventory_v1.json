@@ -4,12 +4,14 @@
   "status": "REFERENCE_INVENTORY_ONLY_NOT_PRODUCTION_GEOMETRY",
   "expected_adult_bone_instances": 206,
   "counts": {
-    "ecorche_individual_bone_records": 198,
-    "bodyparts3d_supplement_candidates": 8,
+    "ecorche_individual_bone_records": 195,
+    "ecorche_sternum_components_grouped_into_one_adult_bone": 1,
+    "bodyparts3d_supplement_candidates": 10,
+    "source_mesh_objects_before_sternum_grouping": 198,
     "side_counts": {
-      "midline": 36,
-      "left": 85,
-      "right": 85
+      "midline": 34,
+      "left": 86,
+      "right": 86
     }
   },
   "sources": {
@@ -20,6 +22,12 @@
       "model_file": "model/ecorche.glb",
       "subject": "adult male",
       "bone_mesh_count": 198,
+      "bone_instances_after_sternum_grouping": 196,
+      "sternum_components": [
+        "Manubrium",
+        "Body of sternum",
+        "Xiphoid process"
+      ],
       "distribution_license": "CC-BY-SA-4.0",
       "original_bone_data_source": "BodyParts3D",
       "original_data_license": "CC-BY-4.0",
@@ -30,7 +38,7 @@
       "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
       "revision": "4.0",
       "license": "CC-BY-4.0",
-      "supplement_candidate_count": 8
+      "supplement_candidate_count": 10
     }
   },
   "reference_extras": {
@@ -40,6 +48,7 @@
   "rules": {
     "fma_id_identifies_anatomical_class": true,
     "side_disambiguates_bilateral_instances": true,
+    "adult_sternum_counted_as_one_bone_with_three_reference_mesh_components": true,
     "all_geometry_reference_only": true,
     "all_mhr_joint_mappings_null_until_verified": true,
     "do_not_import_male_geometry_as_female_production_geometry_without_review": true
@@ -67,20 +76,6 @@
       "source": "ecorche_bodyparts3d_bone_mesh",
       "source_revision": "320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
       "source_node_name_expected": "Axis",
-      "geometry_status": "EXTERNAL_REFERENCE_ONLY_NOT_IMPORTED",
-      "distribution_license": "CC-BY-SA-4.0",
-      "original_data_source": "BodyParts3D",
-      "original_data_license": "CC-BY-4.0",
-      "mhr_joint_mapping": null
-    },
-    {
-      "bone_instance_id": "FMA7487_midline",
-      "name": "Body of sternum",
-      "fma_id": "FMA7487",
-      "side": "midline",
-      "source": "ecorche_bodyparts3d_bone_mesh",
-      "source_revision": "320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
-      "source_node_name_expected": "Body of sternum",
       "geometry_status": "EXTERNAL_REFERENCE_ONLY_NOT_IMPORTED",
       "distribution_license": "CC-BY-SA-4.0",
       "original_data_source": "BodyParts3D",
@@ -1285,20 +1280,6 @@
       "source": "ecorche_bodyparts3d_bone_mesh",
       "source_revision": "320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
       "source_node_name_expected": "Mandible",
-      "geometry_status": "EXTERNAL_REFERENCE_ONLY_NOT_IMPORTED",
-      "distribution_license": "CC-BY-SA-4.0",
-      "original_data_source": "BodyParts3D",
-      "original_data_license": "CC-BY-4.0",
-      "mhr_joint_mapping": null
-    },
-    {
-      "bone_instance_id": "FMA7486_midline",
-      "name": "Manubrium",
-      "fma_id": "FMA7486",
-      "side": "midline",
-      "source": "ecorche_bodyparts3d_bone_mesh",
-      "source_revision": "320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
-      "source_node_name_expected": "Manubrium",
       "geometry_status": "EXTERNAL_REFERENCE_ONLY_NOT_IMPORTED",
       "distribution_license": "CC-BY-SA-4.0",
       "original_data_source": "BodyParts3D",
@@ -2804,16 +2785,57 @@
       "mhr_joint_mapping": null
     },
     {
-      "bone_instance_id": "FMA7488_midline",
-      "name": "Xiphoid process",
-      "fma_id": "FMA7488",
+      "bone_instance_id": "FMA7485_midline",
+      "name": "Sternum",
+      "fma_id": "FMA7485",
       "side": "midline",
-      "source": "ecorche_bodyparts3d_bone_mesh",
+      "source": "ecorche_sternum_components_grouped_as_one_adult_bone",
       "source_revision": "320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
-      "source_node_name_expected": "Xiphoid process",
+      "mesh_components": [
+        {
+          "source_node_name_expected": "Body of sternum",
+          "fma_component_id": "FMA7487"
+        },
+        {
+          "source_node_name_expected": "Manubrium",
+          "fma_component_id": "FMA7486"
+        },
+        {
+          "source_node_name_expected": "Xiphoid process",
+          "fma_component_id": "FMA7488"
+        }
+      ],
       "geometry_status": "EXTERNAL_REFERENCE_ONLY_NOT_IMPORTED",
       "distribution_license": "CC-BY-SA-4.0",
       "original_data_source": "BodyParts3D",
+      "original_data_license": "CC-BY-4.0",
+      "mhr_joint_mapping": null
+    },
+    {
+      "bone_instance_id": "FMA23715_left",
+      "name": "Triquetrum",
+      "fma_id": "FMA23715",
+      "side": "left",
+      "source": "bodyparts3d_4_0_supplement_candidate",
+      "source_revision": "4.0",
+      "source_node_name_expected": null,
+      "geometry_status": "NOT_DOWNLOADED_REFERENCE_CANDIDATE",
+      "distribution_license": "CC-BY-4.0",
+      "original_data_source": "BodyParts3D 4.0",
+      "original_data_license": "CC-BY-4.0",
+      "mhr_joint_mapping": null
+    },
+    {
+      "bone_instance_id": "FMA23715_right",
+      "name": "Triquetrum",
+      "fma_id": "FMA23715",
+      "side": "right",
+      "source": "bodyparts3d_4_0_supplement_candidate",
+      "source_revision": "4.0",
+      "source_node_name_expected": null,
+      "geometry_status": "NOT_DOWNLOADED_REFERENCE_CANDIDATE",
+      "distribution_license": "CC-BY-4.0",
+      "original_data_source": "BodyParts3D 4.0",
       "original_data_license": "CC-BY-4.0",
       "mhr_joint_mapping": null
     },
