@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "id": "automindai_full_human_skeleton_source_audit_v1",
+  "target": {
+    "adult_human_bone_count": 206,
+    "scope": "reference anatomy layer only; individual anatomy structures, not MHR animation joints"
+  },
+  "canonical_rig": {
+    "id": "Meta MHR v1.0.1 LOD0",
+    "bone_count": 126,
+    "immutable": true,
+    "source_bones_modified": false,
+    "bind_pose_modified": false,
+    "skin_weights_modified": false
+  },
+  "sources": [
+    {
+      "id": "bonehub_visible_human_full_skeleton",
+      "title": "Visible Human Full-Skeleton 3D Bone Models",
+      "url": "https://huggingface.co/datasets/BoneHub/visible-human-3d-models",
+      "doi": "10.57967/hf/10464",
+      "license": "CC-BY-4.0",
+      "license_status": "DATASET_CARD_DECLARED",
+      "subjects": {
+        "male_labels": 142,
+        "female_labels": 143
+      },
+      "formats": [
+        "voxel segmentation",
+        "STL",
+        "IGES",
+        "STEP"
+      ],
+      "dataset_size_gb": 5.33,
+      "scope": "whole-body CT bone segmentations",
+      "known_groupings": [
+        "phalanges grouped by digit (finger/toe groups, not each phalanx)",
+        "skull split into SKULL_CRANIAL_MAXILLA and SKULL_MANDIBLE; not 22 separate cranial/facial bones",
+        "sternum grouped",
+        "SACRUM label includes coccyx"
+      ],
+      "strengths": [
+        "female whole-body reference",
+        "individual vertebrae, ribs, carpals, metacarpals, tarsals and metatarsals"
+      ],
+      "limitations": [
+        "not 206 individually separated files",
+        "exact revision and selected-file license scope must be pinned",
+        "grouped regions need separate segmentation or supplementary geometry",
+        "CT-derived bone geometry only; no muscles/tendons"
+      ],
+      "status": "REFERENCE_CANDIDATE_REQUIRES_REVISION_AND_FILE_INVENTORY",
+      "production_ready": false,
+      "known_omissions": [
+        "hyoid bone not segmented",
+        "auditory ossicles not segmented",
+        "costal cartilages absent",
+        "sesamoid bones other than patella not segmented"
+      ]
+    },
+    {
+      "id": "ecorche_open_skeleton",
+      "title": "Écorché — Open 3D Human Skeleton and Muscles",
+      "url": "https://github.com/Charleeh/ecorche",
+      "license": "CC-BY-SA-4.0",
+      "license_status": "REPOSITORY_LICENSE_AND_ATTRIBUTION_READ",
+      "subject": "adult male",
+      "geometry": {
+        "total_named_structures": 634,
+        "bones": 198,
+        "skull_bones": 22,
+        "cartilages": 42,
+        "teeth": 28,
+        "deep_muscles": 159,
+        "superficial_muscles": 203
+      },
+      "coordinate_frame": {
+        "units": "metres",
+        "up_axis": "Y",
+        "forward_axis": "+Z",
+        "soles_y": 0
+      },
+      "known_missing_from_206_baseline": [
+        "hyoid",
+        "left_malleus",
+        "right_malleus",
+        "left_incus",
+        "right_incus",
+        "left_stapes",
+        "right_stapes",
+        "coccyx"
+      ],
+      "strengths": [
+        "separate named mesh per structure",
+        "separate lower mandible and 28 teeth",
+        "22 individual skull bones",
+        "useful cross-check for the skull and hands/feet"
+      ],
+      "limitations": [
+        "male reference model",
+        "not rigged",
+        "positions accurate to a few millimetres, not clinical precision",
+        "model derivatives must remain CC BY-SA 4.0"
+      ],
+      "status": "REFERENCE_CANDIDATE_LICENSED_SHARE_ALIKE",
+      "production_ready": false
+    },
+    {
+      "id": "bodyparts3d_4_0",
+      "title": "BodyParts3D 4.0 / LSDB",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "license": "CC-BY-4.0",
+      "license_status": "OFFICIAL_SOURCE_LICENSE",
+      "subject": "adult male reference anatomy",
+      "known_assets": [
+        "isa_BP3D_4.0_obj_99.zip",
+        "partof_BP3D_4.0_obj_99.zip"
+      ],
+      "mesh_count": 2234,
+      "intended_use": [
+        "individual bone references",
+        "hyoid and auditory ossicle supplement candidates",
+        "FMA identifiers and nomenclature"
+      ],
+      "limitations": [
+        "verify each mesh and exact FMA mapping",
+        "not female-specific"
+      ],
+      "status": "REFERENCE_SOURCE_NOT_DOWNLOADED",
+      "production_ready": false
+    },
+    {
+      "id": "visible_human_female_denver_dropbox",
+      "title": "Visible Human Female — University of Denver lower-extremity geometry",
+      "url": "https://digitalcommons.du.edu/visiblehuman/1/",
+      "doi": "10.56902/COB.vh.2022.1",
+      "license": "CC-BY-4.0",
+      "coverage": {
+        "bone_geometries_per_subject": 28,
+        "muscle_geometries_per_subject": 76,
+        "cartilage_and_ligament_geometries_per_subject": 24
+      },
+      "limitations": [
+        "lower extremities only",
+        "not a whole-body skeleton",
+        "STL axes/origin/handedness still need verification"
+      ],
+      "status": "USER_DROPBOX_METADATA_INSPECTED",
+      "production_ready": false
+    },
+    {
+      "id": "user_supplied_skull_stl_pair",
+      "title": "User-supplied cranial/maxilla and mandible STL pair",
+      "source": "Dropbox /data skiliton",
+      "license": "PENDING_EXACT_DERIVATIVE_PROVENANCE",
+      "coverage": "separate cranial/maxilla mesh and mandible mesh",
+      "limitations": [
+        "40 connected components in cranial mesh are not yet classified as 40 separate bones",
+        "units, axes, origin and handedness need verification",
+        "mandible joint landmarks and bite alignment need review"
+      ],
+      "status": "GEOMETRY_INTEGRITY_RECORDED_ANATOMICAL_REVIEW_PENDING",
+      "production_ready": false,
+      "candidate_dataset_match": {
+        "dataset_id": "bonehub_visible_human_full_skeleton",
+        "candidate_files": [
+          "SKULL_CRANIAL_MAXILLA.stl",
+          "SKULL_MANDIBLE.stl"
+        ],
+        "match_basis": "Dropbox filenames match BoneHub female skull mesh naming; Dropbox byte sizes are close to the published source asset sizes.",
+        "status": "POSSIBLE_MATCH_NOT_CONFIRMED",
+        "required_confirmation": "Compare SHA-256 against the exact pinned BoneHub female file revision before assigning source provenance."
+      }
+    }
+  ],
+  "policy": {
+    "import_as_reference_only": true,
+    "keep_mhr_126_immutable": true,
+    "never_replace_mhr_with_anatomical_bones": true,
+    "automatic_skin_weight_transfer": false,
+    "runtime_deformation_enabled": false,
+    "require_per_bone_identity_and_fma_or_source_id": true,
+    "require_units_axes_origin_handedness_review": true,
+    "require_joint_surface_and_landmark_review": true,
+    "require_six_orthographic_views": true
+  }
+}
