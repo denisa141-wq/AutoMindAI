@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "id": "skull_mhr126_pose_audit_v1",
+  "status": "BLOCKED_PENDING_NEUTRAL_POSE_AND_JAW_PIVOT_REVIEW",
+  "source": {
+    "repository": "https://github.com/MervinR07/open-anatomy-3d",
+    "commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
+    "file": "anatomy-female-decoded.glb",
+    "sha256": "06df019507391035840a0741fa244ed3fa4a4eb2b7fc64d1d7327affeee74372",
+    "license": "CC-BY-4.0"
+  },
+  "environment": {
+    "blender": "4.2.23 LTS",
+    "workflow_run": 49661814223,
+    "artifact_id": 16937780757
+  },
+  "mhr": {
+    "armature": "body_world",
+    "joint_count": 126,
+    "joint_signature_sha256": "4f25187c7d65051e26a869186f38b740202fcc51ee88d5418f858a341fc8bc0d",
+    "skin_weight_signature_sha256": "095da8e7c8a699dc55d9968e8e1df8d76d3c4b51ab931be67fb64e777b8e8045",
+    "mesh_geometry_signature_sha256": "24210a3d160f37ba6fc30fd8fa91764488a54ec89a3023c2686d9aadb5939689",
+    "modified": false
+  },
+  "meshes": {
+    "cranium": {
+      "object": "skull",
+      "vertices": 19941,
+      "polygons": 26372,
+      "connected_components": 40,
+      "tiny_components_under_10_faces": 6,
+      "small_components": 14,
+      "medium_components": 10,
+      "large_components": 10
+    },
+    "mandible": {
+      "object": "mandible",
+      "vertices": 750,
+      "polygons": 1296
+    }
+  },
+  "attachment": {
+    "cranium_joint": "c_head",
+    "mandible_joint": "c_jaw",
+    "separate_mesh_objects": true,
+    "rigid_single_joint_vertex_groups": true,
+    "source_mesh_transforms_preserved": true,
+    "meshes_welded": false,
+    "skin_weights_transferred": false
+  },
+  "diagnostics": {
+    "c_head_to_cranium_surface_distance_m": 0.0038978863,
+    "c_jaw_to_mandible_surface_distance_m": 0.0853946209,
+    "c_jaw_to_mandible_bounds_distance_m": 0.0482168198,
+    "method": "joint-to-nearest-mesh-surface proximity and world AABB distance; not anatomical landmark calibration",
+    "interpretation": "c_jaw proximity is a warning requiring TMJ condyle/fossa landmark review; the distance alone does not determine the correct pivot."
+  },
+  "validation": {
+    "mhr_126_immutable_contract": "PASS",
+    "mhr_joint_signature_stable": "PASS",
+    "mhr_skin_weights_stable": "PASS",
+    "mhr_mesh_geometry_stable": "PASS",
+    "separate_nonempty_skull_and_mandible": "PASS",
+    "rigid_attachment_binding": "PASS",
+    "neutral_alignment": "PENDING_REVIEW",
+    "jaw_pivot_validation": "PENDING_REVIEW",
+    "jaw_articulation": "PENDING",
+    "facial_runtime": "NOT_TESTED",
+    "unreal_engine_5_6": "PENDING",
+    "visual_views_available": [
+      "front",
+      "left",
+      "right",
+      "top"
+    ],
+    "required_views_missing": [
+      "rear",
+      "bottom"
+    ],
+    "production_ready": false
+  },
+  "policy": {
+    "do_not_guess_translation_or_rotation": true,
+    "do_not_weld_cranium_and_mandible": true,
+    "do_not_modify_mhr_126": true,
+    "do_not_transfer_skin_weights": true
+  }
+}
