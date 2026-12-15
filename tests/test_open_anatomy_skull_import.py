@@ -41,3 +41,13 @@ def test_export_audit_flags_disconnected_topology_and_zero_area_faces():
     assert 'if row["zero_area_faces"] > 0:' in source
     assert '"excessive_disconnected_components"' in source
     assert '"tiny_disconnected_components"' in source
+
+def test_component_forensics_reports_each_island_without_mutation():
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "def mesh_component_details(obj):" in source
+    assert '"component_count": len(components)' in source
+    assert '"surface_area": sum(float(face.calc_area()) for face in faces)' in source
+    assert '"bounds_world": {"min": minimum, "max": maximum}' in source
+    assert '"centroid_world": center' in source
+    assert '"interpretation": "Descriptive geometry only; component size does not establish whether a fragment is anatomical or noise."' in source
+    assert '"component_audit": mesh_component_details(obj)' in source
