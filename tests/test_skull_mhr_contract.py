@@ -59,6 +59,9 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('alignment_diagnostics', source)
         self.assertIn('scene.view_settings.exposure = -0.8', source)
         self.assertIn('scene_visibility_state = [(obj, bool(obj.hide_render)) for obj in list(scene.objects)]', source)
+        self.assertIn('original_materials = {', source)
+        self.assertIn('for obj, materials in original_materials.items():', source)
+        self.assertIn('obj.data.materials.append(source_material)', source)
 
     def test_valid_preflight_report(self):
         self.assertTrue(validator.validate_scene_report(scene()))
