@@ -82,6 +82,59 @@ def mesh_component_stats(obj):
         "largest_component_faces": sizes[0] if sizes else 0
     }
 
+def mesh_component_details(obj):
+    """Describe every disconnected face island; diagnostics only, never delete geometry."""
+    import bmesh
+    from mathutils import Vector
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    unseen = set(bm.faces)
+    components = []
+    while unseen:
+        seed = unseen.pop()
+        stack = [seed]
+        faces = [seed]
+        verts = set(seed.verts)
+        while stack:
+            face = stack.pop()
+            for vertex in face.verts:
+                verts.add(vertex)
+                for neighbor in vertex.link_faces:
+                    if neighbor in unseen:
+                        unseen.remove(neighbor)
+                        stack.append(neighbor)
+                        faces.append(neighbor)
+        world = [obj.matrix_world @ vertex.co for vertex in verts]
+        minimum = [min(float(point[i]) for point in world) for i in range(3)]
+        maximum = [max(float(point[i]) for point in world) for i in range(3)]
+        center = [sum(float(point[i]) for point in world) / len(world) for i in range(3)]
+        components.append({
+            "face_count": len(faces),
+            "vertex_count": len(verts),
+            "surface_area": sum(float(face.calc_area()) for face in faces),
+            "bounds_world": {"min": minimum, "max": maximum},
+            "centroid_world": center,
+        })
+    bm.free()
+    components.sort(key=lambda item: (-item["face_count"], item["centroid_world"]))
+    for index, item in enumerate(components, 1):
+        item["component_id"] = index
+        item["size_class"] = (
+            "tiny" if item["face_count"] < 10 else
+            "small" if item["face_count"] < 100 else
+            "medium" if item["face_count"] < 1000 else "large"
+        )
+    return {
+        "component_count": len(components),
+        "tiny_component_count": sum(item["size_class"] == "tiny" for item in components),
+        "small_component_count": sum(item["size_class"] == "small" for item in components),
+        "medium_component_count": sum(item["size_class"] == "medium" for item in components),
+        "large_component_count": sum(item["size_class"] == "large" for item in components),
+        "components": components,
+        "interpretation": "Descriptive geometry only; component size does not establish whether a fragment is anatomical or noise.",
+    }
+
+
 def validate_exported_asset(filepath, kind):
     """Re-import an exported asset and audit the geometry that downstream tools receive."""
     import bpy
@@ -112,6 +165,7 @@ def validate_exported_asset(filepath, kind):
             "faces": len(obj.data.polygons),
             "zero_area_faces": zero_area_faces,
             "topology": mesh_component_stats(obj),
+            "component_audit": mesh_component_details(obj),
             "bounds_world": {
                 "min": [min((obj.matrix_world @ __import__("mathutils").Vector(corner))[i] for corner in obj.bound_box) for i in range(3)],
                 "max": [max((obj.matrix_world @ __import__("mathutils").Vector(corner))[i] for corner in obj.bound_box) for i in range(3)]
@@ -166,7 +220,7 @@ def main():
         before_faces = len(obj.data.polygons)
         duplicate_faces_removed = remove_exact_duplicate_faces(obj)
         if not obj.data.vertices or not obj.data.polygons: raise RuntimeError("Duplicate-face cleanup emptied mesh: " + obj.name)
-        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "topology": mesh_component_stats(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
+        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "topology": mesh_component_stats(obj), "component_audit": mesh_component_details(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
     bounds_before_export = object_bounds(selected)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in selected: obj.select_set(True)
