@@ -98,6 +98,7 @@ def validate_scene_report(report):
                 require(isinstance(face_index, int) and not isinstance(face_index, bool) and face_index >= 0,
                         f"Invalid candidate face index: {name}.{surface_key}")
 
+    gates=report.get("validation") or {}
     attach=report.get("attachment") or {}
     require(attach.get("cranium_target")=="c_head" and attach.get("mandible_target")=="c_jaw", "Wrong attachment targets")
     for key in ("transforms_calibrated","objects_parented","weights_transferred","meshes_welded"):
@@ -109,7 +110,6 @@ def validate_scene_report(report):
         require(attach.get("mhr_rig_modified") is False and attach.get("mhr_body_weights_modified") is False,
                 "Canonical MHR rig/body weights must remain unchanged")
         require(gates.get("rigid_attachment_binding")=="PASS", "Rigid attachment binding gate not passed")
-    gates=report.get("validation") or {}
     require(gates.get("mhr_126_immutable_contract")=="PASS" and gates.get("separate_nonempty_skull_and_mandible")=="PASS", "MHR/separate-mesh contract not passed")
     for key in ("neutral_alignment","jaw_articulation","ue56_runtime","blender_visual_review"):
         if gates.get(key) not in (None,"PASS"): warnings.append(f"{key} remains {gates[key]}")
