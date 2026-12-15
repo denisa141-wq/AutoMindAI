@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - "tools/validate_avatar_glb.py"
+      - "tools/audit_oral_geometry.py"
       - "tools/validate_avatar_production_readiness.py"
       - "tools/validate_avatar_proportions.py"
       - "tools/bind_balsam_avatar_morphs.py"
@@ -26,6 +27,7 @@ on:
       - "docs/MHR_LEGACY_ANATOMY_STAGING.md"
       - "docs/MHR_ANATOMICAL_LANDMARK_CALIBRATION.md"
       - "tests/test_avatar_production_readiness.py"
+      - "tests/test_audit_oral_geometry.py"
       - "tests/test_mhr_bone_name_catalog_contract.py"
       - "assets/avatar_proportion_profile.json"
       - "assets/avatar_anatomy_reference.json"
@@ -63,6 +65,7 @@ jobs:
             tests/test_avatar_proportion_landmarks_stage2.py \
             tests/test_avatar_proportion_measurement_stage3.py \
             tests/test_validate_avatar_glb.py \
+            tests/test_audit_oral_geometry.py \
             tests/test_avatar_production_readiness.py \
             tests/test_bind_balsam_avatar_morphs.py \
             tests/test_mhr_primary_rig_contract.py \
