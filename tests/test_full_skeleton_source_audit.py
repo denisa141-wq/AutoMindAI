@@ -11,8 +11,8 @@ assert data["canonical_rig"]["immutable"] is True
 assert data["canonical_rig"]["source_bones_modified"] is False
 assert data["canonical_rig"]["bind_pose_modified"] is False
 assert data["canonical_rig"]["skin_weights_modified"] is False
-assert data["internal_project_state"]["existing_additional_bones_spec"]["listed_additional_object_count"] == 190
-assert "six auditory ossicles are not separately enumerated" in data["internal_project_state"]["existing_additional_bones_spec"]["gaps"]
+assert data["internal_project_state"]["existing_additional_bones_spec"]["listed_additional_object_count"] == 196
+assert "six auditory ossicle entries are now listed, but their source geometry has not been downloaded, measured or validated" in data["internal_project_state"]["existing_additional_bones_spec"]["gaps"]
 assert data["internal_project_state"]["mhr_legacy_mapping"]["mapped_body_joint_count"] == 47
 assert data["internal_project_state"]["mhr_legacy_mapping"]["total_mhr_joints"] == 126
 assert data["internal_project_state"]["mhr_legacy_mapping"]["status"] == "mapping_contract_only_transfer_not_yet_performed"
