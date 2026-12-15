@@ -9,7 +9,8 @@ def sha256(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""): digest.update(chunk)
     return digest.hexdigest()
 def object_bounds(objects):
-    points = [obj.matrix_world @ corner for obj in objects if obj.type == "MESH" for corner in obj.bound_box]
+    from mathutils import Vector
+    points = [obj.matrix_world @ Vector(corner) for obj in objects if obj.type == "MESH" for corner in obj.bound_box]
     if not points: raise RuntimeError("Extracted anatomy has no mesh bounds")
     return {"min": [min(p[i] for p in points) for i in range(3)], "max": [max(p[i] for p in points) for i in range(3)]}
 def main():
