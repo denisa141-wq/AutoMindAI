@@ -183,5 +183,44 @@
     "require_units_axes_origin_handedness_review": true,
     "require_joint_surface_and_landmark_review": true,
     "require_six_orthographic_views": true
+  },
+  "internal_project_state": {
+    "existing_additional_bones_spec": {
+      "path": "docs/MHR_ADDITIONAL_BONES_LOCATION_DIMENSIONS_RU.md",
+      "status": "EXISTING_REFERENCE_SPEC_NOT_PRODUCTION_GEOMETRY",
+      "listed_additional_object_count": 190,
+      "covers": [
+        "scapulae",
+        "radii",
+        "ulnae",
+        "carpals",
+        "metacarpals",
+        "hand_phalanges",
+        "fibulae",
+        "patellae",
+        "tarsals",
+        "metatarsals",
+        "foot_phalanges",
+        "ribs",
+        "sternum",
+        "24_movable_vertebrae",
+        "sacrum",
+        "coccyx",
+        "hyoid",
+        "22_skull_bones"
+      ],
+      "gaps": [
+        "six auditory ossicles are not separately enumerated",
+        "the 190 additional objects are not a complete 206-bone inventory by themselves",
+        "no verified one-to-one geometry mapping from MHR-126 to all 206 bones"
+      ]
+    },
+    "mhr_legacy_mapping": {
+      "path": "assets/mhr_skeleton_mapping_v1.json",
+      "total_mhr_joints": 126,
+      "mapped_body_joint_count": 47,
+      "target": "legacy AutoMindAI semantic rig, not the 206-bone anatomical skeleton",
+      "status": "mapping_contract_only_transfer_not_yet_performed"
+    }
   }
 }
