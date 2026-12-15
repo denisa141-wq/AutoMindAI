@@ -11,6 +11,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/open-anatomy-skull-audit.yml
 .github/workflows/purge-legacy-66bone-history.yml
 .github/workflows/qt-build.yml
+.github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/ue56-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
@@ -80,6 +81,7 @@ assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
 assets/mhr_skeleton_mapping_v1.json
 assets/open_anatomy_source_manifest.json
+assets/skull_mhr126_attachment.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
@@ -164,7 +166,9 @@ docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
+docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
+docs/anatomy/SKULL_TO_MHR126_INTEGRATION.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
@@ -462,6 +466,7 @@ tests/test_open_anatomy_skull_import.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
 tests/test_sam3d_mhr_worker.py
+tests/test_skull_mhr_contract.py
 tests/test_unreal_companion_client_contract.py
 tests/test_unreal_face_curve_driver_contract.py
 tests/test_validate_avatar_glb.py
@@ -485,6 +490,7 @@ tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
 tools/build_balsam_avatar.py
+tools/build_skull_mhr_calibration_scene.py
 tools/calibrate_mhr_175cm_disposable.py
 tools/canora_worker.py
 tools/cleanup_repo.sh
@@ -515,6 +521,7 @@ tools/validate_avatar_production_readiness.py
 tools/validate_avatar_proportions.py
 tools/validate_balsam_avatar.py
 tools/validate_mhr_disposable_deformation.py
+tools/validate_skull_mhr_calibration_report.py
 tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
