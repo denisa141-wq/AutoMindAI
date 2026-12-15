@@ -1,4 +1,4 @@
-"""Build a non-destructive MHR-126/skull measurement scene; never attach or edit source rigs."""
+"""Build an MHR-126 scene with cranium and mandible joined into one mesh object."""
 from __future__ import annotations
 import argparse, hashlib, json, math, sys
 from pathlib import Path
@@ -385,30 +385,54 @@ def main():
                         "rest_world_matrix": matrix_rows(rig.matrix_world @ b.matrix_local),
                         "head_world": vector(rig.matrix_world @ b.head_local),
                         "tail_world": vector(rig.matrix_world @ b.tail_local)}
-    mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
-                  "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world)} for o in (cranium, mandible)]
-    report = {"schema_version": 2, "status": "RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION",
+    component_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
+                       "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world)} for o in (cranium, mandible)]
+    a.output_blend.parent.mkdir(parents=True, exist_ok=True); a.report.parent.mkdir(parents=True, exist_ok=True)
+    preview_report = render_visual_previews(a.output_blend.parent / "previews", cranium, mandible, rig, meshes)
+    report = {"schema_version": 4, "status": "RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION",
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
       "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
         "joint_signature_sha256": before["joints"], "skin_weight_signature_sha256": before["weights"],
         "mesh_geometry_signature_sha256": before["geometry"], "joints": joints},
-      "skull_reference": {"mesh_objects": mesh_rows, "cranium_object": cranium.name, "mandible_object": mandible.name},
+      "skull_reference": {"mesh_objects": [], "components": component_rows,
+        "object_count": 1, "component_count": 2},
       "attachment": {"cranium_target": "c_head", "mandible_target": "c_jaw", "transforms_calibrated": False,
-        "objects_parented": False, "rigid_armature_bindings_created": True,
-        "binding_mode": "single_joint_vertex_group_and_armature_modifier",
+        "objects_parented": False, "objects_joined": True, "rigid_armature_bindings_created": True,
+        "binding_mode": "single_joint_vertex_groups_on_one_mesh_object",
         "source_mesh_transforms_preserved": True, "mhr_rig_modified": False,
         "mhr_body_weights_modified": False, "meshes_welded": False,
         "jaw_pivot_validation": "PENDING_REVIEW",
-        "reason": "Both source meshes are rigidly bound to their designated MHR joints; jaw pivot and neutral fit require pose validation."},
+        "reason": "Cranium and mandible are one Blender mesh object with disconnected geometry islands and separate c_head/c_jaw vertex groups; jaw pivot and neutral fit require pose validation."},
       "validation": {"mhr_126_immutable_contract": "PASS", "mhr_joint_signature_stable_during_import": "PASS",
         "mhr_skin_weights_stable_during_import": "PASS", "mhr_mesh_geometry_stable_during_import": "PASS",
-        "separate_nonempty_skull_and_mandible": "PASS", "rigid_attachment_binding": "PASS", "neutral_alignment": "PENDING_REVIEW",
-        "jaw_articulation": "PENDING", "facial_runtime": "NOT_TESTED", "blender_visual_review": "PENDING", "ue56_runtime": "PENDING"}}
-    a.output_blend.parent.mkdir(parents=True, exist_ok=True); a.report.parent.mkdir(parents=True, exist_ok=True)
-    preview_report = render_visual_previews(a.output_blend.parent / "previews", cranium, mandible, rig, meshes)
-    report["visual_previews"] = preview_report
-    report["validation"]["visual_preview_render"] = "PASS"
+        "separate_nonempty_skull_and_mandible": "PASS", "single_blender_mesh_object": "PASS",
+        "rigid_attachment_binding": "PASS", "neutral_alignment": "PENDING_REVIEW",
+        "jaw_articulation": "PENDING", "facial_runtime": "NOT_TESTED", "blender_visual_review": "PENDING", "ue56_runtime": "PENDING"},
+      "visual_previews": preview_report}
+    # Join the two anatomical parts into one Blender object without welding vertices.
+    # Their distinct vertex groups preserve independent c_head and c_jaw deformation.
+    bpy.ops.object.select_all(action="DESELECT")
+    cranium.select_set(True)
+    mandible.select_set(True)
+    bpy.context.view_layer.objects.active = cranium
+    bpy.ops.object.join()
+    joined = cranium
+    joined.name = "Skull_Cranium_Mandible"
+    joined["automindai_components"] = "cranium;mandible"
+    joined["automindai_component_joint_bindings"] = "cranium:c_head;mandible:c_jaw"
+    joined["automindai_single_mesh_object"] = True
+    armature_modifiers = [m for m in joined.modifiers if m.type == "ARMATURE" and m.object == rig]
+    if len(armature_modifiers) != 1:
+        raise RuntimeError(f"Joined anatomy must have exactly one MHR armature modifier; found {len(armature_modifiers)}")
+    for group_name in ("c_head", "c_jaw"):
+        group = joined.vertex_groups.get(group_name)
+        if group is None:
+            raise RuntimeError(f"Joined anatomy lost required vertex group {group_name}")
+    report["skull_reference"]["mesh_objects"] = [{
+        "name": joined.name, "vertices": len(joined.data.vertices), "polygons": len(joined.data.polygons),
+        "bounds_world": bounds(joined), "world_matrix": matrix_rows(joined.matrix_world)}]
+    report["validation"]["single_blender_mesh_object"] = "PASS"
     bpy.ops.wm.save_as_mainfile(filepath=str(a.output_blend.resolve()))
     tmp = a.report.with_name(a.report.name + ".tmp")
     tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
