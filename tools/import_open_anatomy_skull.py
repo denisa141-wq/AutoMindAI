@@ -63,6 +63,8 @@ def mesh_component_face_groups(obj, tolerance=1e-6):
         raise ValueError("Component audit tolerance must be positive")
     bm = bmesh.new()
     bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    bm.faces.index_update()
     edge_faces = {}
     for face in bm.faces:
         for edge in face.edges:
@@ -92,7 +94,7 @@ def mesh_component_face_groups(obj, tolerance=1e-6):
                         unseen.remove(neighbor)
                         stack.append(neighbor)
                         faces.append(neighbor)
-        groups.append(faces)
+        groups.append([face.index for face in faces])
     bm.free()
     return groups
 
@@ -116,16 +118,17 @@ def mesh_component_details(obj):
     """Describe every edge-connected face island; diagnostics only, no geometry edits."""
     groups = mesh_component_face_groups(obj)
     components = []
-    for faces in groups:
-        verts = {vertex for face in faces for vertex in face.verts}
-        world = [obj.matrix_world @ vertex.co for vertex in verts]
+    for face_indices in groups:
+        polygons = [obj.data.polygons[index] for index in face_indices]
+        vertex_indices = {vertex_index for face in polygons for vertex_index in face.vertices}
+        world = [obj.matrix_world @ obj.data.vertices[index].co for index in vertex_indices]
         minimum = [min(float(point[i]) for point in world) for i in range(3)]
         maximum = [max(float(point[i]) for point in world) for i in range(3)]
         center = [sum(float(point[i]) for point in world) / len(world) for i in range(3)]
         components.append({
-            "face_count": len(faces),
-            "vertex_count": len(verts),
-            "surface_area": sum(float(face.calc_area()) for face in faces),
+            "face_count": len(polygons),
+            "vertex_count": len(vertex_indices),
+            "surface_area": sum(float(face.area) for face in polygons),
             "bounds_world": {"min": minimum, "max": maximum},
             "centroid_world": center,
         })
