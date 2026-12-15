@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "integration_id": "open_anatomy_skull_to_mhr126",
-  "status": "pending_calibration",
+  "status": "rigid_attachment_created_pending_pose_validation",
   "source": {
     "name": "Open Anatomy 3D",
     "commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
@@ -20,14 +20,14 @@
     "cranium": {
       "source_node": "skull",
       "attachment_joint": "c_head",
-      "transform_status": "pending",
+      "transform_status": "source_transform_preserved_rigid_armature_binding",
       "matrix_source": null,
       "local_matrix": null
     },
     "mandible": {
       "source_node": "mandible",
       "attachment_joint": "c_jaw",
-      "transform_status": "pending",
+      "transform_status": "source_transform_preserved_rigid_armature_binding",
       "matrix_source": null,
       "local_matrix": null
     }
@@ -40,22 +40,23 @@
     "skin_weights_transferred": false
   },
   "calibration": {
-    "status": "pending",
+    "status": "pending_pose_validation",
     "coordinate_frame": null,
     "blender_version": null,
     "mhr_neutral_pose_reference": null,
     "landmarks": [],
     "reviewer": null,
     "evidence": [],
-    "notes": "Do not fill transforms by estimation. Calibrate both assets in one scene."
+    "notes": "Both meshes are rigidly bound to c_head and c_jaw respectively using single-joint vertex groups and an Armature modifier. Source mesh transforms and the canonical MHR-126 rig are preserved. Jaw pivot and neutral fit remain to be validated; no transform offsets are fabricated."
   },
   "validation": {
-    "mhr_126_contract": "pending",
-    "object_separation": "pending",
-    "neutral_alignment": "pending",
+    "mhr_126_contract": "pending_ci",
+    "object_separation": "pass",
+    "neutral_alignment": "pending_review",
     "jaw_articulation": "pending",
     "facial_runtime": "pending",
     "blender_visual_review": "pending",
-    "ue56_runtime": "pending"
+    "ue56_runtime": "pending",
+    "rigid_attachment_binding": "implemented_pending_ci"
   }
 }
