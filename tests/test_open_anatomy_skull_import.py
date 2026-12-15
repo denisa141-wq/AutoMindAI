@@ -46,7 +46,10 @@ def test_component_forensics_reports_each_island_without_mutation():
     source = SCRIPT.read_text(encoding="utf-8")
     assert "def mesh_component_details(obj):" in source
     assert '"component_count": len(components)' in source
-    assert '"surface_area": sum(float(face.area) for face in polygons)' in source
+    assert '"surface_area_world": sum(world_areas[index] for index in face_indices)' in source
+    assert "def polygon_world_areas(obj):" in source
+    assert "edge_a.cross(edge_b).length" in source
+    assert "zero_area_faces = sum(1 for area in world_areas if area <= 1e-12)" in source
     assert '"bounds_world": {"min": minimum, "max": maximum}' in source
     assert '"centroid_world": center' in source
     assert '"interpretation": "Descriptive geometry only; component size does not establish whether a fragment is anatomical or noise."' in source
