@@ -79,6 +79,45 @@ def test_source_glb_node_transform_audit_reads_authored_hierarchy_without_mutati
     assert source.read_bytes() == before
 
 
+
+def test_source_glb_node_transform_audit_rejects_cycles(tmp_path):
+    nodes = [
+        {"name": "skeleton", "children": [1]},
+        {"name": "skull", "children": [0, 2]},
+        {"name": "mandible"},
+    ]
+    document = {"asset": {"version": "2.0"}, "nodes": nodes}
+    payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    payload += b" " * ((4 - len(payload) % 4) % 4)
+    chunk = struct.pack("<II", len(payload), 0x4E4F534A) + payload
+    glb = struct.pack("<4sII", b"glTF", 2, 12 + len(chunk)) + chunk
+    source = tmp_path / "cyclic-source.glb"
+    source.write_bytes(glb)
+
+    import pytest
+    with pytest.raises(ValueError, match="Cycle detected"):
+        _IMPORTER.source_glb_node_transform_audit(source)
+
+
+def test_source_glb_node_transform_audit_rejects_invalid_child_indices(tmp_path):
+    nodes = [
+        {"name": "skeleton", "children": [999]},
+        {"name": "skull"},
+        {"name": "mandible"},
+    ]
+    document = {"asset": {"version": "2.0"}, "nodes": nodes}
+    payload = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    payload += b" " * ((4 - len(payload) % 4) % 4)
+    chunk = struct.pack("<II", len(payload), 0x4E4F534A) + payload
+    glb = struct.pack("<4sII", b"glTF", 2, 12 + len(chunk)) + chunk
+    source = tmp_path / "invalid-child.glb"
+    source.write_bytes(glb)
+
+    import pytest
+    with pytest.raises(ValueError, match="Invalid child node index"):
+        _IMPORTER.source_glb_node_transform_audit(source)
+
+
 def test_import_policy_is_non_destructive_and_requires_runtime_validation():
     policy = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["integration_policy"]
     assert policy["preserve_existing_automindai_rig"] is True
