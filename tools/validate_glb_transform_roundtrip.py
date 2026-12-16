@@ -26,11 +26,18 @@ def authored_matrix(node):
         if not isinstance(values, list) or len(values) != 16:
             raise ValueError("GLB matrix must contain 16 values")
         return [[float(values[c * 4 + r]) for c in range(4)] for r in range(4)]
-    t = node.get("translation", [0.0, 0.0, 0.0])
-    q = node.get("rotation", [0.0, 0.0, 0.0, 1.0])
-    s = node.get("scale", [1.0, 1.0, 1.0])
-    if len(t) != 3 or len(q) != 4 or len(s) != 3:
+    # Explicit null values from some exporters have the same identity defaults as omitted TRS.
+    t = node.get("translation")
+    q = node.get("rotation")
+    s = node.get("scale")
+    t = [0.0, 0.0, 0.0] if t is None else t
+    q = [0.0, 0.0, 0.0, 1.0] if q is None else q
+    s = [1.0, 1.0, 1.0] if s is None else s
+    if (not isinstance(t, (list, tuple)) or not isinstance(q, (list, tuple))
+            or not isinstance(s, (list, tuple)) or len(t) != 3 or len(q) != 4 or len(s) != 3):
         raise ValueError("Invalid GLB TRS component length")
+    if not all(math.isfinite(float(value)) for value in (*t, *q, *s)):
+        raise ValueError("GLB TRS contains non-finite values")
     x, y, z, w = map(float, q)
     norm = math.sqrt(x*x + y*y + z*z + w*w)
     if not math.isfinite(norm) or norm <= 1e-12:
