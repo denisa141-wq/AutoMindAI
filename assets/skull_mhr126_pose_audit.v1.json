@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "id": "skull_mhr126_pose_audit_v1",
+  "schema_version": 2,
+  "id": "skull_mhr126_pose_audit_v2",
   "status": "BLOCKED_PENDING_NEUTRAL_POSE_AND_JAW_PIVOT_REVIEW",
   "source": {
     "repository": "https://github.com/MervinR07/open-anatomy-3d",
@@ -11,8 +11,9 @@
   },
   "environment": {
     "blender": "4.2.23 LTS",
-    "workflow_run": 49661814223,
-    "artifact_id": 16937780757
+    "workflow_run": 49689526002,
+    "artifact_id": 16949064556,
+    "head_sha": "972e03681f7de55821972765528e974d8c29047e"
   },
   "mhr": {
     "armature": "body_world",
@@ -25,13 +26,8 @@
   "meshes": {
     "cranium": {
       "object": "skull",
-      "vertices": 19941,
-      "polygons": 26372,
-      "connected_components": 40,
-      "tiny_components_under_10_faces": 6,
-      "small_components": 14,
-      "medium_components": 10,
-      "large_components": 10
+      "vertices": 21162,
+      "polygons": 26372
     },
     "mandible": {
       "object": "mandible",
@@ -40,20 +36,25 @@
     }
   },
   "attachment": {
-    "cranium_joint": "c_head",
-    "mandible_joint": "c_jaw",
+    "cranium_target": "c_head",
+    "mandible_target": "c_jaw",
     "separate_mesh_objects": true,
-    "rigid_single_joint_vertex_groups": true,
-    "source_mesh_transforms_preserved": true,
+    "transforms_calibrated": false,
+    "objects_parented": false,
+    "rigid_armature_bindings_created": false,
+    "binding_mode": "none",
+    "vertex_groups_created": false,
+    "armature_modifiers_created": false,
     "meshes_welded": false,
-    "skin_weights_transferred": false
+    "skin_weights_transferred": false,
+    "source_mesh_transforms_preserved": true
   },
   "diagnostics": {
-    "c_head_to_cranium_surface_distance_m": 0.0038978863,
-    "c_jaw_to_mandible_surface_distance_m": 0.0853946209,
-    "c_jaw_to_mandible_bounds_distance_m": 0.0482168198,
-    "method": "joint-to-nearest-mesh-surface proximity and world AABB distance; not anatomical landmark calibration",
-    "interpretation": "c_jaw proximity is a warning requiring TMJ condyle/fossa landmark review; the distance alone does not determine the correct pivot."
+    "c_head_to_cranium_surface_distance_m": 0.0038977058,
+    "c_jaw_to_mandible_surface_distance_m": 0.0853945687,
+    "c_jaw_to_mandible_bounds_distance_m": 0.0482167006,
+    "method": "joint-head to evaluated mesh nearest-surface and world AABB proximity only; not anatomical landmark calibration",
+    "interpretation": "The jaw joint is far from the mandible surface. Do not infer the TMJ pivot from proximity. Condyle, mandibular fossa, occlusion and neutral pose require landmark review."
   },
   "validation": {
     "mhr_126_immutable_contract": "PASS",
@@ -61,12 +62,13 @@
     "mhr_skin_weights_stable": "PASS",
     "mhr_mesh_geometry_stable": "PASS",
     "separate_nonempty_skull_and_mandible": "PASS",
-    "rigid_attachment_binding": "PASS",
+    "rigid_attachment_binding": "NOT_CREATED_BY_DESIGN",
     "neutral_alignment": "PENDING_REVIEW",
     "jaw_pivot_validation": "PENDING_REVIEW",
     "jaw_articulation": "PENDING",
     "facial_runtime": "NOT_TESTED",
     "unreal_engine_5_6": "PENDING",
+    "blender_visual_review": "PENDING",
     "visual_views_available": [
       "front",
       "left",
@@ -83,7 +85,8 @@
     "do_not_guess_translation_or_rotation": true,
     "do_not_weld_cranium_and_mandible": true,
     "do_not_modify_mhr_126": true,
-    "do_not_transfer_skin_weights": true
+    "do_not_transfer_skin_weights": true,
+    "do_not_create_bindings_before_landmark_approval": true
   },
   "source_mesh_topology": {
     "status": "EXPORTED_WITH_TOPOLOGY_WARNINGS",
