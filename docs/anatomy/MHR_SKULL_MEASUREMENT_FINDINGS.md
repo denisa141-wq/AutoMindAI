@@ -84,7 +84,7 @@ The paired Open Anatomy import report records a passing source-to-Blender matrix
 | `skull` | `[-0.00095276, 1.53801900, -0.00684215]` | 0.0889747180 |
 | `mandible` | `[-0.00107254, 1.45882928, 0.02870183]` | 0.0608848762 |
 
-These transforms were faithfully imported; the matrix audit does not indicate a conversion defect. The two source nodes have different authored scales (ratio approximately 1.4616), which must be treated as source data rather than silently normalized. The current report therefore establishes a real cross-asset alignment mismatch, but does not yet establish whether its cause is source anatomy placement, source node scaling, MHR neutral pose/orientation, or an incompatible reference pairing.
+These transforms were faithfully imported; the matrix audit does not indicate a conversion defect. The two source nodes have different authored scales (ratio approximately 1.46136), which must be treated as source data rather than silently normalized. The current report therefore establishes a real cross-asset alignment mismatch, but does not yet establish whether its cause is source anatomy placement, source node scaling, MHR neutral pose/orientation, or an incompatible reference pairing.
 
 The native MHR joint-head coordinates in the calibration scene are approximately:
 
