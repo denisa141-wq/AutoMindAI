@@ -37,9 +37,18 @@ def source_glb_node_transform_audit(filepath):
     """Capture authored node TRS/matrix and ancestry from the exact downloaded source GLB."""
     document = read_glb_json_document(filepath)
     nodes = document.get("nodes", [])
+    if not isinstance(nodes, list):
+        raise ValueError("GLB nodes must be an array")
     parents = {}
     for parent_index, node in enumerate(nodes):
-        for child_index in node.get("children", []):
+        if not isinstance(node, dict):
+            raise ValueError("GLB node %s must be an object" % parent_index)
+        children = node.get("children", [])
+        if not isinstance(children, list):
+            raise ValueError("GLB node %s children must be an array" % parent_index)
+        for child_index in children:
+            if type(child_index) is not int or child_index < 0 or child_index >= len(nodes):
+                raise ValueError("Invalid child node index %r on node %s" % (child_index, parent_index))
             if child_index in parents:
                 raise ValueError("GLB node has more than one parent: %s" % child_index)
             parents[child_index] = parent_index
@@ -52,8 +61,12 @@ def source_glb_node_transform_audit(filepath):
             raise ValueError("Expected exactly one source GLB node named '%s'; found %d" % (key, len(matches)))
         index, node = matches[0]
         chain = []
+        visited = {index}
         cursor = parents.get(index)
         while cursor is not None:
+            if cursor in visited:
+                raise ValueError("Cycle detected in GLB node hierarchy at node %s" % cursor)
+            visited.add(cursor)
             parent_node = nodes[cursor]
             chain.append({"index": cursor, "name": parent_node.get("name")})
             cursor = parents.get(cursor)
@@ -67,7 +80,7 @@ def source_glb_node_transform_audit(filepath):
             "translation": node.get("translation"),
             "rotation": node.get("rotation"),
             "scale": node.get("scale"),
-            "authored_transform_representation": "matrix" if "matrix" in node else "TRS",
+            "authored_transform_representation": "matrix" if "matrix" in node else "TRS/default",
             "source_node_transform_read_only": True,
         }
     return {
