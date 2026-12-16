@@ -57,6 +57,13 @@ def validate_scene_report(report):
             lo,hi,dim=(float(bounds[k][i]) for k in ("min","max","dimensions"))
             require(hi>=lo and dim>0 and math.isclose(dim,hi-lo,rel_tol=1e-5,abs_tol=1e-7), f"Invalid bounds: {item.get('name')} axis {i}")
     visual = report.get("visual_previews") or {}
+    if visual:
+        require(visual.get("attachment_created") is False,
+                "Visual preview must not claim an attachment was created")
+        require(visual.get("attachment_mode") == "none_measurement_only",
+                "Visual preview must report measurement-only mode")
+        require(visual.get("attachment_targets_intent") == {"skull": "c_head", "mandible": "c_jaw"},
+                "Visual preview attachment target intent is missing or invalid")
     proximity = visual.get("alignment_diagnostics")
     if proximity is not None:
         method = proximity.get("method")
