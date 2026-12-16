@@ -131,7 +131,11 @@ class SkullContractTests(unittest.TestCase):
             "operator_rna_properties": list(settings),
             "axis_source": "embedded_fbx_global_settings",
             "manual_axis_override_applied": False,
-            "embedded_axis_unit_metadata": "NOT_YET_DECODED_FROM_SOURCE_FBX",
+            "embedded_axis_unit_metadata": {
+                "fbx_version": 7400, "unit_scale_factor": 1.0, "original_unit_scale_factor": 1.0,
+                "front_axis": 1, "front_axis_sign": 1, "up_axis": 2, "up_axis_sign": 1,
+                "coord_axis": 0, "coord_axis_sign": 1,
+            },
         }
         r["mhr"]["scene_unit_settings"] = {
             "before_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
