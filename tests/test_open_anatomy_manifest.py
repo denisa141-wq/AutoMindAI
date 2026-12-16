@@ -44,7 +44,7 @@ def test_importer_records_source_node_transform_provenance_without_applying_it()
         assert f'"{field}"' in source
     assert '"capture_stage": "after_gltf_import_before_export"' in source
     assert '"transform_applied_by_audit": False' in source
-    assert "transform_audit\": object_transform_audit(obj)" in source
+    assert '"transform_audit": object_transform_audit(obj)' in source
 
 
 def test_import_policy_is_non_destructive_and_requires_runtime_validation():
