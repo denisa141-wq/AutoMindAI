@@ -9,6 +9,7 @@ on:
       - "docs/ANATOMICAL_SKULL_REFERENCE.md"
       - ".github/workflows/open-anatomy-skull-audit.yml"
       - "tests/test_open_anatomy_skull_import.py"
+      - "tests/test_glb_node_hierarchy_audit.py"
 permissions:
   contents: read
 jobs:
@@ -65,8 +66,8 @@ jobs:
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Record complete source GLB ancestor transforms and scene roots
         run: |
-          python tools/audit_glb_node_hierarchy.py \\
-            --source "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \\
+          python tools/audit_glb_node_hierarchy.py \
+            --source "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Render six-view skull component review
         run: |
