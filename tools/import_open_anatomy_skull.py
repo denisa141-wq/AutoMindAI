@@ -28,7 +28,7 @@ def read_glb_json_document(filepath):
         if end > len(data):
             raise ValueError("GLB chunk extends beyond declared file length")
         if chunk_type == 0x4E4F534A:
-            return json.loads(data[offset:end].decode("utf-8").rstrip(" \\x00"))
+            return json.loads(data[offset:end].decode("utf-8").rstrip(" \x00"))
         offset = end
     raise ValueError("GLB JSON chunk was not found")
 
