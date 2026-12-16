@@ -9,6 +9,7 @@ on:
       - "tools/blender_import_mhr_fbx.py"
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
+      - "tools/render_mhr_face_review.py"
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/mhr_parent_chain.py"
@@ -175,6 +176,13 @@ jobs:
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
 
+      - name: Render MHR LOD0 facial review views and shape-key inventory
+        run: |
+          blender --background --python-exit-code 1 \\
+            --python tools/render_mhr_face_review.py -- \\
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \\
+            --out "$RUNNER_TEMP/mhr-blender-report/face-review"
+
       - name: Install pytest for MHR regression tests
         run: python -m pip install --disable-pip-version-check pytest
 
@@ -206,6 +214,7 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_top.png
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_bottom.png
             ${{ runner.temp }}/mhr-blender-report/mhr_skeleton_preview_report.json
+            ${{ runner.temp }}/mhr-blender-report/face-review/
             ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
