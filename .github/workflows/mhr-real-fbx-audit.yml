@@ -218,3 +218,13 @@ jobs:
           if-no-files-found: warn
           compression-level: 0
           retention-days: 30
+
+      - name: Upload canonical MHR LOD0 rig asset for facial geometry work
+        if: always() && hashFiles('${{ runner.temp }}/mhr-blender-report/automindai_mhr_primary_126.glb') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-mhr-lod0-editable-source
+          path: ${{ runner.temp }}/mhr-blender-report/automindai_mhr_primary_126.glb
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
