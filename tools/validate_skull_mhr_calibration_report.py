@@ -27,7 +27,7 @@ def matrix(value, label):
 
 def validate_scene_report(report):
     warnings=[]
-    require(report.get("schema_version",1) in (1,2,3), "Unsupported scene report schema")
+    require(report.get("schema_version",1) in (1,2,3,4), "Unsupported scene report schema")
     schema = report.get("schema_version",1)
     require(report.get("status") == "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
             "Scene must remain measurement-only until anatomical landmarks are approved")
@@ -45,10 +45,42 @@ def validate_scene_report(report):
     for name in REQUIRED_JOINTS: matrix(joints[name].get("rest_world_matrix"), f"joint.{name}")
     if schema >= 3:
         imported = mhr.get("fbx_import") or {}
-        require(imported.get("operator") == "bpy.ops.import_scene.fbx"
-                and imported.get("use_anim") is False
-                and imported.get("automatic_bone_orientation") is False,
-                "MHR FBX import settings must explicitly preserve source bone orientation")
+        if schema == 3:
+            require(imported.get("operator") == "bpy.ops.import_scene.fbx"
+                    and imported.get("use_anim") is False
+                    and imported.get("automatic_bone_orientation") is False,
+                    "MHR FBX import settings must explicitly preserve source bone orientation")
+        else:
+            expected_settings = {
+                "use_manual_orientation": False, "axis_forward": "-Z", "axis_up": "Y",
+                "global_scale": 1.0, "bake_space_transform": False, "use_anim": False,
+                "ignore_leaf_bones": False, "force_connect_children": False,
+                "automatic_bone_orientation": False, "primary_bone_axis": "Y",
+                "secondary_bone_axis": "X", "use_prepost_rot": True,
+            }
+            require(imported.get("operator") == "bpy.ops.import_scene.fbx"
+                    and imported.get("settings") == expected_settings,
+                    "FBX coordinate/rest-pose import settings differ from the pinned contract")
+            require(imported.get("axis_source") == "embedded_fbx_global_settings"
+                    and imported.get("manual_axis_override_applied") is False
+                    and imported.get("embedded_axis_unit_metadata") == "NOT_YET_DECODED_FROM_SOURCE_FBX",
+                    "FBX embedded axis/unit metadata provenance is missing or overstated")
+            available = imported.get("operator_rna_properties")
+            require(isinstance(available, list) and set(expected_settings).issubset(available),
+                    "Blender FBX operator RNA does not expose all pinned import properties")
+            units = mhr.get("scene_unit_settings") or {}
+            for phase in ("before_import", "after_import"):
+                item = units.get(phase) or {}
+                require(item.get("system") in ("NONE", "METRIC", "IMPERIAL"),
+                        f"Invalid Blender scene unit system: {phase}")
+                require(isinstance(item.get("scale_length"), (int, float))
+                        and math.isfinite(float(item["scale_length"])) and item["scale_length"] > 0,
+                        f"Invalid Blender scene scale_length: {phase}")
+                require(isinstance(item.get("length_unit"), str)
+                        and isinstance(item.get("system_rotation"), str),
+                        f"Incomplete Blender scene unit settings: {phase}")
+            require(units["before_import"] == units["after_import"],
+                    "FBX import changed Blender scene unit settings")
         armature_transform = mhr.get("armature_object_transform") or {}
         matrix(armature_transform.get("matrix_world"), "mhr.armature_object_transform.matrix_world")
         matrix(armature_transform.get("matrix_basis"), "mhr.armature_object_transform.matrix_basis")
