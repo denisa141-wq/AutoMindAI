@@ -70,6 +70,8 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn("fill.location = camera.location - camera_right", source)
         self.assertIn('"world_scale": vector(o.matrix_world.to_scale())', source)
         self.assertIn('"attachment_created": False, "bindings": None', source)
+        self.assertIn('"attachment_mode": "none_measurement_only"', source)
+        self.assertIn('"attachment_targets_intent": {"skull": "c_head", "mandible": "c_jaw"}', source)
         self.assertNotIn('"attachment_created": True', source)
 
     def test_builder_renders_complete_anatomical_review_view_set(self):
