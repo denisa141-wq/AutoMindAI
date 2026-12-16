@@ -342,8 +342,8 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
             for value in (jaw_surface["distance_m"],) if value > 0.01
         ],
         "attachment_created": False,
-        "attachment_mode": "rigid_single_joint_armature_deform",
-        "attachment_bindings": {"skull": "c_head", "mandible": "c_jaw"},
+        "attachment_mode": "none_measurement_only",
+        "attachment_targets_intent": {"skull": "c_head", "mandible": "c_jaw"},
         "source_mesh_transforms_preserved": True,
         "jaw_pivot_validation": "PENDING_REVIEW",
     }
