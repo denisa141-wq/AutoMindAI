@@ -67,7 +67,8 @@ jobs:
         run: |
           blender --background --python-exit-code 1 \
             --python tools/import_open_anatomy_skull.py -- \
-            --source "$RUNNER_TEMP/open-anatomy/anatomy-female-decoded.glb" \
+            --source "$RUNNER_TEMP/open-anatomy/anatomy-female-decoded.glb"
+            --source-node-audit "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \ \
             --output "$RUNNER_TEMP/open-anatomy/skull-reference.glb" \
             --fbx-output "$RUNNER_TEMP/open-anatomy/skull-reference-unreal.fbx" \
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
