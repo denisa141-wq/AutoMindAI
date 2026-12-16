@@ -205,6 +205,11 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_right.png
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_top.png
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_bottom.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_front.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_left.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_right.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_three_quarter.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_rear.png
             ${{ runner.temp }}/mhr-blender-report/mhr_skeleton_preview_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
