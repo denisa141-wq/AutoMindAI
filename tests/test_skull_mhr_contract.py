@@ -109,6 +109,46 @@ class SkullContractTests(unittest.TestCase):
         with self.assertRaises(validator.ValidationError):
             validator.validate_scene_report(r)
 
+    def test_schema_v4_pins_fbx_coordinate_settings_and_scene_units(self):
+        r = scene()
+        r["schema_version"] = 4
+        for key in ("joint_signature_sha256", "skin_weight_signature_sha256", "mesh_geometry_signature_sha256"):
+            r["mhr"][key] = "a" * 64
+        r["validation"].update({
+            "mhr_joint_signature_stable_during_import": "PASS",
+            "mhr_skin_weights_stable_during_import": "PASS",
+            "mhr_mesh_geometry_stable_during_import": "PASS",
+        })
+        settings = {
+            "use_manual_orientation": False, "axis_forward": "-Z", "axis_up": "Y",
+            "global_scale": 1.0, "bake_space_transform": False, "use_anim": False,
+            "ignore_leaf_bones": False, "force_connect_children": False,
+            "automatic_bone_orientation": False, "primary_bone_axis": "Y",
+            "secondary_bone_axis": "X", "use_prepost_rot": True,
+        }
+        r["mhr"]["fbx_import"] = {
+            "operator": "bpy.ops.import_scene.fbx", "settings": settings,
+            "operator_rna_properties": list(settings),
+            "axis_source": "embedded_fbx_global_settings",
+            "manual_axis_override_applied": False,
+            "embedded_axis_unit_metadata": "NOT_YET_DECODED_FROM_SOURCE_FBX",
+        }
+        r["mhr"]["scene_unit_settings"] = {
+            "before_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
+            "after_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
+        }
+        r["mhr"]["armature_object_transform"] = {
+            "matrix_world": I, "matrix_basis": I, "location": [0.0, 0.0, 0.0],
+            "rotation_euler": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0],
+        }
+        for joint in r["mhr"]["required_joints"].values():
+            joint["head_armature_local"] = [0.0, 0.0, 0.0]
+            joint["tail_armature_local"] = [0.0, 0.0, 1.0]
+        validator.validate_scene_report(r)
+        r["mhr"]["fbx_import"]["settings"]["global_scale"] = 0.01
+        with self.assertRaises(validator.ValidationError):
+            validator.validate_scene_report(r)
+
     def test_builder_renders_complete_anatomical_review_view_set(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
         for view in ("front", "rear", "left", "right", "top", "bottom",
