@@ -38,6 +38,8 @@ jobs:
         run: python tools/update_file_manifest.py --check
       - name: Run Open Anatomy manifest contract checks
         run: python tests/test_open_anatomy_manifest.py
+      - name: Run skull MHR pose audit contract checks
+        run: python tests/test_skull_mhr126_pose_audit.py
       - name: Run full skeleton source audit contract checks
         run: python tests/test_full_skeleton_source_audit.py
       - name: Validate 206-bone reference inventory

@@ -327,7 +327,7 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
             "c_jaw_to_mandible_surface_distance_m"
             for value in (jaw_surface["distance_m"],) if value > 0.01
         ],
-        "attachment_created": True,
+        "attachment_created": False,
         "attachment_mode": "rigid_single_joint_armature_deform",
         "attachment_bindings": {"skull": "c_head", "mandible": "c_jaw"},
         "source_mesh_transforms_preserved": True,
@@ -363,19 +363,8 @@ def main():
     skull_meshes = [o for o in added if o.type == "MESH"]
     cranium, mandible = find_mesh(skull_meshes, "skull"), find_mesh(skull_meshes, "mandible")
     if cranium == mandible or cranium.data == mandible.data: raise RuntimeError("Cranium and mandible must remain separate meshes")
-    # Bind only the newly imported anatomy; never modify the MHR source rig or body.
-    attachment_bindings = ((cranium, "c_head"), (mandible, "c_jaw"))
-    for anatomy_obj, joint_name in attachment_bindings:
-        group = anatomy_obj.vertex_groups.get(joint_name) or anatomy_obj.vertex_groups.new(name=joint_name)
-        vertex_indices = [vertex.index for vertex in anatomy_obj.data.vertices]
-        if vertex_indices:
-            group.add(vertex_indices, 1.0, "REPLACE")
-        modifier = anatomy_obj.modifiers.new(name="MHR126_RigidAttachment", type="ARMATURE")
-        modifier.object = rig
-        modifier.use_vertex_groups = True
-        modifier.use_bone_envelopes = False
-        anatomy_obj["automindai_attachment_joint"] = joint_name
-        anatomy_obj["automindai_attachment_mode"] = "rigid_single_joint_armature_deform"
+    # Measurement-only preflight: do not create vertex groups or armature modifiers.
+    # Native landmarks and neutral-pose alignment must be reviewed before any binding.
     after, after_bones = rig_state(rig, meshes)
     if before != after or bone_rows != after_bones: raise RuntimeError("MHR bones, rest pose, weights or geometry changed during import")
     joints = {}
@@ -387,7 +376,7 @@ def main():
                         "tail_world": vector(rig.matrix_world @ b.tail_local)}
     mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
                   "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world)} for o in (cranium, mandible)]
-    report = {"schema_version": 2, "status": "RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION",
+    report = {"schema_version": 2, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
       "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
@@ -395,15 +384,15 @@ def main():
         "mesh_geometry_signature_sha256": before["geometry"], "joints": joints},
       "skull_reference": {"mesh_objects": mesh_rows, "cranium_object": cranium.name, "mandible_object": mandible.name},
       "attachment": {"cranium_target": "c_head", "mandible_target": "c_jaw", "transforms_calibrated": False,
-        "objects_parented": False, "rigid_armature_bindings_created": True,
-        "binding_mode": "single_joint_vertex_group_and_armature_modifier",
+        "objects_parented": False, "rigid_armature_bindings_created": False,
+        "binding_mode": "none",
         "source_mesh_transforms_preserved": True, "mhr_rig_modified": False,
-        "mhr_body_weights_modified": False, "meshes_welded": False,
+        "mhr_body_weights_modified": False, "weights_transferred": False, "meshes_welded": False,
         "jaw_pivot_validation": "PENDING_REVIEW",
-        "reason": "Both source meshes are rigidly bound to their designated MHR joints; jaw pivot and neutral fit require pose validation."},
+        "reason": "Measurement-only scene. No attachment, parenting, vertex groups or Armature modifiers are created until reviewed anatomical landmarks and neutral alignment are approved."},
       "validation": {"mhr_126_immutable_contract": "PASS", "mhr_joint_signature_stable_during_import": "PASS",
         "mhr_skin_weights_stable_during_import": "PASS", "mhr_mesh_geometry_stable_during_import": "PASS",
-        "separate_nonempty_skull_and_mandible": "PASS", "rigid_attachment_binding": "PASS", "neutral_alignment": "PENDING_REVIEW",
+        "separate_nonempty_skull_and_mandible": "PASS", "rigid_attachment_binding": "NOT_CREATED_BY_DESIGN", "neutral_alignment": "PENDING_REVIEW",
         "jaw_articulation": "PENDING", "facial_runtime": "NOT_TESTED", "blender_visual_review": "PENDING", "ue56_runtime": "PENDING"}}
     a.output_blend.parent.mkdir(parents=True, exist_ok=True); a.report.parent.mkdir(parents=True, exist_ok=True)
     preview_report = render_visual_previews(a.output_blend.parent / "previews", cranium, mandible, rig, meshes)

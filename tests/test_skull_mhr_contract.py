@@ -63,15 +63,17 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('for obj, materials in original_materials.items():', source)
         self.assertIn('obj.data.materials.append(source_material)', source)
 
-    def test_builder_creates_rigid_attachments_without_changing_mhr(self):
+    def test_builder_does_not_attach_before_landmarks_are_reviewed(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
-        self.assertIn('attachment_bindings = ((cranium, "c_head"), (mandible, "c_jaw"))', source)
-        self.assertIn('anatomy_obj.modifiers.new(name="MHR126_RigidAttachment", type="ARMATURE")', source)
-        self.assertIn('group.add(vertex_indices, 1.0, "REPLACE")', source)
-        self.assertIn('"mhr_rig_modified": False', source)
-        self.assertIn('"mhr_body_weights_modified": False', source)
-        self.assertIn('"attachment_created": True', source)
-    def test_rigid_attachment_report_contract_is_enforced(self):
+        self.assertIn("MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT", source)
+        self.assertIn('"attachment_created": False', source)
+        self.assertIn("Measurement-only preflight", source)
+        self.assertNotIn("MHR126_RigidAttachment", source)
+        self.assertNotIn("attachment_bindings =", source)
+        self.assertNotIn('group.add(vertex_indices, 1.0, "REPLACE")', source)
+        self.assertNotIn("anatomy_obj.modifiers.new", source)
+
+    def test_uncalibrated_rigid_attachment_report_is_rejected(self):
         report = scene()
         report["schema_version"] = 3
         report["status"] = "RIGID_ATTACHMENT_CREATED_PENDING_POSE_VALIDATION"
@@ -79,15 +81,9 @@ class SkullContractTests(unittest.TestCase):
             "binding_mode": "single_joint_vertex_group_and_armature_modifier",
             "mhr_rig_modified": False, "mhr_body_weights_modified": False})
         report["validation"]["rigid_attachment_binding"] = "PASS"
-        report["mhr"].update({"joint_signature_sha256":"a"*64, "skin_weight_signature_sha256":"b"*64,
-            "mesh_geometry_signature_sha256":"c"*64, "joints":{"c_head":{"rest_world_matrix":I}, "c_jaw":{"rest_world_matrix":I}}})
-        report["validation"].update({"mhr_joint_signature_stable_during_import":"PASS",
-            "mhr_skin_weights_stable_during_import":"PASS", "mhr_mesh_geometry_stable_during_import":"PASS"})
-        report["skull_reference"]["mesh_objects"] = [{"name":"skull","vertices":100,"polygons":120,"bounds_world":bounds()},
-            {"name":"mandible","vertices":20,"polygons":24,"bounds_world":bounds()}]
-        report["attachment"].update({"transforms_calibrated":False,"objects_parented":False,
-            "weights_transferred":False,"meshes_welded":False})
-        self.assertTrue(validator.validate_scene_report(report))
+        with self.assertRaises(validator.ValidationError):
+            validator.validate_scene_report(report)
+
     def test_valid_preflight_report(self):
         self.assertTrue(validator.validate_scene_report(scene()))
 
