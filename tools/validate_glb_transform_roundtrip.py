@@ -21,7 +21,7 @@ def transpose(a):
 
 
 def authored_matrix(node):
-    if "matrix" in node:
+    if node.get("matrix") is not None:
         values = node["matrix"]
         if not isinstance(values, list) or len(values) != 16:
             raise ValueError("GLB matrix must contain 16 values")
