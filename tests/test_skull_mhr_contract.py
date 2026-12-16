@@ -82,6 +82,13 @@ class SkullContractTests(unittest.TestCase):
     def test_schema_v3_records_and_validates_mhr_import_coordinate_frame(self):
         r = scene()
         r["schema_version"] = 3
+        for key in ("joint_signature_sha256", "skin_weight_signature_sha256", "mesh_geometry_signature_sha256"):
+            r["mhr"][key] = "a" * 64
+        r["validation"].update({
+            "mhr_joint_signature_stable_during_import": "PASS",
+            "mhr_skin_weights_stable_during_import": "PASS",
+            "mhr_mesh_geometry_stable_during_import": "PASS",
+        })
         r["mhr"]["fbx_import"] = {
             "operator": "bpy.ops.import_scene.fbx",
             "use_anim": False,
