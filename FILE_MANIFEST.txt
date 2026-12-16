@@ -534,6 +534,7 @@ tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
 tools/mhr_parent_chain.py
 tools/qwen3_tts_worker.py
+tools/render_mhr_face_review.py
 tools/render_mhr_skeleton_preview.py
 tools/render_skull_component_review.py
 tools/sam3d_mhr_worker.py
