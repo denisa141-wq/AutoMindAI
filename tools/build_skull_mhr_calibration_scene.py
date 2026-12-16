@@ -345,7 +345,8 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         "attachment_mode": "none_measurement_only",
         "attachment_targets_intent": {"skull": "c_head", "mandible": "c_jaw"},
         "source_mesh_transforms_preserved": True,
-        "jaw_pivot_validation": "PENDING_REVIEW",
+        "jaw_pivot_validation": "REVIEW_REQUIRED_MISMATCH" if jaw_surface["distance_m"] > 0.01 else "PENDING_REVIEW",
+        "jaw_pivot_surface_distance_m": jaw_surface["distance_m"],
     }
 
 def main():
@@ -403,7 +404,8 @@ def main():
         "binding_mode": "none",
         "source_mesh_transforms_preserved": True, "mhr_rig_modified": False,
         "mhr_body_weights_modified": False, "weights_transferred": False, "meshes_welded": False,
-        "jaw_pivot_validation": "PENDING_REVIEW",
+        "jaw_pivot_validation": "REVIEW_REQUIRED_MISMATCH" if preview_report["jaw_pivot_validation"] == "REVIEW_REQUIRED_MISMATCH" else "PENDING_REVIEW",
+        "jaw_pivot_surface_distance_m": preview_report["jaw_pivot_surface_distance_m"],
         "reason": "Measurement-only scene. No attachment, parenting, vertex groups or Armature modifiers are created until reviewed anatomical landmarks and neutral alignment are approved."},
       "validation": {"mhr_126_immutable_contract": "PASS", "mhr_joint_signature_stable_during_import": "PASS",
         "mhr_skin_weights_stable_during_import": "PASS", "mhr_mesh_geometry_stable_during_import": "PASS",
