@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "tools/import_open_anatomy_skull.py"
+      - "tools/audit_glb_node_hierarchy.py"
       - "tools/render_skull_component_review.py"
       - "docs/ANATOMICAL_SKULL_REFERENCE.md"
       - ".github/workflows/open-anatomy-skull-audit.yml"
@@ -61,6 +62,11 @@ jobs:
             --source-node-audit "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \
             --output "$RUNNER_TEMP/open-anatomy/skull-reference.glb" \
             --fbx-output "$RUNNER_TEMP/open-anatomy/skull-reference-unreal.fbx" \
+            --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
+      - name: Record complete source GLB ancestor transforms and scene roots
+        run: |
+          python tools/audit_glb_node_hierarchy.py \\
+            --source "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \\
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Render six-view skull component review
         run: |
