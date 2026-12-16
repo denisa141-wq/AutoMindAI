@@ -404,8 +404,7 @@ def main():
         "binding_mode": "none",
         "source_mesh_transforms_preserved": True, "mhr_rig_modified": False,
         "mhr_body_weights_modified": False, "weights_transferred": False, "meshes_welded": False,
-        "jaw_pivot_validation": "REVIEW_REQUIRED_MISMATCH" if preview_report["jaw_pivot_validation"] == "REVIEW_REQUIRED_MISMATCH" else "PENDING_REVIEW",
-        "jaw_pivot_surface_distance_m": preview_report["jaw_pivot_surface_distance_m"],
+        "jaw_pivot_validation": "PENDING_REVIEW",
         "reason": "Measurement-only scene. No attachment, parenting, vertex groups or Armature modifiers are created until reviewed anatomical landmarks and neutral alignment are approved."},
       "validation": {"mhr_126_immutable_contract": "PASS", "mhr_joint_signature_stable_during_import": "PASS",
         "mhr_skin_weights_stable_during_import": "PASS", "mhr_mesh_geometry_stable_during_import": "PASS",
@@ -414,6 +413,8 @@ def main():
     a.output_blend.parent.mkdir(parents=True, exist_ok=True); a.report.parent.mkdir(parents=True, exist_ok=True)
     preview_report = render_visual_previews(a.output_blend.parent / "previews", cranium, mandible, rig, meshes)
     report["visual_previews"] = preview_report
+    report["attachment"]["jaw_pivot_validation"] = preview_report["jaw_pivot_validation"]
+    report["attachment"]["jaw_pivot_surface_distance_m"] = preview_report["jaw_pivot_surface_distance_m"]
     report["validation"]["visual_preview_render"] = "PASS"
     bpy.ops.wm.save_as_mainfile(filepath=str(a.output_blend.resolve()))
     tmp = a.report.with_name(a.report.name + ".tmp")
