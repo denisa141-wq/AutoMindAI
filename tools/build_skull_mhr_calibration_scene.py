@@ -7,6 +7,39 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 JOINTS = ("c_head", "c_jaw")
 
+# Explicitly pin every FBX importer option that can affect the armature's
+# coordinate frame, scale, bone orientation, hierarchy, or rest pose.
+FBX_IMPORT_SETTINGS = {
+    "use_manual_orientation": False,
+    "axis_forward": "-Z",
+    "axis_up": "Y",
+    "global_scale": 1.0,
+    "bake_space_transform": False,
+    "use_anim": False,
+    "ignore_leaf_bones": False,
+    "force_connect_children": False,
+    "automatic_bone_orientation": False,
+    "primary_bone_axis": "Y",
+    "secondary_bone_axis": "X",
+    "use_prepost_rot": True,
+}
+
+
+def scene_unit_settings(scene):
+    units = scene.unit_settings
+    return {
+        "system": str(units.system),
+        "scale_length": float(units.scale_length),
+        "length_unit": str(units.length_unit),
+        "system_rotation": str(getattr(units, "system_rotation", "UNAVAILABLE")),
+    }
+
+
+def fbx_operator_rna_properties():
+    properties = bpy.ops.import_scene.fbx.get_rna_type().properties
+    return sorted(prop.identifier for prop in properties
+                  if prop.identifier not in {"rna_type", "filepath", "directory", "files", "filter_glob"})
+
 
 def digest(value):
     raw = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
@@ -362,7 +395,11 @@ def main():
     if len(outputs) != 2 or outputs & sources:
         p.error("Output paths must be distinct and must not overwrite source assets")
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
-    bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), use_anim=False, automatic_bone_orientation=False)
+    scene_units_before_import = scene_unit_settings(bpy.context.scene)
+    bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), **FBX_IMPORT_SETTINGS)
+    scene_units_after_import = scene_unit_settings(bpy.context.scene)
+    if scene_units_before_import != scene_units_after_import:
+        raise RuntimeError("FBX import unexpectedly changed Blender scene unit settings")
     mhr_objects = list(bpy.context.scene.objects)
     rigs = [o for o in mhr_objects if o.type == "ARMATURE"]
     meshes = [o for o in mhr_objects if o.type == "MESH"]
@@ -398,8 +435,14 @@ def main():
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
       "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
-        "fbx_import": {"operator": "bpy.ops.import_scene.fbx", "use_anim": False,
-          "automatic_bone_orientation": False},
+        "fbx_import": {"operator": "bpy.ops.import_scene.fbx",
+          "settings": dict(FBX_IMPORT_SETTINGS),
+          "operator_rna_properties": fbx_operator_rna_properties(),
+          "axis_source": "embedded_fbx_global_settings",
+          "manual_axis_override_applied": False,
+          "embedded_axis_unit_metadata": "NOT_YET_DECODED_FROM_SOURCE_FBX"},
+        "scene_unit_settings": {"before_import": scene_units_before_import,
+          "after_import": scene_units_after_import},
         "armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world),
           "matrix_basis": matrix_rows(rig.matrix_basis), "location": vector(rig.location),
           "rotation_euler": vector(rig.rotation_euler), "scale": vector(rig.scale)},
