@@ -79,6 +79,7 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check pytest
           python -m pytest -q tests/test_open_anatomy_skull_import.py
+          python -m unittest tests.test_glb_node_hierarchy_audit -v
       - name: Upload skull reference asset, report and license
         if: always()
         uses: actions/upload-artifact@v4
