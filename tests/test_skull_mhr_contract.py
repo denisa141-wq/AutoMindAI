@@ -133,6 +133,9 @@ class SkullContractTests(unittest.TestCase):
             "to_cranium_surface":{"distance_m":0.2,"nearest_surface_point_world":[0,0,0],"face_index":0},
             "to_mandible_surface":{"distance_m":0.01,"nearest_surface_point_world":[0,0,0],"face_index":1}}}}
         self.assertTrue(validator.validate_scene_report(r))
+        r["visual_previews"]["jaw_pivot_validation"]="PENDING_REVIEW"
+        with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
+        r["visual_previews"]["jaw_pivot_validation"]="REVIEW_REQUIRED_MISMATCH"
         r["visual_previews"]["candidate_joint_method"]="approved_attachment"
         with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
 
