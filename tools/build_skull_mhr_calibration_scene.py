@@ -266,9 +266,13 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
 
     views = {
         "front": Vector((0.0, -distance, 0.0)),
+        "rear": Vector((0.0, distance, 0.0)),
         "left": Vector((-distance, 0.0, 0.0)),
         "right": Vector((distance, 0.0, 0.0)),
         "top": Vector((0.0, 0.0, distance)),
+        "bottom": Vector((0.0, 0.0, -distance)),
+        "three_quarter_left": Vector((-distance, -distance, distance * 0.15)),
+        "three_quarter_right": Vector((distance, -distance, distance * 0.15)),
     }
     # Render through a strict allowlist. Hiding only the known MHR mesh list is
     # insufficient: imported FBX/glTF helper objects or additional mesh objects

@@ -63,6 +63,13 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('for obj, materials in original_materials.items():', source)
         self.assertIn('obj.data.materials.append(source_material)', source)
 
+    def test_builder_renders_complete_anatomical_review_view_set(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        for view in ("front", "rear", "left", "right", "top", "bottom",
+                     "three_quarter_left", "three_quarter_right"):
+            self.assertIn(f'"{view}": Vector(', source)
+        self.assertIn('f"skull_mhr_{view}.png"', source)
+
     def test_builder_does_not_attach_before_landmarks_are_reviewed(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
         self.assertIn("MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT", source)
