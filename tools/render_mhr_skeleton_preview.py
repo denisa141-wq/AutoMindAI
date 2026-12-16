@@ -265,7 +265,10 @@ def main():
         "bone_geometry": bone_geometry,
         "foot_bone_review": foot_bone_review,
         "png": rendered_views["front"],
-        "rendered_views": rendered_views,\n        "facial_surface_views": facial_views,\n        "facial_surface_meshes": [mesh.name for mesh in face_meshes],\n        "facial_surface_bounds_world": {"min": [round(float(v), 6) for v in face_low], "max": [round(float(v), 6) for v in face_high]},
+        "rendered_views": rendered_views,
+        "facial_surface_views": facial_views,
+        "facial_surface_meshes": [mesh.name for mesh in face_meshes],
+        "facial_surface_bounds_world": {"min": [round(float(v), 6) for v in face_low], "max": [round(float(v), 6) for v in face_high]},
         "source_meshes_hidden_from_render": len(source_meshes),
         "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Physical segment lengths are calculated from world-space endpoints after the armature object transform; local lengths are reported separately. Short-segment flags are relative review prompts, not anatomical failure verdicts. Original armature and source FBX are not modified. This is not a skin-deformation validation."
     }
