@@ -22,7 +22,10 @@ def read_glb_json(path):
         if end > len(data):
             raise ValueError("GLB chunk exceeds file length")
         if kind == 0x4E4F534A:
-            return json.loads(data[offset:end].decode("utf-8").rstrip(" \x00"))
+            document = json.loads(data[offset:end].decode("utf-8").rstrip(" \x00"))
+            if not isinstance(document, dict):
+                raise ValueError("GLB JSON root must be an object")
+            return document
         offset = end
     raise ValueError("GLB JSON chunk missing")
 
@@ -44,19 +47,38 @@ def node_transform(index, nodes):
 def audit(path):
     doc = read_glb_json(path)
     nodes = doc.get("nodes", [])
+    if not isinstance(nodes, list):
+        raise ValueError("GLB nodes must be an array")
     parents = {}
     for parent_index, node in enumerate(nodes):
-        for child in node.get("children", []):
+        if not isinstance(node, dict):
+            raise ValueError("GLB node %s must be an object" % parent_index)
+        children = node.get("children", [])
+        if not isinstance(children, list):
+            raise ValueError("GLB node %s children must be an array" % parent_index)
+        for child in children:
+            if type(child) is not int or child < 0 or child >= len(nodes):
+                raise ValueError("Invalid child node index %r on node %s" % (child, parent_index))
             if child in parents:
                 raise ValueError("Node has multiple parents: %s" % child)
             parents[child] = parent_index
+
     scene_rows = []
     for index, scene in enumerate(doc.get("scenes", [])):
+        if not isinstance(scene, dict):
+            raise ValueError("GLB scene %s must be an object" % index)
+        roots = scene.get("nodes", [])
+        if not isinstance(roots, list):
+            raise ValueError("GLB scene %s roots must be an array" % index)
+        for root in roots:
+            if type(root) is not int or root < 0 or root >= len(nodes):
+                raise ValueError("Invalid root node index %r in scene %s" % (root, index))
         scene_rows.append({
             "scene_index": index,
             "name": scene.get("name"),
-            "root_nodes": [node_transform(i, nodes) for i in scene.get("nodes", [])],
+            "root_nodes": [node_transform(i, nodes) for i in roots],
         })
+
     targets = {}
     for name in ("skull", "mandible"):
         matches = [i for i, n in enumerate(nodes) if str(n.get("name", "")).casefold() == name]
@@ -64,17 +86,20 @@ def audit(path):
             raise ValueError("Expected one '%s' node, found %d" % (name, len(matches)))
         idx = matches[0]
         ancestors = []
+        visited = {idx}
         cursor = parents.get(idx)
         while cursor is not None:
+            if cursor in visited:
+                raise ValueError("Cycle detected in GLB node hierarchy at node %s" % cursor)
+            visited.add(cursor)
             ancestors.append(node_transform(cursor, nodes))
             cursor = parents.get(cursor)
+        root_index = ancestors[-1]["index"] if ancestors else idx
         targets[name] = {
             "node": node_transform(idx, nodes),
             "ancestors_root_to_parent": list(reversed(ancestors)),
-            "root_node_index": ancestors[-1] if ancestors else None,
+            "root_node_index": root_index,
         }
-        if ancestors:
-            targets[name]["root_node_index"] = ancestors[-1]["index"]
     return {
         "source_file": Path(path).name,
         "source_sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
