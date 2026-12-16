@@ -72,6 +72,8 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('"attachment_created": False, "bindings": None', source)
         self.assertIn('"attachment_mode": "none_measurement_only"', source)
         self.assertIn('"attachment_targets_intent": {"skull": "c_head", "mandible": "c_jaw"}', source)
+        self.assertIn('"jaw_pivot_validation": "REVIEW_REQUIRED_MISMATCH" if jaw_surface["distance_m"] > 0.01 else "PENDING_REVIEW"', source)
+        self.assertIn('"jaw_pivot_surface_distance_m": jaw_surface["distance_m"]', source)
         self.assertNotIn('"attachment_created": True', source)
 
     def test_builder_renders_complete_anatomical_review_view_set(self):
@@ -108,7 +110,8 @@ class SkullContractTests(unittest.TestCase):
     def test_surface_proximity_diagnostics_are_checked_without_calibrating(self):
         r=scene()
         r["visual_previews"]={"attachment_created":False,"attachment_mode":"none_measurement_only",
-          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"alignment_diagnostics":{
+          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"jaw_pivot_validation":"REVIEW_REQUIRED_MISMATCH",
+          "jaw_pivot_surface_distance_m":0.085,"alignment_diagnostics":{
           "method":"joint_head_to_world_AABB_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
           "c_head_to_cranium_surface":{"distance_m":0.003,"nearest_surface_point_world":[0.0,0.1,0.2],"face_index":12},
           "c_jaw_to_mandible_surface":{"distance_m":0.085,"nearest_surface_point_world":[0.1,0.2,0.3],"face_index":1288}},
@@ -120,7 +123,8 @@ class SkullContractTests(unittest.TestCase):
     def test_candidate_joint_diagnostics_are_proximity_only(self):
         r=scene()
         r["visual_previews"]={"attachment_created":False,"attachment_mode":"none_measurement_only",
-          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"alignment_diagnostics":{
+          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"jaw_pivot_validation":"REVIEW_REQUIRED_MISMATCH",
+          "jaw_pivot_surface_distance_m":0.1,"alignment_diagnostics":{
           "method":"joint_head_to_world_AABB_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
           "c_head_to_cranium_surface":{"distance_m":0.0,"nearest_surface_point_world":[0,0,0],"face_index":0},
           "c_jaw_to_mandible_surface":{"distance_m":0.1,"nearest_surface_point_world":[0,0,0],"face_index":1}},
@@ -135,7 +139,8 @@ class SkullContractTests(unittest.TestCase):
     def test_surface_diagnostic_cannot_claim_anatomical_calibration(self):
         r=scene()
         r["visual_previews"]={"attachment_created":False,"attachment_mode":"none_measurement_only",
-          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"alignment_diagnostics":{
+          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"jaw_pivot_validation":"PENDING_REVIEW",
+          "jaw_pivot_surface_distance_m":0.0,"alignment_diagnostics":{
           "method":"anatomical_calibration",
           "c_head_to_cranium_surface":{"distance_m":0.0,"nearest_surface_point_world":[0,0,0],"face_index":0},
           "c_jaw_to_mandible_surface":{"distance_m":0.0,"nearest_surface_point_world":[0,0,0],"face_index":0}}}
