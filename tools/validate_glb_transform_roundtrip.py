@@ -49,6 +49,20 @@ def authored_matrix(node):
     return out
 
 
+def authored_world_matrix(target):
+    ancestors = target.get("ancestors_root_to_parent", [])
+    if not isinstance(ancestors, list):
+        raise ValueError("GLB ancestor chain must be an array")
+    result = [[1.0 if r == c else 0.0 for c in range(4)] for r in range(4)]
+    for ancestor in ancestors:
+        if not isinstance(ancestor, dict):
+            raise ValueError("GLB ancestor transform must be an object")
+        result = mmul(result, authored_matrix(ancestor))
+    node = target.get("node")
+    if not isinstance(node, dict):
+        raise ValueError("Missing authored GLB target node")
+    return mmul(result, authored_matrix(node))
+
 def compare_report(report, tolerance=2e-5):
     audit = report.get("source_glb_hierarchy_audit") or {}
     targets = audit.get("targets") or {}
@@ -68,11 +82,21 @@ def compare_report(report, tolerance=2e-5):
         delta = max(abs(expected_blender[r][c] - actual[r][c]) for r in range(4) for c in range(4))
         if not math.isfinite(delta) or delta > tolerance:
             raise ValueError("%s source/import transform mismatch: max_abs_delta=%g tolerance=%g" % (name, delta, tolerance))
+        actual_world = (imported.get("transform_audit") or {}).get("matrix_world")
+        if not isinstance(actual_world, list) or len(actual_world) != 4 or any(not isinstance(row, list) or len(row) != 4 for row in actual_world):
+            raise ValueError("Missing Blender matrix_world for " + name)
+        expected_world = mmul(mmul(C, authored_world_matrix(targets[name])), transpose(C))
+        actual_world = [[float(v) for v in row] for row in actual_world]
+        world_delta = max(abs(expected_world[r][c] - actual_world[r][c]) for r in range(4) for c in range(4))
+        if not math.isfinite(world_delta) or world_delta > tolerance:
+            raise ValueError("%s source/import world transform mismatch: max_abs_delta=%g tolerance=%g" % (name, world_delta, tolerance))
         results[name] = {
             "status": "PASS",
-            "max_abs_matrix_delta": delta,
+            "max_abs_local_matrix_delta": delta,
+            "max_abs_world_matrix_delta": world_delta,
             "tolerance": tolerance,
-            "comparison": "Blender local matrix vs C * authored glTF local matrix * inverse(C)",
+            "local_comparison": "Blender matrix_local vs C * authored glTF local matrix * inverse(C)",
+            "world_comparison": "Blender matrix_world vs C * authored glTF ancestor-chain world matrix * inverse(C)",
         }
     return {"status": "PASS", "coordinate_conversion": "glTF Y-up to Blender Z-up", "nodes": results}
 
