@@ -74,7 +74,33 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('"attachment_targets_intent": {"skull": "c_head", "mandible": "c_jaw"}', source)
         self.assertIn('"jaw_pivot_validation": "REVIEW_REQUIRED_MISMATCH" if jaw_surface["distance_m"] > 0.01 else "PENDING_REVIEW"', source)
         self.assertIn('"jaw_pivot_surface_distance_m": jaw_surface["distance_m"]', source)
+        self.assertIn("automatic_bone_orientation=False", source)
+        self.assertIn('"armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world)', source)
+        self.assertIn('"head_armature_local": vector(b.head_local)', source)
         self.assertNotIn('"attachment_created": True', source)
+
+    def test_schema_v3_records_and_validates_mhr_import_coordinate_frame(self):
+        r = scene()
+        r["schema_version"] = 3
+        r["mhr"]["fbx_import"] = {
+            "operator": "bpy.ops.import_scene.fbx",
+            "use_anim": False,
+            "automatic_bone_orientation": False,
+        }
+        r["mhr"]["armature_object_transform"] = {
+            "matrix_world": I,
+            "matrix_basis": I,
+            "location": [0.0, 0.0, 0.0],
+            "rotation_euler": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+        }
+        for joint in r["mhr"]["required_joints"].values():
+            joint["head_armature_local"] = [0.0, 0.0, 0.0]
+            joint["tail_armature_local"] = [0.0, 0.0, 1.0]
+        validator.validate_scene_report(r)
+        r["mhr"]["fbx_import"]["automatic_bone_orientation"] = True
+        with self.assertRaises(validator.ValidationError):
+            validator.validate_scene_report(r)
 
     def test_builder_renders_complete_anatomical_review_view_set(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
