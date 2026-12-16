@@ -482,6 +482,7 @@ tests/test_open_anatomy_skull_import.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
 tests/test_sam3d_mhr_worker.py
+tests/test_skull_component_inventory.py
 tests/test_skull_mhr126_pose_audit.py
 tests/test_skull_mhr_contract.py
 tests/test_unreal_companion_client_contract.py
@@ -547,4 +548,3 @@ tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
 FILE_MANIFEST.txt
-tests/test_skull_component_inventory.py
