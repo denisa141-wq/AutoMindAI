@@ -36,6 +36,17 @@ def test_anatomy_catalog_counts_and_required_bones_are_consistent():
             "hand_l", "hand_r", "foot_l", "foot_r"} <= required
 
 
+def test_importer_records_source_node_transform_provenance_without_applying_it():
+    source = (ROOT / "tools" / "import_open_anatomy_skull.py").read_text(encoding="utf-8")
+    assert "def object_transform_audit(obj):" in source
+    for field in ("matrix_basis", "matrix_local", "matrix_parent_inverse",
+                  "matrix_world", "parent_chain", "dimensions_world"):
+        assert f'"{field}"' in source
+    assert '"capture_stage": "after_gltf_import_before_export"' in source
+    assert '"transform_applied_by_audit": False' in source
+    assert '"transform_audit": object_transform_audit(obj)' in source
+
+
 def test_import_policy_is_non_destructive_and_requires_runtime_validation():
     policy = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["integration_policy"]
     assert policy["preserve_existing_automindai_rig"] is True

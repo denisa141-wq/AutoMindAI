@@ -200,6 +200,34 @@ def mesh_component_details(obj):
     }
 
 
+def matrix_rows(matrix):
+    """Serialize a Blender 4x4 matrix without applying or modifying it."""
+    return [[float(matrix[row][column]) for column in range(4)] for row in range(4)]
+
+
+def object_transform_audit(obj):
+    """Capture imported glTF node transforms before export for provenance diagnostics."""
+    parent_chain = []
+    parent = obj.parent
+    while parent is not None:
+        parent_chain.append(parent.name)
+        parent = parent.parent
+    return {
+        "capture_stage": "after_gltf_import_before_export",
+        "parent": obj.parent.name if obj.parent else None,
+        "parent_chain": parent_chain,
+        "matrix_basis": matrix_rows(obj.matrix_basis),
+        "matrix_local": matrix_rows(obj.matrix_local),
+        "matrix_parent_inverse": matrix_rows(obj.matrix_parent_inverse),
+        "matrix_world": matrix_rows(obj.matrix_world),
+        "location": [float(value) for value in obj.location],
+        "rotation_euler": [float(value) for value in obj.rotation_euler],
+        "scale": [float(value) for value in obj.scale],
+        "dimensions_world": [float(value) for value in obj.dimensions],
+        "transform_applied_by_audit": False,
+    }
+
+
 def validate_exported_asset(filepath, kind):
     """Re-import an exported asset and audit the geometry that downstream tools receive."""
     import bpy
@@ -287,7 +315,7 @@ def main():
         duplicate_faces_removed = remove_exact_duplicate_faces(obj)
         degenerate_faces_removed = remove_degenerate_faces(obj)
         if not obj.data.vertices or not obj.data.polygons: raise RuntimeError("Geometry cleanup emptied mesh: " + obj.name)
-        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "degenerate_faces_removed": degenerate_faces_removed, "topology": mesh_component_stats(obj), "component_audit": mesh_component_details(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
+        rows.append({"name": obj.name, "vertices_before_cleanup": before_vertices, "vertices": len(obj.data.vertices), "faces_before_cleanup": before_faces, "faces": len(obj.data.polygons), "duplicate_faces_removed": duplicate_faces_removed, "degenerate_faces_removed": degenerate_faces_removed, "transform_audit": object_transform_audit(obj), "topology": mesh_component_stats(obj), "component_audit": mesh_component_details(obj), "triangles": sum(max(0, len(p.vertices)-2) for p in obj.data.polygons), "materials": [s.material.name if s.material else None for s in obj.material_slots]})
     bounds_before_export = object_bounds(selected)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in selected: obj.select_set(True)
