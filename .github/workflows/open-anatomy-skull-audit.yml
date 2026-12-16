@@ -5,12 +5,14 @@ on:
     paths:
       - "tools/import_open_anatomy_skull.py"
       - "tools/audit_glb_node_hierarchy.py"
+      - "tools/validate_glb_transform_roundtrip.py"
       - "tools/render_skull_component_review.py"
       - "docs/ANATOMICAL_SKULL_REFERENCE.md"
       - ".github/workflows/open-anatomy-skull-audit.yml"
       - "tests/test_open_anatomy_skull_import.py"
       - "tests/test_open_anatomy_manifest.py"
       - "tests/test_glb_node_hierarchy_audit.py"
+      - "tests/test_glb_transform_roundtrip.py"
 permissions:
   contents: read
 jobs:
@@ -83,6 +85,8 @@ jobs:
           python -m pytest -q tests/test_open_anatomy_skull_import.py
           python -m pytest -q tests/test_open_anatomy_manifest.py
           python -m unittest discover -s tests -p 'test_glb_node_hierarchy_audit.py' -v
+          python -m unittest discover -s tests -p 'test_glb_transform_roundtrip.py' -v
+          python tools/validate_glb_transform_roundtrip.py --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Upload skull reference asset, report and license
         if: always()
         uses: actions/upload-artifact@v4
