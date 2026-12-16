@@ -146,6 +146,63 @@ def main():
 
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out / "mhr_lod0_skeleton_preview.blend"))
 
+    # Render the actual imported head surface in close-up views for facial
+    # development. This is a camera/render operation only: no mesh, rig,
+    # morph target, bind-pose or weight data is edited.
+    face_meshes = []
+    face_points = []
+    for mesh in source_meshes:
+        group_lookup = {group.name: group.index for group in mesh.vertex_groups}
+        head_indices = {
+            group_lookup[name] for name in ("c_head", "c_jaw")
+            if name in group_lookup
+        }
+        if not head_indices:
+            continue
+        face_vertices = []
+        for vertex in mesh.data.vertices:
+            if any(a.group in head_indices and a.weight > 0.05 for a in vertex.groups):
+                world = mesh.matrix_world @ vertex.co
+                face_vertices.append(world.copy())
+        if face_vertices:
+            face_meshes.append(mesh)
+            face_points.extend(face_vertices)
+    if not face_points:
+        raise RuntimeError("No head/jaw weighted surface vertices found for facial preview")
+    for mesh in source_meshes:
+        mesh.hide_render = mesh not in face_meshes
+    arm.hide_render = True
+    face_low = Vector(tuple(min(p[i] for p in face_points) for i in range(3)))
+    face_high = Vector(tuple(max(p[i] for p in face_points) for i in range(3)))
+    face_center = (face_low + face_high) * 0.5
+    face_span_x = max(face_high.x - face_low.x, 0.1)
+    face_span_y = max(face_high.y - face_low.y, 0.1)
+    face_span_z = max(face_high.z - face_low.z, 0.1)
+    face_scale = max(face_span_x, face_span_y, face_span_z) * 1.28
+    scene.render.resolution_x = 1400
+    scene.render.resolution_y = 1400
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = face_scale
+    face_views = {
+        "front": (Vector((0, -1, 0.08)), Vector((0, 0, 1))),
+        "left": (Vector((-1, 0, 0.08)), Vector((0, 0, 1))),
+        "right": (Vector((1, 0, 0.08)), Vector((0, 0, 1))),
+        "three_quarter": (Vector((0.72, -0.72, 0.08)), Vector((0, 0, 1))),
+        "rear": (Vector((0, 1, 0.08)), Vector((0, 0, 1))),
+    }
+    facial_views = {}
+    for view_name, (direction, up_axis) in face_views.items():
+        camera.location = face_center + direction.normalized() * face_scale * 2.8
+        camera.rotation_euler = (face_center-camera.location).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = str(args.out / f"mhr_lod0_face_{view_name}.png")
+        bpy.ops.render.render(write_still=True)
+        facial_views[view_name] = f"mhr_lod0_face_{view_name}.png"
+    for mesh in source_meshes:
+        mesh.hide_render = True
+    arm.hide_render = False
+    scene.render.resolution_x = 1200
+    scene.render.resolution_y = 1600
+
     # Bone coordinates are armature-local; the imported armature object can carry
     # a non-identity scale. Use transformed world-space endpoints for all physical
     # length checks and keep local lengths only as diagnostic metadata.
@@ -208,7 +265,7 @@ def main():
         "bone_geometry": bone_geometry,
         "foot_bone_review": foot_bone_review,
         "png": rendered_views["front"],
-        "rendered_views": rendered_views,
+        "rendered_views": rendered_views,\n        "facial_surface_views": facial_views,\n        "facial_surface_meshes": [mesh.name for mesh in face_meshes],\n        "facial_surface_bounds_world": {"min": [round(float(v), 6) for v in face_low], "max": [round(float(v), 6) for v in face_high]},
         "source_meshes_hidden_from_render": len(source_meshes),
         "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Physical segment lengths are calculated from world-space endpoints after the armature object transform; local lengths are reported separately. Short-segment flags are relative review prompts, not anatomical failure verdicts. Original armature and source FBX are not modified. This is not a skin-deformation validation."
     }
