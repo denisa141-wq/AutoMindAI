@@ -362,7 +362,7 @@ def main():
     if len(outputs) != 2 or outputs & sources:
         p.error("Output paths must be distinct and must not overwrite source assets")
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
-    bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), use_anim=False)
+    bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), use_anim=False, automatic_bone_orientation=False)
     mhr_objects = list(bpy.context.scene.objects)
     rigs = [o for o in mhr_objects if o.type == "ARMATURE"]
     meshes = [o for o in mhr_objects if o.type == "MESH"]
@@ -387,15 +387,22 @@ def main():
         b = rig.data.bones[name]
         joints[name] = {"parent": b.parent.name if b.parent else None,
                         "rest_world_matrix": matrix_rows(rig.matrix_world @ b.matrix_local),
+                        "head_armature_local": vector(b.head_local),
+                        "tail_armature_local": vector(b.tail_local),
                         "head_world": vector(rig.matrix_world @ b.head_local),
                         "tail_world": vector(rig.matrix_world @ b.tail_local)}
     mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
                   "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world),
                   "world_scale": vector(o.matrix_world.to_scale())} for o in (cranium, mandible)]
-    report = {"schema_version": 2, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
+    report = {"schema_version": 3, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
       "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
+        "fbx_import": {"operator": "bpy.ops.import_scene.fbx", "use_anim": False,
+          "automatic_bone_orientation": False},
+        "armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world),
+          "matrix_basis": matrix_rows(rig.matrix_basis), "location": vector(rig.location),
+          "rotation_euler": vector(rig.rotation_euler), "scale": vector(rig.scale)},
         "joint_signature_sha256": before["joints"], "skin_weight_signature_sha256": before["weights"],
         "mesh_geometry_signature_sha256": before["geometry"], "joints": joints},
       "skull_reference": {"mesh_objects": mesh_rows, "cranium_object": cranium.name, "mandible_object": mandible.name},
