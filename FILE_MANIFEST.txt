@@ -552,3 +552,6 @@ tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
 FILE_MANIFEST.txt
+assets/facial_feature_development_v1.json
+docs/FACIAL_FEATURE_DEVELOPMENT_STAGE1.md
+tests/test_facial_feature_development_stage1.py
