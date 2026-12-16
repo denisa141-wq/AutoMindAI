@@ -294,6 +294,16 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
         for view, offset in views.items():
             camera.location = target + offset
             camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
+            # Keep review lighting camera-relative so rear/bottom views receive
+            # the same readable illumination as front/side views. These lights
+            # affect previews only; imported source materials and transforms are restored.
+            camera_basis = camera.rotation_euler.to_matrix()
+            camera_right = camera_basis @ Vector((1.0, 0.0, 0.0))
+            camera_up = camera_basis @ Vector((0.0, 1.0, 0.0))
+            key.location = camera.location + camera_right * (distance * 0.32) + camera_up * (distance * 0.42)
+            key.rotation_euler = (target - key.location).to_track_quat("-Z", "Y").to_euler()
+            fill.location = camera.location - camera_right * (distance * 0.38) - camera_up * (distance * 0.18)
+            fill.rotation_euler = (target - fill.location).to_track_quat("-Z", "Y").to_euler()
             path = (output_dir / f"skull_mhr_{view}.png").resolve()
             scene.render.filepath = str(path)
             bpy.ops.render.render(write_still=True)
@@ -379,7 +389,8 @@ def main():
                         "head_world": vector(rig.matrix_world @ b.head_local),
                         "tail_world": vector(rig.matrix_world @ b.tail_local)}
     mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
-                  "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world)} for o in (cranium, mandible)]
+                  "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world),
+                  "world_scale": vector(o.matrix_world.to_scale())} for o in (cranium, mandible)]
     report = {"schema_version": 2, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
@@ -406,7 +417,7 @@ def main():
     tmp = a.report.with_name(a.report.name + ".tmp")
     tmp.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     tmp.replace(a.report)
-    print(json.dumps({"status": report["status"], "joint_count": 126, "signatures": before, "attachment_created": True, "bindings": {"skull": "c_head", "mandible": "c_jaw"}}))
+    print(json.dumps({"status": report["status"], "joint_count": 126, "signatures": before, "attachment_created": False, "bindings": None}))
     return 0
 
 if __name__ == "__main__": raise SystemExit(main())
