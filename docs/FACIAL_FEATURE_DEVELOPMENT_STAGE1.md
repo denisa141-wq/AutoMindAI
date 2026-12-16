@@ -52,3 +52,18 @@ The current verified mapping remains the existing `assets/mhr_expression_map_v1.
 ## Current blockers
 
 The repository has no verified canonical MHR facial mesh payload available to this task. The identity profile and rig contract exist, but they do not supply the actual editable facial surface or facial landmarks. Therefore this stage records the design and test contract only; it does not claim that nose, ear, lip or eyebrow geometry has already been modified.
+
+## User-approved visual reference
+
+A user-supplied portrait GIF is the visual target for the avatar's face and overall presentation. Treat it as an appearance reference, not as a source mesh or anatomical measurement.
+
+Observed target characteristics:
+- Adult feminine face with a softly tapered oval/heart-shaped lower face, balanced cheek volume and a defined but rounded chin.
+- Nose: narrow, straight bridge; compact rounded tip; softly defined alar wings and natural nostril transitions. Avoid an exaggerated upturn or pinched nostrils.
+- Ears: visible, proportionate auricles with a natural helix/antihelix silhouette; partially framed by hair. Earrings in the reference are styling, not required anatomy.
+- Lips: medium-full, softly defined cupid's bow, fuller lower vermilion, muted natural rose tone; clear but not sharply outlined vermilion border.
+- Brows: dark, medium-full, cleanly groomed, gently angled/arched, with a natural taper; preserve individual hair direction rather than a solid painted shape.
+- Eyes and surrounding face: cool blue-grey eyes, balanced eyelids and subtle natural under-eye transitions. Keep the nose/lip/brow refinements coherent with this facial identity.
+- Overall rendering: realistic skin and fine surface detail, restrained makeup, cool silver hair, dark futuristic clothing/background. These styling elements guide presentation but must not be baked into facial geometry.
+
+Acceptance views: neutral front, profile and three-quarter, plus expression poses for lip seal, smile, pucker, jaw open and brow movement. Compare against the supplied portrait for overall likeness while preserving the native MHR rig and deformation data. Do not infer exact dimensions or hidden anatomy from this single portrait.
