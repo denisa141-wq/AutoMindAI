@@ -43,6 +43,21 @@ def validate_scene_report(report):
     joints=mhr.get("joints",mhr.get("required_joints",{}))
     require(REQUIRED_JOINTS.issubset(joints), "Missing c_head or c_jaw joint record")
     for name in REQUIRED_JOINTS: matrix(joints[name].get("rest_world_matrix"), f"joint.{name}")
+    if schema >= 3:
+        imported = mhr.get("fbx_import") or {}
+        require(imported.get("operator") == "bpy.ops.import_scene.fbx"
+                and imported.get("use_anim") is False
+                and imported.get("automatic_bone_orientation") is False,
+                "MHR FBX import settings must explicitly preserve source bone orientation")
+        armature_transform = mhr.get("armature_object_transform") or {}
+        matrix(armature_transform.get("matrix_world"), "mhr.armature_object_transform.matrix_world")
+        matrix(armature_transform.get("matrix_basis"), "mhr.armature_object_transform.matrix_basis")
+        numeric(armature_transform.get("location"), 3, "mhr.armature_object_transform.location")
+        numeric(armature_transform.get("rotation_euler"), 3, "mhr.armature_object_transform.rotation_euler")
+        numeric(armature_transform.get("scale"), 3, "mhr.armature_object_transform.scale")
+        for name in REQUIRED_JOINTS:
+            numeric(joints[name].get("head_armature_local"), 3, f"joint.{name}.head_armature_local")
+            numeric(joints[name].get("tail_armature_local"), 3, f"joint.{name}.tail_armature_local")
     skull=report.get("skull_reference") or {}
     meshes=skull.get("mesh_objects",skull.get("meshes",[]))
     require(isinstance(meshes,list) and len(meshes)==2, "Expected separate cranium and mandible meshes")
