@@ -5,6 +5,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from io_scene_fbx import import_fbx as fbx_importer, parse_fbx
 JOINTS = ("c_head", "c_jaw")
 
 # Explicitly pin every FBX importer option that can affect the armature's
@@ -32,6 +33,29 @@ def scene_unit_settings(scene):
         "scale_length": float(units.scale_length),
         "length_unit": str(units.length_unit),
         "system_rotation": str(getattr(units, "system_rotation", "UNAVAILABLE")),
+    }
+
+
+def fbx_embedded_global_settings(path):
+    # Use the exact parser shipped with Blender's enabled FBX importer. These
+    # are the same GlobalSettings values consumed by import_fbx.load().
+    root, version = parse_fbx.parse(str(path))
+    settings = fbx_importer.elem_find_first(root, b"GlobalSettings")
+    properties = fbx_importer.elem_find_first(settings, b"Properties70") if settings else None
+    if properties is None:
+        raise RuntimeError("Source FBX has no GlobalSettings/Properties70 block")
+    number = fbx_importer.elem_props_get_number
+    integer = fbx_importer.elem_props_get_integer
+    return {
+        "fbx_version": int(version),
+        "unit_scale_factor": float(number(properties, b"UnitScaleFactor", 1.0)),
+        "original_unit_scale_factor": float(number(properties, b"OriginalUnitScaleFactor", 1.0)),
+        "front_axis": int(integer(properties, b"FrontAxis", 1)),
+        "front_axis_sign": int(integer(properties, b"FrontAxisSign", 1)),
+        "up_axis": int(integer(properties, b"UpAxis", 2)),
+        "up_axis_sign": int(integer(properties, b"UpAxisSign", 1)),
+        "coord_axis": int(integer(properties, b"CoordAxis", 0)),
+        "coord_axis_sign": int(integer(properties, b"CoordAxisSign", 1)),
     }
 
 
@@ -396,6 +420,7 @@ def main():
         p.error("Output paths must be distinct and must not overwrite source assets")
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
     scene_units_before_import = scene_unit_settings(bpy.context.scene)
+    embedded_fbx_settings = fbx_embedded_global_settings(a.mhr_fbx.resolve())
     bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), **FBX_IMPORT_SETTINGS)
     scene_units_after_import = scene_unit_settings(bpy.context.scene)
     if scene_units_before_import != scene_units_after_import:
@@ -440,7 +465,7 @@ def main():
           "operator_rna_properties": fbx_operator_rna_properties(),
           "axis_source": "embedded_fbx_global_settings",
           "manual_axis_override_applied": False,
-          "embedded_axis_unit_metadata": "NOT_YET_DECODED_FROM_SOURCE_FBX"},
+          "embedded_axis_unit_metadata": embedded_fbx_settings},
         "scene_unit_settings": {"before_import": scene_units_before_import,
           "after_import": scene_units_after_import},
         "armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world),
