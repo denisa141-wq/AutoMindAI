@@ -466,6 +466,7 @@ tests/test_eye_optics_material_contract.py
 tests/test_full_skeleton_source_audit.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_glb_node_hierarchy_audit.py
+tests/test_glb_transform_roundtrip.py
 tests/test_legacy_66bone_history_audit.py
 tests/test_legacy_history_purge_workflow.py
 tests/test_mhr_bone_name_catalog_contract.py
@@ -543,6 +544,7 @@ tools/validate_avatar_glb.py
 tools/validate_avatar_production_readiness.py
 tools/validate_avatar_proportions.py
 tools/validate_balsam_avatar.py
+tools/validate_glb_transform_roundtrip.py
 tools/validate_mhr_disposable_deformation.py
 tools/validate_skull_mhr_calibration_report.py
 tools/validate_voice_pipeline.py
