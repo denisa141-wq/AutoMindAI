@@ -38,6 +38,29 @@ class TransformRoundtripTests(unittest.TestCase):
         self.assertEqual(result["nodes"]["skull"]["max_abs_local_matrix_delta"], 0.0)
         self.assertEqual(result["nodes"]["skull"]["max_abs_world_matrix_delta"], 0.0)
 
+    def test_null_trs_members_use_glTF_identity_defaults(self):
+        report = fixture()
+        report["source_glb_hierarchy_audit"]["targets"]["skull"]["node"] = {
+            "translation": None, "rotation": None, "scale": None
+        }
+        report["source_glb_hierarchy_audit"]["targets"]["mandible"]["node"] = {
+            "translation": None, "rotation": None, "scale": None
+        }
+        identity_blender = [
+            [1.0, 0.0, 0.0, 1.0],
+            [0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ]
+        for item in report["mesh_objects"]:
+            item["transform_audit"]["matrix_local"] = [
+                [1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0],
+                [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]
+            ]
+            item["transform_audit"]["matrix_world"] = identity_blender
+        result = compare_report(report)
+        self.assertEqual(result["status"], "PASS")
+
     def test_rejects_ancestor_world_transform_drift(self):
         report = fixture()
         report["mesh_objects"][0]["transform_audit"]["matrix_world"][0][3] += 0.01
