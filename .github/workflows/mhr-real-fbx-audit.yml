@@ -220,7 +220,7 @@ jobs:
           retention-days: 30
 
       - name: Upload canonical MHR LOD0 rig asset for facial geometry work
-        if: always() && hashFiles('${{ runner.temp }}/mhr-blender-report/automindai_mhr_primary_126.glb') != ''
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: automindai-mhr-lod0-editable-source
