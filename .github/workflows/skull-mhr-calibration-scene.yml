@@ -8,6 +8,7 @@ on:
       - "tools/validate_skull_mhr_calibration_report.py"
       - "tests/test_skull_mhr_contract.py"
       - "tools/import_open_anatomy_skull.py"
+      - "tools/audit_glb_node_hierarchy.py"
       - "assets/skull_mhr126_attachment.json"
       - ".github/workflows/skull-mhr-calibration-scene.yml"
   pull_request:
@@ -71,6 +72,11 @@ jobs:
             --source-node-audit "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \
             --output "$RUNNER_TEMP/open-anatomy/skull-reference.glb" \
             --fbx-output "$RUNNER_TEMP/open-anatomy/skull-reference-unreal.fbx" \
+            --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
+      - name: Record complete source GLB ancestor transforms and scene roots
+        run: |
+          python tools/audit_glb_node_hierarchy.py \\
+            --source "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \\
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Build common scene and record measured native transforms
         run: |
