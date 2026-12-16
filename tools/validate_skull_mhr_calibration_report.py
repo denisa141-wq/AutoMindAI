@@ -63,8 +63,22 @@ def validate_scene_report(report):
                     "FBX coordinate/rest-pose import settings differ from the pinned contract")
             require(imported.get("axis_source") == "embedded_fbx_global_settings"
                     and imported.get("manual_axis_override_applied") is False
-                    and imported.get("embedded_axis_unit_metadata") == "NOT_YET_DECODED_FROM_SOURCE_FBX",
+                    and isinstance(imported.get("embedded_axis_unit_metadata"), dict),
                     "FBX embedded axis/unit metadata provenance is missing or overstated")
+            embedded = imported["embedded_axis_unit_metadata"]
+            for key in ("unit_scale_factor", "original_unit_scale_factor"):
+                value = embedded.get(key)
+                require(isinstance(value, (int, float)) and not isinstance(value, bool)
+                        and math.isfinite(float(value)) and value > 0,
+                        f"Invalid embedded FBX unit scale: {key}")
+            require(isinstance(embedded.get("fbx_version"), int) and embedded["fbx_version"] >= 7100,
+                    "Unsupported or missing source FBX version")
+            for axis in ("front_axis", "up_axis", "coord_axis"):
+                require(isinstance(embedded.get(axis), int) and embedded[axis] in (0, 1, 2),
+                        f"Invalid embedded FBX axis index: {axis}")
+            for axis_sign in ("front_axis_sign", "up_axis_sign", "coord_axis_sign"):
+                require(isinstance(embedded.get(axis_sign), int) and embedded[axis_sign] in (-1, 1),
+                        f"Invalid embedded FBX axis sign: {axis_sign}")
             available = imported.get("operator_rna_properties")
             require(isinstance(available, list) and set(expected_settings).issubset(available),
                     "Blender FBX operator RNA does not expose all pinned import properties")
