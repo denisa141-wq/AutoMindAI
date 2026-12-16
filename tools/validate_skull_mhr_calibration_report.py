@@ -83,6 +83,17 @@ def validate_scene_report(report):
         require(isinstance(alignment_warnings, list) and all(isinstance(x, str) for x in alignment_warnings),
                 "Invalid alignment warning list")
 
+    jaw_distance = (visual.get("alignment_diagnostics") or {}).get("c_jaw_to_mandible_surface", {}).get("distance_m")
+    if jaw_distance is not None:
+        require(isinstance(jaw_distance, (int, float)) and not isinstance(jaw_distance, bool)
+                and math.isfinite(float(jaw_distance)) and jaw_distance >= 0,
+                "Invalid jaw-to-mandible surface distance")
+        expected_jaw_status = "REVIEW_REQUIRED_MISMATCH" if jaw_distance > 0.01 else "PENDING_REVIEW"
+        require(visual.get("jaw_pivot_validation") == expected_jaw_status,
+                "Jaw pivot must remain explicitly blocked when the c_jaw-to-mandible gap exceeds 10 mm")
+        require(math.isclose(float(visual.get("jaw_pivot_surface_distance_m", -1)), float(jaw_distance), rel_tol=1e-6, abs_tol=1e-9),
+                "Jaw pivot surface distance must match the measured diagnostic")
+
     candidate_joints = visual.get("candidate_joint_diagnostics", {})
     if candidate_joints:
         require(isinstance(candidate_joints, dict), "Invalid candidate joint diagnostics")
