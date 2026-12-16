@@ -63,6 +63,15 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('for obj, materials in original_materials.items():', source)
         self.assertIn('obj.data.materials.append(source_material)', source)
 
+    def test_preview_lighting_tracks_camera_and_reports_imported_world_scale(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn("camera_basis = camera.rotation_euler.to_matrix()", source)
+        self.assertIn("key.location = camera.location + camera_right", source)
+        self.assertIn("fill.location = camera.location - camera_right", source)
+        self.assertIn('"world_scale": vector(o.matrix_world.to_scale())', source)
+        self.assertIn('"attachment_created": False, "bindings": None', source)
+        self.assertNotIn('"attachment_created": True', source)
+
     def test_builder_renders_complete_anatomical_review_view_set(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
         for view in ("front", "rear", "left", "right", "top", "bottom",
