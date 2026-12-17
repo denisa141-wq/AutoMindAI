@@ -46,6 +46,9 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|MHR|Audio2Face")
     TMap<FName, FName> Audio2FaceToMetaHumanCurveNames;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|MHR|Audio2Face", meta=(ClampMin="0.1", ClampMax="3.0"))
+    float Audio2FaceFrameTimeoutSeconds = 0.5f;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|MHR")
     TObjectPtr<UAvatarFaceAnimationComponent> AvatarFaceComponent = nullptr;
 
@@ -86,6 +89,7 @@ public:
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 private:
     UFUNCTION()
@@ -93,4 +97,6 @@ private:
     void ResolveTargetComponents();
     static float SafeWeight(float Value);
     int64 LastAudio2FaceTimestampMicroseconds = -1;
+    bool bAudio2FaceStreamActive = false;
+    float LastAudio2FaceFrameSeconds = 0.0f;
 };
