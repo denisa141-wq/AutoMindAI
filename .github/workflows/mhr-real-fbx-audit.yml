@@ -111,7 +111,7 @@ jobs:
       - name: Verify and preserve the official MHR asset license
         run: |
           set -euo pipefail
-          license="$RUNNER_TEMP/mhr/assets/LICENSE"
+          license="$RUNNER_TEMP/mhr/assets/LICENSE.txt"
           if [ ! -s "$license" ]; then
             echo "Official MHR v1.0.1 assets.zip is missing its Apache-2.0 LICENSE file."
             exit 1
