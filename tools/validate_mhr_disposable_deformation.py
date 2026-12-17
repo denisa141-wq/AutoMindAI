@@ -161,17 +161,18 @@ def probe_jaw_rotation_axes(source_armature, source_mesh, degrees=8.0):
             for i in range(len(before))
         ]
         changed = [distance for distance in displacements if distance > 1e-7]
-        candidates["local_xyz"[axis]] = {
+        candidates[("x", "y", "z")[axis]] = {
             "degrees": degrees,
             "changed_vertex_count": len(changed),
             "max_displacement": round(max(displacements, default=0.0), 9),
             "mean_changed_displacement": round(sum(changed) / len(changed), 9) if changed else 0.0,
             "status": "DEFORMS" if changed else "NO_DEFORMATION",
         }
+        armature_data = armature.data
         bpy.data.objects.remove(mesh, do_unlink=True)
         bpy.data.objects.remove(armature, do_unlink=True)
-        if armature.data.users == 0:
-            bpy.data.armatures.remove(armature.data)
+        if armature_data.users == 0:
+            bpy.data.armatures.remove(armature_data)
     return {
         "bone": "c_jaw",
         "weighted_vertex_count": len(jaw_weights),
