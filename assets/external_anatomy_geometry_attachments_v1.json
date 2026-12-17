@@ -26,7 +26,7 @@
       "geometry_directory": "Geometry/",
       "license": "CC-BY-3.0",
       "credits": "Delp, Thelen, Anderson, Seth and collaborators; preserve original model credits and publications.",
-      "scope": "92 lower-extremity and torso muscle-tendon actuators, attachment/path points, fibre/tendon parameters, 12 body segments and 18 VTP reference meshes.",
+      "scope": "92 lower-extremity and torso muscle-tendon actuators, attachment/path points, fibre/tendon parameters, 12 body segments and 19 VTP reference meshes.",
       "geometry_commit": "d9b05d470b1a481c222372c85b75772faf8f7792"
     }
   ],
