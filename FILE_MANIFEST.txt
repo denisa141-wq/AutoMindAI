@@ -1,7 +1,7 @@
 AutoMindAI current mainline source manifest (maintenance branch snapshot)
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
-Validate with: python tools/update_file_manifest.py --check
+
 
 .gitattributes
 .github/workflows/ara3dgen-export-proof.yml
@@ -18,6 +18,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -25,6 +26,7 @@ TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
 THIRD_PARTY_NOTICES.md
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
+Unreal/AutoMindAICompanion/Build-UE.ps1
 Unreal/AutoMindAICompanion/Build-UE56.ps1
 Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
 Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md
@@ -43,6 +45,7 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EyeOpticsMaterialC
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrMuscleBindingRegistryComponent.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AutoMindAIEngineCompatibility.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarBehaviorDirectorComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h
@@ -53,6 +56,7 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrMuscleBindingRegistryComponent.h
 Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
+Unreal/AutoMindAICompanion/unreal-engine-compatibility.json
 Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
 Unreal/AutoMindAICompanionSample/Config/DefaultEngine.ini
 Unreal/AutoMindAICompanionSample/README.md
@@ -522,6 +526,7 @@ tests/test_skull_component_inventory.py
 tests/test_skull_mhr126_pose_audit.py
 tests/test_skull_mhr_contract.py
 tests/test_unreal_companion_client_contract.py
+tests/test_unreal_engine_compatibility_policy.py
 tests/test_unreal_face_curve_driver_contract.py
 tests/test_validate_avatar_glb.py
 tests/test_validate_balsam_avatar.py
@@ -590,4 +595,3 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt

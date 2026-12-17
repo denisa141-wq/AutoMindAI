@@ -1,25 +1,31 @@
-# AutoMindAI Unreal Companion (UE 5.6+)
+# AutoMindAI Unreal Companion (UE 5.x)
 
 Runtime plugin for an optional Unreal Engine companion process. The Qt desktop application remains the host and diagnostic control plane; Unreal is presentation-only.
 
 ## Install
 1. Copy `AutoMindAICompanion` into `YourProject/Plugins/`.
 2. Enable the plugin and the Unreal Engine `WebSockets` module.
-3. Regenerate project files and build with the same UE 5.6+ toolchain.
+3. Regenerate project files and build with the toolchain matching the installed UE 5.x release.
 4. Start the Qt WebSocket server on IPv4 loopback. The host chooses the port and provides the per-launch token through its trusted process-launch channel.
 
-## Native Unreal Engine 5.6 build
+## Multi-version Unreal Engine build
 
-On a Windows machine with Unreal Engine 5.6 and its matching C++ toolchain installed, run the packaging build from PowerShell:
+The plugin is no longer pinned to UE 5.6. Its supported engine family is **Unreal Engine 5.x**, covering UE 5.0 through UE 5.9, with UE 5.9 as the current latest target (released 10 December 2026). The runtime compatibility API reports the exact engine version and compatibility band (5.0-5.3, 5.4-5.6, or 5.7-5.9). UE 5.10+, Engine 4.x, and a future UE major version remain gated pending a separate compatibility audit and validation.
+
+On Windows, set `UE_ROOT` to the exact engine installation and run the generic build script:
 
 ```powershell
-$env:UE_ROOT = "C:\\Program Files\\Epic Games\\UE_5.6" # adjust to the actual installation
-.\\Build-UE56.ps1
+$env:UE_ROOT = "C:\\Program Files\\Epic Games\\UE_5.9" # change to an installed UE 5.0-5.9 root
+.\\Build-UE.ps1
 ```
 
-The script invokes Unreal Automation Tool's `BuildPlugin` for Win64, writes the package under `BuildOutput/UE56-Win64`, and saves the full log as `BuildOutput/UE56-Win64-BuildPlugin.log`. A successful result confirms native plugin compilation/package generation against that installed engine; it does not validate a live MetaHuman scene or the project's exact Animation Blueprint mapping.
+The script reads the installed engine version from `UnrealEditor.exe`, accepts UE 5.0-5.9 and rejects UE 5.10+ or unsupported major versions, and writes to a version-specific directory such as `BuildOutput/UE5.9-Win64`. It invokes that installation's own Unreal Automation Tool `BuildPlugin` and stores a matching versioned log. Existing package directories are not deleted automatically; choose a fresh `-PackageDirectory` for another build.
 
-For automated game/editor target validation on a dedicated Windows runner, see [UE56_SELF_HOSTED_RUNNER_SETUP.md](UE56_SELF_HOSTED_RUNNER_SETUP.md). The repository workflow compiles both Development and Development Editor targets when a trusted self-hosted runner labelled Windows and UE5.6 is online. GitHub-hosted runners do not include Unreal Engine; no native UE compile is claimed unless this workflow succeeds.
+The legacy `Build-UE56.ps1` entry point remains available as a wrapper that explicitly requires UE 5.6. New builds should use `Build-UE.ps1`.
+
+The version policy is recorded in [unreal-engine-compatibility.json](unreal-engine-compatibility.json). The policy defines the intended UE 5.x range; it does **not** claim that every minor release has already passed a native build. Each engine minor version must be built with its own installed toolchain before it can be marked verified. GitHub-hosted CI runs policy/contract tests only; it does not contain Unreal Engine.
+
+For automated game/editor target validation on a dedicated Windows runner, see [UE56_SELF_HOSTED_RUNNER_SETUP.md](UE56_SELF_HOSTED_RUNNER_SETUP.md). The existing repository workflow still compiles both Development and Development Editor targets on a trusted self-hosted UE5.6 runner. UE 5.9 native validation is a separate pending task: it requires a dedicated UE5.9 runner and a version-matched sample-project configuration. Do not treat the UE5.6 result as UE5.9 validation. GitHub-hosted runners do not include Unreal Engine; no native UE compile is claimed unless this workflow succeeds.
 
 ## Automatic launch from the Qt host
 The GameInstance subsystem checks the inherited process environment during initialization. If `AUTOMINDAI_COMPANION_TOKEN` is present, it reads `AUTOMINDAI_COMPANION_HOST` and `AUTOMINDAI_COMPANION_PORT`, validates the host as loopback and starts the connection automatically. Missing token means offline/editor preview mode. The session ID is always adopted from the Qt host's `auth.accepted` response; the optional host-side session environment value is not trusted by Unreal.
@@ -68,7 +74,7 @@ Example host event:
 - Use a fresh cryptographically random token per launch; never hard-code or log it.
 - The Qt host owns the session ID and authoritative avatar state.
 - The companion has no ECU, shell, arbitrary file, or diagnostic-command interface.
-- Unreal compilation and in-editor runtime tests require an installed UE 5.6+ environment; GitHub Qt CI does not validate Unreal compilation.
+- Unreal compilation and in-editor runtime tests require an installed matching UE 5.0-5.9 environment; GitHub-hosted CI does not validate native Unreal compilation.
 - UE automation tests and the exact MetaHuman Control Rig adapter remain future work.
 
 ## MHR expression transport

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "plugin": "AutoMindAICompanion",
+  "policy": "UE5.0-5.9-compatibility-target",
+  "supported_major_versions": [
+    5
+  ],
+  "minimum_version": "5.0",
+  "future_major_versions_require_audit": true,
+  "bands": [
+    {
+      "range": "5.0-5.3",
+      "label": "UE5Legacy",
+      "status": "compatibility_target_not_native_verified"
+    },
+    {
+      "range": "5.4-5.6",
+      "label": "UE5Modern",
+      "status": "compatibility_target_not_native_verified"
+    },
+    {
+      "range": "5.7-5.9",
+      "label": "UE5Latest",
+      "status": "compatibility_target_not_native_verified"
+    }
+  ],
+  "native_validation": {
+    "required": true,
+    "method": "BuildPlugin with the exact installed engine version",
+    "status": "not_run_by_github_hosted_ci"
+  },
+  "protected_contracts": [
+    "MHR-126 skeleton hierarchy and canonical bone names",
+    "original skin weights and bind pose",
+    "body geometry",
+    "existing facial animation and MHR expression transport"
+  ],
+  "excluded_without_separate_adapter": [
+    "Unreal Engine 4.x",
+    "Unreal Engine 6.x and later major versions",
+    "Unreal Engine 5.10 and later until a minor-version compatibility audit is completed"
+  ],
+  "maximum_target_version": "5.9",
+  "future_minor_versions_require_audit": true
+}
