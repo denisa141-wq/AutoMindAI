@@ -16,6 +16,8 @@ on:
       - "tools/validate_avatar_proportions.py"
       - "tools/bind_balsam_avatar_morphs.py"
       - "tools/build_balsam_avatar.py"
+      - "assets/a2f_arkit_to_mhr_v1.json"
+      - "assets/mhr_face_expression_catalog_v1.json"
       - "assets/avatar_rig_manifest.json"
       - "assets/avatar_identity_profile.json"
       - "assets/avatar_anatomy_reference.json"
