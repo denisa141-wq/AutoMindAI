@@ -76,7 +76,7 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('"jaw_pivot_surface_distance_m": jaw_surface["distance_m"]', source)
         self.assertIn('"automatic_bone_orientation": False', source)
         self.assertIn('"automatic_bone_orientation": False', source[source.index("FBX_IMPORT_SETTINGS"):source.index("def scene_unit_settings")])
-        self.assertIn('report = {"schema_version": 4,', source)
+        self.assertIn('report = {"schema_version": 5,', source)
         self.assertIn('"armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world)', source)
         self.assertIn('"head_armature_local": vector(b.head_local)', source)
         self.assertNotIn('"attachment_created": True', source)
