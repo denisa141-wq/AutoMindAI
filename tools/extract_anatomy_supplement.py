@@ -37,10 +37,10 @@ def side_and_base(name: str, fallback_side: str | None = None):
         side = "left" if m.group(1).lower() == "l" else "right"
         s = s[:m.start()]
     else:
-        m = re.match(r"^(left|right)\s+", s, re.I)
+        m = re.search(r"\b(left|right)\b", s, re.I)
         if m:
-            side = m.group(1).lower()
-            s = s[m.end():]
+            side = side or m.group(1).lower()
+            s = re.sub(r"\b(left|right)\b", " ", s, flags=re.I)
     s = re.sub(r"\b(bone|muscle)\b", " ", s, flags=re.I)
     s = re.sub(r"\s+", " ", s).strip().lower()
     s = re.sub(r"[^a-z0-9]+", " ", s).strip()
