@@ -96,7 +96,37 @@
     "main_muscle_groups": 21,
     "coarse_mhr_muscle_bindings": 26,
     "calibrated_muscle_attachment_sites": 0,
-    "main_tendon_records": 0
+    "main_tendon_records": 0,
+    "main_muscle_groups_with_no_coarse_binding": [
+      "supraspinatus",
+      "infraspinatus",
+      "teres_minor",
+      "subscapularis",
+      "brachialis",
+      "brachioradialis",
+      "external_oblique",
+      "gluteus_medius",
+      "iliopsoas",
+      "soleus"
+    ],
+    "z_anatomy_muscle_coverage": {
+      "direct_matches": [
+        "supraspinatus",
+        "infraspinatus",
+        "teres_minor",
+        "subscapularis",
+        "brachialis",
+        "brachioradialis",
+        "external_abdominal_oblique",
+        "gluteus_medius",
+        "soleus"
+      ],
+      "iliopsoas_representation": [
+        "iliacus",
+        "psoas_major"
+      ],
+      "note": "These are source-name matches in the donor GLB, not calibrated AutoMindAI muscle attachment mappings."
+    }
   },
   "integration_policy": {
     "keep_mhr_126_immutable": true,
