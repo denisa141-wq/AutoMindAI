@@ -1,0 +1,30 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HEADER = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h"
+SOURCE = ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp"
+
+
+def test_audio2face_is_an_explicit_opt_in_provider_and_keeps_mhr_default():
+    header = HEADER.read_text(encoding="utf-8")
+    assert "CompanionMhr72" in header
+    assert "NvidiaAudio2FaceArkit52" in header
+    assert "InputProvider = EMhrExpressionInput::CompanionMhr72" in header
+    assert "Audio2FaceToMetaHumanCurveNames" in header
+
+
+def test_audio2face_frames_use_existing_single_face_curve_writer():
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "FaceCurveDriver->SetExternalFaceCurves(Curves)" in source
+    assert "InputProvider != EMhrExpressionInput::NvidiaAudio2FaceArkit52" in source
+    assert "InputProvider != EMhrExpressionInput::CompanionMhr72" in source
+    assert "FaceCurveDriver->bApplyAsMorphTargets" in source
+
+
+def test_audio2face_frames_reject_stale_invalid_and_unmapped_data():
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "TimestampMicroseconds <= LastAudio2FaceTimestampMicroseconds" in source
+    assert "!FMath::IsFinite(*Weight)" in source
+    assert "*Weight < 0.0f || *Weight > 1.0f" in source
+    assert "Curves.IsEmpty()" in source
+    assert "No explicit Audio2Face ARKit-to-MetaHuman curve mapping is configured." in source
