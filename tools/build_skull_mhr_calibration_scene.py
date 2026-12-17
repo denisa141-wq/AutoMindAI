@@ -280,10 +280,8 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
 
     # Inspect neighboring native facial joints as candidates only. Their names
     # do not establish anatomical equivalence or authorize a different target.
-    candidate_joint_names = ("c_neck", "c_teeth", "c_jaw_null", "c_head_null",
-                             "c_tongue0", "c_tongue1", "c_tongue2", "c_tongue3", "c_tongue4")
     candidate_joint_diagnostics = {}
-    for name in candidate_joint_names:
+    for name in sorted(rig.data.bones.keys()):
         bone = rig.data.bones.get(name)
         if bone is None:
             continue
@@ -462,7 +460,7 @@ def main():
     mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
                   "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world),
                   "world_scale": vector(o.matrix_world.to_scale())} for o in (cranium, mandible)]
-    report = {"schema_version": 5, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
+    report = {"schema_version": 6, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
       "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
