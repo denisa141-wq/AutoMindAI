@@ -502,6 +502,7 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     ecorche = read_json(args.ecorche_catalog)
     inventory = read_json(args.gap_inventory)
+    skeleton_inventory = read_json(args.skeleton_inventory)
     female_source_map = read_json(args.female_source_map)
     if len(ecorche) != 634:
         raise RuntimeError(f"Expected 634 Écorché catalog entries, got {len(ecorche)}")
