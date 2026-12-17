@@ -344,5 +344,20 @@ class SkullContractTests(unittest.TestCase):
         r=import_report(); r["export_validation"]["fbx"]["meshes"][1]["name"]="teeth"
         with self.assertRaises(validator.ValidationError): validator.validate_import_report(r)
 
+
+    def test_raw_fbx_model_audit_records_jaw_head_trs_and_parent_chain(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn("def fbx_source_model_node_audit(", source)
+        self.assertIn('b"Lcl Translation"', source)
+        self.assertIn('b"Lcl Rotation"', source)
+        self.assertIn('b"Lcl Scaling"', source)
+        self.assertIn('b"PreRotation"', source)
+        self.assertIn('b"PostRotation"', source)
+        self.assertIn('b"RotationOrder"', source)
+        self.assertIn('fbx_importer.elem_find_iter(connections, b"C")', source)
+        self.assertIn('"parent_chain_root_to_parent"', source)
+        self.assertIn('source_fbx_model_audit = fbx_source_model_node_audit', source)
+        self.assertIn('"source_model_node_audit": source_fbx_model_audit', source)
+
 if __name__ == "__main__":
     unittest.main()
