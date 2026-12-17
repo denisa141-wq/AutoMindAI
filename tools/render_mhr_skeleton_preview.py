@@ -223,13 +223,13 @@ def main():
     # world fill so the nose, philtrum, lips and brow relief remain readable.
     # This affects rendering only; no source material or mesh data is changed.
     light.location = face_center + Vector((face_span_x * 1.5, -face_span_y * 2.0, face_span_z * 1.2))
-    light_data.energy = 520
+    light_data.energy = 85
     light_data.size = max(face_span_x * 1.25, 0.35)
     fill_data = bpy.data.lights.new("MHR_Facial_Fill", "AREA")
     fill_light = bpy.data.objects.new("MHR_Facial_Fill", fill_data)
     scene.collection.objects.link(fill_light)
     fill_light.location = face_center + Vector((-face_span_x * 1.4, -face_span_y * 1.4, face_span_z * 0.35))
-    fill_data.energy = 260
+    fill_data.energy = 28
     fill_data.shape = "DISK"
     fill_data.size = max(face_span_x * 1.5, 0.4)
     fill_light.rotation_euler = (face_center - fill_light.location).to_track_quat("-Z", "Y").to_euler()
@@ -237,7 +237,9 @@ def main():
     background = scene.world.node_tree.nodes.get("Background")
     if background is not None:
         background.inputs["Color"].default_value = (0.12, 0.12, 0.12, 1.0)
-        background.inputs["Strength"].default_value = 0.35
+        background.inputs["Strength"].default_value = 0.18
+    scene.view_settings.exposure = -0.8
+    scene.view_settings.gamma = 1.0
 
     facial_views = {}
     for view_name, (direction, up_axis) in face_views.items():
