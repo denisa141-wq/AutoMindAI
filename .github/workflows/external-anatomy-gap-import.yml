@@ -105,6 +105,9 @@ jobs:
           PY
 
           cp assets/anatomy_external_gap_sources.v1.json "$work/source-manifest.json"
+          cp assets/anatomy_gap_inventory.v1.json "$work/anatomy-gap-inventory.json"
+          cp assets/anatomical_skeleton_206_inventory_v1.json "$work/standard-206-inventory.json"
+          cp assets/female_anatomy_geometry_source_map.v1.json "$work/female-source-map.json"
 
       - name: Decode GLB compression for Blender
         run: |
@@ -148,6 +151,9 @@ jobs:
             ${{ runner.temp }}/anatomy-output/*.fbx
             ${{ runner.temp }}/anatomy-output/anatomy-coverage-report.json
             ${{ runner.temp }}/anatomy-sources/source-manifest.json
+            ${{ runner.temp }}/anatomy-sources/anatomy-gap-inventory.json
+            ${{ runner.temp }}/anatomy-sources/standard-206-inventory.json
+            ${{ runner.temp }}/anatomy-sources/female-source-map.json
             ${{ runner.temp }}/anatomy-sources/bodyexplorer/README.md
             ${{ runner.temp }}/anatomy-sources/open-anatomy-female/LICENSE-MODELS.md
             ${{ runner.temp }}/anatomy-sources/open-anatomy-female/ATTRIBUTION.md
