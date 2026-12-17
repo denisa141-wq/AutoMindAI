@@ -88,11 +88,32 @@ This license applies to the current LSDB distribution, **not automatically to th
 
 Detailed machine-readable report: `assets/skull_reference_stl_audit.v1.json`.
 
+## Provenance cross-check — Dropbox source folder
+
+The connected Dropbox folder `/data skiliton` contains the two audited skull STL files and a separate archive named `Final 3D STL Models-stl (1).zip` with `MetaData (1).zip`. The latter archive's README identifies the University of Denver Center for Orthopaedic Biomechanics Visible Human lower-extremity geometry dataset and states CC BY 4.0. The official University of Denver dataset record confirms that this release contains pelvis-to-feet bones, lower-extremity muscles, cartilage and ligaments—not a skull/mandible model set:
+- https://digitalcommons.du.edu/visiblehuman/2/
+- Dataset DOI: https://doi.org/10.56902/COB.vh.2022.0
+- Andreassen et al., Scientific Data (2023): https://doi.org/10.1038/s41597-022-01905-2
+
+The archive was inspected: its final STL collection contains lower-extremity structures and no cranial or mandibular STL entries. Therefore its CC BY 4.0 license and metadata cannot be applied to `SKULL_CRANIAL_MAXILLA.stl` or `SKULL_MANDIBLE.stl`. The user's stated Visible Human origin remains recorded as user-provided provenance, but the exact skull dataset, subject, derivation and applicable license remain unverified. Keep repository redistribution and commercial use of the skull pair blocked until that exact source is matched.
+
+### Separate whole-body BoneHub candidate
+
+A separate public dataset was found: [BoneHub Visible Human Full-Skeleton](https://huggingface.co/datasets/BoneHub/visible-human-3d-models), DOI `10.57967/hf/10464`. Its dataset card declares CC BY 4.0 and explicitly lists the two exact mesh names `SKULL_CRANIAL_MAXILLA.stl` and `SKULL_MANDIBLE.stl`, under the female subject path `visible_human_3d_models/CT/Mesh/02_Female/SKULL/`. It also states that the cranium and maxilla are a combined label and the mandible is separate.
+
+This is a much stronger provenance candidate than the unrelated Denver lower-extremity archive, but filenames and path alone are not byte-level proof. A new GitHub workflow downloads the pair from pinned dataset revision `9cdfccf` and compares size + SHA-256 against the Dropbox files. Until that check returns `SOURCE_MATCH_CONFIRMED`, keep the user files' source/license status pending. The BoneHub dataset is CT-derived, not cryosection-derived; do not describe the STL pair as a direct cryosection mesh.
+
 ## Blender staging tool
 
 Добавлен `tools/stage_visible_human_skull.py`. Скрипт рассчитан на Blender 4.2 и принимает официальный MHR LOD0 FBX плюс два STL. Он создаёт отдельные коллекции `MHR_126_SOURCE_IMMUTABLE` и `REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_VISIBLE_HUMAN_PENDING`, проверяет наличие 126 костей и `c_head`/`c_jaw`, сохраняет `.blend`, JSON-отчёт и шесть ортографических диагностических изображений исходной пары. Скрипт намеренно не совмещает меши и не меняет исходные вершины, bind pose, веса, иерархию или facial rig.
 
 Скрипт добавлен в ветку, но ещё не исполнен: в текущей рабочей среде Blender runtime и исходный MHR FBX отсутствуют. Следующий шаг — запуск в Blender 4.2 с официальным `lod0.fbx` и двумя локальными STL; затем landmark-based alignment на disposable copy.
+
+### Neutral STL import hardening
+
+The staging importer now passes explicit neutral settings to both the current `bpy.ops.wm.stl_import` API and the legacy `bpy.ops.import_mesh.stl` API: scale 1.0, scene-unit conversion disabled, Y-forward/Z-up. This is an identity axis mapping in Blender's default coordinate convention and retains the STL numeric coordinates; it is **not** a claim that the source anatomy is Y-forward/Z-up, millimetres, or right-handed. The importer records these settings and the resulting object matrices/scales in the report.
+
+Before import, the script verifies each input's exact byte size and SHA-256 against the existing audit manifest. A renamed, substituted, or modified STL fails closed rather than silently staging a different mesh. A CI contract test checks these constants against `assets/skull_reference_stl_audit.v1.json` and verifies that the importer keeps all anatomical-frame metadata unknown. This is a reproducibility safeguard, not a replacement for running Blender or visually reviewing the imported scene.
 
 ## Current status
 - Binary file integrity and mesh topology: PASSED for both files.

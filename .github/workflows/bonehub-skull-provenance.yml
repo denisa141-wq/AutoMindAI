@@ -1,0 +1,52 @@
+name: BoneHub skull STL provenance comparison
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "assets/skull_reference_stl_audit.v1.json"
+      - "tools/verify_bonehub_skull_source_match.py"
+      - ".github/workflows/bonehub-skull-provenance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compare-pinned-skull-files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download pinned BoneHub female skull STL pair
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://huggingface.co/datasets/BoneHub/visible-human-3d-models/resolve/9cdfccf/visible_human_3d_models/CT/Mesh/02_Female/SKULL"
+          mkdir -p "$RUNNER_TEMP/bonehub-skull"
+          curl --fail --location --retry 3 "$base/SKULL_CRANIAL_MAXILLA.stl?download=true" -o "$RUNNER_TEMP/bonehub-skull/SKULL_CRANIAL_MAXILLA.stl"
+          curl --fail --location --retry 3 "$base/SKULL_MANDIBLE.stl?download=true" -o "$RUNNER_TEMP/bonehub-skull/SKULL_MANDIBLE.stl"
+      - name: Test provenance comparison logic
+        run: python -m unittest discover -s tests -p 'test_bonehub_skull_source_match.py' -v
+      - name: Compare exact size and SHA-256 against Dropbox source audit
+        run: |
+          python tools/verify_bonehub_skull_source_match.py \
+            --cranial "$RUNNER_TEMP/bonehub-skull/SKULL_CRANIAL_MAXILLA.stl" \
+            --mandible "$RUNNER_TEMP/bonehub-skull/SKULL_MANDIBLE.stl" \
+            --report "$RUNNER_TEMP/bonehub-skull/source-match-report.json"
+          python - "$RUNNER_TEMP/bonehub-skull/source-match-report.json" <<'PY'
+          import json, pathlib, sys, os
+          report = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## BoneHub skull provenance comparison\n")
+              summary.write(f"- Result: **{report['status']}**\n")
+              summary.write(f"- License assignment: **{report['license_assignment_to_user_files']}**\n")
+              summary.write(f"- {report['note']}\n")
+          PY
+      - name: Upload source match report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bonehub-skull-source-match-report
+          path: ${{ runner.temp }}/bonehub-skull/source-match-report.json
+          if-no-files-found: warn
+          retention-days: 30
