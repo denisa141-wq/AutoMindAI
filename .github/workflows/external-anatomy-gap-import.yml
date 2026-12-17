@@ -80,9 +80,10 @@ jobs:
           echo "323beb73244630bce297f3b8e423d7b04e3327d9fadb7b5c89b82d7627635161  $work/human-muscle-rig/human-muscle-rig-1.0.0.zip" | sha256sum --check
           unzip -q "$work/human-muscle-rig/human-muscle-rig-1.0.0.zip" -d "$work/human-muscle-rig/release"
           echo "Human muscle rig archive contents:"
-          find "$work/human-muscle-rig/release" -maxdepth 3 -type f -printf '%P\\n' | sort
-          hmr="$(find "$work/human-muscle-rig/release" -type f -name human-muscle-rig.glb -printf '%h\\n' -quit)"
-          test -n "$hmr"
+          find "$work/human-muscle-rig/release" -maxdepth 3 -type f | sort
+          hmr_file="$(find "$work/human-muscle-rig/release" -type f -name human-muscle-rig.glb -print -quit)"
+          test -n "$hmr_file"
+          hmr="$(dirname "$hmr_file")"
           for required in human-muscle-rig.glb human-muscle-rig.json human-muscle-rig.NOTICE.md human-muscle-rig.SHA256SUMS; do
             if ! test -s "$hmr/$required"; then
               echo "Missing required human-muscle-rig release file: $required (directory: $hmr)" >&2
