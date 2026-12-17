@@ -1,6 +1,9 @@
 name: Ara 3D Gen isolated export proof
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/ara3dgen-export-proof.yml"
   workflow_dispatch:
     inputs:
       detail:
@@ -41,7 +44,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: ""
 
       - name: Cache Ara character data
         uses: actions/cache@v4
@@ -51,27 +53,32 @@ jobs:
 
       - name: Generate disposable character export
         shell: bash
+        env:
+          DETAIL: ${{ inputs.detail || 'medium' }}
+          INCLUDE_FBX: ${{ inputs.include_fbx == false && 'false' || 'true' }}
         run: |
           set -euo pipefail
           mkdir -p artifacts/ara3dgen
           FORMATS="glb"
-          if [[ "${{ inputs.include_fbx }}" == "true" ]]; then
+          if [[ "$INCLUDE_FBX" == "true" ]]; then
             FORMATS="glb,fbx"
           fi
           npx --yes "ara3d@${ARA3D_VERSION}" export \
             --preset "The Soldier" \
-            --detail "${{ inputs.detail }}" \
-            --formats "${FORMATS}" \
+            --detail "$DETAIL" \
+            --formats "$FORMATS" \
             --animations idle,walk,run \
             --out artifacts/ara3dgen
 
       - name: Validate export files are present and non-empty
         shell: bash
+        env:
+          INCLUDE_FBX: ${{ inputs.include_fbx == false && 'false' || 'true' }}
         run: |
           set -euo pipefail
           find artifacts/ara3dgen -type f -size +0c -print
           test -n "$(find artifacts/ara3dgen -type f -name '*.glb' -size +0c -print -quit)"
-          if [[ "${{ inputs.include_fbx }}" == "true" ]]; then
+          if [[ "$INCLUDE_FBX" == "true" ]]; then
             test -n "$(find artifacts/ara3dgen -type f -name '*.fbx' -size +0c -print -quit)"
           fi
           du -ah artifacts/ara3dgen
