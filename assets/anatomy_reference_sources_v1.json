@@ -116,12 +116,13 @@
       "provenance": "Dataset page states it derives from Visible Human Project aligned whole-body CT, using the University of Denver aligned CT series.",
       "license": "CC-BY-4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "verification_status": "DECLARED_CC_BY_4_0_PROVENANCE_AND_FILE_SCOPE_REVIEW_REQUIRED",
+      "verification_status": "PARTIAL_FILE_PROVENANCE_CONFIRMED_FOR_TWO_FEMALE_SKULL_STL_FILES",
       "limitations": [
         "This is a third-party derivative, not the original University of Denver lower-extremity geometry release.",
         "Dataset page reports grouped labels for phalanges, skull, sternum and sacrum/coccyx.",
-        "Verify repository revision, data files, license terms, attribution, redistribution rights, metadata, units and coordinate frame.",
-        "The dataset card declares CC BY 4.0 for this derivative dataset; retain both source-paper and dataset attribution and verify exact revision and included-file scope before redistribution."
+        "Only the two female skull STL files listed in verified_file_scope have been byte-matched to pinned revision 9cdfccf; other dataset files remain unverified at file level.",
+        "The verified skull STL files still have unresolved units, axis orientation, handedness, origin and anatomical landmark calibration; provenance confirmation does not authorize geometric alignment or runtime use.",
+        "Retain dataset and source-paper attribution and verify file-level metadata and redistribution requirements for any additional files."
       ],
       "integration_policy": {
         "reference_only_after_license_review": true,
@@ -129,7 +130,27 @@
         "runtime_deformation_enabled": false,
         "skin_weights_transfer_allowed": false
       },
-      "license_evidence": "Dataset card on Hugging Face declares cc-by-4.0; this is the dataset publisher's stated license and should be retained with attribution and exact revision."
+      "license_evidence": "The dataset card declares CC BY 4.0. Exact SHA-256 and size matches in PR #305 confirm that the two listed female skull STL files are byte-identical to the pinned BoneHub revision; this file-level confirmation is limited to those two files.",
+      "verified_file_scope": {
+        "revision": "9cdfccf",
+        "subject": "02_Female",
+        "license": "CC-BY-4.0",
+        "files": [
+          {
+            "path": "visible_human_3d_models/CT/Mesh/02_Female/SKULL/SKULL_CRANIAL_MAXILLA.stl",
+            "size_bytes": 41478484,
+            "sha256": "45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647"
+          },
+          {
+            "path": "visible_human_3d_models/CT/Mesh/02_Female/SKULL/SKULL_MANDIBLE.stl",
+            "size_bytes": 3785484,
+            "sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4"
+          }
+        ],
+        "verification_method": "Exact byte-size and SHA-256 comparison against pinned BoneHub revision in AutoMindAI PR #305 workflow.",
+        "result": "SOURCE_MATCH_CONFIRMED",
+        "scope_note": "The exact match confirms provenance and CC BY 4.0 for these two files only; it does not certify every file in the dataset."
+      }
     }
   ]
 }
