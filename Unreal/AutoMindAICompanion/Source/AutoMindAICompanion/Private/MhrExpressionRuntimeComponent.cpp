@@ -38,7 +38,22 @@ namespace
 
 UMhrExpressionRuntimeComponent::UMhrExpressionRuntimeComponent()
 {
-    PrimaryComponentTick.bCanEverTick = false;
+    PrimaryComponentTick.bCanEverTick = true;
+}
+
+void UMhrExpressionRuntimeComponent::TickComponent(
+    float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+    Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+    if (!bAudio2FaceStreamActive || !GetWorld()) return;
+
+    const float Timeout = FMath::Clamp(Audio2FaceFrameTimeoutSeconds, 0.1f, 3.0f);
+    if (GetWorld()->GetTimeSeconds() - LastAudio2FaceFrameSeconds > Timeout)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("AutoMindAI Audio2Face: frame stream timed out; releasing curves to neutral and returning control to host."));
+        ClearExpression();
+    }
 }
 
 void UMhrExpressionRuntimeComponent::BeginPlay()
@@ -86,13 +101,12 @@ void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame(const FString& Jso
     if (!Root->TryGetStringField(TEXT("type"), Type)) return;
     if (Type == TEXT("avatar.mhr.expression.cleared"))
     {
-        if (InputProvider == EMhrExpressionInput::CompanionMhr72)
-            ClearExpression();
+        if (!bAudio2FaceStreamActive) ClearExpression();
         return;
     }
     if (Type != TEXT("avatar.mhr.expression")) return;
-    // Do not allow the host's MHR frame stream to compete with Audio2Face.
-    if (InputProvider != EMhrExpressionInput::CompanionMhr72) return;
+    // The host remains the fallback source when the Audio2Face stream is inactive.
+    if (bAudio2FaceStreamActive) return;
 
     const TSharedPtr<FJsonObject>* Payload = nullptr;
     const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
@@ -148,7 +162,7 @@ void UMhrExpressionRuntimeComponent::ResolveTargetComponents()
 
 bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<float>& Coefficients)
 {
-    if (InputProvider != EMhrExpressionInput::CompanionMhr72)
+    if (bAudio2FaceStreamActive)
     {
         return false;
     }
@@ -268,12 +282,16 @@ bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame(
 
     FaceCurveDriver->SetExternalFaceCurves(Curves);
     LastAudio2FaceTimestampMicroseconds = TimestampMicroseconds;
+    LastAudio2FaceFrameSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+    bAudio2FaceStreamActive = true;
     return true;
 }
 
 void UMhrExpressionRuntimeComponent::ClearExpression()
 {
     LastAudio2FaceTimestampMicroseconds = -1;
+    bAudio2FaceStreamActive = false;
+    LastAudio2FaceFrameSeconds = 0.0f;
     ResolveTargetComponents();
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {
