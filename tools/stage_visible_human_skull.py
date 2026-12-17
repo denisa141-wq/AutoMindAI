@@ -41,13 +41,41 @@ def parse_args():
     return parser.parse_args(argv)
 
 
-def reset_scene():
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.cameras, bpy.data.lights):
-        for block in list(datablocks):
-            if block.users == 0:
-                datablocks.remove(block)
+def create_staging_scene():
+    """Create and activate an isolated scene without touching user data.
+
+    The original scene and its objects, meshes, materials, cameras and lights
+    remain unchanged. Interactive mode gets a separate scene datablock. Blender
+    background mode has no window, so it reuses the active scene and relies on
+    dedicated staging collections; no existing objects are deleted.
+    """
+    window = bpy.context.window
+    original_scene = bpy.context.scene
+    if original_scene is None:
+        raise RuntimeError(
+            "Cannot create a safe staging context: Blender has no active scene. "
+            "No existing scene data was modified."
+        )
+
+    if window is None:
+        # Blender background mode has no window to switch. Keep the existing
+        # scene intact and stage all imported objects in dedicated collections.
+        # This is non-destructive, though not a separate scene datablock.
+        staging_scene = original_scene
+        staging_scene["staging_mode"] = "BACKGROUND_NON_DESTRUCTIVE_COLLECTIONS"
+    else:
+        staging_scene = bpy.data.scenes.new("AutoMindAI_Skull_Staging")
+        try:
+            window.scene = staging_scene
+        except Exception:
+            bpy.data.scenes.remove(staging_scene)
+            raise
+        staging_scene["staging_mode"] = "ISOLATED_SCENE"
+
+    staging_scene["staging_scene"] = True
+    staging_scene["preserved_original_scene"] = original_scene.name
+    staging_scene["integration_status"] = "STAGING_ONLY — SOURCE COORDINATES PRESERVED"
+    return staging_scene
 
 
 def collection(name):
@@ -189,10 +217,8 @@ def main():
         if not path.is_file():
             raise FileNotFoundError(path)
     args.out.mkdir(parents=True, exist_ok=True)
-    reset_scene()
-    scene = bpy.context.scene
+    scene = create_staging_scene()
     scene.unit_settings.system = "METRIC"
-    scene["integration_status"] = "STAGING_ONLY — SOURCE COORDINATES PRESERVED"
     scene["mhr_source_immutable"] = True
 
     mhr_collection = collection("MHR_126_SOURCE_IMMUTABLE")
