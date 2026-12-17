@@ -159,6 +159,10 @@ def main():
         if helper is not None:
             helper.hide_render = True
             armature_display_helpers.append(helper.name)
+            # Detach the viewport-only shape from this disposable imported rig.
+            # The source FBX on disk and canonical exported GLB are not modified.
+            pose_bone.custom_shape = None
+    arm.data.display_type = "OCTAHEDRAL"
 
     face_meshes = []
     face_points = []
