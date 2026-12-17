@@ -1,0 +1,953 @@
+{
+  "schema_version": 1,
+  "asset": "AutoMindAI female soft-tissue anatomy reference registry",
+  "status": "REFERENCE_ONLY_UNCALIBRATED",
+  "rig": {
+    "name": "Meta MHR v1.0.1",
+    "joint_count": 126,
+    "immutable": true
+  },
+  "coordinate_policy": "All coordinates, mesh indices, weights, dimensions and MHR mappings remain null until measured on the licensed source mesh and independently reviewed. Never infer attachment points from names or illustrations.",
+  "geometry_policy": "Each anatomical structure has a stable ID and independent layer membership. Catalog records do not imply that meshes, skinning, simulation or runtime deformation exist.",
+  "layers": [
+    "skin_surface",
+    "subcutaneous_tissue",
+    "mammary_gland",
+    "pelvic_organs",
+    "pelvic_floor_muscles",
+    "connective_tissue"
+  ],
+  "sources": [
+    {
+      "id": "ncbi_mammary_gland",
+      "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK547666/",
+      "scope": "Mammary gland position, tissue composition, ducts, lobes, nipple and areola."
+    },
+    {
+      "id": "seer_breast_anatomy",
+      "url": "https://training.seer.cancer.gov/breast/anatomy.html",
+      "scope": "Lobes, lobules, ducts, adipose tissue, supporting ligaments and pectoralis relationship."
+    },
+    {
+      "id": "ncbi_female_internal_genitals",
+      "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK554601/",
+      "scope": "Female internal reproductive anatomy."
+    },
+    {
+      "id": "ncbi_female_external_genitalia",
+      "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK547703/",
+      "scope": "Vulvar and external genital anatomy."
+    },
+    {
+      "id": "ncbi_pelvic_floor",
+      "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK482200/",
+      "scope": "Pelvic diaphragm, levator ani and coccygeus."
+    },
+    {
+      "id": "ncbi_uterus",
+      "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK470297/",
+      "scope": "Uterine regions, wall and supporting ligaments."
+    }
+  ],
+  "structures": [
+    {
+      "id": "mammary_gland_left",
+      "name": "Молочная железа, левая",
+      "layer": "mammary_gland",
+      "laterality": "bilateral_left",
+      "structure_type": "glandular_soft_tissue",
+      "source_id": "ncbi_mammary_gland",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "mammary_gland_right",
+      "name": "Молочная железа, правая",
+      "layer": "mammary_gland",
+      "laterality": "bilateral_right",
+      "structure_type": "glandular_soft_tissue",
+      "source_id": "ncbi_mammary_gland",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "mammary_lobes_bilateral",
+      "name": "Доли молочной железы",
+      "layer": "mammary_gland",
+      "laterality": "bilateral",
+      "structure_type": "glandular_substructure",
+      "source_id": "ncbi_mammary_gland",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "mammary_lobules_bilateral",
+      "name": "Дольки молочной железы",
+      "layer": "mammary_gland",
+      "laterality": "bilateral",
+      "structure_type": "glandular_substructure",
+      "source_id": "ncbi_mammary_gland",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "lactiferous_ducts_bilateral",
+      "name": "Млечные протоки",
+      "layer": "mammary_gland",
+      "laterality": "bilateral",
+      "structure_type": "duct_system",
+      "source_id": "ncbi_mammary_gland",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "mammary_adipose_bilateral",
+      "name": "Жировая ткань молочной железы",
+      "layer": "subcutaneous_tissue",
+      "laterality": "bilateral",
+      "structure_type": "adipose_tissue",
+      "source_id": "seer_breast_anatomy",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "cooper_ligaments_bilateral",
+      "name": "Поддерживающие связки Купера",
+      "layer": "connective_tissue",
+      "laterality": "bilateral",
+      "structure_type": "suspensory_ligament",
+      "source_id": "ncbi_mammary_gland",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "nipple_areola_bilateral",
+      "name": "Сосок и ареола",
+      "layer": "skin_surface",
+      "laterality": "bilateral",
+      "structure_type": "surface_anatomy",
+      "source_id": "ncbi_mammary_gland",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "retromammary_space_bilateral",
+      "name": "Ретромаммарное пространство",
+      "layer": "connective_tissue",
+      "laterality": "bilateral",
+      "structure_type": "connective_tissue_plane",
+      "source_id": "ncbi_mammary_gland",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "uterus",
+      "name": "Матка",
+      "layer": "pelvic_organs",
+      "laterality": "midline",
+      "structure_type": "hollow_smooth_muscle_organ",
+      "source_id": "ncbi_uterus",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "uterine_cervix",
+      "name": "Шейка матки",
+      "layer": "pelvic_organs",
+      "laterality": "midline",
+      "structure_type": "organ_substructure",
+      "source_id": "ncbi_female_internal_genitals",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "vagina",
+      "name": "Влагалище",
+      "layer": "pelvic_organs",
+      "laterality": "midline",
+      "structure_type": "fibromuscular_organ",
+      "source_id": "ncbi_female_internal_genitals",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "uterine_tube_left",
+      "name": "Левая маточная труба",
+      "layer": "pelvic_organs",
+      "laterality": "bilateral_left",
+      "structure_type": "tubular_organ",
+      "source_id": "ncbi_female_internal_genitals",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "uterine_tube_right",
+      "name": "Правая маточная труба",
+      "layer": "pelvic_organs",
+      "laterality": "bilateral_right",
+      "structure_type": "tubular_organ",
+      "source_id": "ncbi_female_internal_genitals",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "ovary_left",
+      "name": "Левый яичник",
+      "layer": "pelvic_organs",
+      "laterality": "bilateral_left",
+      "structure_type": "gonad",
+      "source_id": "ncbi_female_internal_genitals",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "ovary_right",
+      "name": "Правый яичник",
+      "layer": "pelvic_organs",
+      "laterality": "bilateral_right",
+      "structure_type": "gonad",
+      "source_id": "ncbi_female_internal_genitals",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "vulva_labia_majora",
+      "name": "Большие половые губы",
+      "layer": "skin_surface",
+      "laterality": "bilateral",
+      "structure_type": "external_genital_structure",
+      "source_id": "ncbi_female_external_genitalia",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "vulva_labia_minora",
+      "name": "Малые половые губы",
+      "layer": "skin_surface",
+      "laterality": "bilateral",
+      "structure_type": "external_genital_structure",
+      "source_id": "ncbi_female_external_genitalia",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "clitoris",
+      "name": "Клитор",
+      "layer": "pelvic_organs",
+      "laterality": "midline_with_paired_roots",
+      "structure_type": "erectile_organ",
+      "source_id": "ncbi_female_external_genitalia",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "vulvar_vestibule",
+      "name": "Преддверие влагалища",
+      "layer": "pelvic_organs",
+      "laterality": "midline",
+      "structure_type": "external_genital_region",
+      "source_id": "ncbi_female_external_genitalia",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "greater_vestibular_glands",
+      "name": "Большие железы преддверия",
+      "layer": "pelvic_organs",
+      "laterality": "bilateral",
+      "structure_type": "gland",
+      "source_id": "ncbi_female_external_genitalia",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "paraurethral_glands",
+      "name": "Парауретральные железы",
+      "layer": "pelvic_organs",
+      "laterality": "bilateral",
+      "structure_type": "gland",
+      "source_id": "ncbi_female_external_genitalia",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "levator_ani_puborectalis",
+      "name": "Лобково-прямокишечная мышца",
+      "layer": "pelvic_floor_muscles",
+      "laterality": "bilateral",
+      "structure_type": "skeletal_muscle",
+      "source_id": "ncbi_pelvic_floor",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "levator_ani_pubococcygeus",
+      "name": "Лобково-копчиковая мышца",
+      "layer": "pelvic_floor_muscles",
+      "laterality": "bilateral",
+      "structure_type": "skeletal_muscle",
+      "source_id": "ncbi_pelvic_floor",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "levator_ani_iliococcygeus",
+      "name": "Подвздошно-копчиковая мышца",
+      "layer": "pelvic_floor_muscles",
+      "laterality": "bilateral",
+      "structure_type": "skeletal_muscle",
+      "source_id": "ncbi_pelvic_floor",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "coccygeus",
+      "name": "Копчиковая мышца",
+      "layer": "pelvic_floor_muscles",
+      "laterality": "bilateral",
+      "structure_type": "skeletal_muscle",
+      "source_id": "ncbi_pelvic_floor",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "endopelvic_fascia",
+      "name": "Эндопельвикальная фасция",
+      "layer": "connective_tissue",
+      "laterality": "regional",
+      "structure_type": "fascia",
+      "source_id": "ncbi_pelvic_floor",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "perineal_membrane",
+      "name": "Промежностная мембрана",
+      "layer": "connective_tissue",
+      "laterality": "regional",
+      "structure_type": "fascia",
+      "source_id": "ncbi_pelvic_floor",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    },
+    {
+      "id": "uterine_supporting_ligaments",
+      "name": "Связочный аппарат матки",
+      "layer": "connective_tissue",
+      "laterality": "bilateral_and_midline",
+      "structure_type": "ligament_group",
+      "source_id": "ncbi_uterus",
+      "mhr_mapping": {
+        "status": "NOT_MAPPED",
+        "joint_names": []
+      },
+      "geometry": {
+        "status": "NOT_CREATED",
+        "coordinate_frame": null,
+        "mesh_path": null,
+        "vertex_count": null,
+        "triangle_count": null
+      },
+      "surface_attachment": {
+        "status": "NOT_APPLICABLE_OR_UNCALIBRATED",
+        "triangle_index": null,
+        "barycentric_coordinates": null,
+        "local_position_mm": null
+      },
+      "deformation": {
+        "status": "DISABLED",
+        "driver_ids": [],
+        "validation_pose_set": null
+      },
+      "evidence_status": "REFERENCE_ANATOMY_ONLY"
+    }
+  ]
+}
