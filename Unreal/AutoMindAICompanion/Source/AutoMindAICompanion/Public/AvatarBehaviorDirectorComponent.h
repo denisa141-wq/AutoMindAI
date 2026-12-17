@@ -85,6 +85,9 @@ public:
     float SpeakingHeadCadenceHz = 1.15f;
 
 private:
+    UFUNCTION()
+    void HandleSpeechEvent(const FString& Json);
+
     void ResolveAnimationInstance();
     void UpdateState();
     void UpdateListening(float DeltaTime);
