@@ -57,10 +57,12 @@ jobs:
           set -euo pipefail
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
           from tools.import_open_anatomy_skull import source_glb_node_transform_audit
-          source = Path("$RUNNER_TEMP/open-anatomy/anatomy-female.glb")
-          output = Path("$RUNNER_TEMP/open-anatomy/source-node-audit.json")
+          work = Path(os.environ["RUNNER_TEMP"]) / "open-anatomy"
+          source = work / "anatomy-female.glb"
+          output = work / "source-node-audit.json"
           output.write_text(json.dumps(source_glb_node_transform_audit(source), indent=2) + "\\n", encoding="utf-8")
           PY
           blender --background --python-exit-code 1 \
