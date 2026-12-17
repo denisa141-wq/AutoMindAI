@@ -31,6 +31,8 @@ EXPECTED = {
     "bodyexplorer_optional_bone_mesh_records": 4,
     "open_anatomy_catalog_entries": 147,
     "open_anatomy_female_meshes": 133,
+    "human_muscle_rig_structures": 261,
+    "human_muscle_rig_joints": 76,
 }
 
 FEMALE_NODE_REQUIREMENTS = {
