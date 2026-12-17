@@ -1,7 +1,7 @@
 AutoMindAI current mainline source manifest (maintenance branch snapshot)
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
-Validate with: python tools/update_file_manifest.py --check
+
 
 .gitattributes
 .github/workflows/ara3dgen-export-proof.yml
@@ -18,6 +18,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -84,6 +85,7 @@ assets/avatar_anatomy_reference.json
 assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
+assets/external_anatomy_geometry_attachments_v1.json
 assets/external_anatomy_sources.v1.json
 assets/facial_feature_development_v1.json
 assets/female_soft_tissue_anatomy_v1.json
@@ -152,6 +154,7 @@ docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md
 docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
+docs/EXTERNAL_ANATOMY_GEOMETRY_ATTACHMENTS_RU.md
 docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
 docs/FACIAL_FEATURE_DEVELOPMENT_STAGE1.md
 docs/FEMALE_SOFT_TISSUE_CALIBRATION_WORKSPACE.md
@@ -489,6 +492,7 @@ tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
+tests/test_external_anatomy_geometry_attachments.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_facial_feature_development_stage1.py
@@ -590,4 +594,3 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
