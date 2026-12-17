@@ -130,13 +130,13 @@ jobs:
         with:
           name: automindai-external-anatomy-gap-assets
           path: |
-            \${{ runner.temp }}/anatomy-output/*.fbx
-            \${{ runner.temp }}/anatomy-output/anatomy-coverage-report.json
-            \${{ runner.temp }}/anatomy-sources/source-manifest.json
-            \${{ runner.temp }}/anatomy-sources/bodyexplorer/README.md
-            \${{ runner.temp }}/anatomy-sources/open-anatomy-female/LICENSE-MODELS.md
-            \${{ runner.temp }}/anatomy-sources/open-anatomy-female/ATTRIBUTION.md
-            \${{ runner.temp }}/anatomy-sources/human-muscle-rig/release/human-muscle-rig.NOTICE.md
-            \${{ runner.temp }}/anatomy-sources/human-muscle-rig/release/human-muscle-rig.SHA256SUMS
+            ${{ runner.temp }}/anatomy-output/*.fbx
+            ${{ runner.temp }}/anatomy-output/anatomy-coverage-report.json
+            ${{ runner.temp }}/anatomy-sources/source-manifest.json
+            ${{ runner.temp }}/anatomy-sources/bodyexplorer/README.md
+            ${{ runner.temp }}/anatomy-sources/open-anatomy-female/LICENSE-MODELS.md
+            ${{ runner.temp }}/anatomy-sources/open-anatomy-female/ATTRIBUTION.md
+            ${{ runner.temp }}/anatomy-sources/human-muscle-rig/release/human-muscle-rig.NOTICE.md
+            ${{ runner.temp }}/anatomy-sources/human-muscle-rig/release/human-muscle-rig.SHA256SUMS
           if-no-files-found: error
           retention-days: 30
