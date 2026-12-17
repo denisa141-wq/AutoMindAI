@@ -11,6 +11,9 @@ on:
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
+      - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "assets/female_soft_tissue_anatomy_v1.json"
+      - "tests/test_female_soft_tissue_calibration_workspace.py"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
@@ -31,6 +34,9 @@ on:
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
+      - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "assets/female_soft_tissue_anatomy_v1.json"
+      - "tests/test_female_soft_tissue_calibration_workspace.py"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
@@ -157,6 +163,17 @@ jobs:
             --out "$RUNNER_TEMP/mhr-blender-report/175cm-calibration" \
             --target-height 1.75
 
+      - name: Build female soft-tissue anatomy calibration workspace
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/build_female_soft_tissue_calibration_workspace.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --registry assets/female_soft_tissue_anatomy_v1.json \
+            --out "$RUNNER_TEMP/mhr-blender-report/female-soft-tissue-calibration"
+
+      - name: Install pytest for MHR regression tests
+        run: python -m pip install --disable-pip-version-check pytest
+
       - name: Test MHR rig compatibility audit
         run: python tests/test_mhr_rig_compatibility.py
 
@@ -175,8 +192,8 @@ jobs:
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
 
-      - name: Install pytest for MHR regression tests
-        run: python -m pip install --disable-pip-version-check pytest
+      - name: Test female soft-tissue calibration workspace safety
+        run: python -m pytest -q tests/test_female_soft_tissue_calibration_workspace.py
 
       - name: Test semantic parent-chain resolver
         run: python -m pytest -q tests/test_mhr_parent_chain.py
