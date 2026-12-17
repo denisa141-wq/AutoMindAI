@@ -197,6 +197,30 @@ def main():
             face_points.extend(face_vertices)
     if not face_points:
         raise RuntimeError("No head/jaw weighted surface vertices found for facial preview")
+
+    # FBX-authored face materials can produce a clipped white preview under
+    # Blender's review lighting. Use a neutral matte override only on copied
+    # mesh datablocks in this disposable render scene. The source FBX and
+    # canonical GLB/material assets remain untouched.
+    preview_face_mat = bpy.data.materials.new("MHR_Facial_Preview_Neutral_Matte")
+    preview_face_mat.diffuse_color = (0.32, 0.36, 0.40, 1.0)
+    preview_face_mat.use_nodes = True
+    principled = preview_face_mat.node_tree.nodes.get("Principled BSDF")
+    if principled is None:
+        raise RuntimeError("Could not create Principled BSDF for facial preview material")
+    principled.inputs["Base Color"].default_value = (0.32, 0.36, 0.40, 1.0)
+    principled.inputs["Roughness"].default_value = 0.88
+    principled.inputs["Metallic"].default_value = 0.0
+    specular_input = principled.inputs.get("Specular IOR Level")
+    if specular_input is None:
+        specular_input = principled.inputs.get("Specular")
+    if specular_input is not None:
+        specular_input.default_value = 0.12
+    for mesh in face_meshes:
+        # Isolate material-slot edits from any shared imported mesh datablock.
+        mesh.data = mesh.data.copy()
+        mesh.data.materials.clear()
+        mesh.data.materials.append(preview_face_mat)
     for mesh in source_meshes:
         mesh.hide_render = mesh not in face_meshes
     arm.hide_render = True
