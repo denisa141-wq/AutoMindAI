@@ -51,6 +51,20 @@ STL_IMPORT_SETTINGS = {
     "forward_axis": "Y",
     "up_axis": "Z",
 }
+MHR_FBX_IMPORT_SETTINGS = {
+    "use_manual_orientation": False,
+    "global_scale": 1.0,
+    "bake_space_transform": False,
+    "use_anim": False,
+    "ignore_leaf_bones": False,
+    "force_connect_children": False,
+    "automatic_bone_orientation": False,
+    "primary_bone_axis": "Y",
+    "secondary_bone_axis": "X",
+    "use_prepost_rot": True,
+    "axis_forward": "-Z",
+    "axis_up": "Y",
+}
 
 
 def parse_args():
@@ -252,8 +266,17 @@ def main():
 
     mhr_collection = collection("MHR_126_SOURCE_IMMUTABLE")
     skull_collection = collection("REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_VISIBLE_HUMAN_PENDING")
-    bpy.ops.import_scene.fbx(filepath=str(args.fbx.resolve()), use_anim=False,
-                             automatic_bone_orientation=False)
+    scene_units_before_fbx = {
+        "system": str(scene.unit_settings.system),
+        "scale_length": float(scene.unit_settings.scale_length),
+    }
+    bpy.ops.import_scene.fbx(filepath=str(args.fbx.resolve()), **MHR_FBX_IMPORT_SETTINGS)
+    scene_units_after_fbx = {
+        "system": str(scene.unit_settings.system),
+        "scale_length": float(scene.unit_settings.scale_length),
+    }
+    if scene_units_before_fbx != scene_units_after_fbx:
+        raise RuntimeError("MHR FBX import unexpectedly changed Blender scene units")
     imported = list(scene.objects)
     armatures = [obj for obj in imported if obj.type == "ARMATURE"]
     meshes = [obj for obj in imported if obj.type == "MESH"]
@@ -300,6 +323,9 @@ def main():
         },
         "mhr": {
             "source": str(args.fbx.name),
+            "fbx_import_settings": dict(MHR_FBX_IMPORT_SETTINGS),
+            "scene_units_before_fbx": scene_units_before_fbx,
+            "scene_units_after_fbx": scene_units_after_fbx,
             "bone_count": len(armature.data.bones),
             "head_bone": "c_head",
             "jaw_bone": "c_jaw",
