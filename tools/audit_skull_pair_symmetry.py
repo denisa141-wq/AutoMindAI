@@ -23,7 +23,7 @@ STL_DTYPE = np.dtype([
     ("vertices", "<f4", (3, 3)),
     ("attribute", "<u2"),
 ], align=False)
-MAX_SAMPLE_POINTS = 30000
+SAMPLE_STRIDE_VERTICES = 100
 AXIS_NAMES = ("X", "Y", "Z")
 
 
@@ -72,9 +72,9 @@ def finite_bounds(vertices, chunk_size=100000):
     return low, high
 
 
-def analyze_symmetry(vertices, max_sample_points=MAX_SAMPLE_POINTS):
+def analyze_symmetry(vertices):
     low, high = finite_bounds(vertices)
-    stride = max(1, math.ceil(len(vertices) / max_sample_points))
+    stride = SAMPLE_STRIDE_VERTICES
     sample = np.asarray(vertices[::stride], dtype=np.float64)
     if len(sample) < 100:
         raise ValueError("Insufficient STL sample points for symmetry analysis")
