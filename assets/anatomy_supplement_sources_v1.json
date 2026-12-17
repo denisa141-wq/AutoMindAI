@@ -50,7 +50,27 @@
       "body_variant": "adult male",
       "source_axis": "decoded and normalized by Open Anatomy Atlas pipeline to metres, Y-up, patient left +X",
       "attribution": "Z-Anatomy (CC BY-SA 4.0), based on BodyParts3D © The Database Center for Life Science. Also preserve Cranial Nerves and Foramina — University of Dundee, CAHID — CC BY 4.0; definitions from Wikipedia CC BY-SA 3.0/GFDL.",
-      "notes": "Commercial-safe build only. Do not include non-commercial inner-ear and kidney meshes. Any distributed mesh derivatives must remain CC BY-SA 4.0."
+      "notes": "Commercial-safe build only. Do not include non-commercial inner-ear and kidney meshes. Any distributed mesh derivatives must remain CC BY-SA 4.0.",
+      "source_name_counts": {
+        "skeletal_named_mesh_nodes": 277,
+        "joints_named_mesh_nodes": 349,
+        "joints_name_contains": {
+          "ligament": 234,
+          "joint_capsule": 32,
+          "meniscus": 12,
+          "labrum": 4,
+          "cartilage": 2
+        },
+        "muscular_named_mesh_nodes": 669,
+        "muscular_name_contains": {
+          "muscle": 339,
+          "tendon": 28,
+          "aponeurosis": 6,
+          "fascia": 40,
+          "retinaculum": 18
+        },
+        "count_method": "Counts of named GLB mesh nodes whose names contain the given English term; final categories are independently classified by the pinned Open Anatomy Atlas build pipeline."
+      }
     },
     "visible_human_female": {
       "title": "Visible Human Female lower-extremity musculoskeletal geometry",
