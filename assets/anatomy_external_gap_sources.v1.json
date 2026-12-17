@@ -82,7 +82,13 @@
         "missing_fma_mesh_records": 106,
         "missing_name_only_records": 4,
         "missing_bone_fma": 3,
-        "missing_bone_mesh_records": 6
+        "missing_bone_mesh_records": 6,
+        "missing_unique_fma_by_category": {
+          "muscle": 81,
+          "connective": 10,
+          "cartilage": 2
+        },
+        "missing_name_only_connective_meshes": 4
       }
     },
     {
