@@ -97,6 +97,12 @@ The connected Dropbox folder `/data skiliton` contains the two audited skull STL
 
 The archive was inspected: its final STL collection contains lower-extremity structures and no cranial or mandibular STL entries. Therefore its CC BY 4.0 license and metadata cannot be applied to `SKULL_CRANIAL_MAXILLA.stl` or `SKULL_MANDIBLE.stl`. The user's stated Visible Human origin remains recorded as user-provided provenance, but the exact skull dataset, subject, derivation and applicable license remain unverified. Keep repository redistribution and commercial use of the skull pair blocked until that exact source is matched.
 
+### Separate whole-body BoneHub candidate
+
+A separate public dataset was found: [BoneHub Visible Human Full-Skeleton](https://huggingface.co/datasets/BoneHub/visible-human-3d-models), DOI `10.57967/hf/10464`. Its dataset card declares CC BY 4.0 and explicitly lists the two exact mesh names `SKULL_CRANIAL_MAXILLA.stl` and `SKULL_MANDIBLE.stl`, under the female subject path `visible_human_3d_models/CT/Mesh/02_Female/SKULL/`. It also states that the cranium and maxilla are a combined label and the mandible is separate.
+
+This is a much stronger provenance candidate than the unrelated Denver lower-extremity archive, but filenames and path alone are not byte-level proof. A new GitHub workflow downloads the pair from pinned dataset revision `9cdfccf` and compares size + SHA-256 against the Dropbox files. Until that check returns `SOURCE_MATCH_CONFIRMED`, keep the user files' source/license status pending. The BoneHub dataset is CT-derived, not cryosection-derived; do not describe the STL pair as a direct cryosection mesh.
+
 ## Blender staging tool
 
 Добавлен `tools/stage_visible_human_skull.py`. Скрипт рассчитан на Blender 4.2 и принимает официальный MHR LOD0 FBX плюс два STL. Он создаёт отдельные коллекции `MHR_126_SOURCE_IMMUTABLE` и `REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_VISIBLE_HUMAN_PENDING`, проверяет наличие 126 костей и `c_head`/`c_jaw`, сохраняет `.blend`, JSON-отчёт и шесть ортографических диагностических изображений исходной пары. Скрипт намеренно не совмещает меши и не меняет исходные вершины, bind pose, веса, иерархию или facial rig.
