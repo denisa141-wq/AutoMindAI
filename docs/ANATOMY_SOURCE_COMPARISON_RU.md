@@ -12,7 +12,9 @@
 | Main AutoMindAI muscle registry | 21 группа мышц | Справочные описания |
 | MHR muscle binding registry | 26 coarse bindings | 0 откалиброванных точек прикрепления |
 | Main tendon registry | 0 отдельных записей | Сухожильная геометрия/крепления не закрыты |
-\nВ существующем 21-групповом каталоге 10 групп не имеют отдельной coarse MHR binding-записи: supraspinatus, infraspinatus, teres minor, subscapularis, brachialis, brachioradialis, external oblique, gluteus medius, iliopsoas и soleus. В Z-Anatomy найдены отдельные meshes для первых девяти; iliopsoas представлен более детально отдельными iliacus и psoas major. Это покрытие геометрией, а не готовые точки origin/insertion или MHR attachment mapping.
+
+
+В существующем 21-групповом каталоге 10 групп не имеют отдельной coarse MHR binding-записи: supraspinatus, infraspinatus, teres minor, subscapularis, brachialis, brachioradialis, external oblique, gluteus medius, iliopsoas и soleus. В Z-Anatomy найдены отдельные meshes для первых девяти; iliopsoas представлен более детально отдельными iliacus и psoas major. Это покрытие геометрией, а не готовые точки origin/insertion или MHR attachment mapping.
 
 
 MHR-126 не является списком 126 человеческих костей. Отсутствие отдельного joint не доказывает отсутствия костной поверхности внутри MHR SkeletalMesh. Дополнительные анатомические объекты должны оставаться отдельными Static Mesh references.
