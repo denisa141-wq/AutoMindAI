@@ -3,6 +3,7 @@ Historical archives, legacy snapshots, and generated release archives are intent
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
 
+
 .gitattributes
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
@@ -17,6 +18,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -77,6 +79,7 @@ android/settings.gradle.kts
 assets/a2f_arkit_to_mhr_v1.json
 assets/anatomical_auxiliary_bones_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
+assets/anatomy_reference_sources_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
 assets/avatar_anatomy_reference.json
@@ -110,6 +113,7 @@ docs/AI_RUNTIME_STACK_DECISION.md
 docs/ANATOMICAL_AUXILIARY_BONES_RU.md
 docs/ANATOMICAL_SKULL_REFERENCE.md
 docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
+docs/ANATOMY_REFERENCE_SOURCE_AUDIT_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
@@ -587,4 +591,3 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
