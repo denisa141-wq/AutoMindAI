@@ -70,6 +70,7 @@ android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTes
 android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
 android/build.gradle.kts
 android/settings.gradle.kts
+assets/a2f_arkit_to_mhr_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
@@ -84,6 +85,7 @@ assets/full_skeleton_source_candidates_v1.json
 assets/mhr_126_bone_catalog_ru.json
 assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
+assets/mhr_face_expression_catalog_v1.json
 assets/mhr_skeleton_mapping_v1.json
 assets/muscle_attachment_registry_v1.json
 assets/open_anatomy_source_manifest.json
