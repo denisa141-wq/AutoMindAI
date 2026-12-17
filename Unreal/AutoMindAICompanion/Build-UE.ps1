@@ -47,8 +47,8 @@ if ($versionMatch.Groups["patch"].Success) {
     $patch = [int]$versionMatch.Groups["patch"].Value
 }
 
-if ($major -ne 5) {
-    throw "AutoMindAI Companion currently supports the Unreal Engine 5.x family. Detected: $major.$minor.$patch"
+if ($major -ne 5 -or $minor -gt 9) {
+    throw "AutoMindAI Companion currently targets Unreal Engine 5.0 through 5.9. Detected: $major.$minor.$patch. UE 5.10+ requires a compatibility audit."
 }
 if (-not [string]::IsNullOrWhiteSpace($RequiredVersion) -and "$major.$minor" -ne $RequiredVersion) {
     throw "This compatibility wrapper requires UE $RequiredVersion; detected UE $major.$minor."
