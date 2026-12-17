@@ -467,8 +467,8 @@ tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_extract_glb_morph_metadata.py
-tests/test_eye_optics_material_contract.py
 tests/test_facial_feature_development_stage1.py
+tests/test_eye_optics_material_contract.py
 tests/test_female_soft_tissue_anatomy_registry.py
 tests/test_female_soft_tissue_calibration_workspace.py
 tests/test_full_skeleton_source_audit.py
