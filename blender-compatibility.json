@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "project": "AutoMindAI",
+  "policy": "multi_version_compatibility_matrix",
+  "versions": [
+    {
+      "version": "4.2.23",
+      "series": "4.2",
+      "channel": "LTS",
+      "role": "legacy_reproducibility_baseline",
+      "required": true
+    },
+    {
+      "version": "5.2.6",
+      "series": "5.2",
+      "channel": "LTS",
+      "role": "preferred_production_target_after_ci",
+      "required": true
+    },
+    {
+      "version": "5.3.1",
+      "series": "5.3",
+      "channel": "stable",
+      "role": "latest_feature_target_after_ci",
+      "required": true
+    }
+  ],
+  "validation": {
+    "official_mhr_asset_sha256": true,
+    "all_seven_lods_import": true,
+    "native_hierarchy_consistency": true,
+    "canonical_bone_count": 126,
+    "source_export_geometry_and_skin_weight_correspondence": true,
+    "glb_skin_and_morph_validation": true
+  },
+  "protected_assets": [
+    "source_mhr_fbx",
+    "mhr_126_bone_hierarchy",
+    "bind_pose",
+    "skin_weights",
+    "body_geometry",
+    "facial_animation_system"
+  ],
+  "promotion_requires_all_matrix_jobs_green": true,
+  "blender_core_compatibility_does_not_imply_addon_compatibility": true
+}

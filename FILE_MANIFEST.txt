@@ -6,6 +6,7 @@ Validate with: python tools/update_file_manifest.py --check
 .gitattributes
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
+.github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/ci.yml
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
@@ -98,6 +99,7 @@ assets/open_anatomy_source_manifest.json
 assets/skull_mhr126_attachment.json
 assets/skull_mhr126_pose_audit.v1.json
 assets/skull_reference_stl_audit.v1.json
+blender-compatibility.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
@@ -139,6 +141,7 @@ docs/BACKUP_APPLICATION_INTEGRATION.md
 docs/BACKUP_FOLLOWUP.md
 docs/BACKUP_KEY_MIGRATION_PLAN.md
 docs/BACKUP_RECOVERY.md
+docs/BLENDER_COMPATIBILITY.md
 docs/BUILD_RU.md
 docs/CANORA_SETUP_RU.md
 docs/CHANGELOG.md
