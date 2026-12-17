@@ -26,8 +26,9 @@ def validate_layer(layer):
         raise ValueError("Canonical MHR-126 immutable contract is missing")
     if any(canonical.get(k) is not False for k in ("source_bones_modified","skin_weights_modified","bind_pose_modified")):
         raise ValueError("Canonical MHR mutation flags must remain false")
-    if layer.get("units") != "metres" or layer.get("coordinate_frame_status") != "VERIFIED":
-        raise ValueError("Metric units and verified MHR-local coordinate frame are required")
+    if layer.get("units") != "metres":
+        raise ValueError("Auxiliary anatomy coordinates must use metric metres")
+    frame_missing = layer.get("coordinate_frame_status") != "VERIFIED"
     records = layer.get("bones")
     if not isinstance(records, list) or len(records) != 8:
         raise ValueError("Exactly eight bilateral auxiliary records are required")
@@ -36,7 +37,7 @@ def validate_layer(layer):
         raise ValueError("Auxiliary bone IDs must be unique non-empty strings")
     if {row.get("anatomical_structure") for row in records} != REQUIRED_STRUCTURES:
         raise ValueError("Required anatomical structures are incomplete")
-    missing = []
+    missing = ["coordinate_frame_status"] if frame_missing else []
     for structure in REQUIRED_STRUCTURES:
         pair = [r for r in records if r.get("anatomical_structure") == structure]
         if len(pair) != 2 or {r.get("side") for r in pair} != REQUIRED_SIDES:
