@@ -464,6 +464,7 @@ tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
+tests/test_audio2face_ue_bridge_contract.py
 tests/test_avatar_anatomy_reference_stage1.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_proportion_landmarks_stage2.py
