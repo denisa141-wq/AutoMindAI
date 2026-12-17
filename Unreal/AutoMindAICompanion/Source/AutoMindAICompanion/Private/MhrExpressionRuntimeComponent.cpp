@@ -289,6 +289,35 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetMetaHumanCurveInventoryWarnin
     const TArray<FName>& AvailableCurveNames) const
 {
     TArray<FString> Warnings;
+    if (InputProvider == EMhrExpressionInput::NvidiaAudio2FaceArkit52)
+    {
+        if (AvailableCurveNames.IsEmpty())
+        {
+            Warnings.Add(TEXT("No MetaHuman curve inventory was supplied; Audio2Face targets remain unverified."));
+            return Warnings;
+        }
+        TSet<FName> Available;
+        for (const FName CurveName : AvailableCurveNames)
+        {
+            if (!CurveName.IsNone()) Available.Add(CurveName);
+        }
+        TSet<FName> Targets;
+        for (const TPair<FName, FName>& Mapping : Audio2FaceToMetaHumanCurveNames)
+        {
+            if (Mapping.Key.IsNone() || Mapping.Value.IsNone())
+            {
+                Warnings.Add(TEXT("Audio2Face mapping contains an empty source or target name."));
+                continue;
+            }
+            if (Targets.Contains(Mapping.Value))
+                Warnings.Add(FString::Printf(TEXT("Multiple Audio2Face sources target MetaHuman curve '%s'."), *Mapping.Value.ToString()));
+            Targets.Add(Mapping.Value);
+            if (!Available.Contains(Mapping.Value))
+                Warnings.Add(FString::Printf(TEXT("Audio2Face target curve '%s' is absent from the supplied rig inventory."), *Mapping.Value.ToString()));
+        }
+        return Warnings;
+    }
+
     if (AvailableCurveNames.IsEmpty())
     {
         Warnings.Add(TEXT("No MetaHuman curve inventory was supplied; MHR curve mappings remain unvalidated."));
