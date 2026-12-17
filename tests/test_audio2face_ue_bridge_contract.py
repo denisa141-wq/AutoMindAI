@@ -17,10 +17,8 @@ def test_audio2face_frames_use_existing_single_face_curve_writer():
     source = SOURCE.read_text(encoding="utf-8")
     assert "FaceCurveDriver->SetExternalFaceCurves(Curves)" in source
     assert "InputProvider != EMhrExpressionInput::NvidiaAudio2FaceArkit52" in source
-    assert "InputProvider != EMhrExpressionInput::CompanionMhr72" in source
-    assert "if (InputProvider != EMhrExpressionInput::CompanionMhr72)" in source
-    assert "if (InputProvider == EMhrExpressionInput::CompanionMhr72)" in source
     assert "FaceCurveDriver->bApplyAsMorphTargets" in source
+    assert "if (bAudio2FaceStreamActive) return;" in source
 
 
 def test_audio2face_frames_reject_stale_invalid_and_unmapped_data():
