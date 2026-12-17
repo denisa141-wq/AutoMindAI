@@ -25,3 +25,5 @@ def test_correspondence_audit_is_run_for_official_mhr_lod0_in_ci():
     assert "mhr_fbx_glb_correspondence.json" in workflow
     assert "--fbx \"$RUNNER_TEMP/mhr/assets/lod0.fbx\"" in workflow
     assert "--glb \"$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb\"" in workflow
+    assert 'correspondence.get("status") != "PASS"' in workflow
+    assert 'skin.get("max_influences_per_vertex", 0) < 7' in workflow
