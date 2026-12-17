@@ -18,6 +18,8 @@ def test_audio2face_frames_use_existing_single_face_curve_writer():
     assert "FaceCurveDriver->SetExternalFaceCurves(Curves)" in source
     assert "InputProvider != EMhrExpressionInput::NvidiaAudio2FaceArkit52" in source
     assert "InputProvider != EMhrExpressionInput::CompanionMhr72" in source
+    assert "if (InputProvider != EMhrExpressionInput::CompanionMhr72)" in source
+    assert "if (InputProvider == EMhrExpressionInput::CompanionMhr72)" in source
     assert "FaceCurveDriver->bApplyAsMorphTargets" in source
 
 
