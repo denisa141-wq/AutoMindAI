@@ -27,7 +27,7 @@ def matrix(value, label):
 
 def validate_scene_report(report):
     warnings=[]
-    require(report.get("schema_version",1) in (1,2,3,4), "Unsupported scene report schema")
+    require(report.get("schema_version",1) in (1,2,3,4,5), "Unsupported scene report schema")
     schema = report.get("schema_version",1)
     require(report.get("status") == "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
             "Scene must remain measurement-only until anatomical landmarks are approved")
@@ -43,6 +43,24 @@ def validate_scene_report(report):
     joints=mhr.get("joints",mhr.get("required_joints",{}))
     require(REQUIRED_JOINTS.issubset(joints), "Missing c_head or c_jaw joint record")
     for name in REQUIRED_JOINTS: matrix(joints[name].get("rest_world_matrix"), f"joint.{name}")
+    if schema >= 5:
+        require(isinstance(joints, dict) and len(joints) == EXPECTED_JOINTS,
+                "Schema 5 requires the complete 126-joint MHR inventory")
+        require(all(isinstance(name, str) and name for name in joints),
+                "MHR joint inventory contains an invalid name")
+        for name, joint in joints.items():
+            require(isinstance(joint, dict), f"Invalid joint record: {name}")
+            require(joint.get("parent") is None or joint.get("parent") in joints,
+                    f"Missing parent joint in inventory: {name}")
+            require(isinstance(joint.get("use_deform"), bool),
+                    f"Missing deform flag: {name}")
+            length = joint.get("length_armature_local")
+            require(isinstance(length, (int, float)) and not isinstance(length, bool)
+                    and math.isfinite(float(length)) and length >= 0,
+                    f"Invalid local bone length: {name}")
+            matrix(joint.get("rest_world_matrix"), f"joint.{name}")
+            for field in ("head_armature_local", "tail_armature_local", "head_world", "tail_world"):
+                numeric(joint.get(field), 3, f"joint.{name}.{field}")
     if schema >= 3:
         imported = mhr.get("fbx_import") or {}
         if schema == 3:
