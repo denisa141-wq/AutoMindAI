@@ -70,7 +70,90 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn("fill.location = camera.location - camera_right", source)
         self.assertIn('"world_scale": vector(o.matrix_world.to_scale())', source)
         self.assertIn('"attachment_created": False, "bindings": None', source)
+        self.assertIn('"attachment_mode": "none_measurement_only"', source)
+        self.assertIn('"attachment_targets_intent": {"skull": "c_head", "mandible": "c_jaw"}', source)
+        self.assertIn('"jaw_pivot_validation": "REVIEW_REQUIRED_MISMATCH" if jaw_surface["distance_m"] > 0.01 else "PENDING_REVIEW"', source)
+        self.assertIn('"jaw_pivot_surface_distance_m": jaw_surface["distance_m"]', source)
+        self.assertIn('"automatic_bone_orientation": False', source)
+        self.assertIn('"automatic_bone_orientation": False', source[source.index("FBX_IMPORT_SETTINGS"):source.index("def scene_unit_settings")])
+        self.assertIn('report = {"schema_version": 6,', source)
+        self.assertIn('"armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world)', source)
+        self.assertIn('"head_armature_local": vector(b.head_local)', source)
         self.assertNotIn('"attachment_created": True', source)
+
+    def test_schema_v3_records_and_validates_mhr_import_coordinate_frame(self):
+        r = scene()
+        r["schema_version"] = 3
+        for key in ("joint_signature_sha256", "skin_weight_signature_sha256", "mesh_geometry_signature_sha256"):
+            r["mhr"][key] = "a" * 64
+        r["validation"].update({
+            "mhr_joint_signature_stable_during_import": "PASS",
+            "mhr_skin_weights_stable_during_import": "PASS",
+            "mhr_mesh_geometry_stable_during_import": "PASS",
+        })
+        r["mhr"]["fbx_import"] = {
+            "operator": "bpy.ops.import_scene.fbx",
+            "use_anim": False,
+            "automatic_bone_orientation": False,
+        }
+        r["mhr"]["armature_object_transform"] = {
+            "matrix_world": I,
+            "matrix_basis": I,
+            "location": [0.0, 0.0, 0.0],
+            "rotation_euler": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+        }
+        for joint in r["mhr"]["required_joints"].values():
+            joint["head_armature_local"] = [0.0, 0.0, 0.0]
+            joint["tail_armature_local"] = [0.0, 0.0, 1.0]
+        validator.validate_scene_report(r)
+        r["mhr"]["fbx_import"]["automatic_bone_orientation"] = True
+        with self.assertRaises(validator.ValidationError):
+            validator.validate_scene_report(r)
+
+    def test_schema_v4_pins_fbx_coordinate_settings_and_scene_units(self):
+        r = scene()
+        r["schema_version"] = 4
+        for key in ("joint_signature_sha256", "skin_weight_signature_sha256", "mesh_geometry_signature_sha256"):
+            r["mhr"][key] = "a" * 64
+        r["validation"].update({
+            "mhr_joint_signature_stable_during_import": "PASS",
+            "mhr_skin_weights_stable_during_import": "PASS",
+            "mhr_mesh_geometry_stable_during_import": "PASS",
+        })
+        settings = {
+            "use_manual_orientation": False, "axis_forward": "-Z", "axis_up": "Y",
+            "global_scale": 1.0, "bake_space_transform": False, "use_anim": False,
+            "ignore_leaf_bones": False, "force_connect_children": False,
+            "automatic_bone_orientation": False, "primary_bone_axis": "Y",
+            "secondary_bone_axis": "X", "use_prepost_rot": True,
+        }
+        r["mhr"]["fbx_import"] = {
+            "operator": "bpy.ops.import_scene.fbx", "settings": settings,
+            "operator_rna_properties": list(settings),
+            "axis_source": "embedded_fbx_global_settings",
+            "manual_axis_override_applied": False,
+            "embedded_axis_unit_metadata": {
+                "fbx_version": 7400, "unit_scale_factor": 1.0, "original_unit_scale_factor": 1.0,
+                "front_axis": 1, "front_axis_sign": 1, "up_axis": 2, "up_axis_sign": 1,
+                "coord_axis": 0, "coord_axis_sign": 1,
+            },
+        }
+        r["mhr"]["scene_unit_settings"] = {
+            "before_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
+            "after_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
+        }
+        r["mhr"]["armature_object_transform"] = {
+            "matrix_world": I, "matrix_basis": I, "location": [0.0, 0.0, 0.0],
+            "rotation_euler": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0],
+        }
+        for joint in r["mhr"]["required_joints"].values():
+            joint["head_armature_local"] = [0.0, 0.0, 0.0]
+            joint["tail_armature_local"] = [0.0, 0.0, 1.0]
+        validator.validate_scene_report(r)
+        r["mhr"]["fbx_import"]["settings"]["global_scale"] = 0.01
+        with self.assertRaises(validator.ValidationError):
+            validator.validate_scene_report(r)
 
     def test_builder_renders_complete_anatomical_review_view_set(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
@@ -78,6 +161,77 @@ class SkullContractTests(unittest.TestCase):
                      "three_quarter_left", "three_quarter_right"):
             self.assertIn(f'"{view}": Vector(', source)
         self.assertIn('f"skull_mhr_{view}.png"', source)
+
+    def test_builder_records_complete_native_mhr_126_joint_inventory(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn('for b in sorted(rig.data.bones, key=lambda item: item.name):', source)
+        self.assertIn('"use_deform": bool(b.use_deform)', source)
+        self.assertIn('"length_armature_local": float(b.length)', source)
+        self.assertIn('"head_world": vector(rig.matrix_world @ b.head_local)', source)
+        self.assertIn('"tail_world": vector(rig.matrix_world @ b.tail_local)', source)
+        self.assertIn('if len(rig.data.bones) != 126:', source)
+
+    def test_schema_v5_requires_complete_126_joint_inventory(self):
+        r = scene()
+        r["schema_version"] = 5
+        r["mhr"]["joints"] = {}
+        for index in range(126):
+            name = "c_head" if index == 0 else ("c_jaw" if index == 1 else f"joint_{index:03d}")
+            r["mhr"]["joints"][name] = {
+                "parent": None if index == 0 else "c_head",
+                "use_deform": True,
+                "length_armature_local": 0.1,
+                "rest_world_matrix": I,
+                "head_armature_local": [0.0, 0.0, 0.0],
+                "tail_armature_local": [0.0, 0.0, 0.1],
+                "head_world": [0.0, 0.0, 0.0],
+                "tail_world": [0.0, 0.0, 0.1],
+            }
+        r["mhr"]["required_joints"] = r["mhr"]["joints"]
+        for key in ("joint_signature_sha256", "skin_weight_signature_sha256", "mesh_geometry_signature_sha256"):
+            r["mhr"][key] = "a" * 64
+        r["validation"].update({
+            "mhr_joint_signature_stable_during_import": "PASS",
+            "mhr_skin_weights_stable_during_import": "PASS",
+            "mhr_mesh_geometry_stable_during_import": "PASS",
+        })
+        settings = {
+            "use_manual_orientation": False, "axis_forward": "-Z", "axis_up": "Y",
+            "global_scale": 1.0, "bake_space_transform": False, "use_anim": False,
+            "ignore_leaf_bones": False, "force_connect_children": False,
+            "automatic_bone_orientation": False, "primary_bone_axis": "Y",
+            "secondary_bone_axis": "X", "use_prepost_rot": True,
+        }
+        r["mhr"]["fbx_import"] = {
+            "operator": "bpy.ops.import_scene.fbx", "settings": settings,
+            "operator_rna_properties": list(settings), "axis_source": "embedded_fbx_global_settings",
+            "manual_axis_override_applied": False,
+            "embedded_axis_unit_metadata": {
+                "fbx_version": 7700, "unit_scale_factor": 1.0, "original_unit_scale_factor": 1.0,
+                "front_axis": 2, "front_axis_sign": 1, "up_axis": 1, "up_axis_sign": 1,
+                "coord_axis": 0, "coord_axis_sign": 1,
+            },
+        }
+        r["mhr"]["scene_unit_settings"] = {
+            "before_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
+            "after_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
+        }
+        r["mhr"]["armature_object_transform"] = {
+            "matrix_world": I, "matrix_basis": I, "location": [0.0, 0.0, 0.0],
+            "rotation_euler": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0],
+        }
+        validator.validate_scene_report(r)
+        del r["mhr"]["joints"]["joint_125"]
+        with self.assertRaises(validator.ValidationError):
+            validator.validate_scene_report(r)
+
+    def test_schema_v6_requires_surface_diagnostics_for_all_126_joints(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn('for name in sorted(rig.data.bones.keys()):', source)
+        self.assertIn('"candidate_joint_diagnostics": candidate_joint_diagnostics', source)
+        validator_source = (ROOT / "tools" / "validate_skull_mhr_calibration_report.py").read_text(encoding="utf-8")
+        self.assertIn('len(candidate_joints) == EXPECTED_JOINTS', validator_source)
+        self.assertIn('set(candidate_joints) == set(joints)', validator_source)
 
     def test_builder_does_not_attach_before_landmarks_are_reviewed(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
@@ -105,7 +259,9 @@ class SkullContractTests(unittest.TestCase):
 
     def test_surface_proximity_diagnostics_are_checked_without_calibrating(self):
         r=scene()
-        r["visual_previews"]={"alignment_diagnostics":{
+        r["visual_previews"]={"attachment_created":False,"attachment_mode":"none_measurement_only",
+          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"jaw_pivot_validation":"REVIEW_REQUIRED_MISMATCH",
+          "jaw_pivot_surface_distance_m":0.085,"alignment_diagnostics":{
           "method":"joint_head_to_world_AABB_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
           "c_head_to_cranium_surface":{"distance_m":0.003,"nearest_surface_point_world":[0.0,0.1,0.2],"face_index":12},
           "c_jaw_to_mandible_surface":{"distance_m":0.085,"nearest_surface_point_world":[0.1,0.2,0.3],"face_index":1288}},
@@ -116,7 +272,9 @@ class SkullContractTests(unittest.TestCase):
 
     def test_candidate_joint_diagnostics_are_proximity_only(self):
         r=scene()
-        r["visual_previews"]={"alignment_diagnostics":{
+        r["visual_previews"]={"attachment_created":False,"attachment_mode":"none_measurement_only",
+          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"jaw_pivot_validation":"REVIEW_REQUIRED_MISMATCH",
+          "jaw_pivot_surface_distance_m":0.1,"alignment_diagnostics":{
           "method":"joint_head_to_world_AABB_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
           "c_head_to_cranium_surface":{"distance_m":0.0,"nearest_surface_point_world":[0,0,0],"face_index":0},
           "c_jaw_to_mandible_surface":{"distance_m":0.1,"nearest_surface_point_world":[0,0,0],"face_index":1}},
@@ -125,12 +283,17 @@ class SkullContractTests(unittest.TestCase):
             "to_cranium_surface":{"distance_m":0.2,"nearest_surface_point_world":[0,0,0],"face_index":0},
             "to_mandible_surface":{"distance_m":0.01,"nearest_surface_point_world":[0,0,0],"face_index":1}}}}
         self.assertTrue(validator.validate_scene_report(r))
+        r["visual_previews"]["jaw_pivot_validation"]="PENDING_REVIEW"
+        with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
+        r["visual_previews"]["jaw_pivot_validation"]="REVIEW_REQUIRED_MISMATCH"
         r["visual_previews"]["candidate_joint_method"]="approved_attachment"
         with self.assertRaises(validator.ValidationError): validator.validate_scene_report(r)
 
     def test_surface_diagnostic_cannot_claim_anatomical_calibration(self):
         r=scene()
-        r["visual_previews"]={"alignment_diagnostics":{
+        r["visual_previews"]={"attachment_created":False,"attachment_mode":"none_measurement_only",
+          "attachment_targets_intent":{"skull":"c_head","mandible":"c_jaw"},"jaw_pivot_validation":"PENDING_REVIEW",
+          "jaw_pivot_surface_distance_m":0.0,"alignment_diagnostics":{
           "method":"anatomical_calibration",
           "c_head_to_cranium_surface":{"distance_m":0.0,"nearest_surface_point_world":[0,0,0],"face_index":0},
           "c_jaw_to_mandible_surface":{"distance_m":0.0,"nearest_surface_point_world":[0,0,0],"face_index":0}}}

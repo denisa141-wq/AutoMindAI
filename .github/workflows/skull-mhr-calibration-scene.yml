@@ -8,6 +8,7 @@ on:
       - "tools/validate_skull_mhr_calibration_report.py"
       - "tests/test_skull_mhr_contract.py"
       - "tools/import_open_anatomy_skull.py"
+      - "tools/audit_glb_node_hierarchy.py"
       - "assets/skull_mhr126_attachment.json"
       - ".github/workflows/skull-mhr-calibration-scene.yml"
   pull_request:
@@ -16,6 +17,8 @@ on:
       - "tools/validate_skull_mhr_calibration_report.py"
       - "tests/test_skull_mhr_contract.py"
       - "tools/import_open_anatomy_skull.py"
+      - "tools/audit_glb_node_hierarchy.py"
+      - "tests/test_glb_node_hierarchy_audit.py"
       - "assets/skull_mhr126_attachment.json"
       - ".github/workflows/skull-mhr-calibration-scene.yml"
 
@@ -68,8 +71,14 @@ jobs:
           blender --background --python-exit-code 1 \
             --python tools/import_open_anatomy_skull.py -- \
             --source "$RUNNER_TEMP/open-anatomy/anatomy-female-decoded.glb" \
+            --source-node-audit "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \
             --output "$RUNNER_TEMP/open-anatomy/skull-reference.glb" \
             --fbx-output "$RUNNER_TEMP/open-anatomy/skull-reference-unreal.fbx" \
+            --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
+      - name: Record complete source GLB ancestor transforms and scene roots
+        run: |
+          python tools/audit_glb_node_hierarchy.py \
+            --source "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Build common scene and record measured native transforms
         run: |
@@ -84,6 +93,7 @@ jobs:
           set -euo pipefail
           python -m compileall -q tools tests
           python -m unittest discover -s tests -p 'test_skull_mhr_contract.py' -v
+          python -m unittest discover -s tests -p 'test_glb_node_hierarchy_audit.py' -v
           python tools/validate_skull_mhr_calibration_report.py \
             --scene-report "$RUNNER_TEMP/skull-mhr-scene/skull_mhr_calibration_report.json" \
             --attachment-config assets/skull_mhr126_attachment.json \

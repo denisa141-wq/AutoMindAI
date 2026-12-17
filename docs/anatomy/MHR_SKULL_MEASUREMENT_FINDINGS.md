@@ -65,3 +65,41 @@ The render is an isolated anatomy diagnostic with the MHR body mesh hidden for v
 - Preserve the existing facial-expression runtime and its components.
 
 Conclusion: the current pipeline has produced a reproducible measurement scene and identified a significant mandibular alignment issue. It has not produced a safe attachment transform. Neutral alignment, jaw articulation, facial runtime, visual review, and UE 5.6 remain pending.
+
+
+## Follow-up audit: PR #262 latest calibration artifact
+
+- PR head: `2a76dd730557760178d5c75c73003664a51e0101`
+- Calibration workflow run: `49917152584` (completed successfully)
+- Artifact: `17053418268`, generated `skull_mhr_calibration_report.json`
+- Report status remains measurement-only; no attachment, parenting, binding, or transform calibration was created.
+- The report explicitly records `jaw_pivot_validation = REVIEW_REQUIRED_MISMATCH` in both `visual_previews` and `attachment`, with the same measured distance `0.08539456874132156 m`.
+
+### Authored source transforms versus MHR coordinates
+
+The paired Open Anatomy import report records a passing source-to-Blender matrix round-trip for both meshes (maximum local and world matrix deltas below `6e-8`, against a `2e-5` tolerance). The source-authored GLB node transforms are:
+
+| Mesh | Authored translation (glTF) | Authored uniform scale |
+|---|---|---:|
+| `skull` | `[-0.00095276, 1.53801900, -0.00684215]` | 0.0889747180 |
+| `mandible` | `[-0.00107254, 1.45882928, 0.02870183]` | 0.0608848762 |
+
+These transforms were faithfully imported; the matrix audit does not indicate a conversion defect. The two source nodes have different authored scales (ratio approximately 1.46136), which must be treated as source data rather than silently normalized. The current report therefore establishes a real cross-asset alignment mismatch, but does not yet establish whether its cause is source anatomy placement, source node scaling, MHR neutral pose/orientation, or an incompatible reference pairing.
+
+The native MHR joint-head coordinates in the calibration scene are approximately:
+
+- `c_head`: `[0, -0.03544828, 1.53698921]` m
+- `c_jaw`: `[0, -0.05434176, 1.55498350]` m
+- `c_neck`: `[0, -0.00682777, 1.44191086]` m
+
+The mandible world bounds are approximately X [-0.06196, 0.05981], Y [-0.07110, 0.01370], Z [1.41089, 1.50677] m. This confirms that the native `c_jaw` marker is above the mandible reference bounds in the current scene. It does not justify moving the joint or selecting `c_neck` as a substitute.
+
+### Decision and next gate
+
+1. Keep the MHR-126 source rig and both source meshes unchanged.
+2. Do not apply a guessed scale, translation, rotation, or joint offset. In particular, do not normalize the two authored GLB scales merely because they differ.
+3. Obtain and inspect the pinned source GLB and the exact MHR FBX import settings in one disposable Blender scene. Verify the armature object matrix, FBX unit conversion, forward/up axes, and bone coordinate frame against the source FBX metadata.
+4. Identify bilateral mandibular condyles and temporal articular surfaces from actual mesh geometry/reference views. Proximity to a joint name is not a substitute for these landmarks.
+5. Keep neutral alignment, jaw articulation, Blender visual sign-off, facial runtime, and UE 5.6 validation pending until those checks pass.
+
+This follow-up is documentation-only. It changes no mesh, transform, MHR bone, bind pose, skin weight, or facial runtime.

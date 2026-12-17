@@ -5,7 +5,64 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from io_scene_fbx import import_fbx as fbx_importer, parse_fbx
 JOINTS = ("c_head", "c_jaw")
+
+# Explicitly pin every FBX importer option that can affect the armature's
+# coordinate frame, scale, bone orientation, hierarchy, or rest pose.
+FBX_IMPORT_SETTINGS = {
+    "use_manual_orientation": False,
+    "axis_forward": "-Z",
+    "axis_up": "Y",
+    "global_scale": 1.0,
+    "bake_space_transform": False,
+    "use_anim": False,
+    "ignore_leaf_bones": False,
+    "force_connect_children": False,
+    "automatic_bone_orientation": False,
+    "primary_bone_axis": "Y",
+    "secondary_bone_axis": "X",
+    "use_prepost_rot": True,
+}
+
+
+def scene_unit_settings(scene):
+    units = scene.unit_settings
+    return {
+        "system": str(units.system),
+        "scale_length": float(units.scale_length),
+        "length_unit": str(units.length_unit),
+        "system_rotation": str(getattr(units, "system_rotation", "UNAVAILABLE")),
+    }
+
+
+def fbx_embedded_global_settings(path):
+    # Use the exact parser shipped with Blender's enabled FBX importer. These
+    # are the same GlobalSettings values consumed by import_fbx.load().
+    root, version = parse_fbx.parse(str(path))
+    settings = fbx_importer.elem_find_first(root, b"GlobalSettings")
+    properties = fbx_importer.elem_find_first(settings, b"Properties70") if settings else None
+    if properties is None:
+        raise RuntimeError("Source FBX has no GlobalSettings/Properties70 block")
+    number = fbx_importer.elem_props_get_number
+    integer = fbx_importer.elem_props_get_integer
+    return {
+        "fbx_version": int(version),
+        "unit_scale_factor": float(number(properties, b"UnitScaleFactor", 1.0)),
+        "original_unit_scale_factor": float(number(properties, b"OriginalUnitScaleFactor", 1.0)),
+        "front_axis": int(integer(properties, b"FrontAxis", 1)),
+        "front_axis_sign": int(integer(properties, b"FrontAxisSign", 1)),
+        "up_axis": int(integer(properties, b"UpAxis", 2)),
+        "up_axis_sign": int(integer(properties, b"UpAxisSign", 1)),
+        "coord_axis": int(integer(properties, b"CoordAxis", 0)),
+        "coord_axis_sign": int(integer(properties, b"CoordAxisSign", 1)),
+    }
+
+
+def fbx_operator_rna_properties():
+    properties = bpy.ops.import_scene.fbx.get_rna_type().properties
+    return sorted(prop.identifier for prop in properties
+                  if prop.identifier not in {"rna_type", "filepath", "directory", "files", "filter_glob"})
 
 
 def digest(value):
@@ -223,10 +280,8 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
 
     # Inspect neighboring native facial joints as candidates only. Their names
     # do not establish anatomical equivalence or authorize a different target.
-    candidate_joint_names = ("c_neck", "c_teeth", "c_jaw_null", "c_head_null",
-                             "c_tongue0", "c_tongue1", "c_tongue2", "c_tongue3", "c_tongue4")
     candidate_joint_diagnostics = {}
-    for name in candidate_joint_names:
+    for name in sorted(rig.data.bones.keys()):
         bone = rig.data.bones.get(name)
         if bone is None:
             continue
@@ -342,10 +397,11 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
             for value in (jaw_surface["distance_m"],) if value > 0.01
         ],
         "attachment_created": False,
-        "attachment_mode": "rigid_single_joint_armature_deform",
-        "attachment_bindings": {"skull": "c_head", "mandible": "c_jaw"},
+        "attachment_mode": "none_measurement_only",
+        "attachment_targets_intent": {"skull": "c_head", "mandible": "c_jaw"},
         "source_mesh_transforms_preserved": True,
-        "jaw_pivot_validation": "PENDING_REVIEW",
+        "jaw_pivot_validation": "REVIEW_REQUIRED_MISMATCH" if jaw_surface["distance_m"] > 0.01 else "PENDING_REVIEW",
+        "jaw_pivot_surface_distance_m": jaw_surface["distance_m"],
     }
 
 def main():
@@ -361,7 +417,12 @@ def main():
     if len(outputs) != 2 or outputs & sources:
         p.error("Output paths must be distinct and must not overwrite source assets")
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
-    bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), use_anim=False)
+    scene_units_before_import = scene_unit_settings(bpy.context.scene)
+    embedded_fbx_settings = fbx_embedded_global_settings(a.mhr_fbx.resolve())
+    bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), **FBX_IMPORT_SETTINGS)
+    scene_units_after_import = scene_unit_settings(bpy.context.scene)
+    if scene_units_before_import != scene_units_after_import:
+        raise RuntimeError("FBX import unexpectedly changed Blender scene unit settings")
     mhr_objects = list(bpy.context.scene.objects)
     rigs = [o for o in mhr_objects if o.type == "ARMATURE"]
     meshes = [o for o in mhr_objects if o.type == "MESH"]
@@ -381,20 +442,39 @@ def main():
     # Native landmarks and neutral-pose alignment must be reviewed before any binding.
     after, after_bones = rig_state(rig, meshes)
     if before != after or bone_rows != after_bones: raise RuntimeError("MHR bones, rest pose, weights or geometry changed during import")
+    # Export the complete immutable native rig inventory, not only the two
+    # intended attachment targets. This makes coordinate-frame diagnosis
+    # evidence-based across the full 126-joint hierarchy.
     joints = {}
-    for name in JOINTS:
-        b = rig.data.bones[name]
-        joints[name] = {"parent": b.parent.name if b.parent else None,
-                        "rest_world_matrix": matrix_rows(rig.matrix_world @ b.matrix_local),
-                        "head_world": vector(rig.matrix_world @ b.head_local),
-                        "tail_world": vector(rig.matrix_world @ b.tail_local)}
+    for b in sorted(rig.data.bones, key=lambda item: item.name):
+        joints[b.name] = {
+            "parent": b.parent.name if b.parent else None,
+            "use_deform": bool(b.use_deform),
+            "length_armature_local": float(b.length),
+            "rest_world_matrix": matrix_rows(rig.matrix_world @ b.matrix_local),
+            "head_armature_local": vector(b.head_local),
+            "tail_armature_local": vector(b.tail_local),
+            "head_world": vector(rig.matrix_world @ b.head_local),
+            "tail_world": vector(rig.matrix_world @ b.tail_local),
+        }
     mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
                   "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world),
                   "world_scale": vector(o.matrix_world.to_scale())} for o in (cranium, mandible)]
-    report = {"schema_version": 2, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
+    report = {"schema_version": 6, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
       "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
+        "fbx_import": {"operator": "bpy.ops.import_scene.fbx",
+          "settings": dict(FBX_IMPORT_SETTINGS),
+          "operator_rna_properties": fbx_operator_rna_properties(),
+          "axis_source": "embedded_fbx_global_settings",
+          "manual_axis_override_applied": False,
+          "embedded_axis_unit_metadata": embedded_fbx_settings},
+        "scene_unit_settings": {"before_import": scene_units_before_import,
+          "after_import": scene_units_after_import},
+        "armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world),
+          "matrix_basis": matrix_rows(rig.matrix_basis), "location": vector(rig.location),
+          "rotation_euler": vector(rig.rotation_euler), "scale": vector(rig.scale)},
         "joint_signature_sha256": before["joints"], "skin_weight_signature_sha256": before["weights"],
         "mesh_geometry_signature_sha256": before["geometry"], "joints": joints},
       "skull_reference": {"mesh_objects": mesh_rows, "cranium_object": cranium.name, "mandible_object": mandible.name},
@@ -412,6 +492,8 @@ def main():
     a.output_blend.parent.mkdir(parents=True, exist_ok=True); a.report.parent.mkdir(parents=True, exist_ok=True)
     preview_report = render_visual_previews(a.output_blend.parent / "previews", cranium, mandible, rig, meshes)
     report["visual_previews"] = preview_report
+    report["attachment"]["jaw_pivot_validation"] = preview_report["jaw_pivot_validation"]
+    report["attachment"]["jaw_pivot_surface_distance_m"] = preview_report["jaw_pivot_surface_distance_m"]
     report["validation"]["visual_preview_render"] = "PASS"
     bpy.ops.wm.save_as_mainfile(filepath=str(a.output_blend.resolve()))
     tmp = a.report.with_name(a.report.name + ".tmp")
