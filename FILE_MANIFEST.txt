@@ -136,6 +136,7 @@ docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
 docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
+docs/FEMALE_SOFT_TISSUE_CALIBRATION_WORKSPACE.md
 docs/FULL_SKELETON_SOURCE_AUDIT_RU.md
 docs/HARDWARE_MONITORING.md
 docs/HARDWARE_SENSOR_COLLECTION.md
@@ -465,6 +466,7 @@ tests/test_canora_worker_contract.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_female_soft_tissue_anatomy_registry.py
+tests/test_female_soft_tissue_calibration_workspace.py
 tests/test_full_skeleton_source_audit.py
 tests/test_generate_avatar_morph_manifest.py
 tests/test_legacy_66bone_history_audit.py
@@ -512,6 +514,7 @@ tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
 tools/build_balsam_avatar.py
+tools/build_female_soft_tissue_calibration_workspace.py
 tools/build_skull_mhr_calibration_scene.py
 tools/calibrate_mhr_175cm_disposable.py
 tools/canora_worker.py
