@@ -7,6 +7,8 @@ concurrency:
 on:
   pull_request:
     paths:
+      - "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/**"
+      - "tests/test_audio2face_ue_bridge_contract.py"
       - "tools/validate_avatar_glb.py"
       - "tools/audit_oral_geometry.py"
       - "tools/validate_avatar_production_readiness.py"
