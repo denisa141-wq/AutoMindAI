@@ -22,6 +22,7 @@ README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
 TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
+THIRD_PARTY_NOTICES.md
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
 Unreal/AutoMindAICompanion/Build-UE56.ps1
 Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
@@ -32,6 +33,7 @@ Unreal/AutoMindAICompanion/README.md
 Unreal/AutoMindAICompanion/RUSSIAN_METAHUMAN_VALIDATION.md
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/AutoMindAICompanion.Build.cs
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AutoMindAICompanionModule.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarBehaviorDirectorComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp
@@ -40,6 +42,7 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EyeOpticsMaterialC
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrMuscleBindingRegistryComponent.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarBehaviorDirectorComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionTestAvatar.h
@@ -141,6 +144,7 @@ docs/CANORA_SETUP_RU.md
 docs/CHANGELOG.md
 docs/DESKTOP_UI.md
 docs/DIGITAL_HUMAN_ANATOMY_AND_DEFORMATION_SPEC_RU.md
+docs/DIGITAL_HUMAN_INTEGRATION_RU.md
 docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md
 docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
