@@ -262,7 +262,7 @@ def bodyexplorer_gap_import(args, ecorche, report, inventory, skeleton_inventory
         attach_source_metadata(obj, row, "bodyexplorer")
         selected.append(obj)
     report["bodyexplorer"]["missing_structure_objects"] = export_selected(
-        args.output_dir / "bodyexplorer-missing-structures.fbx", selected
+        args.output_dir / "bodyexplorer-alternative-missing-structures.fbx", selected
     )
     report["bodyexplorer"]["missing_fma_ids"] = sorted(missing_fma_ids)
     report["bodyexplorer"]["missing_unique_fma_counts_by_category"] = category_counts
@@ -458,7 +458,7 @@ def human_muscle_rig_gap_import(args, ecorche, bodyexplorer_mapping, report, inv
         for row in missing
     ]
     report["human_muscle_rig"]["connective_reference"] = export_selected(
-        args.output_dir / "human-muscle-rig-missing-connective.fbx", extracted
+        args.output_dir / "human-muscle-rig-alternative-connective.fbx", extracted
     )
 
 
