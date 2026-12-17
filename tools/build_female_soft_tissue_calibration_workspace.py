@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -146,7 +147,12 @@ def main():
     parser.add_argument("--fbx", type=Path, required=True)
     parser.add_argument("--registry", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
+    # Blender consumes its own command-line options. Only arguments after the
+    # explicit separator belong to this script; direct Python execution remains
+    # supported for unit/integration testing.
+    argv = sys.argv
+    script_args = argv[argv.index('--') + 1:] if '--' in argv else argv[1:]
+    args = parser.parse_args(script_args)
 
     fbx = args.fbx.resolve()
     registry_path = args.registry.resolve()
