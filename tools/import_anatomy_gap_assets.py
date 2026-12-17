@@ -39,6 +39,8 @@ FEMALE_NODE_REQUIREMENTS = {
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ecorche-catalog", required=True, type=Path)
+    parser.add_argument("--gap-inventory", required=True, type=Path)
+    parser.add_argument("--female-source-map", required=True, type=Path)
     parser.add_argument("--bodyexplorer-anatomy", required=True, type=Path)
     parser.add_argument("--bodyexplorer-mapping", required=True, type=Path)
     parser.add_argument("--bodyexplorer-skeleton", required=True, type=Path)
@@ -195,7 +197,7 @@ def attach_source_metadata(obj, row, source_id):
         obj["connective_tissue_flag"] = bool(row["isTendon"])
 
 
-def bodyexplorer_gap_import(args, ecorche, report):
+def bodyexplorer_gap_import(args, ecorche, report, inventory):
     ecorche_fma = {x.get("fma") for x in ecorche if x.get("fma")}
     ecorche_names = {norm_name(x.get("name", "")) for x in ecorche}
     mapping = read_json(args.bodyexplorer_mapping)
@@ -215,10 +217,16 @@ def bodyexplorer_gap_import(args, ecorche, report):
     missing_fma_ids = {row["fmaId"] for row in missing_fma_rows}
     if len(missing_fma_ids) != EXPECTED["bodyexplorer_missing_fma_ids"]:
         raise RuntimeError(f"Expected 93 missing BodyExplorer FMA IDs, got {len(missing_fma_ids)}")
+    inventory_fma_ids = {row["fma_id"] for row in inventory["bodyexplorer"]["missing_structures"]}
+    if missing_fma_ids != inventory_fma_ids:
+        raise RuntimeError("Computed BodyExplorer FMA gap does not match the committed anatomy gap inventory")
     if len(missing_fma_rows) != EXPECTED["bodyexplorer_missing_fma_records"]:
         raise RuntimeError(f"Expected 106 missing FMA mesh records, got {len(missing_fma_rows)}")
     if len(missing_name_rows) != EXPECTED["bodyexplorer_missing_name_only_records"]:
         raise RuntimeError(f"Expected 4 name-only structures, got {len(missing_name_rows)}")
+    inventory_name_only = {row["mesh_node"] for row in inventory["bodyexplorer"]["missing_name_only_structures"]}
+    if {row["name"] for row in missing_name_rows} != inventory_name_only:
+        raise RuntimeError("Computed no-FMA fascia gap does not match the committed anatomy gap inventory")
     unique_missing_fma = {}
     for row in missing_fma_rows:
         unique_missing_fma.setdefault(row["fmaId"], row)
@@ -274,8 +282,18 @@ def bodyexplorer_gap_import(args, ecorche, report):
     missing_bone_ids = {row["fma_id"] for row in missing_bone_rows if row.get("fma_id")}
     if len(missing_bone_ids) != EXPECTED["bodyexplorer_missing_bones"]:
         raise RuntimeError(f"Expected 3 missing bone FMA IDs, got {len(missing_bone_ids)}")
+    inventory_bone_ids = {row["fma_id"] for row in inventory["bodyexplorer"]["bone_comparison"]["bodyexplorer_only"]}
+    if missing_bone_ids != inventory_bone_ids:
+        raise RuntimeError("Computed missing bone FMA IDs do not match the committed anatomy gap inventory")
     if len(missing_bone_rows) != EXPECTED["bodyexplorer_missing_bone_mesh_records"]:
         raise RuntimeError(f"Expected 6 missing bone mesh records, got {len(missing_bone_rows)}")
+    inventory_bone_nodes = {
+        mesh["glb_node"]
+        for row in inventory["bodyexplorer"]["bone_comparison"]["bodyexplorer_only"]
+        for mesh in row["mesh_records"]
+    }
+    if {row["glb_node_name"] for row in missing_bone_rows} != inventory_bone_nodes:
+        raise RuntimeError("Computed missing bone mesh nodes do not match the committed anatomy gap inventory")
 
     skeleton_objects = import_glb(args.bodyexplorer_skeleton)
     if len(skeleton_objects) != EXPECTED["bodyexplorer_bone_meshes"]:
@@ -417,8 +435,10 @@ def human_muscle_rig_gap_import(args, ecorche, bodyexplorer_mapping, report):
     )
 
 
-def open_anatomy_female_import(args, report):
+def open_anatomy_female_import(args, report, source_map):
     catalog = read_json(args.open_anatomy_catalog)
+    if len(source_map.get("mappings", [])) != 29:
+        raise RuntimeError("Female anatomy geometry source map must cover all 29 registry entries")
     if len(catalog) != EXPECTED["open_anatomy_catalog_entries"]:
         raise RuntimeError(f"Expected 147 Open Anatomy catalog entries, got {len(catalog)}")
     counts = dict(collections.Counter(row.get("system", "unknown") for row in catalog))
@@ -429,7 +449,10 @@ def open_anatomy_female_import(args, report):
     if len(objects) != EXPECTED["open_anatomy_female_meshes"]:
         raise RuntimeError(f"Expected 133 female anatomy mesh objects, got {len(objects)}")
     names = {obj.name for obj in objects}
-    missing_nodes = sorted(FEMALE_NODE_REQUIREMENTS - names)
+    mapped_nodes = set(source_map.get("imported_reference_nodes", []))
+    if mapped_nodes != FEMALE_NODE_REQUIREMENTS:
+        raise RuntimeError("Female anatomy source map node requirements do not match the importer contract")
+    missing_nodes = sorted(mapped_nodes - names)
     if missing_nodes:
         raise RuntimeError("Female anatomy model missing required nodes: " + ", ".join(missing_nodes))
     for obj in objects:
@@ -451,6 +474,8 @@ def main():
     args = parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     ecorche = read_json(args.ecorche_catalog)
+    inventory = read_json(args.gap_inventory)
+    female_source_map = read_json(args.female_source_map)
     if len(ecorche) != 634:
         raise RuntimeError(f"Expected 634 Écorché catalog entries, got {len(ecorche)}")
 
@@ -482,9 +507,9 @@ def main():
     if len(mapping) != 467 or len(bones) != 201:
         raise RuntimeError("Pinned BodyExplorer mapping/bone inventory size mismatch")
 
-    bodyexplorer_gap_import(args, ecorche, report)
+    bodyexplorer_gap_import(args, ecorche, report, inventory)
     human_muscle_rig_gap_import(args, ecorche, mapping, report)
-    open_anatomy_female_import(args, report)
+    open_anatomy_female_import(args, report, female_source_map)
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
