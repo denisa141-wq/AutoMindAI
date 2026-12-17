@@ -98,6 +98,7 @@ assets/open_anatomy_source_manifest.json
 assets/skull_mhr126_attachment.json
 assets/skull_mhr126_pose_audit.v1.json
 assets/skull_reference_stl_audit.v1.json
+assets/skull_reference_symmetry_diagnostic.v1.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
