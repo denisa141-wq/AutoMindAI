@@ -65,7 +65,8 @@ jobs:
               if actual != expected[path.name]:
                   raise SystemExit(f"Écorché Git blob SHA mismatch for {path.name}: {actual}")
               pathlib.Path(str(path) + ".sha256").write_text(hashlib.sha256(data).hexdigest() + "  " + path.name + "\n")
-          PY          grep -q "CC BY-SA 4.0" "$dest/LICENSE.md"
+          PY
+          grep -q "CC BY-SA 4.0" "$dest/LICENSE.md"
           grep -q "BodyParts3D" "$dest/ATTRIBUTION.md"
           cp assets/ecorche_anatomy_source.v1.json "$dest/source-manifest.json"
 
