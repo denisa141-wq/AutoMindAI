@@ -481,8 +481,8 @@ tests/test_legacy_history_purge_workflow.py
 tests/test_mhr_bone_name_catalog_contract.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_import_scripts.py
-tests/test_mhr_muscle_binding_registry.py
 tests/test_mhr_lod0_skin_weights.py
+tests/test_mhr_muscle_binding_registry.py
 tests/test_mhr_parent_chain.py
 tests/test_mhr_primary_rig_contract.py
 tests/test_mhr_rig_compatibility.py
