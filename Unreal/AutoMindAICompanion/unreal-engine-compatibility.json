@@ -1,8 +1,10 @@
 {
   "schema_version": 1,
   "plugin": "AutoMindAICompanion",
-  "policy": "UE5-major-family",
-  "supported_major_versions": [5],
+  "policy": "UE5.0-5.9-audited-target",
+  "supported_major_versions": [
+    5
+  ],
   "minimum_version": "5.0",
   "future_major_versions_require_audit": true,
   "bands": [
@@ -17,8 +19,8 @@
       "status": "compatibility_target_not_native_verified"
     },
     {
-      "range": "5.7+",
-      "label": "UE5Forward",
+      "range": "5.7-5.9",
+      "label": "UE5Latest",
       "status": "compatibility_target_not_native_verified"
     }
   ],
@@ -35,6 +37,9 @@
   ],
   "excluded_without_separate_adapter": [
     "Unreal Engine 4.x",
-    "Unreal Engine 6.x and later major versions"
-  ]
+    "Unreal Engine 6.x and later major versions",
+    "Unreal Engine 5.10 and later until a minor-version compatibility audit is completed"
+  ],
+  "maximum_target_version": "5.9",
+  "future_minor_versions_require_audit": true
 }
