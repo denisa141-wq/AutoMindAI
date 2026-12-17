@@ -43,3 +43,16 @@ def test_audio2face_rejects_partial_frames_instead_of_clearing_missing_curves():
     source = SOURCE.read_text(encoding="utf-8")
     assert "Require a complete configured frame" in source
     assert "if (!Weight)" in source
+
+
+def test_audio2face_stream_timeout_releases_face_and_restores_host_fallback():
+    header = HEADER.read_text(encoding="utf-8")
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "Audio2FaceFrameTimeoutSeconds = 0.5f" in header
+    assert "bAudio2FaceStreamActive" in header
+    assert "TickComponent" in header
+    assert "GetWorld()->GetTimeSeconds() - LastAudio2FaceFrameSeconds > Timeout" in source
+    assert "frame stream timed out" in source
+    assert "bAudio2FaceStreamActive = false" in source
+    assert "if (bAudio2FaceStreamActive) return;" in source
+    assert "if (bAudio2FaceStreamActive)" in source
