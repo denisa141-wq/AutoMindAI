@@ -106,11 +106,18 @@ def fbx_source_model_node_audit(path, target_names=("c_head", "c_jaw")):
     # graph, then require an unambiguous chain only for each target Model and
     # the Model ancestors actually traversed for the jaw/head audit.
     parents_by_child = {}
+    non_model_oo_parents_by_child = {}
     for connection in fbx_importer.elem_find_iter(connections, b"C"):
         values = connection.props
         if len(values) >= 3 and values[0] == b"OO":
             child_id, parent_id = int(values[1]), int(values[2])
-            parents_by_child.setdefault(child_id, set()).add(parent_id)
+            # FBX OO connections also link Models to non-Model objects such
+            # as NodeAttributes. Only Model->Model edges define the transform
+            # hierarchy used by Blender's FBX helper-node parent chain.
+            if child_id in models and parent_id in models:
+                parents_by_child.setdefault(child_id, set()).add(parent_id)
+            elif child_id in models:
+                non_model_oo_parents_by_child.setdefault(child_id, set()).add(parent_id)
 
     by_name = {}
     for model_id, model in models.items():
@@ -153,6 +160,10 @@ def fbx_source_model_node_audit(path, target_names=("c_head", "c_jaw")):
         "fbx_version": int(version),
         "model_count": len(models),
         "targets": targets,
+        "non_model_oo_parent_counts_for_targets": {
+            target_name: len(non_model_oo_parents_by_child.get(target["model"]["id"], set()))
+            for target_name, target in targets.items()
+        },
         "method": "raw_source_fbx_model_properties_and_OO_connections_read_only",
         "source_values_read_only": True,
     }
