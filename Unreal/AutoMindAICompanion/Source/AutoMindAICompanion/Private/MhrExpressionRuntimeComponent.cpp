@@ -252,7 +252,7 @@ bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame(
         const float* Weight = BlendshapeWeights.Find(Mapping.Key);
         if (!Weight)
         {
-            continue; // Sparse source frames are allowed; absent channels are not fabricated.
+            return false; // Require a complete configured frame; never clear curves from a partial update.
         }
         if (!FMath::IsFinite(*Weight) || *Weight < 0.0f || *Weight > 1.0f)
         {
