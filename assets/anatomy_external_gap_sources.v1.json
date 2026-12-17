@@ -33,6 +33,18 @@
         "FMA52749",
         "FMA45098",
         "FMA45097"
+      ],
+      "metric_note": "This FMA union is a cross-source catalogue metric, not the standard 206 adult bone-instance count. Écorché sternum components are separate mesh/FMA records; BodyExplorer additionally includes variable foot sesamoids."
+    },
+    "standard_206_inventory": {
+      "source_asset": "assets/anatomical_skeleton_206_inventory_v1.json",
+      "ecorche_adult_bone_structures_after_sternum_grouping": 196,
+      "missing_candidates_found_in_z_anatomy": 10,
+      "status": "SOURCE_NAMES_VERIFIED_GEOMETRY_EXPORT_PENDING",
+      "bodyexplorer_hyoid_overlap_fma": "FMA52749",
+      "bodyexplorer_optional_variant_fma": [
+        "FMA45098",
+        "FMA45097"
       ]
     }
   },
@@ -88,7 +100,11 @@
           "connective": 10,
           "cartilage": 2
         },
-        "missing_name_only_connective_meshes": 4
+        "missing_name_only_connective_meshes": 4,
+        "bodyexplorer_only_bone_fma": 3,
+        "bodyexplorer_optional_variant_fma": 2,
+        "bodyexplorer_optional_variant_mesh_records": 4,
+        "hyoid_fma_already_covered_by_z_anatomy_206": true
       }
     },
     {
