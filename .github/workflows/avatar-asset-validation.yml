@@ -69,7 +69,7 @@ jobs:
             tests/test_avatar_production_readiness.py \
             tests/test_bind_balsam_avatar_morphs.py \
             tests/test_mhr_primary_rig_contract.py \
-            tests/test_mhr_bone_name_catalog_contract.py \\
+            tests/test_mhr_bone_name_catalog_contract.py \
             tests/test_audio2face_ue_bridge_contract.py
 
       - name: Validate tracked source manifest
