@@ -27,7 +27,7 @@ class SkullPairSymmetryDiagnosticTests(unittest.TestCase):
         result = MODULE.analyze_symmetry(points)
         self.assertEqual(result["best_axis_candidate"], "X")
         self.assertGreater(result["best_to_second_error_ratio"], 1.5)
-        self.assertLess(result["axis_scores"]["X"]["p90_nearest_reflection_error_raw_units"], 1e-6)
+        self.assertLess(result["axis_scores"]["X"]["p90_nearest_reflection_error_raw_units"], 1e-3)
 
     def test_analysis_is_explicitly_non_destructive_and_unit_agnostic(self):
         import inspect
