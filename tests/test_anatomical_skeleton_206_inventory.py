@@ -24,7 +24,8 @@ assert len(sternum) == 1
 assert {x["source_node_name_expected"] for x in sternum[0]["mesh_components"]} == {
     "Manubrium", "Body of sternum", "Xiphoid process"
 }
-assert sum(b["source"] in {"bodyparts3d_4_0_supplement_candidate", "z_anatomy_bodyparts3d_supplement"} for b in bones) == 10\nassert sum(b["geometry_status"] == "FOUND_IN_Z_ANATOMY_SOURCE_PENDING_CI_EXPORT" for b in bones) == 10\nassert data["sources"]["z_anatomy"]["missing_bone_candidates_found"] == 10
+assert sum(b["source"] in {"bodyparts3d_4_0_supplement_candidate", "z_anatomy_bodyparts3d_supplement"} for b in bones) == 10
+assert sum(b["geometry_status"] == "FOUND_IN_Z_ANATOMY_SOURCE_PENDING_CI_EXPORT" for b in bones) == 10\nassert data["sources"]["z_anatomy"]["missing_bone_candidates_found"] == 10
 assert all(b["geometry_status"] != "PRODUCTION_READY" for b in bones)
 assert all(b["mhr_joint_mapping"] is None for b in bones)
 assert data["reference_extras"]["teeth_not_counted_as_bones"] == 28
