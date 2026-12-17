@@ -444,15 +444,21 @@ def main():
     # Native landmarks and neutral-pose alignment must be reviewed before any binding.
     after, after_bones = rig_state(rig, meshes)
     if before != after or bone_rows != after_bones: raise RuntimeError("MHR bones, rest pose, weights or geometry changed during import")
+    # Export the complete immutable native rig inventory, not only the two
+    # intended attachment targets. This makes coordinate-frame diagnosis
+    # evidence-based across the full 126-joint hierarchy.
     joints = {}
-    for name in JOINTS:
-        b = rig.data.bones[name]
-        joints[name] = {"parent": b.parent.name if b.parent else None,
-                        "rest_world_matrix": matrix_rows(rig.matrix_world @ b.matrix_local),
-                        "head_armature_local": vector(b.head_local),
-                        "tail_armature_local": vector(b.tail_local),
-                        "head_world": vector(rig.matrix_world @ b.head_local),
-                        "tail_world": vector(rig.matrix_world @ b.tail_local)}
+    for b in sorted(rig.data.bones, key=lambda item: item.name):
+        joints[b.name] = {
+            "parent": b.parent.name if b.parent else None,
+            "use_deform": bool(b.use_deform),
+            "length_armature_local": float(b.length),
+            "rest_world_matrix": matrix_rows(rig.matrix_world @ b.matrix_local),
+            "head_armature_local": vector(b.head_local),
+            "tail_armature_local": vector(b.tail_local),
+            "head_world": vector(rig.matrix_world @ b.head_local),
+            "tail_world": vector(rig.matrix_world @ b.tail_local),
+        }
     mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
                   "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world),
                   "world_scale": vector(o.matrix_world.to_scale())} for o in (cranium, mandible)]
