@@ -577,6 +577,10 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
         }
         if (!bHasTargetFrame && !bHasResidual)
         {
+            for (int32 Index = 0; Index < 72; ++Index)
+            {
+                FaceMesh->SetMorphTarget(MhrExpressionShapeKeyNames[Index], 0.0f, false);
+            }
             CurrentMhrExpressionCoefficients.Reset();
             bMhrExpressionLayerNeedsRelease = false;
         }
