@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "source_id": "charleeh_ecorche",
+  "title": "Écorché — open 3D human skeleton and muscle reference",
+  "repository": "https://github.com/Charleeh/ecorche",
+  "pinned_commit": "320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
+  "license": "CC-BY-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "model_path": "model/ecorche.glb",
+  "model_git_blob_sha1": "4360e0abeed7892e2585f257857b6d2d040af85d",
+  "model_size_bytes": 14314536,
+  "catalog_path": "model/ecorche.structures.json",
+  "catalog_git_blob_sha1": "4c44735860291cf97f02bef1ec3c55773d0e6f6a",
+  "catalog_entries": 634,
+  "expected_catalog_counts": {
+    "bone": 198,
+    "cartilage": 42,
+    "deep_muscle_meshes": 159,
+    "superficial_muscle_meshes": 203,
+    "teeth": 28,
+    "eye_meshes": 4
+  },
+  "coordinates": {
+    "units": "metres",
+    "up_axis": "Y",
+    "facing": "+Z",
+    "root_scale": 0.0001,
+    "source_documentation": "https://github.com/Charleeh/ecorche/blob/320805e06aee51e2e6f6b22533eb2a59d43f2d4d/README.md"
+  },
+  "anatomical_scope": {
+    "included": [
+      "bones",
+      "cartilage",
+      "deep skeletal muscles",
+      "superficial skeletal muscles",
+      "teeth",
+      "eyes"
+    ],
+    "tendon_representation": "Tendon and aponeurosis regions are indicated by vertex colour on parts of muscle surfaces; they are not supplied as a complete set of independent tendon meshes.",
+    "excluded": [
+      "ligaments",
+      "joint capsules",
+      "organs",
+      "vessels",
+      "nerves",
+      "skin"
+    ],
+    "body_variant": "single adult male in anatomical pose",
+    "rigged": false,
+    "clinical_use": false
+  },
+  "integration_policy": {
+    "destination": "Unreal/AutoMindAICompanion/Content/Anatomy/References/Ecorche",
+    "role": "non-destructive anatomical reference layer",
+    "attach_to_mhr": false,
+    "replace_mhr_126": false,
+    "transfer_skin_weights": false,
+    "runtime_deformation": false,
+    "modify_existing_face_or_expression_system": false,
+    "commercial_distribution": "CC-BY-SA-4.0 obligations and attribution must be preserved; all mesh derivatives must remain CC-BY-SA-4.0"
+  },
+  "attribution": "Écorché (github.com/Charleeh/ecorche), CC BY-SA 4.0. Based on BodyParts3D, © The Database Center for Life Science, CC BY 4.0, and Z-Anatomy by Gauthier Kervyn, CC BY-SA 4.0."
+}
