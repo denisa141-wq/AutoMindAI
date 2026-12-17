@@ -162,3 +162,15 @@ def test_official_mhr_face_expression_shape_key_catalog_is_complete():
     importer = (ROOT / "tools/import_mhr_lods_into_unreal.py").read_text(encoding="utf-8")
     assert "EXPECTED_MHR_FACE_EXPRESSION_SHAPES" in importer
     assert "morph_name_set != expected_morph_name_set" in importer
+
+
+def test_canonical_mhr_glb_export_preserves_all_source_influences():
+    exporter = (ROOT / "tools/export_mhr_primary_rig.py").read_text(encoding="utf-8")
+    auditor = (ROOT / "tools/audit_mhr_morph_targets.py").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/mhr-real-fbx-audit.yml").read_text(encoding="utf-8")
+    assert "export_all_influences=True" in exporter
+    assert "export_influence_nb=8" in exporter
+    assert 'name.startswith("JOINTS_")' in auditor
+    assert 'name.startswith("WEIGHTS_")' in auditor
+    assert "max_influences_per_vertex" in auditor
+    assert "--expected-max-influences 7" in workflow
