@@ -94,6 +94,12 @@ Detailed machine-readable report: `assets/skull_reference_stl_audit.v1.json`.
 
 Скрипт добавлен в ветку, но ещё не исполнен: в текущей рабочей среде Blender runtime и исходный MHR FBX отсутствуют. Следующий шаг — запуск в Blender 4.2 с официальным `lod0.fbx` и двумя локальными STL; затем landmark-based alignment на disposable copy.
 
+### Neutral STL import hardening
+
+The staging importer now passes explicit neutral settings to both the current `bpy.ops.wm.stl_import` API and the legacy `bpy.ops.import_mesh.stl` API: scale 1.0, scene-unit conversion disabled, Y-forward/Z-up. This is an identity axis mapping in Blender's default coordinate convention and retains the STL numeric coordinates; it is **not** a claim that the source anatomy is Y-forward/Z-up, millimetres, or right-handed. The importer records these settings and the resulting object matrices/scales in the report.
+
+Before import, the script verifies each input's exact byte size and SHA-256 against the existing audit manifest. A renamed, substituted, or modified STL fails closed rather than silently staging a different mesh. A CI contract test checks these constants against `assets/skull_reference_stl_audit.v1.json` and verifies that the importer keeps all anatomical-frame metadata unknown. This is a reproducibility safeguard, not a replacement for running Blender or visually reviewing the imported scene.
+
 ## Current status
 - Binary file integrity and mesh topology: PASSED for both files.
 - Coordinate frame and units: PENDING.
