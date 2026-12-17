@@ -199,6 +199,24 @@ def main():
         raise RuntimeError("No head/jaw weighted surface vertices found for facial preview")
     for mesh in source_meshes:
         mesh.hide_render = mesh not in face_meshes
+    # Use a neutral, matte, preview-only surface material. Imported FBX
+    # materials can be authored for a different renderer and clip to white
+    # under Blender's area lights, hiding anatomical relief. Replace only
+    # the in-memory material slots in this disposable review scene.
+    preview_face_mat = bpy.data.materials.new("MHR_Facial_Preview_Neutral_Matte")
+    preview_face_mat.diffuse_color = (0.32, 0.36, 0.40, 1.0)
+    preview_face_mat.use_nodes = True
+    preview_bsdf = preview_face_mat.node_tree.nodes.get("Principled BSDF")
+    if preview_bsdf is not None:
+        preview_bsdf.inputs["Base Color"].default_value = (0.32, 0.36, 0.40, 1.0)
+        preview_bsdf.inputs["Roughness"].default_value = 0.88
+        if "Metallic" in preview_bsdf.inputs:
+            preview_bsdf.inputs["Metallic"].default_value = 0.0
+        if "Specular IOR Level" in preview_bsdf.inputs:
+            preview_bsdf.inputs["Specular IOR Level"].default_value = 0.12
+    for mesh in face_meshes:
+        mesh.data.materials.clear()
+        mesh.data.materials.append(preview_face_mat)
     arm.hide_render = True
     face_low = Vector(tuple(min(p[i] for p in face_points) for i in range(3)))
     face_high = Vector(tuple(max(p[i] for p in face_points) for i in range(3)))
