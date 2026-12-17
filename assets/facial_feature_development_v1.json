@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "profile_id": "automindai_female_primary_v1",
+  "status": "stage1_contract_only_geometry_pending",
+  "canonical_rig": {
+    "source": "official Meta MHR v1.0.1 LOD0",
+    "expected_joint_count": 126,
+    "skeleton_editing": false,
+    "bind_pose_editing": false,
+    "skin_weight_editing": false
+  },
+  "identity_constraints": {
+    "preserve_identity_profile": true,
+    "eyebrow_color_hex_srgb": "#777985",
+    "eyebrow_shape": "natural_soft_arch",
+    "eyebrow_density": "medium_full",
+    "eyebrow_strands_per_side": 360,
+    "eyebrow_groom_objects": ["AM_L_Eyebrow_Groom", "AM_R_Eyebrow_Groom"]
+  },
+  "features": {
+    "nose": {
+      "geometry_regions": ["radix", "bridge", "dorsum", "tip", "columella", "alar_left", "alar_right", "nostril_left", "nostril_right"],
+      "integration": "continuous_with_face_surface",
+      "views_required": ["front", "profile", "three_quarter"],
+      "proposed_semantic_channels": ["noseWrinkleLeft", "noseWrinkleRight", "nostrilDilateLeft", "nostrilDilateRight", "noseSneerLeft", "noseSneerRight"],
+      "target_binding_status": "unverified"
+    },
+    "ears": {
+      "sides": ["left", "right"],
+      "geometry_regions": ["helix", "antihelix", "concha", "tragus", "antitragus", "lobule", "external_auditory_opening"],
+      "attachment": "head_surface_landmark_based",
+      "new_skeleton_joints": false,
+      "views_required": ["front", "side", "rear"],
+      "target_binding_status": "static_geometry_pending"
+    },
+    "lips": {
+      "geometry_regions": ["vermilion_border", "cupid_bow", "philtrum_columns", "left_commissure", "right_commissure", "upper_lip", "lower_lip"],
+      "preserve_existing_channels": ["mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft", "mouthFrownRight", "jawOpen", "mouthPucker"],
+      "proposed_semantic_channels": ["upperLipRaiseLeft", "upperLipRaiseRight", "lowerLipDepressLeft", "lowerLipDepressRight", "lipPressLeft", "lipPressRight", "lipRollUpper", "lipRollLower", "mouthFunnel", "mouthClose"],
+      "target_binding_status": "unverified"
+    },
+    "eyebrows": {
+      "preserve_existing_groom_objects": true,
+      "preserve_existing_channels": ["browDownLeft", "browDownRight", "browInnerUpLeft", "browInnerUpRight"],
+      "proposed_semantic_channels": ["browOuterUpLeft", "browOuterUpRight"],
+      "quality_checks": ["strand_taper", "flow_direction", "density_gradient", "root_skin_contact", "no_eyelid_intersection"],
+      "target_binding_status": "existing_groom_requires_visual_audit"
+    }
+  },
+  "non_regression": {
+    "preserve_all_126_joint_names_and_hierarchy": true,
+    "preserve_bind_pose": true,
+    "preserve_skin_weights": true,
+    "preserve_unmodified_source_asset": true,
+    "work_on_disposable_copy": true,
+    "reject_unverified_morph_name_binding": true
+  },
+  "acceptance": {
+    "required_views": ["front", "profile", "three_quarter", "rear_ear_review"],
+    "required_expression_poses": ["neutral", "lip_seal", "bilabial_closure", "smile", "frown", "pucker", "funnel", "wide_open_speech", "asymmetric_speech"],
+    "blender_visual_review": "pending",
+    "unreal_engine_5_6_validation": "pending",
+    "production_approval": false
+  },
+  "blocker": "Canonical editable MHR facial mesh payload and verified facial landmarks are not present in the repository snapshot used for this stage."
+}
