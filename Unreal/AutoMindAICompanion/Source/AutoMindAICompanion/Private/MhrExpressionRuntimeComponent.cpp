@@ -287,7 +287,6 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
             Warnings.Add(TEXT("MhrNativeShapeKeys mode requires AvatarFaceAnimationComponent."));
         else if (!AvatarFaceComponent->FaceMesh)
             Warnings.Add(TEXT("MhrNativeShapeKeys mode requires an imported MHR FaceMesh."));
-        Warnings.Add(TEXT("MhrNativeShapeKeys expects official shape_45 through shape_116 face expression targets."));
         return Warnings;
     }
 
@@ -550,7 +549,6 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
                 Warnings.Add(TEXT("Native MHR Audio2Face output requires AvatarFaceAnimationComponent."));
             else if (!AvatarFaceComponent->FaceMesh)
                 Warnings.Add(TEXT("Native MHR Audio2Face output requires the imported MHR-126 FaceMesh."));
-            Warnings.Add(TEXT("Native MHR output expects shape_45 through shape_116; verify the UE 5.6 MHR import report."));
             return Warnings;
         }
         if (OutputMode != EMhrExpressionOutput::MetaHumanFaceCurves)
