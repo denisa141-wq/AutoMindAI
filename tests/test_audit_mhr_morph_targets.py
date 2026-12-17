@@ -21,6 +21,8 @@ def make_glb(path, sparse_indices=(1, 2)):
     base = add(struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0))
     indices = add(b"".join(struct.pack("<B", value) for value in sparse_indices))
     values = add(struct.pack("<6f", 0, 0, 0, 0.1, 0, 0))
+    joints = add(struct.pack("<12H", *(0, 1, 2, 3) * 3))
+    weights = add(struct.pack("<12f", *(0.4, 0.3, 0.2, 0.1) * 3))
     doc = {
         "asset": {"version": "2.0"},
         "buffers": [{"byteLength": len(binary)}],
@@ -32,9 +34,11 @@ def make_glb(path, sparse_indices=(1, 2)):
                 "indices": {"bufferView": indices, "componentType": 5121},
                 "values": {"bufferView": values},
             }},
+            {"bufferView": joints, "componentType": 5123, "count": 3, "type": "VEC4"},
+            {"bufferView": weights, "componentType": 5126, "count": 3, "type": "VEC4"},
         ],
         "meshes": [{"extras": {"targetNames": ["shape_0"]}, "primitives": [{
-            "attributes": {"POSITION": 0}, "targets": [{"POSITION": 1}],
+            "attributes": {"POSITION": 0, "JOINTS_0": 2, "WEIGHTS_0": 3}, "targets": [{"POSITION": 1}],
         }]}],
         "nodes": [{"mesh": 0, "skin": 0}],
         "skins": [{"joints": list(range(126))}],
