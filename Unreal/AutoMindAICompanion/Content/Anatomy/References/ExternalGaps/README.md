@@ -18,7 +18,7 @@ This folder is the destination for the separately generated FBX reference assets
 ## Expected assets
 
 - bodyexplorer-missing-structures.fbx — structures absent from Écorché by FMA/name comparison.
-- bodyexplorer-missing-bones.fbx — hyoid and left/right foot sesamoid bones.
+- bodyexplorer-optional-sesamoid-variants.fbx — left/right foot sesamoid variants only. Hyoid is already supplied by the canonical 206-bone Z-Anatomy supplement and is deliberately not duplicated here.
 - human-muscle-rig-missing-connective.fbx — uncovered connective-layer structures such as the patellar ligament.
 - open-anatomy-female-reference.fbx — female skin, skeleton, grouped muscles, organs, vessels, nerves, breasts, reproductive organs and pelvic-floor reference geometry.
 - anatomy-coverage-report.json — exact extraction list, source identifiers and output hashes.
@@ -28,6 +28,10 @@ This folder is the destination for the separately generated FBX reference assets
 The BodyExplorer source is BodyParts3D-based: X left/right, Y front/back, Z bottom/top, millimetres. Its importer applies the published axis conversion to a Y-up scene and converts mm to cm for Unreal. This geometry is centred using the BodyExplorer anatomy bounds and must still be visually checked against the AutoMindAI reference frame.
 
 Open Anatomy 3D female and Human Muscle Rig use metres. Their exported reference meshes are converted to centimetres. Keep all donor models separate until UE 5.6 scale, orientation and alignment checks pass.
+
+## Source priority and duplicate control
+
+The primary supplement for the standard 206-bone inventory and missing muscles/connective tissues is the Z-Anatomy package from the separate workflow anatomy-source-comparison.yml. It includes the ten missing adult-bone instances identified in assets/anatomical_skeleton_206_inventory_v1.json. BodyExplorer and Human Muscle Rig FBX outputs are alternate geometry references; compare the source report before importing them alongside Z-Anatomy, and do not place duplicate structures from two donors into the same production level. The two foot sesamoids are optional variants, not part of the standard 206 count.
 
 ## Non-destructive boundary
 
