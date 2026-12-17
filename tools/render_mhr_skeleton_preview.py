@@ -164,6 +164,12 @@ def main():
             pose_bone.custom_shape = None
     arm.data.display_type = "OCTAHEDRAL"
 
+    # The skeleton rods and joint spheres belong to the preview-only
+    # collection. Hide them for the facial surface pass; otherwise they remain
+    # visible even after the imported armature and helper meshes are hidden.
+    for preview_object in collection.objects:
+        preview_object.hide_render = True
+
     face_meshes = []
     face_points = []
     for mesh in source_meshes:
