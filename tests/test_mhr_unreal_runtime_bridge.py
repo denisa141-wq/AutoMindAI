@@ -10,6 +10,8 @@ AVATAR_CPP = PLUGIN / "Private/AvatarFaceAnimationComponent.cpp"
 AVATAR_H = PLUGIN / "Public/AvatarFaceAnimationComponent.h"
 FACE_CPP = PLUGIN / "Private/FaceCurveDriverComponent.cpp"
 FACE_H = PLUGIN / "Public/FaceCurveDriverComponent.h"
+ARKIT_CPP = PLUGIN / "Private/MhrArkitExpressionProviderComponent.cpp"
+ARKIT_H = PLUGIN / "Public/MhrArkitExpressionProviderComponent.h"
 MANIFEST = ROOT / "FILE_MANIFEST.txt"
 
 
@@ -22,6 +24,8 @@ class MhrUnrealRuntimeBridgeTests(unittest.TestCase):
         cls.avatar_h = AVATAR_H.read_text(encoding="utf-8")
         cls.face_cpp = FACE_CPP.read_text(encoding="utf-8")
         cls.face_h = FACE_H.read_text(encoding="utf-8")
+        cls.arkit_cpp = ARKIT_CPP.read_text(encoding="utf-8")
+        cls.arkit_h = ARKIT_H.read_text(encoding="utf-8")
         cls.manifest = MANIFEST.read_text(encoding="utf-8")
 
     def test_bridge_accepts_only_the_72_coefficient_contract(self):
