@@ -1,0 +1,175 @@
+name: External anatomy gap import and coverage audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "assets/anatomy_external_gap_sources.v1.json"
+      - "assets/anatomy_gap_inventory.v1.json"
+      - "assets/anatomical_skeleton_206_inventory_v1.json"
+      - "assets/female_anatomy_geometry_source_map.v1.json"
+      - "assets/ecorche_anatomy_source.v1.json"
+      - "tools/import_anatomy_gap_assets.py"
+      - "docs/ANATOMY_GAP_ANALYSIS_RU.md"
+      - "Unreal/AutoMindAICompanion/Content/Anatomy/References/ExternalGaps/README.md"
+      - ".github/workflows/external-anatomy-gap-import.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  import-and-compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate source manifests and Python syntax
+        run: |
+          python -m json.tool assets/anatomy_external_gap_sources.v1.json > /dev/null
+          python -m json.tool assets/anatomy_gap_inventory.v1.json > /dev/null
+          python -m json.tool assets/anatomical_skeleton_206_inventory_v1.json > /dev/null
+          python -m json.tool assets/female_anatomy_geometry_source_map.v1.json > /dev/null
+          python -m py_compile tools/import_anatomy_gap_assets.py tools/import_ecorche_reference.py
+
+      - name: Install Blender runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils unzip libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxi6 libxkbcommon0 libsm6 libxext6 libegl1 libgl1 libgl1-mesa-dri libxkbcommon-x11-0 libdbus-1-3 libxcb-cursor0
+
+      - name: Install pinned Blender 4.2.23
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="blender-4.2.23-linux-x64.tar.xz"
+          base="https://ftp.blender.org/release/Blender4.2"
+          curl --fail --location --retry 3 "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl --fail --location --retry 3 "$base/blender-4.2.23.sha256" -o "$RUNNER_TEMP/blender.sha256"
+          grep -F "$archive" "$RUNNER_TEMP/blender.sha256" > "$RUNNER_TEMP/blender-check.sha256"
+          (cd "$RUNNER_TEMP" && sha256sum --check blender-check.sha256)
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/blender" --strip-components=1
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+
+      - name: Download pinned Écorché, BodyExplorer and female anatomy sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/anatomy-sources"
+          mkdir -p "$work/bodyexplorer" "$work/open-anatomy-female" "$work/human-muscle-rig"
+
+          body_commit="cd2a6391d31cf4da663304d671fae138adfd6b2d"
+          body_base="https://raw.githubusercontent.com/JohanBellander/BodyExplorer/$body_commit"
+          curl --fail --location --retry 3 "$body_base/public/anatomy.glb" -o "$work/bodyexplorer/anatomy.glb"
+          curl --fail --location --retry 3 "$body_base/public/skeleton.glb" -o "$work/bodyexplorer/skeleton.glb"
+          curl --fail --location --retry 3 "$body_base/public/mesh_mapping.json" -o "$work/bodyexplorer/mesh_mapping.json"
+          curl --fail --location --retry 3 "$body_base/raw_models/bone_files.json" -o "$work/bodyexplorer/bone_files.json"
+          curl --fail --location --retry 3 "$body_base/README.md" -o "$work/bodyexplorer/README.md"
+
+          ecorche_commit="320805e06aee51e2e6f6b22533eb2a59d43f2d4d"
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/Charleeh/ecorche/$ecorche_commit/model/ecorche.structures.json" -o "$work/ecorche.structures.json"
+
+          female_commit="c050aa7b1bc56ceed668199b01ea017341928d7b"
+          female_base="https://raw.githubusercontent.com/MervinR07/open-anatomy-3d/$female_commit/packages/open-anatomy-3d"
+          curl --fail --location --retry 3 "$female_base/models/anatomy-female.glb" -o "$work/open-anatomy-female/anatomy-female.glb"
+          curl --fail --location --retry 3 "$female_base/catalog.json" -o "$work/open-anatomy-female/catalog.json"
+          curl --fail --location --retry 3 "$female_base/LICENSE-MODELS.md" -o "$work/open-anatomy-female/LICENSE-MODELS.md"
+          curl --fail --location --retry 3 "$female_base/ATTRIBUTION.md" -o "$work/open-anatomy-female/ATTRIBUTION.md"
+
+          curl --fail --location --retry 3 "https://github.com/robin38n/human-muscle-rig/releases/download/v1.0.0/human-muscle-rig-1.0.0.zip" -o "$work/human-muscle-rig/human-muscle-rig-1.0.0.zip"
+          echo "323beb73244630bce297f3b8e423d7b04e3327d9fadb7b5c89b82d7627635161  $work/human-muscle-rig/human-muscle-rig-1.0.0.zip" | sha256sum --check
+          unzip -q "$work/human-muscle-rig/human-muscle-rig-1.0.0.zip" -d "$work/human-muscle-rig/release"
+          echo "Human muscle rig archive contents:"
+          find "$work/human-muscle-rig/release" -maxdepth 3 -type f | sort
+          hmr_file="$(find "$work/human-muscle-rig/release" -type f -name human-muscle-rig.glb -print -quit)"
+          test -n "$hmr_file"
+          hmr="$(dirname "$hmr_file")"
+          for required in human-muscle-rig.glb human-muscle-rig.json human-muscle-rig.NOTICE.md human-muscle-rig.SHA256SUMS; do
+            if ! test -s "$hmr/$required"; then
+              echo "Missing required human-muscle-rig release file: $required (directory: $hmr)" >&2
+              exit 1
+            fi
+          done
+          echo "Verifying all published human-muscle-rig file checksums in $hmr"
+          (cd "$hmr" && sha256sum --check human-muscle-rig.SHA256SUMS)
+          # Normalize the versioned release directory to stable paths used by later steps.
+          for required in human-muscle-rig.glb human-muscle-rig.json human-muscle-rig.NOTICE.md human-muscle-rig.SHA256SUMS; do
+            cp "$hmr/$required" "$work/human-muscle-rig/$required"
+          done
+
+          python - "$work/ecorche.structures.json" "$work/bodyexplorer/anatomy.glb" "$work/bodyexplorer/skeleton.glb" "$work/bodyexplorer/mesh_mapping.json" "$work/bodyexplorer/bone_files.json" "$work/open-anatomy-female/anatomy-female.glb" "$work/open-anatomy-female/catalog.json" <<'PY'
+          import hashlib, pathlib, sys
+          expected = {
+              "ecorche.structures.json": "4c44735860291cf97f02bef1ec3c55773d0e6f6a",
+              "anatomy.glb": "a112885444785a9dd93c5753b46ac790e6e036b3",
+              "skeleton.glb": "46e5ccc6f02e26727246aa78106dedb6f6d65da3",
+              "mesh_mapping.json": "6e702859c44aa0a36eb3b44d988076c48675c493",
+              "bone_files.json": "014379bec64665e524913423e74c73d630e996c2",
+              "anatomy-female.glb": "53a6203083490251fd7bb6421f5698db9bccd4c9",
+              "catalog.json": "a40951e9587e4acee5bba31d89e957604679e486",
+          }
+          for filename in sys.argv[1:]:
+              path = pathlib.Path(filename)
+              data = path.read_bytes()
+              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              if actual != expected[path.name]:
+                  raise SystemExit(f"Git blob SHA mismatch for {path.name}: {actual}")
+          PY
+
+          cp assets/anatomy_external_gap_sources.v1.json "$work/source-manifest.json"
+          cp assets/anatomy_gap_inventory.v1.json "$work/anatomy-gap-inventory.json"
+          cp assets/anatomical_skeleton_206_inventory_v1.json "$work/standard-206-inventory.json"
+          cp assets/female_anatomy_geometry_source_map.v1.json "$work/female-source-map.json"
+
+      - name: Decode GLB compression for Blender
+        run: |
+          set -euo pipefail
+          npm install --global @gltf-transform/cli@4.5.1
+          work="$RUNNER_TEMP/anatomy-sources"
+          gltf-transform copy "$work/bodyexplorer/anatomy.glb" "$work/bodyexplorer/anatomy-decoded.glb"
+          gltf-transform copy "$work/bodyexplorer/skeleton.glb" "$work/bodyexplorer/skeleton-decoded.glb"
+          gltf-transform copy "$work/open-anatomy-female/anatomy-female.glb" "$work/open-anatomy-female/anatomy-female-decoded.glb"
+          gltf-transform copy "$work/human-muscle-rig/human-muscle-rig.glb" "$work/human-muscle-rig/human-muscle-rig-decoded.glb"
+
+      - name: Compare catalogs and export missing reference geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/anatomy-sources"
+          out="$RUNNER_TEMP/anatomy-output"
+          mkdir -p "$out"
+          blender --background --python-exit-code 1 \
+            --python tools/import_anatomy_gap_assets.py -- \
+            --ecorche-catalog "$work/ecorche.structures.json" \
+            --gap-inventory assets/anatomy_gap_inventory.v1.json \
+            --skeleton-inventory assets/anatomical_skeleton_206_inventory_v1.json \
+            --female-source-map assets/female_anatomy_geometry_source_map.v1.json \
+            --bodyexplorer-anatomy "$work/bodyexplorer/anatomy-decoded.glb" \
+            --bodyexplorer-mapping "$work/bodyexplorer/mesh_mapping.json" \
+            --bodyexplorer-skeleton "$work/bodyexplorer/skeleton-decoded.glb" \
+            --bodyexplorer-bones "$work/bodyexplorer/bone_files.json" \
+            --human-muscle-rig "$work/human-muscle-rig/human-muscle-rig-decoded.glb" \
+            --human-muscle-rig-metadata "$work/human-muscle-rig/human-muscle-rig.json" \
+            --open-anatomy-female "$work/open-anatomy-female/anatomy-female-decoded.glb" \
+            --open-anatomy-catalog "$work/open-anatomy-female/catalog.json" \
+            --output-dir "$out" \
+            --report "$out/anatomy-coverage-report.json"
+
+      - name: Upload missing anatomy geometry, full female reference and notices
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-external-anatomy-gap-assets
+          path: |
+            ${{ runner.temp }}/anatomy-output/*.fbx
+            ${{ runner.temp }}/anatomy-output/anatomy-coverage-report.json
+            ${{ runner.temp }}/anatomy-sources/source-manifest.json
+            ${{ runner.temp }}/anatomy-sources/anatomy-gap-inventory.json
+            ${{ runner.temp }}/anatomy-sources/standard-206-inventory.json
+            ${{ runner.temp }}/anatomy-sources/female-source-map.json
+            ${{ runner.temp }}/anatomy-sources/bodyexplorer/README.md
+            ${{ runner.temp }}/anatomy-sources/open-anatomy-female/LICENSE-MODELS.md
+            ${{ runner.temp }}/anatomy-sources/open-anatomy-female/ATTRIBUTION.md
+            ${{ runner.temp }}/anatomy-sources/human-muscle-rig/human-muscle-rig.NOTICE.md
+            ${{ runner.temp }}/anatomy-sources/human-muscle-rig/human-muscle-rig.SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

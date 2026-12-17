@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "MervinR07/open-anatomy-3d",
+    "commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
+    "model": "packages/open-anatomy-3d/models/anatomy-female.glb",
+    "license": "CC-BY-4.0"
+  },
+  "status": "SOURCE_GEOMETRY_MAPPED_REFERENCE_IMPORT_PENDING",
+  "policy": {
+    "attach_to_mhr": false,
+    "transfer_skin_weights": false,
+    "enable_runtime_deformation": false,
+    "do_not_infer_substructure_geometry": true
+  },
+  "imported_reference_nodes": [
+    "skin",
+    "breast_l",
+    "breast_r",
+    "uterus",
+    "ovary_l",
+    "ovary_r",
+    "fallopian_tubes",
+    "vagina",
+    "pelvic_floor"
+  ],
+  "mappings": [
+    {
+      "registry_id": "mammary_gland_left",
+      "source_nodes": [
+        "breast_l"
+      ],
+      "coverage": "WHOLE_BREAST_REFERENCE_MESH",
+      "status": "AVAILABLE_WHOLE_MESH"
+    },
+    {
+      "registry_id": "mammary_gland_right",
+      "source_nodes": [
+        "breast_r"
+      ],
+      "coverage": "WHOLE_BREAST_REFERENCE_MESH",
+      "status": "AVAILABLE_WHOLE_MESH"
+    },
+    {
+      "registry_id": "mammary_lobes_bilateral",
+      "source_nodes": [
+        "breast_l",
+        "breast_r"
+      ],
+      "coverage": "NOT_SEPARATELY_SEGMENTED",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "mammary_lobules_bilateral",
+      "source_nodes": [
+        "breast_l",
+        "breast_r"
+      ],
+      "coverage": "NOT_SEPARATELY_SEGMENTED",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "lactiferous_ducts_bilateral",
+      "source_nodes": [
+        "breast_l",
+        "breast_r"
+      ],
+      "coverage": "NOT_SEPARATELY_SEGMENTED",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "mammary_adipose_bilateral",
+      "source_nodes": [
+        "breast_l",
+        "breast_r"
+      ],
+      "coverage": "NOT_SEPARATELY_SEGMENTED",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "cooper_ligaments_bilateral",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "nipple_areola_bilateral",
+      "source_nodes": [
+        "breast_l",
+        "breast_r"
+      ],
+      "coverage": "NOT_SEPARATELY_SEGMENTED",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "retromammary_space_bilateral",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "uterus",
+      "source_nodes": [
+        "uterus"
+      ],
+      "coverage": "UTERUS_REFERENCE_MESH",
+      "status": "AVAILABLE_WHOLE_MESH"
+    },
+    {
+      "registry_id": "uterine_cervix",
+      "source_nodes": [
+        "uterus"
+      ],
+      "coverage": "NOT_SEPARATELY_SEGMENTED",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "vagina",
+      "source_nodes": [
+        "vagina"
+      ],
+      "coverage": "VAGINA_REFERENCE_MESH",
+      "status": "AVAILABLE_WHOLE_MESH"
+    },
+    {
+      "registry_id": "uterine_tube_left",
+      "source_nodes": [
+        "fallopian_tubes"
+      ],
+      "coverage": "BOTH_TUBES_IN_ONE_MESH",
+      "status": "AVAILABLE_COMBINED_MESH"
+    },
+    {
+      "registry_id": "uterine_tube_right",
+      "source_nodes": [
+        "fallopian_tubes"
+      ],
+      "coverage": "BOTH_TUBES_IN_ONE_MESH",
+      "status": "AVAILABLE_COMBINED_MESH"
+    },
+    {
+      "registry_id": "ovary_left",
+      "source_nodes": [
+        "ovary_l"
+      ],
+      "coverage": "OVARY_REFERENCE_MESH",
+      "status": "AVAILABLE_WHOLE_MESH"
+    },
+    {
+      "registry_id": "ovary_right",
+      "source_nodes": [
+        "ovary_r"
+      ],
+      "coverage": "OVARY_REFERENCE_MESH",
+      "status": "AVAILABLE_WHOLE_MESH"
+    },
+    {
+      "registry_id": "vulva_labia_majora",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "vulva_labia_minora",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "clitoris",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "vulvar_vestibule",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "greater_vestibular_glands",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "paraurethral_glands",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "levator_ani_puborectalis",
+      "source_nodes": [
+        "pelvic_floor"
+      ],
+      "coverage": "PELVIC_FLOOR_GROUP_NOT_INDIVIDUALLY_SEGMENTED",
+      "status": "AVAILABLE_COMBINED_MESH"
+    },
+    {
+      "registry_id": "levator_ani_pubococcygeus",
+      "source_nodes": [
+        "pelvic_floor"
+      ],
+      "coverage": "PELVIC_FLOOR_GROUP_NOT_INDIVIDUALLY_SEGMENTED",
+      "status": "AVAILABLE_COMBINED_MESH"
+    },
+    {
+      "registry_id": "levator_ani_iliococcygeus",
+      "source_nodes": [
+        "pelvic_floor"
+      ],
+      "coverage": "PELVIC_FLOOR_GROUP_NOT_INDIVIDUALLY_SEGMENTED",
+      "status": "AVAILABLE_COMBINED_MESH"
+    },
+    {
+      "registry_id": "coccygeus",
+      "source_nodes": [
+        "pelvic_floor"
+      ],
+      "coverage": "PELVIC_FLOOR_GROUP_NOT_INDIVIDUALLY_SEGMENTED",
+      "status": "AVAILABLE_COMBINED_MESH"
+    },
+    {
+      "registry_id": "endopelvic_fascia",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "perineal_membrane",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    },
+    {
+      "registry_id": "uterine_supporting_ligaments",
+      "source_nodes": [],
+      "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+      "status": "NO_SEPARATE_SOURCE_MESH"
+    }
+  ],
+  "whole_body_skin": {
+    "source_nodes": [
+      "skin"
+    ],
+    "coverage": "FULL_BODY_SKIN_REFERENCE_ONLY",
+    "status": "AVAILABLE_WHOLE_MESH"
+  }
+}

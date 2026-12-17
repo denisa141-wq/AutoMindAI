@@ -1,0 +1,1712 @@
+{
+  "schema_version": 1,
+  "generated_from_pinned_sources": true,
+  "baseline": {
+    "source": "Charleeh/ecorche",
+    "commit": "320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
+    "catalog_entries": 634,
+    "bone_meshes": 198,
+    "cartilage_meshes": 42,
+    "muscle_layer_meshes": 362,
+    "unique_bone_fma": 198
+  },
+  "bodyexplorer": {
+    "source": "JohanBellander/BodyExplorer",
+    "commit": "cd2a6391d31cf4da663304d671fae138adfd6b2d",
+    "anatomy_meshes": 467,
+    "unique_anatomy_fma": 384,
+    "bone_mesh_records": 201,
+    "unique_bone_fma": 198,
+    "missing": {
+      "unique_fma_ids": 93,
+      "mesh_records": 106,
+      "name_only_meshes": 4,
+      "unique_fma_by_category": {
+        "muscle": 81,
+        "connective": 10,
+        "cartilage": 2
+      }
+    },
+    "missing_structures": [
+      {
+        "fma_id": "FMA55114",
+        "name": "left arytenoid cartilage",
+        "category": "cartilage",
+        "source": "bp3d",
+        "bp_id": "BP8314",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left arytenoid cartilage"
+        ]
+      },
+      {
+        "fma_id": "FMA55113",
+        "name": "right arytenoid cartilage",
+        "category": "cartilage",
+        "source": "bp3d",
+        "bp_id": "BP9249",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right arytenoid cartilage"
+        ]
+      },
+      {
+        "fma_id": "FMA23708",
+        "name": "interosseous membrane of left forearm",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP8263",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "interosseous membrane of left forearm"
+        ]
+      },
+      {
+        "fma_id": "FMA35193",
+        "name": "interosseous membrane of left leg",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP8481",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "interosseous membrane of left leg"
+        ]
+      },
+      {
+        "fma_id": "FMA23707",
+        "name": "interosseous membrane of right forearm",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP4651",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "interosseous membrane of right forearm"
+        ]
+      },
+      {
+        "fma_id": "FMA35192",
+        "name": "interosseous membrane of right leg",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP4649",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "interosseous membrane of right leg"
+        ]
+      },
+      {
+        "fma_id": "FMA44250",
+        "name": "left long plantar ligament",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP9273",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left long plantar ligament"
+        ]
+      },
+      {
+        "fma_id": "FMA55237",
+        "name": "median cricothyroid ligament",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP8581",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "median cricothyroid ligament"
+        ]
+      },
+      {
+        "fma_id": "FMA258850",
+        "name": "right intermediate tendon",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP6514",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right intermediate tendon"
+        ]
+      },
+      {
+        "fma_id": "FMA44249",
+        "name": "right long plantar ligament",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP5093",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right long plantar ligament"
+        ]
+      },
+      {
+        "fma_id": "FMA46442",
+        "name": "tendinous arch of levator ani",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP9016",
+        "is_tendon": false,
+        "mesh_count": 3,
+        "mesh_nodes": [
+          "tendinous arch of levator ani",
+          "tendinous arch of levator ani (2)",
+          "tendinous arch of levator ani (3)"
+        ]
+      },
+      {
+        "fma_id": "FMA54159",
+        "name": "tendon of right levator palpebrae superioris",
+        "category": "connective",
+        "source": "bp3d",
+        "bp_id": "BP6511",
+        "is_tendon": true,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "tendon of right levator palpebrae superioris"
+        ]
+      },
+      {
+        "fma_id": "FMA13295",
+        "name": "diaphragm",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8798",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "diaphragm"
+        ]
+      },
+      {
+        "fma_id": "FMA21930",
+        "name": "external anal sphincter",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8934",
+        "is_tendon": false,
+        "mesh_count": 3,
+        "mesh_nodes": [
+          "external anal sphincter",
+          "external anal sphincter (2)",
+          "external anal sphincter (3)"
+        ]
+      },
+      {
+        "fma_id": "FMA46288",
+        "name": "inferior oblique part of left longus colli",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7685",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "inferior oblique part of left longus colli"
+        ]
+      },
+      {
+        "fma_id": "FMA9758",
+        "name": "innermost intercostal muscle",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9146",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "innermost intercostal muscle"
+        ]
+      },
+      {
+        "fma_id": "FMA9757",
+        "name": "internal intercostal muscle",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8018",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "internal intercostal muscle"
+        ]
+      },
+      {
+        "fma_id": "FMA22850",
+        "name": "lateral lumbar intertransversarius",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8895",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "lateral lumbar intertransversarius"
+        ]
+      },
+      {
+        "fma_id": "FMA46444",
+        "name": "left coccygeus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9157",
+        "is_tendon": false,
+        "mesh_count": 2,
+        "mesh_nodes": [
+          "left coccygeus",
+          "left coccygeus (2)"
+        ]
+      },
+      {
+        "fma_id": "FMA46293",
+        "name": "left digastric",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7579",
+        "is_tendon": false,
+        "mesh_count": 3,
+        "mesh_nodes": [
+          "left digastric",
+          "left digastric (2)",
+          "left digastric (3)"
+        ]
+      },
+      {
+        "fma_id": "FMA37466",
+        "name": "left flexor accessorius",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8992",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left flexor accessorius"
+        ]
+      },
+      {
+        "fma_id": "FMA46327",
+        "name": "left geniohyoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7578",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left geniohyoid"
+        ]
+      },
+      {
+        "fma_id": "FMA45859",
+        "name": "left iliococcygeus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8007",
+        "is_tendon": false,
+        "mesh_count": 2,
+        "mesh_nodes": [
+          "left iliococcygeus",
+          "left iliococcygeus (2)"
+        ]
+      },
+      {
+        "fma_id": "FMA49051",
+        "name": "left inferior oblique",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4948",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left inferior oblique"
+        ]
+      },
+      {
+        "fma_id": "FMA49047",
+        "name": "left inferior rectus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4945",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left inferior rectus"
+        ]
+      },
+      {
+        "fma_id": "FMA22891",
+        "name": "left interspinalis thoracis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9137",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left interspinalis thoracis"
+        ]
+      },
+      {
+        "fma_id": "FMA46581",
+        "name": "left lateral crico-arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8828",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left lateral crico-arytenoid"
+        ]
+      },
+      {
+        "fma_id": "FMA49055",
+        "name": "left lateral rectus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4942",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left lateral rectus"
+        ]
+      },
+      {
+        "fma_id": "FMA49049",
+        "name": "left levator palpebrae superioris",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4939",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left levator palpebrae superioris"
+        ]
+      },
+      {
+        "fma_id": "FMA46729",
+        "name": "left levator veli palatini",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8365",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left levator veli palatini"
+        ]
+      },
+      {
+        "fma_id": "FMA46310",
+        "name": "left longus capitis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7581",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left longus capitis"
+        ]
+      },
+      {
+        "fma_id": "FMA49057",
+        "name": "left medial rectus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4935",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left medial rectus"
+        ]
+      },
+      {
+        "fma_id": "FMA46322",
+        "name": "left mylohyoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7582",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left mylohyoid"
+        ]
+      },
+      {
+        "fma_id": "FMA46585",
+        "name": "left oblique arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8893",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left oblique arytenoid"
+        ]
+      },
+      {
+        "fma_id": "FMA45740",
+        "name": "left platysma",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7577",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left platysma"
+        ]
+      },
+      {
+        "fma_id": "FMA46578",
+        "name": "left posterior crico-arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7822",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left posterior crico-arytenoid"
+        ]
+      },
+      {
+        "fma_id": "FMA45855",
+        "name": "left pubococcygeus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7791",
+        "is_tendon": false,
+        "mesh_count": 2,
+        "mesh_nodes": [
+          "left pubococcygeus",
+          "left pubococcygeus (2)"
+        ]
+      },
+      {
+        "fma_id": "FMA45857",
+        "name": "left puborectalis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8228",
+        "is_tendon": false,
+        "mesh_count": 2,
+        "mesh_nodes": [
+          "left puborectalis",
+          "left puborectalis (2)"
+        ]
+      },
+      {
+        "fma_id": "FMA46314",
+        "name": "left rectus capitis anterior",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7586",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left rectus capitis anterior"
+        ]
+      },
+      {
+        "fma_id": "FMA46318",
+        "name": "left rectus capitis lateralis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7589",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left rectus capitis lateralis"
+        ]
+      },
+      {
+        "fma_id": "FMA45827",
+        "name": "left stylohyoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4902",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left stylohyoid"
+        ]
+      },
+      {
+        "fma_id": "FMA49053",
+        "name": "left superior oblique",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4933",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left superior oblique"
+        ]
+      },
+      {
+        "fma_id": "FMA49045",
+        "name": "left superior rectus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4930",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left superior rectus"
+        ]
+      },
+      {
+        "fma_id": "FMA46732",
+        "name": "left tensor veli palatini",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9103",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left tensor veli palatini"
+        ]
+      },
+      {
+        "fma_id": "FMA46590",
+        "name": "left thyro-arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7801",
+        "is_tendon": false,
+        "mesh_count": 2,
+        "mesh_nodes": [
+          "left thyro-arytenoid",
+          "left thyro-arytenoid (2)"
+        ]
+      },
+      {
+        "fma_id": "FMA9762",
+        "name": "left transversus thoracis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9030",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "left transversus thoracis"
+        ]
+      },
+      {
+        "fma_id": "FMA22851",
+        "name": "medial lumbar intertransversarius",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8809",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "medial lumbar intertransversarius"
+        ]
+      },
+      {
+        "fma_id": "FMA46614",
+        "name": "oblique part of left cricothyroid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8175",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "oblique part of left cricothyroid"
+        ]
+      },
+      {
+        "fma_id": "FMA46613",
+        "name": "oblique part of right cricothyroid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9077",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "oblique part of right cricothyroid"
+        ]
+      },
+      {
+        "fma_id": "FMA46443",
+        "name": "right coccygeus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8115",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right coccygeus"
+        ]
+      },
+      {
+        "fma_id": "FMA46292",
+        "name": "right digastric",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7592",
+        "is_tendon": false,
+        "mesh_count": 2,
+        "mesh_nodes": [
+          "right digastric",
+          "right digastric (2)"
+        ]
+      },
+      {
+        "fma_id": "FMA37465",
+        "name": "right flexor accessorius",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP5052",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right flexor accessorius"
+        ]
+      },
+      {
+        "fma_id": "FMA46326",
+        "name": "right geniohyoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4906",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right geniohyoid"
+        ]
+      },
+      {
+        "fma_id": "FMA45858",
+        "name": "right iliococcygeus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8874",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right iliococcygeus"
+        ]
+      },
+      {
+        "fma_id": "FMA49050",
+        "name": "right inferior oblique",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4947",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right inferior oblique"
+        ]
+      },
+      {
+        "fma_id": "FMA49046",
+        "name": "right inferior rectus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4944",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right inferior rectus"
+        ]
+      },
+      {
+        "fma_id": "FMA22890",
+        "name": "right interspinalis thoracis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4725",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right interspinalis thoracis"
+        ]
+      },
+      {
+        "fma_id": "FMA46580",
+        "name": "right lateral crico-arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8618",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right lateral crico-arytenoid"
+        ]
+      },
+      {
+        "fma_id": "FMA49054",
+        "name": "right lateral rectus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4941",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right lateral rectus"
+        ]
+      },
+      {
+        "fma_id": "FMA49048",
+        "name": "right levator palpebrae superioris",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4938",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right levator palpebrae superioris"
+        ]
+      },
+      {
+        "fma_id": "FMA46728",
+        "name": "right levator veli palatini",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9032",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right levator veli palatini"
+        ]
+      },
+      {
+        "fma_id": "FMA46309",
+        "name": "right longus capitis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4703",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right longus capitis"
+        ]
+      },
+      {
+        "fma_id": "FMA49056",
+        "name": "right medial rectus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4936",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right medial rectus"
+        ]
+      },
+      {
+        "fma_id": "FMA46321",
+        "name": "right mylohyoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4904",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right mylohyoid"
+        ]
+      },
+      {
+        "fma_id": "FMA46584",
+        "name": "right oblique arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9152",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right oblique arytenoid"
+        ]
+      },
+      {
+        "fma_id": "FMA45739",
+        "name": "right platysma",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4912",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right platysma"
+        ]
+      },
+      {
+        "fma_id": "FMA46577",
+        "name": "right posterior crico-arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8360",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right posterior crico-arytenoid"
+        ]
+      },
+      {
+        "fma_id": "FMA45854",
+        "name": "right pubococcygeus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9143",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right pubococcygeus"
+        ]
+      },
+      {
+        "fma_id": "FMA45856",
+        "name": "right puborectalis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8202",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right puborectalis"
+        ]
+      },
+      {
+        "fma_id": "FMA46313",
+        "name": "right rectus capitis anterior",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4708",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right rectus capitis anterior"
+        ]
+      },
+      {
+        "fma_id": "FMA46317",
+        "name": "right rectus capitis lateralis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4706",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right rectus capitis lateralis"
+        ]
+      },
+      {
+        "fma_id": "FMA45826",
+        "name": "right stylohyoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4901",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right stylohyoid"
+        ]
+      },
+      {
+        "fma_id": "FMA49052",
+        "name": "right superior oblique",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4932",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right superior oblique"
+        ]
+      },
+      {
+        "fma_id": "FMA49044",
+        "name": "right superior rectus",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4929",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right superior rectus"
+        ]
+      },
+      {
+        "fma_id": "FMA46731",
+        "name": "right tensor veli palatini",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8501",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right tensor veli palatini"
+        ]
+      },
+      {
+        "fma_id": "FMA46589",
+        "name": "right thyro-arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP7867",
+        "is_tendon": false,
+        "mesh_count": 2,
+        "mesh_nodes": [
+          "right thyro-arytenoid",
+          "right thyro-arytenoid (2)"
+        ]
+      },
+      {
+        "fma_id": "FMA9761",
+        "name": "right transversus thoracis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP4963",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "right transversus thoracis"
+        ]
+      },
+      {
+        "fma_id": "FMA71442",
+        "name": "set of anterior cervical intertransversarii",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9131",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "set of anterior cervical intertransversarii"
+        ]
+      },
+      {
+        "fma_id": "FMA71309",
+        "name": "set of interspinales cervicis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP9080",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "set of interspinales cervicis"
+        ]
+      },
+      {
+        "fma_id": "FMA71307",
+        "name": "set of interspinales lumborum",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8370",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "set of interspinales lumborum"
+        ]
+      },
+      {
+        "fma_id": "FMA74078",
+        "name": "set of left levatores costarum breves",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8675",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "set of left levatores costarum breves"
+        ]
+      },
+      {
+        "fma_id": "FMA74076",
+        "name": "set of left levatores costarum longi",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8466",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "set of left levatores costarum longi"
+        ]
+      },
+      {
+        "fma_id": "FMA71443",
+        "name": "set of posterior cervical intertransversarii",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8656",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "set of posterior cervical intertransversarii"
+        ]
+      },
+      {
+        "fma_id": "FMA74077",
+        "name": "set of right levatores costarum breves",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP6639",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "set of right levatores costarum breves"
+        ]
+      },
+      {
+        "fma_id": "FMA74075",
+        "name": "set of right levatores costarum longi",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP6637",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "set of right levatores costarum longi"
+        ]
+      },
+      {
+        "fma_id": "FMA77179",
+        "name": "spinalis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8423",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "spinalis"
+        ]
+      },
+      {
+        "fma_id": "FMA46612",
+        "name": "straight part of left cricothyroid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8529",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "straight part of left cricothyroid"
+        ]
+      },
+      {
+        "fma_id": "FMA46611",
+        "name": "straight part of right cricothyroid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8055",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "straight part of right cricothyroid"
+        ]
+      },
+      {
+        "fma_id": "FMA65199",
+        "name": "superficial head of left flexor pollicis brevis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8722",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "superficial head of left flexor pollicis brevis"
+        ]
+      },
+      {
+        "fma_id": "FMA65198",
+        "name": "superficial head of right flexor pollicis brevis",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP5556",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "superficial head of right flexor pollicis brevis"
+        ]
+      },
+      {
+        "fma_id": "FMA46284",
+        "name": "superior oblique part of left longus colli",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP5595",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "superior oblique part of left longus colli"
+        ]
+      },
+      {
+        "fma_id": "FMA46582",
+        "name": "transverse arytenoid",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP8905",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "transverse arytenoid"
+        ]
+      },
+      {
+        "fma_id": "FMA46286",
+        "name": "vertical intermediate part of left longus colli",
+        "category": "muscle",
+        "source": "bp3d",
+        "bp_id": "BP5593",
+        "is_tendon": false,
+        "mesh_count": 1,
+        "mesh_nodes": [
+          "vertical intermediate part of left longus colli"
+        ]
+      }
+    ],
+    "missing_name_only_structures": [
+      {
+        "name": "left anterior layer of thoracolumbar fascia",
+        "category": "connective",
+        "source": "z-anatomy",
+        "mesh_node": "left anterior layer of thoracolumbar fascia"
+      },
+      {
+        "name": "right anterior layer of thoracolumbar fascia",
+        "category": "connective",
+        "source": "z-anatomy",
+        "mesh_node": "right anterior layer of thoracolumbar fascia"
+      },
+      {
+        "name": "left middle layer of thoracolumbar fascia",
+        "category": "connective",
+        "source": "z-anatomy",
+        "mesh_node": "left middle layer of thoracolumbar fascia"
+      },
+      {
+        "name": "right middle layer of thoracolumbar fascia",
+        "category": "connective",
+        "source": "z-anatomy",
+        "mesh_node": "right middle layer of thoracolumbar fascia"
+      }
+    ],
+    "bone_comparison": {
+      "intersection_fma": 195,
+      "union_unique_fma": 201,
+      "bodyexplorer_only": [
+        {
+          "fma_id": "FMA52749",
+          "name": "hyoid bone",
+          "bp_id": "BP8836",
+          "mesh_records": [
+            {
+              "source_file": "FJ2772.obj",
+              "glb_node": "hyoid bone"
+            },
+            {
+              "source_file": "FJ3201.obj",
+              "glb_node": "hyoid bone (2)"
+            }
+          ]
+        },
+        {
+          "fma_id": "FMA45098",
+          "name": "sesamoid bone of left foot",
+          "bp_id": "BP8272",
+          "mesh_records": [
+            {
+              "source_file": "FJ3266.obj",
+              "glb_node": "sesamoid bone of left foot"
+            },
+            {
+              "source_file": "FJ3270.obj",
+              "glb_node": "sesamoid bone of left foot (2)"
+            }
+          ]
+        },
+        {
+          "fma_id": "FMA45097",
+          "name": "sesamoid bone of right foot",
+          "bp_id": "BP8756",
+          "mesh_records": [
+            {
+              "source_file": "FJ3372.obj",
+              "glb_node": "sesamoid bone of right foot"
+            },
+            {
+              "source_file": "FJ3376.obj",
+              "glb_node": "sesamoid bone of right foot (2)"
+            }
+          ]
+        }
+      ],
+      "ecorche_only": [
+        {
+          "fma_id": "FMA54738",
+          "name": "Left inferior nasal concha"
+        },
+        {
+          "fma_id": "FMA54737",
+          "name": "Right inferior nasal concha"
+        },
+        {
+          "fma_id": "FMA16202",
+          "name": "Sacrum"
+        }
+      ],
+      "standard_206_overlap": [
+        {
+          "fma_id": "FMA52749",
+          "name": "hyoid bone",
+          "bp_id": "BP8836",
+          "mesh_records": [
+            {
+              "source_file": "FJ2772.obj",
+              "glb_node": "hyoid bone"
+            },
+            {
+              "source_file": "FJ3201.obj",
+              "glb_node": "hyoid bone (2)"
+            }
+          ]
+        }
+      ],
+      "optional_variants": [
+        {
+          "fma_id": "FMA45098",
+          "name": "sesamoid bone of left foot",
+          "bp_id": "BP8272",
+          "mesh_records": [
+            {
+              "source_file": "FJ3266.obj",
+              "glb_node": "sesamoid bone of left foot"
+            },
+            {
+              "source_file": "FJ3270.obj",
+              "glb_node": "sesamoid bone of left foot (2)"
+            }
+          ]
+        },
+        {
+          "fma_id": "FMA45097",
+          "name": "sesamoid bone of right foot",
+          "bp_id": "BP8756",
+          "mesh_records": [
+            {
+              "source_file": "FJ3372.obj",
+              "glb_node": "sesamoid bone of right foot"
+            },
+            {
+              "source_file": "FJ3376.obj",
+              "glb_node": "sesamoid bone of right foot (2)"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "human_muscle_rig": {
+    "source": "robin38n/human-muscle-rig",
+    "release": "v1.0.0",
+    "structures": 261,
+    "joints": 76,
+    "connective_base_entries": 8,
+    "connective_base_structures": [
+      {
+        "id": "linea_alba",
+        "name": "Linea alba"
+      },
+      {
+        "id": "thoracolumbar_fascia",
+        "name": "Thoracolumbar fascia"
+      },
+      {
+        "id": "iliotibial_tract",
+        "name": "Iliotibial tract"
+      },
+      {
+        "id": "calcaneal_tendon",
+        "name": "Achilles tendon"
+      },
+      {
+        "id": "patellar_ligament",
+        "name": "Patellar ligament"
+      },
+      {
+        "id": "larynx",
+        "name": "Larynx and trachea"
+      },
+      {
+        "id": "flexor_retinaculum",
+        "name": "Flexor retinaculum"
+      },
+      {
+        "id": "long_plantar_ligament",
+        "name": "Long plantar ligament"
+      }
+    ],
+    "license": "CC BY 4.0",
+    "import_policy": "Only connective cells absent from both Écorché and BodyExplorer are extracted; donor rig is discarded after baking static reference geometry."
+  },
+  "open_anatomy_female": {
+    "source": "MervinR07/open-anatomy-3d",
+    "commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
+    "catalog_entries": 147,
+    "system_counts": {
+      "joints": 12,
+      "muscles": 41,
+      "nerves": 2,
+      "organs": 41,
+      "skeleton": 28,
+      "skin": 1,
+      "vessels": 22
+    },
+    "mesh_objects": 133,
+    "available_nodes": [
+      "skin",
+      "breast_l",
+      "breast_r",
+      "uterus",
+      "ovary_l",
+      "ovary_r",
+      "fallopian_tubes",
+      "vagina",
+      "pelvic_floor"
+    ],
+    "registry_mappings": [
+      {
+        "registry_id": "mammary_gland_left",
+        "source_nodes": [
+          "breast_l"
+        ],
+        "coverage": "WHOLE_BREAST_REFERENCE_MESH",
+        "status": "AVAILABLE_WHOLE_MESH"
+      },
+      {
+        "registry_id": "mammary_gland_right",
+        "source_nodes": [
+          "breast_r"
+        ],
+        "coverage": "WHOLE_BREAST_REFERENCE_MESH",
+        "status": "AVAILABLE_WHOLE_MESH"
+      },
+      {
+        "registry_id": "mammary_lobes_bilateral",
+        "source_nodes": [
+          "breast_l",
+          "breast_r"
+        ],
+        "coverage": "NOT_SEPARATELY_SEGMENTED",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "mammary_lobules_bilateral",
+        "source_nodes": [
+          "breast_l",
+          "breast_r"
+        ],
+        "coverage": "NOT_SEPARATELY_SEGMENTED",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "lactiferous_ducts_bilateral",
+        "source_nodes": [
+          "breast_l",
+          "breast_r"
+        ],
+        "coverage": "NOT_SEPARATELY_SEGMENTED",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "mammary_adipose_bilateral",
+        "source_nodes": [
+          "breast_l",
+          "breast_r"
+        ],
+        "coverage": "NOT_SEPARATELY_SEGMENTED",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "cooper_ligaments_bilateral",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "nipple_areola_bilateral",
+        "source_nodes": [
+          "breast_l",
+          "breast_r"
+        ],
+        "coverage": "NOT_SEPARATELY_SEGMENTED",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "retromammary_space_bilateral",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "uterus",
+        "source_nodes": [
+          "uterus"
+        ],
+        "coverage": "UTERUS_REFERENCE_MESH",
+        "status": "AVAILABLE_WHOLE_MESH"
+      },
+      {
+        "registry_id": "uterine_cervix",
+        "source_nodes": [
+          "uterus"
+        ],
+        "coverage": "NOT_SEPARATELY_SEGMENTED",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "vagina",
+        "source_nodes": [
+          "vagina"
+        ],
+        "coverage": "VAGINA_REFERENCE_MESH",
+        "status": "AVAILABLE_WHOLE_MESH"
+      },
+      {
+        "registry_id": "uterine_tube_left",
+        "source_nodes": [
+          "fallopian_tubes"
+        ],
+        "coverage": "BOTH_TUBES_IN_ONE_MESH",
+        "status": "AVAILABLE_COMBINED_MESH"
+      },
+      {
+        "registry_id": "uterine_tube_right",
+        "source_nodes": [
+          "fallopian_tubes"
+        ],
+        "coverage": "BOTH_TUBES_IN_ONE_MESH",
+        "status": "AVAILABLE_COMBINED_MESH"
+      },
+      {
+        "registry_id": "ovary_left",
+        "source_nodes": [
+          "ovary_l"
+        ],
+        "coverage": "OVARY_REFERENCE_MESH",
+        "status": "AVAILABLE_WHOLE_MESH"
+      },
+      {
+        "registry_id": "ovary_right",
+        "source_nodes": [
+          "ovary_r"
+        ],
+        "coverage": "OVARY_REFERENCE_MESH",
+        "status": "AVAILABLE_WHOLE_MESH"
+      },
+      {
+        "registry_id": "vulva_labia_majora",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "vulva_labia_minora",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "clitoris",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "vulvar_vestibule",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "greater_vestibular_glands",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "paraurethral_glands",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "levator_ani_puborectalis",
+        "source_nodes": [
+          "pelvic_floor"
+        ],
+        "coverage": "PELVIC_FLOOR_GROUP_NOT_INDIVIDUALLY_SEGMENTED",
+        "status": "AVAILABLE_COMBINED_MESH"
+      },
+      {
+        "registry_id": "levator_ani_pubococcygeus",
+        "source_nodes": [
+          "pelvic_floor"
+        ],
+        "coverage": "PELVIC_FLOOR_GROUP_NOT_INDIVIDUALLY_SEGMENTED",
+        "status": "AVAILABLE_COMBINED_MESH"
+      },
+      {
+        "registry_id": "levator_ani_iliococcygeus",
+        "source_nodes": [
+          "pelvic_floor"
+        ],
+        "coverage": "PELVIC_FLOOR_GROUP_NOT_INDIVIDUALLY_SEGMENTED",
+        "status": "AVAILABLE_COMBINED_MESH"
+      },
+      {
+        "registry_id": "coccygeus",
+        "source_nodes": [
+          "pelvic_floor"
+        ],
+        "coverage": "PELVIC_FLOOR_GROUP_NOT_INDIVIDUALLY_SEGMENTED",
+        "status": "AVAILABLE_COMBINED_MESH"
+      },
+      {
+        "registry_id": "endopelvic_fascia",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "perineal_membrane",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      },
+      {
+        "registry_id": "uterine_supporting_ligaments",
+        "source_nodes": [],
+        "coverage": "NOT_PRESENT_AS_INDEPENDENT_MESH",
+        "status": "NO_SEPARATE_SOURCE_MESH"
+      }
+    ]
+  },
+  "integration_boundary": {
+    "mhr_126_unchanged": true,
+    "donor_rigs_not_attached": true,
+    "skin_weights_not_transferred": true,
+    "all_outputs_static_reference_meshes": true,
+    "ue56_visual_validation_required": true
+  },
+  "standard_206_inventory": {
+    "source_asset": "assets/anatomical_skeleton_206_inventory_v1.json",
+    "expected_adult_bone_instances": 206,
+    "ecorche_individual_bone_records": 195,
+    "sternum_components_grouped_into_one": 1,
+    "ecorche_adult_bone_structures": 196,
+    "missing_candidates_found_in_z_anatomy": 10,
+    "status": "SOURCE_NAMES_VERIFIED_GEOMETRY_EXPORT_PENDING",
+    "missing_instances": [
+      {
+        "name": "Triquetrum",
+        "side": "left",
+        "fma_id": "FMA23715",
+        "zanatomy_node": "Triquetrum bone.l"
+      },
+      {
+        "name": "Triquetrum",
+        "side": "right",
+        "fma_id": "FMA23715",
+        "zanatomy_node": "Triquetrum bone.r"
+      },
+      {
+        "name": "Hyoid bone",
+        "side": "midline",
+        "fma_id": "FMA52749",
+        "zanatomy_node": "Hyoid bone"
+      },
+      {
+        "name": "Malleus",
+        "side": "left",
+        "fma_id": "FMA52753",
+        "zanatomy_node": "Malleus.l"
+      },
+      {
+        "name": "Malleus",
+        "side": "right",
+        "fma_id": "FMA52753",
+        "zanatomy_node": "Malleus.r"
+      },
+      {
+        "name": "Incus",
+        "side": "left",
+        "fma_id": "FMA52752",
+        "zanatomy_node": "Incus.l"
+      },
+      {
+        "name": "Incus",
+        "side": "right",
+        "fma_id": "FMA52752",
+        "zanatomy_node": "Incus.r"
+      },
+      {
+        "name": "Stapes",
+        "side": "left",
+        "fma_id": "FMA52751",
+        "zanatomy_node": "Stapes.l"
+      },
+      {
+        "name": "Stapes",
+        "side": "right",
+        "fma_id": "FMA52751",
+        "zanatomy_node": "Stapes.r"
+      },
+      {
+        "name": "Coccyx",
+        "side": "midline",
+        "fma_id": "FMA20229",
+        "zanatomy_node": "Coccyx"
+      }
+    ]
+  },
+  "z_anatomy_supplement": {
+    "source": "Z-Anatomy commercial-safe anatomical atlas",
+    "atlas_repository": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
+    "data_repository": "https://github.com/nqwrc/3d-anatomy",
+    "data_commit": "8ca3b7421bcfbe88b85859eb1983d5cf79f21749",
+    "importer_repository": "https://github.com/CognitionLabSNUC/open-anatomy-atlas",
+    "importer_commit": "b2488616c5d7b8cb5b03bb9ee86eda911e3b6232",
+    "license": "CC-BY-SA-4.0",
+    "source_mesh_nodes": {
+      "skeletal": 277,
+      "joints": 349,
+      "muscular": 669
+    },
+    "joint_layer_counts": {
+      "ligaments": 234,
+      "joint_capsules": 32,
+      "menisci": 12,
+      "labrum": 4,
+      "cartilage": 2
+    },
+    "muscular_layer_counts": {
+      "muscles": 339,
+      "tendons": 28,
+      "aponeuroses": 6,
+      "fascia": 40,
+      "retinacula": 18
+    },
+    "standard_206_missing_bone_instances": 10,
+    "main_muscle_groups": 21,
+    "main_muscle_group_direct_matches": 9,
+    "iliopsoas_representation": [
+      "iliacus",
+      "psoas_major"
+    ],
+    "calibrated_mhr_muscle_attachment_sites": 0,
+    "mhr_tendon_registry_records": 0,
+    "commercial_safe_exclusions": [
+      "cochlea.l",
+      "cochlea.r",
+      "vestibule.l",
+      "vestibule.r",
+      "kidney.l",
+      "kidney.r"
+    ],
+    "status": "SOURCE_COMPARISON_VERIFIED_EXTRACTION_PIPELINE_PENDING_CI"
+  }
+}
