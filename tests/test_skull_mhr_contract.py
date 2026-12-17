@@ -162,6 +162,15 @@ class SkullContractTests(unittest.TestCase):
             self.assertIn(f'"{view}": Vector(', source)
         self.assertIn('f"skull_mhr_{view}.png"', source)
 
+    def test_builder_records_complete_native_mhr_126_joint_inventory(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn('for b in sorted(rig.data.bones, key=lambda item: item.name):', source)
+        self.assertIn('"use_deform": bool(b.use_deform)', source)
+        self.assertIn('"length_armature_local": float(b.length)', source)
+        self.assertIn('"head_world": vector(rig.matrix_world @ b.head_local)', source)
+        self.assertIn('"tail_world": vector(rig.matrix_world @ b.tail_local)', source)
+        self.assertIn('if len(rig.data.bones) != 126:', source)
+
     def test_builder_does_not_attach_before_landmarks_are_reviewed(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
         self.assertIn("MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT", source)
