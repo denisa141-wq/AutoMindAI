@@ -352,5 +352,22 @@ class SkullContractTests(unittest.TestCase):
         self.assertNotIn('number(properties, b"UnitScaleFactor", 1.0)', source)
         self.assertNotIn('integer(properties, b"FrontAxis", 1)', source)
 
+
+    def test_raw_fbx_model_audit_records_jaw_head_trs_and_parent_chain(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn("def fbx_source_model_node_audit(", source)
+        self.assertIn('b"Lcl Translation"', source)
+        self.assertIn('b"Lcl Rotation"', source)
+        self.assertIn('b"Lcl Scaling"', source)
+        self.assertIn('b"PreRotation"', source)
+        self.assertIn('b"PostRotation"', source)
+        self.assertIn('b"RotationOrder"', source)
+        self.assertIn('fbx_importer.elem_find_iter(connections, b"C")', source)
+        self.assertIn("if child_id in models and parent_id in models:", source)
+        self.assertIn("non_model_oo_parents_by_child", source)
+        self.assertIn('"parent_chain_root_to_parent"', source)
+        self.assertIn("source_fbx_model_audit = fbx_source_model_node_audit", source)
+        self.assertIn('"source_model_node_audit": source_fbx_model_audit', source)
+
 if __name__ == "__main__":
     unittest.main()
