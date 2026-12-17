@@ -236,6 +236,9 @@ def bodyexplorer_gap_import(args, ecorche, report):
         raise RuntimeError(f"Expected 467 BodyExplorer anatomy meshes, got {len(anatomy_objects)}")
     source_min, source_max, center = world_bounds(anatomy_objects)
     object_by_name = {obj.name: obj for obj in anatomy_objects}
+    mapping_names = {row["name"] for row in mapping}
+    if mapping_names != set(object_by_name):
+        raise RuntimeError("BodyExplorer anatomy node names do not exactly match its 467-entry mesh mapping")
     expected_names = {row["name"] for row in missing_rows}
     absent = sorted(expected_names - set(object_by_name))
     if absent:
@@ -278,6 +281,9 @@ def bodyexplorer_gap_import(args, ecorche, report):
     if len(skeleton_objects) != EXPECTED["bodyexplorer_bone_meshes"]:
         raise RuntimeError(f"Expected 201 BodyExplorer bone meshes, got {len(skeleton_objects)}")
     skeleton_by_name = {obj.name: obj for obj in skeleton_objects}
+    expected_skeleton_names = {row["glb_node_name"] for row in bones}
+    if expected_skeleton_names != set(skeleton_by_name):
+        raise RuntimeError("BodyExplorer skeleton node names do not exactly match its 201-entry bone mapping")
     absent_bones = sorted({row["glb_node_name"] for row in missing_bone_rows} - set(skeleton_by_name))
     if absent_bones:
         raise RuntimeError("BodyExplorer skeleton GLB is missing mapped bones: " + ", ".join(absent_bones))
@@ -416,6 +422,9 @@ def open_anatomy_female_import(args, report):
     if len(catalog) != EXPECTED["open_anatomy_catalog_entries"]:
         raise RuntimeError(f"Expected 147 Open Anatomy catalog entries, got {len(catalog)}")
     counts = dict(collections.Counter(row.get("system", "unknown") for row in catalog))
+    expected_system_counts = {"joints": 12, "muscles": 41, "nerves": 2, "organs": 41, "skeleton": 28, "skin": 1, "vessels": 22}
+    if counts != expected_system_counts:
+        raise RuntimeError(f"Open Anatomy female catalog system counts mismatch: {counts}")
     objects = import_glb(args.open_anatomy_female)
     if len(objects) != EXPECTED["open_anatomy_female_meshes"]:
         raise RuntimeError(f"Expected 133 female anatomy mesh objects, got {len(objects)}")
