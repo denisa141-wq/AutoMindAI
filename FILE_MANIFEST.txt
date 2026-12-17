@@ -4,6 +4,7 @@ Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
 
 .gitattributes
+.github/workflows/anatomy-source-comparison.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/ci.yml
@@ -75,6 +76,7 @@ android/build.gradle.kts
 android/settings.gradle.kts
 assets/a2f_arkit_to_mhr_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
+assets/anatomy_supplement_sources_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
 assets/avatar_anatomy_reference.json
@@ -108,6 +110,7 @@ docs/AI_RESOURCE_SCHEDULER.md
 docs/AI_RUNTIME_STACK_DECISION.md
 docs/ANATOMICAL_SKULL_REFERENCE.md
 docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
+docs/ANATOMY_SOURCE_COMPARISON_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
@@ -551,6 +554,7 @@ tools/canora_worker.py
 tools/cleanup_repo.sh
 tools/create_avatar_preview_gif.py
 tools/export_mhr_primary_rig.py
+tools/extract_anatomy_supplement.py
 tools/extract_glb_morph_metadata.py
 tools/generate_avatar_morph_manifest.py
 tools/hardware/README_RU.md
@@ -558,6 +562,7 @@ tools/hardware/check-smart.ps1
 tools/hardware_sensor_worker/HardwareSensorWorker.csproj
 tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
+tools/import_anatomy_supplement_obj.py
 tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
