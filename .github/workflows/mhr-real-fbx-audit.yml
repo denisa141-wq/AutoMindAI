@@ -235,12 +235,16 @@ jobs:
           report_path = root / "mhr_skeleton_preview_report.json"
           glb_path = root / "automindai_mhr_primary_126.glb"
           export_report_path = root / "mhr_primary_126_report.json"
-          for path in (report_path, glb_path, export_report_path):
+          skin_audit_path = root / "mhr_morph_skin_audit.json"
+          correspondence_path = root / "mhr_fbx_glb_correspondence.json"
+          for path in (report_path, glb_path, export_report_path, skin_audit_path, correspondence_path):
               if not path.is_file() or path.stat().st_size <= 0:
                   raise SystemExit(f"Missing or empty required output: {path}")
 
           report = json.loads(report_path.read_text(encoding="utf-8"))
           export_report = json.loads(export_report_path.read_text(encoding="utf-8"))
+          skin_audit = json.loads(skin_audit_path.read_text(encoding="utf-8"))
+          correspondence = json.loads(correspondence_path.read_text(encoding="utf-8"))
           required_views = ("front", "left", "right", "three_quarter", "rear")
           views = report.get("facial_surface_views", {})
           missing = [name for name in required_views if not views.get(name)]
@@ -261,7 +265,12 @@ jobs:
               raise SystemExit("Canonical MHR GLB validation did not PASS")
           if export_report.get("exported_glb_bone_count") != 126:
               raise SystemExit("Canonical MHR GLB does not contain exactly 126 joints")
-          print("Verified five facial views, source facial surface, and canonical 126-joint GLB")
+          skin = skin_audit.get("skin_weight_validation", {})
+          if skin_audit.get("status") != "PASS" or skin.get("max_influences_per_vertex", 0) < 7:
+              raise SystemExit("Canonical MHR GLB did not preserve all seven source skin influences")
+          if correspondence.get("status") != "PASS":
+              raise SystemExit("Source FBX to canonical GLB vertex/weight correspondence did not PASS")
+          print("Verified five facial views, 126-joint GLB, all seven influences, and FBX/GLB correspondence")
           PY
 
       - name: Test female soft-tissue calibration workspace safety
