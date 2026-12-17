@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "visible_human_female_3d_geometry_2022",
+      "title": "3D Models of the Visible Human Male and Female — Visible Human Female",
+      "url": "https://digitalcommons.du.edu/visiblehuman/1/",
+      "doi": "10.56902/COB.vh.2022.1",
+      "publication": "Andreassen et al., Scientific Data 10, 34 (2023), DOI 10.1038/s41597-022-01905-2",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "subject": "female",
+      "coordinate_frame": "not yet normalized; verify from metadata before import",
+      "units": "not yet normalized; verify from metadata before import",
+      "available_assets": {
+        "final_3d_stl_models": {
+          "archive_size_mb": 87.8,
+          "extracted_size_mb": 117,
+          "download_page_label": "Final 3D STL Models",
+          "scope": "right or left lower-extremity model sets"
+        },
+        "smoothed_3d_stl_models": {
+          "archive_size_mb": 173,
+          "extracted_size_mb": 601,
+          "download_page_label": "Smoothed 3D STL Models",
+          "scope": "right or left lower-extremity model sets"
+        }
+      },
+      "verified_anatomical_coverage": {
+        "fibula_left": true,
+        "fibula_right": true,
+        "radius_left": false,
+        "radius_right": false,
+        "ulna_left": false,
+        "ulna_right": false,
+        "scapula_left": false,
+        "scapula_right": false
+      },
+      "additional_content": {
+        "lower_extremity_bone_geometries_per_subject": 28,
+        "lower_extremity_muscle_geometries_per_subject": 76,
+        "ligament_and_cartilage_geometries_per_subject": 24
+      },
+      "limitations": [
+        "This is a female-specific lower-extremity geometry dataset, not a complete-body skeleton.",
+        "The listed download page does not provide scapula, radius or ulna geometry.",
+        "Do not infer missing upper-limb bones from the lower-extremity dataset.",
+        "Do not treat this geometry as already registered to the MHR coordinate frame.",
+        "Verify per-archive metadata, file inventory, units, axes, anatomical labels and attribution before use."
+      ],
+      "integration_policy": {
+        "import_as_reference_only": true,
+        "preserve_mhr_126": true,
+        "runtime_deformation_enabled": false,
+        "skin_weights_transfer_allowed": false,
+        "require_blender_visual_review": true,
+        "require_independent_landmark_validation": true
+      }
+    },
+    {
+      "id": "z_anatomy_models_of_human_anatomy",
+      "title": "Z-Anatomy — Models of Human Anatomy",
+      "url": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "subject": "male_reference_model",
+      "role": "candidate_source_for_upper_limb_bone_geometry_and_cross_check",
+      "limitations": [
+        "Share-alike obligations apply to redistributed derivatives.",
+        "The model is not a female-specific reference.",
+        "Inspect exact asset provenance for embedded third-party components and license exceptions."
+      ],
+      "integration_policy": {
+        "import_as_reference_only": true,
+        "preserve_mhr_126": true,
+        "runtime_deformation_enabled": false
+      }
+    },
+    {
+      "id": "open_anatomy_3d_female",
+      "title": "Open Anatomy 3D — female GLB",
+      "url": "https://github.com/MervinR07/open-anatomy-3d",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "subject": "female",
+      "role": "female_surface_and_system_visual_reference",
+      "limitations": [
+        "The published catalog reports 28 skeleton structures, with several grouped structures.",
+        "Not a complete individually segmented 206-bone skeleton.",
+        "The model is an educational visualization asset, not a medical-grade patient-specific model."
+      ],
+      "integration_policy": {
+        "import_as_reference_only": true,
+        "preserve_mhr_126": true,
+        "runtime_deformation_enabled": false,
+        "require_attribution": true
+      }
+    },
+    {
+      "id": "bonehub_visible_human_full_skeleton_candidate",
+      "title": "BoneHub — visible-human-3d-models",
+      "url": "https://huggingface.co/datasets/BoneHub/visible-human-3d-models",
+      "subject": "male_and_female",
+      "role": "candidate_full_body_individually_segmented_bone_geometry",
+      "reported_coverage": {
+        "male_labels": 142,
+        "female_labels": 143,
+        "individual_bone_labels": true
+      },
+      "reported_formats": [
+        "voxel segmentation",
+        "STL",
+        "IGES",
+        "STEP"
+      ],
+      "provenance": "Dataset page states it derives from Visible Human Project aligned whole-body CT, using the University of Denver aligned CT series.",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "verification_status": "PARTIAL_FILE_PROVENANCE_CONFIRMED_FOR_TWO_FEMALE_SKULL_STL_FILES",
+      "limitations": [
+        "This is a third-party derivative, not the original University of Denver lower-extremity geometry release.",
+        "Dataset page reports grouped labels for phalanges, skull, sternum and sacrum/coccyx.",
+        "Only the two female skull STL files listed in verified_file_scope have been byte-matched to pinned revision 9cdfccf; other dataset files remain unverified at file level.",
+        "The verified skull STL files still have unresolved units, axis orientation, handedness, origin and anatomical landmark calibration; provenance confirmation does not authorize geometric alignment or runtime use.",
+        "Retain dataset and source-paper attribution and verify file-level metadata and redistribution requirements for any additional files."
+      ],
+      "integration_policy": {
+        "reference_only_after_license_review": true,
+        "preserve_mhr_126": true,
+        "runtime_deformation_enabled": false,
+        "skin_weights_transfer_allowed": false
+      },
+      "license_evidence": "The dataset card declares CC BY 4.0. Exact SHA-256 and size matches in PR #305 confirm that the two listed female skull STL files are byte-identical to the pinned BoneHub revision; this file-level confirmation is limited to those two files.",
+      "verified_file_scope": {
+        "revision": "9cdfccf",
+        "subject": "02_Female",
+        "license": "CC-BY-4.0",
+        "files": [
+          {
+            "path": "visible_human_3d_models/CT/Mesh/02_Female/SKULL/SKULL_CRANIAL_MAXILLA.stl",
+            "size_bytes": 41478484,
+            "sha256": "45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647"
+          },
+          {
+            "path": "visible_human_3d_models/CT/Mesh/02_Female/SKULL/SKULL_MANDIBLE.stl",
+            "size_bytes": 3785484,
+            "sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4"
+          }
+        ],
+        "verification_method": "Exact byte-size and SHA-256 comparison against pinned BoneHub revision in AutoMindAI PR #305 workflow.",
+        "result": "SOURCE_MATCH_CONFIRMED",
+        "scope_note": "The exact match confirms provenance and CC BY 4.0 for these two files only; it does not certify every file in the dataset."
+      }
+    }
+  ]
+}

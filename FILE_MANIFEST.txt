@@ -88,6 +88,7 @@ assets/anatomical_auxiliary_bones_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
 assets/anatomy_external_gap_sources.v1.json
 assets/anatomy_gap_inventory.v1.json
+assets/anatomy_reference_sources_v1.json
 assets/anatomy_supplement_sources_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
@@ -127,6 +128,7 @@ docs/ANATOMICAL_AUXILIARY_BONES_RU.md
 docs/ANATOMICAL_SKULL_REFERENCE.md
 docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
 docs/ANATOMY_GAP_ANALYSIS_RU.md
+docs/ANATOMY_REFERENCE_SOURCE_AUDIT_RU.md
 docs/ANATOMY_SOURCE_COMPARISON_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
