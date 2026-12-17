@@ -102,9 +102,9 @@ CI сравнивает FMA и названия с Écorché и BodyExplorer, и
 Workflow: .github/workflows/external-anatomy-gap-import.yml.
 
 Он формирует артефакт automindai-external-anatomy-gap-assets:
-- bodyexplorer-missing-structures.fbx — отсутствующие мышцы, связки, сухожилия, мембраны и хрящи;
+- bodyexplorer-alternative-missing-structures.fbx — отсутствующие мышцы, связки, сухожилия, мембраны и хрящи;
 - bodyexplorer-optional-sesamoid-variants.fbx — две дополнительные вариативные сесамовидные кости стопы; подъязычная кость берётся из основного Z-Anatomy 206-bone пакета;
-- human-muscle-rig-missing-connective.fbx — недостающие структуры соединительного слоя;
+- human-muscle-rig-alternative-connective.fbx — недостающие структуры соединительного слоя;
 - open-anatomy-female-reference.fbx — отдельная женская анатомическая reference-модель;
 - anatomy-coverage-report.json — точные результаты сверки, списки структур и SHA-256 выходных файлов.
 
