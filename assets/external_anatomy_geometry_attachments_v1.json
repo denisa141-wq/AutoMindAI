@@ -11556,400 +11556,60 @@
     "bodyexplorer_bone_catalog": {
       "count": 201,
       "repository": "https://github.com/JohanBellander/BodyExplorer",
-      "commit": "main branch snapshot; exact SHA pending pin"
+      "commit": "cd2a6391d31cf4da663304d671fae138adfd6b2d"
     },
     "bodyexplorer_not_matched_to_current_inventory": [
       {
         "name": "body of sternum",
         "fma": "FMA7487",
         "bp": "BP8989",
-        "file": "FJ3178.obj"
-      },
-      {
-        "name": "distal phalanx of left big toe",
-        "fma": "FMA32651",
-        "bp": "BP9247",
-        "file": "FJ3182.obj"
-      },
-      {
-        "name": "distal phalanx of left fourth toe",
-        "fma": "FMA32657",
-        "bp": "BP8789",
-        "file": "FJ3181.obj"
-      },
-      {
-        "name": "distal phalanx of left index finger",
-        "fma": "FMA23953",
-        "bp": "BP8295",
-        "file": "FJ3183.obj"
-      },
-      {
-        "name": "distal phalanx of left little finger",
-        "fma": "FMA23959",
-        "bp": "BP8799",
-        "file": "FJ3184.obj"
-      },
-      {
-        "name": "distal phalanx of left little toe",
-        "fma": "FMA32659",
-        "bp": "BP8818",
-        "file": "FJ3185.obj"
-      },
-      {
-        "name": "distal phalanx of left middle finger",
-        "fma": "FMA23955",
-        "bp": "BP8844",
-        "file": "FJ3186.obj"
-      },
-      {
-        "name": "distal phalanx of left ring finger",
-        "fma": "FMA23957",
-        "bp": "BP9065",
-        "file": "FJ3187.obj"
-      },
-      {
-        "name": "distal phalanx of left second toe",
-        "fma": "FMA32653",
-        "bp": "BP8108",
-        "file": "FJ3179.obj"
-      },
-      {
-        "name": "distal phalanx of left third toe",
-        "fma": "FMA32655",
-        "bp": "BP7955",
-        "file": "FJ3180.obj"
-      },
-      {
-        "name": "distal phalanx of left thumb",
-        "fma": "FMA23951",
-        "bp": "BP9118",
-        "file": "FJ3188.obj"
-      },
-      {
-        "name": "distal phalanx of right big toe",
-        "fma": "FMA32650",
-        "bp": "BP9282",
-        "file": "FJ3192.obj"
-      },
-      {
-        "name": "distal phalanx of right fourth toe",
-        "fma": "FMA32656",
-        "bp": "BP9261",
-        "file": "FJ3191.obj"
-      },
-      {
-        "name": "distal phalanx of right index finger",
-        "fma": "FMA24460",
-        "bp": "BP8939",
-        "file": "FJ3193.obj"
-      },
-      {
-        "name": "distal phalanx of right little finger",
-        "fma": "FMA24463",
-        "bp": "BP8637",
-        "file": "FJ3194.obj"
-      },
-      {
-        "name": "distal phalanx of right little toe",
-        "fma": "FMA32658",
-        "bp": "BP8695",
-        "file": "FJ3195.obj"
-      },
-      {
-        "name": "distal phalanx of right middle finger",
-        "fma": "FMA24461",
-        "bp": "BP8483",
-        "file": "FJ3196.obj"
-      },
-      {
-        "name": "distal phalanx of right ring finger",
-        "fma": "FMA24462",
-        "bp": "BP7961",
-        "file": "FJ3197.obj"
-      },
-      {
-        "name": "distal phalanx of right second toe",
-        "fma": "FMA32652",
-        "bp": "BP8472",
-        "file": "FJ3189.obj"
-      },
-      {
-        "name": "distal phalanx of right third toe",
-        "fma": "FMA32654",
-        "bp": "BP9005",
-        "file": "FJ3190.obj"
-      },
-      {
-        "name": "distal phalanx of right thumb",
-        "fma": "FMA24459",
-        "bp": "BP8436",
-        "file": "FJ3198.obj"
+        "file": "FJ3178.obj",
+        "side": "midline"
       },
       {
         "name": "manubrium",
         "fma": "FMA7486",
         "bp": "BP8562",
-        "file": "FJ3290.obj"
-      },
-      {
-        "name": "middle phalanx of left fourth toe",
-        "fma": "FMA32647",
-        "bp": "BP9004",
-        "file": "FJ3295.obj"
-      },
-      {
-        "name": "middle phalanx of left index finger",
-        "fma": "FMA23938",
-        "bp": "BP9063",
-        "file": "FJ3296.obj"
-      },
-      {
-        "name": "middle phalanx of left little finger",
-        "fma": "FMA23944",
-        "bp": "BP8595",
-        "file": "FJ3297.obj"
-      },
-      {
-        "name": "middle phalanx of left little toe",
-        "fma": "FMA230988",
-        "bp": "BP9035",
-        "file": "FJ3298.obj"
-      },
-      {
-        "name": "middle phalanx of left middle finger",
-        "fma": "FMA23940",
-        "bp": "BP8456",
-        "file": "FJ3299.obj"
-      },
-      {
-        "name": "middle phalanx of left ring finger",
-        "fma": "FMA23942",
-        "bp": "BP8611",
-        "file": "FJ3291.obj"
-      },
-      {
-        "name": "middle phalanx of left second toe",
-        "fma": "FMA32643",
-        "bp": "BP7873",
-        "file": "FJ3293.obj"
-      },
-      {
-        "name": "middle phalanx of left third toe",
-        "fma": "FMA32645",
-        "bp": "BP7748",
-        "file": "FJ3294.obj"
-      },
-      {
-        "name": "middle phalanx of right fourth toe",
-        "fma": "FMA32646",
-        "bp": "BP8576",
-        "file": "FJ3302.obj"
-      },
-      {
-        "name": "middle phalanx of right index finger",
-        "fma": "FMA24455",
-        "bp": "BP8523",
-        "file": "FJ3303.obj"
-      },
-      {
-        "name": "middle phalanx of right little finger",
-        "fma": "FMA24458",
-        "bp": "BP8491",
-        "file": "FJ3304.obj"
-      },
-      {
-        "name": "middle phalanx of right little toe",
-        "fma": "FMA230986",
-        "bp": "BP9234",
-        "file": "FJ3305.obj"
-      },
-      {
-        "name": "middle phalanx of right middle finger",
-        "fma": "FMA24456",
-        "bp": "BP9150",
-        "file": "FJ3306.obj"
-      },
-      {
-        "name": "middle phalanx of right ring finger",
-        "fma": "FMA24457",
-        "bp": "BP8451",
-        "file": "FJ3292.obj"
-      },
-      {
-        "name": "middle phalanx of right second toe",
-        "fma": "FMA32642",
-        "bp": "BP8488",
-        "file": "FJ3300.obj"
-      },
-      {
-        "name": "middle phalanx of right third toe",
-        "fma": "FMA32644",
-        "bp": "BP9047",
-        "file": "FJ3301.obj"
-      },
-      {
-        "name": "navicular bone of left foot",
-        "fma": "FMA24501",
-        "bp": "BP8599",
-        "file": "FJ3307.obj"
-      },
-      {
-        "name": "navicular bone of right foot",
-        "fma": "FMA24500",
-        "bp": "BP9133",
-        "file": "FJ3308.obj"
-      },
-      {
-        "name": "proximal phalanx of left big toe",
-        "fma": "FMA43254",
-        "bp": "BP8653",
-        "file": "FJ3329.obj"
-      },
-      {
-        "name": "proximal phalanx of left fourth toe",
-        "fma": "FMA32639",
-        "bp": "BP8346",
-        "file": "FJ3312.obj"
-      },
-      {
-        "name": "proximal phalanx of left index finger",
-        "fma": "FMA71915",
-        "bp": "BP8328",
-        "file": "FJ3313.obj"
-      },
-      {
-        "name": "proximal phalanx of left little finger",
-        "fma": "FMA66791",
-        "bp": "BP8710",
-        "file": "FJ3314.obj"
-      },
-      {
-        "name": "proximal phalanx of left little toe",
-        "fma": "FMA32641",
-        "bp": "BP8594",
-        "file": "FJ3315.obj"
-      },
-      {
-        "name": "proximal phalanx of left middle finger",
-        "fma": "FMA71908",
-        "bp": "BP8864",
-        "file": "FJ3316.obj"
-      },
-      {
-        "name": "proximal phalanx of left ring finger",
-        "fma": "FMA71916",
-        "bp": "BP7936",
-        "file": "FJ3317.obj"
-      },
-      {
-        "name": "proximal phalanx of left second toe",
-        "fma": "FMA32635",
-        "bp": "BP9088",
-        "file": "FJ3328.obj"
-      },
-      {
-        "name": "proximal phalanx of left third toe",
-        "fma": "FMA32637",
-        "bp": "BP8837",
-        "file": "FJ3311.obj"
-      },
-      {
-        "name": "proximal phalanx of left thumb",
-        "fma": "FMA65470",
-        "bp": "BP7897",
-        "file": "FJ3318.obj"
-      },
-      {
-        "name": "proximal phalanx of right big toe",
-        "fma": "FMA43253",
-        "bp": "BP8785",
-        "file": "FJ3310.obj"
-      },
-      {
-        "name": "proximal phalanx of right fourth toe",
-        "fma": "FMA32638",
-        "bp": "BP8281",
-        "file": "FJ3321.obj"
-      },
-      {
-        "name": "proximal phalanx of right index finger",
-        "fma": "FMA24451",
-        "bp": "BP8914",
-        "file": "FJ3322.obj"
-      },
-      {
-        "name": "proximal phalanx of right little finger",
-        "fma": "FMA24454",
-        "bp": "BP8100",
-        "file": "FJ3323.obj"
-      },
-      {
-        "name": "proximal phalanx of right little toe",
-        "fma": "FMA32640",
-        "bp": "BP8417",
-        "file": "FJ3324.obj"
-      },
-      {
-        "name": "proximal phalanx of right middle finger",
-        "fma": "FMA24452",
-        "bp": "BP9025",
-        "file": "FJ3325.obj"
-      },
-      {
-        "name": "proximal phalanx of right ring finger",
-        "fma": "FMA24453",
-        "bp": "BP8330",
-        "file": "FJ3326.obj"
-      },
-      {
-        "name": "proximal phalanx of right second toe",
-        "fma": "FMA32634",
-        "bp": "BP9196",
-        "file": "FJ3319.obj"
-      },
-      {
-        "name": "proximal phalanx of right third toe",
-        "fma": "FMA32636",
-        "bp": "BP8762",
-        "file": "FJ3320.obj"
-      },
-      {
-        "name": "proximal phalanx of right thumb",
-        "fma": "FMA24450",
-        "bp": "BP8017",
-        "file": "FJ3327.obj"
+        "file": "FJ3290.obj",
+        "side": "midline"
       },
       {
         "name": "sesamoid bone of left foot",
         "fma": "FMA45098",
         "bp": "BP8272",
-        "file": "FJ3266.obj"
+        "file": "FJ3266.obj",
+        "side": "left"
       },
       {
         "name": "sesamoid bone of left foot",
         "fma": "FMA45098",
         "bp": "BP8272",
-        "file": "FJ3270.obj"
+        "file": "FJ3270.obj",
+        "side": "left"
       },
       {
         "name": "sesamoid bone of right foot",
         "fma": "FMA45097",
         "bp": "BP8756",
-        "file": "FJ3372.obj"
+        "file": "FJ3372.obj",
+        "side": "right"
       },
       {
         "name": "sesamoid bone of right foot",
         "fma": "FMA45097",
         "bp": "BP8756",
-        "file": "FJ3376.obj"
+        "file": "FJ3376.obj",
+        "side": "right"
       },
       {
         "name": "xiphoid process",
         "fma": "FMA7488",
         "bp": "BP7865",
-        "file": "FJ3153.obj"
+        "file": "FJ3153.obj",
+        "side": "midline"
       }
     ],
-    "note": "Comparison uses FMA identifier plus side; unmatched source records remain candidates and are not auto-counted as missing adult bones until anatomy/duplicate/part-of review."
+    "matching_rule": "FMA identifier plus explicit left/right token in source name; midline otherwise",
+    "note": "Unmatched records are candidates, not automatically new adult bones. Review duplicate anatomical parts and grouping before changing the 206-bone inventory."
   }
 }
