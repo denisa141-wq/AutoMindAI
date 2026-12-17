@@ -463,6 +463,7 @@ tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
+tests/test_audit_mhr_morph_targets.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_female_soft_tissue_anatomy_registry.py
@@ -524,6 +525,7 @@ tools/canora_worker.py
 tools/cleanup_repo.sh
 tools/create_avatar_preview_gif.py
 tools/export_mhr_primary_rig.py
+tools/audit_mhr_morph_targets.py
 tools/extract_glb_morph_metadata.py
 tools/generate_avatar_morph_manifest.py
 tools/hardware/README_RU.md
