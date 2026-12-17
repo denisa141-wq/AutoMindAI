@@ -21,6 +21,16 @@ The existing 85.39 mm value is the Euclidean nearest-surface distance from nativ
 
 The user-supplied STL pair is a different source asset from the Open Anatomy GLB used by the current calibration workflow. Its coordinate frame and provenance remain unknown and must not be conflated with the GLB measurements.
 
+## Source STL geometry result
+
+The exact Dropbox source files were recovered and their SHA-256 values and binary triangle counts independently matched `assets/skull_reference_stl_audit.v1.json`. A deterministic sampled reflection-neighbour analysis was run across X/Y/Z for both meshes. X is the strongest bilateral symmetry-axis candidate for both meshes:
+
+- Cranium candidate midline: X = 237.9213 raw units; p90 reflection-neighbour error = 3.7670 raw units.
+- Mandible candidate midline: X = 237.5983 raw units; p90 reflection-neighbour error = 4.8073 raw units.
+- Difference between candidate planes: 0.3229 raw units, approximately 0.269% of the smaller X extent.
+
+This is evidence that the two STL meshes are geometrically consistent around a common candidate left/right axis. It does not establish millimetres, axis sign, anterior/posterior direction, handedness, source origin, or the true condylar hinge. The candidate must be checked against visible anatomical landmarks before any transform is approved. Full machine-readable values: `assets/skull_reference_symmetry_diagnostic.v1.json`.
+
 ## Registration gate
 
 Registration is limited to a rigid transform with no scale. It must be solved from reviewed, homologous anatomical landmark pairs, with at least three non-collinear correspondences and preferably six or more distributed landmarks. The required review includes nasion, bregma, basion, bilateral mandibular condyles, and bilateral temporal articular surfaces. A numerical fit must report per-landmark residuals and aggregate RMS/max error before a reviewer can accept it.
