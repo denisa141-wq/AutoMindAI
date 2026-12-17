@@ -200,6 +200,7 @@ docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
 docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
+docs/anatomy/SKULL_MANDIBLE_REGISTRATION_DECISION.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
 docs/anatomy/SKULL_TO_MHR126_INTEGRATION.md
 docs/anatomy/skull-component-inventory.json
