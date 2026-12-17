@@ -18,7 +18,23 @@
     "catalog_entries": 634,
     "bones": 198,
     "cartilage": 42,
-    "muscle_meshes": 362
+    "muscle_meshes": 362,
+    "bone_catalog_comparison": {
+      "ecorche_unique_fma": 198,
+      "bodyexplorer_unique_fma": 198,
+      "intersection_fma": 195,
+      "union_unique_fma": 201,
+      "ecorche_only_fma": [
+        "FMA54738",
+        "FMA54737",
+        "FMA16202"
+      ],
+      "bodyexplorer_only_fma": [
+        "FMA52749",
+        "FMA45098",
+        "FMA45097"
+      ]
+    }
   },
   "sources": [
     {
