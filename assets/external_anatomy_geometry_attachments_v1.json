@@ -11546,70 +11546,57 @@
     "mapping_rule": "Transform source coordinates only after a measured transform is established between source anatomical landmarks and licensed MHR LOD0. Never assign OpenSim body-frame coordinates directly to MHR joints.",
     "dimension_rule": "Bounding dimensions are source mesh axis-aligned bounds, not anatomical long-axis dimensions. Preserve mesh-local axes and source scale.",
     "coverage_rule": "OpenSim Gait2392 covers lower extremities and torso only. Ecorche provides broader names and tissue classification, but not attachment coordinates or per-object dimensions in its structure catalog.",
-    "uncertainty_rule": "Missing values remain null with explicit pending status; do not estimate."
+    "uncertainty_rule": "Missing values remain null with explicit pending status; do not estimate.",
+    "accessory_bone_rule": "Keep variable foot sesamoids in an optional anatomy layer, separate from the canonical 206 adult bone inventory. Do not copy meshes from repositories without an explicit compatible license."
   },
-  "comparison": {
-    "current_automindai_bone_inventory": {
-      "count": 206,
-      "expected_adult_bone_instances": 206
+  "optional_bone_candidates": [
+    {
+      "id": "sesamoid_left_medial",
+      "name": "Medial sesamoid bone of left foot",
+      "fma": "FMA45098",
+      "side": "left",
+      "count": 1,
+      "category": "variable_accessory_bone",
+      "canonical_206_counted": false,
+      "geometry_status": "NOT_IMPORTED",
+      "mhr_mapping_status": "NOT_MAPPED",
+      "note": "Reference candidate only; do not include in canonical 206-bone count without explicit anatomical policy."
     },
-    "bodyexplorer_bone_catalog": {
-      "count": 201,
-      "repository": "https://github.com/JohanBellander/BodyExplorer",
-      "commit": "cd2a6391d31cf4da663304d671fae138adfd6b2d"
+    {
+      "id": "sesamoid_left_lateral",
+      "name": "Lateral sesamoid bone of left foot",
+      "fma": "FMA45098",
+      "side": "left",
+      "count": 1,
+      "category": "variable_accessory_bone",
+      "canonical_206_counted": false,
+      "geometry_status": "NOT_IMPORTED",
+      "mhr_mapping_status": "NOT_MAPPED",
+      "note": "Reference candidate only; separate ossicle instance; geometry requires a licensed source."
     },
-    "bodyexplorer_not_matched_to_current_inventory": [
-      {
-        "name": "body of sternum",
-        "fma": "FMA7487",
-        "bp": "BP8989",
-        "file": "FJ3178.obj",
-        "side": "midline"
-      },
-      {
-        "name": "manubrium",
-        "fma": "FMA7486",
-        "bp": "BP8562",
-        "file": "FJ3290.obj",
-        "side": "midline"
-      },
-      {
-        "name": "sesamoid bone of left foot",
-        "fma": "FMA45098",
-        "bp": "BP8272",
-        "file": "FJ3266.obj",
-        "side": "left"
-      },
-      {
-        "name": "sesamoid bone of left foot",
-        "fma": "FMA45098",
-        "bp": "BP8272",
-        "file": "FJ3270.obj",
-        "side": "left"
-      },
-      {
-        "name": "sesamoid bone of right foot",
-        "fma": "FMA45097",
-        "bp": "BP8756",
-        "file": "FJ3372.obj",
-        "side": "right"
-      },
-      {
-        "name": "sesamoid bone of right foot",
-        "fma": "FMA45097",
-        "bp": "BP8756",
-        "file": "FJ3376.obj",
-        "side": "right"
-      },
-      {
-        "name": "xiphoid process",
-        "fma": "FMA7488",
-        "bp": "BP7865",
-        "file": "FJ3153.obj",
-        "side": "midline"
-      }
-    ],
-    "matching_rule": "FMA identifier plus explicit left/right token in source name; midline otherwise",
-    "note": "Unmatched records are candidates, not automatically new adult bones. Review duplicate anatomical parts and grouping before changing the 206-bone inventory."
-  }
+    {
+      "id": "sesamoid_right_medial",
+      "name": "Medial sesamoid bone of right foot",
+      "fma": "FMA45097",
+      "side": "right",
+      "count": 1,
+      "category": "variable_accessory_bone",
+      "canonical_206_counted": false,
+      "geometry_status": "NOT_IMPORTED",
+      "mhr_mapping_status": "NOT_MAPPED",
+      "note": "Reference candidate only; do not include in canonical 206-bone count without explicit anatomical policy."
+    },
+    {
+      "id": "sesamoid_right_lateral",
+      "name": "Lateral sesamoid bone of right foot",
+      "fma": "FMA45097",
+      "side": "right",
+      "count": 1,
+      "category": "variable_accessory_bone",
+      "canonical_206_counted": false,
+      "geometry_status": "NOT_IMPORTED",
+      "mhr_mapping_status": "NOT_MAPPED",
+      "note": "Reference candidate only; separate ossicle instance; geometry requires a licensed source."
+    }
+  ]
 }
