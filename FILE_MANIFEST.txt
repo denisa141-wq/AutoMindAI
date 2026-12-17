@@ -78,6 +78,7 @@ assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
 assets/external_anatomy_sources.v1.json
+assets/facial_feature_development_v1.json
 assets/female_soft_tissue_anatomy_v1.json
 assets/full_skeleton_source_candidates_v1.json
 assets/mhr_126_bone_catalog_ru.json
@@ -136,6 +137,7 @@ docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
 docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
+docs/FACIAL_FEATURE_DEVELOPMENT_STAGE1.md
 docs/FEMALE_SOFT_TISSUE_CALIBRATION_WORKSPACE.md
 docs/FULL_SKELETON_SOURCE_AUDIT_RU.md
 docs/HARDWARE_MONITORING.md
@@ -466,6 +468,7 @@ tests/test_canora_worker_contract.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
+tests/test_facial_feature_development_stage1.py
 tests/test_female_soft_tissue_anatomy_registry.py
 tests/test_female_soft_tissue_calibration_workspace.py
 tests/test_full_skeleton_source_audit.py
