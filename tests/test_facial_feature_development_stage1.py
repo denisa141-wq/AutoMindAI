@@ -6,6 +6,14 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "assets" / "facial_feature_development_v1.json"
 
 
+def test_facial_preview_uses_exposure_safe_surface_lighting():
+    source = (ROOT / "tools" / "render_mhr_skeleton_preview.py").read_text(encoding="utf-8")
+    assert "light_data.energy = 85" in source
+    assert "fill_data.energy = 28" in source
+    assert 'background.inputs["Strength"].default_value = 0.18' in source
+    assert "scene.view_settings.exposure = -0.8" in source
+
+
 def test_facial_feature_spec_preserves_canonical_mhr_rig():
     data = json.loads(SPEC.read_text(encoding="utf-8"))
     rig = data["canonical_rig"]
