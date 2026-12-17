@@ -207,6 +207,37 @@ def bounds(obj):
         raise RuntimeError(f"Invalid mesh bounds: {obj.name}")
     return {"min": lo, "max": hi, "dimensions": dims, "center": [(lo[i]+hi[i])/2 for i in range(3)]}
 
+def object_transform_diagnostics(obj, joint_head_world):
+    """Describe imported transforms and AABB geometry without inferring anatomy.
+
+    STL has no unit/axis metadata. Object scale == 1 is not proof that source
+    transforms were baked into vertices, so this report never makes that claim.
+    """
+    local_corners = [Vector(corner) for corner in obj.bound_box]
+    local_min = [min(point[i] for point in local_corners) for i in range(3)]
+    local_max = [max(point[i] for point in local_corners) for i in range(3)]
+    local_dimensions = [local_max[i] - local_min[i] for i in range(3)]
+    world_bounds = bounds(obj)
+    axis_names = ("X", "Y", "Z")
+    longest_axis = max(range(3), key=lambda index: world_bounds["dimensions"][index])
+    center = Vector(world_bounds["center"])
+    return {
+        "matrix_world": matrix_rows(obj.matrix_world),
+        "matrix_basis": matrix_rows(obj.matrix_basis),
+        "location": vector(obj.location),
+        "rotation_euler": vector(obj.rotation_euler),
+        "object_scale_local": vector(obj.scale),
+        "object_scale_world": vector(obj.matrix_world.to_scale()),
+        "local_aabb_dimensions": local_dimensions,
+        "world_aabb_dimensions": world_bounds["dimensions"],
+        "world_aabb_center": world_bounds["center"],
+        "world_aabb_longest_extent_axis": axis_names[longest_axis],
+        "joint_head_to_world_aabb_center_distance_m": float((center - joint_head_world).length),
+        "scale_baked_into_vertices": "NOT_INFERABLE_FROM_OBJECT_SCALE_ALONE",
+        "axis_interpretation": "WORLD_AABB_AXIS_ONLY_NOT_ANATOMICAL_ORIENTATION",
+        "units_and_handedness": "INHERITED_FROM_SOURCE_METADATA; NOT_INFERRED_FROM_BOUNDS",
+    }
+
 
 def rig_state(armature, meshes):
     bones = [{"name": b.name, "parent": b.parent.name if b.parent else None,
@@ -386,9 +417,17 @@ def render_visual_previews(output_dir, cranium, mandible, rig, meshes):
     alignment_diagnostics = {
         "c_head_to_cranium_bounds_distance_m": point_to_object_bounds_distance(joint_points["c_head"][0], cranium),
         "c_jaw_to_mandible_bounds_distance_m": point_to_object_bounds_distance(joint_points["c_jaw"][0], mandible),
+        "c_head_to_cranium_bounds_center_distance_m": float(
+            (Vector(bounds(cranium)["center"]) - joint_points["c_head"][0]).length),
+        "c_jaw_to_mandible_bounds_center_distance_m": float(
+            (Vector(bounds(mandible)["center"]) - joint_points["c_jaw"][0]).length),
+        "cranium_object_transform": object_transform_diagnostics(cranium, joint_points["c_head"][0]),
+        "mandible_object_transform": object_transform_diagnostics(mandible, joint_points["c_jaw"][0]),
         "c_head_to_cranium_surface": head_surface,
         "c_jaw_to_mandible_surface": jaw_surface,
-        "method": "joint_head_to_world_AABB_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
+        "method": "joint_head_to_world_AABB_bounds_center_and_evaluated_mesh_nearest_surface_proximity_only_not_anatomical_calibration",
+        "center_distance_is_not_surface_distance": True,
+        "axis_and_scale_are_descriptive_not_registration_inputs": True,
     }
 
     # Inspect neighboring native facial joints as candidates only. Their names
@@ -574,7 +613,7 @@ def main():
     mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
                   "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world),
                   "world_scale": vector(o.matrix_world.to_scale())} for o in (cranium, mandible)]
-    report = {"schema_version": 6, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
+    report = {"schema_version": 7, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
       "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
@@ -593,6 +632,22 @@ def main():
         "joint_signature_sha256": before["joints"], "skin_weight_signature_sha256": before["weights"],
         "mesh_geometry_signature_sha256": before["geometry"], "joints": joints},
       "skull_reference": {"mesh_objects": mesh_rows, "cranium_object": cranium.name, "mandible_object": mandible.name},
+      "registration_review": {
+        "status": "BLOCKED_NO_REVIEWED_LANDMARKS",
+        "method": "paired_rigid_landmark_registration_without_scale",
+        "minimum_correspondences": 3,
+        "recommended_correspondences": 6,
+        "required_anatomical_review": [
+          "nasion", "bregma", "basion",
+          "left_mandibular_condyle", "right_mandibular_condyle",
+          "left_temporal_articular_surface", "right_temporal_articular_surface"
+        ],
+        "fit_residuals": None,
+        "transform_computed": False,
+        "transform_applied": False,
+        "source_geometry_modified": False,
+        "reason": "No reviewed homologous landmark pairs are present; do not infer registration from bounds, object scale, centroid, or longest axis."
+      },
       "attachment": {"cranium_target": "c_head", "mandible_target": "c_jaw", "transforms_calibrated": False,
         "objects_parented": False, "rigid_armature_bindings_created": False,
         "binding_mode": "none",
