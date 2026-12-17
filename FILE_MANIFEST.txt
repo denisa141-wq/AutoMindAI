@@ -79,6 +79,7 @@ android/settings.gradle.kts
 assets/a2f_arkit_to_mhr_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
 assets/anatomy_external_gap_sources.v1.json
+assets/anatomy_gap_inventory.v1.json
 assets/anatomy_supplement_sources_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
