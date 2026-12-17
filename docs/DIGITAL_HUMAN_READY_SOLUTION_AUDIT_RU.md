@@ -100,3 +100,32 @@ https://gtc.inf.ethz.ch/research/digital-characters/interactive-avatars.html
 - лицензии кода, моделей и assets зафиксированы в notices/SBOM.
 
 На момент этого аудита эти условия ещё не подтверждены. Поэтому документ фиксирует допущенный путь внедрения, но не объявляет A2F или Ara уже интегрированными в production.
+
+
+## Уточнение по NVIDIA Audio2Face-3D и статус интеграции (17.12.2026)
+
+Meta MHR v1.0.1 (126 костей) и Epic Games MetaHuman — разные системы. Готовая карта в примере NVIDIA UE-плагина заявлена для Epic MetaHuman; она не доказывает совместимость с Meta MHR-126.
+
+Проверка официального NVIDIA SDK уточнила путь данных:
+- Audio2Face формирует геометрию кожи/языка, положение челюсти и вращение глаз.
+- Blendshape-веса получаются отдельным solver на основе предоставленной нейтральной геометрии и target poses. SDK не превращает произвольный геометрический кадр автоматически в наши 72 MHR коэффициента.
+- Обучающий framework NVIDIA описывает ARKit как стандартный набор blendshape-каналов и допускает пользовательские наборы. Для AutoMindAI нужен проверенный solver output в ARKit-совместимый набор.
+- C++ SDK имеет лицензию MIT; UE 5.6 plugin v2.5 заявлен MIT. Веса Audio2Face-3D v3.0 распространяются по NVIDIA Open Model License; Audio2Emotion использует отдельные условия, а часть обучающих данных ограничена evaluation use.
+- Для сборки SDK указаны CUDA 12.8+, TensorRT 10.13+, Windows/Linux и Python 3.8–3.10; рекомендуется от 4 GB VRAM и 8 GB RAM. Эти требования необходимо сверить с целевым ПК до включения SDK в установщик.
+
+Официальные источники:
+- https://github.com/NVIDIA/Audio2Face-3D
+- https://github.com/NVIDIA/Audio2Face-3D-SDK
+- https://github.com/NVIDIA/Audio2Face-3D-Training-Framework
+- https://huggingface.co/nvidia/Audio2Face-3D-v3.0
+
+### Текущий интеграционный слой
+
+В PR #292 расширен существующий `UMhrExpressionRuntimeComponent`:
+- добавлен явный opt-in режим `NvidiaAudio2FaceArkit52`; штатный `CompanionMhr72` остаётся режимом по умолчанию;
+- входные ARKit-каналы сопоставляются с реальными MetaHuman face curves через настраиваемую таблицу `Audio2FaceToMetaHumanCurveNames`; автоматических alias и догадок нет;
+- кадр отклоняется при отсутствующем/нечисловом/неfinite/вне диапазона значении, повторной временной метке, пустом или неоднозначном назначении;
+- кадры направляются в существующий `FaceCurveDriverComponent`, который остаётся единственным writer и объединяет внешний слой с эмоциями и visemes;
+- если Audio2Face поток прекращается, тайм-аут очищает внешний слой и разрешает штатному host MHR-72 потоку снова управлять лицом.
+
+Это интерфейсный слой, а не утверждение, что NVIDIA SDK/плагин уже установлен. Реальный SDK-to-ARKit путь, лицензированные веса и UE 5.6 runtime на целевой машине ещё требуется проверить. Код не меняет MHR-126 skeleton, bind pose, геометрию, morph targets или skin weights. До прохождения CI, нативной UE 5.6 сборки и визуального теста provider не включать в production.
