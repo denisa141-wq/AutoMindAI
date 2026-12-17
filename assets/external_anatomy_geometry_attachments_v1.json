@@ -26,7 +26,8 @@
       "geometry_directory": "Geometry/",
       "license": "CC-BY-3.0",
       "credits": "Delp, Thelen, Anderson, Seth and collaborators; preserve original model credits and publications.",
-      "scope": "92 lower-extremity and torso muscle-tendon actuators, attachment/path points, fibre/tendon parameters, 12 body segments and 18 VTP reference meshes."
+      "scope": "92 lower-extremity and torso muscle-tendon actuators, attachment/path points, fibre/tendon parameters, 12 body segments and 18 VTP reference meshes.",
+      "geometry_commit": "d9b05d470b1a481c222372c85b75772faf8f7792"
     }
   ],
   "units": {
@@ -49,7 +50,8 @@
     "opensim_muscle_actuators": 92,
     "muscle_path_points": 322,
     "body_segments": 12,
-    "joints": 12
+    "joints": 12,
+    "dynamic_path_points": 8
   },
   "ecorche_structures": [
     {
@@ -6244,7 +6246,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 819,
+          "optimal_fiber_length": 0.0535,
+          "tendon_slack_length": 0.078,
+          "pennation_angle_at_optimal": 0.13962634,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_med2_r",
@@ -6270,7 +6287,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 573,
+          "optimal_fiber_length": 0.0845,
+          "tendon_slack_length": 0.053,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_med3_r",
@@ -6296,7 +6328,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 653,
+          "optimal_fiber_length": 0.0646,
+          "tendon_slack_length": 0.053,
+          "pennation_angle_at_optimal": 0.33161256,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_min1_r",
@@ -6322,7 +6369,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 270,
+          "optimal_fiber_length": 0.068,
+          "tendon_slack_length": 0.016,
+          "pennation_angle_at_optimal": 0.17453293,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_min2_r",
@@ -6348,7 +6410,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 285,
+          "optimal_fiber_length": 0.056,
+          "tendon_slack_length": 0.026,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_min3_r",
@@ -6374,7 +6451,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 323,
+          "optimal_fiber_length": 0.038,
+          "tendon_slack_length": 0.051,
+          "pennation_angle_at_optimal": 0.01745329,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "semimem_r",
@@ -6410,7 +6502,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1288,
+          "optimal_fiber_length": 0.08,
+          "tendon_slack_length": 0.359,
+          "pennation_angle_at_optimal": 0.26179939,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "semiten_r",
@@ -6466,7 +6573,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 410,
+          "optimal_fiber_length": 0.201,
+          "tendon_slack_length": 0.2555,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "bifemlh_r",
@@ -6502,7 +6624,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 896,
+          "optimal_fiber_length": 0.109,
+          "tendon_slack_length": 0.326,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "bifemsh_r",
@@ -6538,7 +6675,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 804,
+          "optimal_fiber_length": 0.173,
+          "tendon_slack_length": 0.089,
+          "pennation_angle_at_optimal": 0.40142573,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "sar_r",
@@ -6594,7 +6746,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 156,
+          "optimal_fiber_length": 0.52,
+          "tendon_slack_length": 0.1,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_long_r",
@@ -6620,7 +6787,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 627,
+          "optimal_fiber_length": 0.138,
+          "tendon_slack_length": 0.11,
+          "pennation_angle_at_optimal": 0.10471976,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_brev_r",
@@ -6646,7 +6828,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 429,
+          "optimal_fiber_length": 0.133,
+          "tendon_slack_length": 0.02,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_mag1_r",
@@ -6672,7 +6869,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 381,
+          "optimal_fiber_length": 0.087,
+          "tendon_slack_length": 0.06,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_mag2_r",
@@ -6698,7 +6910,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 343,
+          "optimal_fiber_length": 0.121,
+          "tendon_slack_length": 0.12,
+          "pennation_angle_at_optimal": 0.05235988,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_mag3_r",
@@ -6724,7 +6951,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 488,
+          "optimal_fiber_length": 0.131,
+          "tendon_slack_length": 0.249,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "tfl_r",
@@ -6770,7 +7012,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 233,
+          "optimal_fiber_length": 0.095,
+          "tendon_slack_length": 0.425,
+          "pennation_angle_at_optimal": 0.05235988,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "pect_r",
@@ -6796,7 +7053,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 266,
+          "optimal_fiber_length": 0.1,
+          "tendon_slack_length": 0.033,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "grac_r",
@@ -6842,7 +7114,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 162,
+          "optimal_fiber_length": 0.352,
+          "tendon_slack_length": 0.126,
+          "pennation_angle_at_optimal": 0.05235988,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_max1_r",
@@ -6888,7 +7175,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 573,
+          "optimal_fiber_length": 0.142,
+          "tendon_slack_length": 0.125,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_max2_r",
@@ -6934,7 +7236,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 819,
+          "optimal_fiber_length": 0.147,
+          "tendon_slack_length": 0.127,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_max3_r",
@@ -6980,7 +7297,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 552,
+          "optimal_fiber_length": 0.144,
+          "tendon_slack_length": 0.145,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "iliacus_r",
@@ -7036,7 +7368,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1073,
+          "optimal_fiber_length": 0.1,
+          "tendon_slack_length": 0.1,
+          "pennation_angle_at_optimal": 0.12217305,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "psoas_r",
@@ -7092,7 +7439,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1113,
+          "optimal_fiber_length": 0.1,
+          "tendon_slack_length": 0.16,
+          "pennation_angle_at_optimal": 0.13962634,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "quad_fem_r",
@@ -7118,7 +7480,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 381,
+          "optimal_fiber_length": 0.054,
+          "tendon_slack_length": 0.024,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "gem_r",
@@ -7144,7 +7521,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 164,
+          "optimal_fiber_length": 0.024,
+          "tendon_slack_length": 0.039,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "peri_r",
@@ -7180,7 +7572,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 444,
+          "optimal_fiber_length": 0.026,
+          "tendon_slack_length": 0.115,
+          "pennation_angle_at_optimal": 0.17453293,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "rect_fem_r",
@@ -7209,10 +7616,49 @@
             "name": "rect_fem_r-P3",
             "type": "MovingPathPoint",
             "body_frame": "/bodyset/tibia_r",
-            "location_m": null
+            "location_m": null,
+            "dynamic_location": {
+              "name": "rect_fem_r-P3",
+              "parent_frame": "/bodyset/tibia_r",
+              "coordinate_drivers": {
+                "x": "/jointset/knee_r/knee_angle_r",
+                "y": "/jointset/knee_r/knee_angle_r",
+                "z": "/jointset/knee_r/knee_angle_r"
+              },
+              "functions": [
+                {
+                  "axis": "x",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0155805 0.0179938 0.0275081 0.0296564 0.0307615 0.0365695 0.0422074 0.0450902 0.048391 0.0534299 0.0617576 0.0617669 0.0617762 0.0633083 0.066994 0.0733035 0.0573481</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "y",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0234116 0.0237613 0.0251141 0.0252795 0.0253146 0.0249184 0.0242373 0.0238447 0.0234197 0.0227644 0.020984 0.0209814 0.0209788 0.0205225 0.0191754 0.0159554 -0.0673774</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "z",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 0.1745</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0014 0.0014</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                }
+              ]
+            },
+            "coordinate_status": "FUNCTION_OF_JOINT_COORDINATE"
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1169,
+          "optimal_fiber_length": 0.114,
+          "tendon_slack_length": 0.31,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "vas_med_r",
@@ -7261,10 +7707,49 @@
             "name": "vas_med_r-P5",
             "type": "MovingPathPoint",
             "body_frame": "/bodyset/tibia_r",
-            "location_m": null
+            "location_m": null,
+            "dynamic_location": {
+              "name": "vas_med_r-P5",
+              "parent_frame": "/bodyset/tibia_r",
+              "coordinate_drivers": {
+                "x": "/jointset/knee_r/knee_angle_r",
+                "y": "/jointset/knee_r/knee_angle_r",
+                "z": "/jointset/knee_r/knee_angle_r"
+              },
+              "functions": [
+                {
+                  "axis": "x",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.00981097 0.0122243 0.0217371 0.0238851 0.0249902 0.0307959 0.0364187 0.0392871 0.0425654 0.0475764 0.0559586 0.0559681 0.0559776 0.0575419 0.0613368 0.0679503 0.0629332</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "y",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0224154 0.0227651 0.0241265 0.0242933 0.0243287 0.0239462 0.0233593 0.0230677 0.0228342 0.0226362 0.0217917 0.0217903 0.0217889 0.0215365 0.0206842 0.0183269 -0.0656205</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "z",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> -0.0146 -0.0146</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                }
+              ]
+            },
+            "coordinate_status": "FUNCTION_OF_JOINT_COORDINATE"
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1294,
+          "optimal_fiber_length": 0.089,
+          "tendon_slack_length": 0.126,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "vas_int_r",
@@ -7303,10 +7788,49 @@
             "name": "vas_int_r-P4",
             "type": "MovingPathPoint",
             "body_frame": "/bodyset/tibia_r",
-            "location_m": null
+            "location_m": null,
+            "dynamic_location": {
+              "name": "vas_int_r-P4",
+              "parent_frame": "/bodyset/tibia_r",
+              "coordinate_drivers": {
+                "x": "/jointset/knee_r/knee_angle_r",
+                "y": "/jointset/knee_r/knee_angle_r",
+                "z": "/jointset/knee_r/knee_angle_r"
+              },
+              "functions": [
+                {
+                  "axis": "x",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0082733 0.0106866 0.0202042 0.022353 0.0234583 0.0292715 0.0349465 0.037871 0.0412569 0.0465287 0.0554632 0.0554735 0.0554837 0.0571717 0.061272 0.0684368 0.0648818</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "y",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.025599 0.0259487 0.0273124 0.0274796 0.0275151 0.0271363 0.0265737 0.0263073 0.0261187 0.0260129 0.0252923 0.0252911 0.0252898 0.0250526 0.0242191 0.0218288 -0.0685706</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "z",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0018 0.0018</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                }
+              ]
+            },
+            "coordinate_status": "FUNCTION_OF_JOINT_COORDINATE"
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1365,
+          "optimal_fiber_length": 0.087,
+          "tendon_slack_length": 0.136,
+          "pennation_angle_at_optimal": 0.05235988,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "vas_lat_r",
@@ -7355,10 +7879,49 @@
             "name": "vas_lat_r-P5",
             "type": "MovingPathPoint",
             "body_frame": "/bodyset/tibia_r",
-            "location_m": null
+            "location_m": null,
+            "dynamic_location": {
+              "name": "vas_lat_r-P5",
+              "parent_frame": "/bodyset/tibia_r",
+              "coordinate_drivers": {
+                "x": "/jointset/knee_r/knee_angle_r",
+                "y": "/jointset/knee_r/knee_angle_r",
+                "z": "/jointset/knee_r/knee_angle_r"
+              },
+              "functions": [
+                {
+                  "axis": "x",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0142897 0.016703 0.0262145 0.0283623 0.0294674 0.0352709 0.0408785 0.0437291 0.0469704 0.0518742 0.0599557 0.0599647 0.0599738 0.0614577 0.0650351 0.0711867 0.0583766</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "y",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0215318 0.0218815 0.0232362 0.0234019 0.0234371 0.0230439 0.0223842 0.0220151 0.0216359 0.0210971 0.0195864 0.0195842 0.019582 0.01919 0.018008 0.0151073 -0.0653421</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "z",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0165 0.0165</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                }
+              ]
+            },
+            "coordinate_status": "FUNCTION_OF_JOINT_COORDINATE"
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1871,
+          "optimal_fiber_length": 0.084,
+          "tendon_slack_length": 0.157,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "med_gas_r",
@@ -7394,7 +7957,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1558,
+          "optimal_fiber_length": 0.06,
+          "tendon_slack_length": 0.39,
+          "pennation_angle_at_optimal": 0.29670597,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "lat_gas_r",
@@ -7430,7 +8008,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 683,
+          "optimal_fiber_length": 0.064,
+          "tendon_slack_length": 0.38,
+          "pennation_angle_at_optimal": 0.13962634,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "soleus_r",
@@ -7456,7 +8049,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 3549,
+          "optimal_fiber_length": 0.05,
+          "tendon_slack_length": 0.25,
+          "pennation_angle_at_optimal": 0.43633231,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "tib_post_r",
@@ -7502,7 +8110,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1588,
+          "optimal_fiber_length": 0.031,
+          "tendon_slack_length": 0.31,
+          "pennation_angle_at_optimal": 0.20943951,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "flex_dig_r",
@@ -7588,7 +8211,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 310,
+          "optimal_fiber_length": 0.034,
+          "tendon_slack_length": 0.4,
+          "pennation_angle_at_optimal": 0.12217305,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "flex_hal_r",
@@ -7664,7 +8302,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 322,
+          "optimal_fiber_length": 0.043,
+          "tendon_slack_length": 0.38,
+          "pennation_angle_at_optimal": 0.17453293,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "tib_ant_r",
@@ -7700,7 +8353,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 905,
+          "optimal_fiber_length": 0.098,
+          "tendon_slack_length": 0.223,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "per_brev_r",
@@ -7756,7 +8424,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 435,
+          "optimal_fiber_length": 0.05,
+          "tendon_slack_length": 0.161,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "per_long_r",
@@ -7832,7 +8515,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 943,
+          "optimal_fiber_length": 0.049,
+          "tendon_slack_length": 0.345,
+          "pennation_angle_at_optimal": 0.17453293,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "per_tert_r",
@@ -7868,7 +8566,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 180,
+          "optimal_fiber_length": 0.079,
+          "tendon_slack_length": 0.1,
+          "pennation_angle_at_optimal": 0.2268928,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "ext_dig_r",
@@ -7934,7 +8647,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 512,
+          "optimal_fiber_length": 0.102,
+          "tendon_slack_length": 0.345,
+          "pennation_angle_at_optimal": 0.13962634,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "ext_hal_r",
@@ -8010,7 +8738,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 162,
+          "optimal_fiber_length": 0.111,
+          "tendon_slack_length": 0.305,
+          "pennation_angle_at_optimal": 0.10471976,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_med1_l",
@@ -8036,7 +8779,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 819,
+          "optimal_fiber_length": 0.0535,
+          "tendon_slack_length": 0.078,
+          "pennation_angle_at_optimal": 0.13962634,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_med2_l",
@@ -8062,7 +8820,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 573,
+          "optimal_fiber_length": 0.0845,
+          "tendon_slack_length": 0.053,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_med3_l",
@@ -8088,7 +8861,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 653,
+          "optimal_fiber_length": 0.0646,
+          "tendon_slack_length": 0.053,
+          "pennation_angle_at_optimal": 0.33161256,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_min1_l",
@@ -8114,7 +8902,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 270,
+          "optimal_fiber_length": 0.068,
+          "tendon_slack_length": 0.016,
+          "pennation_angle_at_optimal": 0.17453293,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_min2_l",
@@ -8140,7 +8943,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 285,
+          "optimal_fiber_length": 0.056,
+          "tendon_slack_length": 0.026,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_min3_l",
@@ -8166,7 +8984,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 323,
+          "optimal_fiber_length": 0.038,
+          "tendon_slack_length": 0.051,
+          "pennation_angle_at_optimal": 0.01745329,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "semimem_l",
@@ -8202,7 +9035,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1288,
+          "optimal_fiber_length": 0.08,
+          "tendon_slack_length": 0.359,
+          "pennation_angle_at_optimal": 0.26179939,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "semiten_l",
@@ -8258,7 +9106,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 410,
+          "optimal_fiber_length": 0.201,
+          "tendon_slack_length": 0.2555,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "bifemlh_l",
@@ -8294,7 +9157,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 896,
+          "optimal_fiber_length": 0.109,
+          "tendon_slack_length": 0.326,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "bifemsh_l",
@@ -8330,7 +9208,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 804,
+          "optimal_fiber_length": 0.173,
+          "tendon_slack_length": 0.089,
+          "pennation_angle_at_optimal": 0.40142573,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "sar_l",
@@ -8386,7 +9279,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 156,
+          "optimal_fiber_length": 0.52,
+          "tendon_slack_length": 0.1,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_long_l",
@@ -8412,7 +9320,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 627,
+          "optimal_fiber_length": 0.138,
+          "tendon_slack_length": 0.11,
+          "pennation_angle_at_optimal": 0.10471976,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_brev_l",
@@ -8438,7 +9361,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 429,
+          "optimal_fiber_length": 0.133,
+          "tendon_slack_length": 0.02,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_mag1_l",
@@ -8464,7 +9402,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 381,
+          "optimal_fiber_length": 0.087,
+          "tendon_slack_length": 0.06,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_mag2_l",
@@ -8490,7 +9443,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 343,
+          "optimal_fiber_length": 0.121,
+          "tendon_slack_length": 0.12,
+          "pennation_angle_at_optimal": 0.05235988,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "add_mag3_l",
@@ -8516,7 +9484,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 488,
+          "optimal_fiber_length": 0.131,
+          "tendon_slack_length": 0.249,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "tfl_l",
@@ -8562,7 +9545,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 233,
+          "optimal_fiber_length": 0.095,
+          "tendon_slack_length": 0.425,
+          "pennation_angle_at_optimal": 0.05235988,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "pect_l",
@@ -8588,7 +9586,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 266,
+          "optimal_fiber_length": 0.1,
+          "tendon_slack_length": 0.033,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "grac_l",
@@ -8634,7 +9647,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 162,
+          "optimal_fiber_length": 0.352,
+          "tendon_slack_length": 0.126,
+          "pennation_angle_at_optimal": 0.05235988,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_max1_l",
@@ -8680,7 +9708,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 573,
+          "optimal_fiber_length": 0.142,
+          "tendon_slack_length": 0.125,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_max2_l",
@@ -8726,7 +9769,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 819,
+          "optimal_fiber_length": 0.147,
+          "tendon_slack_length": 0.127,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "glut_max3_l",
@@ -8772,7 +9830,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 552,
+          "optimal_fiber_length": 0.144,
+          "tendon_slack_length": 0.145,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "iliacus_l",
@@ -8828,7 +9901,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1073,
+          "optimal_fiber_length": 0.1,
+          "tendon_slack_length": 0.1,
+          "pennation_angle_at_optimal": 0.12217305,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "psoas_l",
@@ -8884,7 +9972,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1113,
+          "optimal_fiber_length": 0.1,
+          "tendon_slack_length": 0.16,
+          "pennation_angle_at_optimal": 0.13962634,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "quad_fem_l",
@@ -8910,7 +10013,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 381,
+          "optimal_fiber_length": 0.054,
+          "tendon_slack_length": 0.024,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "gem_l",
@@ -8936,7 +10054,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 164,
+          "optimal_fiber_length": 0.024,
+          "tendon_slack_length": 0.039,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "peri_l",
@@ -8972,7 +10105,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 444,
+          "optimal_fiber_length": 0.026,
+          "tendon_slack_length": 0.115,
+          "pennation_angle_at_optimal": 0.17453293,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "rect_fem_l",
@@ -9001,10 +10149,49 @@
             "name": "rect_fem_l-P3",
             "type": "MovingPathPoint",
             "body_frame": "/bodyset/tibia_l",
-            "location_m": null
+            "location_m": null,
+            "dynamic_location": {
+              "name": "rect_fem_l-P3",
+              "parent_frame": "/bodyset/tibia_l",
+              "coordinate_drivers": {
+                "x": "/jointset/knee_l/knee_angle_l",
+                "y": "/jointset/knee_l/knee_angle_l",
+                "z": "/jointset/knee_l/knee_angle_l"
+              },
+              "functions": [
+                {
+                  "axis": "x",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0155805 0.0179938 0.0275081 0.0296564 0.0307615 0.0365695 0.0422074 0.0450902 0.048391 0.0534299 0.0617576 0.0617669 0.0617762 0.0633083 0.066994 0.0733035 0.0573481</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "y",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0234116 0.0237613 0.0251141 0.0252795 0.0253146 0.0249184 0.0242373 0.0238447 0.0234197 0.0227644 0.020984 0.0209814 0.0209788 0.0205225 0.0191754 0.0159554 -0.0673774</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "z",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 0.1745</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> -0.0014 -0.0014</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                }
+              ]
+            },
+            "coordinate_status": "FUNCTION_OF_JOINT_COORDINATE"
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1169,
+          "optimal_fiber_length": 0.114,
+          "tendon_slack_length": 0.31,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "vas_med_l",
@@ -9053,10 +10240,49 @@
             "name": "vas_med_l-P5",
             "type": "MovingPathPoint",
             "body_frame": "/bodyset/tibia_l",
-            "location_m": null
+            "location_m": null,
+            "dynamic_location": {
+              "name": "vas_med_l-P5",
+              "parent_frame": "/bodyset/tibia_l",
+              "coordinate_drivers": {
+                "x": "/jointset/knee_l/knee_angle_l",
+                "y": "/jointset/knee_l/knee_angle_l",
+                "z": "/jointset/knee_l/knee_angle_l"
+              },
+              "functions": [
+                {
+                  "axis": "x",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.00981097 0.0122243 0.0217371 0.0238851 0.0249902 0.0307959 0.0364187 0.0392871 0.0425654 0.0475764 0.0559586 0.0559681 0.0559776 0.0575419 0.0613368 0.0679503 0.0629332</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "y",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0224154 0.0227651 0.0241265 0.0242933 0.0243287 0.0239462 0.0233593 0.0230677 0.0228342 0.0226362 0.0217917 0.0217903 0.0217889 0.0215365 0.0206842 0.0183269 -0.0656205</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "z",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0146 0.0146</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                }
+              ]
+            },
+            "coordinate_status": "FUNCTION_OF_JOINT_COORDINATE"
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1294,
+          "optimal_fiber_length": 0.089,
+          "tendon_slack_length": 0.126,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "vas_int_l",
@@ -9095,10 +10321,49 @@
             "name": "vas_int_l-P4",
             "type": "MovingPathPoint",
             "body_frame": "/bodyset/tibia_l",
-            "location_m": null
+            "location_m": null,
+            "dynamic_location": {
+              "name": "vas_int_l-P4",
+              "parent_frame": "/bodyset/tibia_l",
+              "coordinate_drivers": {
+                "x": "/jointset/knee_l/knee_angle_l",
+                "y": "/jointset/knee_l/knee_angle_l",
+                "z": "/jointset/knee_l/knee_angle_l"
+              },
+              "functions": [
+                {
+                  "axis": "x",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0082733 0.0106866 0.0202042 0.022353 0.0234583 0.0292715 0.0349465 0.037871 0.0412569 0.0465287 0.0554632 0.0554735 0.0554837 0.0571717 0.061272 0.0684368 0.0648818</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "y",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.025599 0.0259487 0.0273124 0.0274796 0.0275151 0.0271363 0.0265737 0.0263073 0.0261187 0.0260129 0.0252923 0.0252911 0.0252898 0.0250526 0.0242191 0.0218288 -0.0685706</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "z",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> -0.0018 -0.0018</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                }
+              ]
+            },
+            "coordinate_status": "FUNCTION_OF_JOINT_COORDINATE"
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1365,
+          "optimal_fiber_length": 0.087,
+          "tendon_slack_length": 0.136,
+          "pennation_angle_at_optimal": 0.05235988,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "vas_lat_l",
@@ -9147,10 +10412,49 @@
             "name": "vas_lat_l-P5",
             "type": "MovingPathPoint",
             "body_frame": "/bodyset/tibia_l",
-            "location_m": null
+            "location_m": null,
+            "dynamic_location": {
+              "name": "vas_lat_l-P5",
+              "parent_frame": "/bodyset/tibia_l",
+              "coordinate_drivers": {
+                "x": "/jointset/knee_l/knee_angle_l",
+                "y": "/jointset/knee_l/knee_angle_l",
+                "z": "/jointset/knee_l/knee_angle_l"
+              },
+              "functions": [
+                {
+                  "axis": "x",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0142897 0.016703 0.0262145 0.0283623 0.0294674 0.0352709 0.0408785 0.0437291 0.0469704 0.0518742 0.0599557 0.0599647 0.0599738 0.0614577 0.0650351 0.0711867 0.0583766</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "y",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 -1.99997 -1.5708 -1.45752 -1.39626 -1.0472 -0.698132 -0.526391 -0.349066 -0.174533 0 0.00017453 0.00034907 0.0279253 0.0872665 0.174533 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> 0.0215318 0.0218815 0.0232362 0.0234019 0.0234371 0.0230439 0.0223842 0.0220151 0.0216359 0.0210971 0.0195864 0.0195842 0.019582 0.01919 0.018008 0.0151073 -0.0653421</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                },
+                {
+                  "axis": "z",
+                  "function_xml": "<SimmSpline>\n\t\t\t\t\t\t\t\t\t\t\t<x> -2.0944 2.0944</x>\n\t\t\t\t\t\t\t\t\t\t\t<y> -0.0165 -0.0165</y>\n\t\t\t\t\t\t\t\t\t\t</SimmSpline>"
+                }
+              ]
+            },
+            "coordinate_status": "FUNCTION_OF_JOINT_COORDINATE"
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1871,
+          "optimal_fiber_length": 0.084,
+          "tendon_slack_length": 0.157,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "med_gas_l",
@@ -9186,7 +10490,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1558,
+          "optimal_fiber_length": 0.06,
+          "tendon_slack_length": 0.39,
+          "pennation_angle_at_optimal": 0.29670597,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "lat_gas_l",
@@ -9222,7 +10541,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 683,
+          "optimal_fiber_length": 0.064,
+          "tendon_slack_length": 0.38,
+          "pennation_angle_at_optimal": 0.13962634,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "soleus_l",
@@ -9248,7 +10582,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 3549,
+          "optimal_fiber_length": 0.05,
+          "tendon_slack_length": 0.25,
+          "pennation_angle_at_optimal": 0.43633231,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "tib_post_l",
@@ -9294,7 +10643,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 1588,
+          "optimal_fiber_length": 0.031,
+          "tendon_slack_length": 0.31,
+          "pennation_angle_at_optimal": 0.20943951,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "flex_dig_l",
@@ -9380,7 +10744,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 310,
+          "optimal_fiber_length": 0.034,
+          "tendon_slack_length": 0.4,
+          "pennation_angle_at_optimal": 0.12217305,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "flex_hal_l",
@@ -9456,7 +10835,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 322,
+          "optimal_fiber_length": 0.043,
+          "tendon_slack_length": 0.38,
+          "pennation_angle_at_optimal": 0.17453293,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "tib_ant_l",
@@ -9492,7 +10886,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 905,
+          "optimal_fiber_length": 0.098,
+          "tendon_slack_length": 0.223,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "per_brev_l",
@@ -9548,7 +10957,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 435,
+          "optimal_fiber_length": 0.05,
+          "tendon_slack_length": 0.161,
+          "pennation_angle_at_optimal": 0.08726646,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "per_long_l",
@@ -9624,7 +11048,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 943,
+          "optimal_fiber_length": 0.049,
+          "tendon_slack_length": 0.345,
+          "pennation_angle_at_optimal": 0.17453293,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "per_tert_l",
@@ -9660,7 +11099,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 180,
+          "optimal_fiber_length": 0.079,
+          "tendon_slack_length": 0.1,
+          "pennation_angle_at_optimal": 0.2268928,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "ext_dig_l",
@@ -9726,7 +11180,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 512,
+          "optimal_fiber_length": 0.102,
+          "tendon_slack_length": 0.345,
+          "pennation_angle_at_optimal": 0.13962634,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "ext_hal_l",
@@ -9802,7 +11271,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 162,
+          "optimal_fiber_length": 0.111,
+          "tendon_slack_length": 0.305,
+          "pennation_angle_at_optimal": 0.10471976,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "ercspn_r",
@@ -9828,7 +11312,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 2500,
+          "optimal_fiber_length": 0.12,
+          "tendon_slack_length": 0.03,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "ercspn_l",
@@ -9854,7 +11353,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 2500,
+          "optimal_fiber_length": 0.12,
+          "tendon_slack_length": 0.03,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "intobl_r",
@@ -9880,7 +11394,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 900,
+          "optimal_fiber_length": 0.1,
+          "tendon_slack_length": 0.1,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "intobl_l",
@@ -9906,7 +11435,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 900,
+          "optimal_fiber_length": 0.1,
+          "tendon_slack_length": 0.1,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "extobl_r",
@@ -9932,7 +11476,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 900,
+          "optimal_fiber_length": 0.12,
+          "tendon_slack_length": 0.14,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       },
       {
         "name": "extobl_l",
@@ -9958,7 +11517,22 @@
             ]
           }
         ],
-        "parameters": {}
+        "parameters": {
+          "optimal_force": 1,
+          "max_isometric_force": 900,
+          "optimal_fiber_length": 0.12,
+          "tendon_slack_length": 0.14,
+          "pennation_angle_at_optimal": 0,
+          "max_contraction_velocity": 10,
+          "FmaxTendonStrain": 0.033,
+          "FmaxMuscleStrain": 0.6,
+          "KshapeActive": 0.5,
+          "KshapePassive": 4,
+          "Af": 0.3,
+          "Flen": 1.8,
+          "activation_time_constant": 0.01,
+          "deactivation_time_constant": 0.04
+        }
       }
     ]
   },
