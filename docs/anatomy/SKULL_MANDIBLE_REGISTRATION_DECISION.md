@@ -27,6 +27,13 @@ Registration is limited to a rigid transform with no scale. It must be solved fr
 
 No transform is computed or applied by this diagnostic change. No source geometry, MHR-126 joint, hierarchy, rest pose, bind pose, skin weight, facial curve, or runtime component is modified. No jaw pivot is inferred from `c_jaw`, `c_neck`, a centroid, an AABB axis, or a guessed 1–4 mm gap.
 
+## Validation scope status
+
+- Static source-contract checks: added to GitHub CI; result pending for the current PR head.
+- Blender 4.2.23 measurement scene: CI workflow pending; user STL staging requires the exact two local STL files and official MHR FBX.
+- Unreal Engine 5.6 Editor/runtime: `SKIPPED_BY_USER` for this work cycle; it is excluded from the requested acceptance scope and is **not** represented as a successful UE validation.
+- MHR-126 source rig, bind pose, weights and facial runtime: protected by existing invariants; no edits were made by this change.
+
 ## Acceptance sequence
 
 1. Run the pinned GLB + MHR FBX calibration workflow and inspect the new centre/scale/AABB diagnostics.
