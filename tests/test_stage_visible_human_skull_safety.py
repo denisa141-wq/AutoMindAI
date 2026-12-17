@@ -30,7 +30,7 @@ def test_staging_script_does_not_delete_existing_scene_objects():
     assert "def reset_scene" not in source
 
 
-def test_staging_scene_is_created_and_activated_without_destroying_original():
+def test_staging_scene_supports_window_and_background_without_destroying_original():
     tree = _tree()
     function = _function(tree, "create_staging_scene")
     calls = [
@@ -44,8 +44,12 @@ def test_staging_scene_is_created_and_activated_without_destroying_original():
         and call.func.value.attr == "scenes"
         for call in calls
     )
-    assert "window.scene = staging_scene" in ast.unparse(function)
-    assert "original_scene.name" in ast.unparse(function)
+    source = ast.unparse(function)
+    assert "window.scene = staging_scene" in source
+    assert "window is None" in source
+    assert "bpy.context.scene" in source
+    assert "BACKGROUND_NON_DESTRUCTIVE_COLLECTIONS" in source
+    assert "original_scene.name" in source
 
 
 def test_main_uses_the_isolated_staging_scene():
