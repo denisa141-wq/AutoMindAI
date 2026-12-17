@@ -9,6 +9,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/ci.yml
 .github/workflows/ecorche-anatomy-reference.yml
+.github/workflows/external-anatomy-gap-import.yml
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
@@ -27,6 +28,7 @@ TEST_REPORT_SECURITY_2026-12-10.txt
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
 Unreal/AutoMindAICompanion/Build-UE56.ps1
 Unreal/AutoMindAICompanion/Content/Anatomy/References/Ecorche/README.md
+Unreal/AutoMindAICompanion/Content/Anatomy/References/ExternalGaps/README.md
 Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
 Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md
 Unreal/AutoMindAICompanion/EYE_OPTICS_MATERIAL_PARAMETERS.md
@@ -76,6 +78,7 @@ android/build.gradle.kts
 android/settings.gradle.kts
 assets/a2f_arkit_to_mhr_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
+assets/anatomy_external_gap_sources.v1.json
 assets/anatomy_supplement_sources_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
@@ -86,6 +89,7 @@ assets/avatar_rig_manifest.json
 assets/ecorche_anatomy_source.v1.json
 assets/external_anatomy_sources.v1.json
 assets/facial_feature_development_v1.json
+assets/female_anatomy_geometry_source_map.v1.json
 assets/female_soft_tissue_anatomy_v1.json
 assets/full_skeleton_source_candidates_v1.json
 assets/mhr_126_bone_catalog_ru.json
@@ -110,6 +114,7 @@ docs/AI_RESOURCE_SCHEDULER.md
 docs/AI_RUNTIME_STACK_DECISION.md
 docs/ANATOMICAL_SKULL_REFERENCE.md
 docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
+docs/ANATOMY_GAP_ANALYSIS_RU.md
 docs/ANATOMY_SOURCE_COMPARISON_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
@@ -562,6 +567,7 @@ tools/hardware/check-smart.ps1
 tools/hardware_sensor_worker/HardwareSensorWorker.csproj
 tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
+tools/import_anatomy_gap_assets.py
 tools/import_anatomy_supplement_obj.py
 tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
