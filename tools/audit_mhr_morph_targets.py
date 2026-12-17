@@ -144,7 +144,7 @@ def read_numeric_accessor(document, binary, index, expected_type, allowed_compon
     return accessor, rows
 
 
-def audit_skin_weights(document, binary, primitive, vertex_count):
+def audit_skin_weights(document, binary, primitive, vertex_count, expected_max_influences=None):
     skins = document.get("skins", [])
     if len(skins) != 1:
         raise ValueError("Expected exactly one canonical MHR skin")
@@ -158,41 +158,90 @@ def audit_skin_weights(document, binary, primitive, vertex_count):
     ]
     if len(mesh_nodes) != 1:
         raise ValueError("Expected exactly one node binding the canonical mesh to skin 0")
+
     attributes = primitive.get("attributes", {})
-    if "JOINTS_0" not in attributes or "WEIGHTS_0" not in attributes:
-        raise ValueError("Canonical mesh must contain JOINTS_0 and WEIGHTS_0")
-    joint_accessor, joint_rows = read_numeric_accessor(
-        document, binary, attributes["JOINTS_0"], "VEC4", {5121, 5123}
+    joint_sets = sorted(
+        int(name.split("_", 1)[1]) for name in attributes
+        if name.startswith("JOINTS_") and name.split("_", 1)[1].isdigit()
     )
-    weight_accessor, weight_rows = read_numeric_accessor(
-        document, binary, attributes["WEIGHTS_0"], "VEC4", {5126, 5121, 5123}
+    weight_sets = sorted(
+        int(name.split("_", 1)[1]) for name in attributes
+        if name.startswith("WEIGHTS_") and name.split("_", 1)[1].isdigit()
     )
-    if len(joint_rows) != vertex_count or len(weight_rows) != vertex_count:
-        raise ValueError("Skin attribute vertex counts do not match POSITION")
-    invalid_indices = sum(
-        1 for row in joint_rows for value in row if value >= len(joints)
-    )
-    negative_weights = sum(
-        1 for row in weight_rows for value in row if value < -1e-7
-    )
+    if not joint_sets or joint_sets != weight_sets or joint_sets != list(range(len(joint_sets))):
+        raise ValueError("JOINTS_n and WEIGHTS_n must be paired, contiguous attribute sets starting at zero")
+
+    joint_rows_by_set = []
+    weight_rows_by_set = []
+    joint_component_types = []
+    weight_component_types = []
+    for set_index in joint_sets:
+        joint_accessor, joint_rows = read_numeric_accessor(
+            document, binary, attributes[f"JOINTS_{set_index}"], "VEC4", {5121, 5123}
+        )
+        weight_accessor, weight_rows = read_numeric_accessor(
+            document, binary, attributes[f"WEIGHTS_{set_index}"], "VEC4", {5126, 5121, 5123}
+        )
+        if len(joint_rows) != vertex_count or len(weight_rows) != vertex_count:
+            raise ValueError(f"Skin attribute set {set_index} vertex counts do not match POSITION")
+        joint_rows_by_set.append(joint_rows)
+        if weight_accessor["componentType"] in (5121, 5123):
+            if not weight_accessor.get("normalized", False):
+                raise ValueError(f"WEIGHTS_{set_index} integer accessor must be normalized")
+            divisor = 255.0 if weight_accessor["componentType"] == 5121 else 65535.0
+            weight_rows = [tuple(value / divisor for value in row) for row in weight_rows]
+        weight_rows_by_set.append(weight_rows)
+        joint_component_types.append(joint_accessor["componentType"])
+        weight_component_types.append(weight_accessor["componentType"])
+
+    invalid_indices = 0
+    negative_weights = 0
+    duplicate_joint_influences = 0
     zero_weight_vertices = 0
     non_normalized_vertices = 0
     minimum_sum = float("inf")
     maximum_sum = float("-inf")
-    for row in weight_rows:
-        total = sum(row)
+    max_influences_per_vertex = 0
+    influence_histogram = {}
+    for vertex_index in range(vertex_count):
+        total = 0.0
+        influence_count = 0
+        seen_joints = set()
+        for joint_rows, weight_rows in zip(joint_rows_by_set, weight_rows_by_set):
+            for joint_index, weight in zip(joint_rows[vertex_index], weight_rows[vertex_index]):
+                if joint_index >= len(joints):
+                    invalid_indices += 1
+                if weight < -1e-7:
+                    negative_weights += 1
+                total += weight
+                if weight > 1e-8:
+                    influence_count += 1
+                    if joint_index in seen_joints:
+                        duplicate_joint_influences += 1
+                    seen_joints.add(joint_index)
         minimum_sum = min(minimum_sum, total)
         maximum_sum = max(maximum_sum, total)
         if total <= 1e-8:
             zero_weight_vertices += 1
         if abs(total - 1.0) > 1e-4:
             non_normalized_vertices += 1
+        max_influences_per_vertex = max(max_influences_per_vertex, influence_count)
+        influence_histogram[str(influence_count)] = influence_histogram.get(str(influence_count), 0) + 1
+
     if invalid_indices:
-        raise ValueError("JOINTS_0 contains indices outside the 126-joint skin")
+        raise ValueError("JOINTS_n contains indices outside the 126-joint skin")
     if negative_weights:
-        raise ValueError("WEIGHTS_0 contains negative influences")
+        raise ValueError("WEIGHTS_n contains negative influences")
+    if duplicate_joint_influences:
+        raise ValueError("A vertex repeats a joint across JOINTS_n/WEIGHTS_n sets")
     if zero_weight_vertices or non_normalized_vertices:
-        raise ValueError("WEIGHTS_0 must be nonzero and normalized per vertex")
+        raise ValueError("Combined WEIGHTS_n must be nonzero and normalized per vertex")
+    if expected_max_influences is not None and max_influences_per_vertex < expected_max_influences:
+        raise ValueError(
+            f"Export preserved only {max_influences_per_vertex} influences; "
+            f"source requires at least {expected_max_influences}"
+        )
+
     inverse_bind_count = None
     if "inverseBindMatrices" in skins[0]:
         accessor = document.get("accessors", [])[skins[0]["inverseBindMatrices"]]
@@ -203,20 +252,26 @@ def audit_skin_weights(document, binary, primitive, vertex_count):
         "joint_count": len(joints),
         "mesh_node_bindings": len(mesh_nodes),
         "vertex_count": vertex_count,
-        "joint_attribute_component_type": joint_accessor["componentType"],
-        "weight_attribute_component_type": weight_accessor["componentType"],
+        "joint_attribute_sets": [f"JOINTS_{index}" for index in joint_sets],
+        "weight_attribute_sets": [f"WEIGHTS_{index}" for index in weight_sets],
+        "joint_attribute_component_types": joint_component_types,
+        "weight_attribute_component_types": weight_component_types,
         "joint_indices_out_of_range": invalid_indices,
         "negative_weight_values": negative_weights,
+        "duplicate_joint_influences": duplicate_joint_influences,
         "zero_weight_vertices": zero_weight_vertices,
         "non_normalized_weight_vertices": non_normalized_vertices,
         "weight_sum_min": minimum_sum,
         "weight_sum_max": maximum_sum,
+        "max_influences_per_vertex": max_influences_per_vertex,
+        "influence_count_histogram": influence_histogram,
+        "expected_source_max_influences": expected_max_influences,
         "inverse_bind_matrix_count": inverse_bind_count,
         "status": "PASS",
     }
 
 
-def audit_glb(path):
+def audit_glb(path, expected_max_influences=None):
     document, binary = read_glb(path)
     meshes = document.get("meshes", [])
     if len(meshes) != 1:
@@ -229,7 +284,7 @@ def audit_glb(path):
     if base_index is None:
         raise ValueError("Base POSITION accessor missing")
     base = read_vec3_accessor(document, binary, base_index)
-    skin_report = audit_skin_weights(document, binary, primitive, len(base))
+    skin_report = audit_skin_weights(document, binary, primitive, len(base), expected_max_influences)
     targets = primitive.get("targets", [])
     names = meshes[0].get("extras", {}).get("targetNames", [])
     if names and len(names) != len(targets):
@@ -262,15 +317,16 @@ def audit_glb(path):
         "target_names_verified": bool(names),
         "semantic_binding_performed": False,
         "targets": rows,
-        "note": "Skin indices and normalized weights are validated read-only. POSITION deltas are inventoried only. Generic target names are not mapped to facial actions; no source geometry, rig, bind pose or weights are modified.",
+        "note": "All JOINTS_n/WEIGHTS_n sets are validated read-only, including combined normalization and influence count. POSITION deltas are inventoried only. Generic target names are not mapped to facial actions; no source geometry, rig, bind pose or weights are modified.",
     }
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--expected-max-influences", type=int, default=None)
     args = parser.parse_args()
-    report = audit_glb(args.input)
+    report = audit_glb(args.input, args.expected_max_influences)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({key: value for key, value in report.items() if key != "targets"}, indent=2))

@@ -61,6 +61,13 @@ UAvatarFaceAnimationComponent::UAvatarFaceAnimationComponent()
     MorphNames.Add(TEXT("browInnerUpRight"), TEXT("browInnerUpRight"));
     MorphNames.Add(TEXT("browDownLeft"), TEXT("browDownLeft"));
     MorphNames.Add(TEXT("browDownRight"), TEXT("browDownRight"));
+
+    // Official Meta MHR v1.x mapping: face_expr_coeffs[i] -> shape_(45+i).
+    MhrExpressionShapeKeyNames.Reserve(72);
+    for (int32 Index = 0; Index < 72; ++Index)
+    {
+        MhrExpressionShapeKeyNames.Add(FName(*FString::Printf(TEXT("shape_%d"), 45 + Index)));
+    }
 }
 
 void UAvatarFaceAnimationComponent::BeginPlay()
@@ -277,6 +284,47 @@ void UAvatarFaceAnimationComponent::ClearExternalMorphWeights()
     ExternalMorphWeights.Reset();
 }
 
+bool UAvatarFaceAnimationComponent::SetExternalMhrExpressionCoefficients(
+    const TArray<float>& Coefficients)
+{
+    if (Coefficients.Num() != 72 || MhrExpressionShapeKeyNames.Num() != 72)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("AutoMindAI MHR face: expected exactly 72 native expression coefficients."));
+        return false;
+    }
+
+    TArray<float> Validated;
+    Validated.Reserve(72);
+    for (const float Value : Coefficients)
+    {
+        if (!FMath::IsFinite(Value))
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("AutoMindAI MHR face: rejected non-finite native expression coefficient."));
+            return false;
+        }
+        Validated.Add(SafeSigned(Value));
+    }
+
+    ExternalMhrExpressionCoefficients = MoveTemp(Validated);
+    if (CurrentMhrExpressionCoefficients.Num() != 72)
+    {
+        CurrentMhrExpressionCoefficients.SetNumZeroed(72);
+    }
+    bMhrExpressionLayerNeedsRelease = true;
+    return true;
+}
+
+void UAvatarFaceAnimationComponent::ClearExternalMhrExpressionCoefficients()
+{
+    ExternalMhrExpressionCoefficients.Reset();
+    if (CurrentMhrExpressionCoefficients.Num() == 72)
+    {
+        bMhrExpressionLayerNeedsRelease = true;
+    }
+}
+
 void UAvatarFaceAnimationComponent::SetAutomaticBlinkEnabled(bool bEnabled)
 {
     bEnableAutomaticBlink = bEnabled;
@@ -299,6 +347,7 @@ void UAvatarFaceAnimationComponent::ResetFacePose()
 {
     TargetInput = FCompanionFaceAnimationInput{};
     ExternalMorphWeights.Reset();
+    ClearExternalMhrExpressionCoefficients();
     ManualBlinkLeft = 0.f;
     ManualBlinkRight = 0.f;
     BlinkPhase = 0.f;
@@ -503,6 +552,37 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
         if (MorphName && !MorphName->IsNone())
         {
             FaceMesh->SetMorphTarget(*MorphName, SafeUnit(Current.Value), false);
+        }
+    }
+
+    // Native MHR facial blendshapes are a distinct signed layer: coefficient i
+    // drives shape_(45+i). They do not overwrite the semantic speech/emotion layer.
+    if (bMhrExpressionLayerNeedsRelease && MhrExpressionShapeKeyNames.Num() == 72)
+    {
+        if (CurrentMhrExpressionCoefficients.Num() != 72)
+        {
+            CurrentMhrExpressionCoefficients.SetNumZeroed(72);
+        }
+        const bool bHasTargetFrame = ExternalMhrExpressionCoefficients.Num() == 72;
+        bool bHasResidual = false;
+        for (int32 Index = 0; Index < 72; ++Index)
+        {
+            const float Target = bHasTargetFrame
+                ? SafeSigned(ExternalMhrExpressionCoefficients[Index]) : 0.0f;
+            float& Current = CurrentMhrExpressionCoefficients[Index];
+            Current = FMath::FInterpTo(Current, Target,
+                FMath::Min(DeltaTime, 0.1f), Speed);
+            bHasResidual |= FMath::Abs(Current) > 0.001f;
+            FaceMesh->SetMorphTarget(MhrExpressionShapeKeyNames[Index], SafeSigned(Current), false);
+        }
+        if (!bHasTargetFrame && !bHasResidual)
+        {
+            for (int32 Index = 0; Index < 72; ++Index)
+            {
+                FaceMesh->SetMorphTarget(MhrExpressionShapeKeyNames[Index], 0.0f, false);
+            }
+            CurrentMhrExpressionCoefficients.Reset();
+            bMhrExpressionLayerNeedsRelease = false;
         }
     }
 }

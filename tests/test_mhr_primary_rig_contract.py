@@ -149,3 +149,35 @@ def test_mhr_workflow_fails_when_facial_views_or_editable_glb_are_missing():
     assert 'required_views = ("front", "left", "right", "three_quarter", "rear")' in workflow
     assert 'export_report.get("exported_glb_bone_count") != 126' in workflow
     assert "if-no-files-found: error" in workflow
+
+
+def test_official_mhr_face_expression_shape_key_catalog_is_complete():
+    catalog = json.loads((ROOT / "assets/mhr_face_expression_catalog_v1.json").read_text(encoding="utf-8"))
+    channels = catalog["channels"]
+    assert catalog["coefficient_count"] == 72
+    assert catalog["identity_shape_key_range"] == [0, 44]
+    assert catalog["face_expression_shape_key_range"] == [45, 116]
+    assert len(channels) == 72
+    assert all(row["shape_key"] == f"shape_{45 + row['coefficient_index']}" for row in channels)
+    importer = (ROOT / "tools/import_mhr_lods_into_unreal.py").read_text(encoding="utf-8")
+    assert "EXPECTED_MHR_FACE_EXPRESSION_SHAPES" in importer
+    assert "morph_name_set != expected_morph_name_set" in importer
+
+
+def test_canonical_mhr_glb_export_preserves_all_source_influences():
+    exporter = (ROOT / "tools/export_mhr_primary_rig.py").read_text(encoding="utf-8")
+    auditor = (ROOT / "tools/audit_mhr_morph_targets.py").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/mhr-real-fbx-audit.yml").read_text(encoding="utf-8")
+    assert "export_all_influences=True" in exporter
+    assert "export_influence_nb=8" in exporter
+    assert 'name.startswith("JOINTS_")' in auditor
+    assert 'name.startswith("WEIGHTS_")' in auditor
+    assert "max_influences_per_vertex" in auditor
+    assert "--expected-max-influences 7" in workflow
+
+
+def test_official_mhr_asset_license_is_required_and_carried_with_glb_artifact():
+    workflow = (ROOT / ".github/workflows/mhr-real-fbx-audit.yml").read_text(encoding="utf-8")
+    assert 'license="$RUNNER_TEMP/mhr/assets/LICENSE.txt"' in workflow
+    assert "MHR_ASSETS_LICENSE.txt" in workflow
+    assert "missing its Apache-2.0 LICENSE file" in workflow

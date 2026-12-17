@@ -70,6 +70,7 @@ android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTes
 android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
 android/build.gradle.kts
 android/settings.gradle.kts
+assets/a2f_arkit_to_mhr_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
@@ -84,6 +85,7 @@ assets/full_skeleton_source_candidates_v1.json
 assets/mhr_126_bone_catalog_ru.json
 assets/mhr_126_muscle_bindings.json
 assets/mhr_expression_map_v1.json
+assets/mhr_face_expression_catalog_v1.json
 assets/mhr_skeleton_mapping_v1.json
 assets/muscle_attachment_registry_v1.json
 assets/open_anatomy_source_manifest.json
@@ -462,6 +464,7 @@ tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
 tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
+tests/test_audio2face_ue_bridge_contract.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
@@ -484,6 +487,7 @@ tests/test_legacy_66bone_history_audit.py
 tests/test_legacy_history_purge_workflow.py
 tests/test_mhr_bone_name_catalog_contract.py
 tests/test_mhr_expression_transport.py
+tests/test_mhr_fbx_glb_correspondence_contract.py
 tests/test_mhr_import_scripts.py
 tests/test_mhr_lod0_skin_weights.py
 tests/test_mhr_muscle_binding_registry.py
@@ -520,6 +524,7 @@ tools/audit_anatomy_v2_archive.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
 tools/audit_mhr_bind_pose.py
+tools/audit_mhr_fbx_glb_correspondence.py
 tools/audit_mhr_morph_targets.py
 tools/audit_mhr_rig_compatibility.py
 tools/audit_oral_geometry.py

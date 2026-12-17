@@ -100,3 +100,56 @@ https://gtc.inf.ethz.ch/research/digital-characters/interactive-avatars.html
 - лицензии кода, моделей и assets зафиксированы в notices/SBOM.
 
 На момент этого аудита эти условия ещё не подтверждены. Поэтому документ фиксирует допущенный путь внедрения, но не объявляет A2F или Ara уже интегрированными в production.
+
+
+## Уточнение по NVIDIA Audio2Face-3D и статус интеграции (17.12.2026)
+
+Meta MHR v1.0.1 (126 костей) и Epic Games MetaHuman — разные системы. Готовая карта в примере NVIDIA UE-плагина заявлена для Epic MetaHuman; она не доказывает совместимость с Meta MHR-126.
+
+Проверка официального NVIDIA SDK уточнила путь данных:
+- Audio2Face формирует геометрию кожи/языка, положение челюсти и вращение глаз.
+- Blendshape-веса получаются отдельным solver на основе предоставленной нейтральной геометрии и target poses. SDK не превращает произвольный геометрический кадр автоматически в наши 72 MHR коэффициента.
+- Обучающий framework NVIDIA описывает ARKit как стандартный набор blendshape-каналов и допускает пользовательские наборы. Для AutoMindAI нужен проверенный solver output в ARKit-совместимый набор.
+- C++ SDK имеет лицензию MIT; UE 5.6 plugin v2.5 заявлен MIT. Веса Audio2Face-3D v3.0 распространяются по NVIDIA Open Model License; Audio2Emotion использует отдельные условия, а часть обучающих данных ограничена evaluation use.
+- Для сборки SDK указаны CUDA 12.8+, TensorRT 10.13+, Windows/Linux и Python 3.8–3.10; рекомендуется от 4 GB VRAM и 8 GB RAM. Эти требования необходимо сверить с целевым ПК до включения SDK в установщик.
+
+Официальные источники:
+- https://github.com/NVIDIA/Audio2Face-3D
+- https://github.com/NVIDIA/Audio2Face-3D-SDK
+- https://github.com/NVIDIA/Audio2Face-3D-Training-Framework
+- https://huggingface.co/nvidia/Audio2Face-3D-v3.0
+
+### Текущий интеграционный слой
+
+Код и README официального тега Meta MHR v1.0.1 подтверждают 45 identity и 72 face-expression blendshapes; актуальная официальная таблица MHR задаёт FBX mapping: для каждого коэффициента `i` лицевого вектора используется `shape_(45+i)`. В импорте отдельно проверяется точный инвентарь `shape_0..shape_116`. В проект добавлены versioned catalogs:
+- `assets/mhr_face_expression_catalog_v1.json` — все 72 коэффициента и соответствующие `shape_45..shape_116`;
+- `assets/a2f_arkit_to_mhr_v1.json` — 44 проверенных прямых/симметричных соответствия ARKit → MHR-72.
+
+В PR #292 расширен существующий runtime:
+- `MhrNativeShapeKeys` направляет signed MHR coefficients [-1,1] в родные `shape_45..shape_116` через существующий `AvatarFaceAnimationComponent`; отдельного morph writer нет;
+- `NvidiaAudio2FaceArkit52` принимает именованные ARKit frames и преобразует 44 подтверждённых канала в 72 MHR коэффициента. Симметричные ARKit каналы распределяются только по соответствующим парным MHR каналам;
+- approximate cheekSquint, mouthRoll, mouthShrug и tongueOut не подменяются догадками. TongueOut требует отдельного управления родной цепью костей языка;
+- при прекращении потока тайм-аут очищает внешний MHR слой и возвращает управление штатному host MHR-72 потоку;
+- опциональный `MetaHumanFaceCurves` режим сохранён для отдельного Epic MetaHuman персонажа, но не считается доказательством совместимости с Meta MHR.
+
+UE 5.6 import validator теперь проверяет не только количество 117 morph targets, но и точные имена `shape_0..shape_116`. Это обязательное условие для native MHR expression mode.
+
+Ограничения: SDK формирует лицевую геометрию, а blendshape weights получают отдельным solver. SDK-to-ARKit output path всё ещё требуется проверить на целевом SDK/plugin build. C++ SDK имеет MIT; UE 5.6 plugin v2.5 заявлен MIT; Audio2Face-3D v3.0 weights распространяются по NVIDIA Open Model License. Для SDK нужны CUDA 12.8+, TensorRT 10.13+, Windows/Linux и Python 3.8–3.10; рекомендуются 4 GB VRAM и 8 GB RAM. Audio2Emotion использует отдельные условия. До успешной нативной UE 5.6 сборки, SDK frame test и визуальной проверки на disposable MHR avatar provider остаётся opt-in и не включается в production.
+
+
+### Контроль сохранности skin weights при экспорте FBX → GLB
+
+Повторный аудит выявил, что исходный MHR FBX имеет до 7 влияний на вершину, а предыдущий GLB экспорт содержал только `JOINTS_0/WEIGHTS_0`. Проверки суммы весов внутри одного набора не доказывали, что все исходные влияния сохранены.
+
+Исправление в текущей ветке:
+- экспорт Blender glTF теперь задаёт `export_all_influences=True` и лимит 8 влияний; этого достаточно для исходного максимума 7;
+- `audit_mhr_morph_targets.py` проверяет все пары `JOINTS_n/WEIGHTS_n`, суммирует веса между наборами, проверяет повторные joint indices и требует не менее 7 влияний;
+- workflow передаёт `--expected-max-influences 7`;
+- новый read-only `audit_mhr_fbx_glb_correspondence.py` сопоставляет экспортированные GLB вершины с исходными FBX вершинами после вычисления преобразования координат, затем сравнивает influence maps по именам костей. Отчёт фиксирует unmatched vertices, split duplicates, разницу весов и bone-name mismatches.
+
+До завершения этого аудита прежний GLB не считается подтверждённо эквивалентным исходному FBX. Экспорт и проверки не переносят и не редактируют веса исходного FBX; новая версия GLB будет принята только при PASS по всем наборам влияний и vertex correspondence.
+
+
+### Лицензия Meta MHR
+
+Проверена лицензия именно модельных файлов, а не только исходного кода: сопровождающий Meta MHR подтвердил в issue #62, что assets v1.0.1 распространяются под Apache License 2.0, и добавил LICENSE внутрь `assets.zip`. Поэтому workflow теперь требует этот файл и вкладывает копию `MHR_ASSETS_LICENSE.txt` в отчёт, view-pack и GLB artifact. При распространении модели и производных файлов копию лицензии необходимо сохранять.
