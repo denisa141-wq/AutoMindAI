@@ -1662,5 +1662,51 @@
         "zanatomy_node": "Coccyx"
       }
     ]
+  },
+  "z_anatomy_supplement": {
+    "source": "Z-Anatomy commercial-safe anatomical atlas",
+    "atlas_repository": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
+    "data_repository": "https://github.com/nqwrc/3d-anatomy",
+    "data_commit": "8ca3b7421bcfbe88b85859eb1983d5cf79f21749",
+    "importer_repository": "https://github.com/CognitionLabSNUC/open-anatomy-atlas",
+    "importer_commit": "b2488616c5d7b8cb5b03bb9ee86eda911e3b6232",
+    "license": "CC-BY-SA-4.0",
+    "source_mesh_nodes": {
+      "skeletal": 277,
+      "joints": 349,
+      "muscular": 669
+    },
+    "joint_layer_counts": {
+      "ligaments": 234,
+      "joint_capsules": 32,
+      "menisci": 12,
+      "labrum": 4,
+      "cartilage": 2
+    },
+    "muscular_layer_counts": {
+      "muscles": 339,
+      "tendons": 28,
+      "aponeuroses": 6,
+      "fascia": 40,
+      "retinacula": 18
+    },
+    "standard_206_missing_bone_instances": 10,
+    "main_muscle_groups": 21,
+    "main_muscle_group_direct_matches": 9,
+    "iliopsoas_representation": [
+      "iliacus",
+      "psoas_major"
+    ],
+    "calibrated_mhr_muscle_attachment_sites": 0,
+    "mhr_tendon_registry_records": 0,
+    "commercial_safe_exclusions": [
+      "cochlea.l",
+      "cochlea.r",
+      "vestibule.l",
+      "vestibule.r",
+      "kidney.l",
+      "kidney.r"
+    ],
+    "status": "SOURCE_COMPARISON_VERIFIED_EXTRACTION_PIPELINE_PENDING_CI"
   }
 }
