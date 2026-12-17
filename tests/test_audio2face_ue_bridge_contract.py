@@ -28,3 +28,10 @@ def test_audio2face_frames_reject_stale_invalid_and_unmapped_data():
     assert "*Weight < 0.0f || *Weight > 1.0f" in source
     assert "Curves.IsEmpty()" in source
     assert "No explicit Audio2Face ARKit-to-MetaHuman curve mapping is configured." in source
+
+
+def test_audio2face_targets_are_checked_against_the_real_rig_inventory():
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "Audio2Face targets remain unverified." in source
+    assert "Audio2Face target curve '%s' is absent from the supplied rig inventory." in source
+    assert "Multiple Audio2Face sources target MetaHuman curve '%s'." in source
