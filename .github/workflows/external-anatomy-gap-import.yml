@@ -92,6 +92,10 @@ jobs:
           done
           echo "Verifying all published human-muscle-rig file checksums in $hmr"
           (cd "$hmr" && sha256sum --check human-muscle-rig.SHA256SUMS)
+          # Normalize the versioned release directory to stable paths used by later steps.
+          for required in human-muscle-rig.glb human-muscle-rig.json human-muscle-rig.NOTICE.md human-muscle-rig.SHA256SUMS; do
+            cp "$hmr/$required" "$work/human-muscle-rig/$required"
+          done
 
           python - "$work/ecorche.structures.json" "$work/bodyexplorer/anatomy.glb" "$work/bodyexplorer/skeleton.glb" "$work/bodyexplorer/mesh_mapping.json" "$work/bodyexplorer/bone_files.json" "$work/open-anatomy-female/anatomy-female.glb" "$work/open-anatomy-female/catalog.json" <<'PY'
           import hashlib, pathlib, sys
@@ -125,7 +129,7 @@ jobs:
           gltf-transform copy "$work/bodyexplorer/anatomy.glb" "$work/bodyexplorer/anatomy-decoded.glb"
           gltf-transform copy "$work/bodyexplorer/skeleton.glb" "$work/bodyexplorer/skeleton-decoded.glb"
           gltf-transform copy "$work/open-anatomy-female/anatomy-female.glb" "$work/open-anatomy-female/anatomy-female-decoded.glb"
-          gltf-transform copy "$work/human-muscle-rig/release/human-muscle-rig.glb" "$work/human-muscle-rig/human-muscle-rig-decoded.glb"
+          gltf-transform copy "$work/human-muscle-rig/human-muscle-rig.glb" "$work/human-muscle-rig/human-muscle-rig-decoded.glb"
 
       - name: Compare catalogs and export missing reference geometry
         shell: bash
@@ -145,7 +149,7 @@ jobs:
             --bodyexplorer-skeleton "$work/bodyexplorer/skeleton-decoded.glb" \
             --bodyexplorer-bones "$work/bodyexplorer/bone_files.json" \
             --human-muscle-rig "$work/human-muscle-rig/human-muscle-rig-decoded.glb" \
-            --human-muscle-rig-metadata "$work/human-muscle-rig/release/human-muscle-rig.json" \
+            --human-muscle-rig-metadata "$work/human-muscle-rig/human-muscle-rig.json" \
             --open-anatomy-female "$work/open-anatomy-female/anatomy-female-decoded.glb" \
             --open-anatomy-catalog "$work/open-anatomy-female/catalog.json" \
             --output-dir "$out" \
@@ -165,7 +169,7 @@ jobs:
             ${{ runner.temp }}/anatomy-sources/bodyexplorer/README.md
             ${{ runner.temp }}/anatomy-sources/open-anatomy-female/LICENSE-MODELS.md
             ${{ runner.temp }}/anatomy-sources/open-anatomy-female/ATTRIBUTION.md
-            ${{ runner.temp }}/anatomy-sources/human-muscle-rig/release/human-muscle-rig.NOTICE.md
-            ${{ runner.temp }}/anatomy-sources/human-muscle-rig/release/human-muscle-rig.SHA256SUMS
+            ${{ runner.temp }}/anatomy-sources/human-muscle-rig/human-muscle-rig.NOTICE.md
+            ${{ runner.temp }}/anatomy-sources/human-muscle-rig/human-muscle-rig.SHA256SUMS
           if-no-files-found: error
           retention-days: 30
