@@ -1,0 +1,625 @@
+{
+  "schema_version": 1,
+  "source": "NVIDIA Audio2Face-3D ARKit-compatible blendshape output",
+  "target": "Meta MHR v1.x face_expr_coeffs[72]",
+  "target_shape_key_rule": "MHR coefficient i drives FBX shape_(45+i).",
+  "mapping_policy": "Only direct semantic correspondences and explicit symmetric ARKit-to-bilateral MHR mappings are enabled. Approximate mappings are excluded.",
+  "input_weight_range": [
+    0,
+    1
+  ],
+  "channels": [
+    {
+      "arkit_channel": "browDownLeft",
+      "mhr_coefficient_indices": [
+        0
+      ],
+      "mhr_semantic_names": [
+        "browLowerer_L"
+      ],
+      "shape_keys": [
+        "shape_45"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "browDownRight",
+      "mhr_coefficient_indices": [
+        1
+      ],
+      "mhr_semantic_names": [
+        "browLowerer_R"
+      ],
+      "shape_keys": [
+        "shape_46"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "cheekPuff",
+      "mhr_coefficient_indices": [
+        2,
+        3
+      ],
+      "mhr_semantic_names": [
+        "cheekPuff_L",
+        "cheekPuff_R"
+      ],
+      "shape_keys": [
+        "shape_47",
+        "shape_48"
+      ],
+      "mapping_type": "symmetric"
+    },
+    {
+      "arkit_channel": "eyeBlinkLeft",
+      "mhr_coefficient_indices": [
+        12
+      ],
+      "mhr_semantic_names": [
+        "eyesClosed_L"
+      ],
+      "shape_keys": [
+        "shape_57"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeBlinkRight",
+      "mhr_coefficient_indices": [
+        13
+      ],
+      "mhr_semantic_names": [
+        "eyesClosed_R"
+      ],
+      "shape_keys": [
+        "shape_58"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeLookDownLeft",
+      "mhr_coefficient_indices": [
+        14
+      ],
+      "mhr_semantic_names": [
+        "eyesLookDown_L"
+      ],
+      "shape_keys": [
+        "shape_59"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeLookDownRight",
+      "mhr_coefficient_indices": [
+        15
+      ],
+      "mhr_semantic_names": [
+        "eyesLookDown_R"
+      ],
+      "shape_keys": [
+        "shape_60"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeLookOutLeft",
+      "mhr_coefficient_indices": [
+        16
+      ],
+      "mhr_semantic_names": [
+        "eyesLookLeft_L"
+      ],
+      "shape_keys": [
+        "shape_61"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeLookInRight",
+      "mhr_coefficient_indices": [
+        17
+      ],
+      "mhr_semantic_names": [
+        "eyesLookLeft_R"
+      ],
+      "shape_keys": [
+        "shape_62"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeLookInLeft",
+      "mhr_coefficient_indices": [
+        18
+      ],
+      "mhr_semantic_names": [
+        "eyesLookRight_L"
+      ],
+      "shape_keys": [
+        "shape_63"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeLookOutRight",
+      "mhr_coefficient_indices": [
+        19
+      ],
+      "mhr_semantic_names": [
+        "eyesLookRight_R"
+      ],
+      "shape_keys": [
+        "shape_64"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeLookUpLeft",
+      "mhr_coefficient_indices": [
+        20
+      ],
+      "mhr_semantic_names": [
+        "eyesLookUp_L"
+      ],
+      "shape_keys": [
+        "shape_65"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeLookUpRight",
+      "mhr_coefficient_indices": [
+        21
+      ],
+      "mhr_semantic_names": [
+        "eyesLookUp_R"
+      ],
+      "shape_keys": [
+        "shape_66"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "browInnerUp",
+      "mhr_coefficient_indices": [
+        22,
+        23
+      ],
+      "mhr_semantic_names": [
+        "innerBrowRaiser_L",
+        "innerBrowRaiser_R"
+      ],
+      "shape_keys": [
+        "shape_67",
+        "shape_68"
+      ],
+      "mapping_type": "symmetric"
+    },
+    {
+      "arkit_channel": "jawOpen",
+      "mhr_coefficient_indices": [
+        24
+      ],
+      "mhr_semantic_names": [
+        "jawDrop"
+      ],
+      "shape_keys": [
+        "shape_69"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "jawLeft",
+      "mhr_coefficient_indices": [
+        25
+      ],
+      "mhr_semantic_names": [
+        "jawSidewaysLeft"
+      ],
+      "shape_keys": [
+        "shape_70"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "jawRight",
+      "mhr_coefficient_indices": [
+        26
+      ],
+      "mhr_semantic_names": [
+        "jawSidewaysRight"
+      ],
+      "shape_keys": [
+        "shape_71"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "jawForward",
+      "mhr_coefficient_indices": [
+        27
+      ],
+      "mhr_semantic_names": [
+        "jawThrust"
+      ],
+      "shape_keys": [
+        "shape_72"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeSquintLeft",
+      "mhr_coefficient_indices": [
+        28
+      ],
+      "mhr_semantic_names": [
+        "lidTightener_L"
+      ],
+      "shape_keys": [
+        "shape_73"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeSquintRight",
+      "mhr_coefficient_indices": [
+        29
+      ],
+      "mhr_semantic_names": [
+        "lidTightener_R"
+      ],
+      "shape_keys": [
+        "shape_74"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthFrownLeft",
+      "mhr_coefficient_indices": [
+        30
+      ],
+      "mhr_semantic_names": [
+        "lipCornerDepressor_L"
+      ],
+      "shape_keys": [
+        "shape_75"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthFrownRight",
+      "mhr_coefficient_indices": [
+        31
+      ],
+      "mhr_semantic_names": [
+        "lipCornerDepressor_R"
+      ],
+      "shape_keys": [
+        "shape_76"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthSmileLeft",
+      "mhr_coefficient_indices": [
+        32
+      ],
+      "mhr_semantic_names": [
+        "lipCornerPuller_L"
+      ],
+      "shape_keys": [
+        "shape_77"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthSmileRight",
+      "mhr_coefficient_indices": [
+        33
+      ],
+      "mhr_semantic_names": [
+        "lipCornerPuller_R"
+      ],
+      "shape_keys": [
+        "shape_78"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthFunnel",
+      "mhr_coefficient_indices": [
+        34,
+        35,
+        36,
+        37
+      ],
+      "mhr_semantic_names": [
+        "lipFunneler_LB",
+        "lipFunneler_LT",
+        "lipFunneler_RB",
+        "lipFunneler_RT"
+      ],
+      "shape_keys": [
+        "shape_79",
+        "shape_80",
+        "shape_81",
+        "shape_82"
+      ],
+      "mapping_type": "symmetric"
+    },
+    {
+      "arkit_channel": "mouthPressLeft",
+      "mhr_coefficient_indices": [
+        38
+      ],
+      "mhr_semantic_names": [
+        "lipPressor_L"
+      ],
+      "shape_keys": [
+        "shape_83"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthPressRight",
+      "mhr_coefficient_indices": [
+        39
+      ],
+      "mhr_semantic_names": [
+        "lipPressor_R"
+      ],
+      "shape_keys": [
+        "shape_84"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthPucker",
+      "mhr_coefficient_indices": [
+        40,
+        41
+      ],
+      "mhr_semantic_names": [
+        "lipPucker_L",
+        "lipPucker_R"
+      ],
+      "shape_keys": [
+        "shape_85",
+        "shape_86"
+      ],
+      "mapping_type": "symmetric"
+    },
+    {
+      "arkit_channel": "mouthStretchLeft",
+      "mhr_coefficient_indices": [
+        42
+      ],
+      "mhr_semantic_names": [
+        "lipStretcher_L"
+      ],
+      "shape_keys": [
+        "shape_87"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthStretchRight",
+      "mhr_coefficient_indices": [
+        43
+      ],
+      "mhr_semantic_names": [
+        "lipStretcher_R"
+      ],
+      "shape_keys": [
+        "shape_88"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthDimpleLeft",
+      "mhr_coefficient_indices": [
+        10
+      ],
+      "mhr_semantic_names": [
+        "dimpler_L"
+      ],
+      "shape_keys": [
+        "shape_55"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthDimpleRight",
+      "mhr_coefficient_indices": [
+        11
+      ],
+      "mhr_semantic_names": [
+        "dimpler_R"
+      ],
+      "shape_keys": [
+        "shape_56"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthLowerDownLeft",
+      "mhr_coefficient_indices": [
+        54
+      ],
+      "mhr_semantic_names": [
+        "lowerLipDepressor_L"
+      ],
+      "shape_keys": [
+        "shape_99"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthLowerDownRight",
+      "mhr_coefficient_indices": [
+        55
+      ],
+      "mhr_semantic_names": [
+        "lowerLipDepressor_R"
+      ],
+      "shape_keys": [
+        "shape_100"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthLeft",
+      "mhr_coefficient_indices": [
+        56
+      ],
+      "mhr_semantic_names": [
+        "mouthLeft"
+      ],
+      "shape_keys": [
+        "shape_101"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthRight",
+      "mhr_coefficient_indices": [
+        57
+      ],
+      "mhr_semantic_names": [
+        "mouthRight"
+      ],
+      "shape_keys": [
+        "shape_102"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "noseSneerLeft",
+      "mhr_coefficient_indices": [
+        60
+      ],
+      "mhr_semantic_names": [
+        "noseWrinkler_L"
+      ],
+      "shape_keys": [
+        "shape_105"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "noseSneerRight",
+      "mhr_coefficient_indices": [
+        61
+      ],
+      "mhr_semantic_names": [
+        "noseWrinkler_R"
+      ],
+      "shape_keys": [
+        "shape_106"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "browOuterUpLeft",
+      "mhr_coefficient_indices": [
+        66
+      ],
+      "mhr_semantic_names": [
+        "outerBrowRaiser_L"
+      ],
+      "shape_keys": [
+        "shape_111"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "browOuterUpRight",
+      "mhr_coefficient_indices": [
+        67
+      ],
+      "mhr_semantic_names": [
+        "outerBrowRaiser_R"
+      ],
+      "shape_keys": [
+        "shape_112"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeWideLeft",
+      "mhr_coefficient_indices": [
+        68
+      ],
+      "mhr_semantic_names": [
+        "upperLidRaiser_L"
+      ],
+      "shape_keys": [
+        "shape_113"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "eyeWideRight",
+      "mhr_coefficient_indices": [
+        69
+      ],
+      "mhr_semantic_names": [
+        "upperLidRaiser_R"
+      ],
+      "shape_keys": [
+        "shape_114"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthUpperUpLeft",
+      "mhr_coefficient_indices": [
+        70
+      ],
+      "mhr_semantic_names": [
+        "upperLipRaiser_L"
+      ],
+      "shape_keys": [
+        "shape_115"
+      ],
+      "mapping_type": "direct"
+    },
+    {
+      "arkit_channel": "mouthUpperUpRight",
+      "mhr_coefficient_indices": [
+        71
+      ],
+      "mhr_semantic_names": [
+        "upperLipRaiser_R"
+      ],
+      "shape_keys": [
+        "shape_116"
+      ],
+      "mapping_type": "direct"
+    }
+  ],
+  "not_mapped": [
+    {
+      "arkit_channel": "cheekSquintLeft/cheekSquintRight",
+      "reason": "MHR cheekRaiser mapping is marked approximate; excluded until visual calibration."
+    },
+    {
+      "arkit_channel": "mouthClose",
+      "reason": "No verified one-to-one MHR coefficient."
+    },
+    {
+      "arkit_channel": "mouthRollLower/mouthRollUpper",
+      "reason": "No verified one-to-one mapping to MHR lipSuck quadrants."
+    },
+    {
+      "arkit_channel": "mouthShrugLower/mouthShrugUpper",
+      "reason": "No verified one-to-one mapping to MHR lipsToward quadrants."
+    },
+    {
+      "arkit_channel": "tongueOut",
+      "reason": "MHR tongue articulation uses native tongue joints; not a face_expr_coeff."
+    }
+  ]
+}
