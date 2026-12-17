@@ -25,6 +25,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bonehub-skull"
           curl --fail --location --retry 3 "$base/SKULL_CRANIAL_MAXILLA.stl?download=true" -o "$RUNNER_TEMP/bonehub-skull/SKULL_CRANIAL_MAXILLA.stl"
           curl --fail --location --retry 3 "$base/SKULL_MANDIBLE.stl?download=true" -o "$RUNNER_TEMP/bonehub-skull/SKULL_MANDIBLE.stl"
+      - name: Test provenance comparison logic
+        run: python -m unittest discover -s tests -p 'test_bonehub_skull_source_match.py' -v
       - name: Compare exact size and SHA-256 against Dropbox source audit
         run: |
           python tools/verify_bonehub_skull_source_match.py \
