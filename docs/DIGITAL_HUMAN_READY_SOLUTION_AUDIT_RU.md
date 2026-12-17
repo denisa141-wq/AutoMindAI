@@ -100,3 +100,32 @@ https://gtc.inf.ethz.ch/research/digital-characters/interactive-avatars.html
 - лицензии кода, моделей и assets зафиксированы в notices/SBOM.
 
 На момент этого аудита эти условия ещё не подтверждены. Поэтому документ фиксирует допущенный путь внедрения, но не объявляет A2F или Ara уже интегрированными в production.
+
+
+## Уточнение по NVIDIA Audio2Face-3D и статус адаптера (17.12.2026)
+
+Важно не смешивать два разных продукта: Meta MHR v1.0.1 (исходный риг Meta с 126 костями) и Epic Games MetaHuman. Готовая карта в примере NVIDIA UE-плагина заявлена для Epic MetaHuman; она не доказывает совместимость с Meta MHR-126.
+
+Проверка официального NVIDIA SDK уточнила путь данных:
+- SDK Audio2Face формирует геометрию кожи/языка, положение челюсти и вращение глаз.
+- Blendshape-веса получаются отдельным blendshape solver на основе предоставленного набора нейтральной геометрии и target poses. SDK не превращает произвольный геометрический кадр автоматически в наши 72 MHR коэффициента.
+- Обучающий framework NVIDIA описывает ARKit как стандартный набор blendshape-каналов и допускает пользовательские наборы. Для AutoMindAI нужен проверенный solver output именно в ARKit-совместимый набор.
+- C++ SDK имеет лицензию MIT; UE 5.6 plugin v2.5 также заявлен MIT. Веса Audio2Face-3D v3.0 распространяются по NVIDIA Open Model License; Audio2Emotion использует отдельные условия, а пример обучающих данных ограничен evaluation use.
+- Для сборки SDK указаны CUDA 12.8+, TensorRT 10.13+, Windows/Linux и Python 3.8–3.10; рекомендуется от 4 GB VRAM и 8 GB RAM. Эти требования необходимо сверить с целевым ПК до включения SDK в установщик.
+
+Официальные источники:
+- https://github.com/NVIDIA/Audio2Face-3D
+- https://github.com/NVIDIA/Audio2Face-3D-SDK
+- https://github.com/NVIDIA/Audio2Face-3D-Training-Framework
+- https://huggingface.co/nvidia/Audio2Face-3D-v3.0
+
+### Реализованный промежуточный слой
+
+В PR #293 добавлен экспериментальный `UMhrArkitExpressionProviderComponent`:
+- принимает именованные ARKit blendshape weights и монотонный FrameIndex;
+- преобразует только девять прямых каналов и симметричный mouthPucker в текущие 72 MHR коэффициента;
+- не выдумывает cheekPuffLeft/Right и browInnerUpLeft/Right из одиночных ARKit каналов;
+- передаёт результат только через существующий `MhrExpressionRuntimeComponent`;
+- временно блокирует конкурирующие host expression frames и возвращает управление host pipeline при тайм-ауте.
+
+Этот слой — адаптер входных данных, а не сама модель Audio2Face. В PR не добавлены SDK, плагин, веса или бинарные файлы. Нужна отдельная проверка получения ARKit frames из SDK solver или доступного UE plugin API, а затем нативная UE 5.6 сборка и тест на disposable MHR персонаже. До этих проверок production-включение запрещено.
