@@ -30,7 +30,7 @@ def read_glb(path):
         if kind == GLB_JSON:
             if document is not None:
                 raise ValueError("Multiple GLB JSON chunks")
-            document = json.loads(chunk.decode("utf-8").rstrip(" \\x00"))
+            document = json.loads(chunk.decode("utf-8").rstrip(" \x00"))
         elif kind == GLB_BIN:
             if binary is not None:
                 raise ValueError("Multiple GLB BIN chunks")
@@ -158,7 +158,7 @@ def main():
     args = parser.parse_args()
     report = audit_glb(args.input)
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({key: value for key, value in report.items() if key != "targets"}, indent=2))
 
 
