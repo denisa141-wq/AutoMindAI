@@ -225,6 +225,14 @@ class SkullContractTests(unittest.TestCase):
         with self.assertRaises(validator.ValidationError):
             validator.validate_scene_report(r)
 
+    def test_schema_v6_requires_surface_diagnostics_for_all_126_joints(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn('for name in sorted(rig.data.bones.keys()):', source)
+        self.assertIn('"candidate_joint_diagnostics": candidate_joint_diagnostics', source)
+        validator_source = (ROOT / "tools" / "validate_skull_mhr_calibration_report.py").read_text(encoding="utf-8")
+        self.assertIn('len(candidate_joints) == EXPECTED_JOINTS', validator_source)
+        self.assertIn('set(candidate_joints) == set(joints)', validator_source)
+
     def test_builder_does_not_attach_before_landmarks_are_reviewed(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
         self.assertIn("MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT", source)
