@@ -103,6 +103,119 @@ def read_vec3_accessor(document, binary, index):
     return result
 
 
+
+def read_numeric_accessor(document, binary, index, expected_type, allowed_components):
+    accessors = document.get("accessors", [])
+    if type(index) is not int or index < 0 or index >= len(accessors):
+        raise ValueError("Invalid attribute accessor index")
+    accessor = accessors[index]
+    if accessor.get("type") != expected_type:
+        raise ValueError("Attribute accessor has unexpected type")
+    component_type = accessor.get("componentType")
+    if component_type not in allowed_components:
+        raise ValueError("Attribute accessor has unsupported component type")
+    count = accessor.get("count")
+    if type(count) is not int or count < 0:
+        raise ValueError("Invalid attribute accessor count")
+    formats = {
+        5120: ("<b", 1), 5121: ("<B", 1), 5122: ("<h", 2),
+        5123: ("<H", 2), 5125: ("<I", 4), 5126: ("<f", 4),
+    }
+    fmt, width = formats[component_type]
+    components = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[expected_type]
+    if "bufferView" not in accessor:
+        raise ValueError("Skin attribute accessor must have a bufferView")
+    view, base, length = _view(document, binary, accessor["bufferView"])
+    stride = view.get("byteStride", width * components)
+    start = base + accessor.get("byteOffset", 0)
+    row_width = width * components
+    if type(stride) is not int or stride < row_width or start < base:
+        raise ValueError("Invalid skin attribute stride or offset")
+    if count and start + (count - 1) * stride + row_width > base + length:
+        raise ValueError("Skin attribute accessor exceeds its bufferView")
+    rows = [
+        struct.unpack_from(fmt * components, binary, start + row * stride)
+        for row in range(count)
+    ]
+    if component_type == 5126 and any(
+        not math.isfinite(value) for row in rows for value in row
+    ):
+        raise ValueError("Skin attribute contains non-finite values")
+    return accessor, rows
+
+
+def audit_skin_weights(document, binary, primitive, vertex_count):
+    skins = document.get("skins", [])
+    if len(skins) != 1:
+        raise ValueError("Expected exactly one canonical MHR skin")
+    joints = skins[0].get("joints", [])
+    if len(joints) != 126 or len(set(joints)) != 126:
+        raise ValueError("Canonical MHR skin must contain exactly 126 unique joints")
+    nodes = document.get("nodes", [])
+    mesh_nodes = [
+        node for node in nodes
+        if node.get("mesh") == 0 and node.get("skin") == 0
+    ]
+    if len(mesh_nodes) != 1:
+        raise ValueError("Expected exactly one node binding the canonical mesh to skin 0")
+    attributes = primitive.get("attributes", {})
+    if "JOINTS_0" not in attributes or "WEIGHTS_0" not in attributes:
+        raise ValueError("Canonical mesh must contain JOINTS_0 and WEIGHTS_0")
+    joint_accessor, joint_rows = read_numeric_accessor(
+        document, binary, attributes["JOINTS_0"], "VEC4", {5121, 5123}
+    )
+    weight_accessor, weight_rows = read_numeric_accessor(
+        document, binary, attributes["WEIGHTS_0"], "VEC4", {5126, 5121, 5123}
+    )
+    if len(joint_rows) != vertex_count or len(weight_rows) != vertex_count:
+        raise ValueError("Skin attribute vertex counts do not match POSITION")
+    invalid_indices = sum(
+        1 for row in joint_rows for value in row if value >= len(joints)
+    )
+    negative_weights = sum(
+        1 for row in weight_rows for value in row if value < -1e-7
+    )
+    zero_weight_vertices = 0
+    non_normalized_vertices = 0
+    minimum_sum = float("inf")
+    maximum_sum = float("-inf")
+    for row in weight_rows:
+        total = sum(row)
+        minimum_sum = min(minimum_sum, total)
+        maximum_sum = max(maximum_sum, total)
+        if total <= 1e-8:
+            zero_weight_vertices += 1
+        if abs(total - 1.0) > 1e-4:
+            non_normalized_vertices += 1
+    if invalid_indices:
+        raise ValueError("JOINTS_0 contains indices outside the 126-joint skin")
+    if negative_weights:
+        raise ValueError("WEIGHTS_0 contains negative influences")
+    if zero_weight_vertices or non_normalized_vertices:
+        raise ValueError("WEIGHTS_0 must be nonzero and normalized per vertex")
+    inverse_bind_count = None
+    if "inverseBindMatrices" in skins[0]:
+        accessor = document.get("accessors", [])[skins[0]["inverseBindMatrices"]]
+        inverse_bind_count = accessor.get("count")
+        if inverse_bind_count != len(joints) or accessor.get("type") != "MAT4":
+            raise ValueError("Inverse bind matrix count/type does not match the 126-joint skin")
+    return {
+        "joint_count": len(joints),
+        "mesh_node_bindings": len(mesh_nodes),
+        "vertex_count": vertex_count,
+        "joint_attribute_component_type": joint_accessor["componentType"],
+        "weight_attribute_component_type": weight_accessor["componentType"],
+        "joint_indices_out_of_range": invalid_indices,
+        "negative_weight_values": negative_weights,
+        "zero_weight_vertices": zero_weight_vertices,
+        "non_normalized_weight_vertices": non_normalized_vertices,
+        "weight_sum_min": minimum_sum,
+        "weight_sum_max": maximum_sum,
+        "inverse_bind_matrix_count": inverse_bind_count,
+        "status": "PASS",
+    }
+
+
 def audit_glb(path):
     document, binary = read_glb(path)
     meshes = document.get("meshes", [])
@@ -116,6 +229,7 @@ def audit_glb(path):
     if base_index is None:
         raise ValueError("Base POSITION accessor missing")
     base = read_vec3_accessor(document, binary, base_index)
+    skin_report = audit_skin_weights(document, binary, primitive, len(base))
     targets = primitive.get("targets", [])
     names = meshes[0].get("extras", {}).get("targetNames", [])
     if names and len(names) != len(targets):
@@ -141,15 +255,15 @@ def audit_glb(path):
         "source_file": Path(path).name,
         "mesh_count": len(meshes),
         "base_vertex_count": len(base),
-        "skin_joint_count": len(document.get("skins", [{}])[0].get("joints", [])) if document.get("skins") else 0,
+        "skin_joint_count": skin_report["joint_count"],
+        "skin_weight_validation": skin_report,
         "gltf_morph_target_count": len(targets),
         "blender_shape_key_count_if_basis_is_included": len(targets) + 1,
         "target_names_verified": bool(names),
         "semantic_binding_performed": False,
         "targets": rows,
-        "note": "POSITION deltas are inventoried only. Generic target names are not mapped to facial actions; no source geometry, rig, bind pose or weights are modified.",
+        "note": "Skin indices and normalized weights are validated read-only. POSITION deltas are inventoried only. Generic target names are not mapped to facial actions; no source geometry, rig, bind pose or weights are modified.",
     }
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
