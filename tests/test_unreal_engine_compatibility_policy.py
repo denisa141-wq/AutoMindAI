@@ -13,6 +13,8 @@ def test_policy_declares_ue5_family_and_excludes_unverified_major_versions():
     policy = json.loads(POLICY.read_text(encoding="utf-8"))
     assert policy["supported_major_versions"] == [5]
     assert policy["minimum_version"] == "5.0"
+    assert policy["maximum_target_version"] == "5.9"
+    assert policy["future_minor_versions_require_audit"] is True
     assert policy["future_major_versions_require_audit"] is True
     assert policy["native_validation"]["required"] is True
     assert policy["native_validation"]["status"] == "not_run_by_github_hosted_ci"
@@ -26,7 +28,7 @@ def test_policy_has_explicit_legacy_modern_and_forward_ue5_bands():
     assert bands == {
         "UE5Legacy": "5.0-5.3",
         "UE5Modern": "5.4-5.6",
-        "UE5Forward": "5.7+",
+        "UE5Latest": "5.7-5.9",
     }
 
 
@@ -35,7 +37,8 @@ def test_runtime_compatibility_header_does_not_pin_minor_version():
     assert "ENGINE_MAJOR_VERSION < 5" in source
     assert "GetMajor() == 5" in source
     assert "GetMinor()" in source
-    assert "5.6" not in source
+    assert "GetMinor() <= 9" in source
+    assert "UE5Latest" in source
 
 
 def test_generic_build_script_detects_engine_version_and_separates_packages():
@@ -43,6 +46,7 @@ def test_generic_build_script_detects_engine_version_and_separates_packages():
     assert "UnrealEditor.exe" in source
     assert "RunUAT.bat" in source
     assert "versionMatch" in source
-    assert "$major -ne 5" in source
+    assert "$major -ne 5 -or $minor -gt 9" in source
+    assert "5.10+ requires a compatibility audit" in source
     assert 'UE$major.$minor-$TargetPlatform' in source
     assert "RequiredVersion" in source
