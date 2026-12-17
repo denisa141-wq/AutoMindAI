@@ -90,6 +90,8 @@ void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame(const FString& Jso
         return;
     }
     if (Type != TEXT("avatar.mhr.expression")) return;
+    // Do not allow the host's MHR frame stream to compete with Audio2Face.
+    if (InputProvider != EMhrExpressionInput::CompanionMhr72) return;
 
     const TSharedPtr<FJsonObject>* Payload = nullptr;
     const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
@@ -214,8 +216,59 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
     return true;
 }
 
+bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame(
+    const TMap<FName, float>& BlendshapeWeights, int64 TimestampMicroseconds)
+{
+    if (InputProvider != EMhrExpressionInput::NvidiaAudio2FaceArkit52 ||
+        OutputMode != EMhrExpressionOutput::MetaHumanFaceCurves ||
+        TimestampMicroseconds < 0 ||
+        TimestampMicroseconds <= LastAudio2FaceTimestampMicroseconds)
+    {
+        return false;
+    }
+
+    ResolveTargetComponents();
+    if (!FaceCurveDriver || FaceCurveDriver->bApplyAsMorphTargets ||
+        Audio2FaceToMetaHumanCurveNames.IsEmpty())
+    {
+        return false;
+    }
+
+    TMap<FName, float> Curves;
+    TSet<FName> UsedTargets;
+    for (const TPair<FName, FName>& Mapping : Audio2FaceToMetaHumanCurveNames)
+    {
+        if (Mapping.Key.IsNone() || Mapping.Value.IsNone() || UsedTargets.Contains(Mapping.Value))
+        {
+            return false;
+        }
+        UsedTargets.Add(Mapping.Value);
+
+        const float* Weight = BlendshapeWeights.Find(Mapping.Key);
+        if (!Weight)
+        {
+            continue; // Sparse source frames are allowed; absent channels are not fabricated.
+        }
+        if (!FMath::IsFinite(*Weight) || *Weight < 0.0f || *Weight > 1.0f)
+        {
+            return false;
+        }
+        Curves.Add(Mapping.Value, *Weight);
+    }
+
+    if (Curves.IsEmpty())
+    {
+        return false;
+    }
+
+    FaceCurveDriver->SetExternalFaceCurves(Curves);
+    LastAudio2FaceTimestampMicroseconds = TimestampMicroseconds;
+    return true;
+}
+
 void UMhrExpressionRuntimeComponent::ClearExpression()
 {
+    LastAudio2FaceTimestampMicroseconds = -1;
     ResolveTargetComponents();
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {
@@ -287,6 +340,24 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetMetaHumanCurveInventoryWarnin
 TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
 {
     TArray<FString> Warnings;
+
+    if (InputProvider == EMhrExpressionInput::NvidiaAudio2FaceArkit52)
+    {
+        if (OutputMode != EMhrExpressionOutput::MetaHumanFaceCurves)
+            Warnings.Add(TEXT("NVIDIA Audio2Face input requires MetaHumanFaceCurves output mode."));
+        if (!FaceCurveDriver)
+            Warnings.Add(TEXT("NVIDIA Audio2Face input requires FaceCurveDriverComponent."));
+        else if (FaceCurveDriver->bApplyAsMorphTargets)
+            Warnings.Add(TEXT("NVIDIA Audio2Face input requires FaceCurveDriverComponent.bApplyAsMorphTargets=false."));
+        if (Audio2FaceToMetaHumanCurveNames.IsEmpty())
+            Warnings.Add(TEXT("No explicit Audio2Face ARKit-to-MetaHuman curve mapping is configured."));
+        for (const TPair<FName, FName>& Mapping : Audio2FaceToMetaHumanCurveNames)
+        {
+            if (Mapping.Key.IsNone() || Mapping.Value.IsNone())
+                Warnings.Add(TEXT("Audio2Face mapping contains an empty source or target name."));
+        }
+        return Warnings;
+    }
 
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {
