@@ -12,7 +12,7 @@
 | Main AutoMindAI muscle registry | 21 группа мышц | Справочные описания |
 | MHR muscle binding registry | 26 coarse bindings | 0 откалиброванных точек прикрепления |
 | Main tendon registry | 0 отдельных записей | Сухожильная геометрия/крепления не закрыты |
-В существующем 21-групповом каталоге 10 групп не имеют отдельной coarse MHR binding-записи: supraspinatus, infraspinatus, teres minor, subscapularis, brachialis, brachioradialis, external oblique, gluteus medius, iliopsoas и soleus. В Z-Anatomy найдены отдельные meshes для первых девяти; iliopsoas представлен более детально отдельными iliacus и psoas major. Это покрытие геометрией, а не готовые точки origin/insertion или MHR attachment mapping.
+\nВ существующем 21-групповом каталоге 10 групп не имеют отдельной coarse MHR binding-записи: supraspinatus, infraspinatus, teres minor, subscapularis, brachialis, brachioradialis, external oblique, gluteus medius, iliopsoas и soleus. В Z-Anatomy найдены отдельные meshes для первых девяти; iliopsoas представлен более детально отдельными iliacus и psoas major. Это покрытие геометрией, а не готовые точки origin/insertion или MHR attachment mapping.
 
 
 MHR-126 не является списком 126 человеческих костей. Отсутствие отдельного joint не доказывает отсутствия костной поверхности внутри MHR SkeletalMesh. Дополнительные анатомические объекты должны оставаться отдельными Static Mesh references.
@@ -52,9 +52,9 @@ MHR-126 не является списком 126 человеческих кос
 - Лицензия итогового коммерчески допустимого набора: CC BY-SA 4.0. В сборку не входят некоммерческие модели inner ear и kidney.
 
 В pinned GLB обнаружены:
-- 277 именованных skeletal nodes, включая все десять недостающих bone candidates;
-- 349 именованных nodes системы суставов/связок;
-- 669 именованных nodes мышечной системы, включая мышцы, фасции, апоневрозы и удерживатели.
+- 277 именованных skeletal mesh nodes, включая все десять недостающих bone candidates;
+- 349 nodes в joints GLB: по именам 234 ligament, 32 joint capsule, 12 meniscus, 4 labrum и 2 cartilage;
+- 669 nodes в muscular GLB: по именам 339 muscle, 28 tendon, 6 aponeurosis, 40 fascia и 18 retinaculum.
 
 Точный разбор по категориям mesh-объектов, точные дубликаты и число дополнительных структур фиксируются CI по построенному index.json, а не выводятся только из числа nodes.
 
