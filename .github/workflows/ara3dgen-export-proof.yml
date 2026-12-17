@@ -1,0 +1,138 @@
+name: Ara 3D Gen isolated export proof
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/ara3dgen-export-proof.yml"
+  workflow_dispatch:
+    inputs:
+      detail:
+        description: Character detail level
+        required: true
+        default: medium
+        type: choice
+        options:
+          - low
+          - medium
+          - high
+      include_fbx:
+        description: Export FBX in addition to GLB
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara3dgen-export-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate-disposable-character:
+    name: Generate isolated Ara test character
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARA3D_VERSION: "0.9.0"
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+    steps:
+      - name: Checkout AutoMindAI
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache Ara character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}-v1
+
+      - name: Generate disposable character export
+        shell: bash
+        env:
+          DETAIL: ${{ inputs.detail || 'medium' }}
+          INCLUDE_FBX: ${{ github.event_name == 'pull_request' && 'true' || (inputs.include_fbx && 'true' || 'false') }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/ara3dgen
+          FORMATS="glb"
+          if [[ "$INCLUDE_FBX" == "true" ]]; then
+            FORMATS="glb,fbx"
+          fi
+          npx --yes "ara3d@${ARA3D_VERSION}" export \
+            --preset "The Soldier" \
+            --detail "$DETAIL" \
+            --formats "$FORMATS" \
+            --animations idle,walk,run \
+            --out artifacts/ara3dgen
+
+      - name: Validate GLB structure, rig, morphs and animation clips
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib, struct
+          glb = next(pathlib.Path("artifacts/ara3dgen").glob("*.glb"))
+          data = glb.read_bytes()
+          magic, version, length = struct.unpack_from("<4sII", data, 0)
+          assert magic == b"glTF" and version == 2 and length == len(data), "Invalid GLB header"
+          offset = 12
+          document = None
+          while offset < len(data):
+              chunk_len, chunk_type = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset + chunk_len]
+              offset += chunk_len
+              if chunk_type == b"JSON":
+                  document = json.loads(chunk.decode("utf-8").rstrip("\\x00 "))
+          assert document is not None, "GLB JSON chunk missing"
+          skins = document.get("skins", [])
+          assert skins, "No skin/skeleton exported"
+          joints = max(len(skin.get("joints", [])) for skin in skins)
+          assert joints > 0, "Skeleton has no joints"
+          morphs = sum(len(primitive.get("targets", []))
+                       for mesh in document.get("meshes", [])
+                       for primitive in mesh.get("primitives", []))
+          assert morphs > 0, "No morph targets exported"
+          animations = len(document.get("animations", []))
+          assert animations >= 3, f"Expected idle/walk/run animation clips, found {animations}"
+          report = {
+              "glb": glb.name,
+              "bytes": len(data),
+              "mesh_count": len(document.get("meshes", [])),
+              "node_count": len(document.get("nodes", [])),
+              "skin_count": len(skins),
+              "joint_count_max": joints,
+              "morph_target_count": morphs,
+              "animation_clip_count": animations,
+              "status": "PASS"
+          }
+          pathlib.Path("artifacts/ara3dgen/glb-structure-report.json").write_text(
+              json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(report))
+          PY
+
+      - name: Validate requested export files are present and non-empty
+        shell: bash
+        env:
+          INCLUDE_FBX: ${{ github.event_name == 'pull_request' && 'true' || (inputs.include_fbx && 'true' || 'false') }}
+        run: |
+          set -euo pipefail
+          find artifacts/ara3dgen -type f -size +0c -print
+          test -n "$(find artifacts/ara3dgen -type f -name '*.glb' -size +0c -print -quit)"
+          if [[ "$INCLUDE_FBX" == "true" ]]; then
+            test -n "$(find artifacts/ara3dgen -type f -name '*.fbx' -size +0c -print -quit)"
+          fi
+          du -ah artifacts/ara3dgen
+
+      - name: Upload disposable exports and validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara3dgen-disposable-character-${{ github.run_number }}
+          path: artifacts/ara3dgen/
+          if-no-files-found: error
+          retention-days: 7
