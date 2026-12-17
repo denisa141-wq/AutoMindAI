@@ -1,5 +1,8 @@
-# AutoMindAI file manifest
-# Generated from Git tree; excluded: legacy/, releases/, .git/, *.zip, FILE_MANIFEST.txt
+AutoMindAI current mainline source manifest (maintenance branch snapshot)
+Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
+Regenerate with: python tools/update_file_manifest.py
+Validate with: python tools/update_file_manifest.py --check
+
 .gitattributes
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
