@@ -168,8 +168,11 @@ def main() -> None:
     bpy.ops.export_scene.gltf(
         filepath=str(args.output.resolve()), export_format="GLB",
         use_selection=True, export_skins=True, export_morph=True,
-        export_animations=True, export_apply=False
+        export_animations=True, export_apply=False,
+        export_all_influences=True, export_influence_nb=8
     )
+    report["glb_export_all_influences"] = True
+    report["glb_export_influence_limit"] = 8
     # Validate the actual GLB payload, not Blender's re-imported scene.
     # Blender's glTF importer may synthesize an Icosphere display helper for
     # armature visualization; that helper is not present in the GLB payload.
