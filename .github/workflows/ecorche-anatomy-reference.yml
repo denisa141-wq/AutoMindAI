@@ -52,17 +52,20 @@ jobs:
           curl --fail --location --retry 3 "$base/ATTRIBUTION.md" -o "$dest/ATTRIBUTION.md"
           curl --fail --location --retry 3 "$base/LICENSES/CC-BY-SA-4.0.txt" -o "$dest/CC-BY-SA-4.0.txt"
           test "$(stat -c%s "$dest/ecorche.glb")" = "14314536"
-          python - "$dest/ecorche.glb" <<'PY'
+          python - "$dest/ecorche.glb" "$dest/ecorche.structures.json" <<'PY'
           import hashlib, pathlib, sys
-          path = pathlib.Path(sys.argv[1])
-          data = path.read_bytes()
-          expected = "4360e0abeed7892e2585f257857b6d2d040af85d"
-          actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-          if actual != expected:
-              raise SystemExit(f"Écorché Git blob SHA mismatch: {actual}")
-          pathlib.Path(str(path) + ".sha256").write_text(hashlib.sha256(data).hexdigest() + "  ecorche.glb\n")
-          PY
-          grep -q "CC BY-SA 4.0" "$dest/LICENSE.md"
+          expected = {
+              "ecorche.glb": "4360e0abeed7892e2585f257857b6d2d040af85d",
+              "ecorche.structures.json": "4c44735860291cf97f02bef1ec3c55773d0e6f6a",
+          }
+          for filename in sys.argv[1:]:
+              path = pathlib.Path(filename)
+              data = path.read_bytes()
+              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              if actual != expected[path.name]:
+                  raise SystemExit(f"Écorché Git blob SHA mismatch for {path.name}: {actual}")
+              pathlib.Path(str(path) + ".sha256").write_text(hashlib.sha256(data).hexdigest() + "  " + path.name + "\n")
+          PY          grep -q "CC BY-SA 4.0" "$dest/LICENSE.md"
           grep -q "BodyParts3D" "$dest/ATTRIBUTION.md"
           cp assets/ecorche_anatomy_source.v1.json "$dest/source-manifest.json"
 
