@@ -46,16 +46,28 @@ def fbx_embedded_global_settings(path):
         raise RuntimeError("Source FBX has no GlobalSettings/Properties70 block")
     number = fbx_importer.elem_props_get_number
     integer = fbx_importer.elem_props_get_integer
+
+    def required(getter, property_name):
+        # Do not silently substitute importer defaults: this report claims to
+        # describe values authored in this FBX file, not Blender fallbacks.
+        value = getter(properties, property_name, None)
+        if value is None:
+            raise RuntimeError(
+                "Source FBX GlobalSettings is missing required property %s"
+                % property_name.decode("ascii")
+            )
+        return value
+
     return {
         "fbx_version": int(version),
-        "unit_scale_factor": float(number(properties, b"UnitScaleFactor", 1.0)),
-        "original_unit_scale_factor": float(number(properties, b"OriginalUnitScaleFactor", 1.0)),
-        "front_axis": int(integer(properties, b"FrontAxis", 1)),
-        "front_axis_sign": int(integer(properties, b"FrontAxisSign", 1)),
-        "up_axis": int(integer(properties, b"UpAxis", 2)),
-        "up_axis_sign": int(integer(properties, b"UpAxisSign", 1)),
-        "coord_axis": int(integer(properties, b"CoordAxis", 0)),
-        "coord_axis_sign": int(integer(properties, b"CoordAxisSign", 1)),
+        "unit_scale_factor": float(required(number, b"UnitScaleFactor")),
+        "original_unit_scale_factor": float(required(number, b"OriginalUnitScaleFactor")),
+        "front_axis": int(required(integer, b"FrontAxis")),
+        "front_axis_sign": int(required(integer, b"FrontAxisSign")),
+        "up_axis": int(required(integer, b"UpAxis")),
+        "up_axis_sign": int(required(integer, b"UpAxisSign")),
+        "coord_axis": int(required(integer, b"CoordAxis")),
+        "coord_axis_sign": int(required(integer, b"CoordAxisSign")),
     }
 
 

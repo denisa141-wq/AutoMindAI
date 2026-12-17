@@ -344,5 +344,13 @@ class SkullContractTests(unittest.TestCase):
         r=import_report(); r["export_validation"]["fbx"]["meshes"][1]["name"]="teeth"
         with self.assertRaises(validator.ValidationError): validator.validate_import_report(r)
 
+
+    def test_fbx_global_settings_audit_rejects_missing_authored_values(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn("value = getter(properties, property_name, None)", source)
+        self.assertIn("Source FBX GlobalSettings is missing required property", source)
+        self.assertNotIn('number(properties, b"UnitScaleFactor", 1.0)', source)
+        self.assertNotIn('integer(properties, b"FrontAxis", 1)', source)
+
 if __name__ == "__main__":
     unittest.main()
