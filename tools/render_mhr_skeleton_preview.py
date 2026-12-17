@@ -265,6 +265,20 @@ def main():
     scene.view_settings.exposure = -0.8
     scene.view_settings.gamma = 1.0
 
+    # Use Blender Workbench for facial review. It shades from material display
+    # colors and studio lighting, bypassing FBX shader graphs and EEVEE exposure
+    # interactions that kept the imported face clipped white.
+    scene.render.engine = "BLENDER_WORKBENCH"
+    shading = scene.display.shading
+    shading.light = "STUDIO"
+    shading.color_type = "MATERIAL"
+    shading.show_shadows = True
+    shading.show_cavity = True
+    shading.cavity_type = "WORLD"
+    shading.curvature_ridge_factor = 1.2
+    shading.curvature_valley_factor = 1.0
+    shading.background_type = "WORLD"
+
     facial_views = {}
     for view_name, (direction, up_axis) in face_views.items():
         camera.location = face_center + direction.normalized() * face_scale * 2.8

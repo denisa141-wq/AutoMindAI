@@ -16,6 +16,9 @@ def test_facial_preview_uses_exposure_safe_surface_lighting():
     assert 'principled.inputs["Roughness"].default_value = 0.88' in source
     assert "mesh.data = mesh.data.copy()" in source
     assert "mesh.data.materials.clear()" in source
+    assert 'scene.render.engine = "BLENDER_WORKBENCH"' in source
+    assert 'shading.color_type = "MATERIAL"' in source
+    assert "shading.show_cavity = True" in source
 
 
 def test_facial_feature_spec_preserves_canonical_mhr_rig():
