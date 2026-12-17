@@ -53,7 +53,13 @@
         "bodyparts3d": "CC-BY-SA-2.1-JP",
         "z_anatomy": "CC-BY-SA-4.0",
         "attribution": "BodyParts3D, © The Database Center for Life Science; Z-Anatomy by Gauthier Kervyn. See the pinned upstream README for notices.",
-        "source_readme": "https://github.com/JohanBellander/BodyExplorer/blob/cd2a6391d31cf4da663304d671fae138adfd6b2d/README.md"
+        "source_readme": "https://github.com/JohanBellander/BodyExplorer/blob/cd2a6391d31cf4da663304d671fae138adfd6b2d/README.md",
+        "license_urls": {
+          "bodyparts3d": "https://creativecommons.org/licenses/by-sa/2.1/jp/",
+          "z_anatomy": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "bodyexplorer_code": "https://opensource.org/licenses/MIT"
+        },
+        "data_notice": "The public GLB mesh data is not licensed under the repository code MIT license; each mesh retains the license of its respective source dataset."
       },
       "expected_gap": {
         "missing_unique_fma": 93,
