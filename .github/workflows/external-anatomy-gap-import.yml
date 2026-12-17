@@ -6,6 +6,7 @@ on:
     paths:
       - "assets/anatomy_external_gap_sources.v1.json"
       - "assets/anatomy_gap_inventory.v1.json"
+      - "assets/anatomical_skeleton_206_inventory_v1.json"
       - "assets/female_anatomy_geometry_source_map.v1.json"
       - "assets/ecorche_anatomy_source.v1.json"
       - "tools/import_anatomy_gap_assets.py"
@@ -27,6 +28,7 @@ jobs:
         run: |
           python -m json.tool assets/anatomy_external_gap_sources.v1.json > /dev/null
           python -m json.tool assets/anatomy_gap_inventory.v1.json > /dev/null
+          python -m json.tool assets/anatomical_skeleton_206_inventory_v1.json > /dev/null
           python -m json.tool assets/female_anatomy_geometry_source_map.v1.json > /dev/null
           python -m py_compile tools/import_anatomy_gap_assets.py tools/import_ecorche_reference.py
 
@@ -125,6 +127,7 @@ jobs:
             --python tools/import_anatomy_gap_assets.py -- \
             --ecorche-catalog "$work/ecorche.structures.json" \
             --gap-inventory assets/anatomy_gap_inventory.v1.json \
+            --skeleton-inventory assets/anatomical_skeleton_206_inventory_v1.json \
             --female-source-map assets/female_anatomy_geometry_source_map.v1.json \
             --bodyexplorer-anatomy "$work/bodyexplorer/anatomy-decoded.glb" \
             --bodyexplorer-mapping "$work/bodyexplorer/mesh_mapping.json" \
