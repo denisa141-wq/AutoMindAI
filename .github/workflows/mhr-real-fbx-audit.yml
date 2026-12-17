@@ -248,7 +248,8 @@ jobs:
           export_report_path = root / "mhr_primary_126_report.json"
           skin_audit_path = root / "mhr_morph_skin_audit.json"
           correspondence_path = root / "mhr_fbx_glb_correspondence.json"
-          for path in (report_path, glb_path, export_report_path, skin_audit_path, correspondence_path):
+          license_path = root / "MHR_ASSETS_LICENSE.txt"
+          for path in (report_path, glb_path, export_report_path, skin_audit_path, correspondence_path, license_path):
               if not path.is_file() or path.stat().st_size <= 0:
                   raise SystemExit(f"Missing or empty required output: {path}")
 
