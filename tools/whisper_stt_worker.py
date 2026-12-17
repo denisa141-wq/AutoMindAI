@@ -52,10 +52,8 @@ def _validate_wav(path: Path) -> None:
 
 
 def _safe_error(exc: Exception) -> str:
-    # Do not echo arbitrary exception text: it can contain local paths or huge payloads.
-    message = f"{type(exc).__name__}: {exc}"
-    message = " ".join(message.split())
-    return message[:MAX_ERROR_BYTES]
+    # Exception messages may contain private paths or user-controlled payloads.
+    return f"{type(exc).__name__}: request failed"[:MAX_ERROR_BYTES]
 
 
 def main() -> int:
