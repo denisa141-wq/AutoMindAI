@@ -12,6 +12,10 @@ def test_facial_preview_uses_exposure_safe_surface_lighting():
     assert "fill_data.energy = 28" in source
     assert 'background.inputs["Strength"].default_value = 0.18' in source
     assert "scene.view_settings.exposure = -0.8" in source
+    assert "MHR_Facial_Preview_Neutral_Matte" in source
+    assert 'principled.inputs["Roughness"].default_value = 0.88' in source
+    assert "mesh.data = mesh.data.copy()" in source
+    assert "mesh.data.materials.clear()" in source
 
 
 def test_facial_feature_spec_preserves_canonical_mhr_rig():
