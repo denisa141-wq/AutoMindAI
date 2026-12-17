@@ -220,13 +220,16 @@
       "production_ready": false,
       "candidate_dataset_match": {
         "dataset_id": "bonehub_visible_human_full_skeleton",
-        "candidate_files": [
-          "SKULL_CRANIAL_MAXILLA.stl",
-          "SKULL_MANDIBLE.stl"
+        "dataset_revision": "9cdfccf",
+        "subject": "02_Female",
+        "candidate_paths": [
+          "visible_human_3d_models/CT/Mesh/02_Female/SKULL/SKULL_CRANIAL_MAXILLA.stl",
+          "visible_human_3d_models/CT/Mesh/02_Female/SKULL/SKULL_MANDIBLE.stl"
         ],
-        "match_basis": "Dropbox filenames match BoneHub female skull mesh naming; Dropbox byte sizes are close to the published source asset sizes.",
-        "status": "POSSIBLE_MATCH_NOT_CONFIRMED",
-        "required_confirmation": "Compare SHA-256 against the exact pinned BoneHub female file revision before assigning source provenance."
+        "match_basis": "Exact STL filenames and female skull folder match the BoneHub dataset card's published structure and combined cranial/maxilla + mandible labels.",
+        "dataset_card_license": "CC-BY-4.0",
+        "status": "PENDING_EXACT_SHA256_MATCH",
+        "required_confirmation": "GitHub Actions workflow bonehub-skull-provenance.yml must compare both source file SHA-256 values and sizes against the pinned revision before assigning provenance or license to the Dropbox copies."
       },
       "files": [
         {

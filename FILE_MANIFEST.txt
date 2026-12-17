@@ -8,6 +8,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/blender-multi-version-compatibility.yml
+.github/workflows/bonehub-skull-provenance.yml
 .github/workflows/ci.yml
 .github/workflows/ecorche-anatomy-reference.yml
 .github/workflows/external-anatomy-gap-import.yml
@@ -114,6 +115,7 @@ assets/open_anatomy_source_manifest.json
 assets/skull_mhr126_attachment.json
 assets/skull_mhr126_pose_audit.v1.json
 assets/skull_reference_stl_audit.v1.json
+assets/skull_reference_symmetry_diagnostic.v1.json
 blender-compatibility.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
@@ -224,6 +226,7 @@ docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
 docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
+docs/anatomy/SKULL_MANDIBLE_REGISTRATION_DECISION.md
 docs/anatomy/SKULL_TO_MHR126_INTEGRATION.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
@@ -508,6 +511,7 @@ tests/test_avatar_proportion_landmarks_stage2.py
 tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_bind_balsam_avatar_morphs.py
+tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
 tests/test_external_anatomy_geometry_attachments.py
 tests/test_extract_glb_morph_metadata.py
@@ -542,12 +546,14 @@ tests/test_sam3d_mhr_worker.py
 tests/test_skull_component_inventory.py
 tests/test_skull_mhr126_pose_audit.py
 tests/test_skull_mhr_contract.py
+tests/test_skull_pair_symmetry_diagnostic.py
 tests/test_stage_visible_human_skull_safety.py
 tests/test_unreal_companion_client_contract.py
 tests/test_unreal_engine_compatibility_policy.py
 tests/test_unreal_face_curve_driver_contract.py
 tests/test_validate_avatar_glb.py
 tests/test_validate_balsam_avatar.py
+tests/test_visible_human_skull_staging_contract.py
 tests/test_voice_pipeline_smoke_script.py
 tests/test_voice_viseme_integration_contract.py
 tests/test_whisper_stt_worker.py
@@ -567,6 +573,7 @@ tools/audit_mhr_fbx_glb_correspondence.py
 tools/audit_mhr_morph_targets.py
 tools/audit_mhr_rig_compatibility.py
 tools/audit_oral_geometry.py
+tools/audit_skull_pair_symmetry.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
@@ -614,6 +621,7 @@ tools/validate_glb_transform_roundtrip.py
 tools/validate_mhr_disposable_deformation.py
 tools/validate_skull_mhr_calibration_report.py
 tools/validate_voice_pipeline.py
+tools/verify_bonehub_skull_source_match.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt

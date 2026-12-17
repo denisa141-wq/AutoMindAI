@@ -353,6 +353,21 @@ class SkullContractTests(unittest.TestCase):
         self.assertNotIn('integer(properties, b"FrontAxis", 1)', source)
 
 
+    def test_transform_diagnostics_separate_aabb_center_from_surface_and_do_not_infer_axes(self):
+        source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
+        self.assertIn("def object_transform_diagnostics(", source)
+        self.assertIn('"joint_head_to_world_aabb_center_distance_m"', source)
+        self.assertIn('"scale_baked_into_vertices": "NOT_INFERABLE_FROM_OBJECT_SCALE_ALONE"', source)
+        self.assertIn('"axis_interpretation": "WORLD_AABB_AXIS_ONLY_NOT_ANATOMICAL_ORIENTATION"', source)
+        self.assertIn('"c_jaw_to_mandible_bounds_center_distance_m"', source)
+        self.assertIn('"c_jaw_to_mandible_surface": jaw_surface', source)
+        self.assertIn('"center_distance_is_not_surface_distance": True', source)
+        self.assertIn('"status": "BLOCKED_NO_REVIEWED_LANDMARKS"', source)
+        self.assertIn('"transform_applied": False', source)
+        validator_source = (ROOT / "tools" / "validate_skull_mhr_calibration_report.py").read_text(encoding="utf-8")
+        self.assertIn("if schema >= 7:", validator_source)
+        self.assertIn("AABB-center and nearest-surface measurements must remain distinct", validator_source)
+
     def test_raw_fbx_model_audit_records_jaw_head_trs_and_parent_chain(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
         self.assertIn("def fbx_source_model_node_audit(", source)
