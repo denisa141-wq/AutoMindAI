@@ -171,6 +171,60 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('"tail_world": vector(rig.matrix_world @ b.tail_local)', source)
         self.assertIn('if len(rig.data.bones) != 126:', source)
 
+    def test_schema_v5_requires_complete_126_joint_inventory(self):
+        r = scene()
+        r["schema_version"] = 5
+        r["mhr"]["joints"] = {}
+        for index in range(126):
+            name = "c_head" if index == 0 else ("c_jaw" if index == 1 else f"joint_{index:03d}")
+            r["mhr"]["joints"][name] = {
+                "parent": None if index == 0 else "c_head",
+                "use_deform": True,
+                "length_armature_local": 0.1,
+                "rest_world_matrix": I,
+                "head_armature_local": [0.0, 0.0, 0.0],
+                "tail_armature_local": [0.0, 0.0, 0.1],
+                "head_world": [0.0, 0.0, 0.0],
+                "tail_world": [0.0, 0.0, 0.1],
+            }
+        r["mhr"]["required_joints"] = r["mhr"]["joints"]
+        for key in ("joint_signature_sha256", "skin_weight_signature_sha256", "mesh_geometry_signature_sha256"):
+            r["mhr"][key] = "a" * 64
+        r["validation"].update({
+            "mhr_joint_signature_stable_during_import": "PASS",
+            "mhr_skin_weights_stable_during_import": "PASS",
+            "mhr_mesh_geometry_stable_during_import": "PASS",
+        })
+        settings = {
+            "use_manual_orientation": False, "axis_forward": "-Z", "axis_up": "Y",
+            "global_scale": 1.0, "bake_space_transform": False, "use_anim": False,
+            "ignore_leaf_bones": False, "force_connect_children": False,
+            "automatic_bone_orientation": False, "primary_bone_axis": "Y",
+            "secondary_bone_axis": "X", "use_prepost_rot": True,
+        }
+        r["mhr"]["fbx_import"] = {
+            "operator": "bpy.ops.import_scene.fbx", "settings": settings,
+            "operator_rna_properties": list(settings), "axis_source": "embedded_fbx_global_settings",
+            "manual_axis_override_applied": False,
+            "embedded_axis_unit_metadata": {
+                "fbx_version": 7700, "unit_scale_factor": 1.0, "original_unit_scale_factor": 1.0,
+                "front_axis": 2, "front_axis_sign": 1, "up_axis": 1, "up_axis_sign": 1,
+                "coord_axis": 0, "coord_axis_sign": 1,
+            },
+        }
+        r["mhr"]["scene_unit_settings"] = {
+            "before_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
+            "after_import": {"system": "NONE", "scale_length": 1.0, "length_unit": "ADAPTIVE", "system_rotation": "DEGREES"},
+        }
+        r["mhr"]["armature_object_transform"] = {
+            "matrix_world": I, "matrix_basis": I, "location": [0.0, 0.0, 0.0],
+            "rotation_euler": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0],
+        }
+        validator.validate_scene_report(r)
+        del r["mhr"]["joints"]["joint_125"]
+        with self.assertRaises(validator.ValidationError):
+            validator.validate_scene_report(r)
+
     def test_builder_does_not_attach_before_landmarks_are_reviewed(self):
         source = (ROOT / "tools" / "build_skull_mhr_calibration_scene.py").read_text(encoding="utf-8")
         self.assertIn("MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT", source)
