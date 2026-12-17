@@ -78,6 +78,7 @@ assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
 assets/external_anatomy_sources.v1.json
+assets/facial_feature_development_v1.json
 assets/female_soft_tissue_anatomy_v1.json
 assets/full_skeleton_source_candidates_v1.json
 assets/mhr_126_bone_catalog_ru.json
@@ -136,6 +137,7 @@ docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
 docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
+docs/FACIAL_FEATURE_DEVELOPMENT_STAGE1.md
 docs/FEMALE_SOFT_TISSUE_CALIBRATION_WORKSPACE.md
 docs/FULL_SKELETON_SOURCE_AUDIT_RU.md
 docs/HARDWARE_MONITORING.md
@@ -156,6 +158,7 @@ docs/MHR_ARCHIVE_MUSCLE_TENDON_COMPATIBILITY_AUDIT_RU.md
 docs/MHR_BONE_NAME_BINDING_V2.md
 docs/MHR_FBX_GIT_LFS_STAGE4.md
 docs/MHR_LEGACY_ANATOMY_STAGING.md
+docs/MHR_MORPH_TARGET_INVENTORY.md
 docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md
 docs/MHR_SKELETON_TRANSFER_STAGE9.md
 docs/MUSCLE_ATTACHMENT_REGISTRY_STAGE1_RU.md
@@ -455,6 +458,7 @@ tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
 tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
+tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
 tests/test_avatar_production_readiness.py
@@ -463,9 +467,9 @@ tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
-tests/test_audit_mhr_morph_targets.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
+tests/test_facial_feature_development_stage1.py
 tests/test_female_soft_tissue_anatomy_registry.py
 tests/test_female_soft_tissue_calibration_workspace.py
 tests/test_full_skeleton_source_audit.py
@@ -510,6 +514,7 @@ tools/audit_anatomy_v2_archive.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
 tools/audit_mhr_bind_pose.py
+tools/audit_mhr_morph_targets.py
 tools/audit_mhr_rig_compatibility.py
 tools/audit_oral_geometry.py
 tools/backup/README_RU.md
@@ -525,7 +530,6 @@ tools/canora_worker.py
 tools/cleanup_repo.sh
 tools/create_avatar_preview_gif.py
 tools/export_mhr_primary_rig.py
-tools/audit_mhr_morph_targets.py
 tools/extract_glb_morph_metadata.py
 tools/generate_avatar_morph_manifest.py
 tools/hardware/README_RU.md
