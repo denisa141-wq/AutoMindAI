@@ -174,3 +174,10 @@ def test_canonical_mhr_glb_export_preserves_all_source_influences():
     assert 'name.startswith("WEIGHTS_")' in auditor
     assert "max_influences_per_vertex" in auditor
     assert "--expected-max-influences 7" in workflow
+
+
+def test_official_mhr_asset_license_is_required_and_carried_with_glb_artifact():
+    workflow = (ROOT / ".github/workflows/mhr-real-fbx-audit.yml").read_text(encoding="utf-8")
+    assert 'license="$RUNNER_TEMP/mhr/assets/LICENSE"' in workflow
+    assert "MHR_ASSETS_LICENSE.txt" in workflow
+    assert "missing its Apache-2.0 LICENSE file" in workflow
