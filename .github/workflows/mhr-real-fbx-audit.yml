@@ -142,8 +142,8 @@ jobs:
 
       - name: Audit exported canonical MHR GLB morph targets and skin weights
         run: |
-          python tools/audit_mhr_morph_targets.py \\
-            --input "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \\
+          python tools/audit_mhr_morph_targets.py \
+            --input "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \
             --report "$RUNNER_TEMP/mhr-blender-report/mhr_morph_skin_audit.json"
 
       - name: Import all seven real MHR FBX LODs and inspect rigs
