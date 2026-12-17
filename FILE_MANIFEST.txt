@@ -4,6 +4,7 @@ Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
 
 .gitattributes
+.github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/ci.yml
 .github/workflows/legacy-66bone-history-audit.yml
@@ -107,6 +108,8 @@ docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
 docs/ANDROID_RUNTIME_PROFILE.md
+docs/ARA_3D_GEN_EXPORT_VALIDATION_RU.md
+docs/ARA_3D_GEN_STAGING_EVALUATION_RU.md
 docs/ARCHITECTURE.md
 docs/ASSISTANT_PROFILE.md
 docs/AUDIT_0.26.1.md
