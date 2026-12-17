@@ -52,6 +52,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|MHR")
     void ClearExpression();
 
+    /** Suppresses host frames while an experimental provider owns facial input. */
+    void SetExternalProviderActive(bool bActive) { bExternalProviderActive = bActive; }
+
     /** Reports missing target components and unmapped MetaHuman output curves. */
     UFUNCTION(BlueprintPure, Category="AutoMindAI|MHR")
     TArray<FString> GetValidationWarnings() const;
@@ -69,4 +72,5 @@ private:
     void HandleMhrExpressionFrame(const FString& Json);
     void ResolveTargetComponents();
     static float SafeWeight(float Value);
+    bool bExternalProviderActive = false;
 };
