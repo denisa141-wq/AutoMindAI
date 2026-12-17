@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "title": "AutoMindAI external anatomy gap sources",
+  "policy": {
+    "reference_only": true,
+    "attach_to_mhr": false,
+    "transfer_skin_weights": false,
+    "modify_mhr_126": false,
+    "modify_face_rig": false,
+    "enable_runtime_deformation": false,
+    "keep_sources_in_separate_collections": true
+  },
+  "baseline": {
+    "source": "Charleeh/ecorche",
+    "commit": "320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
+    "catalog_path": "model/ecorche.structures.json",
+    "catalog_git_blob_sha1": "4c44735860291cf97f02bef1ec3c55773d0e6f6a",
+    "catalog_entries": 634,
+    "bones": 198,
+    "cartilage": 42,
+    "muscle_meshes": 362,
+    "bone_catalog_comparison": {
+      "ecorche_unique_fma": 198,
+      "bodyexplorer_unique_fma": 198,
+      "intersection_fma": 195,
+      "union_unique_fma": 201,
+      "ecorche_only_fma": [
+        "FMA54738",
+        "FMA54737",
+        "FMA16202"
+      ],
+      "bodyexplorer_only_fma": [
+        "FMA52749",
+        "FMA45098",
+        "FMA45097"
+      ],
+      "metric_note": "This FMA union is a cross-source catalogue metric, not the standard 206 adult bone-instance count. Écorché sternum components are separate mesh/FMA records; BodyExplorer additionally includes variable foot sesamoids."
+    },
+    "standard_206_inventory": {
+      "source_asset": "assets/anatomical_skeleton_206_inventory_v1.json",
+      "ecorche_adult_bone_structures_after_sternum_grouping": 196,
+      "missing_candidates_found_in_z_anatomy": 10,
+      "status": "SOURCE_NAMES_VERIFIED_GEOMETRY_EXPORT_PENDING",
+      "bodyexplorer_hyoid_overlap_fma": "FMA52749",
+      "bodyexplorer_optional_variant_fma": [
+        "FMA45098",
+        "FMA45097"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "bodyexplorer",
+      "repository": "JohanBellander/BodyExplorer",
+      "commit": "cd2a6391d31cf4da663304d671fae138adfd6b2d",
+      "assets": [
+        {
+          "path": "public/anatomy.glb",
+          "git_blob_sha1": "a112885444785a9dd93c5753b46ac790e6e036b3",
+          "bytes": 25133568,
+          "expected_meshes": 467
+        },
+        {
+          "path": "public/skeleton.glb",
+          "git_blob_sha1": "46e5ccc6f02e26727246aa78106dedb6f6d65da3",
+          "bytes": 9831304,
+          "expected_meshes": 201
+        },
+        {
+          "path": "public/mesh_mapping.json",
+          "git_blob_sha1": "6e702859c44aa0a36eb3b44d988076c48675c493",
+          "expected_entries": 467
+        },
+        {
+          "path": "raw_models/bone_files.json",
+          "git_blob_sha1": "014379bec64665e524913423e74c73d630e996c2",
+          "expected_entries": 201
+        }
+      ],
+      "license": {
+        "bodyparts3d": "CC-BY-SA-2.1-JP",
+        "z_anatomy": "CC-BY-SA-4.0",
+        "attribution": "BodyParts3D, © The Database Center for Life Science; Z-Anatomy by Gauthier Kervyn. See the pinned upstream README for notices.",
+        "source_readme": "https://github.com/JohanBellander/BodyExplorer/blob/cd2a6391d31cf4da663304d671fae138adfd6b2d/README.md",
+        "license_urls": {
+          "bodyparts3d": "https://creativecommons.org/licenses/by-sa/2.1/jp/",
+          "z_anatomy": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "bodyexplorer_code": "https://opensource.org/licenses/MIT"
+        },
+        "data_notice": "The public GLB mesh data is not licensed under the repository code MIT license; each mesh retains the license of its respective source dataset."
+      },
+      "expected_gap": {
+        "missing_unique_fma": 93,
+        "missing_fma_mesh_records": 106,
+        "missing_name_only_records": 4,
+        "missing_bone_fma": 3,
+        "missing_bone_mesh_records": 6,
+        "missing_unique_fma_by_category": {
+          "muscle": 81,
+          "connective": 10,
+          "cartilage": 2
+        },
+        "missing_name_only_connective_meshes": 4,
+        "bodyexplorer_only_bone_fma": 3,
+        "bodyexplorer_optional_variant_fma": 2,
+        "bodyexplorer_optional_variant_mesh_records": 4,
+        "hyoid_fma_already_covered_by_z_anatomy_206": true
+      }
+    },
+    {
+      "id": "human_muscle_rig",
+      "repository": "robin38n/human-muscle-rig",
+      "release": "v1.0.0",
+      "archive": "human-muscle-rig-1.0.0.zip",
+      "archive_sha256": "323beb73244630bce297f3b8e423d7b04e3327d9fadb7b5c89b82d7627635161",
+      "expected_structures": 261,
+      "expected_joints": 76,
+      "license": "CC-BY-4.0",
+      "attribution": "human-muscle-rig © 2026 Robin Neubauer, CC BY 4.0. Adapted from BodyParts3D, © The Database Center for Life Science, CC BY 4.0.",
+      "extraction": "Extract only connective-layer cells for structures not already represented in Écorché or the BodyExplorer gap set; discard the donor rig after baking to its rest pose."
+    },
+    {
+      "id": "open_anatomy_3d_female",
+      "repository": "MervinR07/open-anatomy-3d",
+      "commit": "c050aa7b1bc56ceed668199b01ea017341928d7b",
+      "model_path": "packages/open-anatomy-3d/models/anatomy-female.glb",
+      "model_git_blob_sha1": "53a6203083490251fd7bb6421f5698db9bccd4c9",
+      "model_bytes": 8134732,
+      "catalog_path": "packages/open-anatomy-3d/catalog.json",
+      "catalog_git_blob_sha1": "a40951e9587e4acee5bba31d89e957604679e486",
+      "catalog_entries": 147,
+      "expected_meshes": 133,
+      "system_counts": {
+        "joints": 12,
+        "muscles": 41,
+        "nerves": 2,
+        "organs": 41,
+        "skeleton": 28,
+        "skin": 1,
+        "vessels": 22
+      },
+      "license": "CC-BY-4.0",
+      "attribution": "Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d.",
+      "license_files": [
+        "LICENSE-MODELS.md",
+        "ATTRIBUTION.md"
+      ],
+      "available_female_nodes": [
+        "skin",
+        "breast_l",
+        "breast_r",
+        "uterus",
+        "ovary_l",
+        "ovary_r",
+        "fallopian_tubes",
+        "vagina",
+        "pelvic_floor"
+      ]
+    }
+  ],
+  "output": {
+    "destination": "Unreal/AutoMindAICompanion/Content/Anatomy/References/ExternalGaps",
+    "asset_types": "Static Mesh reference assets",
+    "bodyexplorer_units": "millimetres; convert using BodyExplorer's published BP3D-to-scene axis transform and mm-to-cm scale; keep separate pending UE visual alignment",
+    "human_muscle_rig_units": "metres; convert to centimetres",
+    "open_anatomy_female_units": "metres; convert to centimetres"
+  },
+  "acceptance": {
+    "bodyexplorer_missing_mesh_objects": 110,
+    "human_muscle_rig_connective_objects_min": 1,
+    "open_anatomy_female_mesh_objects": 133,
+    "ue56_import_and_visual_review_required": true,
+    "bodyexplorer_optional_bone_mesh_objects": 4,
+    "bodyexplorer_hyoid_overlap_mesh_records": 2
+  }
+}
