@@ -156,6 +156,6 @@ def test_mhr_workflow_fails_when_facial_views_or_editable_glb_are_missing():
 
 def test_facial_preview_is_read_only_for_source_geometry_and_skinning():
     source = (ROOT / "tools/render_mhr_skeleton_preview.py").read_text()
-    assert "source FBX, mesh geometry, armature rest pose, morph data, and skin weights are not edited" in source
+    assert "Source FBX, mesh geometry, armature rest pose, morph data, and skin weights are not edited" in source
     assert "mesh.data.vertices" in source
     assert "mesh.hide_render = mesh not in face_meshes" in source
