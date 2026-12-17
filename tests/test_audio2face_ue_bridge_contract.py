@@ -91,6 +91,7 @@ def test_native_mhr_output_preserves_signed_coefficients_and_single_writer():
     avatar_header = AVATAR_HEADER.read_text(encoding="utf-8")
     avatar_source = AVATAR_SOURCE.read_text(encoding="utf-8")
     assert "MhrNativeShapeKeys" in header
+    assert header.index("MetaHumanFaceCurves") < header.index("MhrNativeShapeKeys")
     assert "OutputMode = EMhrExpressionOutput::AvatarMorphTargets" in header
     assert "SetExternalMhrExpressionCoefficients" in avatar_header
     assert "ClearExternalMhrExpressionCoefficients" in avatar_header
