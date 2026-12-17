@@ -167,9 +167,10 @@
   },
   "acceptance": {
     "bodyexplorer_missing_mesh_objects": 110,
-    "bodyexplorer_missing_bone_objects": 6,
     "human_muscle_rig_connective_objects_min": 1,
     "open_anatomy_female_mesh_objects": 133,
-    "ue56_import_and_visual_review_required": true
+    "ue56_import_and_visual_review_required": true,
+    "bodyexplorer_optional_bone_mesh_objects": 4,
+    "bodyexplorer_hyoid_overlap_mesh_records": 2
   }
 }
