@@ -26,6 +26,8 @@ EXPECTED = {
     "bodyexplorer_missing_name_only_records": 4,
     "bodyexplorer_missing_bones": 3,
     "bodyexplorer_missing_bone_mesh_records": 6,
+    "bodyexplorer_optional_bone_fma": 2,
+    "bodyexplorer_optional_bone_mesh_records": 4,
     "open_anatomy_catalog_entries": 147,
     "open_anatomy_female_meshes": 133,
 }
@@ -40,6 +42,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ecorche-catalog", required=True, type=Path)
     parser.add_argument("--gap-inventory", required=True, type=Path)
+    parser.add_argument("--skeleton-inventory", required=True, type=Path)
     parser.add_argument("--female-source-map", required=True, type=Path)
     parser.add_argument("--bodyexplorer-anatomy", required=True, type=Path)
     parser.add_argument("--bodyexplorer-mapping", required=True, type=Path)
@@ -197,7 +200,7 @@ def attach_source_metadata(obj, row, source_id):
         obj["connective_tissue_flag"] = bool(row["isTendon"])
 
 
-def bodyexplorer_gap_import(args, ecorche, report, inventory):
+def bodyexplorer_gap_import(args, ecorche, report, inventory, skeleton_inventory):
     ecorche_fma = {x.get("fma") for x in ecorche if x.get("fma")}
     ecorche_names = {norm_name(x.get("name", "")) for x in ecorche}
     mapping = read_json(args.bodyexplorer_mapping)
@@ -295,6 +298,24 @@ def bodyexplorer_gap_import(args, ecorche, report, inventory):
     if {row["glb_node_name"] for row in missing_bone_rows} != inventory_bone_nodes:
         raise RuntimeError("Computed missing bone mesh nodes do not match the committed anatomy gap inventory")
 
+    standard_206_fma = {row["fma_id"] for row in skeleton_inventory["bones"]}
+    covered_by_206_rows = [row for row in missing_bone_rows if row["fma_id"] in standard_206_fma]
+    optional_bone_rows = [row for row in missing_bone_rows if row["fma_id"] not in standard_206_fma]
+    optional_bone_ids = {row["fma_id"] for row in optional_bone_rows}
+    inventory_optional = inventory["bodyexplorer"]["bone_comparison"]["optional_variants"]
+    inventory_optional_ids = {row["fma_id"] for row in inventory_optional}
+    inventory_optional_nodes = {
+        mesh["glb_node"] for row in inventory_optional for mesh in row["mesh_records"]
+    }
+    if optional_bone_ids != inventory_optional_ids or len(optional_bone_ids) != EXPECTED["bodyexplorer_optional_bone_fma"]:
+        raise RuntimeError("BodyExplorer optional sesamoid FMA IDs do not match the committed anatomy inventory")
+    if len(optional_bone_rows) != EXPECTED["bodyexplorer_optional_bone_mesh_records"]:
+        raise RuntimeError("Expected four optional foot sesamoid mesh fragments")
+    if {row["glb_node_name"] for row in optional_bone_rows} != inventory_optional_nodes:
+        raise RuntimeError("Optional sesamoid source mesh nodes do not match the committed anatomy inventory")
+    if not any(row["fma_id"] == "FMA52749" for row in covered_by_206_rows):
+        raise RuntimeError("BodyExplorer hyoid must be recognized as covered by the canonical 206-bone Z-Anatomy inventory")
+
     skeleton_objects = import_glb(args.bodyexplorer_skeleton)
     if len(skeleton_objects) != EXPECTED["bodyexplorer_bone_meshes"]:
         raise RuntimeError(f"Expected 201 BodyExplorer bone meshes, got {len(skeleton_objects)}")
@@ -306,7 +327,7 @@ def bodyexplorer_gap_import(args, ecorche, report, inventory):
     if absent_bones:
         raise RuntimeError("BodyExplorer skeleton GLB is missing mapped bones: " + ", ".join(absent_bones))
     selected_bones = []
-    for row in missing_bone_rows:
+    for row in optional_bone_rows:
         obj = skeleton_by_name[row["glb_node_name"]]
         transform_bodyexplorer_bp3d(obj, center)
         obj["source_id"] = "bodyexplorer"
@@ -315,10 +336,12 @@ def bodyexplorer_gap_import(args, ecorche, report, inventory):
         obj["source_node_name"] = row["glb_node_name"]
         obj["reference_only"] = True
         selected_bones.append(obj)
-    report["bodyexplorer"]["missing_bone_objects"] = export_selected(
-        args.output_dir / "bodyexplorer-missing-bones.fbx", selected_bones
+    report["bodyexplorer"]["covered_by_standard_206_inventory"] = covered_by_206_rows
+    report["bodyexplorer"]["optional_variant_bones"] = optional_bone_rows
+    report["bodyexplorer"]["optional_variant_bone_objects"] = export_selected(
+        args.output_dir / "bodyexplorer-optional-sesamoid-variants.fbx", selected_bones
     )
-    report["bodyexplorer"]["missing_bones"] = missing_bone_rows
+    report["bodyexplorer"]["all_fma_missing_bones_vs_ecorche"] = missing_bone_rows
     report["bodyexplorer"]["source_bounds_mm"] = {
         "min": list(source_min),
         "max": list(source_max),
@@ -511,7 +534,7 @@ def main():
     if len(mapping) != 467 or len(bones) != 201:
         raise RuntimeError("Pinned BodyExplorer mapping/bone inventory size mismatch")
 
-    bodyexplorer_gap_import(args, ecorche, report, inventory)
+    bodyexplorer_gap_import(args, ecorche, report, inventory, skeleton_inventory)
     human_muscle_rig_gap_import(args, ecorche, mapping, report, inventory)
     open_anatomy_female_import(args, report, female_source_map)
 
