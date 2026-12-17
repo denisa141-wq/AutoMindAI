@@ -48,6 +48,8 @@
 - плавные нормализованные параметры головы, корпуса, плеч и жестов;
 - отдельные пулы монтажей для низкой, средней и высокой интенсивности;
 - cooldown и запрет немедленного повтора последнего жеста;
+- автоматически подписывается на `speech.started` / `speech.ended` через существующий CompanionClientSubsystem;
+- сигналы пользовательской речи и размышления передаются через SetConversationSignals();
 - выводы читаются через GetBodyPoseParameters() и подключаются к существующему Body AnimBP.
 
 Компонент не изменяет скелет, skin weights, MHR DNA, MHR expression coefficients, AvatarFaceAnimationComponent или FaceCurveDriverComponent. Он не содержит чужих .uasset, DNA, mesh или MetaHuman данных.
