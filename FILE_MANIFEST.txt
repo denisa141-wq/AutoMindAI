@@ -17,11 +17,13 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
 TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
+THIRD_PARTY_NOTICES.md
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
 Unreal/AutoMindAICompanion/Build-UE56.ps1
 Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
@@ -32,6 +34,7 @@ Unreal/AutoMindAICompanion/README.md
 Unreal/AutoMindAICompanion/RUSSIAN_METAHUMAN_VALIDATION.md
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/AutoMindAICompanion.Build.cs
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AutoMindAICompanionModule.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarBehaviorDirectorComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionClientSubsystem.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp
@@ -40,6 +43,7 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/EyeOpticsMaterialC
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrMuscleBindingRegistryComponent.cpp
+Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarBehaviorDirectorComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/AvatarFaceAnimationComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionClientSubsystem.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionTestAvatar.h
@@ -72,6 +76,7 @@ android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.
 android/build.gradle.kts
 android/settings.gradle.kts
 assets/a2f_arkit_to_mhr_v1.json
+assets/anatomical_auxiliary_bones_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
 assets/assistant_portrait.jpg
 assets/assistant_portrait_speaking.jpg
@@ -104,6 +109,7 @@ docs/AI_MEMORY.md
 docs/AI_MEMORY_INTEGRATION.md
 docs/AI_RESOURCE_SCHEDULER.md
 docs/AI_RUNTIME_STACK_DECISION.md
+docs/ANATOMICAL_AUXILIARY_BONES_RU.md
 docs/ANATOMICAL_SKULL_REFERENCE.md
 docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
 docs/ANDROID_COMPATIBILITY.md
@@ -140,6 +146,7 @@ docs/CANORA_SETUP_RU.md
 docs/CHANGELOG.md
 docs/DESKTOP_UI.md
 docs/DIGITAL_HUMAN_ANATOMY_AND_DEFORMATION_SPEC_RU.md
+docs/DIGITAL_HUMAN_INTEGRATION_RU.md
 docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md
 docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
@@ -469,6 +476,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_anatomical_auxiliary_bones_contract.py
 tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
 tests/test_audio2face_ue_bridge_contract.py
@@ -542,6 +550,7 @@ tools/backup/requirements.txt
 tools/backup/secure_backup.py
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
+tools/build_anatomical_auxiliary_armature.py
 tools/build_balsam_avatar.py
 tools/build_female_soft_tissue_calibration_workspace.py
 tools/build_skull_mhr_calibration_scene.py
@@ -582,4 +591,3 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
