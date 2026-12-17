@@ -7,6 +7,7 @@ concurrency:
 on:
   pull_request:
     paths:
+      - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
       - "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/**"
       - "tests/test_audio2face_ue_bridge_contract.py"
       - "tools/validate_avatar_glb.py"
@@ -41,6 +42,9 @@ on:
   push:
     branches: [main, "feat/avatar-*"]
     paths:
+      - "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/**"
+      - "tests/test_audio2face_ue_bridge_contract.py"
+      - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
       - "tools/validate_avatar_proportions.py"
       - "tools/bind_balsam_avatar_morphs.py"
       - "tools/build_balsam_avatar.py"
