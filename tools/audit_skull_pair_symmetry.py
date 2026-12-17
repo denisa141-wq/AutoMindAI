@@ -95,7 +95,7 @@ def analyze_symmetry(vertices):
             reflected_p90,
             bounds=(lower, upper),
             method="bounded",
-            options={"xatol": max(axis_span * 1e-5, 1e-4)},
+            options={"xatol": 0.01},
         )
         scores[axis_name] = {
             "candidate_plane_offset_raw_units": float(fit.x),
