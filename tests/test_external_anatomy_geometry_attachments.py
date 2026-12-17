@@ -69,3 +69,10 @@ def test_variable_foot_sesamoids_are_optional_and_do_not_change_206_bones():
     assert all(item["geometry_status"] == "NOT_IMPORTED" for item in candidates)
     assert DATA["rig_target"]["joint_count"] == 126
     assert "optional anatomy layer" in DATA["integration_policy"]["accessory_bone_rule"]
+
+
+def test_reference_document_is_markdown_not_a_data_dump():
+    doc = (ROOT / "docs/EXTERNAL_ANATOMY_GEOMETRY_ATTACHMENTS_RU.md").read_text(encoding="utf-8")
+    assert doc.lstrip().startswith("# ")
+    assert "126" in doc
+    assert "skin weights" in doc
