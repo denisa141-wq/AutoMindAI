@@ -98,6 +98,15 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|External")
     void ClearExternalMorphWeights();
 
+    /** Applies the native Meta MHR 72 expression coefficients to shape_45..shape_116.
+     *  MHR coefficients are signed [-1,1] and are kept separate from semantic 0..1 morph layers.
+     */
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|External")
+    bool SetExternalMhrExpressionCoefficients(const TArray<float>& Coefficients);
+
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|External")
+    void ClearExternalMhrExpressionCoefficients();
+
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face")
     void ResetFacePose();
 
@@ -142,6 +151,10 @@ private:
     float NextBlinkTime = 0.f;
     TMap<FName, float> CurrentMorphWeights;
     TMap<FName, float> ExternalMorphWeights;
+    TArray<FName> MhrExpressionShapeKeyNames;
+    TArray<float> ExternalMhrExpressionCoefficients;
+    TArray<float> CurrentMhrExpressionCoefficients;
+    bool bMhrExpressionLayerNeedsRelease = false;
     float PreviousQualityTickInterval = 0.f;
     bool bHasQualityTickInterval = false;
 };
