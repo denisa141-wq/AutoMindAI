@@ -108,6 +108,17 @@ jobs:
           unzip -t "$RUNNER_TEMP/mhr/assets.zip"
           unzip -q "$RUNNER_TEMP/mhr/assets.zip" -d "$RUNNER_TEMP/mhr"
 
+      - name: Verify and preserve the official MHR asset license
+        run: |
+          set -euo pipefail
+          license="$RUNNER_TEMP/mhr/assets/LICENSE"
+          if [ ! -s "$license" ]; then
+            echo "Official MHR v1.0.1 assets.zip is missing its Apache-2.0 LICENSE file."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/mhr-blender-report"
+          cp "$license" "$RUNNER_TEMP/mhr-blender-report/MHR_ASSETS_LICENSE.txt"
+
       - name: Verify all seven FBX files against the SHA-256 manifest
         run: |
           python - "$RUNNER_TEMP/mhr/assets" <<'PY'
@@ -312,6 +323,7 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_morph_skin_audit.json
             ${{ runner.temp }}/mhr-blender-report/mhr_fbx_glb_correspondence.json
+            ${{ runner.temp }}/mhr-blender-report/MHR_ASSETS_LICENSE.txt
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
@@ -324,7 +336,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: automindai-mhr-lod0-editable-source
-          path: ${{ runner.temp }}/mhr-blender-report/automindai_mhr_primary_126.glb
+          path: |
+            ${{ runner.temp }}/mhr-blender-report/automindai_mhr_primary_126.glb
+            ${{ runner.temp }}/mhr-blender-report/MHR_ASSETS_LICENSE.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
