@@ -57,10 +57,10 @@ jobs:
           path = pathlib.Path(sys.argv[1])
           data = path.read_bytes()
           expected = "4360e0abeed7892e2585f257857b6d2d040af85d"
-          actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest()
+          actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
           if actual != expected:
               raise SystemExit(f"Écorché Git blob SHA mismatch: {actual}")
-          pathlib.Path(str(path) + ".sha256").write_text(hashlib.sha256(data).hexdigest() + "  ecorche.glb\\n")
+          pathlib.Path(str(path) + ".sha256").write_text(hashlib.sha256(data).hexdigest() + "  ecorche.glb\n")
           PY
           grep -q "CC BY-SA 4.0" "$dest/LICENSE.md"
           grep -q "BodyParts3D" "$dest/ATTRIBUTION.md"
