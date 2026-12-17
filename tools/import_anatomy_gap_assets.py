@@ -131,7 +131,7 @@ def transform_bodyexplorer_bp3d(obj, center: Vector):
     """Match BodyExplorer's published BP3D -> scene axes, with mm -> UE cm."""
     obj.data = obj.data.copy()
     obj.data.transform(obj.matrix_world)
-    obj.matrix_world.identity()
+    obj.matrix_world = Matrix.Identity(4)
     for vertex in obj.data.vertices:
         x, y, z = vertex.co
         vertex.co = Vector(((x - center.x) * 0.1,
@@ -321,7 +321,7 @@ def human_muscle_rig_gap_import(args, ecorche, bodyexplorer_mapping, report):
         for modifier in [m for m in obj.modifiers if m.type == "ARMATURE"]:
             bpy.ops.object.modifier_apply(modifier=modifier.name)
         obj.data.transform(obj.matrix_world)
-        obj.matrix_world.identity()
+        obj.matrix_world = Matrix.Identity(4)
         uv_layer = obj.data.uv_layers.active
         if uv_layer is None:
             raise RuntimeError("Human Muscle Rig connective mesh has no UV palette coordinates")
