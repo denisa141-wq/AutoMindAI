@@ -17,9 +17,9 @@ This folder is the destination for the separately generated FBX reference assets
 
 ## Expected assets
 
-- bodyexplorer-missing-structures.fbx — structures absent from Écorché by FMA/name comparison.
+- bodyexplorer-alternative-missing-structures.fbx — structures absent from Écorché by FMA/name comparison.
 - bodyexplorer-optional-sesamoid-variants.fbx — left/right foot sesamoid variants only. Hyoid is already supplied by the canonical 206-bone Z-Anatomy supplement and is deliberately not duplicated here.
-- human-muscle-rig-missing-connective.fbx — uncovered connective-layer structures such as the patellar ligament.
+- human-muscle-rig-alternative-connective.fbx — uncovered connective-layer structures such as the patellar ligament.
 - open-anatomy-female-reference.fbx — female skin, skeleton, grouped muscles, organs, vessels, nerves, breasts, reproductive organs and pelvic-floor reference geometry.
 - anatomy-coverage-report.json — exact extraction list, source identifiers and output hashes.
 
