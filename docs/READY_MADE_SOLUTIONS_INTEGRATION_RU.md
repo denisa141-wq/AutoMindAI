@@ -1,42 +1,56 @@
 # Готовые решения для AutoMindAI — план безопасного объединения
 
 Дата: 2026-12-17
-Статус: подготовка интеграции; production-код и MHR assets не изменялись.
+Статус: аудит источников завершён частично; сторонний код ещё не переносился.
 
-## Решение
+## Главное решение
 
-Не переносить целиком сторонний MetaHuman-проект и не заменять текущую архитектуру. AutoMindAI уже содержит UE 5.6 companion plugin, аутентифицированный loopback WebSocket, события речи, PCM-аудио, gaze и 72-коэффициентные MHR expression frames. Сторонние решения использовать как доноры отдельных независимых функций после проверки API, лицензии и версии UE.
+AutoMindAI уже содержит собственный UE 5.6 companion plugin, Qt/C++ host, аутентифицированный loopback WebSocket, потоковое PCM-аудио, gaze events и MHR expression transport на 72 коэффициента. Не заменять этот контур вторым Unreal backend. Внешний plugin использовать как reference/provider candidate, а функции подключать через адаптеры к существующим контрактам.
 
-## Кандидаты
+## Самый перспективный донор: isundahl/LLM_Plugin
 
-1. `k5s9fczcr7-wq/3DHumanAvatar` — Apache-2.0 исходный проект разговорного MetaHuman; UE 5.7, Python 3.11, llama.cpp, Faster-Whisper, voice cloning, gaze/gestures. Не переносить целиком: два платных UE-плагина, ограничения некоторых моделей/весов, и несовпадение UE 5.7 с целевым UE 5.6.
-2. `isundahl/LLM_Plugin` — Apache-2.0 UE plugin для локальных LLM/STT/TTS и character memory; опубликованный starter package ориентирован на UE 5.8. Рассматривать только после UE 5.6 compile/API compatibility audit и проверки third-party notices.
-3. `Charleeh/ecorche` — 634 анатомических mesh-объекта, 198 костей и 362 мышечных объекта; CC BY-SA 4.0. Только отдельный reference asset/staging. Не использовать как MHR skeleton, не переносить веса и учитывать ShareAlike перед распространением производных.
-4. `companionintelligence/CI-MetaHuman` — архитектурный ориентир C++ subsystem/phoneme timing, но PolyForm Noncommercial 1.0.0 и UE 5.8; код не переносить в коммерчески пригодную ветку без отдельного разрешения.
+Репозиторий: https://github.com/isundahl/LLM_Plugin
+Проверенные файлы: plugin README, AIQuickStart, integration.recipe.json, Build.cs, StarterModels и THIRD_PARTY_NOTICES.
 
-## Сохранить без изменений
+- Текущая документация указывает UE 5.8 и 5.9, Win64; native binaries ориентированы на Windows.
+- Plugin code Apache-2.0; при переносе сохранять LICENSE, NOTICE и attribution.
+- Содержит llama.cpp runtime, character sessions/memory, routing, allow-listed tool calls, sherpa-onnx STT (Parakeet), Pocket TTS и microphone capture.
+- Starter Core содержит около 3.33 GiB моделей/voice assets; source checkout не включает веса. CUDA — отдельный optional add-on.
+- Parakeet и Pocket model assets указаны как CC BY 4.0; Gemma assets — Apache 2.0. Нужны notices, pinned revisions и hashes.
+- UE 5.6 не заявлен как поддерживаемый. Нельзя подключать plugin целиком к AutoMindAI UE 5.6 до отдельной сборки и тестов.
+- MetaHuman Live Link bridge является optional companion и не должен автоматически заменять текущую MHR expression систему.
 
-- Официальный Meta MHR v1.0.1 LOD0, 126 костей, hierarchy, bind pose, morph targets и Skin Weights.
-- `AvatarFaceAnimationComponent`, `FaceCurveDriverComponent`, `MhrExpressionRuntimeComponent` и текущий 72-coefficient transport.
-- Qt/C++ host как управляющий и диагностический контур; Unreal остаётся presentation/runtime companion.
-- Текущий протокол аутентификации loopback и fail-closed поведение.
+### План совместимости
 
-## Порядок интеграции
+1. Сначала изучить только публичные provider interfaces и runtime contracts.
+2. Сравнить LLM/STT/TTS API с текущими C++20 conversation/voice contracts.
+3. Реализовать provider adapters внутри AutoMindAI, не импортируя второй WebSocket/session manager.
+4. Для STT сначала провести офлайн benchmark Parakeet vs Faster-Whisper на одинаковом русском/английском тестовом наборе; Parakeet v3 поддерживает европейские языки, но точность русского и latency на целевом железе ещё не измерены.
+5. Для TTS проверить русский язык, качество, latency, voice rights и CPU/GPU load. Pocket TTS нельзя объявлять заменой текущего голоса до теста.
+6. Для LLM сравнить русский диалог, tool-call safety, memory isolation и задержку на целевом ПК.
+7. Только после успешного UE 5.6 compile можно рассматривать port отдельных plugin modules; generated binaries из UE 5.8/5.9 не переносить.
 
-1. Сверить сторонние интерфейсы с текущим CompanionClientSubsystem и voice contracts; исключить дублирование транспорта.
-2. Сравнить STT/TTS backend contracts. Подключать только через provider adapters; не менять существующий протокол сообщений.
-3. Добавлять phoneme/viseme timing только как дополнительный источник событий в существующий face driver; один владелец записи face curves на кадр.
-4. Вынести gaze/gesture logic в отдельные компоненты только после сравнения с текущими контроллерами.
-5. Импортировать Écorché только в изолированную Blender reference collection с provenance, hash, axes/units и CC BY-SA attribution; никаких привязок к MHR до калибровки.
-6. UE 5.6 build и tests обязательны. UE 5.7/5.8 plugins не считать совместимыми без реальной компиляции.
+## Остальные кандидаты
+
+- `k5s9fczcr7-wq/3DHumanAvatar`: Apache-2.0 app, UE 5.7; local llama.cpp, Faster-Whisper, voice cloning, MetaHuman lipsync/gaze/gestures. Требует два платных Fab plugins и содержит third-party model/license caveats. Брать архитектурные идеи, не копировать целиком.
+- `Charleeh/ecorche`: 634 named meshes, 198 bones, 362 muscle meshes; CC BY-SA 4.0. Только отдельный Blender reference layer. Нет rig/poses, мужская модель; не заменять MHR-126 и не переносить веса. Любые распространяемые производные требуют соблюдения ShareAlike.
+- `companionintelligence/CI-MetaHuman`: C++ subsystem architecture and phoneme-timed face pipeline, но PolyForm Noncommercial 1.0.0 и UE 5.8. Только архитектурный ориентир, код не переносить в коммерчески пригодную ветку без отдельного разрешения.
+
+## Сохранить неизменными
+
+- Meta MHR v1.0.1 LOD0: 126 bones, canonical hierarchy, bind pose, morph targets and Skin Weights.
+- Existing `AvatarFaceAnimationComponent`, `FaceCurveDriverComponent`, `MhrExpressionRuntimeComponent` and 72-coefficient expression transport.
+- Qt/C++ host as orchestration/control plane; Unreal remains avatar presentation/runtime.
+- Existing loopback authentication, session ownership and fail-closed behavior.
 
 ## Запреты
 
-- Не копировать код/модели с несовместимыми или неясными лицензиями.
-- Не включать платные Fab plugins как обязательные зависимости.
-- Не заменять Faster-Whisper, голос, память или MHR без сравнительных тестов качества/задержки.
-- Не создавать или изменять production weights, skeleton, bind pose, morph targets либо анатомические attachment coordinates на основании догадок.
+- Не копировать код, веса или модели с неясными/несовместимыми лицензиями.
+- Не делать UE 5.8/5.9 plugin бинарной зависимостью UE 5.6.
+- Не дублировать microphone capture, dialogue router, session manager или запись facial curves.
+- Не менять production skeleton, bind pose, morph targets, geometry или skin weights без отдельного доказанного regression test.
+- Не выдавать потенциальную поддержку русского языка за проверенную точность.
 
-## Критерий готовности
+## Критерий допуска переноса
 
-Каждый перенос — отдельный небольшой PR с attribution/license notice, UE 5.6 compile, unit/automation tests и regression checks, подтверждающими неизменность MHR-126 и существующего facial pipeline.
+Отдельный небольшой PR: pinned upstream commit, сохранённые LICENSE/NOTICE, SBOM/provenance, UE 5.6 compile, unit/integration tests, измерения latency/quality и regression checks, подтверждающие неизменность MHR-126 и facial pipeline.
