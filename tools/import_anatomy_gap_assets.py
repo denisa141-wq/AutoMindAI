@@ -12,6 +12,7 @@ import collections
 import hashlib
 import json
 import math
+import sys
 import struct
 from pathlib import Path
 
@@ -54,7 +55,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--open-anatomy-catalog", required=True, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--report", required=True, type=Path)
-    return parser.parse_args()
+    # Blender keeps its own command-line arguments in sys.argv. Arguments
+    # intended for this script are placed after Blender's "--" separator.
+    # Parse only that suffix; otherwise argparse sees no required options.
+    try:
+        separator = sys.argv.index("--")
+    except ValueError:
+        argv = []
+    else:
+        argv = sys.argv[separator + 1:]
+    return parser.parse_args(argv)
 
 
 def read_json(path: Path):
