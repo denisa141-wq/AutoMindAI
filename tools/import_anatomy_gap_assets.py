@@ -91,6 +91,18 @@ def norm_name(value: str) -> str:
     return value
 
 
+def classify_bodyexplorer_row(row: dict) -> str:
+    name = row.get("name", "").lower()
+    if row.get("isTendon") or any(token in name for token in (
+        "ligament", "retinaculum", "membrane", "fascia", "aponeurosis",
+        "tendon", "tendinous arch", "tract"
+    )):
+        return "connective"
+    if "cartilage" in name:
+        return "cartilage"
+    return "muscle"
+
+
 def mesh_objects():
     return [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
 
@@ -207,6 +219,17 @@ def bodyexplorer_gap_import(args, ecorche, report):
         raise RuntimeError(f"Expected 106 missing FMA mesh records, got {len(missing_fma_rows)}")
     if len(missing_name_rows) != EXPECTED["bodyexplorer_missing_name_only_records"]:
         raise RuntimeError(f"Expected 4 name-only structures, got {len(missing_name_rows)}")
+    unique_missing_fma = {}
+    for row in missing_fma_rows:
+        unique_missing_fma.setdefault(row["fmaId"], row)
+    category_counts = dict(collections.Counter(
+        classify_bodyexplorer_row(row) for row in unique_missing_fma.values()
+    ))
+    expected_categories = {"muscle": 81, "connective": 10, "cartilage": 2}
+    if category_counts != expected_categories:
+        raise RuntimeError(f"BodyExplorer anatomy category mismatch: {category_counts}")
+    if any(classify_bodyexplorer_row(row) != "connective" for row in missing_name_rows):
+        raise RuntimeError("The four no-FMA missing structures are expected to be fascia/connective tissue")
 
     anatomy_objects = import_glb(args.bodyexplorer_anatomy)
     if len(anatomy_objects) != EXPECTED["bodyexplorer_anatomy_meshes"]:
@@ -228,10 +251,12 @@ def bodyexplorer_gap_import(args, ecorche, report):
         args.output_dir / "bodyexplorer-missing-structures.fbx", selected
     )
     report["bodyexplorer"]["missing_fma_ids"] = sorted(missing_fma_ids)
+    report["bodyexplorer"]["missing_unique_fma_counts_by_category"] = category_counts
+    report["bodyexplorer"]["missing_name_only_connective_meshes"] = len(missing_name_rows)
     report["bodyexplorer"]["missing_structures"] = [
         {"name": row["name"], "fma_id": row.get("fmaId") or None,
          "bp_id": row.get("bpId") or None, "source": row.get("source"),
-         "is_tendon": bool(row.get("isTendon"))}
+         "is_tendon": bool(row.get("isTendon")), "category": classify_bodyexplorer_row(row)}
         for row in missing_rows
     ]
 
