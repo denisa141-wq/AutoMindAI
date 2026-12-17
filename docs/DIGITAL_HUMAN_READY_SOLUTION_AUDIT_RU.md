@@ -121,11 +121,17 @@ Meta MHR v1.0.1 (126 костей) и Epic Games MetaHuman — разные си
 
 ### Текущий интеграционный слой
 
-В PR #292 расширен существующий `UMhrExpressionRuntimeComponent`:
-- добавлен явный opt-in режим `NvidiaAudio2FaceArkit52`; штатный `CompanionMhr72` остаётся режимом по умолчанию;
-- входные ARKit-каналы сопоставляются с реальными MetaHuman face curves через настраиваемую таблицу `Audio2FaceToMetaHumanCurveNames`; автоматических alias и догадок нет;
-- кадр отклоняется при отсутствующем/нечисловом/неfinite/вне диапазона значении, повторной временной метке, пустом или неоднозначном назначении;
-- кадры направляются в существующий `FaceCurveDriverComponent`, который остаётся единственным writer и объединяет внешний слой с эмоциями и visemes;
-- если Audio2Face поток прекращается, тайм-аут очищает внешний слой и разрешает штатному host MHR-72 потоку снова управлять лицом.
+Официальная документация Meta MHR v1.x уточняет структуру FBX: 117 shape keys включают 45 ключей идентичности и 72 лицевых выражения. Для каждого коэффициента `i` лицевого вектора используется `shape_(45+i)`. В проект добавлены versioned catalogs:
+- `assets/mhr_face_expression_catalog_v1.json` — все 72 коэффициента и соответствующие `shape_45..shape_116`;
+- `assets/a2f_arkit_to_mhr_v1.json` — 44 проверенных прямых/симметричных соответствия ARKit → MHR-72.
 
-Это интерфейсный слой, а не утверждение, что NVIDIA SDK/плагин уже установлен. Реальный SDK-to-ARKit путь, лицензированные веса и UE 5.6 runtime на целевой машине ещё требуется проверить. Код не меняет MHR-126 skeleton, bind pose, геометрию, morph targets или skin weights. До прохождения CI, нативной UE 5.6 сборки и визуального теста provider не включать в production.
+В PR #292 расширен существующий runtime:
+- `MhrNativeShapeKeys` направляет signed MHR coefficients [-1,1] в родные `shape_45..shape_116` через существующий `AvatarFaceAnimationComponent`; отдельного morph writer нет;
+- `NvidiaAudio2FaceArkit52` принимает именованные ARKit frames и преобразует 44 подтверждённых канала в 72 MHR коэффициента. Симметричные ARKit каналы распределяются только по соответствующим парным MHR каналам;
+- approximate cheekSquint, mouthRoll, mouthShrug и tongueOut не подменяются догадками. TongueOut требует отдельного управления родной цепью костей языка;
+- при прекращении потока тайм-аут очищает внешний MHR слой и возвращает управление штатному host MHR-72 потоку;
+- опциональный `MetaHumanFaceCurves` режим сохранён для отдельного Epic MetaHuman персонажа, но не считается доказательством совместимости с Meta MHR.
+
+UE 5.6 import validator теперь проверяет не только количество 117 morph targets, но и точные имена `shape_0..shape_116`. Это обязательное условие для native MHR expression mode.
+
+Ограничения: SDK формирует лицевую геометрию, а blendshape weights получают отдельным solver. SDK-to-ARKit output path всё ещё требуется проверить на целевом SDK/plugin build. C++ SDK имеет MIT; UE 5.6 plugin v2.5 заявлен MIT; Audio2Face-3D v3.0 weights распространяются по NVIDIA Open Model License. Для SDK нужны CUDA 12.8+, TensorRT 10.13+, Windows/Linux и Python 3.8–3.10; рекомендуются 4 GB VRAM и 8 GB RAM. Audio2Emotion использует отдельные условия. До успешной нативной UE 5.6 сборки, SDK frame test и визуальной проверки на disposable MHR avatar provider остаётся opt-in и не включается в production.
