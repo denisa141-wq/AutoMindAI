@@ -9,9 +9,9 @@ This folder is the destination for the separately generated FBX reference assets
 3. Import each FBX as Static Meshes.
 4. Disable Combine Meshes, Skeletal Mesh, skeleton assignment, animation import and automatic collision generation.
 5. Keep each donor source in a separate subfolder/collection:
-   - BodyExplorer missing anatomy structures
-   - BodyExplorer missing bones
-   - Human Muscle Rig connective tissue
+   - BodyExplorer alternate anatomy structures
+   - BodyExplorer optional sesamoid variants
+   - Human Muscle Rig alternative connective tissue
    - Open Anatomy 3D female reference
 6. Do not merge any donor geometry into the MHR avatar mesh.
 
