@@ -39,6 +39,7 @@ namespace
 UMhrExpressionRuntimeComponent::UMhrExpressionRuntimeComponent()
 {
     PrimaryComponentTick.bCanEverTick = true;
+    PrimaryComponentTick.bStartWithTickEnabled = true;
 }
 
 void UMhrExpressionRuntimeComponent::TickComponent(
