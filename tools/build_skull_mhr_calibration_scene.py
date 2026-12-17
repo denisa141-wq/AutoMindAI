@@ -532,6 +532,7 @@ def main():
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
     scene_units_before_import = scene_unit_settings(bpy.context.scene)
     embedded_fbx_settings = fbx_embedded_global_settings(a.mhr_fbx.resolve())
+    source_fbx_model_audit = fbx_source_model_node_audit(a.mhr_fbx.resolve())
     bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), **FBX_IMPORT_SETTINGS)
     scene_units_after_import = scene_unit_settings(bpy.context.scene)
     if scene_units_before_import != scene_units_after_import:
@@ -582,7 +583,8 @@ def main():
           "operator_rna_properties": fbx_operator_rna_properties(),
           "axis_source": "embedded_fbx_global_settings",
           "manual_axis_override_applied": False,
-          "embedded_axis_unit_metadata": embedded_fbx_settings},
+          "embedded_axis_unit_metadata": embedded_fbx_settings,
+          "source_model_node_audit": source_fbx_model_audit},
         "scene_unit_settings": {"before_import": scene_units_before_import,
           "after_import": scene_units_after_import},
         "armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world),
