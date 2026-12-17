@@ -52,7 +52,7 @@ def validate_glb(path: Path) -> dict:
     json_length, json_type = struct.unpack_from("<II", data, 12)
     if json_type != 0x4E4F534A or 20 + json_length > len(data):
         raise ValueError("Invalid GLB JSON chunk")
-    document = json.loads(data[20 : 20 + json_length].decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+    document = json.loads(data[20 : 20 + json_length].decode("utf-8").rstrip(" \t\r\n\0"))
     if document.get("asset", {}).get("version") != "2.0":
         raise ValueError("GLB asset.version is not 2.0")
     return {
@@ -160,7 +160,7 @@ def main() -> int:
         ],
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0
 
