@@ -41,13 +41,31 @@ def parse_args():
     return parser.parse_args(argv)
 
 
-def reset_scene():
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.cameras, bpy.data.lights):
-        for block in list(datablocks):
-            if block.users == 0:
-                datablocks.remove(block)
+def create_staging_scene():
+    """Create and activate an isolated scene without touching user data.
+
+    The original scene and its objects, meshes, materials, cameras and lights
+    remain in the .blend file unchanged. In background mode Blender normally
+    still provides a window context; fail closed if it does not, rather than
+    falling back to destructive cleanup of the current scene.
+    """
+    window = bpy.context.window
+    if window is None:
+        raise RuntimeError(
+            "Cannot activate an isolated staging scene: Blender window context "
+            "is unavailable. No existing scene data was modified."
+        )
+    original_scene = window.scene
+    staging_scene = bpy.data.scenes.new("AutoMindAI_Skull_Staging")
+    try:
+        window.scene = staging_scene
+    except Exception:
+        bpy.data.scenes.remove(staging_scene)
+        raise
+    staging_scene["staging_scene"] = True
+    staging_scene["preserved_original_scene"] = original_scene.name
+    staging_scene["integration_status"] = "STAGING_ONLY — SOURCE COORDINATES PRESERVED"
+    return staging_scene
 
 
 def collection(name):
@@ -189,10 +207,8 @@ def main():
         if not path.is_file():
             raise FileNotFoundError(path)
     args.out.mkdir(parents=True, exist_ok=True)
-    reset_scene()
-    scene = bpy.context.scene
+    scene = create_staging_scene()
     scene.unit_settings.system = "METRIC"
-    scene["integration_status"] = "STAGING_ONLY — SOURCE COORDINATES PRESERVED"
     scene["mhr_source_immutable"] = True
 
     mhr_collection = collection("MHR_126_SOURCE_IMMUTABLE")
