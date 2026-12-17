@@ -17,6 +17,9 @@ on:
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
+      - "tools/audit_mhr_morph_targets.py"
+      - "tests/test_audit_mhr_morph_targets.py"
+      - "tests/test_mhr_lod0_skin_weights.py"
       - "tools/export_mhr_primary_rig.py"
       - "tools/import_mhr_lods_into_unreal.py"
       - "tools/import_mhr_native_rig.py"
@@ -40,6 +43,9 @@ on:
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
+      - "tools/audit_mhr_morph_targets.py"
+      - "tests/test_audit_mhr_morph_targets.py"
+      - "tests/test_mhr_lod0_skin_weights.py"
       - "tools/export_mhr_primary_rig.py"
       - "tools/import_mhr_lods_into_unreal.py"
       - "tools/import_mhr_native_rig.py"
@@ -133,6 +139,12 @@ jobs:
             --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
             --output "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \
             --report "$RUNNER_TEMP/mhr-blender-report/mhr_primary_126_report.json"
+
+      - name: Audit exported canonical MHR GLB morph targets and skin weights
+        run: |
+          python tools/audit_mhr_morph_targets.py \\
+            --input "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \\
+            --report "$RUNNER_TEMP/mhr-blender-report/mhr_morph_skin_audit.json"
 
       - name: Import all seven real MHR FBX LODs and inspect rigs
         run: |
@@ -229,6 +241,7 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_rear.png
             ${{ runner.temp }}/mhr-blender-report/mhr_skeleton_preview_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr_morph_skin_audit.json
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
