@@ -16,7 +16,7 @@ namespace AutoMindAI::UnrealCompatibility
     {
         Unsupported,
         UE5Legacy,   // UE 5.0 - 5.3
-        UE5Modern,   // UE 5.4 - 5.6
+        UE5Modern,   // Mid-generation UE5 compatibility band
         UE5Latest    // UE 5.7 - 5.9
     };
 
