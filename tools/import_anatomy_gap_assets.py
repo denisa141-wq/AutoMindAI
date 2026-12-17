@@ -317,6 +317,7 @@ def human_muscle_rig_gap_import(args, ecorche, bodyexplorer_mapping, report):
         raise RuntimeError("Human Muscle Rig GLB has no connective material slot")
 
     extracted = []
+    extracted_cells = set()
     cells_total = int(metadata.get("palette", {}).get("cells", 512))
     for obj in objects:
         slots = {idx for obj_name, idx in connective_slot_indices if obj_name == obj.name}
@@ -368,7 +369,11 @@ def human_muscle_rig_gap_import(args, ecorche, bodyexplorer_mapping, report):
             new_obj["source_cell"] = cell
             new_obj["reference_only"] = True
             extracted.append(new_obj)
+            extracted_cells.add(cell)
 
+    missing_cells_without_geometry = sorted(set(missing_cells) - extracted_cells)
+    if missing_cells_without_geometry:
+        raise RuntimeError(f"Human Muscle Rig connective cells have no extracted geometry: {missing_cells_without_geometry}")
     if not extracted:
         raise RuntimeError("No missing Human Muscle Rig connective geometry extracted")
     report["human_muscle_rig"]["missing_connective_structures"] = [
