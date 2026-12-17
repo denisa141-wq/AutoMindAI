@@ -95,12 +95,18 @@ def source_glb_node_transform_audit(filepath):
 
 
 def read_source_node_transform_audit(filepath):
-    """Load and validate the read-only source-node audit JSON produced before Blender import."""
+    """Load a precomputed audit JSON or audit the original binary GLB directly."""
     path = Path(filepath)
     try:
-        audit = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError) as error:
-        raise ValueError("Source node audit must be valid UTF-8 JSON") from error
+        payload = path.read_bytes()
+    except OSError as error:
+        raise ValueError("Source node audit file cannot be read") from error
+    if payload[:4] == b"glTF":
+        return source_glb_node_transform_audit(path)
+    try:
+        audit = json.loads(payload.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError("Source node audit must be valid UTF-8 JSON or a binary GLB") from error
     if not isinstance(audit, dict):
         raise ValueError("Source node audit root must be an object")
     if not isinstance(audit.get("source_file"), str) or not audit["source_file"]:
