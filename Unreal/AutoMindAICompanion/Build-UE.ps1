@@ -95,5 +95,4 @@ if (-not (Test-Path -LiteralPath $builtDescriptor -PathType Leaf)) {
     throw "BuildPlugin returned success but the packaged plugin descriptor is missing: $builtDescriptor"
 }
 
-Write-Host "SUCCESS: Unreal Engine $major.$minor plugin package created at $PackageDirectory"
-exit 0
+Write-Host "SUCCESS: Unreal Engine $major.$minor plugin package created at $PackageDirectory" 
