@@ -16,6 +16,7 @@ report, and orthographic skull-only views for landmark calibration.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -28,6 +29,41 @@ EXPECTED_BONES = 126
 STL_OBJECTS = {
     "SKULL_CRANIAL_MAXILLA.stl": "VH_SKULL_CRANIAL_MAXILLA_SOURCE",
     "SKULL_MANDIBLE.stl": "VH_SKULL_MANDIBLE_SOURCE",
+}
+
+# Pinned byte-level identity from assets/skull_reference_stl_audit.v1.json.
+# Fail closed on a different file: this staging workflow is for the reviewed pair.
+EXPECTED_STL = {
+    "SKULL_CRANIAL_MAXILLA.stl": {
+        "size_bytes": 41478484,
+        "sha256": "45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647",
+        "triangle_count": 829568,
+    },
+    "SKULL_MANDIBLE.stl": {
+        "size_bytes": 3785484,
+        "sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4",
+        "triangle_count": 75708,
+    },
+}
+STL_IMPORT_SETTINGS = {
+    "global_scale": 1.0,
+    "use_scene_unit": False,
+    "forward_axis": "Y",
+    "up_axis": "Z",
+}
+MHR_FBX_IMPORT_SETTINGS = {
+    "use_manual_orientation": False,
+    "global_scale": 1.0,
+    "bake_space_transform": False,
+    "use_anim": False,
+    "ignore_leaf_bones": False,
+    "force_connect_children": False,
+    "automatic_bone_orientation": False,
+    "primary_bone_axis": "Y",
+    "secondary_bone_axis": "X",
+    "use_prepost_rot": True,
+    "axis_forward": "-Z",
+    "axis_up": "Y",
 }
 
 
@@ -83,18 +119,48 @@ def bounds_armature(armature):
     return {"min": lo, "max": hi, "extent": [hi[i] - lo[i] for i in range(3)]}
 
 
+def file_identity(path: Path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return {"size_bytes": path.stat().st_size, "sha256": digest.hexdigest()}
+
+
 def import_stl(path: Path, target):
     if not path.is_file():
         raise FileNotFoundError(path)
+    expected = EXPECTED_STL.get(path.name)
+    if expected is None:
+        raise RuntimeError(f"Unrecognized STL source filename: {path.name}")
+    identity = file_identity(path)
+    if identity["size_bytes"] != expected["size_bytes"] or identity["sha256"] != expected["sha256"]:
+        raise RuntimeError(
+            f"{path.name}: source identity mismatch; expected audited file "
+            f"{expected['size_bytes']} bytes / {expected['sha256']}, got "
+            f"{identity['size_bytes']} bytes / {identity['sha256']}"
+        )
     before = set(bpy.context.scene.objects)
     try:
         bpy.ops.preferences.addon_enable(module="io_mesh_stl")
     except Exception:
         pass
     if hasattr(bpy.ops.wm, "stl_import"):
-        bpy.ops.wm.stl_import(filepath=str(path.resolve()))
+        bpy.ops.wm.stl_import(
+            filepath=str(path.resolve()),
+            global_scale=STL_IMPORT_SETTINGS["global_scale"],
+            use_scene_unit=STL_IMPORT_SETTINGS["use_scene_unit"],
+            forward_axis=STL_IMPORT_SETTINGS["forward_axis"],
+            up_axis=STL_IMPORT_SETTINGS["up_axis"],
+        )
     elif hasattr(bpy.ops.import_mesh, "stl"):
-        bpy.ops.import_mesh.stl(filepath=str(path.resolve()))
+        bpy.ops.import_mesh.stl(
+            filepath=str(path.resolve()),
+            global_scale=STL_IMPORT_SETTINGS["global_scale"],
+            use_scene_unit=STL_IMPORT_SETTINGS["use_scene_unit"],
+            axis_forward=STL_IMPORT_SETTINGS["forward_axis"],
+            axis_up=STL_IMPORT_SETTINGS["up_axis"],
+        )
     else:
         raise RuntimeError("Blender STL importer is unavailable; enable io_mesh_stl")
     created = [obj for obj in bpy.context.scene.objects if obj not in before]
@@ -108,6 +174,9 @@ def import_stl(path: Path, target):
     obj["source_file"] = path.name
     obj["source_frame_status"] = "UNKNOWN — DO NOT ALIGN OR DEFORM"
     obj["source_mesh_immutable"] = True
+    obj["source_sha256"] = identity["sha256"]
+    obj["stl_import_settings"] = json.dumps(STL_IMPORT_SETTINGS, sort_keys=True)
+    obj["stl_axis_conversion"] = "IDENTITY_Y_FORWARD_Z_UP; RAW_NUMERIC_AXES_RETAINED"
     return obj
 
 
@@ -197,8 +266,17 @@ def main():
 
     mhr_collection = collection("MHR_126_SOURCE_IMMUTABLE")
     skull_collection = collection("REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_VISIBLE_HUMAN_PENDING")
-    bpy.ops.import_scene.fbx(filepath=str(args.fbx.resolve()), use_anim=False,
-                             automatic_bone_orientation=False)
+    scene_units_before_fbx = {
+        "system": str(scene.unit_settings.system),
+        "scale_length": float(scene.unit_settings.scale_length),
+    }
+    bpy.ops.import_scene.fbx(filepath=str(args.fbx.resolve()), **MHR_FBX_IMPORT_SETTINGS)
+    scene_units_after_fbx = {
+        "system": str(scene.unit_settings.system),
+        "scale_length": float(scene.unit_settings.scale_length),
+    }
+    if scene_units_before_fbx != scene_units_after_fbx:
+        raise RuntimeError("MHR FBX import unexpectedly changed Blender scene units")
     imported = list(scene.objects)
     armatures = [obj for obj in imported if obj.type == "ARMATURE"]
     meshes = [obj for obj in imported if obj.type == "MESH"]
@@ -229,8 +307,25 @@ def main():
         "schema_version": 1,
         "status": "STAGED_UNALIGNED",
         "blender_version": bpy.app.version_string,
+        "stl_import": {
+            "settings": dict(STL_IMPORT_SETTINGS),
+            "axis_conversion": "IDENTITY_Y_FORWARD_Z_UP; RAW_NUMERIC_AXES_RETAINED",
+            "global_scale_applied": 1.0,
+            "scene_unit_conversion": False,
+            "units": "UNKNOWN",
+            "handedness": "UNKNOWN",
+            "origin": "UNKNOWN",
+            "note": "Explicit identity axis mapping prevents a guessed orientation; it does not establish the source anatomical frame or physical units.",
+        },
+        "source_file_identity": {
+            path.name: {**file_identity(path), "expected": EXPECTED_STL[path.name]}
+            for path in (args.cranial, args.mandible)
+        },
         "mhr": {
             "source": str(args.fbx.name),
+            "fbx_import_settings": dict(MHR_FBX_IMPORT_SETTINGS),
+            "scene_units_before_fbx": scene_units_before_fbx,
+            "scene_units_after_fbx": scene_units_after_fbx,
             "bone_count": len(armature.data.bones),
             "head_bone": "c_head",
             "jaw_bone": "c_jaw",
@@ -240,9 +335,13 @@ def main():
         },
         "skull": [
             {"name": cranial.name, "source_file": args.cranial.name,
+             "matrix_world": [list(row) for row in cranial.matrix_world],
+             "object_scale": list(cranial.scale),
              "bounds_world": bounds_world(cranial), "vertex_count": len(cranial.data.vertices),
              "polygon_count": len(cranial.data.polygons)},
             {"name": mandible.name, "source_file": args.mandible.name,
+             "matrix_world": [list(row) for row in mandible.matrix_world],
+             "object_scale": list(mandible.scale),
              "bounds_world": bounds_world(mandible), "vertex_count": len(mandible.data.vertices),
              "polygon_count": len(mandible.data.polygons)},
         ],

@@ -27,7 +27,7 @@ def matrix(value, label):
 
 def validate_scene_report(report):
     warnings=[]
-    require(report.get("schema_version",1) in (1,2,3,4,5,6), "Unsupported scene report schema")
+    require(report.get("schema_version",1) in (1,2,3,4,5,6,7), "Unsupported scene report schema")
     schema = report.get("schema_version",1)
     require(report.get("status") == "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
             "Scene must remain measurement-only until anatomical landmarks are approved")
@@ -161,6 +161,42 @@ def validate_scene_report(report):
         alignment_warnings = visual.get("alignment_warnings", [])
         require(isinstance(alignment_warnings, list) and all(isinstance(x, str) for x in alignment_warnings),
                 "Invalid alignment warning list")
+    if schema >= 7:
+        require(proximity.get("center_distance_is_not_surface_distance") is True,
+                "AABB-center and nearest-surface measurements must remain distinct")
+        require(proximity.get("axis_and_scale_are_descriptive_not_registration_inputs") is True,
+                "Axis/scale diagnostics must not be used as automatic registration inputs")
+        for key in ("c_head_to_cranium_bounds_center_distance_m",
+                    "c_jaw_to_mandible_bounds_center_distance_m"):
+            value = proximity.get(key)
+            require(isinstance(value, (int, float)) and not isinstance(value, bool)
+                    and math.isfinite(float(value)) and value >= 0,
+                    f"Invalid AABB-center distance: {key}")
+        for key in ("cranium_object_transform", "mandible_object_transform"):
+            item = proximity.get(key) or {}
+            matrix(item.get("matrix_world"), f"alignment_diagnostics.{key}.matrix_world")
+            matrix(item.get("matrix_basis"), f"alignment_diagnostics.{key}.matrix_basis")
+            for field in ("object_scale_local", "object_scale_world",
+                          "local_aabb_dimensions", "world_aabb_dimensions", "world_aabb_center"):
+                numeric(item.get(field), 3, f"alignment_diagnostics.{key}.{field}")
+            center_distance = item.get("joint_head_to_world_aabb_center_distance_m")
+            require(isinstance(center_distance, (int, float)) and not isinstance(center_distance, bool)
+                    and math.isfinite(float(center_distance)) and center_distance >= 0,
+                    f"Invalid object center distance: {key}")
+            require(item.get("scale_baked_into_vertices") == "NOT_INFERABLE_FROM_OBJECT_SCALE_ALONE",
+                    f"Object scale must not be treated as proof of baked vertex scale: {key}")
+            require(item.get("axis_interpretation") == "WORLD_AABB_AXIS_ONLY_NOT_ANATOMICAL_ORIENTATION",
+                    f"World AABB axis must not be presented as anatomical orientation: {key}")
+        registration = report.get("registration_review") or {}
+        require(registration.get("status") == "BLOCKED_NO_REVIEWED_LANDMARKS"
+                and registration.get("method") == "paired_rigid_landmark_registration_without_scale"
+                and registration.get("minimum_correspondences") == 3
+                and registration.get("transform_computed") is False
+                and registration.get("transform_applied") is False
+                and registration.get("source_geometry_modified") is False,
+                "Registration must remain blocked until reviewed landmark correspondences exist")
+        require(registration.get("fit_residuals") is None,
+                "Uncomputed landmark registration cannot contain fabricated fit residuals")
 
     jaw_distance = (visual.get("alignment_diagnostics") or {}).get("c_jaw_to_mandible_surface", {}).get("distance_m")
     if jaw_distance is not None:
