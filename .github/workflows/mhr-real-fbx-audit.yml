@@ -12,6 +12,9 @@ on:
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "tools/build_anatomical_auxiliary_armature.py"
+      - "assets/anatomical_auxiliary_bones_v1.json"
+      - "tests/test_anatomical_auxiliary_bones_contract.py"
       - "assets/female_soft_tissue_anatomy_v1.json"
       - "tests/test_female_soft_tissue_calibration_workspace.py"
       - "tools/mhr_parent_chain.py"
@@ -48,6 +51,9 @@ on:
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "tools/build_anatomical_auxiliary_armature.py"
+      - "assets/anatomical_auxiliary_bones_v1.json"
+      - "tests/test_anatomical_auxiliary_bones_contract.py"
       - "assets/female_soft_tissue_anatomy_v1.json"
       - "tests/test_female_soft_tissue_calibration_workspace.py"
       - "tools/mhr_parent_chain.py"
@@ -219,6 +225,11 @@ jobs:
 
       - name: Test MHR rig compatibility audit
         run: python tests/test_mhr_rig_compatibility.py
+
+      - name: Verify auxiliary anatomy builder blocks uncalibrated input
+        run: |
+          blender --background --python-exit-code 1 --python tools/build_anatomical_auxiliary_armature.py -- --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" --catalog assets/anatomical_auxiliary_bones_v1.json --out "$RUNNER_TEMP/mhr-blender-report/auxiliary-anatomical-rig.blend" --report "$RUNNER_TEMP/mhr-blender-report/auxiliary-anatomical-rig-report.json" --validate-only
+          python -m pytest -q tests/test_anatomical_auxiliary_bones_contract.py
 
       - name: Audit MHR to AutoMindAI rig compatibility
         run: |
