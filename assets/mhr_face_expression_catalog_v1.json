@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source": "facebookresearch/MHR docs/face-expressions.md (MHR v1.x)",
+  "source": "facebookresearch/MHR v1.0.1 README.md and mhr/mhr.py confirm 45 identity + 72 face-expression blendshapes; official MHR face-expression documentation maps expression coefficient i to shape_(45+i).",
   "coefficient_count": 72,
   "coefficient_range": [
     -1,
