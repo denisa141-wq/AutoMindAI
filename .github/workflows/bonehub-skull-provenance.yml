@@ -45,6 +45,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bonehub-skull-source-match-report
-          path: \${{ runner.temp }}/bonehub-skull/source-match-report.json
+          path: ${{ runner.temp }}/bonehub-skull/source-match-report.json
           if-no-files-found: warn
           retention-days: 30
