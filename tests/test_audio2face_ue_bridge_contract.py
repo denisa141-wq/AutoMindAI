@@ -82,8 +82,7 @@ def test_audio2face_native_mhr_mapping_matches_versioned_json():
         indices = row["mhr_coefficient_indices"]
         padded = indices + [-1] * (4 - len(indices))
         expected = f'{{TEXT("{row["arkit_channel"]}"), {len(indices)}, {{{", ".join(map(str, padded))}}}}}'
-        with __import__("unittest").TestCase().subTest(channel=row["arkit_channel"]):
-            assert expected in source
+        assert expected in source, row["arkit_channel"]
 
 
 def test_native_mhr_output_preserves_signed_coefficients_and_single_writer():
