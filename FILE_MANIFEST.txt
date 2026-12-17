@@ -7,6 +7,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/ci.yml
+.github/workflows/ecorche-anatomy-reference.yml
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
@@ -24,6 +25,7 @@ TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
 Unreal/AutoMindAICompanion/Build-UE56.ps1
+Unreal/AutoMindAICompanion/Content/Anatomy/References/Ecorche/README.md
 Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
 Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md
 Unreal/AutoMindAICompanion/EYE_OPTICS_MATERIAL_PARAMETERS.md
@@ -79,6 +81,7 @@ assets/avatar_anatomy_reference.json
 assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
+assets/ecorche_anatomy_source.v1.json
 assets/external_anatomy_sources.v1.json
 assets/facial_feature_development_v1.json
 assets/female_soft_tissue_anatomy_v1.json
@@ -143,6 +146,7 @@ docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md
 docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
+docs/ECORCHE_ANATOMY_INTEGRATION_RU.md
 docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
 docs/FACIAL_FEATURE_DEVELOPMENT_STAGE1.md
 docs/FEMALE_SOFT_TISSUE_CALIBRATION_WORKSPACE.md
@@ -554,6 +558,7 @@ tools/hardware/check-smart.ps1
 tools/hardware_sensor_worker/HardwareSensorWorker.csproj
 tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
+tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
