@@ -1,11 +1,12 @@
 AutoMindAI current mainline source manifest (maintenance branch snapshot)
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
-Validate with: python tools/update_file_manifest.py --check
+
 
 .gitattributes
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
+.github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/ci.yml
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
@@ -17,6 +18,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -98,6 +100,7 @@ assets/open_anatomy_source_manifest.json
 assets/skull_mhr126_attachment.json
 assets/skull_mhr126_pose_audit.v1.json
 assets/skull_reference_stl_audit.v1.json
+blender-compatibility.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
@@ -139,6 +142,7 @@ docs/BACKUP_APPLICATION_INTEGRATION.md
 docs/BACKUP_FOLLOWUP.md
 docs/BACKUP_KEY_MIGRATION_PLAN.md
 docs/BACKUP_RECOVERY.md
+docs/BLENDER_COMPATIBILITY.md
 docs/BUILD_RU.md
 docs/CANORA_SETUP_RU.md
 docs/CHANGELOG.md
@@ -588,4 +592,3 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
