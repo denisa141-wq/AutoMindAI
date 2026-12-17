@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "plugin": "AutoMindAICompanion",
-  "policy": "UE5.0-5.9-audited-target",
+  "policy": "UE5.0-5.9-compatibility-target",
   "supported_major_versions": [
     5
   ],
