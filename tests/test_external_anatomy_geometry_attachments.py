@@ -32,7 +32,13 @@ def test_opensim_muscle_paths_have_source_frame_coordinates_and_parameters():
         assert muscle["parameters"]["tendon_slack_length"] > 0
         for point in muscle["path_points"]:
             assert point["body_frame"]
-            assert len(point["location_m"]) == 3
+            if point["location_m"] is not None:
+                assert len(point["location_m"]) == 3
+            else:
+                assert point["coordinate_status"] == "FUNCTION_OF_JOINT_COORDINATE"
+                assert point["dynamic_location"]["coordinate_drivers"]["x"]
+                assert point["dynamic_location"]["coordinate_drivers"]["y"]
+                assert point["dynamic_location"]["functions"]
 
 
 def test_source_segment_dimensions_and_joint_reference_are_present():
