@@ -59,7 +59,7 @@ def test_reference_data_cannot_be_mistaken_for_mhr_skinning():
     assert policy["attach_to_mhr"] is False
     assert policy["transfer_skin_weights"] is False
     assert policy["enable_runtime_deformation"] is False
-    assert "only after a measured transform" in policy["mapping_rule"]
+    assert "only after a measured rigid/similarity transform" in policy["mapping_rule"]
 
 
 def test_variable_foot_sesamoids_are_optional_and_do_not_change_206_bones():
