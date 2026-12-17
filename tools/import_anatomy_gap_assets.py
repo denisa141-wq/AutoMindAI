@@ -25,6 +25,7 @@ EXPECTED = {
     "bodyexplorer_missing_fma_records": 106,
     "bodyexplorer_missing_name_only_records": 4,
     "bodyexplorer_missing_bones": 3,
+    "bodyexplorer_missing_bone_mesh_records": 6,
     "open_anatomy_catalog_entries": 147,
     "open_anatomy_female_meshes": 133,
 }
@@ -236,25 +237,33 @@ def bodyexplorer_gap_import(args, ecorche, report):
 
     ecorche_bone_fma = {x.get("fma") for x in ecorche
                         if x.get("fma") and x.get("tissue") == "bone"}
+    name_occurrences = collections.Counter()
+    for row in bones:
+        name_occurrences[row["name"]] += 1
+        occurrence = name_occurrences[row["name"]]
+        row["glb_node_name"] = row["name"] if occurrence == 1 else f'{row["name"]} ({occurrence})'
     missing_bone_rows = [row for row in bones if row.get("fma_id") not in ecorche_bone_fma]
     missing_bone_ids = {row["fma_id"] for row in missing_bone_rows if row.get("fma_id")}
     if len(missing_bone_ids) != EXPECTED["bodyexplorer_missing_bones"]:
         raise RuntimeError(f"Expected 3 missing bone FMA IDs, got {len(missing_bone_ids)}")
+    if len(missing_bone_rows) != EXPECTED["bodyexplorer_missing_bone_mesh_records"]:
+        raise RuntimeError(f"Expected 6 missing bone mesh records, got {len(missing_bone_rows)}")
 
     skeleton_objects = import_glb(args.bodyexplorer_skeleton)
     if len(skeleton_objects) != EXPECTED["bodyexplorer_bone_meshes"]:
         raise RuntimeError(f"Expected 201 BodyExplorer bone meshes, got {len(skeleton_objects)}")
     skeleton_by_name = {obj.name: obj for obj in skeleton_objects}
-    absent_bones = sorted({row["name"] for row in missing_bone_rows} - set(skeleton_by_name))
+    absent_bones = sorted({row["glb_node_name"] for row in missing_bone_rows} - set(skeleton_by_name))
     if absent_bones:
         raise RuntimeError("BodyExplorer skeleton GLB is missing mapped bones: " + ", ".join(absent_bones))
     selected_bones = []
     for row in missing_bone_rows:
-        obj = skeleton_by_name[row["name"]]
+        obj = skeleton_by_name[row["glb_node_name"]]
         transform_bodyexplorer_bp3d(obj, center)
         obj["source_id"] = "bodyexplorer"
         obj["fma_id"] = row["fma_id"]
         obj["bp_id"] = row.get("bp_id", "")
+        obj["source_node_name"] = row["glb_node_name"]
         obj["reference_only"] = True
         selected_bones.append(obj)
     report["bodyexplorer"]["missing_bone_objects"] = export_selected(
