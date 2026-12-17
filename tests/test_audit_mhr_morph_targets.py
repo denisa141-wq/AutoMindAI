@@ -36,6 +36,7 @@ def make_glb(path, sparse_indices=(1, 2)):
         "meshes": [{"extras": {"targetNames": ["shape_0"]}, "primitives": [{
             "attributes": {"POSITION": 0}, "targets": [{"POSITION": 1}],
         }]}],
+        "nodes": [{"mesh": 0, "skin": 0}],
         "skins": [{"joints": list(range(126))}],
     }
     encoded = json.dumps(doc, separators=(",", ":")).encode()
