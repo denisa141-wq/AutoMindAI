@@ -462,7 +462,7 @@ def main():
     mesh_rows = [{"name": o.name, "vertices": len(o.data.vertices), "polygons": len(o.data.polygons),
                   "bounds_world": bounds(o), "world_matrix": matrix_rows(o.matrix_world),
                   "world_scale": vector(o.matrix_world.to_scale())} for o in (cranium, mandible)]
-    report = {"schema_version": 4, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
+    report = {"schema_version": 5, "status": "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
       "blender_version": bpy.app.version_string,
       "source_files": {"mhr_fbx": a.mhr_fbx.name, "skull_glb": a.skull_glb.name},
       "mhr": {"armature": rig.name, "joint_count": len(rig.data.bones),
