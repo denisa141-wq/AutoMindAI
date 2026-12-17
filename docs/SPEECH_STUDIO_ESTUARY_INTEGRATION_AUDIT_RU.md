@@ -65,3 +65,55 @@
 - Keep one active face-curve writer.
 - Local inference remains possible offline; cloud services stay opt-in.
 - No third-party model or binary is copied into production without pinned source, hash, license and reproducible validation.
+
+## Дополнительные кандидаты, найденные 2026-12-17
+
+### sherpa-onnx — приоритетный C++ speech-runtime benchmark
+
+Репозиторий: https://github.com/k2-fsa/sherpa-onnx
+
+- Поддерживает offline/streaming ASR, TTS, VAD, diarization, speech enhancement, keyword spotting и forced alignment.
+- Есть C/C++ API и поддержка Windows, Linux, Android и x86_64/ARM64.
+- Это близкий по языку и платформам кандидат для Qt/C++ host.
+- Использовать как optional backend/benchmark через существующие voice contracts. Проверить конкретные русские модели, лицензии каждой модели, бинарные зависимости и задержку на целевом железе.
+- Не добавлять второй microphone capture или второй turn/session coordinator.
+
+### whisper.cpp — альтернативный нативный ASR backend
+
+Репозиторий: https://github.com/ggml-org/whisper.cpp
+
+- C/C++ реализация Whisper, CPU/GPU/Vulkan пути, Windows и Android; подходит для оценки более компактного native deployment.
+- Рассматривать только как benchmark/optional provider против Faster-Whisper. Не заменять текущий worker без измерения WER/CER, русского распознавания, RTF, памяти и качества на автомобильном шуме.
+
+### DynaLM — дополнительный local LLM server
+
+Репозиторий: https://github.com/dynalm-project/dynalm
+
+- C++20, локальные GGUF модели, OpenAI-compatible API, Windows/Linux, Vulkan/CUDA и Apache-2.0 по заявлению репозитория.
+- Может быть альтернативным inference endpoint для уже существующего openai_compatible_provider, без встраивания второго LLM runtime в Qt host.
+- Перед использованием проверить pinned release, SBOM, GPU backend и модельные лицензии; не менять текущий provider по умолчанию.
+
+### OpenTalking — только reference, не импортировать целиком
+
+Репозиторий: https://github.com/datascale-ai/opentalking
+
+- Полный digital-human pipeline: LLM/STT/TTS, session state, interruption, subtitles, WebRTC и model backends.
+- Полезен для сверки сценариев и API contracts, но его WebRTC/WebUI/session orchestration дублируют существующий AutoMindAI control plane. Не переносить полный стек до отдельного аудита лицензии, зависимостей и архитектурного перекрытия.
+
+### Sonia Assistant — код не переносить
+
+Репозиторий: https://github.com/grigio/sonia-assistant
+
+- Reference по full-duplex audio, barge-in, turn detection и tool gating.
+- Репозиторий заявляет GPL-3.0 и построен вокруг TypeScript/Bun и внешних audio.cpp services; не копировать код в AutoMindAI. Допустимо изучать общие архитектурные идеи без заимствования кода.
+
+## Обновлённый приоритет сокращения сроков
+
+1. sherpa-onnx: короткий native C++ proof-of-concept и русский benchmark рядом с Faster-Whisper.
+2. Speech Studio: проверить локальный API как быстрый benchmark UI/engine, не как обязательную runtime dependency.
+3. whisper.cpp: проверить, даёт ли native worker выигрыш в поставке и ресурсах.
+4. DynaLM: сравнить через существующий OpenAI-compatible provider, если текущая модельная инфраструктура требует альтернативы.
+5. Audio2Face-3D: отдельная UE 5.6 calibration scene; никаких изменений production MHR rig/weights.
+6. OpenTalking/Sonia/UnrealVoiceAgent: архитектурные references; не переносить дублирующие control/session/audio layers.
+
+Для всех кандидатов решение о переносе принимается только после pinning upstream commit, проверки кода и лицензий, воспроизводимой сборки, русского тестового набора и сравнения CPU/RAM/VRAM/latency. Benchmark claims из README сторонних проектов не считаются результатом AutoMindAI.
