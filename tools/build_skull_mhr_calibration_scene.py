@@ -46,18 +46,137 @@ def fbx_embedded_global_settings(path):
         raise RuntimeError("Source FBX has no GlobalSettings/Properties70 block")
     number = fbx_importer.elem_props_get_number
     integer = fbx_importer.elem_props_get_integer
+
+    def required(getter, property_name):
+        # Do not silently substitute importer defaults: this report claims to
+        # describe values authored in this FBX file, not Blender fallbacks.
+        value = getter(properties, property_name, None)
+        if value is None:
+            raise RuntimeError(
+                "Source FBX GlobalSettings is missing required property %s"
+                % property_name.decode("ascii")
+            )
+        return value
+
     return {
         "fbx_version": int(version),
-        "unit_scale_factor": float(number(properties, b"UnitScaleFactor", 1.0)),
-        "original_unit_scale_factor": float(number(properties, b"OriginalUnitScaleFactor", 1.0)),
-        "front_axis": int(integer(properties, b"FrontAxis", 1)),
-        "front_axis_sign": int(integer(properties, b"FrontAxisSign", 1)),
-        "up_axis": int(integer(properties, b"UpAxis", 2)),
-        "up_axis_sign": int(integer(properties, b"UpAxisSign", 1)),
-        "coord_axis": int(integer(properties, b"CoordAxis", 0)),
-        "coord_axis_sign": int(integer(properties, b"CoordAxisSign", 1)),
+        "unit_scale_factor": float(required(number, b"UnitScaleFactor")),
+        "original_unit_scale_factor": float(required(number, b"OriginalUnitScaleFactor")),
+        "front_axis": int(required(integer, b"FrontAxis")),
+        "front_axis_sign": int(required(integer, b"FrontAxisSign")),
+        "up_axis": int(required(integer, b"UpAxis")),
+        "up_axis_sign": int(required(integer, b"UpAxisSign")),
+        "coord_axis": int(required(integer, b"CoordAxis")),
+        "coord_axis_sign": int(required(integer, b"CoordAxisSign")),
     }
 
+def fbx_source_model_node_audit(path, target_names=("c_head", "c_jaw")):
+    """Read authored FBX Model TRS/rotation properties and OO parent links.
+
+    This is source provenance only. It deliberately does not calculate or apply
+    a corrective transform and does not infer an anatomical hinge.
+    """
+    root, version = parse_fbx.parse(str(path))
+    objects = fbx_importer.elem_find_first(root, b"Objects")
+    connections = fbx_importer.elem_find_first(root, b"Connections")
+    if objects is None or connections is None:
+        raise RuntimeError("Source FBX must contain Objects and Connections sections")
+
+    models = {}
+    for model in fbx_importer.elem_find_iter(objects, b"Model"):
+        if not model.props or not model.elems:
+            continue
+        model_id = fbx_importer.elem_uuid(model)
+        name = fbx_importer.elem_name_ensure_class(model, b"Model")
+        props = fbx_importer.elem_find_first(model, b"Properties70")
+        vector_names = (
+            b"Lcl Translation", b"Lcl Rotation", b"Lcl Scaling",
+            b"PreRotation", b"PostRotation", b"RotationOffset",
+            b"RotationPivot", b"ScalingOffset", b"ScalingPivot",
+            b"GeometricTranslation", b"GeometricRotation", b"GeometricScaling",
+        )
+        vectors = {}
+        for prop_name in vector_names:
+            value = fbx_importer.elem_props_get_vector_3d(props, prop_name, None)
+            vectors[prop_name.decode("ascii")] = (
+                [float(component) for component in value] if value is not None else None
+            )
+        models[model_id] = {
+            "id": int(model_id),
+            "name": name,
+            "vectors": vectors,
+            "rotation_active": fbx_importer.elem_props_get_bool(props, b"RotationActive", None),
+            "rotation_order": fbx_importer.elem_props_get_enum(props, b"RotationOrder", None),
+            "inherit_type": fbx_importer.elem_props_get_enum(props, b"InheritType", None),
+        }
+
+    # FBX Connections may contain several OO links for non-Model objects
+    # (for example geometry/material scene relationships). Do not impose a
+    # global single-parent rule on every object in the file. Build the complete
+    # graph, then require an unambiguous chain only for each target Model and
+    # the Model ancestors actually traversed for the jaw/head audit.
+    parents_by_child = {}
+    non_model_oo_parents_by_child = {}
+    for connection in fbx_importer.elem_find_iter(connections, b"C"):
+        values = connection.props
+        if len(values) >= 3 and values[0] == b"OO":
+            child_id, parent_id = int(values[1]), int(values[2])
+            # FBX OO connections also link Models to non-Model objects such
+            # as NodeAttributes. Only Model->Model edges define the transform
+            # hierarchy used by Blender's FBX helper-node parent chain.
+            if child_id in models and parent_id in models:
+                parents_by_child.setdefault(child_id, set()).add(parent_id)
+            elif child_id in models:
+                non_model_oo_parents_by_child.setdefault(child_id, set()).add(parent_id)
+
+    by_name = {}
+    for model_id, model in models.items():
+        by_name.setdefault(model["name"].casefold(), []).append(model_id)
+
+    targets = {}
+    for target_name in target_names:
+        matches = by_name.get(target_name.casefold(), [])
+        if len(matches) != 1:
+            raise RuntimeError(
+                "Expected exactly one source FBX Model named %s; found %d"
+                % (target_name, len(matches))
+            )
+        chain = []
+        seen = {matches[0]}
+        cursor = matches[0]
+        while cursor in parents_by_child:
+            parent_ids = parents_by_child[cursor]
+            if len(parent_ids) != 1:
+                model_label = models.get(cursor, {}).get("name", str(cursor))
+                raise RuntimeError(
+                    "Ambiguous OO parent chain for audited Model %s (%s): %s"
+                    % (model_label, cursor, sorted(parent_ids))
+                )
+            parent_id = next(iter(parent_ids))
+            if parent_id in seen:
+                raise RuntimeError("Cycle detected in source FBX Model hierarchy")
+            seen.add(parent_id)
+            parent = models.get(parent_id)
+            if parent is None:
+                break
+            chain.append({"id": parent_id, "name": parent["name"]})
+            cursor = parent_id
+        targets[target_name] = {
+            "model": models[matches[0]],
+            "parent_chain_root_to_parent": list(reversed(chain)),
+        }
+
+    return {
+        "fbx_version": int(version),
+        "model_count": len(models),
+        "targets": targets,
+        "non_model_oo_parent_counts_for_targets": {
+            target_name: len(non_model_oo_parents_by_child.get(target["model"]["id"], set()))
+            for target_name, target in targets.items()
+        },
+        "method": "raw_source_fbx_model_properties_and_OO_connections_read_only",
+        "source_values_read_only": True,
+    }
 
 def fbx_operator_rna_properties():
     properties = bpy.ops.import_scene.fbx.get_rna_type().properties
@@ -419,6 +538,7 @@ def main():
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
     scene_units_before_import = scene_unit_settings(bpy.context.scene)
     embedded_fbx_settings = fbx_embedded_global_settings(a.mhr_fbx.resolve())
+    source_fbx_model_audit = fbx_source_model_node_audit(a.mhr_fbx.resolve())
     bpy.ops.import_scene.fbx(filepath=str(a.mhr_fbx.resolve()), **FBX_IMPORT_SETTINGS)
     scene_units_after_import = scene_unit_settings(bpy.context.scene)
     if scene_units_before_import != scene_units_after_import:
@@ -469,7 +589,8 @@ def main():
           "operator_rna_properties": fbx_operator_rna_properties(),
           "axis_source": "embedded_fbx_global_settings",
           "manual_axis_override_applied": False,
-          "embedded_axis_unit_metadata": embedded_fbx_settings},
+          "embedded_axis_unit_metadata": embedded_fbx_settings,
+          "source_model_node_audit": source_fbx_model_audit},
         "scene_unit_settings": {"before_import": scene_units_before_import,
           "after_import": scene_units_after_import},
         "armature_object_transform": {"matrix_world": matrix_rows(rig.matrix_world),
