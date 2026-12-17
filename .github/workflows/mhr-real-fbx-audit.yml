@@ -37,6 +37,11 @@ on:
       - ".github/workflows/mhr-real-fbx-audit.yml"
   pull_request:
     paths:
+      - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
+      - "tools/audit_mhr_fbx_glb_correspondence.py"
+      - "tests/test_mhr_fbx_glb_correspondence_contract.py"
+      - "assets/a2f_arkit_to_mhr_v1.json"
+      - "assets/mhr_face_expression_catalog_v1.json"
       - "tools/blender_import_mhr_fbx.py"
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
