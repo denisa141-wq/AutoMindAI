@@ -50,7 +50,7 @@ def make_glb(path, sparse_indices=(1, 2), weight_rows=None, joint_rows=None):
     }
     encoded = json.dumps(doc, separators=(",", ":")).encode()
     encoded += b" " * ((4 - len(encoded) % 4) % 4)
-    binary.extend(b"\\0" * ((4 - len(binary) % 4) % 4))
+    binary.extend(b"\0" * ((4 - len(binary) % 4) % 4))
     json_chunk = struct.pack("<II", len(encoded), 0x4E4F534A) + encoded
     bin_chunk = struct.pack("<II", len(binary), 0x004E4942) + binary
     total = 12 + len(json_chunk) + len(bin_chunk)
