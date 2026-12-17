@@ -355,6 +355,8 @@ class SkullContractTests(unittest.TestCase):
         self.assertIn('b"PostRotation"', source)
         self.assertIn('b"RotationOrder"', source)
         self.assertIn('fbx_importer.elem_find_iter(connections, b"C")', source)
+        self.assertIn('if child_id in models and parent_id in models:', source)
+        self.assertIn('non_model_oo_parents_by_child', source)
         self.assertIn('"parent_chain_root_to_parent"', source)
         self.assertIn('source_fbx_model_audit = fbx_source_model_node_audit', source)
         self.assertIn('"source_model_node_audit": source_fbx_model_audit', source)
