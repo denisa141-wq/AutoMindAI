@@ -167,6 +167,13 @@ def main():
     face_meshes = []
     face_points = []
     for mesh in source_meshes:
+        # Only the true body surface participates in facial review. FBX may
+        # import armature display shapes as meshes; they are not avatar skin.
+        armature_modifiers = [modifier for modifier in mesh.modifiers
+                              if modifier.type == "ARMATURE" and modifier.object == arm]
+        if not armature_modifiers:
+            mesh.hide_render = True
+            continue
         group_lookup = {group.name: group.index for group in mesh.vertex_groups}
         head_indices = {
             group_lookup[name] for name in ("c_head", "c_jaw")
