@@ -8,14 +8,16 @@ SPEC = ROOT / "assets" / "facial_feature_development_v1.json"
 
 def test_facial_preview_uses_exposure_safe_surface_lighting():
     source = (ROOT / "tools" / "render_mhr_skeleton_preview.py").read_text(encoding="utf-8")
-    assert "light_data.energy = 85" in source
-    assert "fill_data.energy = 28" in source
-    assert 'background.inputs["Strength"].default_value = 0.18' in source
-    assert "scene.view_settings.exposure = -0.8" in source
+    assert "light_data.energy = 12" in source
+    assert "fill_data.energy = 4" in source
+    assert 'background.inputs["Strength"].default_value = 0.05' in source
+    assert "scene.view_settings.exposure = -1.0" in source
     assert "MHR_Facial_Preview_Neutral_Matte" in source
     assert 'principled.inputs["Roughness"].default_value = 0.88' in source
     assert "mesh.data = mesh.data.copy()" in source
     assert "mesh.data.materials.clear()" in source
+    assert "facial_render_quality" in source
+    assert "clipped_ratio > 0.20" in source
 
 
 def test_facial_feature_spec_preserves_canonical_mhr_rig():
