@@ -16,7 +16,7 @@ import struct
 from pathlib import Path
 
 import bpy  # type: ignore
-from mathutils import Vector  # type: ignore
+from mathutils import Matrix, Vector  # type: ignore
 
 EXPECTED = {
     "bodyexplorer_anatomy_meshes": 467,
@@ -122,7 +122,7 @@ def world_bounds(objects):
 def bake_world_and_scale(obj, factor: float):
     obj.data = obj.data.copy()
     obj.data.transform(obj.matrix_world)
-    obj.matrix_world.identity()
+    obj.matrix_world = Matrix.Identity(4)
     for vertex in obj.data.vertices:
         vertex.co *= factor
 
@@ -208,7 +208,7 @@ def bodyexplorer_gap_import(args, ecorche, report):
     anatomy_objects = import_glb(args.bodyexplorer_anatomy)
     if len(anatomy_objects) != EXPECTED["bodyexplorer_anatomy_meshes"]:
         raise RuntimeError(f"Expected 467 BodyExplorer anatomy meshes, got {len(anatomy_objects)}")
-    _, _, center = world_bounds(anatomy_objects)
+    source_min, source_max, center = world_bounds(anatomy_objects)
     object_by_name = {obj.name: obj for obj in anatomy_objects}
     expected_names = {row["name"] for row in missing_rows}
     absent = sorted(expected_names - set(object_by_name))
@@ -260,8 +260,8 @@ def bodyexplorer_gap_import(args, ecorche, report):
     )
     report["bodyexplorer"]["missing_bones"] = missing_bone_rows
     report["bodyexplorer"]["source_bounds_mm"] = {
-        "min": list(world_bounds(anatomy_objects)[0]),
-        "max": list(world_bounds(anatomy_objects)[1]),
+        "min": list(source_min),
+        "max": list(source_max),
         "center": list(center),
     }
 
