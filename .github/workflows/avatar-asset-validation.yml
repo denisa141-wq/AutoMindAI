@@ -10,6 +10,8 @@ on:
       - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
       - "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/**"
       - "tests/test_audio2face_ue_bridge_contract.py"
+      - "tests/test_mhr_fbx_glb_correspondence_contract.py"
+      - "tools/audit_mhr_fbx_glb_correspondence.py"
       - "tools/validate_avatar_glb.py"
       - "tools/audit_oral_geometry.py"
       - "tools/validate_avatar_production_readiness.py"
@@ -78,7 +80,8 @@ jobs:
             tests/test_bind_balsam_avatar_morphs.py \
             tests/test_mhr_primary_rig_contract.py \
             tests/test_mhr_bone_name_catalog_contract.py \
-            tests/test_audio2face_ue_bridge_contract.py
+            tests/test_audio2face_ue_bridge_contract.py \\
+            tests/test_mhr_fbx_glb_correspondence_contract.py
 
       - name: Validate tracked source manifest
         run: python tools/update_file_manifest.py --check
