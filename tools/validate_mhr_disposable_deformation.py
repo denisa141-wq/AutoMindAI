@@ -119,6 +119,70 @@ def probe_pose(armature, mesh, bone_names, axis, degrees):
     }
 
 
+def probe_jaw_rotation_axes(source_armature, source_mesh, degrees=8.0):
+    """Measure c_jaw response independently around each local axis on fresh copies.
+
+    This is an axis-discovery probe, not an assertion that any candidate is the
+    production jaw-open axis. Visual direction and collision review remain required.
+    """
+    group = source_mesh.vertex_groups.get("c_jaw")
+    if group is None:
+        raise RuntimeError("Native MHR mesh has no c_jaw vertex group")
+    jaw_weights = []
+    for vertex in source_mesh.data.vertices:
+        weight = 0.0
+        for assignment in vertex.groups:
+            if assignment.group == group.index:
+                weight = assignment.weight
+                break
+        if weight > 0.0:
+            jaw_weights.append(weight)
+    if not jaw_weights:
+        raise RuntimeError("Native MHR c_jaw group has no weighted vertices")
+
+    candidates = {}
+    for axis in range(3):
+        armature, mesh = duplicate_pair(source_armature, source_mesh)
+        armature.animation_data_clear()
+        bone = armature.pose.bones.get("c_jaw")
+        if bone is None:
+            raise RuntimeError("Disposable MHR rig is missing c_jaw")
+        before = evaluated_positions(mesh)
+        bone.rotation_mode = "XYZ"
+        rotation = [0.0, 0.0, 0.0]
+        rotation[axis] = math.radians(degrees)
+        bone.rotation_euler = Euler(rotation, "XYZ")
+        bpy.context.view_layer.update()
+        after = evaluated_positions(mesh)
+        if len(before) != len(after):
+            raise RuntimeError("Jaw axis probe changed evaluated vertex count")
+        displacements = [
+            math.sqrt(sum((before[i][component] - after[i][component]) ** 2 for component in range(3)))
+            for i in range(len(before))
+        ]
+        changed = [distance for distance in displacements if distance > 1e-7]
+        candidates["local_xyz"[axis]] = {
+            "degrees": degrees,
+            "changed_vertex_count": len(changed),
+            "max_displacement": round(max(displacements, default=0.0), 9),
+            "mean_changed_displacement": round(sum(changed) / len(changed), 9) if changed else 0.0,
+            "status": "DEFORMS" if changed else "NO_DEFORMATION",
+        }
+        bpy.data.objects.remove(mesh, do_unlink=True)
+        bpy.data.objects.remove(armature, do_unlink=True)
+        if armature.data.users == 0:
+            bpy.data.armatures.remove(armature.data)
+    return {
+        "bone": "c_jaw",
+        "weighted_vertex_count": len(jaw_weights),
+        "weight_gt_005_vertex_count": sum(weight > 0.05 for weight in jaw_weights),
+        "max_weight": max(jaw_weights),
+        "axis_candidates": candidates,
+        "status": "PASS" if any(item["status"] == "DEFORMS" for item in candidates.values()) else "FAIL_NO_JAW_DEFORMATION",
+        "interpretation": "Axis candidates are measured only; production jaw-open axis requires visual anatomical review.",
+    }
+
+
 def run(fbx_path: Path, output_dir: Path):
     if not fbx_path.is_file():
         raise FileNotFoundError(fbx_path)
@@ -141,11 +205,12 @@ def run(fbx_path: Path, output_dir: Path):
         "left_knee": probe_pose(test_armature, test_mesh, ["l_lowleg"], 0, 20.0),
         "right_knee": probe_pose(test_armature, test_mesh, ["r_lowleg"], 0, 20.0),
     }
+    jaw_probe = probe_jaw_rotation_axes(source_armature, source_mesh)
     source_after = source_snapshot(source_armature, source_mesh)
     unchanged = source_before == source_after
     report = {
         "schema_version": 1,
-        "status": "PASS" if unchanged and all(item["status"] == "PASS" for item in probes.values()) else "FAIL",
+        "status": "PASS" if unchanged and all(item["status"] == "PASS" for item in probes.values()) and jaw_probe["status"] == "PASS" else "FAIL",
         "test_type": "native_mhr_disposable_duplicate_deformation_probe",
         "source_rig": source_before,
         "source_unchanged": unchanged,
@@ -155,6 +220,7 @@ def run(fbx_path: Path, output_dir: Path):
             "skin_weights_copied_without_modification": True,
         },
         "probes": probes,
+        "jaw_rotation_axis_probe": jaw_probe,
         "safety": {
             "source_armature_modified": False,
             "source_mesh_modified": False,
@@ -172,7 +238,7 @@ def run(fbx_path: Path, output_dir: Path):
     report_path = output_dir / "mhr_disposable_deformation_report.json"
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     bpy.ops.wm.save_as_mainfile(filepath=str(output_dir / "mhr_disposable_deformation_probe.blend"))
-    print(json.dumps({"status": report["status"], "source_unchanged": unchanged, "probes": probes}))
+    print(json.dumps({"status": report["status"], "source_unchanged": unchanged, "probes": probes, "jaw_rotation_axis_probe": jaw_probe}))
     if report["status"] != "PASS":
         raise RuntimeError("Disposable MHR deformation probe failed")
     return report
