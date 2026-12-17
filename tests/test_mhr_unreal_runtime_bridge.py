@@ -101,5 +101,42 @@ class MhrUnrealRuntimeBridgeTests(unittest.TestCase):
         self.assertIn("Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h", self.manifest)
 
 
+
+    def test_arkit_adapter_maps_only_reviewed_direct_channels(self):
+        expected = {
+            "browDownLeft": 0, "browDownRight": 1,
+            "eyeBlinkLeft": 12, "eyeBlinkRight": 13,
+            "jawOpen": 24, "mouthFrownLeft": 30, "mouthFrownRight": 31,
+            "mouthSmileLeft": 32, "mouthSmileRight": 33,
+        }
+        for channel, index in expected.items():
+            with self.subTest(channel=channel):
+                self.assertIn(f'TEXT("{channel}"), {index}', self.arkit_cpp)
+        self.assertIn("MhrPuckerLeftIndex = 40", self.arkit_cpp)
+        self.assertIn("MhrPuckerRightIndex = 41", self.arkit_cpp)
+        self.assertIn('FName(TEXT("mouthPucker"))', self.arkit_cpp)
+        self.assertNotIn("cheekPuffLeft", self.arkit_cpp)
+        self.assertNotIn("browInnerUpLeft", self.arkit_cpp)
+
+    def test_arkit_adapter_rejects_missing_nonfinite_and_out_of_range_channels(self):
+        self.assertIn("!Weight || !FMath::IsFinite(*Weight) || *Weight < 0.0f || *Weight > 1.0f", self.arkit_cpp)
+        self.assertIn("!Pucker || !FMath::IsFinite(*Pucker) || *Pucker < 0.0f || *Pucker > 1.0f", self.arkit_cpp)
+        self.assertIn("FrameIndex <= LastFrameIndex", self.arkit_cpp)
+
+    def test_arkit_adapter_uses_existing_single_face_writer_and_times_out(self):
+        self.assertIn("ExpressionRuntime->SetExternalProviderActive(true)", self.arkit_cpp)
+        self.assertIn("ExpressionRuntime->SubmitExpressionCoefficients(Coefficients)", self.arkit_cpp)
+        self.assertIn("ExpressionRuntime->SetExternalProviderActive(false)", self.arkit_cpp)
+        self.assertIn("ExpressionRuntime->ClearExpression()", self.arkit_cpp)
+        self.assertIn("FrameTimeoutSeconds", self.arkit_cpp)
+        self.assertIn("StopProvider()", self.arkit_cpp)
+        self.assertIn("SetExternalProviderActive(bool bActive)", self.bridge_h)
+        self.assertIn("if (bExternalProviderActive) return;", self.bridge_cpp)
+
+    def test_arkit_adapter_is_experimental_and_game_thread_scoped(self):
+        self.assertIn("SubmitArkitBlendshapeFrame", self.arkit_h)
+        self.assertIn("marshal SDK callbacks before invoking", self.arkit_h)
+        self.assertIn("MhrExpressionRuntimeComponent", self.arkit_h)
+
 if __name__ == "__main__":
     unittest.main()
