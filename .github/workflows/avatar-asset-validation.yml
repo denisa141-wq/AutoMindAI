@@ -91,8 +91,8 @@ jobs:
             tests/test_mhr_primary_rig_contract.py \
             tests/test_mhr_bone_name_catalog_contract.py \
             tests/test_audio2face_ue_bridge_contract.py \
-            tests/test_mhr_fbx_glb_correspondence_contract.py \\
-            tests/test_audit_mhr_morph_targets.py \\
+            tests/test_mhr_fbx_glb_correspondence_contract.py \
+            tests/test_audit_mhr_morph_targets.py \
             tests/test_mhr_lod0_skin_weights.py
 
       - name: Validate tracked source manifest
