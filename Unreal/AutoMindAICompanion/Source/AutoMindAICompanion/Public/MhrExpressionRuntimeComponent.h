@@ -10,7 +10,8 @@ class UFaceCurveDriverComponent;
 UENUM(BlueprintType)
 enum class EMhrExpressionOutput : uint8
 {
-    AvatarMorphTargets UMETA(DisplayName="Avatar morph targets"),
+    AvatarMorphTargets UMETA(DisplayName="Semantic avatar morph targets"),
+    MhrNativeShapeKeys UMETA(DisplayName="Native MHR shape_45..shape_116"),
     MetaHumanFaceCurves UMETA(DisplayName="MetaHuman face curves")
 };
 
@@ -24,8 +25,8 @@ enum class EMhrExpressionInput : uint8
 
 /**
  * Routes the reviewed 72-channel Meta MHR expression vector into exactly one
- * existing AutoMindAI facial output component. This component does not write
- * mesh morphs or animation curves itself.
+ * existing AutoMindAI facial output component. Native MHR mode preserves signed
+ * coefficients and drives the official shape_45..shape_116 expression keys.
  */
 UCLASS(ClassGroup=(AutoMindAI), meta=(BlueprintSpawnableComponent))
 class AUTOMINDAICOMPANION_API UMhrExpressionRuntimeComponent : public UActorComponent
@@ -68,9 +69,9 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|MHR")
     bool SubmitExpressionCoefficients(const TArray<float>& Coefficients);
 
-    /** Accepts a named ARKit frame from the NVIDIA ACE/Audio2Face Blueprint or SDK bridge.
-     *  Frames must be timestamp-monotonic; values must be finite and within [0,1].
-     *  This routes through the existing FaceCurveDriver (never a second face writer).
+    /** Accepts a named ARKit frame from the NVIDIA Audio2Face SDK/plugin bridge.
+     *  Native MHR mode maps reviewed ARKit channels into the official 72 expression
+     *  coefficients and shape_45..shape_116. MetaHuman mode uses explicit curve names.
      */
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|MHR|Audio2Face")
     bool SubmitAudio2FaceBlendshapeFrame(const TMap<FName, float>& BlendshapeWeights, int64 TimestampMicroseconds);
@@ -96,6 +97,7 @@ private:
     void HandleMhrExpressionFrame(const FString& Json);
     void ResolveTargetComponents();
     static float SafeWeight(float Value);
+    static float SafeSignedWeight(float Value);
     int64 LastAudio2FaceTimestampMicroseconds = -1;
     bool bAudio2FaceStreamActive = false;
     float LastAudio2FaceFrameSeconds = 0.0f;
