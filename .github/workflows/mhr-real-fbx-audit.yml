@@ -17,6 +17,7 @@ on:
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
+      - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
       - "tools/audit_mhr_morph_targets.py"
       - "tools/audit_mhr_fbx_glb_correspondence.py"
       - "tests/test_mhr_fbx_glb_correspondence_contract.py"
