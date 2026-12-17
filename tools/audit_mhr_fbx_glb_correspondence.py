@@ -108,10 +108,10 @@ def find_similarity_transform(source_points, glb_points, source_tree):
     best = None
 
     for rotation in axis_rotations():
-        rotated_extent = Vector((
+        rotated_extent = Vector([
             sum(abs(rotation[axis][component]) * glb_extent[component] for component in range(3))
             for axis in range(3)
-        ))
+        ])
         ratios = [
             source_extent[axis] / rotated_extent[axis]
             for axis in range(3)
@@ -214,7 +214,7 @@ def audit(fbx_path, glb_path):
     if (
         missing_bones or unexpected_bones or unmatched_glb_vertices or unmatched_source_vertices
         or weight_mismatch_vertices or maximum_position_error > position_tolerance
-        or maximum_weight_delta > WEIGHT_TOLERANCE
+        or maximum_weight_delta > WEIGHT_TOLERANCE or extent_error > 0.01
     ):
         status = "FAIL"
 
