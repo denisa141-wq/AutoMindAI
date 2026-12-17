@@ -149,6 +149,17 @@ def main():
     # Render the actual imported head surface in close-up views for facial
     # development. This is a camera/render operation only: no mesh, rig,
     # morph target, bind-pose or weight data is edited.
+    # FBX armature display shapes are separate helper objects. Hiding the
+    # armature object alone does not hide those meshes from the render engine.
+    # Suppress only these viewport helpers in this disposable preview scene;
+    # never alter the source body mesh or its skinning data.
+    armature_display_helpers = []
+    for pose_bone in arm.pose.bones:
+        helper = pose_bone.custom_shape
+        if helper is not None:
+            helper.hide_render = True
+            armature_display_helpers.append(helper.name)
+
     face_meshes = []
     face_points = []
     for mesh in source_meshes:
@@ -268,6 +279,7 @@ def main():
         "rendered_views": rendered_views,
         "facial_surface_views": facial_views,
         "facial_surface_meshes": [mesh.name for mesh in face_meshes],
+        "hidden_armature_display_helpers": sorted(set(armature_display_helpers)),
         "facial_surface_bounds_world": {"min": [round(float(v), 6) for v in face_low], "max": [round(float(v), 6) for v in face_high]},
         "source_meshes_hidden_from_render": len(source_meshes),
         "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Physical segment lengths are calculated from world-space endpoints after the armature object transform; local lengths are reported separately. Short-segment flags are relative review prompts, not anatomical failure verdicts. Original armature and source FBX are not modified. This is not a skin-deformation validation."
