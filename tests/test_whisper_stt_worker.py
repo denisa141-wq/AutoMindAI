@@ -59,6 +59,7 @@ class WhisperWorkerTests(unittest.TestCase):
     def test_error_text_is_bounded(self):
         result = WORKER._safe_error(RuntimeError("x" * 5000))
         self.assertLessEqual(len(result), WORKER.MAX_ERROR_BYTES)
+        self.assertNotIn('C:/private/', WORKER._safe_error(RuntimeError('C:/private/audio.wav')))
 
 
 if __name__ == "__main__":
