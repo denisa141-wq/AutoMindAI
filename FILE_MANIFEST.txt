@@ -1,8 +1,7 @@
 AutoMindAI current mainline source manifest (maintenance branch snapshot)
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
-
-
+Validate with: python tools/update_file_manifest.py --check
 .gitattributes
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/ara3dgen-export-proof.yml
@@ -21,7 +20,6 @@ Regenerate with: python tools/update_file_manifest.py
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
-FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -608,3 +606,4 @@ tools/validate_voice_pipeline.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
+FILE_MANIFEST.txt
