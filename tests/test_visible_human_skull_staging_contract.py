@@ -38,6 +38,28 @@ class VisibleHumanSkullStagingContract(unittest.TestCase):
         self.assertIn('axis_up=STL_IMPORT_SETTINGS["up_axis"]', source)
         self.assertIn('"IDENTITY_Y_FORWARD_Z_UP; RAW_NUMERIC_AXES_RETAINED"', source)
 
+    def test_mhr_fbx_import_settings_match_immutable_rig_contract(self):
+        tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
+        settings = literal_assignment(tree, "MHR_FBX_IMPORT_SETTINGS")
+        self.assertEqual(settings, {
+            "use_manual_orientation": False,
+            "global_scale": 1.0,
+            "bake_space_transform": False,
+            "use_anim": False,
+            "ignore_leaf_bones": False,
+            "force_connect_children": False,
+            "automatic_bone_orientation": False,
+            "primary_bone_axis": "Y",
+            "secondary_bone_axis": "X",
+            "use_prepost_rot": True,
+            "axis_forward": "-Z",
+            "axis_up": "Y",
+        })
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("bpy.ops.import_scene.fbx(filepath=str(args.fbx.resolve()), **MHR_FBX_IMPORT_SETTINGS)", source)
+        self.assertIn('"scene_units_before_fbx": scene_units_before_fbx', source)
+        self.assertIn('"scene_units_after_fbx": scene_units_after_fbx', source)
+
     def test_pinned_file_hashes_and_sizes_match_existing_audit(self):
         tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))
         expected = literal_assignment(tree, "EXPECTED_STL")
