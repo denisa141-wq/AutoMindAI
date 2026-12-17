@@ -29,6 +29,8 @@ on:
       - "tests/test_mhr_rig_compatibility.py"
       - "tests/test_mhr_primary_rig_contract.py"
       - "assets/mhr_expression_map_v1.json"
+      - "assets/a2f_arkit_to_mhr_v1.json"
+      - "assets/mhr_face_expression_catalog_v1.json"
       - ".github/workflows/mhr-real-fbx-audit.yml"
   pull_request:
     paths:
