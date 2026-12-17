@@ -4,6 +4,11 @@
 #include "Animation/AnimMontage.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Actor.h"
+#include "CompanionClientSubsystem.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonSerializer.h"
 
 UAvatarBehaviorDirectorComponent::UAvatarBehaviorDirectorComponent()
 {
@@ -17,14 +22,62 @@ void UAvatarBehaviorDirectorComponent::BeginPlay()
     ResolveAnimationInstance();
     NextNodTime = FMath::FRandRange(1.0f, 2.0f);
     NextGestureTime = FMath::FRandRange(GestureCooldownMinSeconds, GestureCooldownMaxSeconds);
+
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (UCompanionClientSubsystem* Client = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
+            {
+                Client->OnSpeechEvent.RemoveDynamic(this, &UAvatarBehaviorDirectorComponent::HandleSpeechEvent);
+                Client->OnSpeechEvent.AddDynamic(this, &UAvatarBehaviorDirectorComponent::HandleSpeechEvent);
+            }
+        }
+    }
 }
 
 void UAvatarBehaviorDirectorComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    if (UWorld* World = GetWorld())
+    {
+        if (UGameInstance* GameInstance = World->GetGameInstance())
+        {
+            if (UCompanionClientSubsystem* Client = GameInstance->GetSubsystem<UCompanionClientSubsystem>())
+            {
+                Client->OnSpeechEvent.RemoveDynamic(this, &UAvatarBehaviorDirectorComponent::HandleSpeechEvent);
+            }
+        }
+    }
     StopSpeakingGesture();
     AnimInstance = nullptr;
     BodyMesh = nullptr;
     Super::EndPlay(EndPlayReason);
+}
+
+void UAvatarBehaviorDirectorComponent::HandleSpeechEvent(const FString& Json)
+{
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+    {
+        return;
+    }
+
+    FString Type;
+    if (!Root->TryGetStringField(TEXT("type"), Type))
+    {
+        return;
+    }
+
+    if (Type == TEXT("speech.started"))
+    {
+        bAssistantThinking = false;
+        bAssistantSpeaking = true;
+    }
+    else if (Type == TEXT("speech.ended"))
+    {
+        bAssistantSpeaking = false;
+    }
 }
 
 void UAvatarBehaviorDirectorComponent::SetConversationSignals(
