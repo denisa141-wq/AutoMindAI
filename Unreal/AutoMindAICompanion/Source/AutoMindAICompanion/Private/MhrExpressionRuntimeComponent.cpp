@@ -84,6 +84,8 @@ void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame(const FString& Jso
 
     FString Type;
     if (!Root->TryGetStringField(TEXT("type"), Type)) return;
+    if (bExternalProviderActive) return;
+
     if (Type == TEXT("avatar.mhr.expression.cleared"))
     {
         ClearExpression();
