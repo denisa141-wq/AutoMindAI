@@ -103,8 +103,8 @@ def test_source_node_audit_rejects_glb_or_invalid_json(tmp_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     path = tmp_path / "source-node-audit.json"
-    path.write_bytes(b"glTF\\x02\\x00\\x00\\x00")
-    with pytest.raises(ValueError, match="valid UTF-8 JSON"):
+    path.write_bytes(b"not-json")
+    with pytest.raises(ValueError, match="valid UTF-8 JSON or a binary GLB"):
         module.read_source_node_transform_audit(path)
 
 
