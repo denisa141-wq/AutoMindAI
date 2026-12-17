@@ -88,6 +88,15 @@ This license applies to the current LSDB distribution, **not automatically to th
 
 Detailed machine-readable report: `assets/skull_reference_stl_audit.v1.json`.
 
+## Provenance cross-check — Dropbox source folder
+
+The connected Dropbox folder `/data skiliton` contains the two audited skull STL files and a separate archive named `Final 3D STL Models-stl (1).zip` with `MetaData (1).zip`. The latter archive's README identifies the University of Denver Center for Orthopaedic Biomechanics Visible Human lower-extremity geometry dataset and states CC BY 4.0. The official University of Denver dataset record confirms that this release contains pelvis-to-feet bones, lower-extremity muscles, cartilage and ligaments—not a skull/mandible model set:
+- https://digitalcommons.du.edu/visiblehuman/2/
+- Dataset DOI: https://doi.org/10.56902/COB.vh.2022.0
+- Andreassen et al., Scientific Data (2023): https://doi.org/10.1038/s41597-022-01905-2
+
+The archive was inspected: its final STL collection contains lower-extremity structures and no cranial or mandibular STL entries. Therefore its CC BY 4.0 license and metadata cannot be applied to `SKULL_CRANIAL_MAXILLA.stl` or `SKULL_MANDIBLE.stl`. The user's stated Visible Human origin remains recorded as user-provided provenance, but the exact skull dataset, subject, derivation and applicable license remain unverified. Keep repository redistribution and commercial use of the skull pair blocked until that exact source is matched.
+
 ## Blender staging tool
 
 Добавлен `tools/stage_visible_human_skull.py`. Скрипт рассчитан на Blender 4.2 и принимает официальный MHR LOD0 FBX плюс два STL. Он создаёт отдельные коллекции `MHR_126_SOURCE_IMMUTABLE` и `REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_VISIBLE_HUMAN_PENDING`, проверяет наличие 126 костей и `c_head`/`c_jaw`, сохраняет `.blend`, JSON-отчёт и шесть ортографических диагностических изображений исходной пары. Скрипт намеренно не совмещает меши и не меняет исходные вершины, bind pose, веса, иерархию или facial rig.
