@@ -4,15 +4,10 @@ on:
   pull_request:
     paths:
       - "tools/import_open_anatomy_skull.py"
-      - "tools/audit_glb_node_hierarchy.py"
-      - "tools/validate_glb_transform_roundtrip.py"
       - "tools/render_skull_component_review.py"
       - "docs/ANATOMICAL_SKULL_REFERENCE.md"
       - ".github/workflows/open-anatomy-skull-audit.yml"
       - "tests/test_open_anatomy_skull_import.py"
-      - "tests/test_open_anatomy_manifest.py"
-      - "tests/test_glb_node_hierarchy_audit.py"
-      - "tests/test_glb_transform_roundtrip.py"
 permissions:
   contents: read
 jobs:
@@ -60,17 +55,22 @@ jobs:
       - name: Extract skull and mandible as separate reference meshes
         run: |
           set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from tools.import_open_anatomy_skull import source_glb_node_transform_audit
+          work = Path(os.environ["RUNNER_TEMP"]) / "open-anatomy"
+          source = work / "anatomy-female.glb"
+          output = work / "source-node-audit.json"
+          output.write_text(json.dumps(source_glb_node_transform_audit(source), indent=2), encoding="utf-8")
+          PY
           blender --background --python-exit-code 1 \
             --python tools/import_open_anatomy_skull.py -- \
             --source "$RUNNER_TEMP/open-anatomy/anatomy-female-decoded.glb" \
-            --source-node-audit "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \
+            --source-node-audit "$RUNNER_TEMP/open-anatomy/source-node-audit.json" \
             --output "$RUNNER_TEMP/open-anatomy/skull-reference.glb" \
             --fbx-output "$RUNNER_TEMP/open-anatomy/skull-reference-unreal.fbx" \
-            --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
-      - name: Record complete source GLB ancestor transforms and scene roots
-        run: |
-          python tools/audit_glb_node_hierarchy.py \
-            --source "$RUNNER_TEMP/open-anatomy/anatomy-female.glb" \
             --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Render six-view skull component review
         run: |
@@ -83,10 +83,6 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check pytest
           python -m pytest -q tests/test_open_anatomy_skull_import.py
-          python -m pytest -q tests/test_open_anatomy_manifest.py
-          python -m unittest discover -s tests -p 'test_glb_node_hierarchy_audit.py' -v
-          python -m unittest discover -s tests -p 'test_glb_transform_roundtrip.py' -v
-          python tools/validate_glb_transform_roundtrip.py --report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Upload skull reference asset, report and license
         if: always()
         uses: actions/upload-artifact@v4

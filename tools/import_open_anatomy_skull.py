@@ -93,6 +93,42 @@ def source_glb_node_transform_audit(filepath):
         "transform_applied_by_audit": False,
     }
 
+
+def read_source_node_transform_audit(filepath):
+    """Load a precomputed audit JSON or audit the original binary GLB directly."""
+    path = Path(filepath)
+    try:
+        payload = path.read_bytes()
+    except OSError as error:
+        raise ValueError("Source node audit file cannot be read") from error
+    if payload[:4] == b"glTF":
+        return source_glb_node_transform_audit(path)
+    try:
+        audit = json.loads(payload.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError("Source node audit must be valid UTF-8 JSON or a binary GLB") from error
+    if not isinstance(audit, dict):
+        raise ValueError("Source node audit root must be an object")
+    if not isinstance(audit.get("source_file"), str) or not audit["source_file"]:
+        raise ValueError("Source node audit is missing source_file")
+    source_hash = audit.get("source_sha256")
+    if not isinstance(source_hash, str) or len(source_hash) != 64 or any(c not in "0123456789abcdef" for c in source_hash.lower()):
+        raise ValueError("Source node audit has an invalid source_sha256")
+    if audit.get("coordinate_values_are_source_glTF_values") is not True:
+        raise ValueError("Source node audit must preserve authored glTF coordinate values")
+    if audit.get("transform_applied_by_audit") is not False:
+        raise ValueError("Source node audit must not apply transforms")
+    nodes = audit.get("nodes")
+    if not isinstance(nodes, dict) or set(nodes) != set(EXPECTED_KEYS):
+        raise ValueError("Source node audit must contain exactly skull and mandible nodes")
+    for key in EXPECTED_KEYS:
+        node = nodes[key]
+        if not isinstance(node, dict) or str(node.get("node_name", "")).casefold() != key:
+            raise ValueError("Source node audit has an invalid '%s' node record" % key)
+        if node.get("source_node_transform_read_only") is not True:
+            raise ValueError("Source node audit '%s' transform must be read-only" % key)
+    return audit
+
 def object_bounds(objects):
     from mathutils import Vector
     points = [obj.matrix_world @ Vector(corner) for obj in objects if obj.type == "MESH" for corner in obj.bound_box]
@@ -411,7 +447,7 @@ def main():
     if not args.fbx_output.is_file() or args.fbx_output.stat().st_size <= 20: raise RuntimeError("Blender did not produce a valid skull reference FBX")
     glb_validation = validate_exported_asset(args.output, "GLB")
     fbx_validation = validate_exported_asset(args.fbx_output, "FBX")
-    report = {"status":"PASS_EXTRACTION" if glb_validation["status"] == "PASS" and fbx_validation["status"] == "PASS" else "EXPORTED_WITH_TOPOLOGY_WARNINGS","source_repository":"https://github.com/MervinR07/open-anatomy-3d","source_commit":SOURCE_COMMIT,"source_file":args.source.name,"source_sha256":sha256(args.source),"source_glb_node_transforms":source_glb_node_transform_audit(args.source_node_audit),"license":"CC BY 4.0","attribution_required":True,"catalog_keys":list(EXPECTED_KEYS),"matched_objects":matched,"mesh_objects":rows,"mesh_count":len(rows),"bounds_blender_world":bounds_before_export,"blender_version":bpy.app.version_string,"output_file":args.output.name,"output_bytes":args.output.stat().st_size,"unreal_fbx_file":args.fbx_output.name,"unreal_fbx_bytes":args.fbx_output.stat().st_size,"cleanup_policy":{"exact_duplicate_faces_only":True,"zero_area_faces_only":True,"zero_area_face_tolerance_world":1e-15,"coordinate_precision_world_units":0.0000001,"source_asset_modified":False,"welding_or_remeshing":False,"holes_filled":False,"degenerate_faces_removed_from_derived_reference_only":True,"normals_recalculated":False},"integration_policy":{"separate_anatomy_reference_layer":True,"bound_to_mhr":False,"mhr_126_bone_rig_modified":False,"facial_rig_modified":False,"skin_weights_modified":False,"jaw_articulation_binding":"not implemented; mandible retained separately"},"export_validation":{"glb":glb_validation,"fbx":fbx_validation},"limitations":["Educational visualization asset, not clinically validated.","Visual inspection and UE 5.6 import validation are required.","No automatic fit, skinning, retargeting, or MHR bone modification is performed."]}
+    report = {"status":"PASS_EXTRACTION" if glb_validation["status"] == "PASS" and fbx_validation["status"] == "PASS" else "EXPORTED_WITH_TOPOLOGY_WARNINGS","source_repository":"https://github.com/MervinR07/open-anatomy-3d","source_commit":SOURCE_COMMIT,"source_file":args.source.name,"source_sha256":sha256(args.source),"source_glb_node_transforms":read_source_node_transform_audit(args.source_node_audit),"license":"CC BY 4.0","attribution_required":True,"catalog_keys":list(EXPECTED_KEYS),"matched_objects":matched,"mesh_objects":rows,"mesh_count":len(rows),"bounds_blender_world":bounds_before_export,"blender_version":bpy.app.version_string,"output_file":args.output.name,"output_bytes":args.output.stat().st_size,"unreal_fbx_file":args.fbx_output.name,"unreal_fbx_bytes":args.fbx_output.stat().st_size,"cleanup_policy":{"exact_duplicate_faces_only":True,"zero_area_faces_only":True,"zero_area_face_tolerance_world":1e-15,"coordinate_precision_world_units":0.0000001,"source_asset_modified":False,"welding_or_remeshing":False,"holes_filled":False,"degenerate_faces_removed_from_derived_reference_only":True,"normals_recalculated":False},"integration_policy":{"separate_anatomy_reference_layer":True,"bound_to_mhr":False,"mhr_126_bone_rig_modified":False,"facial_rig_modified":False,"skin_weights_modified":False,"jaw_articulation_binding":"not implemented; mandible retained separately"},"export_validation":{"glb":glb_validation,"fbx":fbx_validation},"limitations":["Educational visualization asset, not clinically validated.","Visual inspection and UE 5.6 import validation are required.","No automatic fit, skinning, retargeting, or MHR bone modification is performed."]}
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status":report["status"],"mesh_count":report["mesh_count"],"output":str(args.output),"fbx_output":str(args.fbx_output),"duplicate_faces_removed":sum(r["duplicate_faces_removed"] for r in rows),"degenerate_faces_removed":sum(r["degenerate_faces_removed"] for r in rows)}))
     return 0

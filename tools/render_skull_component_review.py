@@ -76,7 +76,7 @@ def main():
             if "Specular IOR Level" in bsdf.inputs:
                 bsdf.inputs["Specular IOR Level"].default_value = 0.12
         skull.data.materials.append(material)
-        palette.append({"component_id": index + 1, "faces": len(faces), "material": material.name})
+        palette.append({"component_id": index + 1, "faces": len(faces), "material": material.name, "rgb": [round(float(channel), 4) for channel in rgb]})
         for face_index in faces:
             skull.data.polygons[face_index].material_index = index
     # Keep the mandible visible as a neutral contrasting object, not included in skull island counts.
@@ -124,38 +124,11 @@ def main():
         "top": Vector((0, 0, 1)),
         "bottom": Vector((0, 0, -1)),
     }
-    # Camera-facing numeric overlays; source geometry remains untouched.
-    component_centroids = []
-    for component_id, face_indices in enumerate(groups, start=1):
-        vertex_ids = {vertex_index for face_index in face_indices for vertex_index in skull.data.polygons[face_index].vertices}
-        world_points = [skull.matrix_world @ skull.data.vertices[index].co for index in vertex_ids]
-        centroid = sum(world_points, Vector((0.0, 0.0, 0.0))) / max(len(world_points), 1)
-        component_centroids.append({"component_id": component_id, "centroid": centroid})
-    label_collection = bpy.data.collections.new("Review_Labels_Overlay")
-    scene.collection.children.link(label_collection)
-    label_material = bpy.data.materials.new("Review_Label_White")
-    label_material.use_nodes = True
-    nodes = label_material.node_tree.nodes
-    nodes.clear()
-    emission = nodes.new("ShaderNodeEmission")
-    emission.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
-    output = nodes.new("ShaderNodeOutputMaterial")
-    label_material.node_tree.links.new(emission.outputs["Emission"], output.inputs["Surface"])
-    views = {
-        "front": Vector((0, -1, 0)),
-        "back": Vector((0, 1, 0)),
-        "left": Vector((-1, 0, 0)),
-        "right": Vector((1, 0, 0)),
-        "top": Vector((0, 0, 1)),
-        "bottom": Vector((0, 0, -1)),
-    }
+    # Keep the six anatomical views free of numeric overlays. Component IDs
+    # are shown in a separate color-keyed legend to avoid obscuring anatomy.
     for name, direction in views.items():
-        for obj in list(label_collection.objects):
-            bpy.data.objects.remove(obj, do_unlink=True)
         camera.location = target + direction * radius * 3.5
         camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-        # Fit the orthographic camera to the actual projected bounds for each view.
-        # A single 3D bounding-box diagonal wastes most of the image area.
         rotation = camera.rotation_euler.to_quaternion()
         camera_right = rotation @ Vector((1, 0, 0))
         camera_up = rotation @ Vector((0, 1, 0))
@@ -165,66 +138,6 @@ def main():
         projected_height = max(projected_y) - min(projected_y)
         camera_data.ortho_scale = max(projected_width, projected_height, 1e-3) * 1.28
 
-        # Put numeric IDs on a camera-facing plane in front of the model.
-        label_plane = target + direction * radius * 2.4
-        label_size = max(camera_data.ortho_scale * 0.018, 0.007)
-        min_gap = label_size * 1.65
-        placed = []
-        # Greedy screen-space collision avoidance. Keep each label near its projected centroid,
-        # but move crowded labels to the nearest free slot within the camera frame.
-        frame_limit = camera_data.ortho_scale * 0.47
-        golden_angle = math.pi * (3.0 - math.sqrt(5.0))
-        for item in component_centroids:
-            offset = item["centroid"] - target
-            desired_x, desired_y = offset.dot(camera_right), offset.dot(camera_up)
-            chosen = None
-            for attempt in range(500):
-                if attempt == 0:
-                    px, py = desired_x, desired_y
-                else:
-                    ring = math.sqrt(attempt) * min_gap * 0.72
-                    angle = attempt * golden_angle
-                    px = desired_x + math.cos(angle) * ring
-                    py = desired_y + math.sin(angle) * ring
-                px = max(-frame_limit, min(frame_limit, px))
-                py = max(-frame_limit, min(frame_limit, py))
-                if all((px - qx) ** 2 + (py - qy) ** 2 >= min_gap ** 2 for qx, qy in placed):
-                    chosen = (px, py)
-                    break
-            if chosen is None:
-                raise RuntimeError("Could not place non-overlapping label for component %d" % item["component_id"])
-            placed.append(chosen)
-
-            # Leader line connects the label to the projected component centroid.
-            # Both endpoints lie on the camera-facing overlay plane, so this is a
-            # screen-space pointer and does not alter or intersect source geometry.
-            start = label_plane + camera_right * desired_x + camera_up * desired_y
-            end = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
-            if (end - start).length > label_size * 0.35:
-                line_curve = bpy.data.curves.new("ComponentLeader_%03d" % item["component_id"], type="CURVE")
-                line_curve.dimensions = "3D"
-                line_curve.resolution_u = 1
-                line_curve.bevel_depth = label_size * 0.035
-                line_curve.bevel_resolution = 0
-                spline = line_curve.splines.new("POLY")
-                spline.points.add(1)
-                spline.points[0].co = (*start, 1.0)
-                spline.points[1].co = (*end, 1.0)
-                line_obj = bpy.data.objects.new("ComponentLeader_%03d" % item["component_id"], line_curve)
-                label_collection.objects.link(line_obj)
-                line_obj.data.materials.append(label_material)
-
-            curve = bpy.data.curves.new("ComponentID_%03d" % item["component_id"], type="FONT")
-            curve.body = str(item["component_id"])
-            curve.size = label_size
-            curve.align_x = "CENTER"
-            curve.align_y = "CENTER"
-            text_obj = bpy.data.objects.new("ComponentID_%03d" % item["component_id"], curve)
-            label_collection.objects.link(text_obj)
-            text_obj.location = label_plane + camera_right * chosen[0] + camera_up * chosen[1]
-            text_obj.rotation_euler = camera.rotation_euler
-            text_obj.data.materials.append(label_material)
-
         # Softer, lower-energy lighting prevents pale surfaces from clipping to white.
         light_obj.location = target + direction * radius * 2.0 + Vector((radius, -radius, radius))
         light_obj.rotation_euler = (target - light_obj.location).to_track_quat("-Z", "Y").to_euler()
@@ -233,12 +146,118 @@ def main():
     manifest = {
         "input": args.input.name,
         "views": [name + ".png" for name in views],
+        "legend_image": "component-legend.png",
         "component_count": len(groups),
         "components": palette,
         "policy": "Diagnostic visualization only. No geometry, topology, transforms, weights, or source assets are modified.",
     }
+    manifest["legend"] = [
+        {
+            "component_id": item["component_id"],
+            "face_count": item["faces"],
+            "material": item["material"],
+            "label_policy": "no numeric overlay on anatomy; see component-legend.png",
+        }
+        for item in palette
+    ]
+    # Render a high-contrast, two-column legend on an explicit white world background.
+    world = scene.world
+    world.use_nodes = True
+    world_nodes = world.node_tree.nodes
+    world_background = world_nodes.get("Background")
+    if world_background is None:
+        world_background = world_nodes.new("ShaderNodeBackground")
+    world_background.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    world_background.inputs["Strength"].default_value = 1.0
+    world_output = world_nodes.get("World Output")
+    if world_output is None:
+        world_output = world_nodes.new("ShaderNodeOutputWorld")
+    if not world_output.inputs["Surface"].is_linked:
+        world.node_tree.links.new(world_background.outputs["Background"], world_output.inputs["Surface"])
+
+    legend_collection = bpy.data.collections.new("Review_Component_Legend")
+    scene.collection.children.link(legend_collection)
+
+    def emission_material(name, color):
+        material = bpy.data.materials.new(name)
+        material.use_nodes = True
+        nodes = material.node_tree.nodes
+        nodes.clear()
+        emission = nodes.new("ShaderNodeEmission")
+        emission.inputs["Color"].default_value = (*color[:3], 1.0)
+        output = nodes.new("ShaderNodeOutputMaterial")
+        material.node_tree.links.new(emission.outputs["Emission"], output.inputs["Surface"])
+        return material
+
+    text_material = emission_material("Legend_Text_Black", (0.015, 0.015, 0.015))
+    add_legend_text = None
+
+    def add_legend_text(body, x, y, size):
+        text_curve = bpy.data.curves.new("LegendText", type="FONT")
+        text_curve.body = body
+        text_curve.size = size
+        text_obj = bpy.data.objects.new("LegendText", text_curve)
+        legend_collection.objects.link(text_obj)
+        text_obj.location = (x, y, 0.0)
+        text_obj.data.materials.append(text_material)
+
+    def add_swatch(item, x, y):
+        rgb = item.get("rgb", [0.5, 0.5, 0.5])
+        swatch_material = emission_material(
+            "Legend_Swatch_%03d" % item["component_id"], tuple(rgb)
+        )
+        mesh = bpy.data.meshes.new("LegendSwatchMesh_%03d" % item["component_id"])
+        mesh.from_pydata(
+            [(x, y, 0), (x + 0.28, y, 0),
+             (x + 0.28, y + 0.22, 0), (x, y + 0.22, 0)],
+            [], [(0, 1, 2, 3)]
+        )
+        mesh.materials.append(swatch_material)
+        swatch_obj = bpy.data.objects.new("LegendSwatch_%03d" % item["component_id"], mesh)
+        legend_collection.objects.link(swatch_obj)
+
+    add_legend_text("SKULL COMPONENT LEGEND", -4.55, 6.45, 0.34)
+    add_legend_text(
+        "Color identifies a disconnected mesh component; face count is a topology measure, not a bone count.",
+        -4.55, 5.95, 0.15
+    )
+    column_count = 2
+    rows_per_column = (len(palette) + column_count - 1) // column_count
+    column_x = (-4.55, 0.15)
+    row_pitch = 0.48
+    for index, item in enumerate(palette):
+        column = index // rows_per_column
+        row = index % rows_per_column
+        x = column_x[column]
+        y = 5.25 - row * row_pitch
+        add_swatch(item, x, y - 0.04)
+        add_legend_text(
+            "%03d  |  %s  |  %d faces" % (
+                item["component_id"], item["material"], item["faces"]
+            ),
+            x + 0.40, y, 0.145
+        )
+
+    camera.location = (0.0, 0.0, 20.0)
+    camera.rotation_euler = (0.0, 0.0, 0.0)
+    camera_data.ortho_scale = 10.0
+    # Hide anatomy meshes during the legend pass so they cannot cover text or swatches.
+    for obj in meshes:
+        obj.hide_render = True
+    scene.render.resolution_x = 1200
+    scene.render.resolution_y = 1600
+    scene.render.resolution_percentage = 100
+    scene.render.filepath = str((args.output_dir / "component-legend.png").resolve())
+    bpy.ops.render.render(write_still=True)
+
     (args.output_dir / "component-review-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"rendered_views": list(views), "component_count": len(groups)}))
+    legend_lines = ["SKULL COMPONENT LEGEND", "IDs correspond to colored disconnected mesh components."]
+    legend_lines.extend(
+        "%03d | %d faces | %s" % (item["component_id"], item["faces"], item["material"])
+        for item in palette
+    )
+    (args.output_dir / "component-legend.txt").write_text("\n".join(legend_lines) + "\n", encoding="utf-8")
+    print(json.dumps({"rendered_views": list(views), "component_count": len(groups), "leader_lines": 0}))
 
 if __name__ == "__main__":
     main()

@@ -70,3 +70,66 @@ def test_component_forensics_reports_each_island_without_mutation():
     assert "for edge in face.edges:" in source
     assert "obj.matrix_world @ vertex.co" in source
     assert "vertices are welded or modified" in source
+
+
+def test_source_node_audit_json_is_loaded_and_validated(tmp_path):
+    import importlib.util
+    import json
+
+    spec = importlib.util.spec_from_file_location("open_anatomy_import", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    node = lambda name: {
+        "node_name": name,
+        "source_node_transform_read_only": True,
+    }
+    audit = {
+        "source_file": "anatomy-female.glb",
+        "source_sha256": "a" * 64,
+        "nodes": {"skull": node("skull"), "mandible": node("mandible")},
+        "coordinate_values_are_source_glTF_values": True,
+        "transform_applied_by_audit": False,
+    }
+    path = tmp_path / "source-node-audit.json"
+    path.write_text(json.dumps(audit), encoding="utf-8")
+    assert module.read_source_node_transform_audit(path) == audit
+
+
+def test_source_node_audit_rejects_glb_or_invalid_json(tmp_path):
+    import importlib.util
+    import pytest
+
+    spec = importlib.util.spec_from_file_location("open_anatomy_import", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    path = tmp_path / "source-node-audit.json"
+    path.write_bytes(b"not-json")
+    with pytest.raises(ValueError, match="valid UTF-8 JSON or a binary GLB"):
+        module.read_source_node_transform_audit(path)
+
+
+
+def test_source_node_audit_accepts_original_binary_glb(tmp_path):
+    import importlib.util
+    import json
+    import struct
+
+    spec = importlib.util.spec_from_file_location("open_anatomy_import", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    document = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "nodes": [{"name": "skull"}, {"name": "mandible"}],
+    }
+    chunk = json.dumps(document, separators=(",", ":")).encode("utf-8")
+    chunk += b" " * ((4 - len(chunk) % 4) % 4)
+    total_length = 12 + 8 + len(chunk)
+    glb = struct.pack("<4sII", b"glTF", 2, total_length)
+    glb += struct.pack("<II", len(chunk), 0x4E4F534A) + chunk
+    path = tmp_path / "source.glb"
+    path.write_bytes(glb)
+    audit = module.read_source_node_transform_audit(path)
+    assert set(audit["nodes"]) == {"skull", "mandible"}
+    assert audit["source_file"] == "source.glb"
+    assert audit["transform_applied_by_audit"] is False
