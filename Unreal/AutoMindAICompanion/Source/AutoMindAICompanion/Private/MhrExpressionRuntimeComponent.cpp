@@ -17,28 +17,95 @@ namespace
         int32 Index;
     };
 
+    struct FA2FToMhrBinding
+    {
+        const TCHAR* ArkitName;
+        int32 TargetCount;
+        int32 TargetIndices[4];
+    };
+
     // Keep these reviewed indices synchronized with assets/mhr_expression_map_v1.json
     // and src/avatar/mhr_expression_adapter.cpp.
     constexpr FMhrMorphBinding MhrBindings[] = {
-        {TEXT("browDownLeft"), 0},
-        {TEXT("browDownRight"), 1},
-        {TEXT("cheekPuffLeft"), 2},
-        {TEXT("cheekPuffRight"), 3},
-        {TEXT("eyeBlinkLeft"), 12},
-        {TEXT("eyeBlinkRight"), 13},
-        {TEXT("browInnerUpLeft"), 22},
-        {TEXT("browInnerUpRight"), 23},
+        {TEXT("browDownLeft"), 0}, {TEXT("browDownRight"), 1},
+        {TEXT("cheekPuffLeft"), 2}, {TEXT("cheekPuffRight"), 3},
+        {TEXT("eyeBlinkLeft"), 12}, {TEXT("eyeBlinkRight"), 13},
+        {TEXT("browInnerUpLeft"), 22}, {TEXT("browInnerUpRight"), 23},
         {TEXT("jawOpen"), 24},
-        {TEXT("mouthFrownLeft"), 30},
-        {TEXT("mouthFrownRight"), 31},
-        {TEXT("mouthSmileLeft"), 32},
-        {TEXT("mouthSmileRight"), 33}
+        {TEXT("mouthFrownLeft"), 30}, {TEXT("mouthFrownRight"), 31},
+        {TEXT("mouthSmileLeft"), 32}, {TEXT("mouthSmileRight"), 33}
+    };
+
+    // Reviewed direct/symmetric ARKit -> MHR v1.x face_expr_coeffs mappings.
+    // Approximate cheekSquint, tongue, roll/shrug and other unverified channels
+    // are intentionally excluded; see assets/a2f_arkit_to_mhr_v1.json.
+    constexpr FA2FToMhrBinding A2FToMhrBindings[] = {
+        {TEXT("browDownLeft"), 1, {0, -1, -1, -1}},
+        {TEXT("browDownRight"), 1, {1, -1, -1, -1}},
+        {TEXT("cheekPuff"), 2, {2, 3, -1, -1}},
+        {TEXT("eyeBlinkLeft"), 1, {12, -1, -1, -1}},
+        {TEXT("eyeBlinkRight"), 1, {13, -1, -1, -1}},
+        {TEXT("eyeLookDownLeft"), 1, {14, -1, -1, -1}},
+        {TEXT("eyeLookDownRight"), 1, {15, -1, -1, -1}},
+        {TEXT("eyeLookOutLeft"), 1, {16, -1, -1, -1}},
+        {TEXT("eyeLookInRight"), 1, {17, -1, -1, -1}},
+        {TEXT("eyeLookInLeft"), 1, {18, -1, -1, -1}},
+        {TEXT("eyeLookOutRight"), 1, {19, -1, -1, -1}},
+        {TEXT("eyeLookUpLeft"), 1, {20, -1, -1, -1}},
+        {TEXT("eyeLookUpRight"), 1, {21, -1, -1, -1}},
+        {TEXT("browInnerUp"), 2, {22, 23, -1, -1}},
+        {TEXT("jawOpen"), 1, {24, -1, -1, -1}},
+        {TEXT("jawLeft"), 1, {25, -1, -1, -1}},
+        {TEXT("jawRight"), 1, {26, -1, -1, -1}},
+        {TEXT("jawForward"), 1, {27, -1, -1, -1}},
+        {TEXT("eyeSquintLeft"), 1, {28, -1, -1, -1}},
+        {TEXT("eyeSquintRight"), 1, {29, -1, -1, -1}},
+        {TEXT("mouthFrownLeft"), 1, {30, -1, -1, -1}},
+        {TEXT("mouthFrownRight"), 1, {31, -1, -1, -1}},
+        {TEXT("mouthSmileLeft"), 1, {32, -1, -1, -1}},
+        {TEXT("mouthSmileRight"), 1, {33, -1, -1, -1}},
+        {TEXT("mouthFunnel"), 4, {34, 35, 36, 37}},
+        {TEXT("mouthPressLeft"), 1, {38, -1, -1, -1}},
+        {TEXT("mouthPressRight"), 1, {39, -1, -1, -1}},
+        {TEXT("mouthPucker"), 2, {40, 41, -1, -1}},
+        {TEXT("mouthStretchLeft"), 1, {42, -1, -1, -1}},
+        {TEXT("mouthStretchRight"), 1, {43, -1, -1, -1}},
+        {TEXT("mouthDimpleLeft"), 1, {10, -1, -1, -1}},
+        {TEXT("mouthDimpleRight"), 1, {11, -1, -1, -1}},
+        {TEXT("mouthLowerDownLeft"), 1, {54, -1, -1, -1}},
+        {TEXT("mouthLowerDownRight"), 1, {55, -1, -1, -1}},
+        {TEXT("mouthLeft"), 1, {56, -1, -1, -1}},
+        {TEXT("mouthRight"), 1, {57, -1, -1, -1}},
+        {TEXT("noseSneerLeft"), 1, {60, -1, -1, -1}},
+        {TEXT("noseSneerRight"), 1, {61, -1, -1, -1}},
+        {TEXT("browOuterUpLeft"), 1, {66, -1, -1, -1}},
+        {TEXT("browOuterUpRight"), 1, {67, -1, -1, -1}},
+        {TEXT("eyeWideLeft"), 1, {68, -1, -1, -1}},
+        {TEXT("eyeWideRight"), 1, {69, -1, -1, -1}},
+        {TEXT("mouthUpperUpLeft"), 1, {70, -1, -1, -1}},
+        {TEXT("mouthUpperUpRight"), 1, {71, -1, -1, -1}}
     };
 }
 
 UMhrExpressionRuntimeComponent::UMhrExpressionRuntimeComponent()
 {
-    PrimaryComponentTick.bCanEverTick = false;
+    PrimaryComponentTick.bCanEverTick = true;
+    PrimaryComponentTick.bStartWithTickEnabled = true;
+}
+
+void UMhrExpressionRuntimeComponent::TickComponent(
+    float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+    Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+    if (!bAudio2FaceStreamActive || !GetWorld()) return;
+
+    const float Timeout = FMath::Clamp(Audio2FaceFrameTimeoutSeconds, 0.1f, 3.0f);
+    if (GetWorld()->GetTimeSeconds() - LastAudio2FaceFrameSeconds > Timeout)
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("AutoMindAI Audio2Face: frame stream timed out; releasing curves to neutral and returning control to host."));
+        ClearExpression();
+    }
 }
 
 void UMhrExpressionRuntimeComponent::BeginPlay()
@@ -86,10 +153,12 @@ void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame(const FString& Jso
     if (!Root->TryGetStringField(TEXT("type"), Type)) return;
     if (Type == TEXT("avatar.mhr.expression.cleared"))
     {
-        ClearExpression();
+        if (!bAudio2FaceStreamActive) ClearExpression();
         return;
     }
     if (Type != TEXT("avatar.mhr.expression")) return;
+    // The host remains the fallback source when the Audio2Face stream is inactive.
+    if (bAudio2FaceStreamActive) return;
 
     const TSharedPtr<FJsonObject>* Payload = nullptr;
     const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
@@ -115,7 +184,19 @@ void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame(const FString& Jso
             UE_LOG(LogTemp, Warning, TEXT("AutoMindAI MHR: rejected expression frame with a non-finite coefficient."));
             return;
         }
-        Coefficients.Add(static_cast<float>(FMath::Clamp(Number, 0.0, 1.0)));
+        if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
+        {
+            if (Number < -1.0 || Number > 1.0)
+            {
+                UE_LOG(LogTemp, Warning, TEXT("AutoMindAI MHR: native face coefficient is outside [-1,1]."));
+                return;
+            }
+            Coefficients.Add(static_cast<float>(Number));
+        }
+        else
+        {
+            Coefficients.Add(static_cast<float>(FMath::Clamp(Number, 0.0, 1.0)));
+        }
     }
 
     SubmitExpressionCoefficients(Coefficients);
@@ -126,6 +207,11 @@ float UMhrExpressionRuntimeComponent::SafeWeight(float Value)
     return FMath::IsFinite(Value) ? FMath::Clamp(Value, 0.0f, 1.0f) : 0.0f;
 }
 
+float UMhrExpressionRuntimeComponent::SafeSignedWeight(float Value)
+{
+    return FMath::IsFinite(Value) ? FMath::Clamp(Value, -1.0f, 1.0f) : 0.0f;
+}
+
 void UMhrExpressionRuntimeComponent::ResolveTargetComponents()
 {
     if (!bAutoFindTargetComponent || !GetOwner())
@@ -133,7 +219,8 @@ void UMhrExpressionRuntimeComponent::ResolveTargetComponents()
         return;
     }
 
-    if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets && !AvatarFaceComponent)
+    if ((OutputMode == EMhrExpressionOutput::AvatarMorphTargets ||
+         OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys) && !AvatarFaceComponent)
     {
         AvatarFaceComponent = GetOwner()->FindComponentByClass<UAvatarFaceAnimationComponent>();
     }
@@ -145,6 +232,10 @@ void UMhrExpressionRuntimeComponent::ResolveTargetComponents()
 
 bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<float>& Coefficients)
 {
+    if (bAudio2FaceStreamActive)
+    {
+        return false;
+    }
     if (Coefficients.Num() != 72)
     {
         UE_LOG(LogTemp, Warning,
@@ -154,6 +245,29 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
     }
 
     ResolveTargetComponents();
+
+    if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
+    {
+        if (!AvatarFaceComponent || !AvatarFaceComponent->FaceMesh)
+        {
+            UE_LOG(LogTemp, Warning,
+                TEXT("AutoMindAI MHR: native shape-key mode requires AvatarFaceAnimationComponent with the imported MHR FaceMesh."));
+            return false;
+        }
+        TArray<float> SignedCoefficients;
+        SignedCoefficients.Reserve(72);
+        for (const float Value : Coefficients)
+        {
+            if (!FMath::IsFinite(Value) || Value < -1.0f || Value > 1.0f)
+            {
+                UE_LOG(LogTemp, Warning,
+                    TEXT("AutoMindAI MHR: native face coefficients must be finite and within [-1,1]."));
+                return false;
+            }
+            SignedCoefficients.Add(SafeSignedWeight(Value));
+        }
+        return AvatarFaceComponent->SetExternalMhrExpressionCoefficients(SignedCoefficients);
+    }
 
     TMap<FName, float> MorphWeights;
     MorphWeights.Reserve(14);
@@ -166,6 +280,15 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
     // uses one symmetric channel, so combine them by arithmetic mean.
     MorphWeights.Add(TEXT("mouthPucker"),
         (SafeWeight(Coefficients[40]) + SafeWeight(Coefficients[41])) * 0.5f);
+
+    if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
+    {
+        if (!AvatarFaceComponent)
+            Warnings.Add(TEXT("MhrNativeShapeKeys mode requires AvatarFaceAnimationComponent."));
+        else if (!AvatarFaceComponent->FaceMesh)
+            Warnings.Add(TEXT("MhrNativeShapeKeys mode requires an imported MHR FaceMesh."));
+        return Warnings;
+    }
 
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {
@@ -214,15 +337,110 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
     return true;
 }
 
+bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame(
+    const TMap<FName, float>& BlendshapeWeights, int64 TimestampMicroseconds)
+{
+    if (InputProvider != EMhrExpressionInput::NvidiaAudio2FaceArkit52 ||
+        TimestampMicroseconds < 0 ||
+        TimestampMicroseconds <= LastAudio2FaceTimestampMicroseconds)
+    {
+        return false;
+    }
+
+    ResolveTargetComponents();
+
+    if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
+    {
+        if (!AvatarFaceComponent || !AvatarFaceComponent->FaceMesh)
+        {
+            return false;
+        }
+        TArray<float> Coefficients;
+        Coefficients.SetNumZeroed(72);
+        for (const FA2FToMhrBinding& Binding : A2FToMhrBindings)
+        {
+            const float* Weight = BlendshapeWeights.Find(FName(Binding.ArkitName));
+            if (!Weight || !FMath::IsFinite(*Weight) || *Weight < 0.0f || *Weight > 1.0f)
+            {
+                return false; // Require a complete validated frame; do not partially overwrite the native face.
+            }
+            for (int32 Target = 0; Target < Binding.TargetCount; ++Target)
+            {
+                const int32 Index = Binding.TargetIndices[Target];
+                if (Index < 0 || Index >= 72) return false;
+                Coefficients[Index] = *Weight;
+            }
+        }
+        if (!AvatarFaceComponent->SetExternalMhrExpressionCoefficients(Coefficients))
+        {
+            return false;
+        }
+        LastAudio2FaceTimestampMicroseconds = TimestampMicroseconds;
+        LastAudio2FaceFrameSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+        bAudio2FaceStreamActive = true;
+        return true;
+    }
+
+    if (OutputMode != EMhrExpressionOutput::MetaHumanFaceCurves ||
+        !FaceCurveDriver || FaceCurveDriver->bApplyAsMorphTargets ||
+        Audio2FaceToMetaHumanCurveNames.IsEmpty())
+    {
+        return false;
+    }
+    if (!FaceCurveDriver || FaceCurveDriver->bApplyAsMorphTargets ||
+        Audio2FaceToMetaHumanCurveNames.IsEmpty())
+    {
+        return false;
+    }
+
+    TMap<FName, float> Curves;
+    TSet<FName> UsedTargets;
+    for (const TPair<FName, FName>& Mapping : Audio2FaceToMetaHumanCurveNames)
+    {
+        if (Mapping.Key.IsNone() || Mapping.Value.IsNone() || UsedTargets.Contains(Mapping.Value))
+        {
+            return false;
+        }
+        UsedTargets.Add(Mapping.Value);
+
+        const float* Weight = BlendshapeWeights.Find(Mapping.Key);
+        if (!Weight)
+        {
+            return false; // Require a complete configured frame; never clear curves from a partial update.
+        }
+        if (!FMath::IsFinite(*Weight) || *Weight < 0.0f || *Weight > 1.0f)
+        {
+            return false;
+        }
+        Curves.Add(Mapping.Value, *Weight);
+    }
+
+    if (Curves.IsEmpty())
+    {
+        return false;
+    }
+
+    FaceCurveDriver->SetExternalFaceCurves(Curves);
+    LastAudio2FaceTimestampMicroseconds = TimestampMicroseconds;
+    LastAudio2FaceFrameSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
+    bAudio2FaceStreamActive = true;
+    return true;
+}
+
 void UMhrExpressionRuntimeComponent::ClearExpression()
 {
+    LastAudio2FaceTimestampMicroseconds = -1;
+    bAudio2FaceStreamActive = false;
+    LastAudio2FaceFrameSeconds = 0.0f;
     ResolveTargetComponents();
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {
-        if (AvatarFaceComponent)
-        {
-            AvatarFaceComponent->ClearExternalMorphWeights();
-        }
+        if (AvatarFaceComponent) AvatarFaceComponent->ClearExternalMorphWeights();
+        return;
+    }
+    if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
+    {
+        if (AvatarFaceComponent) AvatarFaceComponent->ClearExternalMhrExpressionCoefficients();
         return;
     }
 
@@ -236,6 +454,41 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetMetaHumanCurveInventoryWarnin
     const TArray<FName>& AvailableCurveNames) const
 {
     TArray<FString> Warnings;
+    if (InputProvider == EMhrExpressionInput::NvidiaAudio2FaceArkit52 &&
+        OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
+    {
+        return Warnings;
+    }
+    if (InputProvider == EMhrExpressionInput::NvidiaAudio2FaceArkit52 &&
+        OutputMode == EMhrExpressionOutput::MetaHumanFaceCurves)
+    {
+        if (AvailableCurveNames.IsEmpty())
+        {
+            Warnings.Add(TEXT("No MetaHuman curve inventory was supplied; Audio2Face targets remain unverified."));
+            return Warnings;
+        }
+        TSet<FName> Available;
+        for (const FName CurveName : AvailableCurveNames)
+        {
+            if (!CurveName.IsNone()) Available.Add(CurveName);
+        }
+        TSet<FName> Targets;
+        for (const TPair<FName, FName>& Mapping : Audio2FaceToMetaHumanCurveNames)
+        {
+            if (Mapping.Key.IsNone() || Mapping.Value.IsNone())
+            {
+                Warnings.Add(TEXT("Audio2Face mapping contains an empty source or target name."));
+                continue;
+            }
+            if (Targets.Contains(Mapping.Value))
+                Warnings.Add(FString::Printf(TEXT("Multiple Audio2Face sources target MetaHuman curve '%s'."), *Mapping.Value.ToString()));
+            Targets.Add(Mapping.Value);
+            if (!Available.Contains(Mapping.Value))
+                Warnings.Add(FString::Printf(TEXT("Audio2Face target curve '%s' is absent from the supplied rig inventory."), *Mapping.Value.ToString()));
+        }
+        return Warnings;
+    }
+
     if (AvailableCurveNames.IsEmpty())
     {
         Warnings.Add(TEXT("No MetaHuman curve inventory was supplied; MHR curve mappings remain unvalidated."));
@@ -287,6 +540,32 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetMetaHumanCurveInventoryWarnin
 TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
 {
     TArray<FString> Warnings;
+
+    if (InputProvider == EMhrExpressionInput::NvidiaAudio2FaceArkit52)
+    {
+        if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
+        {
+            if (!AvatarFaceComponent)
+                Warnings.Add(TEXT("Native MHR Audio2Face output requires AvatarFaceAnimationComponent."));
+            else if (!AvatarFaceComponent->FaceMesh)
+                Warnings.Add(TEXT("Native MHR Audio2Face output requires the imported MHR-126 FaceMesh."));
+            return Warnings;
+        }
+        if (OutputMode != EMhrExpressionOutput::MetaHumanFaceCurves)
+            Warnings.Add(TEXT("NVIDIA Audio2Face input requires MhrNativeShapeKeys or MetaHumanFaceCurves output mode."));
+        if (!FaceCurveDriver)
+            Warnings.Add(TEXT("NVIDIA Audio2Face input requires FaceCurveDriverComponent."));
+        else if (FaceCurveDriver->bApplyAsMorphTargets)
+            Warnings.Add(TEXT("NVIDIA Audio2Face input requires FaceCurveDriverComponent.bApplyAsMorphTargets=false."));
+        if (Audio2FaceToMetaHumanCurveNames.IsEmpty())
+            Warnings.Add(TEXT("No explicit Audio2Face ARKit-to-MetaHuman curve mapping is configured."));
+        for (const TPair<FName, FName>& Mapping : Audio2FaceToMetaHumanCurveNames)
+        {
+            if (Mapping.Key.IsNone() || Mapping.Value.IsNone())
+                Warnings.Add(TEXT("Audio2Face mapping contains an empty source or target name."));
+        }
+        return Warnings;
+    }
 
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {

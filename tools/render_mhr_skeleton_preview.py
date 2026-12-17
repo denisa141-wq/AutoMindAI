@@ -146,6 +146,159 @@ def main():
 
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out / "mhr_lod0_skeleton_preview.blend"))
 
+    # Render the actual imported head surface in close-up views for facial
+    # development. This is a camera/render operation only: no mesh, rig,
+    # morph target, bind-pose or weight data is edited.
+    # FBX armature display shapes are separate helper objects. Hiding the
+    # armature object alone does not hide those meshes from the render engine.
+    # Suppress only these viewport helpers in this disposable preview scene;
+    # never alter the source body mesh or its skinning data.
+    armature_display_helpers = []
+    for pose_bone in arm.pose.bones:
+        helper = pose_bone.custom_shape
+        if helper is not None:
+            helper.hide_render = True
+            armature_display_helpers.append(helper.name)
+            # Detach the viewport-only shape from this disposable imported rig.
+            # The source FBX on disk and canonical exported GLB are not modified.
+            pose_bone.custom_shape = None
+    arm.data.display_type = "OCTAHEDRAL"
+
+    # The skeleton rods and joint spheres belong to the preview-only
+    # collection. Hide them for the facial surface pass; otherwise they remain
+    # visible even after the imported armature and helper meshes are hidden.
+    for preview_object in collection.objects:
+        preview_object.hide_render = True
+
+    face_meshes = []
+    face_points = []
+    for mesh in source_meshes:
+        # Only the true body surface participates in facial review. FBX may
+        # import armature display shapes as meshes; they are not avatar skin.
+        armature_modifiers = [modifier for modifier in mesh.modifiers
+                              if modifier.type == "ARMATURE" and modifier.object == arm]
+        if not armature_modifiers:
+            mesh.hide_render = True
+            continue
+        group_lookup = {group.name: group.index for group in mesh.vertex_groups}
+        head_indices = {
+            group_lookup[name] for name in ("c_head", "c_jaw")
+            if name in group_lookup
+        }
+        if not head_indices:
+            continue
+        face_vertices = []
+        for vertex in mesh.data.vertices:
+            if any(a.group in head_indices and a.weight > 0.05 for a in vertex.groups):
+                world = mesh.matrix_world @ vertex.co
+                face_vertices.append(world.copy())
+        if face_vertices:
+            face_meshes.append(mesh)
+            face_points.extend(face_vertices)
+    if not face_points:
+        raise RuntimeError("No head/jaw weighted surface vertices found for facial preview")
+
+    # FBX-authored face materials can produce a clipped white preview under
+    # Blender's review lighting. Use a neutral matte override only on copied
+    # mesh datablocks in this disposable render scene. The source FBX and
+    # canonical GLB/material assets remain untouched.
+    preview_face_mat = bpy.data.materials.new("MHR_Facial_Preview_Neutral_Matte")
+    preview_face_mat.diffuse_color = (0.32, 0.36, 0.40, 1.0)
+    preview_face_mat.use_nodes = True
+    principled = preview_face_mat.node_tree.nodes.get("Principled BSDF")
+    if principled is None:
+        raise RuntimeError("Could not create Principled BSDF for facial preview material")
+    principled.inputs["Base Color"].default_value = (0.32, 0.36, 0.40, 1.0)
+    principled.inputs["Roughness"].default_value = 0.88
+    principled.inputs["Metallic"].default_value = 0.0
+    specular_input = principled.inputs.get("Specular IOR Level")
+    if specular_input is None:
+        specular_input = principled.inputs.get("Specular")
+    if specular_input is not None:
+        specular_input.default_value = 0.12
+    for mesh in face_meshes:
+        # Isolate material-slot edits from any shared imported mesh datablock.
+        mesh.data = mesh.data.copy()
+        mesh.data.materials.clear()
+        mesh.data.materials.append(preview_face_mat)
+    for mesh in source_meshes:
+        mesh.hide_render = mesh not in face_meshes
+    arm.hide_render = True
+    face_low = Vector(tuple(min(p[i] for p in face_points) for i in range(3)))
+    face_high = Vector(tuple(max(p[i] for p in face_points) for i in range(3)))
+    face_center = (face_low + face_high) * 0.5
+    face_span_x = max(face_high.x - face_low.x, 0.1)
+    face_span_y = max(face_high.y - face_low.y, 0.1)
+    face_span_z = max(face_high.z - face_low.z, 0.1)
+    face_scale = max(face_span_x, face_span_y, face_span_z) * 1.28
+    scene.render.resolution_x = 1400
+    scene.render.resolution_y = 1400
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = face_scale
+    face_views = {
+        "front": (Vector((0, -1, 0.08)), Vector((0, 0, 1))),
+        "left": (Vector((-1, 0, 0.08)), Vector((0, 0, 1))),
+        "right": (Vector((1, 0, 0.08)), Vector((0, 0, 1))),
+        "three_quarter": (Vector((0.72, -0.72, 0.08)), Vector((0, 0, 1))),
+        "rear": (Vector((0, 1, 0.08)), Vector((0, 0, 1))),
+    }
+    # The full-body skeleton preview uses a brighter key light. For facial
+    # inspection, reduce exposure from the same area light and add restrained
+    # world fill so the nose, philtrum, lips and brow relief remain readable.
+    # This affects rendering only; no source material or mesh data is changed.
+    light.location = face_center + Vector((face_span_x * 1.5, -face_span_y * 2.0, face_span_z * 1.2))
+    light_data.energy = 12
+    light_data.size = max(face_span_x * 1.25, 0.35)
+    fill_data = bpy.data.lights.new("MHR_Facial_Fill", "AREA")
+    fill_light = bpy.data.objects.new("MHR_Facial_Fill", fill_data)
+    scene.collection.objects.link(fill_light)
+    fill_light.location = face_center + Vector((-face_span_x * 1.4, -face_span_y * 1.4, face_span_z * 0.35))
+    fill_data.energy = 4
+    fill_data.shape = "DISK"
+    fill_data.size = max(face_span_x * 1.5, 0.4)
+    fill_light.rotation_euler = (face_center - fill_light.location).to_track_quat("-Z", "Y").to_euler()
+    scene.world.use_nodes = True
+    background = scene.world.node_tree.nodes.get("Background")
+    if background is not None:
+        background.inputs["Color"].default_value = (0.12, 0.12, 0.12, 1.0)
+        background.inputs["Strength"].default_value = 0.05
+    scene.view_settings.exposure = -1.0
+    scene.view_settings.gamma = 1.0
+
+    facial_views = {}
+    facial_render_quality = {}
+    for view_name, (direction, up_axis) in face_views.items():
+        camera.location = face_center + direction.normalized() * face_scale * 2.8
+        camera.rotation_euler = (face_center-camera.location).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = str(args.out / f"mhr_lod0_face_{view_name}.png")
+        bpy.ops.render.render(write_still=True)
+        image_path = args.out / f"mhr_lod0_face_{view_name}.png"
+        rendered_image = bpy.data.images.load(str(image_path), check_existing=False)
+        rgba = list(rendered_image.pixels)
+        pixel_count = len(rgba) // 4
+        clipped_pixels = sum(
+            1 for index in range(0, len(rgba), 4)
+            if max(rgba[index], rgba[index + 1], rgba[index + 2]) >= 0.97
+        )
+        clipped_ratio = clipped_pixels / max(pixel_count, 1)
+        bpy.data.images.remove(rendered_image)
+        if clipped_ratio > 0.20:
+            raise RuntimeError(
+                f"Facial preview {view_name} is overexposed: "
+                f"{clipped_ratio:.1%} clipped pixels (limit 20%)"
+            )
+        facial_views[view_name] = f"mhr_lod0_face_{view_name}.png"
+        facial_render_quality[view_name] = {
+            "clipped_pixel_ratio": round(clipped_ratio, 6),
+            "max_clipped_pixel_ratio": 0.20,
+            "status": "PASS",
+        }
+    for mesh in source_meshes:
+        mesh.hide_render = True
+    arm.hide_render = False
+    scene.render.resolution_x = 1200
+    scene.render.resolution_y = 1600
+
     # Bone coordinates are armature-local; the imported armature object can carry
     # a non-identity scale. Use transformed world-space endpoints for all physical
     # length checks and keep local lengths only as diagnostic metadata.
@@ -209,6 +362,11 @@ def main():
         "foot_bone_review": foot_bone_review,
         "png": rendered_views["front"],
         "rendered_views": rendered_views,
+        "facial_surface_views": facial_views,
+        "facial_render_quality": facial_render_quality,
+        "facial_surface_meshes": [mesh.name for mesh in face_meshes],
+        "hidden_armature_display_helpers": sorted(set(armature_display_helpers)),
+        "facial_surface_bounds_world": {"min": [round(float(v), 6) for v in face_low], "max": [round(float(v), 6) for v in face_high]},
         "source_meshes_hidden_from_render": len(source_meshes),
         "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Physical segment lengths are calculated from world-space endpoints after the armature object transform; local lengths are reported separately. Short-segment flags are relative review prompts, not anatomical failure verdicts. Original armature and source FBX are not modified. This is not a skin-deformation validation."
     }

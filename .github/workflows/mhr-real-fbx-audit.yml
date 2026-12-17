@@ -11,9 +11,21 @@ on:
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
+      - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "tools/build_anatomical_auxiliary_armature.py"
+      - "assets/anatomical_auxiliary_bones_v1.json"
+      - "tests/test_anatomical_auxiliary_bones_contract.py"
+      - "assets/female_soft_tissue_anatomy_v1.json"
+      - "tests/test_female_soft_tissue_calibration_workspace.py"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
+      - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
+      - "tools/audit_mhr_morph_targets.py"
+      - "tools/audit_mhr_fbx_glb_correspondence.py"
+      - "tests/test_mhr_fbx_glb_correspondence_contract.py"
+      - "tests/test_audit_mhr_morph_targets.py"
+      - "tests/test_mhr_lod0_skin_weights.py"
       - "tools/export_mhr_primary_rig.py"
       - "tools/import_mhr_lods_into_unreal.py"
       - "tools/import_mhr_native_rig.py"
@@ -23,17 +35,33 @@ on:
       - "tests/test_mhr_rig_compatibility.py"
       - "tests/test_mhr_primary_rig_contract.py"
       - "assets/mhr_expression_map_v1.json"
+      - "assets/a2f_arkit_to_mhr_v1.json"
+      - "assets/mhr_face_expression_catalog_v1.json"
       - ".github/workflows/mhr-real-fbx-audit.yml"
   pull_request:
     paths:
+      - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
+      - "tools/audit_mhr_fbx_glb_correspondence.py"
+      - "tests/test_mhr_fbx_glb_correspondence_contract.py"
+      - "assets/a2f_arkit_to_mhr_v1.json"
+      - "assets/mhr_face_expression_catalog_v1.json"
       - "tools/blender_import_mhr_fbx.py"
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
+      - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "tools/build_anatomical_auxiliary_armature.py"
+      - "assets/anatomical_auxiliary_bones_v1.json"
+      - "tests/test_anatomical_auxiliary_bones_contract.py"
+      - "assets/female_soft_tissue_anatomy_v1.json"
+      - "tests/test_female_soft_tissue_calibration_workspace.py"
       - "tools/mhr_parent_chain.py"
       - "tests/test_mhr_parent_chain.py"
       - "tools/audit_mhr_bind_pose.py"
+      - "tools/audit_mhr_morph_targets.py"
+      - "tests/test_audit_mhr_morph_targets.py"
+      - "tests/test_mhr_lod0_skin_weights.py"
       - "tools/export_mhr_primary_rig.py"
       - "tools/import_mhr_lods_into_unreal.py"
       - "tools/import_mhr_native_rig.py"
@@ -86,6 +114,17 @@ jobs:
           unzip -t "$RUNNER_TEMP/mhr/assets.zip"
           unzip -q "$RUNNER_TEMP/mhr/assets.zip" -d "$RUNNER_TEMP/mhr"
 
+      - name: Verify and preserve the official MHR asset license
+        run: |
+          set -euo pipefail
+          license="$RUNNER_TEMP/mhr/assets/LICENSE.txt"
+          if [ ! -s "$license" ]; then
+            echo "Official MHR v1.0.1 assets.zip is missing its Apache-2.0 LICENSE file."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/mhr-blender-report"
+          cp "$license" "$RUNNER_TEMP/mhr-blender-report/MHR_ASSETS_LICENSE.txt"
+
       - name: Verify all seven FBX files against the SHA-256 manifest
         run: |
           python - "$RUNNER_TEMP/mhr/assets" <<'PY'
@@ -128,6 +167,22 @@ jobs:
             --output "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \
             --report "$RUNNER_TEMP/mhr-blender-report/mhr_primary_126_report.json"
 
+      - name: Audit exported canonical MHR GLB morph targets and skin weights
+        run: |
+          python tools/audit_mhr_morph_targets.py \
+            --input "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \
+            --report "$RUNNER_TEMP/mhr-blender-report/mhr_morph_skin_audit.json" \
+            --expected-max-influences 7
+
+      - name: Audit source FBX to canonical GLB vertex and weight correspondence (read-only)
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/audit_mhr_fbx_glb_correspondence.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --glb "$RUNNER_TEMP/mhr-blender-report/automindai_mhr_primary_126.glb" \
+            --report "$RUNNER_TEMP/mhr-blender-report/mhr_fbx_glb_correspondence.json"
+
+
       - name: Import all seven real MHR FBX LODs and inspect rigs
         run: |
           blender --background --python-exit-code 1 \
@@ -157,8 +212,24 @@ jobs:
             --out "$RUNNER_TEMP/mhr-blender-report/175cm-calibration" \
             --target-height 1.75
 
+      - name: Build female soft-tissue anatomy calibration workspace
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/build_female_soft_tissue_calibration_workspace.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --registry assets/female_soft_tissue_anatomy_v1.json \
+            --out "$RUNNER_TEMP/mhr-blender-report/female-soft-tissue-calibration"
+
+      - name: Install pytest for MHR regression tests
+        run: python -m pip install --disable-pip-version-check pytest
+
       - name: Test MHR rig compatibility audit
         run: python tests/test_mhr_rig_compatibility.py
+
+      - name: Verify auxiliary anatomy builder blocks uncalibrated input
+        run: |
+          blender --background --python-exit-code 1 --python tools/build_anatomical_auxiliary_armature.py -- --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" --catalog assets/anatomical_auxiliary_bones_v1.json --out "$RUNNER_TEMP/mhr-blender-report/auxiliary-anatomical-rig.blend" --report "$RUNNER_TEMP/mhr-blender-report/auxiliary-anatomical-rig-report.json" --validate-only
+          python -m pytest -q tests/test_anatomical_auxiliary_bones_contract.py
 
       - name: Audit MHR to AutoMindAI rig compatibility
         run: |
@@ -175,8 +246,58 @@ jobs:
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
 
-      - name: Install pytest for MHR regression tests
-        run: python -m pip install --disable-pip-version-check pytest
+      - name: Verify facial review images and editable MHR GLB exist
+        run: |
+          python - "$RUNNER_TEMP/mhr-blender-report" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          report_path = root / "mhr_skeleton_preview_report.json"
+          glb_path = root / "automindai_mhr_primary_126.glb"
+          export_report_path = root / "mhr_primary_126_report.json"
+          skin_audit_path = root / "mhr_morph_skin_audit.json"
+          correspondence_path = root / "mhr_fbx_glb_correspondence.json"
+          license_path = root / "MHR_ASSETS_LICENSE.txt"
+          for path in (report_path, glb_path, export_report_path, skin_audit_path, correspondence_path, license_path):
+              if not path.is_file() or path.stat().st_size <= 0:
+                  raise SystemExit(f"Missing or empty required output: {path}")
+
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          export_report = json.loads(export_report_path.read_text(encoding="utf-8"))
+          skin_audit = json.loads(skin_audit_path.read_text(encoding="utf-8"))
+          correspondence = json.loads(correspondence_path.read_text(encoding="utf-8"))
+          required_views = ("front", "left", "right", "three_quarter", "rear")
+          views = report.get("facial_surface_views", {})
+          missing = [name for name in required_views if not views.get(name)]
+          if missing:
+              raise SystemExit(f"Facial preview report is missing views: {missing}")
+          for name in required_views:
+              image = root / views[name]
+              if not image.is_file() or image.stat().st_size <= 0:
+                  raise SystemExit(f"Missing or empty facial preview image: {image}")
+          if not report.get("facial_surface_meshes"):
+              raise SystemExit("Facial preview contains no head/jaw-weighted source surface")
+          quality = report.get("facial_render_quality", {})
+          for name in required_views:
+              metrics = quality.get(name, {})
+              if metrics.get("status") != "PASS" or metrics.get("clipped_pixel_ratio", 1.0) > 0.20:
+                  raise SystemExit(f"Facial preview {name} failed clipping-quality validation: {metrics}")
+          if export_report.get("status") != "PASS":
+              raise SystemExit("Canonical MHR GLB validation did not PASS")
+          if export_report.get("exported_glb_bone_count") != 126:
+              raise SystemExit("Canonical MHR GLB does not contain exactly 126 joints")
+          skin = skin_audit.get("skin_weight_validation", {})
+          if skin_audit.get("status") != "PASS" or skin.get("max_influences_per_vertex", 0) < 7:
+              raise SystemExit("Canonical MHR GLB did not preserve all seven source skin influences")
+          if correspondence.get("status") != "PASS":
+              raise SystemExit("Source FBX to canonical GLB vertex/weight correspondence did not PASS")
+          print("Verified five facial views, 126-joint GLB, all seven influences, and FBX/GLB correspondence")
+          PY
+
+      - name: Test female soft-tissue calibration workspace safety
+        run: python -m pytest -q tests/test_female_soft_tissue_calibration_workspace.py
 
       - name: Test semantic parent-chain resolver
         run: python -m pytest -q tests/test_mhr_parent_chain.py
@@ -205,11 +326,31 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_right.png
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_top.png
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_skeleton_bottom.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_front.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_left.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_right.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_three_quarter.png
+            ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_rear.png
             ${{ runner.temp }}/mhr-blender-report/mhr_skeleton_preview_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr_morph_skin_audit.json
+            ${{ runner.temp }}/mhr-blender-report/mhr_fbx_glb_correspondence.json
+            ${{ runner.temp }}/mhr-blender-report/MHR_ASSETS_LICENSE.txt
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
-          if-no-files-found: warn
+          if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+      - name: Upload canonical MHR LOD0 rig asset for facial geometry work
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-mhr-lod0-editable-source
+          path: |
+            ${{ runner.temp }}/mhr-blender-report/automindai_mhr_primary_126.glb
+            ${{ runner.temp }}/mhr-blender-report/MHR_ASSETS_LICENSE.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

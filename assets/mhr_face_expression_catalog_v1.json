@@ -1,0 +1,452 @@
+{
+  "schema_version": 1,
+  "source": "facebookresearch/MHR v1.0.1 README.md and mhr/mhr.py confirm 45 identity + 72 face-expression blendshapes; official MHR face-expression documentation maps expression coefficient i to shape_(45+i).",
+  "coefficient_count": 72,
+  "coefficient_range": [
+    -1,
+    1
+  ],
+  "shape_key_rule": "MHR face expression coefficient i maps to FBX shape key shape_(45+i).",
+  "identity_shape_key_range": [
+    0,
+    44
+  ],
+  "face_expression_shape_key_range": [
+    45,
+    116
+  ],
+  "channels": [
+    {
+      "coefficient_index": 0,
+      "semantic_name": "browLowerer_L",
+      "shape_key_index": 45,
+      "shape_key": "shape_45"
+    },
+    {
+      "coefficient_index": 1,
+      "semantic_name": "browLowerer_R",
+      "shape_key_index": 46,
+      "shape_key": "shape_46"
+    },
+    {
+      "coefficient_index": 2,
+      "semantic_name": "cheekPuff_L",
+      "shape_key_index": 47,
+      "shape_key": "shape_47"
+    },
+    {
+      "coefficient_index": 3,
+      "semantic_name": "cheekPuff_R",
+      "shape_key_index": 48,
+      "shape_key": "shape_48"
+    },
+    {
+      "coefficient_index": 4,
+      "semantic_name": "cheekRaiser_L",
+      "shape_key_index": 49,
+      "shape_key": "shape_49"
+    },
+    {
+      "coefficient_index": 5,
+      "semantic_name": "cheekRaiser_R",
+      "shape_key_index": 50,
+      "shape_key": "shape_50"
+    },
+    {
+      "coefficient_index": 6,
+      "semantic_name": "cheekSuck_L",
+      "shape_key_index": 51,
+      "shape_key": "shape_51"
+    },
+    {
+      "coefficient_index": 7,
+      "semantic_name": "cheekSuck_R",
+      "shape_key_index": 52,
+      "shape_key": "shape_52"
+    },
+    {
+      "coefficient_index": 8,
+      "semantic_name": "chinRaiser_B",
+      "shape_key_index": 53,
+      "shape_key": "shape_53"
+    },
+    {
+      "coefficient_index": 9,
+      "semantic_name": "chinRaiser_T",
+      "shape_key_index": 54,
+      "shape_key": "shape_54"
+    },
+    {
+      "coefficient_index": 10,
+      "semantic_name": "dimpler_L",
+      "shape_key_index": 55,
+      "shape_key": "shape_55"
+    },
+    {
+      "coefficient_index": 11,
+      "semantic_name": "dimpler_R",
+      "shape_key_index": 56,
+      "shape_key": "shape_56"
+    },
+    {
+      "coefficient_index": 12,
+      "semantic_name": "eyesClosed_L",
+      "shape_key_index": 57,
+      "shape_key": "shape_57"
+    },
+    {
+      "coefficient_index": 13,
+      "semantic_name": "eyesClosed_R",
+      "shape_key_index": 58,
+      "shape_key": "shape_58"
+    },
+    {
+      "coefficient_index": 14,
+      "semantic_name": "eyesLookDown_L",
+      "shape_key_index": 59,
+      "shape_key": "shape_59"
+    },
+    {
+      "coefficient_index": 15,
+      "semantic_name": "eyesLookDown_R",
+      "shape_key_index": 60,
+      "shape_key": "shape_60"
+    },
+    {
+      "coefficient_index": 16,
+      "semantic_name": "eyesLookLeft_L",
+      "shape_key_index": 61,
+      "shape_key": "shape_61"
+    },
+    {
+      "coefficient_index": 17,
+      "semantic_name": "eyesLookLeft_R",
+      "shape_key_index": 62,
+      "shape_key": "shape_62"
+    },
+    {
+      "coefficient_index": 18,
+      "semantic_name": "eyesLookRight_L",
+      "shape_key_index": 63,
+      "shape_key": "shape_63"
+    },
+    {
+      "coefficient_index": 19,
+      "semantic_name": "eyesLookRight_R",
+      "shape_key_index": 64,
+      "shape_key": "shape_64"
+    },
+    {
+      "coefficient_index": 20,
+      "semantic_name": "eyesLookUp_L",
+      "shape_key_index": 65,
+      "shape_key": "shape_65"
+    },
+    {
+      "coefficient_index": 21,
+      "semantic_name": "eyesLookUp_R",
+      "shape_key_index": 66,
+      "shape_key": "shape_66"
+    },
+    {
+      "coefficient_index": 22,
+      "semantic_name": "innerBrowRaiser_L",
+      "shape_key_index": 67,
+      "shape_key": "shape_67"
+    },
+    {
+      "coefficient_index": 23,
+      "semantic_name": "innerBrowRaiser_R",
+      "shape_key_index": 68,
+      "shape_key": "shape_68"
+    },
+    {
+      "coefficient_index": 24,
+      "semantic_name": "jawDrop",
+      "shape_key_index": 69,
+      "shape_key": "shape_69"
+    },
+    {
+      "coefficient_index": 25,
+      "semantic_name": "jawSidewaysLeft",
+      "shape_key_index": 70,
+      "shape_key": "shape_70"
+    },
+    {
+      "coefficient_index": 26,
+      "semantic_name": "jawSidewaysRight",
+      "shape_key_index": 71,
+      "shape_key": "shape_71"
+    },
+    {
+      "coefficient_index": 27,
+      "semantic_name": "jawThrust",
+      "shape_key_index": 72,
+      "shape_key": "shape_72"
+    },
+    {
+      "coefficient_index": 28,
+      "semantic_name": "lidTightener_L",
+      "shape_key_index": 73,
+      "shape_key": "shape_73"
+    },
+    {
+      "coefficient_index": 29,
+      "semantic_name": "lidTightener_R",
+      "shape_key_index": 74,
+      "shape_key": "shape_74"
+    },
+    {
+      "coefficient_index": 30,
+      "semantic_name": "lipCornerDepressor_L",
+      "shape_key_index": 75,
+      "shape_key": "shape_75"
+    },
+    {
+      "coefficient_index": 31,
+      "semantic_name": "lipCornerDepressor_R",
+      "shape_key_index": 76,
+      "shape_key": "shape_76"
+    },
+    {
+      "coefficient_index": 32,
+      "semantic_name": "lipCornerPuller_L",
+      "shape_key_index": 77,
+      "shape_key": "shape_77"
+    },
+    {
+      "coefficient_index": 33,
+      "semantic_name": "lipCornerPuller_R",
+      "shape_key_index": 78,
+      "shape_key": "shape_78"
+    },
+    {
+      "coefficient_index": 34,
+      "semantic_name": "lipFunneler_LB",
+      "shape_key_index": 79,
+      "shape_key": "shape_79"
+    },
+    {
+      "coefficient_index": 35,
+      "semantic_name": "lipFunneler_LT",
+      "shape_key_index": 80,
+      "shape_key": "shape_80"
+    },
+    {
+      "coefficient_index": 36,
+      "semantic_name": "lipFunneler_RB",
+      "shape_key_index": 81,
+      "shape_key": "shape_81"
+    },
+    {
+      "coefficient_index": 37,
+      "semantic_name": "lipFunneler_RT",
+      "shape_key_index": 82,
+      "shape_key": "shape_82"
+    },
+    {
+      "coefficient_index": 38,
+      "semantic_name": "lipPressor_L",
+      "shape_key_index": 83,
+      "shape_key": "shape_83"
+    },
+    {
+      "coefficient_index": 39,
+      "semantic_name": "lipPressor_R",
+      "shape_key_index": 84,
+      "shape_key": "shape_84"
+    },
+    {
+      "coefficient_index": 40,
+      "semantic_name": "lipPucker_L",
+      "shape_key_index": 85,
+      "shape_key": "shape_85"
+    },
+    {
+      "coefficient_index": 41,
+      "semantic_name": "lipPucker_R",
+      "shape_key_index": 86,
+      "shape_key": "shape_86"
+    },
+    {
+      "coefficient_index": 42,
+      "semantic_name": "lipStretcher_L",
+      "shape_key_index": 87,
+      "shape_key": "shape_87"
+    },
+    {
+      "coefficient_index": 43,
+      "semantic_name": "lipStretcher_R",
+      "shape_key_index": 88,
+      "shape_key": "shape_88"
+    },
+    {
+      "coefficient_index": 44,
+      "semantic_name": "lipSuck_LB",
+      "shape_key_index": 89,
+      "shape_key": "shape_89"
+    },
+    {
+      "coefficient_index": 45,
+      "semantic_name": "lipSuck_LT",
+      "shape_key_index": 90,
+      "shape_key": "shape_90"
+    },
+    {
+      "coefficient_index": 46,
+      "semantic_name": "lipSuck_RB",
+      "shape_key_index": 91,
+      "shape_key": "shape_91"
+    },
+    {
+      "coefficient_index": 47,
+      "semantic_name": "lipSuck_RT",
+      "shape_key_index": 92,
+      "shape_key": "shape_92"
+    },
+    {
+      "coefficient_index": 48,
+      "semantic_name": "lipTightener_L",
+      "shape_key_index": 93,
+      "shape_key": "shape_93"
+    },
+    {
+      "coefficient_index": 49,
+      "semantic_name": "lipTightener_R",
+      "shape_key_index": 94,
+      "shape_key": "shape_94"
+    },
+    {
+      "coefficient_index": 50,
+      "semantic_name": "lipsToward_LB",
+      "shape_key_index": 95,
+      "shape_key": "shape_95"
+    },
+    {
+      "coefficient_index": 51,
+      "semantic_name": "lipsToward_LT",
+      "shape_key_index": 96,
+      "shape_key": "shape_96"
+    },
+    {
+      "coefficient_index": 52,
+      "semantic_name": "lipsToward_RB",
+      "shape_key_index": 97,
+      "shape_key": "shape_97"
+    },
+    {
+      "coefficient_index": 53,
+      "semantic_name": "lipsToward_RT",
+      "shape_key_index": 98,
+      "shape_key": "shape_98"
+    },
+    {
+      "coefficient_index": 54,
+      "semantic_name": "lowerLipDepressor_L",
+      "shape_key_index": 99,
+      "shape_key": "shape_99"
+    },
+    {
+      "coefficient_index": 55,
+      "semantic_name": "lowerLipDepressor_R",
+      "shape_key_index": 100,
+      "shape_key": "shape_100"
+    },
+    {
+      "coefficient_index": 56,
+      "semantic_name": "mouthLeft",
+      "shape_key_index": 101,
+      "shape_key": "shape_101"
+    },
+    {
+      "coefficient_index": 57,
+      "semantic_name": "mouthRight",
+      "shape_key_index": 102,
+      "shape_key": "shape_102"
+    },
+    {
+      "coefficient_index": 58,
+      "semantic_name": "nasolabialFurrow_L",
+      "shape_key_index": 103,
+      "shape_key": "shape_103"
+    },
+    {
+      "coefficient_index": 59,
+      "semantic_name": "nasolabialFurrow_R",
+      "shape_key_index": 104,
+      "shape_key": "shape_104"
+    },
+    {
+      "coefficient_index": 60,
+      "semantic_name": "noseWrinkler_L",
+      "shape_key_index": 105,
+      "shape_key": "shape_105"
+    },
+    {
+      "coefficient_index": 61,
+      "semantic_name": "noseWrinkler_R",
+      "shape_key_index": 106,
+      "shape_key": "shape_106"
+    },
+    {
+      "coefficient_index": 62,
+      "semantic_name": "nostrilCompressor_L",
+      "shape_key_index": 107,
+      "shape_key": "shape_107"
+    },
+    {
+      "coefficient_index": 63,
+      "semantic_name": "nostrilCompressor_R",
+      "shape_key_index": 108,
+      "shape_key": "shape_108"
+    },
+    {
+      "coefficient_index": 64,
+      "semantic_name": "nostrilDilator_L",
+      "shape_key_index": 109,
+      "shape_key": "shape_109"
+    },
+    {
+      "coefficient_index": 65,
+      "semantic_name": "nostrilDilator_R",
+      "shape_key_index": 110,
+      "shape_key": "shape_110"
+    },
+    {
+      "coefficient_index": 66,
+      "semantic_name": "outerBrowRaiser_L",
+      "shape_key_index": 111,
+      "shape_key": "shape_111"
+    },
+    {
+      "coefficient_index": 67,
+      "semantic_name": "outerBrowRaiser_R",
+      "shape_key_index": 112,
+      "shape_key": "shape_112"
+    },
+    {
+      "coefficient_index": 68,
+      "semantic_name": "upperLidRaiser_L",
+      "shape_key_index": 113,
+      "shape_key": "shape_113"
+    },
+    {
+      "coefficient_index": 69,
+      "semantic_name": "upperLidRaiser_R",
+      "shape_key_index": 114,
+      "shape_key": "shape_114"
+    },
+    {
+      "coefficient_index": 70,
+      "semantic_name": "upperLipRaiser_L",
+      "shape_key_index": 115,
+      "shape_key": "shape_115"
+    },
+    {
+      "coefficient_index": 71,
+      "semantic_name": "upperLipRaiser_R",
+      "shape_key_index": 116,
+      "shape_key": "shape_116"
+    }
+  ]
+}

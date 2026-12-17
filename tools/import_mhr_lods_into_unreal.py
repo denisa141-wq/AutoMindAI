@@ -17,6 +17,8 @@ DEST = "/Game/AutoMindAI/Characters/MHR"
 BASE_NAME = "SK_MHR_Body"
 EXPECTED_LOD_COUNT = 7
 EXPECTED_MORPH_TARGET_COUNT = 117
+EXPECTED_MORPH_TARGET_NAMES = [f"shape_{index}" for index in range(117)]
+EXPECTED_MHR_FACE_EXPRESSION_SHAPES = [f"shape_{index}" for index in range(45, 117)]
 
 
 def require_file(path):
@@ -64,6 +66,16 @@ def validate_skeletal_mesh(mesh, expected_bones, stage):
         raise RuntimeError(
             stage + ": expected "
             + f"{EXPECTED_MORPH_TARGET_COUNT} imported morph targets, got {morph_count}."
+        )
+    morph_names = [str(morph.get_name()) for morph in morph_targets]
+    morph_name_set = set(morph_names)
+    expected_morph_name_set = set(EXPECTED_MORPH_TARGET_NAMES)
+    if len(morph_name_set) != EXPECTED_MORPH_TARGET_COUNT or morph_name_set != expected_morph_name_set:
+        missing = sorted(expected_morph_name_set - morph_name_set)
+        unexpected = sorted(morph_name_set - expected_morph_name_set)
+        raise RuntimeError(
+            stage + ": MHR morph target names do not match the official 0..116 catalog; "
+            + f"missing={missing[:12]}, unexpected={unexpected[:12]}"
         )
     return morph_count
 
@@ -145,6 +157,8 @@ report = {
     "lod_count": lod_count,
     "vertices_per_lod": vertices_per_lod,
     "morph_target_count": morph_count,
+    "mhr_face_expression_shape_keys": EXPECTED_MHR_FACE_EXPRESSION_SHAPES,
+    "mhr_face_expression_coefficient_count": len(EXPECTED_MHR_FACE_EXPRESSION_SHAPES),
     "source_assets_modified": False,
     "legacy_skin_weights_transferred": False,
     "notes": [
