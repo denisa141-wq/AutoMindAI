@@ -10,6 +10,7 @@ on:
       - "tools/extract_anatomy_supplement.py"
       - "tools/import_anatomy_supplement_obj.py"
       - "docs/ANATOMY_SOURCE_COMPARISON_RU.md"
+      - "tests/test_anatomical_skeleton_206_inventory.py"
       - ".github/workflows/anatomy-source-comparison.yml"
 
 permissions:
@@ -21,6 +22,12 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validate source manifests and Python scripts
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/extract_anatomy_supplement.py tools/import_anatomy_supplement_obj.py
+          python tests/test_anatomical_skeleton_206_inventory.py
 
       - name: Checkout pinned Open Anatomy Atlas build pipeline
         uses: actions/checkout@v4
