@@ -7,6 +7,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/ci.yml
+.github/workflows/bonehub-skull-provenance.yml
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
@@ -522,6 +523,7 @@ tests/test_skull_mhr126_pose_audit.py
 tests/test_skull_mhr_contract.py
 tests/test_skull_pair_symmetry_diagnostic.py
 tests/test_visible_human_skull_staging_contract.py
+tests/test_bonehub_skull_source_match.py
 tests/test_unreal_companion_client_contract.py
 tests/test_unreal_face_curve_driver_contract.py
 tests/test_validate_avatar_glb.py
@@ -580,6 +582,7 @@ tools/setup_qwen3_tts.ps1
 tools/setup_russian_aligner.ps1
 tools/setup_whisper_stt.ps1
 tools/stage_visible_human_skull.py
+tools/verify_bonehub_skull_source_match.py
 tools/update_file_manifest.py
 tools/validate_avatar_glb.py
 tools/validate_avatar_production_readiness.py
