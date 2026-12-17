@@ -322,7 +322,7 @@ def main():
         "hidden_armature_display_helpers": sorted(set(armature_display_helpers)),
         "facial_surface_bounds_world": {"min": [round(float(v), 6) for v in face_low], "max": [round(float(v), 6) for v in face_high]},
         "source_meshes_hidden_from_render": len(source_meshes),
-        "note": "PNG renders proxy rods/spheres at imported bone head/tail coordinates; imported source meshes are hidden from render to prevent occlusion. Physical segment lengths are calculated from world-space endpoints after the armature object transform; local lengths are reported separately. Short-segment flags are relative review prompts, not anatomical failure verdicts. Original armature and source FBX are not modified. This is not a skin-deformation validation."
+        "note": "Skeleton PNGs render proxy rods/spheres at imported bone head/tail coordinates. Facial PNGs render the original imported head/jaw-weighted surface with a separate close-up camera pass. Source FBX, mesh geometry, armature rest pose, morph data, and skin weights are not edited. Facial views are visual review outputs, not a skin-deformation validation."
     }
     (args.out / "mhr_skeleton_preview_report.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
     print(json.dumps(report))
