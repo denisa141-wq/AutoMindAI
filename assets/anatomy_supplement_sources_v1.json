@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "id": "automindai_anatomy_supplement_sources_v1",
+  "status": "SOURCE_COMPARISON_VERIFIED_EXTRACTION_PIPELINE_PENDING_CI",
+  "sources": {
+    "z_anatomy": {
+      "title": "Z-Anatomy commercial-safe anatomical atlas",
+      "atlas_repository": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
+      "data_repository": "https://github.com/nqwrc/3d-anatomy",
+      "data_commit": "8ca3b7421bcfbe88b85859eb1983d5cf79f21749",
+      "importer_repository": "https://github.com/CognitionLabSNUC/open-anatomy-atlas",
+      "importer_commit": "b2488616c5d7b8cb5b03bb9ee86eda911e3b6232",
+      "license": "CC-BY-SA-4.0",
+      "license_mode": "commercial-safe",
+      "exclusions": [
+        "cochlea.l",
+        "cochlea.r",
+        "vestibule.l",
+        "vestibule.r",
+        "kidney.l",
+        "kidney.r"
+      ],
+      "source_mesh_nodes": {
+        "skeletal": 277,
+        "joints": 349,
+        "muscular": 669
+      },
+      "found_missing_bones": [
+        "Triquetrum left",
+        "Triquetrum right",
+        "Hyoid bone",
+        "Malleus left",
+        "Malleus right",
+        "Incus left",
+        "Incus right",
+        "Stapes left",
+        "Stapes right",
+        "Coccyx"
+      ],
+      "expected_missing_bone_meshes": 10,
+      "additional_content": [
+        "bilateral muscles",
+        "ligaments",
+        "joint capsules",
+        "fascia",
+        "aponeuroses",
+        "retinacula",
+        "cartilage"
+      ],
+      "body_variant": "adult male",
+      "source_axis": "decoded and normalized by Open Anatomy Atlas pipeline to metres, Y-up, patient left +X",
+      "attribution": "Z-Anatomy (CC BY-SA 4.0), based on BodyParts3D © The Database Center for Life Science. Also preserve Cranial Nerves and Foramina — University of Dundee, CAHID — CC BY 4.0; definitions from Wikipedia CC BY-SA 3.0/GFDL.",
+      "notes": "Commercial-safe build only. Do not include non-commercial inner-ear and kidney meshes. Any distributed mesh derivatives must remain CC BY-SA 4.0."
+    },
+    "visible_human_female": {
+      "title": "Visible Human Female lower-extremity musculoskeletal geometry",
+      "repository": "https://digitalcommons.du.edu/visiblehuman/",
+      "doi": "10.56902/COB.vh.2022.1",
+      "publication_doi": "10.1038/s41597-022-01905-2",
+      "license": "CC-BY-4.0",
+      "scope_per_subject": {
+        "bones": 28,
+        "muscles": 76,
+        "cartilage": 16,
+        "ligaments": 8,
+        "fat_fascia_geometries": 2
+      },
+      "geometry_scope": "pelvis to ankle; lower-extremity anatomy only",
+      "body_variant": "female",
+      "retrieval_status": "SOURCE_VERIFIED_DOWNLOAD_PACKAGE_NOT_YET_STAGED",
+      "intended_use": [
+        "female_lower_limb_reference",
+        "muscle_geometry",
+        "knee_ligaments",
+        "joint_cartilage",
+        "fascia_and_fat"
+      ],
+      "notes": "Use the final processed STL set; inspect metadata and coordinate frame before registration. Do not treat this dataset as a whole-body model or bind directly to MHR."
+    },
+    "bodyparts3d_4_0": {
+      "title": "BodyParts3D 4.0",
+      "repository": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "license": "CC-BY-4.0",
+      "source_archive": "isa_BP3D_4.0_obj_99.zip",
+      "missing_bone_candidates": "10 additional FMA structures, all found by name in pinned Z-Anatomy skeletal GLB",
+      "notes": "Direct official BodyParts3D 4.0 source is available, but Z-Anatomy already supplies all ten candidate structures under its CC BY-SA 4.0 derived atlas."
+    }
+  },
+  "comparison": {
+    "canonical_mhr_bones": 126,
+    "anatomical_adult_bone_instances": 206,
+    "ecorche_mesh_objects": 198,
+    "ecorche_adult_bone_structures_after_sternum_grouping": 196,
+    "missing_bone_candidates": 10,
+    "z_anatomy_missing_bone_meshes_found": 10,
+    "main_muscle_groups": 21,
+    "coarse_mhr_muscle_bindings": 26,
+    "calibrated_muscle_attachment_sites": 0,
+    "main_tendon_records": 0
+  },
+  "integration_policy": {
+    "keep_mhr_126_immutable": true,
+    "reference_layer_only": true,
+    "no_skin_weight_transfer": true,
+    "no_bind_pose_or_hierarchy_changes": true,
+    "no_runtime_deformation_until_landmark_review": true,
+    "no_automatic_mhr_joint_creation": true
+  }
+}
