@@ -134,7 +134,7 @@ def read_numeric_accessor(document, binary, index, expected_type, allowed_compon
     if count and start + (count - 1) * stride + row_width > base + length:
         raise ValueError("Skin attribute accessor exceeds its bufferView")
     rows = [
-        struct.unpack_from(fmt * components, binary, start + row * stride)
+        struct.unpack_from(fmt[0] + fmt[1:] * components, binary, start + row * stride)
         for row in range(count)
     ]
     if component_type == 5126 and any(
