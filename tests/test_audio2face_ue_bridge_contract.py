@@ -37,3 +37,9 @@ def test_audio2face_targets_are_checked_against_the_real_rig_inventory():
     assert "Audio2Face targets remain unverified." in source
     assert "Audio2Face target curve '%s' is absent from the supplied rig inventory." in source
     assert "Multiple Audio2Face sources target MetaHuman curve '%s'." in source
+
+
+def test_audio2face_rejects_partial_frames_instead_of_clearing_missing_curves():
+    source = SOURCE.read_text(encoding="utf-8")
+    assert "Require a complete configured frame" in source
+    assert "if (!Weight)" in source
