@@ -79,10 +79,17 @@ jobs:
           curl --fail --location --retry 3 "https://github.com/robin38n/human-muscle-rig/releases/download/v1.0.0/human-muscle-rig-1.0.0.zip" -o "$work/human-muscle-rig/human-muscle-rig-1.0.0.zip"
           echo "323beb73244630bce297f3b8e423d7b04e3327d9fadb7b5c89b82d7627635161  $work/human-muscle-rig/human-muscle-rig-1.0.0.zip" | sha256sum --check
           unzip -q "$work/human-muscle-rig/human-muscle-rig-1.0.0.zip" -d "$work/human-muscle-rig/release"
-          hmr="$work/human-muscle-rig/release"
-          test -s "$hmr/human-muscle-rig.glb"
-          test -s "$hmr/human-muscle-rig.json"
-          test -s "$hmr/human-muscle-rig.NOTICE.md"
+          echo "Human muscle rig archive contents:"
+          find "$work/human-muscle-rig/release" -maxdepth 3 -type f -printf '%P\\n' | sort
+          hmr="$(find "$work/human-muscle-rig/release" -type f -name human-muscle-rig.glb -printf '%h\\n' -quit)"
+          test -n "$hmr"
+          for required in human-muscle-rig.glb human-muscle-rig.json human-muscle-rig.NOTICE.md human-muscle-rig.SHA256SUMS; do
+            if ! test -s "$hmr/$required"; then
+              echo "Missing required human-muscle-rig release file: $required (directory: $hmr)" >&2
+              exit 1
+            fi
+          done
+          echo "Verifying all published human-muscle-rig file checksums in $hmr"
           (cd "$hmr" && sha256sum --check human-muscle-rig.SHA256SUMS)
 
           python - "$work/ecorche.structures.json" "$work/bodyexplorer/anatomy.glb" "$work/bodyexplorer/skeleton.glb" "$work/bodyexplorer/mesh_mapping.json" "$work/bodyexplorer/bone_files.json" "$work/open-anatomy-female/anatomy-female.glb" "$work/open-anatomy-female/catalog.json" <<'PY'
