@@ -84,7 +84,7 @@ def write_obj(elements, concepts, positions, indices, output: Path, metadata: di
         f.write("# AutoMindAI anatomy supplement; reference-only; Z-Anatomy CC BY-SA 4.0\n")
         f.write("# Source: nqwrc/3d-anatomy @ 8ca3b7421bcfbe88b85859eb1983d5cf79f21749\n")
         for element in elements:
-            name = metadata[element["key"]]["object_name"]
+            name = metadata[element["k"]]["object_name"]
             c = concepts[element["c"]]
             ids = struct.unpack_from(f"<{element['n']}I", indices, element["o"] * 4)
             unique = sorted(set(ids))
@@ -131,7 +131,7 @@ def main():
         elif row.get("tissue") == "cartilage":
             ecorche_cartilage.add((base, side))
 
-    main_muscles = set()
+    main_muscles = set()\n    main_muscle_bases = set()
     for row in muscle_registry.get("muscles", []):
         base, side = side_and_base(row.get("name", row.get("id", "")), row.get("side"))
         if base:
@@ -183,7 +183,7 @@ def main():
             else:
                 skipped_duplicates[category] += 1
         elif category == "muscle":
-            if key not in ecorche_muscles and key not in main_muscles:
+            if key not in ecorche_muscles and key not in main_muscles and base not in main_muscle_bases:
                 include = True
                 reason = "additional_muscle_reference"
             else:
