@@ -1,0 +1,85 @@
+name: Ara 3D Gen isolated export proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      detail:
+        description: Character detail level
+        required: true
+        default: medium
+        type: choice
+        options:
+          - low
+          - medium
+          - high
+      include_fbx:
+        description: Export FBX in addition to GLB
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ara3dgen-export-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate-disposable-character:
+    name: Generate isolated Ara test character
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARA3D_VERSION: "0.9.0"
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+    steps:
+      - name: Checkout AutoMindAI
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: ""
+
+      - name: Cache Ara character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}-v1
+
+      - name: Generate disposable character export
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/ara3dgen
+          FORMATS="glb"
+          if [[ "${{ inputs.include_fbx }}" == "true" ]]; then
+            FORMATS="glb,fbx"
+          fi
+          npx --yes "ara3d@${ARA3D_VERSION}" export \
+            --preset "The Soldier" \
+            --detail "${{ inputs.detail }}" \
+            --formats "${FORMATS}" \
+            --animations idle,walk,run \
+            --out artifacts/ara3dgen
+
+      - name: Validate export files are present and non-empty
+        shell: bash
+        run: |
+          set -euo pipefail
+          find artifacts/ara3dgen -type f -size +0c -print
+          test -n "$(find artifacts/ara3dgen -type f -name '*.glb' -size +0c -print -quit)"
+          if [[ "${{ inputs.include_fbx }}" == "true" ]]; then
+            test -n "$(find artifacts/ara3dgen -type f -name '*.fbx' -size +0c -print -quit)"
+          fi
+          du -ah artifacts/ara3dgen
+
+      - name: Upload disposable exports for manual inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara3dgen-disposable-character-${{ github.run_number }}
+          path: artifacts/ara3dgen/
+          if-no-files-found: error
+          retention-days: 7
