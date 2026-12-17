@@ -204,6 +204,41 @@ jobs:
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
 
+      - name: Verify facial review images and editable MHR GLB exist
+        run: |
+          python - "$RUNNER_TEMP/mhr-blender-report" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          report_path = root / "mhr_skeleton_preview_report.json"
+          glb_path = root / "automindai_mhr_primary_126.glb"
+          export_report_path = root / "mhr_primary_126_report.json"
+          for path in (report_path, glb_path, export_report_path):
+              if not path.is_file() or path.stat().st_size <= 0:
+                  raise SystemExit(f"Missing or empty required output: {path}")
+
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          export_report = json.loads(export_report_path.read_text(encoding="utf-8"))
+          required_views = ("front", "left", "right", "three_quarter", "rear")
+          views = report.get("facial_surface_views", {})
+          missing = [name for name in required_views if not views.get(name)]
+          if missing:
+              raise SystemExit(f"Facial preview report is missing views: {missing}")
+          for name in required_views:
+              image = root / views[name]
+              if not image.is_file() or image.stat().st_size <= 0:
+                  raise SystemExit(f"Missing or empty facial preview image: {image}")
+          if not report.get("facial_surface_meshes"):
+              raise SystemExit("Facial preview contains no head/jaw-weighted source surface")
+          if export_report.get("status") != "PASS":
+              raise SystemExit("Canonical MHR GLB validation did not PASS")
+          if export_report.get("exported_glb_bone_count") != 126:
+              raise SystemExit("Canonical MHR GLB does not contain exactly 126 joints")
+          print("Verified five facial views, source facial surface, and canonical 126-joint GLB")
+          PY
+
       - name: Test female soft-tissue calibration workspace safety
         run: python -m pytest -q tests/test_female_soft_tissue_calibration_workspace.py
 
@@ -245,7 +280,7 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
-          if-no-files-found: warn
+          if-no-files-found: error
           compression-level: 0
           retention-days: 30
 
@@ -255,6 +290,6 @@ jobs:
         with:
           name: automindai-mhr-lod0-editable-source
           path: ${{ runner.temp }}/mhr-blender-report/automindai_mhr_primary_126.glb
-          if-no-files-found: warn
+          if-no-files-found: error
           compression-level: 0
           retention-days: 7
