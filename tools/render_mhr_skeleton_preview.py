@@ -218,6 +218,18 @@ def main():
         "three_quarter": (Vector((0.72, -0.72, 0.08)), Vector((0, 0, 1))),
         "rear": (Vector((0, 1, 0.08)), Vector((0, 0, 1))),
     }
+    # The full-body skeleton preview uses a brighter key light. For facial
+    # inspection, reduce exposure from the same area light and add restrained
+    # world fill so the nose, philtrum, lips and brow relief remain readable.
+    # This affects rendering only; no source material or mesh data is changed.
+    light_data.energy = 420
+    light_data.size = max(face_span_x * 0.9, 0.25)
+    world.use_nodes = True
+    background = world.node_tree.nodes.get("Background")
+    if background is not None:
+        background.inputs["Color"].default_value = (0.12, 0.12, 0.12, 1.0)
+        background.inputs["Strength"].default_value = 0.35
+
     facial_views = {}
     for view_name, (direction, up_axis) in face_views.items():
         camera.location = face_center + direction.normalized() * face_scale * 2.8
