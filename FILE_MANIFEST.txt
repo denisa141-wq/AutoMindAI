@@ -96,6 +96,7 @@ assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
 assets/ecorche_anatomy_source.v1.json
+assets/external_anatomy_geometry_attachments_v1.json
 assets/external_anatomy_sources.v1.json
 assets/facial_feature_development_v1.json
 assets/female_anatomy_geometry_source_map.v1.json
@@ -168,6 +169,7 @@ docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
 docs/ECORCHE_ANATOMY_INTEGRATION_RU.md
+docs/EXTERNAL_ANATOMY_GEOMETRY_ATTACHMENTS_RU.md
 docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
 docs/FACIAL_FEATURE_DEVELOPMENT_STAGE1.md
 docs/FEMALE_SOFT_TISSUE_CALIBRATION_WORKSPACE.md
@@ -505,6 +507,7 @@ tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_canora_worker_contract.py
+tests/test_external_anatomy_geometry_attachments.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
 tests/test_facial_feature_development_stage1.py
