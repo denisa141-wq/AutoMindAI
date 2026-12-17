@@ -100,14 +100,17 @@ def fbx_source_model_node_audit(path, target_names=("c_head", "c_jaw")):
             "inherit_type": fbx_importer.elem_props_get_enum(props, b"InheritType", None),
         }
 
-    parent_by_child = {}
+    # FBX Connections may contain several OO links for non-Model objects
+    # (for example geometry/material scene relationships). Do not impose a
+    # global single-parent rule on every object in the file. Build the complete
+    # graph, then require an unambiguous chain only for each target Model and
+    # the Model ancestors actually traversed for the jaw/head audit.
+    parents_by_child = {}
     for connection in fbx_importer.elem_find_iter(connections, b"C"):
         values = connection.props
         if len(values) >= 3 and values[0] == b"OO":
             child_id, parent_id = int(values[1]), int(values[2])
-            if child_id in parent_by_child:
-                raise RuntimeError("Source FBX Model has multiple OO parents: %s" % child_id)
-            parent_by_child[child_id] = parent_id
+            parents_by_child.setdefault(child_id, set()).add(parent_id)
 
     by_name = {}
     for model_id, model in models.items():
@@ -124,8 +127,15 @@ def fbx_source_model_node_audit(path, target_names=("c_head", "c_jaw")):
         chain = []
         seen = {matches[0]}
         cursor = matches[0]
-        while cursor in parent_by_child:
-            parent_id = parent_by_child[cursor]
+        while cursor in parents_by_child:
+            parent_ids = parents_by_child[cursor]
+            if len(parent_ids) != 1:
+                model_label = models.get(cursor, {}).get("name", str(cursor))
+                raise RuntimeError(
+                    "Ambiguous OO parent chain for audited Model %s (%s): %s"
+                    % (model_label, cursor, sorted(parent_ids))
+                )
+            parent_id = next(iter(parent_ids))
             if parent_id in seen:
                 raise RuntimeError("Cycle detected in source FBX Model hierarchy")
             seen.add(parent_id)
