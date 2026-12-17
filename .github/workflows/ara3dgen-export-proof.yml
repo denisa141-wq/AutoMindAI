@@ -55,7 +55,7 @@ jobs:
         shell: bash
         env:
           DETAIL: ${{ inputs.detail || 'medium' }}
-          INCLUDE_FBX: ${{ inputs.include_fbx == false && 'false' || 'true' }}
+          INCLUDE_FBX: ${{ github.event_name == 'pull_request' && 'true' || (inputs.include_fbx && 'true' || 'false') }}
         run: |
           set -euo pipefail
           mkdir -p artifacts/ara3dgen
@@ -70,10 +70,56 @@ jobs:
             --animations idle,walk,run \
             --out artifacts/ara3dgen
 
-      - name: Validate export files are present and non-empty
+      - name: Validate GLB structure, rig, morphs and animation clips
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib, struct
+          glb = next(pathlib.Path("artifacts/ara3dgen").glob("*.glb"))
+          data = glb.read_bytes()
+          magic, version, length = struct.unpack_from("<4sII", data, 0)
+          assert magic == b"glTF" and version == 2 and length == len(data), "Invalid GLB header"
+          offset = 12
+          document = None
+          while offset < len(data):
+              chunk_len, chunk_type = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset + chunk_len]
+              offset += chunk_len
+              if chunk_type == b"JSON":
+                  document = json.loads(chunk.decode("utf-8").rstrip("\\x00 "))
+          assert document is not None, "GLB JSON chunk missing"
+          skins = document.get("skins", [])
+          assert skins, "No skin/skeleton exported"
+          joints = max(len(skin.get("joints", [])) for skin in skins)
+          assert joints > 0, "Skeleton has no joints"
+          morphs = sum(len(primitive.get("targets", []))
+                       for mesh in document.get("meshes", [])
+                       for primitive in mesh.get("primitives", []))
+          assert morphs > 0, "No morph targets exported"
+          animations = len(document.get("animations", []))
+          assert animations >= 3, f"Expected idle/walk/run animation clips, found {animations}"
+          report = {
+              "glb": glb.name,
+              "bytes": len(data),
+              "mesh_count": len(document.get("meshes", [])),
+              "node_count": len(document.get("nodes", [])),
+              "skin_count": len(skins),
+              "joint_count_max": joints,
+              "morph_target_count": morphs,
+              "animation_clip_count": animations,
+              "status": "PASS"
+          }
+          pathlib.Path("artifacts/ara3dgen/glb-structure-report.json").write_text(
+              json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(report))
+          PY
+
+      - name: Validate requested export files are present and non-empty
         shell: bash
         env:
-          INCLUDE_FBX: ${{ inputs.include_fbx == false && 'false' || 'true' }}
+          INCLUDE_FBX: ${{ github.event_name == 'pull_request' && 'true' || (inputs.include_fbx && 'true' || 'false') }}
         run: |
           set -euo pipefail
           find artifacts/ara3dgen -type f -size +0c -print
@@ -83,7 +129,7 @@ jobs:
           fi
           du -ah artifacts/ara3dgen
 
-      - name: Upload disposable exports for manual inspection
+      - name: Upload disposable exports and validation report
         uses: actions/upload-artifact@v4
         with:
           name: ara3dgen-disposable-character-${{ github.run_number }}
