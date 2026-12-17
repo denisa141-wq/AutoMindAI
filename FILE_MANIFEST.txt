@@ -505,6 +505,7 @@ tests/test_validate_avatar_glb.py
 tests/test_validate_balsam_avatar.py
 tests/test_voice_pipeline_smoke_script.py
 tests/test_voice_viseme_integration_contract.py
+tests/test_whisper_stt_worker.py
 tests/test_whisper_stt_worker_contract.py
 tests/viseme_timeline_tests.cpp
 tests/voice_activity_detector_tests.cpp
