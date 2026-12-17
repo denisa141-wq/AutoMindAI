@@ -11,8 +11,8 @@ UENUM(BlueprintType)
 enum class EMhrExpressionOutput : uint8
 {
     AvatarMorphTargets UMETA(DisplayName="Semantic avatar morph targets"),
-    MhrNativeShapeKeys UMETA(DisplayName="Native MHR shape_45..shape_116"),
-    MetaHumanFaceCurves UMETA(DisplayName="MetaHuman face curves")
+    MetaHumanFaceCurves UMETA(DisplayName="MetaHuman face curves"),
+    MhrNativeShapeKeys UMETA(DisplayName="Native MHR shape_45..shape_116")
 };
 
 /** Selects the single facial-performance source. */
