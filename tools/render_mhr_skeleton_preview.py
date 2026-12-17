@@ -224,8 +224,8 @@ def main():
     # This affects rendering only; no source material or mesh data is changed.
     light_data.energy = 420
     light_data.size = max(face_span_x * 0.9, 0.25)
-    world.use_nodes = True
-    background = world.node_tree.nodes.get("Background")
+    scene.world.use_nodes = True
+    background = scene.world.node_tree.nodes.get("Background")
     if background is not None:
         background.inputs["Color"].default_value = (0.12, 0.12, 0.12, 1.0)
         background.inputs["Strength"].default_value = 0.35
