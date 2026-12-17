@@ -86,7 +86,8 @@ void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame(const FString& Jso
     if (!Root->TryGetStringField(TEXT("type"), Type)) return;
     if (Type == TEXT("avatar.mhr.expression.cleared"))
     {
-        ClearExpression();
+        if (InputProvider == EMhrExpressionInput::CompanionMhr72)
+            ClearExpression();
         return;
     }
     if (Type != TEXT("avatar.mhr.expression")) return;
@@ -147,6 +148,10 @@ void UMhrExpressionRuntimeComponent::ResolveTargetComponents()
 
 bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<float>& Coefficients)
 {
+    if (InputProvider != EMhrExpressionInput::CompanionMhr72)
+    {
+        return false;
+    }
     if (Coefficients.Num() != 72)
     {
         UE_LOG(LogTemp, Warning,
