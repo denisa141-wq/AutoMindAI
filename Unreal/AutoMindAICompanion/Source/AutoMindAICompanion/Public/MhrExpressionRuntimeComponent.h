@@ -14,6 +14,14 @@ enum class EMhrExpressionOutput : uint8
     MetaHumanFaceCurves UMETA(DisplayName="MetaHuman face curves")
 };
 
+/** Selects the single facial-performance source. */
+UENUM(BlueprintType)
+enum class EMhrExpressionInput : uint8
+{
+    CompanionMhr72 UMETA(DisplayName="AutoMindAI MHR 72 coefficients"),
+    NvidiaAudio2FaceArkit52 UMETA(DisplayName="NVIDIA Audio2Face ARKit blendshapes")
+};
+
 /**
  * Routes the reviewed 72-channel Meta MHR expression vector into exactly one
  * existing AutoMindAI facial output component. This component does not write
@@ -29,6 +37,14 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|MHR")
     EMhrExpressionOutput OutputMode = EMhrExpressionOutput::AvatarMorphTargets;
+
+    /** Exactly one performance provider is active at a time; defaults to the existing host pipeline. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|MHR|Input")
+    EMhrExpressionInput InputProvider = EMhrExpressionInput::CompanionMhr72;
+
+    /** Explicit ARKit source-name to verified MetaHuman curve-name mapping. Empty by default; no guessed aliases. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|MHR|Audio2Face")
+    TMap<FName, FName> Audio2FaceToMetaHumanCurveNames;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AutoMindAI|MHR")
     TObjectPtr<UAvatarFaceAnimationComponent> AvatarFaceComponent = nullptr;
@@ -48,6 +64,13 @@ public:
     /** Accepts exactly 72 coefficients; invalid vector sizes leave the previous pose unchanged. */
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|MHR")
     bool SubmitExpressionCoefficients(const TArray<float>& Coefficients);
+
+    /** Accepts a named ARKit frame from the NVIDIA ACE/Audio2Face Blueprint or SDK bridge.
+     *  Frames must be timestamp-monotonic; values must be finite and within [0,1].
+     *  This routes through the existing FaceCurveDriver (never a second face writer).
+     */
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|MHR|Audio2Face")
+    bool SubmitAudio2FaceBlendshapeFrame(const TMap<FName, float>& BlendshapeWeights, int64 TimestampMicroseconds);
 
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|MHR")
     void ClearExpression();
@@ -69,4 +92,5 @@ private:
     void HandleMhrExpressionFrame(const FString& Json);
     void ResolveTargetComponents();
     static float SafeWeight(float Value);
+    int64 LastAudio2FaceTimestampMicroseconds = -1;
 };
