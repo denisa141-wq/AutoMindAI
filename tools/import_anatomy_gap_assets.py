@@ -326,13 +326,17 @@ def bodyexplorer_gap_import(args, ecorche, report, inventory):
     }
 
 
-def human_muscle_rig_gap_import(args, ecorche, bodyexplorer_mapping, report):
+def human_muscle_rig_gap_import(args, ecorche, bodyexplorer_mapping, report, inventory):
     metadata = read_json(args.human_muscle_rig_metadata)
     structures = metadata.get("structures", [])
     if len(structures) != EXPECTED["human_muscle_rig_structures"]:
         raise RuntimeError(f"Expected 261 Human Muscle Rig structures, got {len(structures)}")
     if len(metadata.get("joints", [])) != EXPECTED["human_muscle_rig_joints"]:
         raise RuntimeError("Human Muscle Rig 76-joint source contract mismatch")
+    expected_connective_bases = {row["id"] for row in inventory["human_muscle_rig"]["connective_base_structures"]}
+    actual_connective_bases = {row.get("base") for row in structures if row.get("layer") == "connective"}
+    if not expected_connective_bases.issubset(actual_connective_bases):
+        raise RuntimeError("Human Muscle Rig connective layer does not match the pinned 8-structure source catalog")
 
     ecorche_fma = {x.get("fma") for x in ecorche if x.get("fma")}
     bodyexplorer_fma = {x.get("fmaId") for x in bodyexplorer_mapping if x.get("fmaId")}
@@ -508,7 +512,7 @@ def main():
         raise RuntimeError("Pinned BodyExplorer mapping/bone inventory size mismatch")
 
     bodyexplorer_gap_import(args, ecorche, report, inventory)
-    human_muscle_rig_gap_import(args, ecorche, mapping, report)
+    human_muscle_rig_gap_import(args, ecorche, mapping, report, inventory)
     open_anatomy_female_import(args, report, female_source_map)
 
     args.report.parent.mkdir(parents=True, exist_ok=True)
