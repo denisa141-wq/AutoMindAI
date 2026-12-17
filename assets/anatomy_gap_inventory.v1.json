@@ -1247,6 +1247,55 @@
           "fma_id": "FMA16202",
           "name": "Sacrum"
         }
+      ],
+      "standard_206_overlap": [
+        {
+          "fma_id": "FMA52749",
+          "name": "hyoid bone",
+          "bp_id": "BP8836",
+          "mesh_records": [
+            {
+              "source_file": "FJ2772.obj",
+              "glb_node": "hyoid bone"
+            },
+            {
+              "source_file": "FJ3201.obj",
+              "glb_node": "hyoid bone (2)"
+            }
+          ]
+        }
+      ],
+      "optional_variants": [
+        {
+          "fma_id": "FMA45098",
+          "name": "sesamoid bone of left foot",
+          "bp_id": "BP8272",
+          "mesh_records": [
+            {
+              "source_file": "FJ3266.obj",
+              "glb_node": "sesamoid bone of left foot"
+            },
+            {
+              "source_file": "FJ3270.obj",
+              "glb_node": "sesamoid bone of left foot (2)"
+            }
+          ]
+        },
+        {
+          "fma_id": "FMA45097",
+          "name": "sesamoid bone of right foot",
+          "bp_id": "BP8756",
+          "mesh_records": [
+            {
+              "source_file": "FJ3372.obj",
+              "glb_node": "sesamoid bone of right foot"
+            },
+            {
+              "source_file": "FJ3376.obj",
+              "glb_node": "sesamoid bone of right foot (2)"
+            }
+          ]
+        }
       ]
     }
   },
@@ -1542,5 +1591,76 @@
     "skin_weights_not_transferred": true,
     "all_outputs_static_reference_meshes": true,
     "ue56_visual_validation_required": true
+  },
+  "standard_206_inventory": {
+    "source_asset": "assets/anatomical_skeleton_206_inventory_v1.json",
+    "expected_adult_bone_instances": 206,
+    "ecorche_individual_bone_records": 195,
+    "sternum_components_grouped_into_one": 1,
+    "ecorche_adult_bone_structures": 196,
+    "missing_candidates_found_in_z_anatomy": 10,
+    "status": "SOURCE_NAMES_VERIFIED_GEOMETRY_EXPORT_PENDING",
+    "missing_instances": [
+      {
+        "name": "Triquetrum",
+        "side": "left",
+        "fma_id": "FMA23715",
+        "zanatomy_node": "Triquetrum bone.l"
+      },
+      {
+        "name": "Triquetrum",
+        "side": "right",
+        "fma_id": "FMA23715",
+        "zanatomy_node": "Triquetrum bone.r"
+      },
+      {
+        "name": "Hyoid bone",
+        "side": "midline",
+        "fma_id": "FMA52749",
+        "zanatomy_node": "Hyoid bone"
+      },
+      {
+        "name": "Malleus",
+        "side": "left",
+        "fma_id": "FMA52753",
+        "zanatomy_node": "Malleus.l"
+      },
+      {
+        "name": "Malleus",
+        "side": "right",
+        "fma_id": "FMA52753",
+        "zanatomy_node": "Malleus.r"
+      },
+      {
+        "name": "Incus",
+        "side": "left",
+        "fma_id": "FMA52752",
+        "zanatomy_node": "Incus.l"
+      },
+      {
+        "name": "Incus",
+        "side": "right",
+        "fma_id": "FMA52752",
+        "zanatomy_node": "Incus.r"
+      },
+      {
+        "name": "Stapes",
+        "side": "left",
+        "fma_id": "FMA52751",
+        "zanatomy_node": "Stapes.l"
+      },
+      {
+        "name": "Stapes",
+        "side": "right",
+        "fma_id": "FMA52751",
+        "zanatomy_node": "Stapes.r"
+      },
+      {
+        "name": "Coccyx",
+        "side": "midline",
+        "fma_id": "FMA20229",
+        "zanatomy_node": "Coccyx"
+      }
+    ]
   }
 }
