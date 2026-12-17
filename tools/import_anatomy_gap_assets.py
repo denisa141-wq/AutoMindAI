@@ -197,6 +197,8 @@ def bodyexplorer_gap_import(args, ecorche, report):
         if not row.get("fmaId") and norm_name(row.get("name", "")) not in ecorche_names
     ]
     missing_rows = missing_fma_rows + missing_name_rows
+    if len(missing_rows) != 110:
+        raise RuntimeError(f"Expected 110 missing BodyExplorer mesh records, got {len(missing_rows)}")
     missing_fma_ids = {row["fmaId"] for row in missing_fma_rows}
     if len(missing_fma_ids) != EXPECTED["bodyexplorer_missing_fma_ids"]:
         raise RuntimeError(f"Expected 93 missing BodyExplorer FMA IDs, got {len(missing_fma_ids)}")
@@ -312,6 +314,9 @@ def human_muscle_rig_gap_import(args, ecorche, bodyexplorer_mapping, report):
         if not slots:
             continue
         obj.data = obj.data.copy()
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         for modifier in [m for m in obj.modifiers if m.type == "ARMATURE"]:
             bpy.ops.object.modifier_apply(modifier=modifier.name)
