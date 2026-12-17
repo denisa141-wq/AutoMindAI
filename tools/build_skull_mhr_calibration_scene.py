@@ -59,6 +59,94 @@ def fbx_embedded_global_settings(path):
     }
 
 
+
+def fbx_source_model_node_audit(path, target_names=("c_head", "c_jaw")):
+    """Read authored FBX Model TRS/rotation properties and OO parent links.
+
+    This is source provenance only. It deliberately does not calculate or apply
+    a corrective transform and does not infer an anatomical hinge.
+    """
+    root, version = parse_fbx.parse(str(path))
+    objects = fbx_importer.elem_find_first(root, b"Objects")
+    connections = fbx_importer.elem_find_first(root, b"Connections")
+    if objects is None or connections is None:
+        raise RuntimeError("Source FBX must contain Objects and Connections sections")
+
+    models = {}
+    for model in fbx_importer.elem_find_iter(objects, b"Model"):
+        if not model.props or not model.elems:
+            continue
+        model_id = fbx_importer.elem_uuid(model)
+        name = fbx_importer.elem_name_ensure_class(model, b"Model")
+        props = fbx_importer.elem_find_first(model, b"Properties70")
+        vector_names = (
+            b"Lcl Translation", b"Lcl Rotation", b"Lcl Scaling",
+            b"PreRotation", b"PostRotation", b"RotationOffset",
+            b"RotationPivot", b"ScalingOffset", b"ScalingPivot",
+            b"GeometricTranslation", b"GeometricRotation", b"GeometricScaling",
+        )
+        vectors = {}
+        for prop_name in vector_names:
+            value = fbx_importer.elem_props_get_vector_3d(props, prop_name, None)
+            vectors[prop_name.decode("ascii")] = (
+                [float(component) for component in value] if value is not None else None
+            )
+        models[model_id] = {
+            "id": int(model_id),
+            "name": name,
+            "vectors": vectors,
+            "rotation_active": fbx_importer.elem_props_get_bool(props, b"RotationActive", None),
+            "rotation_order": fbx_importer.elem_props_get_enum(props, b"RotationOrder", None),
+            "inherit_type": fbx_importer.elem_props_get_enum(props, b"InheritType", None),
+        }
+
+    parent_by_child = {}
+    for connection in fbx_importer.elem_find_iter(connections, b"C"):
+        values = connection.props
+        if len(values) >= 3 and values[0] == b"OO":
+            child_id, parent_id = int(values[1]), int(values[2])
+            if child_id in parent_by_child:
+                raise RuntimeError("Source FBX Model has multiple OO parents: %s" % child_id)
+            parent_by_child[child_id] = parent_id
+
+    by_name = {}
+    for model_id, model in models.items():
+        by_name.setdefault(model["name"].casefold(), []).append(model_id)
+
+    targets = {}
+    for target_name in target_names:
+        matches = by_name.get(target_name.casefold(), [])
+        if len(matches) != 1:
+            raise RuntimeError(
+                "Expected exactly one source FBX Model named %s; found %d"
+                % (target_name, len(matches))
+            )
+        chain = []
+        seen = {matches[0]}
+        cursor = matches[0]
+        while cursor in parent_by_child:
+            parent_id = parent_by_child[cursor]
+            if parent_id in seen:
+                raise RuntimeError("Cycle detected in source FBX Model hierarchy")
+            seen.add(parent_id)
+            parent = models.get(parent_id)
+            if parent is None:
+                break
+            chain.append({"id": parent_id, "name": parent["name"]})
+            cursor = parent_id
+        targets[target_name] = {
+            "model": models[matches[0]],
+            "parent_chain_root_to_parent": list(reversed(chain)),
+        }
+
+    return {
+        "fbx_version": int(version),
+        "model_count": len(models),
+        "targets": targets,
+        "method": "raw_source_fbx_model_properties_and_OO_connections_read_only",
+        "source_values_read_only": True,
+    }
+
 def fbx_operator_rna_properties():
     properties = bpy.ops.import_scene.fbx.get_rna_type().properties
     return sorted(prop.identifier for prop in properties
