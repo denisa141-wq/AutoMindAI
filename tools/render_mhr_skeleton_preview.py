@@ -247,13 +247,13 @@ def main():
     # world fill so the nose, philtrum, lips and brow relief remain readable.
     # This affects rendering only; no source material or mesh data is changed.
     light.location = face_center + Vector((face_span_x * 1.5, -face_span_y * 2.0, face_span_z * 1.2))
-    light_data.energy = 85
+    light_data.energy = 12
     light_data.size = max(face_span_x * 1.25, 0.35)
     fill_data = bpy.data.lights.new("MHR_Facial_Fill", "AREA")
     fill_light = bpy.data.objects.new("MHR_Facial_Fill", fill_data)
     scene.collection.objects.link(fill_light)
     fill_light.location = face_center + Vector((-face_span_x * 1.4, -face_span_y * 1.4, face_span_z * 0.35))
-    fill_data.energy = 28
+    fill_data.energy = 4
     fill_data.shape = "DISK"
     fill_data.size = max(face_span_x * 1.5, 0.4)
     fill_light.rotation_euler = (face_center - fill_light.location).to_track_quat("-Z", "Y").to_euler()
@@ -261,31 +261,38 @@ def main():
     background = scene.world.node_tree.nodes.get("Background")
     if background is not None:
         background.inputs["Color"].default_value = (0.12, 0.12, 0.12, 1.0)
-        background.inputs["Strength"].default_value = 0.18
-    scene.view_settings.exposure = -0.8
+        background.inputs["Strength"].default_value = 0.05
+    scene.view_settings.exposure = -1.0
     scene.view_settings.gamma = 1.0
 
-    # Use Blender Workbench for facial review. It shades from material display
-    # colors and studio lighting, bypassing FBX shader graphs and EEVEE exposure
-    # interactions that kept the imported face clipped white.
-    scene.render.engine = "BLENDER_WORKBENCH"
-    shading = scene.display.shading
-    shading.light = "STUDIO"
-    shading.color_type = "MATERIAL"
-    shading.show_shadows = True
-    shading.show_cavity = True
-    shading.cavity_type = "WORLD"
-    shading.curvature_ridge_factor = 1.2
-    shading.curvature_valley_factor = 1.0
-    shading.background_type = "WORLD"
-
     facial_views = {}
+    facial_render_quality = {}
     for view_name, (direction, up_axis) in face_views.items():
         camera.location = face_center + direction.normalized() * face_scale * 2.8
         camera.rotation_euler = (face_center-camera.location).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = str(args.out / f"mhr_lod0_face_{view_name}.png")
         bpy.ops.render.render(write_still=True)
+        image_path = args.out / f"mhr_lod0_face_{view_name}.png"
+        rendered_image = bpy.data.images.load(str(image_path), check_existing=False)
+        rgba = list(rendered_image.pixels)
+        pixel_count = len(rgba) // 4
+        clipped_pixels = sum(
+            1 for index in range(0, len(rgba), 4)
+            if max(rgba[index], rgba[index + 1], rgba[index + 2]) >= 0.97
+        )
+        clipped_ratio = clipped_pixels / max(pixel_count, 1)
+        bpy.data.images.remove(rendered_image)
+        if clipped_ratio > 0.20:
+            raise RuntimeError(
+                f"Facial preview {view_name} is overexposed: "
+                f"{clipped_ratio:.1%} clipped pixels (limit 20%)"
+            )
         facial_views[view_name] = f"mhr_lod0_face_{view_name}.png"
+        facial_render_quality[view_name] = {
+            "clipped_pixel_ratio": round(clipped_ratio, 6),
+            "max_clipped_pixel_ratio": 0.20,
+            "status": "PASS",
+        }
     for mesh in source_meshes:
         mesh.hide_render = True
     arm.hide_render = False
@@ -356,6 +363,7 @@ def main():
         "png": rendered_views["front"],
         "rendered_views": rendered_views,
         "facial_surface_views": facial_views,
+        "facial_render_quality": facial_render_quality,
         "facial_surface_meshes": [mesh.name for mesh in face_meshes],
         "hidden_armature_display_helpers": sorted(set(armature_display_helpers)),
         "facial_surface_bounds_world": {"min": [round(float(v), 6) for v in face_low], "max": [round(float(v), 6) for v in face_high]},

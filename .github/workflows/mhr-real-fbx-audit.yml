@@ -232,6 +232,11 @@ jobs:
                   raise SystemExit(f"Missing or empty facial preview image: {image}")
           if not report.get("facial_surface_meshes"):
               raise SystemExit("Facial preview contains no head/jaw-weighted source surface")
+          quality = report.get("facial_render_quality", {})
+          for name in required_views:
+              metrics = quality.get(name, {})
+              if metrics.get("status") != "PASS" or metrics.get("clipped_pixel_ratio", 1.0) > 0.20:
+                  raise SystemExit(f"Facial preview {name} failed clipping-quality validation: {metrics}")
           if export_report.get("status") != "PASS":
               raise SystemExit("Canonical MHR GLB validation did not PASS")
           if export_report.get("exported_glb_bone_count") != 126:
