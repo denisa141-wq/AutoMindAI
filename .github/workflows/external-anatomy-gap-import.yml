@@ -5,9 +5,11 @@ on:
   pull_request:
     paths:
       - "assets/anatomy_external_gap_sources.v1.json"
+      - "assets/female_anatomy_geometry_source_map.v1.json"
       - "assets/ecorche_anatomy_source.v1.json"
       - "tools/import_anatomy_gap_assets.py"
       - "docs/ANATOMY_GAP_ANALYSIS_RU.md"
+      - "Unreal/AutoMindAICompanion/Content/Anatomy/References/ExternalGaps/README.md"
       - ".github/workflows/external-anatomy-gap-import.yml"
 
 permissions:
@@ -19,6 +21,12 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validate source manifests and Python syntax
+        run: |
+          python -m json.tool assets/anatomy_external_gap_sources.v1.json > /dev/null
+          python -m json.tool assets/female_anatomy_geometry_source_map.v1.json > /dev/null
+          python -m py_compile tools/import_anatomy_gap_assets.py tools/import_ecorche_reference.py
 
       - name: Install Blender runtime dependencies
         run: |
