@@ -185,6 +185,11 @@ def audit_skin_weights(document, binary, primitive, vertex_count, expected_max_i
         if len(joint_rows) != vertex_count or len(weight_rows) != vertex_count:
             raise ValueError(f"Skin attribute set {set_index} vertex counts do not match POSITION")
         joint_rows_by_set.append(joint_rows)
+        if weight_accessor["componentType"] in (5121, 5123):
+            if not weight_accessor.get("normalized", False):
+                raise ValueError(f"WEIGHTS_{set_index} integer accessor must be normalized")
+            divisor = 255.0 if weight_accessor["componentType"] == 5121 else 65535.0
+            weight_rows = [tuple(value / divisor for value in row) for row in weight_rows]
         weight_rows_by_set.append(weight_rows)
         joint_component_types.append(joint_accessor["componentType"])
         weight_component_types.append(weight_accessor["componentType"])
