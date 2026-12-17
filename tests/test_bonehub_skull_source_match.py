@@ -31,7 +31,7 @@ class BoneHubSkullSourceMatchTests(unittest.TestCase):
             path.write_bytes(b"modified")
             candidate = MODULE.identity(path)
             result = MODULE.compare(expected, candidate)
-            self.assertFalse(result["size_matches"] is False) if len(b"original") == len(b"modified") else None
+            self.assertTrue(result["size_matches"])
             self.assertFalse(result["sha256_matches"])
 
     def test_source_reference_is_pinned_and_non_mutating(self):
