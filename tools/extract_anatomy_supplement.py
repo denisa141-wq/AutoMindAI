@@ -131,15 +131,17 @@ def main():
         elif row.get("tissue") == "cartilage":
             ecorche_cartilage.add((base, side))
 
-    main_muscles = set()\n    main_muscle_bases = set()
+    main_muscles = set()
+    main_muscle_bases = set()
     for row in muscle_registry.get("muscles", []):
         base, side = side_and_base(row.get("name", row.get("id", "")), row.get("side"))
         if base:
             main_muscles.add((base, side))
+            main_muscle_bases.add(base)
 
     supplement_candidates = [
         b for b in skeleton["bones"]
-        if b.get("source") == "bodyparts3d_4_0_supplement_candidate"
+        if b.get("source") in {"bodyparts3d_4_0_supplement_candidate", "z_anatomy_bodyparts3d_supplement"}
     ]
     candidates = {(side_and_base(b["name"], b["side"])): b for b in supplement_candidates}
 
@@ -161,7 +163,7 @@ def main():
         reason = None
 
         if category == "bone":
-            candidate = candidates.get(key)
+            candidate = candidates.get((base, side or "midline"))
             if candidate:
                 include = True
                 reason = "missing_206_bone_candidate"
