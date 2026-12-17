@@ -132,3 +132,20 @@ def test_mhr_import_audit_reports_per_bone_skin_influences():
     assert '"bilateral_foot_chain"' in source
     for bone in ("foot", "talocrural", "subtalar", "transversetarsal", "ball"):
         assert f'"{bone}"' in source
+
+def test_facial_surface_preview_contract_requires_all_review_views():
+    source = (ROOT / "tools/render_mhr_skeleton_preview.py").read_text()
+    required_views = ('"front"', '"left"', '"right"', '"three_quarter"', '"rear"')
+    for view in required_views:
+        assert view in source
+    assert '"facial_surface_views": facial_views' in source
+    assert '"facial_surface_meshes": [mesh.name for mesh in face_meshes]' in source
+    assert 'No head/jaw weighted surface vertices found for facial preview' in source
+
+
+def test_mhr_workflow_fails_when_facial_views_or_editable_glb_are_missing():
+    workflow = (ROOT / ".github/workflows/mhr-real-fbx-audit.yml").read_text()
+    assert "Verify facial review images and editable MHR GLB exist" in workflow
+    assert 'required_views = ("front", "left", "right", "three_quarter", "rear")' in workflow
+    assert 'export_report.get("exported_glb_bone_count") != 126' in workflow
+    assert "if-no-files-found: error" in workflow
