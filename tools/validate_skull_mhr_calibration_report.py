@@ -27,7 +27,7 @@ def matrix(value, label):
 
 def validate_scene_report(report):
     warnings=[]
-    require(report.get("schema_version",1) in (1,2,3,4,5), "Unsupported scene report schema")
+    require(report.get("schema_version",1) in (1,2,3,4,5,6), "Unsupported scene report schema")
     schema = report.get("schema_version",1)
     require(report.get("status") == "MEASUREMENT_SCENE_BUILT_NO_ATTACHMENT",
             "Scene must remain measurement-only until anatomical landmarks are approved")
@@ -174,6 +174,11 @@ def validate_scene_report(report):
                 "Jaw pivot surface distance must match the measured diagnostic")
 
     candidate_joints = visual.get("candidate_joint_diagnostics", {})
+    if schema >= 6:
+        require(isinstance(candidate_joints, dict) and len(candidate_joints) == EXPECTED_JOINTS,
+                "Schema 6 requires surface proximity diagnostics for all 126 native joints")
+        require(set(candidate_joints) == set(joints),
+                "Candidate joint diagnostics must cover the exact native MHR joint inventory")
     if candidate_joints:
         require(isinstance(candidate_joints, dict), "Invalid candidate joint diagnostics")
         method = visual.get("candidate_joint_method")
