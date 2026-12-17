@@ -17,7 +17,7 @@ namespace AutoMindAI::UnrealCompatibility
         Unsupported,
         UE5Legacy,   // UE 5.0 - 5.3
         UE5Modern,   // UE 5.4 - 5.6
-        UE5Forward   // UE 5.7+
+        UE5Latest    // UE 5.7 - 5.9
     };
 
     struct FEngineCompatibilityInfo
@@ -41,9 +41,9 @@ namespace AutoMindAI::UnrealCompatibility
         FEngineCompatibilityInfo Info;
         Info.Version = FEngineVersion::Current();
 
-        // UE 5.x is the supported engine family. A future major version must
-        // receive a deliberate compatibility audit before being enabled.
-        Info.bSupported = Info.Version.GetMajor() == 5;
+        // UE 5.0-5.9 is the current compatibility target. UE 5.10+ and
+        // future major versions require a deliberate compatibility audit.
+        Info.bSupported = Info.Version.GetMajor() == 5 && Info.Version.GetMinor() <= 9;
         if (!Info.bSupported)
         {
             Info.Band = ECompatibilityBand::Unsupported;
@@ -59,9 +59,14 @@ namespace AutoMindAI::UnrealCompatibility
         {
             Info.Band = ECompatibilityBand::UE5Modern;
         }
+        else if (Minor <= 9)
+        {
+            Info.Band = ECompatibilityBand::UE5Latest;
+        }
         else
         {
-            Info.Band = ECompatibilityBand::UE5Forward;
+            Info.Band = ECompatibilityBand::Unsupported;
+            Info.bSupported = false;
         }
 
         return Info;
