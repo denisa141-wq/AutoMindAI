@@ -74,10 +74,12 @@ def finite_bounds(vertices, chunk_size=100000):
 
 def analyze_symmetry(vertices):
     low, high = finite_bounds(vertices)
-    stride = SAMPLE_STRIDE_VERTICES
+    # Keep production sampling bounded, but do not undersample small meshes or
+    # synthetic fixtures. Aim for at least 100 points whenever the source has them.
+    stride = max(1, min(SAMPLE_STRIDE_VERTICES, len(vertices) // 100))
     sample = np.asarray(vertices[::stride], dtype=np.float64)
     if len(sample) < 100:
-        raise ValueError("Insufficient STL sample points for symmetry analysis")
+        raise ValueError("Insufficient STL vertices for symmetry analysis (minimum 100)")
     tree = cKDTree(sample)
     scores = {}
     for axis, axis_name in enumerate(AXIS_NAMES):
