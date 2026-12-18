@@ -21,9 +21,15 @@ LOCAL PROTOTYPE:
 - Shared rigid transform guard added.
 - Tests use different example object scales 0.089 and 0.061, preserve relative transform, and reject scale/shear and reflection in the shared registration.
 - Test result: 3 passed.
-- Tests are mathematical unit tests, not validation of real user meshes.
+- Tests validate matrix invariants only; they are not anatomical validation.
+
+RECOVERED ORIGINAL GEOMETRY:
+- Original SKULL_CRANIAL_MAXILLA.stl and SKULL_MANDIBLE.stl were recovered from the connected Dropbox source and hash-verified; detailed hashes and mesh statistics are in SKULL_JAW_SOURCE_STL_COORDINATE_CHECK.md.
+- VTK topology inspection found no boundary or non-manifold edges in either cleaned surface.
+- VTK triangle-surface intersection check returned zero intersection curves at the configured tolerance. This does not establish correct TMJ fit or rule out containment, near-contact, or anatomical misregistration.
 
 NOT VERIFIED:
-- No AutoMindAI skull STL, mandible STL, source Blender scene/object matrices, MetaHuman DNA or project runtime assets were present in the three supplied archives.
-- No Blender integration test, TMJ/condyle fit, skin-weight transfer, runtime rig validation or actual 126-bone count check was run.
+- Source Blender scene, object world matrices, unit convention, axis/handedness and anatomical left/right orientation remain unconfirmed.
+- Exact global triangle-to-triangle minimum distance, collision/containment, condyle-to-fossa landmarks, neutral occlusion and jaw articulation remain unverified.
+- No skin-weight transfer, runtime rig validation, facial runtime test or Unreal Engine 5.6 runtime test was run.
 - No external repository source was copied into AutoMindAI.
