@@ -113,6 +113,7 @@ assets/mhr_face_expression_catalog_v1.json
 assets/mhr_skeleton_mapping_v1.json
 assets/muscle_attachment_registry_v1.json
 assets/open_anatomy_source_manifest.json
+assets/skull_landmark_registry.v1.json
 assets/skull_mhr126_attachment.json
 assets/skull_mhr126_pose_audit.v1.json
 assets/skull_reference_stl_audit.v1.json
@@ -231,6 +232,7 @@ docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
 docs/anatomy/SKULL_JAW_DIGITAL_HUMAN_RESEARCH.md
 docs/anatomy/SKULL_JAW_SOURCE_STL_COORDINATE_CHECK.md
+docs/anatomy/SKULL_LANDMARK_REGISTRY.md
 docs/anatomy/SKULL_MANDIBLE_REGISTRATION_DECISION.md
 docs/anatomy/SKULL_TO_MHR126_INTEGRATION.md
 docs/anatomy/SOURCE_AUDIT.md
@@ -431,6 +433,7 @@ tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
 tests/anatomy/test_landmark_registration.py
+tests/anatomy/test_skull_landmark_registry.py
 tests/anatomy/test_skull_pair_guard.py
 tests/anatomy_deformation_tests.cpp
 tests/authenticated_principal_tests.cpp
@@ -575,6 +578,7 @@ third_party/LibreHardwareMonitor/README.md
 third_party/open_anatomy/ATTRIBUTION.md
 tools/anatomy/landmark_registration.py
 tools/anatomy/skull_pair_guard.py
+tools/anatomy/validate_skull_landmark_registry.py
 tools/audit_anatomy_v2_archive.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
