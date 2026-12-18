@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SRC, OUT = ROOT / "src", ROOT / "output"
 PAIR = SRC / "AutoMindAI_user_skull_pair_unregistered.glb"
 JAW_STL = SRC / "SKULL_MANDIBLE.stl"
