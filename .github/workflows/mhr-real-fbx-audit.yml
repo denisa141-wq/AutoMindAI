@@ -317,7 +317,7 @@ jobs:
           name: automindai-mhr-rig-compatibility-audit
           path: |
             ${{ runner.temp }}/mhr-blender-report/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload lightweight MHR view pack and JSON reports
@@ -344,7 +344,7 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
-          if-no-files-found: warn
+          if-no-files-found: error
           compression-level: 0
           retention-days: 30
 
@@ -356,6 +356,6 @@ jobs:
           path: |
             ${{ runner.temp }}/mhr-blender-report/automindai_mhr_primary_126.glb
             ${{ runner.temp }}/mhr-blender-report/MHR_ASSETS_LICENSE.txt
-          if-no-files-found: warn
+          if-no-files-found: error
           compression-level: 0
           retention-days: 7
