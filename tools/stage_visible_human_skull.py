@@ -193,7 +193,14 @@ def create_material(name, color):
 
 def render_skull_views(objects, out_dir: Path):
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    # CPU Cycles avoids EEVEE's EGL/OpenGL context requirements in headless CI.
+    # Diagnostic previews only; source geometry and the MHR rig remain unchanged.
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = False
+    scene.render.threads_mode = "FIXED"
+    scene.render.threads = 2
     scene.render.resolution_x = 1200
     scene.render.resolution_y = 1200
     scene.render.resolution_percentage = 100
@@ -244,7 +251,9 @@ def render_skull_views(objects, out_dir: Path):
         camera.location = center + direction * span * 3.2
         camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = str((out_dir / f"skull_{label}.png").resolve())
+        print(f"RENDER_START: {label}", flush=True)
         bpy.ops.render.render(write_still=True)
+        print(f"RENDER_DONE: {label}", flush=True)
 
     bpy.data.objects.remove(camera, do_unlink=True)
     bpy.data.cameras.remove(camera_data)
