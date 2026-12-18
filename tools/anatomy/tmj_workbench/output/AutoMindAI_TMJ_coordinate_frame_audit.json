@@ -1,0 +1,59 @@
+{
+  "artifact": "AutoMindAI_TMJ_coordinate_frame_audit",
+  "status": "RAW_COORDINATE_AUDIT_ONLY_ANATOMICAL_FRAME_UNVERIFIED",
+  "sources": {
+    "paired_glb": "AutoMindAI_user_skull_pair_unregistered.glb",
+    "paired_glb_sha256": "223d386586b58298d642e055e550d268dd262ddc165415b1508375ca7a66d272",
+    "mandible_stl": "SKULL_MANDIBLE.stl",
+    "mandible_stl_sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4"
+  },
+  "mesh_summaries": {
+    "cranium_maxilla": {
+      "vertices": 2488704, "faces": 829568,
+      "bounds_min": [166.47909545898438,126.41311645507812,1562.6531982421875],
+      "bounds_max": [307.37353515625,316.2377014160156,1723.7093505859375],
+      "extents": [140.89443969726562,189.8245849609375,161.05615234375],
+      "vertex_centroid": [237.9530402777698,221.07670900783242,1638.4308758852985],
+      "center_mass": [238.48350485088358,222.1975696890909,1639.1464255374187],
+      "pca_eigenvalues_descending": [2505.6389875667046,1812.7448201837854,1459.665549321188],
+      "pca_axis_columns_unsigned_descriptive_only": [[0.04250751451153686,-0.03571586023500533,0.9984575547001109],[-0.9492413027480903,-0.31318968287878074,0.029209102954336326],[-0.31166337668574357,0.9490187563299062,0.04721588468807859]],
+      "watertight": false, "winding_consistent": true
+    },
+    "mandible": {
+      "vertices": 227124, "faces": 75708,
+      "bounds_min": [178.78208923339844,134.14498901367188,1515.3995361328125],
+      "bounds_max": [298.79638671875,224.0627899169922,1596.66064453125],
+      "extents": [120.01429748535156,89.91780090332031,81.2611083984375],
+      "vertex_centroid": [239.33685976404553,179.48706619046155,1548.7111375915097],
+      "center_mass": [238.80944259041922,177.31395836362998,1545.2978152378569],
+      "pca_eigenvalues_descending": [1265.5198163026848,963.4681089495814,134.84304916357124],
+      "pca_axis_columns_unsigned_descriptive_only": [[-0.9986620326438412,-0.010498016991304317,-0.05063532556349826],[-0.04080698850158014,0.7614344748192189,0.646956204272138],[0.031763725302663894,0.648156873138001,-0.7608440928067105]],
+      "watertight": false, "winding_consistent": true
+    }
+  },
+  "transform_audit": {
+    "node_world_transforms": {
+      "SKULL_CRANIAL_MAXILLA": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]],
+      "SKULL_MANDIBLE": [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]]
+    },
+    "all_identity": true,
+    "jaw_geometry_arrays_exactly_match_separate_stl": true
+  },
+  "pair_bounds": {
+    "intersection_min": [178.78208923339844,134.14498901367188,1562.6531982421875],
+    "intersection_max": [298.79638671875,224.0627899169922,1596.66064453125],
+    "intersection_extent": [120.01429748535156,89.91780090332031,34.0074462890625],
+    "interpretation": "AABB overlap only; not proof of anatomical registration or articular contact."
+  },
+  "coordinate_frame_decision": {
+    "raw_coordinates_preserved": true, "source_meshes_modified": false, "transforms_applied": false,
+    "units": "UNKNOWN", "axis_convention": "UNKNOWN", "handedness": "UNKNOWN",
+    "anatomical_left_right": "UNKNOWN", "anterior_posterior": "UNKNOWN",
+    "pca_axes_are_anatomical": false, "common_frame_proven": false,
+    "decision": "Do not register or alter source meshes from bounds/PCA alone."
+  },
+  "protected_assets": {
+    "mhr_126_modified": false, "skin_weights_modified": false,
+    "source_mesh_vertices_modified": false, "source_mesh_faces_modified": false
+  }
+}
