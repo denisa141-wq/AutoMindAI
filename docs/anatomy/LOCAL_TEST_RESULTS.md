@@ -1,15 +1,17 @@
 Local prototype test run:
-python -m pytest -q -p no:cacheprovider tests/anatomy
+`python -m pytest -q -p no:cacheprovider tests/anatomy`
 
-Result: 3 passed
+Result: **8 passed**.
 
 Coverage:
 - Shared rigid transform preserves mandible-in-cranium relative transform.
-- Distinct example object scales (0.089 and 0.061) remain unchanged.
-- Scale/shear registration rejected.
-- Reflection rejected.
+- Distinct uniform and non-uniform example object scales remain unchanged.
+- Scale and shear in the shared registration are rejected.
+- Reflection in the shared registration is rejected.
+- Singular, non-affine and non-finite object-world matrices are rejected.
+- A singular source object matrix is rejected before registration.
 
 Not run:
-- Blender runtime integration (requires Blender and user-owned MetaHuman DNA/assets).
-- Actual AutoMindAI STL alignment or TMJ/condyle validation (source meshes/scene were not supplied).
+- Blender runtime integration. The recovered `skull_mhr_calibration.blend` scene is 125,968,812 bytes, but Blender is not installed in the execution environment.
+- Actual STL-to-MHR scene registration, neutral TMJ fit or jaw articulation.
 - Full upstream project test suites.
