@@ -1,0 +1,29 @@
+name: Skull coordinate provenance audit
+
+on:
+  pull_request:
+    paths:
+      - "tools/audit_nrrd_stl_coordinate_provenance.py"
+      - "tools/tests/test_nrrd_stl_coordinate_provenance.py"
+      - ".github/workflows/skull-coordinate-provenance.yml"
+  push:
+    paths:
+      - "tools/audit_nrrd_stl_coordinate_provenance.py"
+      - "tools/tests/test_nrrd_stl_coordinate_provenance.py"
+      - ".github/workflows/skull-coordinate-provenance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  focused-python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile audit utility
+        run: python -m py_compile tools/audit_nrrd_stl_coordinate_provenance.py
+      - name: Run focused parser tests
+        run: python -m unittest tools/tests/test_nrrd_stl_coordinate_provenance.py -v
