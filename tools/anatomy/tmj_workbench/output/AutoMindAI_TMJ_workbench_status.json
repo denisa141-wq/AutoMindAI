@@ -20,7 +20,10 @@
   },
   "mathematical_motion_validation": {
     "status": "PASS_MATHEMATICAL_HIERARCHY_AND_MOTION",
-    "jaw_rotation_degrees": [-5, 5],
+    "jaw_rotation_degrees": [
+      -5,
+      5
+    ],
     "bilateral_disc_tracks_independent": true
   },
   "blender_runtime_ci": {
@@ -46,13 +49,39 @@
     "anatomical landmark calibration",
     "neutral occlusion validation",
     "physiological bilateral disc translation paths",
-    "validated source STL coordinate frame and units"
+    "validated source STL coordinate frame and units",
+    "confirm physical STL units and axis/handedness metadata",
+    "independent review of open source mesh boundaries",
+    "anatomical landmark calibration of condyles and temporal fossae"
   ],
   "limitations": [
     "Blender CI uses a synthetic 126-bone armature and temporary one-triangle STL fixtures",
     "CI success does not establish anatomical registration or biomechanics of user STL/GLB",
     "mathematical matrix tests do not establish physiological biomechanics",
     "nearest-surface distances are raw source units, not clinical joint-space measurements",
-    "user STL/GLB and generated 43 MB prototype GLB intentionally excluded from repository"
-  ]
+    "user STL/GLB and generated 43 MB prototype GLB intentionally excluded from repository",
+    "identity GLB node transforms do not prove anatomical registration",
+    "PCA axes are descriptive only, not anatomical orientation",
+    "both source meshes report watertight=false; no mesh repair was applied"
+  ],
+  "coordinate_frame_audit": {
+    "status": "RAW_COORDINATE_AUDIT_ONLY_ANATOMICAL_FRAME_UNVERIFIED",
+    "glb_node_transforms_identity": true,
+    "mandible_glb_arrays_exactly_match_stl": true,
+    "cranium_extents_raw": [
+      140.89443969726562,
+      189.8245849609375,
+      161.05615234375
+    ],
+    "mandible_extents_raw": [
+      120.01429748535156,
+      89.91780090332031,
+      81.2611083984375
+    ],
+    "source_meshes_watertight": false,
+    "units": "UNKNOWN",
+    "axes_and_handedness": "UNKNOWN",
+    "common_anatomical_frame_proven": false,
+    "source_meshes_modified": false
+  }
 }
