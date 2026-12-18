@@ -240,6 +240,7 @@ docs/anatomy/SKULL_LANDMARK_REGISTRY.md
 docs/anatomy/SKULL_MANDIBLE_REGISTRATION_DECISION.md
 docs/anatomy/SKULL_TO_MHR126_INTEGRATION.md
 docs/anatomy/SOURCE_AUDIT.md
+docs/anatomy/TMJ_BLENDER_CI_SCOPE_RU.md
 docs/anatomy/TMJ_PROVISIONAL_ASSEMBLY_RU.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml

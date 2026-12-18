@@ -20,23 +20,37 @@
   },
   "mathematical_motion_validation": {
     "status": "PASS_MATHEMATICAL_HIERARCHY_AND_MOTION",
-    "jaw_rotation_degrees": [
-      -5,
-      5
-    ],
+    "jaw_rotation_degrees": [-5, 5],
     "bilateral_disc_tracks_independent": true
   },
+  "blender_runtime_ci": {
+    "status": "PASS_SYNTHETIC_FIXTURE_ONLY",
+    "blender_version": "4.2.23",
+    "workflow": ".github/workflows/provisional-skull-blender-runtime.yml",
+    "test": "tests/blender/test_provisional_attachment_runtime.py",
+    "checks": [
+      "126-bone synthetic armature",
+      "c_head/c_jaw bone parenting",
+      "world-transform preservation",
+      "c_jaw moves mandible without moving cranium",
+      "synthetic body weights unchanged"
+    ],
+    "user_skull_geometry_tested": false
+  },
   "geometric_clearance_audit": "GEOMETRIC_PROXIMITY_ONLY_NOT_ANATOMICAL_VALIDATION",
-  "blender_runtime": "NOT_VERIFIED_IN_LOCAL_SANDBOX",
+  "local_blender_runtime": "NOT_VERIFIED_IN_LOCAL_SANDBOX",
+  "user_geometry_blender_visual_review": "PENDING",
   "ue_5_6_runtime": "SKIPPED_BY_USER",
   "pending": [
-    "independent visual review in Blender",
+    "independent visual review of user geometry in Blender",
     "anatomical landmark calibration",
     "neutral occlusion validation",
     "physiological bilateral disc translation paths",
     "validated source STL coordinate frame and units"
   ],
   "limitations": [
+    "Blender CI uses a synthetic 126-bone armature and temporary one-triangle STL fixtures",
+    "CI success does not establish anatomical registration or biomechanics of user STL/GLB",
     "mathematical matrix tests do not establish physiological biomechanics",
     "nearest-surface distances are raw source units, not clinical joint-space measurements",
     "user STL/GLB and generated 43 MB prototype GLB intentionally excluded from repository"
