@@ -93,9 +93,13 @@ def main():
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.render.resolution_x = 1200
-    scene.render.resolution_y = 1600
-    scene.render.resolution_percentage = 100
+    # Keep the headless CI preview bounded: the imported MHR rig contains many
+    # helper rods/joints and ten orthographic renders. Preview resolution and
+    # EEVEE samples are intentionally lower than a final artist render.
+    scene.render.resolution_x = 800
+    scene.render.resolution_y = 1000
+    scene.render.resolution_percentage = 70
+    scene.eevee.taa_render_samples = 8
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = False
@@ -231,8 +235,10 @@ def main():
     face_span_y = max(face_high.y - face_low.y, 0.1)
     face_span_z = max(face_high.z - face_low.z, 0.1)
     face_scale = max(face_span_x, face_span_y, face_span_z) * 1.28
-    scene.render.resolution_x = 1400
-    scene.render.resolution_y = 1400
+    scene.render.resolution_x = 900
+    scene.render.resolution_y = 900
+    scene.render.resolution_percentage = 65
+    scene.eevee.taa_render_samples = 8
     camera_data.type = "ORTHO"
     camera_data.ortho_scale = face_scale
     face_views = {
