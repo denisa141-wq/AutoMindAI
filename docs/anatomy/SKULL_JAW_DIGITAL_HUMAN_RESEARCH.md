@@ -25,13 +25,13 @@ The supplied README states **261 structures** (muscles, bones, tendons and fasci
 
 ## Local safety adapter
 
-`work/adapter/skull_pair_guard.py` checks that the proposed shared registration is a finite, right-handed rigid 4x4 transform (no scale, shear or reflection), applies it to both object-world matrices, and verifies that the mandible-in-cranium relative transform is unchanged. It does not modify source files or infer missing coordinate systems.
+`tools/anatomy/skull_pair_guard.py` checks that the proposed shared registration is a finite, right-handed rigid 4x4 transform (no scale, shear or reflection), applies it to both object-world matrices, and verifies that the mandible-in-cranium relative transform is unchanged. It does not modify source files or infer missing coordinate systems.
 
 Tests model two different object scales (0.089 and 0.061). They validate only the guard's matrix invariants, not the actual STL files or anatomy.
 
 ## Verification performed
 
-- `python -m pytest -q -p no:cacheprovider work/tests` — **3 passed**.
+- `python -m pytest -q -p no:cacheprovider tests/anatomy` — **3 passed** in the isolated local package layout.
 - Source archives inspected for README, release notes, implementation notes and licence files.
 - No Blender runtime integration test was run.
 - No actual AutoMindAI skull STL, mandible STL, source Blender scene/object matrices, MetaHuman DNA or project runtime assets were supplied. Therefore no claims are made about actual mesh alignment, TMJ spacing, 126-bone runtime presence, skin weights or successful digital-human integration.
