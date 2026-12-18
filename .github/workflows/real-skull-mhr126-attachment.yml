@@ -108,9 +108,9 @@ jobs:
         with:
           name: AutoMindAI-REAL-SKULL-MHR126-ATTACHED
           path: |
-            \${{ runner.temp }}/skull-attached/automindai_real_skull_MHR126_attached.blend
-            \${{ runner.temp }}/skull-attached/real_skull_MHR126_attachment_report.json
-            \${{ runner.temp }}/skull-stage/visible_human_skull_staging_report.json
-            \${{ runner.temp }}/mhr-input/MHR_ASSETS_LICENSE.txt
+            ${{ runner.temp }}/skull-attached/automindai_real_skull_MHR126_attached.blend
+            ${{ runner.temp }}/skull-attached/real_skull_MHR126_attachment_report.json
+            ${{ runner.temp }}/skull-stage/visible_human_skull_staging_report.json
+            ${{ runner.temp }}/mhr-input/MHR_ASSETS_LICENSE.txt
           if-no-files-found: error
           retention-days: 90
