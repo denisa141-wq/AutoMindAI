@@ -76,7 +76,9 @@ def main():
                           for b in sorted(rig.data.bones, key=lambda x: x.name)]
         original_body_weights = [[(g.group, float(g.weight)) for g in v.groups]
                                  for v in body.data.vertices]
-        # Blender STL import creates an identity object transform; vertex coordinates stay in mesh data.\n        cranium_before = Matrix.Identity(4)\n        mandible_before = Matrix.Identity(4)
+        # Blender STL import creates an identity object transform; vertex coordinates stay in mesh data.
+        cranium_before = Matrix.Identity(4)
+        mandible_before = Matrix.Identity(4)
         sys.argv = [
             "blender", "--", "--cranium-stl", str(cranium_path),
             "--mandible-stl", str(jaw_path),
@@ -85,7 +87,10 @@ def main():
             "--expected-cranium-sha256", digest(cranium_path),
             "--expected-mandible-sha256", digest(jaw_path),
         ]
-        try:\n            runpy.run_path(str(TOOL), run_name="__main__")\n        except SystemExit as exc:\n            assert exc.code == 0, "attachment tool exited with %r" % (exc.code,)
+        try:
+            runpy.run_path(str(TOOL), run_name="__main__")
+        except SystemExit as exc:
+            assert exc.code == 0, "attachment tool exited with %r" % (exc.code,)
 
         cranium = bpy.data.objects["USER_STL_Cranium_Maxilla"]
         mandible = bpy.data.objects["USER_STL_Mandible"]
