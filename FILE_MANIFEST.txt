@@ -225,6 +225,7 @@ docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
+docs/anatomy/LANDMARK_REGISTRATION_METHOD.md
 docs/anatomy/LOCAL_TEST_RESULTS.md
 docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
@@ -429,6 +430,7 @@ tests/agent_orchestrator_tests.cpp
 tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
+tests/anatomy/test_landmark_registration.py
 tests/anatomy/test_skull_pair_guard.py
 tests/anatomy_deformation_tests.cpp
 tests/authenticated_principal_tests.cpp
@@ -571,6 +573,7 @@ tests/windows_device_inventory_test.cpp
 tests/windows_hardware_inventory_test.cpp
 third_party/LibreHardwareMonitor/README.md
 third_party/open_anatomy/ATTRIBUTION.md
+tools/anatomy/landmark_registration.py
 tools/anatomy/skull_pair_guard.py
 tools/audit_anatomy_v2_archive.py
 tools/audit_glb_node_hierarchy.py
