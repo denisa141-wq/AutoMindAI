@@ -31,18 +31,15 @@ Candidate condylar regions were selected by broad coordinate windows: X<205 and 
 Two independent nearest-neighbour checks were performed:
 
 1. Dense surface sampling (trimesh 4.11.1 / SciPy cKDTree): 800,000 cranium surface samples and 500,000 mandible samples. Minimum sampled distances were 0.392 (X<205) and 0.270 (X>275) STL coordinate units.
-2. Vertex-to-triangle distance (VTK 9.6.1 `vtkDistancePolyDataFilter`): queried every mandible mesh vertex against the triangulated cranial surface. This gives exact nearest-point distances from each mandible vertex to the cranium triangles, but it does not calculate the exact global minimum between arbitrary triangle interiors.
+2. VTK 9.6.2 `vtkStaticCellLocator` queried every mandible vertex against the cranium triangle surface and every cranium vertex against the mandible triangle surface. The two directional minima were:
+   - Mandible vertices → cranium surface: 0.379 at X<205 and 0.225 at X>275.
+   - Cranium vertices → mandible surface: 0.391 at X<205 and 0.233 at X>275.
 
-| Candidate side | Minimum mandible-vertex to cranium-triangle distance | 1st percentile | 5th percentile |
-| --- | ---: | ---: | ---: |
-| X<205 | 0.379 | 0.958 | 2.002 |
-| X>275 | 0.225 | 0.687 | 1.472 |
+The directional minima are vertex-to-triangle nearest distances, not a mathematically complete global triangle-to-triangle minimum: closest points can lie in the interiors of two edges. The values nevertheless provide a two-way vertex-surface proximity check.
 
-The minima occur near the posterior/condylar candidate areas. The result supports that the source meshes are already close in their stored coordinates at both candidate regions.
+## Surface topology, intersection and containment checks
 
-## Surface topology and intersection check
-
-The two STL files were loaded with VTK 9.6.1, cleaned and triangulated without changing the source files.
+The two STL files were loaded with VTK 9.6.2, cleaned and triangulated without changing the source files.
 
 | Check | Cranium/maxilla | Mandible |
 | --- | ---: | ---: |
@@ -50,25 +47,40 @@ The two STL files were loaded with VTK 9.6.1, cleaned and triangulated without c
 | Boundary edges | 0 | 0 |
 | Non-manifold edges | 0 | 0 |
 
-`vtkIntersectionPolyDataFilter` was run on the two cleaned triangle surfaces. It returned status 1 and zero intersection curves/points, with VTK reporting no intersection at the configured tolerance (1e-8 in the STL coordinate frame).
+`vtkIntersectionPolyDataFilter` returned status 1 and zero intersection curves/points at tolerance 1e-8 in the STL coordinate frame.
 
-This is evidence that the algorithm did not find crossing/intersection curves between the two triangle surfaces. It is **not** a complete collision/containment proof: closed surfaces can be nested without crossing, and the result does not establish joint clearance, anatomical fit, or correct neutral occlusion. A full containment review and exact global triangle-to-triangle distance remain outstanding. A subsequent bidirectional VTK distance-filter run exceeded the execution time limit, so no new bidirectional distance result is claimed.
+A bidirectional point-in-closed-surface check using `vtkSelectEnclosedPoints` classified:
+- Mandible vertices inside cranium: 0 / 37,820.
+- Cranium vertices inside mandible: 0 / 414,740.
+
+Together, the clean closed-surface topology, no detected surface intersection curves, and zero inside vertices in either direction provide evidence against surface crossing or whole-mesh containment in this coordinate frame. They do not prove anatomically correct condyle-to-fossa fit, local clearance, neutral occlusion, or jaw mechanics. The intersection and point-in-surface algorithms also have numerical tolerances and do not replace visual landmark review.
+
+## Recovered MHR calibration scene and report
+
+The anatomy bundle contains `skull_mhr_calibration.blend` (125,968,812 bytes) and `skull_mhr_calibration_report.json`. The report identifies Blender 4.2.23 LTS, the 126-joint `body_world` armature, a cranium target of `c_head`, and a mandible target of `c_jaw`. It reports:
+- `transforms_calibrated=false`, `objects_parented=false`, and `objects_joined=true`.
+- Separate cranium and mandible disconnected geometry islands and separate `c_head`/`c_jaw` vertex groups on one mesh object.
+- MHR rig, body weights and source mesh transforms preserved during that import.
+- `neutral_alignment=PENDING_REVIEW`, `jaw_articulation=PENDING`, `jaw_pivot_validation=PENDING_REVIEW`, `blender_visual_review=PENDING`, and `ue56_runtime=PENDING`.
+- Diagnostic `c_jaw`-to-mandible nearest surface distance 0.0853946 m. This is a joint-marker-to-mesh proximity metric, not a condyle-to-fossa measurement.
+
+The scene binary was recovered but not opened or executed in this environment because Blender is not installed. Its JSON report is evidence of the prior scene-generation audit, not a substitute for opening and validating the scene.
 
 ## Interpretation and limits
 
-- The source meshes are close at two bilateral posterior/condylar candidate regions in their current stored coordinates. This differs from the old experimental rig diagnostic that measured the `c_jaw` bone-to-mandible gap; those measurements refer to different geometric objects and are not directly comparable.
-- The reported nearest-point distances do **not** prove correct condyle-to-fossa fit, joint clearance, absence of mesh penetration, or correct neutral occlusion. The true global triangle-to-triangle minimum can be smaller than the minimum queried vertex-to-surface distance.
-- The surface intersection filter found no crossing curves, but does not rule out containment or anatomical misregistration.
-- The coordinate unit and anatomical orientation must be confirmed. No independent transforms were applied to either STL.
+- The original STL pair is close at two posterior/condylar candidate regions in its stored coordinate frame. Coordinate-side labels are not confirmed anatomical left/right.
+- Bidirectional vertex-to-surface measurements, closed topology, no detected intersection curves, and no sampled vertices inside the opposing closed mesh are useful geometric evidence, but do not establish TMJ anatomy or function.
+- STL units, axis convention, handedness, origin and anatomical orientation must be confirmed from the export workflow.
 - No mesh was edited, re-meshed, scaled, aligned, attached to the rig, or had weights transferred.
-- Blender scene validation, landmark-based registration, jaw articulation, facial runtime, and Unreal Engine 5.6 runtime were not run.
+- Blender scene validation, landmark-based registration, neutral-jaw fit, jaw articulation, facial runtime, and Unreal Engine 5.6 runtime were not run.
 
 ## Required next validation
 
-1. Confirm STL units and axis/handedness/origin from the source/export workflow.
-2. Identify anatomical landmarks on both condyles and the corresponding cranial fossae; verify left/right orientation.
-3. Complete bidirectional exact global surface-distance and collision/containment checks in the verified frame.
-4. Review the neutral jaw position and articulation in Blender before any rig attachment.
-5. Keep the existing MetaHuman 126-joint rig, skin weights, facial runtime, muscles and tendons unchanged until those checks pass.
+1. Open the recovered `.blend` scene in Blender 4.2.23 LTS or a verified compatible version; compare actual object matrices with the JSON report.
+2. Confirm STL units and axis/handedness/origin from the source/export workflow.
+3. Identify bilateral condylar and cranial-fossa landmarks; verify anatomical left/right.
+4. Perform local condyle-to-fossa clearance and contact analysis in the verified frame.
+5. Review neutral occlusion and jaw articulation in Blender before any rig attachment or transform calibration.
+6. Keep the existing MetaHuman 126-joint rig, skin weights, facial runtime, muscles and tendons unchanged until those checks pass.
 
 The STL binaries are intentionally not committed to this repository; this report records hashes and derived diagnostics only.
