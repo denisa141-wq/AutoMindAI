@@ -19,6 +19,8 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/provisional-skull-blender-runtime.yml
 .github/workflows/purge-legacy-66bone-history.yml
 .github/workflows/qt-build.yml
+.github/workflows/real-skull-blender-staging.yml
+.github/workflows/real-skull-mhr126-attachment.yml
 .github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
 .github/workflows/ue56-native-validation.yml
@@ -233,6 +235,7 @@ docs/anatomy/LANDMARK_REGISTRATION_METHOD.md
 docs/anatomy/LOCAL_TEST_RESULTS.md
 docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
 docs/anatomy/PROVISIONAL_USER_SKULL_ATTACHMENT.md
+docs/anatomy/REAL_USER_SKULL_MHR126_ATTACHMENT.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
 docs/anatomy/SKULL_JAW_DIGITAL_HUMAN_RESEARCH.md
 docs/anatomy/SKULL_JAW_SOURCE_STL_COORDINATE_CHECK.md
@@ -601,6 +604,7 @@ tools/anatomy/tmj_workbench/requirements.txt
 tools/anatomy/tmj_workbench/run_tmj_workbench.py
 tools/anatomy/validate_skull_landmark_registry.py
 tools/attach_user_skull_stl_mhr126.py
+tools/attach_visible_human_skull_to_mhr126.py
 tools/audit_anatomy_v2_archive.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
