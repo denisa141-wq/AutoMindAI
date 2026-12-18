@@ -83,5 +83,19 @@
     "axes_and_handedness": "UNKNOWN",
     "common_anatomical_frame_proven": false,
     "source_meshes_modified": false
+  },
+  "unified_workbench": {
+    "entrypoint": "tools/anatomy/tmj_workbench/run_tmj_workbench.py",
+    "documentation": "docs/anatomy/TMJ_UNIFIED_WORKBENCH_RU.md",
+    "status": "IMPLEMENTED_IN_REPOSITORY_AWAITING_CI",
+    "local_source_files_required": [
+      "tools/anatomy/tmj_workbench/inputs/AutoMindAI_user_skull_pair_unregistered.glb",
+      "tools/anatomy/tmj_workbench/inputs/SKULL_MANDIBLE.stl"
+    ],
+    "local_source_files_committed": false,
+    "source_geometry_modified": false,
+    "mhr_126_modified": false,
+    "skin_weights_modified": false,
+    "anatomical_landmarks_approved": false
   }
 }
