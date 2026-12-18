@@ -24,22 +24,26 @@ Coordinates below are reported exactly as stored in the STL files. Units, axis c
 
 The coordinate ranges overlap in all three axes. This is evidence that the files may already share a useful coordinate frame, but bounding-box overlap alone does not establish registration.
 
-## Preliminary bilateral surface-neighbour check
+## Bilateral condylar-candidate proximity
 
-A deterministic surface-sampling comparison was run with trimesh 4.11.1 and SciPy cKDTree. The cranium surface was sampled at 800,000 points and the mandible at 500,000 points. Candidate condylar regions were selected by broad coordinate windows (left candidate X<205, right candidate X>275, with Y>190 and Z>1570). Nearest sampled surface-point distances from mandible to cranium were:
+Candidate condylar regions were selected by broad coordinate windows: X<205 and X>275, with Y>190 and Z>1570. The side labels are coordinate-side labels only; anatomical left/right has not been established from a verified orientation convention.
 
-| Candidate side | Minimum sampled distance |
-| --- | ---: |
-| X<205 | 0.392 STL coordinate units |
-| X>275 | 0.270 STL coordinate units |
+Two independent nearest-neighbour checks were performed:
 
-A separate nearest-vertex comparison gave minima of approximately 0.461 and 0.288 coordinate units for the same candidate regions. These are approximate nearest-neighbour results, not exact triangle-to-triangle distances. The side labels are coordinate-side labels only; anatomical left/right has not been established from a verified orientation convention.
+1. Dense surface sampling (trimesh 4.11.1 / SciPy cKDTree): 800,000 cranium surface samples and 500,000 mandible surface samples. Minimum sampled distances were 0.392 (X<205) and 0.270 (X>275) STL coordinate units.
+2. Vertex-to-triangle distance (VTK 9.6.1 `vtkDistancePolyDataFilter`): queried every mandible mesh vertex against the triangulated cranial surface. This gives exact nearest-point distances from each mandible vertex to the cranium triangles, but it does not calculate the exact global minimum between arbitrary triangle interiors.
+
+| Candidate side | Minimum mandible-vertex to cranium-triangle distance | 1st percentile | 5th percentile |
+| --- | ---: | ---: | ---: |
+| X<205 | 0.379 | 0.958 | 2.002 |
+| X>275 | 0.225 | 0.687 | 1.472 |
+
+The minima occur near the posterior/condylar candidate areas. The result supports that the source meshes are already close in their stored coordinates at both candidate regions.
 
 ## Interpretation and limits
 
-- The source meshes are close at two bilateral posterior/condylar candidate regions in their current stored coordinates. This is encouraging and differs from the old experimental rig diagnostic that measured the `c_jaw` bone-to-mandible gap; those measurements refer to different geometric objects and are not directly comparable.
-- The reported distances do **not** prove correct condyle-to-fossa fit, joint clearance, absence of mesh penetration, or correct neutral occlusion.
-- Exact surface distance and intersection testing were not available in this run because the triangle-proximity acceleration dependency (`rtree`) is absent. Sampling can miss small local extrema.
+- The source meshes are close at two bilateral posterior/condylar candidate regions in their current stored coordinates. This differs from the old experimental rig diagnostic that measured the `c_jaw` bone-to-mandible gap; those measurements refer to different geometric objects and are not directly comparable.
+- The distances do **not** prove correct condyle-to-fossa fit, joint clearance, absence of mesh penetration, or correct neutral occlusion. The true global triangle-to-triangle minimum can be smaller than the minimum queried vertex-to-surface distance.
 - The coordinate unit and anatomical orientation must be confirmed. No independent transforms were applied to either STL.
 - No mesh was edited, re-meshed, scaled, aligned, attached to the rig, or had weights transferred.
 - Blender scene validation, landmark-based registration, jaw articulation, facial runtime, and Unreal Engine 5.6 runtime were not run.
@@ -48,7 +52,7 @@ A separate nearest-vertex comparison gave minima of approximately 0.461 and 0.28
 
 1. Confirm STL units and axis/handedness/origin from the source/export workflow.
 2. Identify anatomical landmarks on both condyles and the corresponding cranial fossae; verify left/right orientation.
-3. Run exact triangle-surface distance and collision/intersection checks in the verified frame.
+3. Run exact triangle-to-triangle distance and collision/intersection checks in the verified frame.
 4. Review the neutral jaw position and articulation in Blender before any rig attachment.
 5. Keep the existing MetaHuman 126-joint rig, skin weights, facial runtime, muscles and tendons unchanged until those checks pass.
 
