@@ -1,6 +1,6 @@
 # AutoMindAI: skull/jaw and digital-human integration research
 
-**Status:** isolated research prototype; not production integration. No AutoMindAI geometry or MetaHuman DNA was included in the three supplied archives.
+**Status:** isolated research prototype; not production integration. The original cranium and mandible STL files were subsequently recovered from the connected Dropbox source and inspected. A source Blender scene, object world matrices, MetaHuman DNA and runtime assets have not been made available for this validation stage.
 
 ## Source findings
 
@@ -33,14 +33,18 @@ Tests model two different object scales (0.089 and 0.061). They validate only th
 
 - `python -m pytest -q -p no:cacheprovider tests/anatomy` — **3 passed** in the isolated local package layout.
 - Source archives inspected for README, release notes, implementation notes and licence files.
-- No Blender runtime integration test was run.
-- No actual AutoMindAI skull STL, mandible STL, source Blender scene/object matrices, MetaHuman DNA or project runtime assets were supplied. Therefore no claims are made about actual mesh alignment, TMJ spacing, 126-bone runtime presence, skin weights or successful digital-human integration.
+- Original binary STL pair recovered and hash-verified; see `SKULL_JAW_SOURCE_STL_COORDINATE_CHECK.md`.
+- VTK topology inspection found zero boundary edges and zero non-manifold edges on each cleaned STL surface.
+- VTK triangle-surface intersection check returned no intersection curves at the configured tolerance. This does not rule out containment, near-contact, or anatomical misregistration; the exact global triangle-to-triangle distance and collision/containment review remain incomplete.
+- No Blender scene integration, landmark-based TMJ fit, neutral occlusion, jaw articulation, skin-weight transfer, facial runtime or Unreal Engine 5.6 runtime test was run.
+- No claims are made about the source scene's units/orientation, calibrated joint spacing, runtime rig presence or successful digital-human integration.
 
 ## Required inputs for the next validation stage
 
-- Original skull and mandible files exported from the same Blender scene, preferably alongside the `.blend` scene.
-- The source scene's units, axes and both objects' world matrices.
-- Condyle/TMJ landmarks or an agreed anatomical reference.
+- Source scene's units, axes and both objects' world matrices (or the original `.blend` scene).
+- Verified condyle/TMJ and cranial-fossa landmarks, including anatomical left/right orientation.
+- Exact global surface-distance and collision/containment analysis in the verified coordinate frame.
+- Neutral jaw pose and articulation review in Blender.
 - User-owned MetaHuman DNA/asset files and the precise rig version.
 - Existing AutoMindAI avatar integration interfaces and current branch/commit context.
 
