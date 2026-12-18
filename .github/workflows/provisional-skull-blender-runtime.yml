@@ -11,6 +11,7 @@ on:
     paths:
       - "tools/attach_user_skull_stl_mhr126.py"
       - "tests/blender/test_provisional_attachment_runtime.py"
+      - "tests/blender/test_exact_vertex_weld_runtime.py"
       - ".github/workflows/provisional-skull-blender-runtime.yml"
 
 permissions:
