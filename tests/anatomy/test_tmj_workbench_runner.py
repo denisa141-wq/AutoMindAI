@@ -17,6 +17,13 @@ class UnifiedTmjWorkbenchContractTests(unittest.TestCase):
                       "units_axes_handedness_confirmed", "LANDMARKS_NOT_APPROVED", "UNKNOWN"):
             self.assertIn(token, source)
 
+    def test_candidate_atlas_is_gated_by_exact_source_hashes(self):
+        source = RUNNER.read_text(encoding="utf-8")
+        self.assertIn("ROI_REFERENCE_SHA256", source)
+        self.assertIn("roi_reference_matches(args.pair_glb, args.jaw_stl)", source)
+        self.assertIn("if roi_reference_ok:", source)
+        self.assertIn("BLOCKED_INPUT_HASH_DOES_NOT_MATCH_ROI_REFERENCE", source)
+
     def test_readme_documents_local_only_source_inputs(self):
         text = README.read_text(encoding="utf-8")
         self.assertIn("не входят в репозиторий", text)
