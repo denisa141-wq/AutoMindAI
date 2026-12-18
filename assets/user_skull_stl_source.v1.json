@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "integration_id": "user_supplied_skull_stl_to_mhr126",
+  "status": "blocked_pending_unit_axis_and_landmark_calibration",
+  "source": {
+    "name": "User-supplied STL pair",
+    "provenance": "Provided by repository owner in ChatGPT conversation; original authoring project identified by binary STL header as Rhinoceros",
+    "license": "not_specified_by_user",
+    "units": "UNKNOWN",
+    "coordinate_system": "UNKNOWN",
+    "files": [
+      {
+        "role": "cranium_maxilla",
+        "filename": "SKULL_CRANIAL_MAXILLA.stl",
+        "sha256": "45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647",
+        "triangles": 829568,
+        "bounds": {
+          "x": [
+            166.4791,
+            307.3735
+          ],
+          "y": [
+            126.4131,
+            316.2377
+          ],
+          "z": [
+            1562.6532,
+            1723.7094
+          ]
+        }
+      },
+      {
+        "role": "mandible",
+        "filename": "SKULL_MANDIBLE.stl",
+        "sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4",
+        "triangles": 75708,
+        "bounds": {
+          "x": [
+            178.7821,
+            298.7964
+          ],
+          "y": [
+            134.145,
+            224.0628
+          ],
+          "z": [
+            1515.3995,
+            1596.6606
+          ]
+        }
+      }
+    ],
+    "header": "Rhinoceros Binary STL (Nov 10 2025)",
+    "topology_audit": {
+      "boundary_edges": 0,
+      "non_manifold_edges": 0
+    },
+    "note": "Bounds and topology are source-space measurements. Numeric dimensions suggest millimetres but do not establish units."
+  },
+  "target_rig": {
+    "source": "Meta MHR v1.0.1 LOD0",
+    "joint_count": 126,
+    "immutable": true,
+    "cranial_joint": "c_head",
+    "mandible_joint": "c_jaw"
+  },
+  "meshes": {
+    "cranium": {
+      "source_file": "SKULL_CRANIAL_MAXILLA.stl",
+      "attachment_joint": "c_head",
+      "transform_status": "blocked",
+      "matrix_source": null,
+      "local_matrix": null
+    },
+    "mandible": {
+      "source_file": "SKULL_MANDIBLE.stl",
+      "attachment_joint": "c_jaw",
+      "transform_status": "blocked",
+      "matrix_source": null,
+      "local_matrix": null
+    }
+  },
+  "articulation": {
+    "cranium_follows_head": false,
+    "mandible_independent": true,
+    "mandible_follows_jaw": false,
+    "skull_and_mandible_welded": false,
+    "skin_weights_transferred": false,
+    "current_attachment_created": false
+  },
+  "calibration": {
+    "status": "blocked_missing_verified_units_axes_and_landmarks",
+    "coordinate_frame": null,
+    "unit_scale": null,
+    "blender_version": null,
+    "mhr_neutral_pose_reference": null,
+    "landmarks": [],
+    "reviewer": null,
+    "evidence": [],
+    "notes": "Do not apply scale, rotation, translation, parenting, bone binding or jaw pivot until source units, axes/handedness, neutral pose, cranial landmarks and bilateral TMJ landmarks are measured in one pinned scene."
+  },
+  "validation": {
+    "mhr_126_contract": "must_remain_unchanged",
+    "source_stl_hashes": "verified",
+    "source_topology": "pass_boundary_and_nonmanifold_checks",
+    "neutral_alignment": "blocked",
+    "jaw_articulation": "blocked",
+    "blender_visual_review": "pending",
+    "ue56_runtime": "SKIPPED_BY_USER",
+    "rigid_attachment_binding": "NOT_CREATED_BY_DESIGN"
+  }
+}
