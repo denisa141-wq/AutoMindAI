@@ -240,6 +240,7 @@ docs/anatomy/SKULL_LANDMARK_REGISTRY.md
 docs/anatomy/SKULL_MANDIBLE_REGISTRATION_DECISION.md
 docs/anatomy/SKULL_TO_MHR126_INTEGRATION.md
 docs/anatomy/SOURCE_AUDIT.md
+docs/anatomy/TMJ_PROVISIONAL_ASSEMBLY_RU.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
@@ -585,6 +586,8 @@ third_party/LibreHardwareMonitor/README.md
 third_party/open_anatomy/ATTRIBUTION.md
 tools/anatomy/landmark_registration.py
 tools/anatomy/skull_pair_guard.py
+tools/anatomy/tmj_workbench/README_RU.md
+tools/anatomy/tmj_workbench/output/AutoMindAI_TMJ_workbench_status.json
 tools/anatomy/validate_skull_landmark_registry.py
 tools/attach_user_skull_stl_mhr126.py
 tools/audit_anatomy_v2_archive.py
