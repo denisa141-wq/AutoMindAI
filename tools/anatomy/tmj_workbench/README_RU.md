@@ -4,29 +4,29 @@
 
 ## Запуск
 
-\`\`\`bash
+```bash
 python -m pip install -r tools/anatomy/tmj_workbench/requirements.txt
-\`\`\`
+```
 
 Поместить локальные исходники (не добавлять их в Git) в:
-- \`tools/anatomy/tmj_workbench/inputs/AutoMindAI_user_skull_pair_unregistered.glb\`
-- \`tools/anatomy/tmj_workbench/inputs/SKULL_MANDIBLE.stl\`
+- `tools/anatomy/tmj_workbench/inputs/AutoMindAI_user_skull_pair_unregistered.glb`
+- `tools/anatomy/tmj_workbench/inputs/SKULL_MANDIBLE.stl`
 
 Запустить из корня репозитория:
-\`\`\`bash
+```bash
 python tools/anatomy/tmj_workbench/run_tmj_workbench.py
-\`\`\`
+```
 
 Альтернативные пути:
-\`\`\`bash
+```bash
 python tools/anatomy/tmj_workbench/run_tmj_workbench.py --pair-glb /path/skull_pair.glb --jaw-stl /path/mandible.stl --output-dir tools/anatomy/tmj_workbench/output
-\`\`\`
+```
 
 ## Выходные материалы
-- \`AutoMindAI_TMJ_coordinate_frame_audit.json\` — геометрия, трансформации, SHA-256 и сравнение массива вершин/граней челюсти GLB ↔ STL.
-- \`AutoMindAI_TMJ_landmark_candidate_inspection.json\` — координатные ROI; это не подтверждённые анатомические ориентиры.
-- \`AutoMindAI_TMJ_landmark_candidate_inspection.png\` — проекции X–Z и Y–Z для навигации.
-- \`AutoMindAI_TMJ_workbench_status.json\` — единый машинно-читаемый статус и блокирующие проверки.
+- `AutoMindAI_TMJ_coordinate_frame_audit.json` — геометрия, трансформации, SHA-256 и сравнение массива вершин/граней челюсти GLB ↔ STL.
+- `AutoMindAI_TMJ_landmark_candidate_inspection.json` — координатные ROI; это не подтверждённые анатомические ориентиры.
+- `AutoMindAI_TMJ_landmark_candidate_inspection.png` — проекции X–Z и Y–Z для навигации.
+- `AutoMindAI_TMJ_workbench_status.json` — единый машинно-читаемый статус и блокирующие проверки.
 
 ## Защита геометрии
 - Исходные STL/GLB остаются локальными и не входят в репозиторий.
