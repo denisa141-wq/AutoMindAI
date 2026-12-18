@@ -82,6 +82,8 @@ def attach_to_bone_keep_world(obj, rig, bone_name):
     # Assigning matrix_world after parenting lets Blender derive the local basis
     # and preserves the imported source-space placement without guessing offsets.
     obj.matrix_world = world_before
+    # Force dependency-graph evaluation before reading the resulting world matrix.
+    bpy.context.view_layer.update()
     delta = max(
         abs(float(obj.matrix_world[row][col] - world_before[row][col]))
         for row in range(4) for col in range(4)
