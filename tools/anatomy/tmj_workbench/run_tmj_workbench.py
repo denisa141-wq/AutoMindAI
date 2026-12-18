@@ -22,6 +22,21 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+# These ROI coordinates were derived only for the exact local source pair below.
+# A different input pair must not inherit these coordinates silently.
+ROI_REFERENCE_SHA256 = {
+    "paired_glb": "223d386586b58298d642e055e550d268dd262ddc165415b1508375ca7a66d272",
+    "mandible_stl": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4",
+}
+
+
+def roi_reference_matches(glb_path: Path, stl_path: Path) -> bool:
+    return (
+        sha256(glb_path) == ROI_REFERENCE_SHA256["paired_glb"]
+        and sha256(stl_path) == ROI_REFERENCE_SHA256["mandible_stl"]
+    )
+
+
 def summarize(mesh) -> dict:
     return {
         "vertices": int(len(mesh.vertices)),
@@ -128,10 +143,14 @@ def main() -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     skull, jaw, arrays_match, identity_nodes, transforms = load_inputs(args.pair_glb, args.jaw_stl)
 
+    glb_hash, stl_hash = sha256(args.pair_glb), sha256(args.jaw_stl)
+    roi_reference_ok = roi_reference_matches(args.pair_glb, args.jaw_stl)
+
     coordinate = {
         "artifact": "AutoMindAI_TMJ_coordinate_frame_audit",
         "status": "RAW_COORDINATE_AUDIT_ONLY_ANATOMICAL_FRAME_UNVERIFIED",
-        "sources": {"paired_glb_sha256": sha256(args.pair_glb), "mandible_stl_sha256": sha256(args.jaw_stl)},
+        "sources": {"paired_glb_sha256": glb_hash, "mandible_stl_sha256": stl_hash},
+        "candidate_roi_reference_compatible": roi_reference_ok,
         "mesh_summaries": {"cranium_maxilla": summarize(skull), "mandible": summarize(jaw)},
         "transform_audit": {
             "node_world_transforms": {k: v.tolist() for k, v in transforms.items()},
@@ -172,10 +191,12 @@ def main() -> int:
     atlas_path_json.write_text(json.dumps(atlas, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     status = {
         "artifact": "AutoMindAI_TMJ_unified_workbench_status",
-        "status": "AUDIT_COMPLETE_ANATOMICAL_CALIBRATION_BLOCKED",
+        "status": ("AUDIT_COMPLETE_ANATOMICAL_CALIBRATION_BLOCKED" if roi_reference_ok
+                   else "AUDIT_COMPLETE_ATLAS_BLOCKED_REFERENCE_MISMATCH"),
         "coordinate_audit": coordinate_path.name,
         "candidate_atlas_report": atlas_path_json.name,
-        "candidate_atlas_image": atlas_path.name,
+        "candidate_atlas_image": atlas_path.name if roi_reference_ok else None,
+        "candidate_roi_reference_compatible": roi_reference_ok,
         "mandible_glb_arrays_exactly_match_stl": arrays_match,
         "glb_node_transforms_identity": identity_nodes,
         "units_axes_handedness_confirmed": False,
