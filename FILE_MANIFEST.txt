@@ -243,6 +243,7 @@ docs/anatomy/SOURCE_AUDIT.md
 docs/anatomy/TMJ_BLENDER_CI_SCOPE_RU.md
 docs/anatomy/TMJ_COORDINATE_FRAME_AUDIT_RU.md
 docs/anatomy/TMJ_PROVISIONAL_ASSEMBLY_RU.md
+docs/anatomy/TMJ_UNIFIED_WORKBENCH_RU.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
@@ -443,6 +444,7 @@ tests/anatomy/test_landmark_registration.py
 tests/anatomy/test_skull_landmark_registry.py
 tests/anatomy/test_skull_pair_guard.py
 tests/anatomy/test_tmj_coordinate_frame_audit.py
+tests/anatomy/test_tmj_workbench_runner.py
 tests/anatomy_deformation_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
@@ -593,6 +595,8 @@ tools/anatomy/skull_pair_guard.py
 tools/anatomy/tmj_workbench/README_RU.md
 tools/anatomy/tmj_workbench/output/AutoMindAI_TMJ_coordinate_frame_audit.json
 tools/anatomy/tmj_workbench/output/AutoMindAI_TMJ_workbench_status.json
+tools/anatomy/tmj_workbench/requirements.txt
+tools/anatomy/tmj_workbench/run_tmj_workbench.py
 tools/anatomy/validate_skull_landmark_registry.py
 tools/attach_user_skull_stl_mhr126.py
 tools/audit_anatomy_v2_archive.py
