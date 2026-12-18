@@ -1,0 +1,128 @@
+{
+  "schema": "automindai.skull_landmark_registry",
+  "schema_version": 1,
+  "status": "LANDMARK_IDENTIFICATION_PENDING",
+  "coordinate_frame": {
+    "units": "UNKNOWN",
+    "axis_orientation": "UNKNOWN",
+    "handedness": "UNKNOWN",
+    "origin": "UNKNOWN",
+    "anatomical_left_right": "UNVERIFIED"
+  },
+  "source_assets": [
+    {
+      "name": "SKULL_CRANIAL_MAXILLA.stl",
+      "sha256": "45062e731484a25ce2811dc0a9dd54a7daf15af2a78d2e0573516b8d71d3d647",
+      "role": "cranial_reference"
+    },
+    {
+      "name": "SKULL_MANDIBLE.stl",
+      "sha256": "97288a0372c82f3d88e417a31dbdf998265ca838924d7b5683e19bd7858e3bc4",
+      "role": "mandibular_reference"
+    }
+  ],
+  "policy": {
+    "coordinates_recorded": false,
+    "infer_from_bounds": false,
+    "infer_left_right_from_raw_x": false,
+    "allow_scale_fit": false,
+    "allow_nonrigid_fit": false,
+    "allow_source_mesh_mutation": false,
+    "allow_mhr_rig_or_weight_changes": false,
+    "registration_requires_reviewed_homologous_pairs": true,
+    "minimum_non_collinear_pairs": 3,
+    "recommended_distributed_pairs": 6
+  },
+  "landmarks": [
+    {
+      "id": "nasion",
+      "anatomical_name": "Nasion",
+      "structure": "midline cranial landmark",
+      "side": "midline",
+      "source_asset": "SKULL_CRANIAL_MAXILLA.stl",
+      "status": "NOT_IDENTIFIED",
+      "coordinate": null,
+      "reviewer": null,
+      "evidence": null
+    },
+    {
+      "id": "bregma",
+      "anatomical_name": "Bregma",
+      "structure": "midline cranial landmark",
+      "side": "midline",
+      "source_asset": "SKULL_CRANIAL_MAXILLA.stl",
+      "status": "NOT_IDENTIFIED",
+      "coordinate": null,
+      "reviewer": null,
+      "evidence": null
+    },
+    {
+      "id": "basion",
+      "anatomical_name": "Basion",
+      "structure": "midline cranial-base landmark",
+      "side": "midline",
+      "source_asset": "SKULL_CRANIAL_MAXILLA.stl",
+      "status": "NOT_IDENTIFIED",
+      "coordinate": null,
+      "reviewer": null,
+      "evidence": null
+    },
+    {
+      "id": "left_mandibular_condyle",
+      "anatomical_name": "Mandibular condyle",
+      "structure": "mandibular condyle",
+      "side": "anatomical_left_unverified",
+      "source_asset": "SKULL_MANDIBLE.stl",
+      "status": "NOT_IDENTIFIED",
+      "coordinate": null,
+      "reviewer": null,
+      "evidence": null
+    },
+    {
+      "id": "right_mandibular_condyle",
+      "anatomical_name": "Mandibular condyle",
+      "structure": "mandibular condyle",
+      "side": "anatomical_right_unverified",
+      "source_asset": "SKULL_MANDIBLE.stl",
+      "status": "NOT_IDENTIFIED",
+      "coordinate": null,
+      "reviewer": null,
+      "evidence": null
+    },
+    {
+      "id": "left_temporal_articular_surface",
+      "anatomical_name": "Temporal articular surface",
+      "structure": "mandibular fossa/articular eminence region",
+      "side": "anatomical_left_unverified",
+      "source_asset": "SKULL_CRANIAL_MAXILLA.stl",
+      "status": "NOT_IDENTIFIED",
+      "coordinate": null,
+      "reviewer": null,
+      "evidence": null
+    },
+    {
+      "id": "right_temporal_articular_surface",
+      "anatomical_name": "Temporal articular surface",
+      "structure": "mandibular fossa/articular eminence region",
+      "side": "anatomical_right_unverified",
+      "source_asset": "SKULL_CRANIAL_MAXILLA.stl",
+      "status": "NOT_IDENTIFIED",
+      "coordinate": null,
+      "reviewer": null,
+      "evidence": null
+    }
+  ],
+  "acceptance_gates": [
+    "Confirm source provenance and STL export units.",
+    "Confirm axis convention, handedness, origin and anatomical anterior/posterior orientation.",
+    "Identify and review all seven landmarks on the source geometry; verify anatomical left/right.",
+    "Record coordinates in the same explicitly documented physical unit and source frame.",
+    "Run rigid-only registration on a disposable copy and review every residual.",
+    "Visually review bilateral condyle-to-fossa fit, neutral occlusion and jaw articulation before any attachment."
+  ],
+  "protected_invariants": [
+    "MHR-126 joint names, hierarchy, rest/bind pose and skin weights",
+    "Original STL files and geometry",
+    "Existing facial runtime, muscles and tendons"
+  ]
+}
