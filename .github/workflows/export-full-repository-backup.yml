@@ -1,0 +1,44 @@
+name: Export complete GitHub repository backup
+
+on:
+  push:
+    branches:
+      - backup/export-all-git-refs-2026-12-18
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone all Git refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --mirror https://github.com/${GITHUB_REPOSITORY}.git AutoMindAI.git
+          git -C AutoMindAI.git bundle create AutoMindAI-all-refs.bundle --all
+          git bundle verify AutoMindAI.git/AutoMindAI-all-refs.bundle
+          git -C AutoMindAI.git show-ref | sort > AutoMindAI-all-refs.txt
+          {
+            echo "Repository: ${GITHUB_REPOSITORY}"
+            echo "Default branch: main"
+            echo "Export commit: ${GITHUB_SHA}"
+            echo "Created UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "Refs: $(wc -l < AutoMindAI-all-refs.txt)"
+            echo "Branches: $(git -C AutoMindAI.git for-each-ref --format='%(refname)' refs/heads | wc -l)"
+            echo "Tags: $(git -C AutoMindAI.git for-each-ref --format='%(refname)' refs/tags | wc -l)"
+            echo
+            echo "NOTE: Git bundle preserves all Git refs and full commit history."
+            echo "Git LFS payload objects are not included by a Git bundle; LFS pointers remain."
+          } > AutoMindAI-BACKUP-README.txt
+          zip -j AutoMindAI-FULL-REPOSITORY-ALL-BRANCHES.zip             AutoMindAI.git/AutoMindAI-all-refs.bundle             AutoMindAI-all-refs.txt             AutoMindAI-BACKUP-README.txt
+          sha256sum AutoMindAI-FULL-REPOSITORY-ALL-BRANCHES.zip > AutoMindAI-FULL-REPOSITORY-ALL-BRANCHES.zip.sha256
+      - name: Upload full repository archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoMindAI-FULL-REPOSITORY-ALL-BRANCHES
+          path: |
+            AutoMindAI-FULL-REPOSITORY-ALL-BRANCHES.zip
+            AutoMindAI-FULL-REPOSITORY-ALL-BRANCHES.zip.sha256
+          retention-days: 90
