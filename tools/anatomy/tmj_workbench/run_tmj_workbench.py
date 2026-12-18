@@ -199,7 +199,7 @@ def main() -> int:
             "actual_pair_sha256": {"paired_glb": glb_hash, "mandible_stl": stl_hash},
             "decision": "No candidate map generated: hard-coded ROI coordinates are valid only for the exact reference source pair.",
         }
-    atlas_path_json.write_text(json.dumps(atlas, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    atlas_path_json.write_text(json.dumps(atlas, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     status = {
         "artifact": "AutoMindAI_TMJ_unified_workbench_status",
         "status": ("AUDIT_COMPLETE_ANATOMICAL_CALIBRATION_BLOCKED" if roi_reference_ok
