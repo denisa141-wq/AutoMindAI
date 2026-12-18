@@ -22,6 +22,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/real-skull-blender-staging.yml
 .github/workflows/real-skull-mhr126-attachment.yml
 .github/workflows/skull-mhr-calibration-scene.yml
+.github/workflows/skull-coordinate-provenance.yml
 .github/workflows/skull-pair-guard-tests.yml
 .github/workflows/ue56-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
@@ -234,6 +235,7 @@ docs/agents.md
 docs/anatomy/LANDMARK_REGISTRATION_METHOD.md
 docs/anatomy/LOCAL_TEST_RESULTS.md
 docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
+docs/anatomy/NRRD_STL_COORDINATE_PROVENANCE.md
 docs/anatomy/PROVISIONAL_USER_SKULL_ATTACHMENT.md
 docs/anatomy/REAL_USER_SKULL_MHR126_ATTACHMENT.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
@@ -613,6 +615,7 @@ tools/audit_mhr_fbx_glb_correspondence.py
 tools/audit_mhr_morph_targets.py
 tools/audit_mhr_rig_compatibility.py
 tools/audit_oral_geometry.py
+tools/audit_nrrd_stl_coordinate_provenance.py
 tools/audit_skull_pair_symmetry.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
@@ -650,6 +653,7 @@ tools/sam3d_mhr_worker.py
 tools/setup_canora_voice.ps1
 tools/setup_qwen3_tts.ps1
 tools/setup_russian_aligner.ps1
+tools/tests/test_nrrd_stl_coordinate_provenance.py
 tools/setup_whisper_stt.ps1
 tools/stage_visible_human_skull.py
 tools/update_file_manifest.py
