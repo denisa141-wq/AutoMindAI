@@ -1,11 +1,13 @@
 import sys
 from pathlib import Path
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools" / "anatomy"))
 from skull_pair_guard import (
     apply_shared_registration,
     relative_transform,
+    validate_object_transform,
     validate_rigid_transform,
 )
 
@@ -40,20 +42,43 @@ def test_shared_rigid_transform_preserves_relative_pose_and_distinct_scales():
 def test_rejects_scale_or_shear_in_registration():
     bad = np.eye(4)
     bad[0, 0] = 0.001
-    try:
+    with pytest.raises(ValueError, match="scale/shear"):
         validate_rigid_transform(bad)
-    except ValueError as exc:
-        assert "scale/shear" in str(exc)
-    else:
-        raise AssertionError("scale transform must be rejected")
+    bad = np.eye(4)
+    bad[0, 1] = 0.2
+    with pytest.raises(ValueError, match="scale/shear"):
+        validate_rigid_transform(bad)
 
 
 def test_rejects_reflection():
     bad = np.eye(4)
     bad[0, 0] = -1
-    try:
+    with pytest.raises(ValueError, match="right-handed"):
         validate_rigid_transform(bad)
-    except ValueError as exc:
-        assert "right-handed" in str(exc)
-    else:
-        raise AssertionError("reflection must be rejected")
+
+
+def test_object_transform_allows_distinct_nonuniform_scales():
+    skull = make_transform([0.089, 0.091, 0.087], [0, 0, 0])
+    jaw = make_transform([0.061, 0.059, 0.063], [0, 0, 0])
+    validate_object_transform(skull, "cranium")
+    validate_object_transform(jaw, "mandible")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        np.zeros((4, 4)),
+        np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 1, 1.0]]),
+        np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, np.nan, 0], [0, 0, 0, 1.0]]),
+    ],
+)
+def test_rejects_singular_non_affine_or_non_finite_object_matrices(bad):
+    with pytest.raises(ValueError):
+        validate_object_transform(bad)
+
+
+def test_shared_registration_rejects_singular_source_object():
+    skull = np.eye(4)
+    skull[2, 2] = 0
+    with pytest.raises(ValueError, match="invertible"):
+        apply_shared_registration(skull, np.eye(4), np.eye(4))
