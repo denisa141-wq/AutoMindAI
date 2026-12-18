@@ -25,6 +25,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -243,6 +244,7 @@ docs/anatomy/SOURCE_AUDIT.md
 docs/anatomy/TMJ_BLENDER_CI_SCOPE_RU.md
 docs/anatomy/TMJ_COORDINATE_FRAME_AUDIT_RU.md
 docs/anatomy/TMJ_PROVISIONAL_ASSEMBLY_RU.md
+docs/anatomy/TMJ_REAL_GEOMETRY_EXACT_WELD_RU.md
 docs/anatomy/TMJ_UNIFIED_WORKBENCH_RU.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
@@ -460,6 +462,7 @@ tests/backup_operation_gate_tests.cpp
 tests/backup_rotation_coordinator_tests.cpp
 tests/backup_rotation_journal_tests.cpp
 tests/backup_rotation_lock_tests.cpp
+tests/blender/test_exact_vertex_weld_runtime.py
 tests/blender/test_provisional_attachment_runtime.py
 tests/canora_voice_engine_qt_test.cpp
 tests/chat_controller_qt_test.cpp
@@ -659,4 +662,3 @@ tools/verify_bonehub_skull_source_match.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
