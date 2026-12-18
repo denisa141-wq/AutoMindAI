@@ -98,7 +98,8 @@ def main() -> int:
         key: fields.get(key)
         for key in ("space", "space units", "space directions", "space origin", "measurement frame")
     }
-    missing_nrrd = [key for key, value in nrrd_spatial.items() if value is None]
+    required_nrrd_fields = ("space", "space units", "space directions", "space origin")
+    missing_nrrd = [key for key in required_nrrd_fields if nrrd_spatial[key] is None]
     missing_stl_evidence = []
     if not args.stl_frame_evidence:
         missing_stl_evidence.append("STL coordinate frame")
