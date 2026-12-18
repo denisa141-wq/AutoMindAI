@@ -173,22 +173,33 @@ def main() -> int:
     coordinate_path.write_text(json.dumps(coordinate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     atlas_path = args.output_dir / "AutoMindAI_TMJ_landmark_candidate_inspection.png"
-    regions = create_atlas(skull, jaw, atlas_path)
-    atlas = {
-        "artifact": "AutoMindAI_TMJ_landmark_candidate_inspection",
-        "status": "VISUAL_INSPECTION_ATLAS_GENERATED_LANDMARKS_NOT_APPROVED",
-        "regions": regions,
-        "image": atlas_path.name,
-        "mandible_glb_arrays_exactly_match_stl": arrays_match,
-        "coordinate_policy": {
-            "units": "UNKNOWN_RAW_SOURCE_UNITS", "axes_and_handedness": "UNKNOWN",
-            "anatomical_left_right_inferred": False, "source_geometry_modified": False,
-            "mhr_126_modified": False, "skin_weights_modified": False,
-        },
-        "decision": "Candidate ROIs are not validated condyles, fossae, or hinge-axis landmarks. Keep pivots and geometry unchanged.",
-    }
     atlas_path_json = args.output_dir / "AutoMindAI_TMJ_landmark_candidate_inspection.json"
-    atlas_path_json.write_text(json.dumps(atlas, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if roi_reference_ok:
+        regions = create_atlas(skull, jaw, atlas_path)
+        atlas = {
+            "artifact": "AutoMindAI_TMJ_landmark_candidate_inspection",
+            "status": "VISUAL_INSPECTION_ATLAS_GENERATED_LANDMARKS_NOT_APPROVED",
+            "regions": regions,
+            "image": atlas_path.name,
+            "reference_pair_sha256": ROI_REFERENCE_SHA256,
+            "mandible_glb_arrays_exactly_match_stl": arrays_match,
+            "coordinate_policy": {
+                "units": "UNKNOWN_RAW_SOURCE_UNITS", "axes_and_handedness": "UNKNOWN",
+                "anatomical_left_right_inferred": False, "source_geometry_modified": False,
+                "mhr_126_modified": False, "skin_weights_modified": False,
+            },
+            "decision": "Candidate ROIs are not validated condyles, fossae, or hinge-axis landmarks. Keep pivots and geometry unchanged.",
+        }
+    else:
+        atlas = {
+            "artifact": "AutoMindAI_TMJ_landmark_candidate_inspection",
+            "status": "BLOCKED_INPUT_HASH_DOES_NOT_MATCH_ROI_REFERENCE",
+            "regions": {}, "image": None,
+            "expected_reference_pair_sha256": ROI_REFERENCE_SHA256,
+            "actual_pair_sha256": {"paired_glb": glb_hash, "mandible_stl": stl_hash},
+            "decision": "No candidate map generated: hard-coded ROI coordinates are valid only for the exact reference source pair.",
+        }
+    atlas_path_json.write_text(json.dumps(atlas, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     status = {
         "artifact": "AutoMindAI_TMJ_unified_workbench_status",
         "status": ("AUDIT_COMPLETE_ANATOMICAL_CALIBRATION_BLOCKED" if roi_reference_ok
@@ -216,7 +227,7 @@ def main() -> int:
     status_path.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": status["status"], "mandible_arrays_match": arrays_match,
                       "identity_node_transforms": identity_nodes,
-                      "outputs": [p.name for p in (coordinate_path, atlas_path_json, atlas_path, status_path)]},
+                      "outputs": [p.name for p in (coordinate_path, atlas_path_json, status_path)] + ([atlas_path.name] if roi_reference_ok else [])},
                      ensure_ascii=False, indent=2))
     return 0
 
