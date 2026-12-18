@@ -18,7 +18,7 @@ jobs:
           set -euo pipefail
           git clone --mirror https://github.com/${GITHUB_REPOSITORY}.git AutoMindAI.git
           git -C AutoMindAI.git bundle create AutoMindAI-all-refs.bundle --all
-          git bundle verify AutoMindAI.git/AutoMindAI-all-refs.bundle
+          git -C AutoMindAI.git bundle verify AutoMindAI-all-refs.bundle
           git -C AutoMindAI.git show-ref | sort > AutoMindAI-all-refs.txt
           {
             echo "Repository: ${GITHUB_REPOSITORY}"
