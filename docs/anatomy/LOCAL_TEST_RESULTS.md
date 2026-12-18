@@ -1,5 +1,5 @@
 Local prototype test run:
-python -m pytest -q -p no:cacheprovider work/tests
+python -m pytest -q -p no:cacheprovider tests/anatomy
 
 Result: 3 passed
 
