@@ -21,8 +21,8 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/qt-build.yml
 .github/workflows/real-skull-blender-staging.yml
 .github/workflows/real-skull-mhr126-attachment.yml
-.github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-coordinate-provenance.yml
+.github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
 .github/workflows/ue56-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
