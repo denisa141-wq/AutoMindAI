@@ -62,7 +62,9 @@
     "user STL/GLB and generated 43 MB prototype GLB intentionally excluded from repository",
     "identity GLB node transforms do not prove anatomical registration",
     "PCA axes are descriptive only, not anatomical orientation",
-    "both source meshes report watertight=false; no mesh repair was applied"
+    "both source meshes report watertight=false; no mesh repair was applied",
+    "Exact-weld topology results describe derived analysis copies only; original triangle-soup source meshes remain unchanged and retain their original raw topology status.",
+    "Blender CI exercises a synthetic duplicate-vertex fixture and does not import the private user GLB/STL; local user-geometry Blender visual review remains pending."
   ],
   "coordinate_frame_audit": {
     "status": "RAW_COORDINATE_AUDIT_ONLY_ANATOMICAL_FRAME_UNVERIFIED",
@@ -97,5 +99,36 @@
     "mhr_126_modified": false,
     "skin_weights_modified": false,
     "anatomical_landmarks_approved": false
+  },
+  "real_geometry_exact_weld_analysis": {
+    "status": "PASS_DERIVED_ANALYSIS_COPY_ONLY",
+    "source_meshes_modified": false,
+    "coordinate_delta_max": 0,
+    "face_counts_preserved": true,
+    "exact_vertex_welding_only": true,
+    "tolerance_welding": false,
+    "smoothing": false,
+    "remeshing": false,
+    "registration": false,
+    "craniomaxillofacial": {
+      "source_vertex_records": 2488704,
+      "exact_unique_vertices": 414740,
+      "faces": 829568,
+      "watertight": true,
+      "winding_consistent": true,
+      "connected_components": 1
+    },
+    "mandible": {
+      "source_vertex_records": 227124,
+      "exact_unique_vertices": 37820,
+      "faces": 75708,
+      "watertight": true,
+      "winding_consistent": true,
+      "connected_components": 1,
+      "matches_separate_stl_unique_vertex_set": true
+    },
+    "source_hashes_unchanged": true,
+    "blender_ci_scope": "synthetic_exact_duplicate_vertex_fixture_only",
+    "anatomical_calibration": "PENDING"
   }
 }

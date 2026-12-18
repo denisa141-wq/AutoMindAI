@@ -5,11 +5,13 @@ on:
     paths:
       - "tools/attach_user_skull_stl_mhr126.py"
       - "tests/blender/test_provisional_attachment_runtime.py"
+      - "tests/blender/test_exact_vertex_weld_runtime.py"
       - ".github/workflows/provisional-skull-blender-runtime.yml"
   pull_request:
     paths:
       - "tools/attach_user_skull_stl_mhr126.py"
       - "tests/blender/test_provisional_attachment_runtime.py"
+      - "tests/blender/test_exact_vertex_weld_runtime.py"
       - ".github/workflows/provisional-skull-blender-runtime.yml"
 
 permissions:
@@ -38,5 +40,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/blender"
           tar -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/blender" --strip-components=1
           echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
-      - name: Execute real Blender bone-parenting integration test
+      - name: Execute Blender bone-parenting integration test (synthetic rig fixture)
         run: blender --background --factory-startup --python tests/blender/test_provisional_attachment_runtime.py
+      - name: Execute Blender exact duplicate-vertex topology regression (synthetic mesh fixture)
+        run: blender --background --factory-startup --python tests/blender/test_exact_vertex_weld_runtime.py

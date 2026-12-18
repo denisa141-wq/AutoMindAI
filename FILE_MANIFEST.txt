@@ -243,6 +243,7 @@ docs/anatomy/SOURCE_AUDIT.md
 docs/anatomy/TMJ_BLENDER_CI_SCOPE_RU.md
 docs/anatomy/TMJ_COORDINATE_FRAME_AUDIT_RU.md
 docs/anatomy/TMJ_PROVISIONAL_ASSEMBLY_RU.md
+docs/anatomy/TMJ_REAL_GEOMETRY_EXACT_WELD_RU.md
 docs/anatomy/TMJ_UNIFIED_WORKBENCH_RU.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
@@ -460,6 +461,7 @@ tests/backup_operation_gate_tests.cpp
 tests/backup_rotation_coordinator_tests.cpp
 tests/backup_rotation_journal_tests.cpp
 tests/backup_rotation_lock_tests.cpp
+tests/blender/test_exact_vertex_weld_runtime.py
 tests/blender/test_provisional_attachment_runtime.py
 tests/canora_voice_engine_qt_test.cpp
 tests/chat_controller_qt_test.cpp
