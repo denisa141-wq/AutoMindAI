@@ -1,0 +1,44 @@
+{
+  "artifact": "AutoMindAI_TMJ_workbench_status",
+  "status": "PROVISIONAL_PASS_WITH_ANATOMICAL_VALIDATION_PENDING",
+  "source_geometry_committed": false,
+  "generated_glb_committed": false,
+  "source_geometry_modified": false,
+  "mhr_bone_count": 126,
+  "mhr_modified": false,
+  "skin_weights_modified": false,
+  "jaw_and_cranium_separate": true,
+  "jaw_parent": "jaw_pivot",
+  "disc_tracks_parent": "cranium",
+  "generated_proxy_topology": {
+    "meshes": 6,
+    "all_single_component": true,
+    "all_watertight": true,
+    "all_winding_consistent": true,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0
+  },
+  "mathematical_motion_validation": {
+    "status": "PASS_MATHEMATICAL_HIERARCHY_AND_MOTION",
+    "jaw_rotation_degrees": [
+      -5,
+      5
+    ],
+    "bilateral_disc_tracks_independent": true
+  },
+  "geometric_clearance_audit": "GEOMETRIC_PROXIMITY_ONLY_NOT_ANATOMICAL_VALIDATION",
+  "blender_runtime": "NOT_VERIFIED_IN_LOCAL_SANDBOX",
+  "ue_5_6_runtime": "SKIPPED_BY_USER",
+  "pending": [
+    "independent visual review in Blender",
+    "anatomical landmark calibration",
+    "neutral occlusion validation",
+    "physiological bilateral disc translation paths",
+    "validated source STL coordinate frame and units"
+  ],
+  "limitations": [
+    "mathematical matrix tests do not establish physiological biomechanics",
+    "nearest-surface distances are raw source units, not clinical joint-space measurements",
+    "user STL/GLB and generated 43 MB prototype GLB intentionally excluded from repository"
+  ]
+}
