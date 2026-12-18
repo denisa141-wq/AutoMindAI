@@ -24,7 +24,7 @@ assert any("SKULL_CRANIAL_MAXILLA" in item and "SKULL_MANDIBLE" in item for item
 assert any("phalanges grouped by digit" in item for item in bonehub["known_groupings"])
 assert "hyoid bone not segmented" in bonehub["known_omissions"]
 assert "auditory ossicles not segmented" in bonehub["known_omissions"]
-assert sources["user_supplied_skull_stl_pair"]["candidate_dataset_match"]["status"] == "POSSIBLE_MATCH_NOT_CONFIRMED"
+assert sources["user_supplied_skull_stl_pair"]["candidate_dataset_match"]["status"] == "PENDING_EXACT_SHA256_MATCH"
 ecorche = sources["ecorche_open_skeleton"]
 assert ecorche["geometry"]["bones"] == 198
 assert ecorche["geometry"]["skull_bones"] == 22
