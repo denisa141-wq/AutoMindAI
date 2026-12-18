@@ -614,8 +614,8 @@ tools/audit_mhr_bind_pose.py
 tools/audit_mhr_fbx_glb_correspondence.py
 tools/audit_mhr_morph_targets.py
 tools/audit_mhr_rig_compatibility.py
-tools/audit_oral_geometry.py
 tools/audit_nrrd_stl_coordinate_provenance.py
+tools/audit_oral_geometry.py
 tools/audit_skull_pair_symmetry.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
@@ -653,9 +653,9 @@ tools/sam3d_mhr_worker.py
 tools/setup_canora_voice.ps1
 tools/setup_qwen3_tts.ps1
 tools/setup_russian_aligner.ps1
-tools/tests/test_nrrd_stl_coordinate_provenance.py
 tools/setup_whisper_stt.ps1
 tools/stage_visible_human_skull.py
+tools/tests/test_nrrd_stl_coordinate_provenance.py
 tools/update_file_manifest.py
 tools/validate_avatar_glb.py
 tools/validate_avatar_production_readiness.py
