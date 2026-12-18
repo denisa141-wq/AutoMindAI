@@ -22,7 +22,7 @@ python tools/anatomy/tmj_workbench/run_tmj_workbench.py
 python tools/anatomy/tmj_workbench/run_tmj_workbench.py --pair-glb /path/skull_pair.glb --jaw-stl /path/mandible.stl --output-dir tools/anatomy/tmj_workbench/output
 ```
 
-## Выходные материалы
+## Проверка применимости карты ROI\n\nКоординаты двух ROI-кандидатов зафиксированы только для исходной пары с SHA-256, указанными в отчёте координатного аудита. Если переданы другие GLB/STL, система выполняет геометрический аудит, но блокирует построение карты ROI. Это предотвращает перенос координат на другую модель без калибровки.\n\n## Выходные материалы
 - `AutoMindAI_TMJ_coordinate_frame_audit.json` — геометрия, трансформации, SHA-256 и сравнение массива вершин/граней челюсти GLB ↔ STL.
 - `AutoMindAI_TMJ_landmark_candidate_inspection.json` — координатные ROI; это не подтверждённые анатомические ориентиры.
 - `AutoMindAI_TMJ_landmark_candidate_inspection.png` — проекции X–Z и Y–Z для навигации.
