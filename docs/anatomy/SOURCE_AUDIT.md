@@ -18,18 +18,20 @@ human-muscle-rig:
 - Not a replacement for AutoMindAI's target MetaHuman rig.
 
 LOCAL PROTOTYPE:
-- Shared rigid transform guard added.
-- Tests use different example object scales 0.089 and 0.061, preserve relative transform, and reject scale/shear and reflection in the shared registration.
-- Test result: 3 passed.
-- Tests validate matrix invariants only; they are not anatomical validation.
+- Shared rigid transform guard added and hardened.
+- Shared registration must be finite, affine, right-handed and rigid; scale/shear/reflection rejected.
+- Source object transforms must be finite, affine and invertible; non-uniform object scales remain permitted.
+- Tests: 8 passed, including invalid source matrix cases.
 
-RECOVERED ORIGINAL GEOMETRY:
-- Original SKULL_CRANIAL_MAXILLA.stl and SKULL_MANDIBLE.stl were recovered from the connected Dropbox source and hash-verified; detailed hashes and mesh statistics are in SKULL_JAW_SOURCE_STL_COORDINATE_CHECK.md.
-- VTK topology inspection found no boundary or non-manifold edges in either cleaned surface.
-- VTK triangle-surface intersection check returned zero intersection curves at the configured tolerance. This does not establish correct TMJ fit or rule out containment, near-contact, or anatomical misregistration.
+RECOVERED ORIGINAL GEOMETRY AND SCENE:
+- Original SKULL_CRANIAL_MAXILLA.stl and SKULL_MANDIBLE.stl recovered and hash-verified; see SKULL_JAW_SOURCE_STL_COORDINATE_CHECK.md.
+- Both cleaned STL surfaces have zero boundary and non-manifold edges in VTK checks.
+- No intersection curves detected; bidirectional point-in-closed-surface check found no vertices of either mesh inside the other.
+- The anatomy bundle contains skull_mhr_calibration.blend (125,968,812 bytes) and skull_mhr_calibration_report.json. The report describes MHR-126 and c_head/c_jaw rigid vertex-group bindings but leaves transforms, neutral alignment, jaw pivot and articulation pending.
+- Blender itself was not installed; the .blend file was not opened or executed. The JSON report is not treated as a substitute for Blender visual validation.
 
 NOT VERIFIED:
-- Source Blender scene, object world matrices, unit convention, axis/handedness and anatomical left/right orientation remain unconfirmed.
-- Exact global triangle-to-triangle minimum distance, collision/containment, condyle-to-fossa landmarks, neutral occlusion and jaw articulation remain unverified.
-- No skin-weight transfer, runtime rig validation, facial runtime test or Unreal Engine 5.6 runtime test was run.
+- Blender scene opening, source object matrices, STL units, axis/handedness, anatomical left/right and condyle/fossa landmarks.
+- Exact global triangle-to-triangle distance, local joint clearance, neutral occlusion and jaw articulation.
+- Skin-weight transfer, facial runtime or Unreal Engine 5.6 runtime.
 - No external repository source was copied into AutoMindAI.
