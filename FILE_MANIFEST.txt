@@ -18,6 +18,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/purge-legacy-66bone-history.yml
 .github/workflows/qt-build.yml
 .github/workflows/skull-mhr-calibration-scene.yml
+.github/workflows/skull-pair-guard-tests.yml
 .github/workflows/ue56-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
@@ -224,10 +225,14 @@ docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
 docs/WINDOWS_STORAGE_DEVICE_INVENTORY.md
 docs/agents.md
+docs/anatomy/LOCAL_TEST_RESULTS.md
 docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
+docs/anatomy/SKULL_JAW_DIGITAL_HUMAN_RESEARCH.md
+docs/anatomy/SKULL_JAW_SOURCE_STL_COORDINATE_CHECK.md
 docs/anatomy/SKULL_MANDIBLE_REGISTRATION_DECISION.md
 docs/anatomy/SKULL_TO_MHR126_INTEGRATION.md
+docs/anatomy/SOURCE_AUDIT.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
@@ -424,6 +429,7 @@ tests/agent_orchestrator_tests.cpp
 tests/ai_core_tests.cpp
 tests/ai_memory_integration_tests.cpp
 tests/ai_memory_tests.cpp
+tests/anatomy/test_skull_pair_guard.py
 tests/anatomy_deformation_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
@@ -565,6 +571,7 @@ tests/windows_device_inventory_test.cpp
 tests/windows_hardware_inventory_test.cpp
 third_party/LibreHardwareMonitor/README.md
 third_party/open_anatomy/ATTRIBUTION.md
+tools/anatomy/skull_pair_guard.py
 tools/audit_anatomy_v2_archive.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
