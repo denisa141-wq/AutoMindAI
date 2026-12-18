@@ -15,6 +15,8 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
+.github/workflows/provisional-skull-attachment.yml
+.github/workflows/provisional-skull-blender-runtime.yml
 .github/workflows/purge-legacy-66bone-history.yml
 .github/workflows/qt-build.yml
 .github/workflows/skull-mhr-calibration-scene.yml
@@ -118,6 +120,7 @@ assets/skull_mhr126_attachment.json
 assets/skull_mhr126_pose_audit.v1.json
 assets/skull_reference_stl_audit.v1.json
 assets/skull_reference_symmetry_diagnostic.v1.json
+assets/user_skull_stl_source.v1.json
 blender-compatibility.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
@@ -229,6 +232,7 @@ docs/agents.md
 docs/anatomy/LANDMARK_REGISTRATION_METHOD.md
 docs/anatomy/LOCAL_TEST_RESULTS.md
 docs/anatomy/MHR_SKULL_MEASUREMENT_FINDINGS.md
+docs/anatomy/PROVISIONAL_USER_SKULL_ATTACHMENT.md
 docs/anatomy/SKULL_40_COMPONENT_REVIEW.md
 docs/anatomy/SKULL_JAW_DIGITAL_HUMAN_RESEARCH.md
 docs/anatomy/SKULL_JAW_SOURCE_STL_COORDINATE_CHECK.md
@@ -450,6 +454,7 @@ tests/backup_operation_gate_tests.cpp
 tests/backup_rotation_coordinator_tests.cpp
 tests/backup_rotation_journal_tests.cpp
 tests/backup_rotation_lock_tests.cpp
+tests/blender/test_provisional_attachment_runtime.py
 tests/canora_voice_engine_qt_test.cpp
 tests/chat_controller_qt_test.cpp
 tests/companion_protocol_qt_test.cpp
@@ -551,6 +556,8 @@ tests/test_mhr_unreal_runtime_bridge.py
 tests/test_muscle_attachment_registry.py
 tests/test_open_anatomy_manifest.py
 tests/test_open_anatomy_skull_import.py
+tests/test_provisional_attachment_runtime_contract.py
+tests/test_provisional_user_skull_attachment.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
 tests/test_sam3d_mhr_worker.py
@@ -579,6 +586,7 @@ third_party/open_anatomy/ATTRIBUTION.md
 tools/anatomy/landmark_registration.py
 tools/anatomy/skull_pair_guard.py
 tools/anatomy/validate_skull_landmark_registry.py
+tools/attach_user_skull_stl_mhr126.py
 tools/audit_anatomy_v2_archive.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
