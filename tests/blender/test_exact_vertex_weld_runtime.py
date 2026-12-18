@@ -51,14 +51,7 @@ def main():
     assert len(welded_vertices) == 8
     assert len(welded_faces) == len(source_faces)
     assert tuple(tuple(v) for v in source_vertices) == source_snapshot
-    assert max(
-        abs(welded_vertices[index][axis] - source_vertices[source_index][axis])
-        for source_index, index in enumerate(
-            [next(i for i, candidate in enumerate(welded_vertices) if candidate == tuple(source_vertices[j]))
-             for j in range(len(source_vertices))]
-        )
-        for axis in range(3)
-    ) == 0.0
+    assert set(welded_vertices) == set(source_vertices)  # exact coordinate preservation
 
     mesh = bpy.data.meshes.new("ExactWeldRegressionMesh")
     mesh.from_pydata(welded_vertices, [], welded_faces)
