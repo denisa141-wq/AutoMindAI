@@ -66,7 +66,7 @@ def validate_scene_report(
     if not isinstance(report.get("skinned_mesh_count"), int) or report["skinned_mesh_count"] < 1:
         errors.append("scene must contain at least one mesh bound to the native armature")
 
-    for key in ("unweighted_vertices", "invalid_weight_values", "dangling_vertex_groups"):
+    for key in ("unweighted_vertices", "invalid_weight_values", "dangling_vertex_groups", "unbound_weighted_mesh_count"):
         value = report.get(key)
         if not isinstance(value, int) or value < 0:
             errors.append(f"{key} must be a non-negative integer")
