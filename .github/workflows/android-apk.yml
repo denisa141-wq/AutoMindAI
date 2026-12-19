@@ -69,8 +69,6 @@ jobs:
       - name: Run Android emulator instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          # GitHub-hosted Linux runners without KVM reject -accel off by default.
-          # Explicitly opt into the emulator's TCG software CPU backend.
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
@@ -87,8 +85,7 @@ jobs:
         run: |
           mkdir -p android/app/build/diagnostics
           adb logcat -d -t 6000 > android/app/build/diagnostics/emulator-logcat.txt || true
-          find android/app/build/outputs/androidTest-results android/app/build/reports/androidTests -type f \\
-            \\( -name '*.xml' -o -name '*.txt' -o -name '*.html' \\) -print -exec cat {} \\; 2>/dev/null || true
+          find android/app/build/outputs/androidTest-results android/app/build/reports/androidTests -type f -name '*.xml' -print -exec cat {} \; 2>/dev/null || true
 
       - name: Upload emulator diagnostics
         if: always()
