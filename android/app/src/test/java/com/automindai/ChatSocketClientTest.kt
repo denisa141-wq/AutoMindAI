@@ -1,45 +1,41 @@
 package com.automindai
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ChatSocketClientTest {
     @Test
-    fun rejectsNonTlsEndpointAtTransportBoundary() {
-        var reportedState: String? = null
-        var reportedError: String? = null
-        val client = ChatSocketClient(
-            onState = { reportedState = it },
-            onText = {},
-            onError = { reportedError = it }
-        )
-
-        client.connect("http://example.invalid/ws")
-
-        assertEquals("Небезопасный адрес", reportedState)
-        assertEquals("Разрешены только защищённые WebSocket-адреса wss://.", reportedError)
-        client.disconnect()
+    fun acceptsValidSecureWebSocketEndpoint() {
+        assertNull(validateWebSocketEndpoint("wss://chat.example.com/ws"))
+        assertNull(validateWebSocketEndpoint("WSS://chat.example.com:8443/automindai?client=android"))
     }
 
     @Test
-    fun malformedEndpointReportsErrorInsteadOfThrowing() {
-        var reportedState: String? = null
-        var reportedError: String? = null
-        val client = ChatSocketClient(
-            onState = { reportedState = it },
-            onText = {},
-            onError = { reportedError = it }
+    fun rejectsNonTlsEndpointAtTransportBoundary() {
+        assertEquals(
+            "Разрешены только защищённые WebSocket-адреса wss://.",
+            validateWebSocketEndpoint("http://example.invalid/ws")
         )
+        assertEquals(
+            "Разрешены только защищённые WebSocket-адреса wss://.",
+            validateWebSocketEndpoint("ws://example.invalid/ws")
+        )
+    }
 
-        client.connect("wss://")
-
-        assertEquals("Некорректный адрес", reportedState)
-        assertNotNull(reportedError)
+    @Test
+    fun rejectsMalformedSecureEndpoint() {
         assertEquals(
             "Некорректный WebSocket-адрес. Проверьте адрес сервера.",
-            reportedError
+            validateWebSocketEndpoint("wss://")
         )
-        client.disconnect()
+        assertEquals(
+            "Некорректный WebSocket-адрес. Проверьте адрес сервера.",
+            validateWebSocketEndpoint("wss://user:password@example.com/ws")
+        )
+        assertEquals(
+            "Некорректный WebSocket-адрес. Проверьте адрес сервера.",
+            validateWebSocketEndpoint("wss://example.com/ws#fragment")
+        )
     }
 }
