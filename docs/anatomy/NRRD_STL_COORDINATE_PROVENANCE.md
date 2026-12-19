@@ -35,5 +35,4 @@ required before a transform can be approved.
 - No input file is modified.
 - No guessed 0.001 scale, axis swap, reflection, or translation is applied.
 - MHR-126 rest pose, hierarchy, body geometry, and skin weights are outside this tool.
-- UE 5.6 Editor runtime is recorded as `SKIPPED_BY_USER`, not passed.
 - A successful metadata read is not an anatomical or clinical validation.
