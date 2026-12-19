@@ -24,8 +24,10 @@ int main() {
     assert(!store.transition(*id, LearningJobState::Completed, {}, &error));
     assert(store.transition(*id, LearningJobState::Running, {}, &error));
     assert(store.save_checkpoint(*id, 35U, "source-page=4;cursor=abc", &error));
-    assert(store.transition(*id, LearningJobState::Paused, {}, &error));
+    assert(!store.save_checkpoint(*id, 20U, "regression", &error));
 
+    // Simulate process exit while the job is marked Running. Startup must
+    // recover it as Paused and retain the last durable checkpoint.
     BackgroundJobStore restored(state_file);
     assert(restored.load(&error));
     const auto resumed = restored.find(*id);
@@ -33,8 +35,9 @@ int main() {
     assert(resumed->state == LearningJobState::Paused);
     assert(resumed->progress_percent == 35U);
     assert(resumed->checkpoint == "source-page=4;cursor=abc");
-    assert(restored.transition(*id, LearningJobState::Queued, {}, &error));
     assert(restored.transition(*id, LearningJobState::Running, {}, &error));
+    assert(restored.find(*id)->checkpoint == "source-page=4;cursor=abc");
+    assert(restored.save_checkpoint(*id, 50U, "source-page=6;cursor=def", &error));
     assert(restored.transition(*id, LearningJobState::Completed, {}, &error));
     assert(restored.find(*id)->progress_percent == 100U);
     assert(!restored.transition(*id, LearningJobState::Running, {}, &error));
