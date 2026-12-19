@@ -9,7 +9,7 @@ The Blender pipeline is tested independently from Unreal Engine compatibility. T
 | 4.2.23 | Legacy baseline | Retained for reproducibility of earlier anatomy and MHR audit artifacts |
 | 4.5.18 LTS | Maintained LTS baseline | Backward compatibility target; promote only after its CI matrix job passes |
 | 5.2.6 LTS | Current LTS target | Preferred stable production target after its CI matrix job passes |
-| 5.3.1 | Latest stable target (18 Dec 2026) | Current feature target; promote to default only after the full MHR CI job passes |
+| 5.3.1 | Latest stable target (8 Dec 2026) | Current feature target; promote to default only after the full MHR CI job passes |
 
 Blender 5.3 was released on 10 November 2026; corrective release 5.3.1 followed on 8 December 2026. Blender 5.2.6 LTS was released on 15 December 2026. See the [official Blender release notes](https://www.blender.org/download/releases/) and [Blender project milestones](https://projects.blender.org/blender/blender/milestones).
 
