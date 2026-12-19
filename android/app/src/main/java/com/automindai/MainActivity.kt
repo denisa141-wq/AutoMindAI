@@ -4,11 +4,15 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
@@ -25,6 +29,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var endpointInput: EditText
     private lateinit var statusView: TextView
     private lateinit var transcript: LinearLayout
+    private lateinit var transcriptScroll: ScrollView
     private lateinit var messageInput: EditText
     private lateinit var socket: ChatSocketClient
     private lateinit var tts: TextToSpeech
@@ -39,6 +44,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(243, 245, 248)
+        window.navigationBarColor = Color.rgb(243, 245, 248)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+            View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
         socket = ChatSocketClient(
             onState = { state -> runOnUiThread { statusView.text = state } },
             onText = { text -> runOnUiThread { appendMessage("AutoMindAI", text, true) } },
@@ -47,15 +58,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts = TextToSpeech(this, this)
         buildInterface()
         endpointInput.setText(getSharedPreferences(PREFS, MODE_PRIVATE).getString(ENDPOINT_KEY, ""))
-        appendMessage("AutoMindAI", "Мобильный клиент запущен. Укажите защищённый WebSocket-адрес сервера (wss://), затем нажмите «Подключить».", true)
-        appendMessage("Диагностика устройства", buildRuntimeReport(), false)
+        appendMessage(
+            "AutoMindAI",
+            "Мобильный клиент запущен. Укажите защищённый WebSocket-адрес сервера (wss://), затем нажмите «Подключить».",
+            true
+        )
     }
 
     private fun buildInterface() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 24, 20, 16)
+            setPadding(20, 12, 20, 10)
             setBackgroundColor(0xFFF3F5F8.toInt())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                setOnApplyWindowInsetsListener { view, insets ->
+                    val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                    view.setPadding(20, 12 + bars.top, 20, 10 + bars.bottom)
+                    insets
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                setOnApplyWindowInsetsListener { view, insets ->
+                    view.setPadding(20, 12 + insets.systemWindowInsetTop, 20, 10 + insets.systemWindowInsetBottom)
+                    insets
+                }
+            }
         }
         root.addView(TextView(this).apply {
             text = "AutoMindAI"
@@ -65,17 +92,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }, matchWrap())
         statusView = TextView(this).apply {
             text = "Отключено"
-            textSize = 13f
-            setPadding(0, 6, 0, 12)
+            textSize = 14f
+            setTextColor(0xFF536174.toInt())
+            setPadding(0, 4, 0, 8)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         root.addView(statusView, matchWrap())
         endpointInput = EditText(this).apply {
             hint = "wss://адрес-сервера/ws"
             setSingleLine(true)
             textSize = 14f
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
         root.addView(endpointInput, matchWrap())
-        val connectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+
+        val connectionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
         connectionRow.addView(Button(this).apply {
             text = "Подключить"
             setOnClickListener { connectToServer() }
@@ -86,16 +119,37 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }, weightWrap())
         root.addView(connectionRow, matchWrap())
 
-        val scroll = ScrollView(this).apply {
+        val diagnosticsToggle = Button(this).apply {
+            text = "Диагностика устройства  ▾"
+            contentDescription = "Показать или скрыть диагностику устройства"
+        }
+        val diagnosticsView = TextView(this).apply {
+            text = buildRuntimeReport()
+            textSize = 12f
+            setTextColor(0xFF344054.toInt())
+            setPadding(12, 10, 12, 10)
+            setBackgroundColor(0xFFE9EDF2.toInt())
+            visibility = View.GONE
+        }
+        diagnosticsToggle.setOnClickListener {
+            val show = diagnosticsView.visibility != View.VISIBLE
+            diagnosticsView.visibility = if (show) View.VISIBLE else View.GONE
+            diagnosticsToggle.text = if (show) "Диагностика устройства  ▴" else "Диагностика устройства  ▾"
+        }
+        root.addView(diagnosticsToggle, matchWrap())
+        root.addView(diagnosticsView, matchWrap())
+
+        transcriptScroll = ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(0xFFFFFFFF.toInt())
+            clipToPadding = false
+            setBackgroundColor(Color.WHITE)
         }
         transcript = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(12, 12, 12, 12)
         }
-        scroll.addView(transcript)
-        root.addView(scroll, LinearLayout.LayoutParams(
+        transcriptScroll.addView(transcript)
+        root.addView(transcriptScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
@@ -117,16 +171,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(inputRow, matchWrap())
         root.addView(Button(this).apply {
             text = "Голосовой ввод"
+            contentDescription = "Начать голосовой ввод на русском языке"
             setOnClickListener { startSpeechInput() }
         }, matchWrap())
         setContentView(root)
+        root.requestApplyInsets()
     }
 
     private fun buildRuntimeReport(): String {
         val hardware = AndroidHardwareCollector.collect(this)
         val profile = hardware.selectAndroidRuntimeProfile()
         return buildString {
-            appendLine("Android API: ${android.os.Build.VERSION.SDK_INT}")
+            appendLine("Android API: ${Build.VERSION.SDK_INT}")
             appendLine("CPU cores: ${hardware.logicalCpuCores}")
             appendLine("RAM total: ${hardware.totalRamMb} MB")
             appendLine("RAM available: ${hardware.availableRamMb} MB")
@@ -160,16 +216,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun sendMessage() {
         val text = messageInput.text.toString().trim()
         if (text.isEmpty()) return
-        appendMessage("Вы", text, false)
-        val payload = JSONObject()
-            .put("type", "chat.message")
-            .put("text", text)
-            .put("conversation_id", "android")
-        if (socket.send(payload.toString())) {
-            messageInput.text.clear()
-        } else {
+        if (!socket.send(JSONObject()
+                .put("type", "chat.message")
+                .put("text", text)
+                .put("conversation_id", "android").toString())) {
             appendMessage("Система", "Нет соединения. Сообщение не отправлено; подключитесь к серверу и повторите.", false)
+            return
         }
+        appendMessage("Вы", text, false)
+        messageInput.text.clear()
     }
 
     private fun appendMessage(author: String, text: String, assistant: Boolean) {
@@ -185,6 +240,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = 10 }
         transcript.addView(item, params)
+        transcriptScroll.post { transcriptScroll.fullScroll(View.FOCUS_DOWN) }
         if (assistant && ttsReady) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "automindai_reply")
     }
 
@@ -230,7 +286,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         ttsReady = status == TextToSpeech.SUCCESS
-        if (ttsReady) tts.language = Locale("ru", "RU")
+        if (ttsReady) {
+            val languageResult = tts.setLanguage(Locale("ru", "RU"))
+            if (languageResult == TextToSpeech.LANG_MISSING_DATA || languageResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                runOnUiThread { appendMessage("Система", "Русский голосовой пакет TTS недоступен. Установите русский голос в настройках Android.", false) }
+            }
+        }
     }
 
     private fun matchWrap() = LinearLayout.LayoutParams(
