@@ -978,6 +978,65 @@ ApplicationWindow {
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true
+                                    radius: 12
+                                    color: "#142536"
+                                    border.color: "#31566a"
+                                    implicitHeight: learningControls.implicitHeight + 28
+                                    ColumnLayout {
+                                        id: learningControls
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 10
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: "Разрешить фоновые исследования"
+                                                color: "#e5ebf3"; font.pixelSize: 12; font.bold: true
+                                            }
+                                            Switch {
+                                                checked: learningController.enabled
+                                                onToggled: learningController.setEnabled(checked)
+                                            }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: learningController.status
+                                            color: "#c5d0dc"; font.pixelSize: 11; wrapMode: Text.WordWrap
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: learningController.quotaDescription
+                                            color: "#d3a65c"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                        }
+                                        Text {
+                                            text: "Ожидающие подтверждения"
+                                            color: "#e5ebf3"; font.pixelSize: 11; font.bold: true
+                                        }
+                                        Repeater {
+                                            model: learningController.pendingApprovals
+                                            delegate: RowLayout {
+                                                Layout.fillWidth: true
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.id + ": " + modelData.summary
+                                                    color: "#c5d0dc"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                                }
+                                                Button {
+                                                    text: "Разрешить"
+                                                    onClicked: learningController.approveChange(modelData.id)
+                                                }
+                                                Button {
+                                                    text: "Отклонить"
+                                                    onClicked: learningController.rejectChange(modelData.id)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
                                     Layout.preferredHeight: learningRules.implicitHeight + 32
                                     radius: 12; color: "#172333"; border.color: "#8a6835"
                                     ColumnLayout {
