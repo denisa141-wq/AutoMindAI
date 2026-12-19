@@ -2,8 +2,8 @@ AutoMindAI current mainline source manifest (maintenance branch snapshot)
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
-
 .gitattributes
+.github/dependabot.yml
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
@@ -26,9 +26,11 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
 .github/workflows/ue56-native-validation.yml
+.github/workflows/ue59-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -38,6 +40,7 @@ THIRD_PARTY_NOTICES.md
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
 Unreal/AutoMindAICompanion/Build-UE.ps1
 Unreal/AutoMindAICompanion/Build-UE56.ps1
+Unreal/AutoMindAICompanion/Build-UE59.ps1
 Unreal/AutoMindAICompanion/Content/Anatomy/References/Ecorche/README.md
 Unreal/AutoMindAICompanion/Content/Anatomy/References/ExternalGaps/README.md
 Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
@@ -68,6 +71,7 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrMuscleBindingRegistryComponent.h
 Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
+Unreal/AutoMindAICompanion/UE59_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanion/unreal-engine-compatibility.json
 Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
 Unreal/AutoMindAICompanionSample/Config/DefaultEngine.ini
@@ -690,4 +694,3 @@ tools/verify_bonehub_skull_source_match.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
