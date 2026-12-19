@@ -92,9 +92,14 @@ class AvatarGlbValidationTests(unittest.TestCase):
         self.assertEqual(validate_document(fixture_document(required), fixture_manifest), [])
         for missing in ("cheekPuffLeft", "cheekPuffRight"):
             document = fixture_document(required)
-            document["meshes"][0]["extras"]["targetNames"].remove(missing)
+            target_names = document["meshes"][0]["extras"]["targetNames"]
+            missing_index = target_names.index(missing)
+            target_names.pop(missing_index)
+            for primitive in document["meshes"][0]["primitives"]:
+                primitive["targets"].pop(missing_index)
             errors = validate_document(document, fixture_manifest)
             self.assertIn(f"Missing required morph target: {missing}", errors)
+            self.assertFalse(any("morph targets but" in error for error in errors))
 
     def test_legacy_manifest_schema_remains_supported(self):
         validate_manifest_schema({"schema_version": 1})
