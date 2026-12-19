@@ -99,7 +99,7 @@ jobs:
 
       - name: Preserve pre-rewrite bundle as an Actions artifact
         if: inputs.mode == 'rewrite'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: automindai-pre-history-rewrite-bundle-${{ github.run_id }}
           path: ${{ runner.temp }}/AutoMindAI-before-history-rewrite.bundle

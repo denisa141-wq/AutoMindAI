@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-and-test:
-    name: ${{ matrix.os }} / Qt 6.8.3
+    name: ${{ matrix.os }} / Qt 6.12.1
     strategy:
       fail-fast: false
       matrix:
@@ -21,12 +21,18 @@ jobs:
             generator: Visual Studio 17 2022
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Install Qt 6.8.3
-        uses: jurplel/install-qt-action@v4
+      - name: Install Qt Multimedia system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libva-dev libva-drm2
+
+      - name: Install Qt 6.12.1
+        uses: jurplel/install-qt-action@v4.5.0
         with:
-          version: '6.8.3'
+          version: '6.12.1'
+          # Pin the upstream aqtinstall fix for Qt 6.11+ repository layout (merged PR #1000).
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@f383b3c7d9658e881bd8ce8810057393bd934ee1'
           host: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
           target: desktop
           arch: ${{ matrix.qt_arch }}

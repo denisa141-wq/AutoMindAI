@@ -38,7 +38,7 @@ jobs:
       ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
     steps:
       - name: Checkout AutoMindAI
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -46,7 +46,7 @@ jobs:
           node-version: "20"
 
       - name: Cache Ara character data
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .ara3d-cache
           key: ara3d-data-${{ env.ARA3D_VERSION }}-v1
@@ -130,7 +130,7 @@ jobs:
           du -ah artifacts/ara3dgen
 
       - name: Upload disposable exports and validation report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ara3dgen-disposable-character-${{ github.run_number }}
           path: artifacts/ara3dgen/

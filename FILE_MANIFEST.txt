@@ -4,6 +4,7 @@ Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
 
 .gitattributes
+.github/dependabot.yml
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
@@ -26,6 +27,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
 .github/workflows/ue56-native-validation.yml
+.github/workflows/ue59-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
@@ -38,6 +40,7 @@ THIRD_PARTY_NOTICES.md
 Unreal/AutoMindAICompanion/AutoMindAICompanion.uplugin
 Unreal/AutoMindAICompanion/Build-UE.ps1
 Unreal/AutoMindAICompanion/Build-UE56.ps1
+Unreal/AutoMindAICompanion/Build-UE59.ps1
 Unreal/AutoMindAICompanion/Content/Anatomy/References/Ecorche/README.md
 Unreal/AutoMindAICompanion/Content/Anatomy/References/ExternalGaps/README.md
 Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
@@ -68,6 +71,7 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrMuscleBindingRegistryComponent.h
 Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
+Unreal/AutoMindAICompanion/UE59_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanion/unreal-engine-compatibility.json
 Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
 Unreal/AutoMindAICompanionSample/Config/DefaultEngine.ini

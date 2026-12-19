@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate source manifests and Python syntax
         run: |
@@ -156,7 +156,7 @@ jobs:
             --report "$out/anatomy-coverage-report.json"
 
       - name: Upload missing anatomy geometry, full female reference and notices
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: automindai-external-anatomy-gap-assets
           path: |

@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Blender runtime dependencies
         run: |
           sudo apt-get update
@@ -85,7 +85,7 @@ jobs:
           python -m pytest -q tests/test_open_anatomy_skull_import.py
       - name: Upload skull reference asset, report and license
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: automindai-open-anatomy-skull-reference
           path: |

@@ -42,7 +42,7 @@ def test_rewrite_preserves_mhr_126_and_verifies_all_refs():
 def test_rewrite_preserves_a_recoverable_backup_artifact():
     source = WORKFLOW.read_text(encoding="utf-8")
     assert "AutoMindAI-before-history-rewrite.bundle" in source
-    assert "actions/upload-artifact@v4" in source
+    assert "actions/upload-artifact@v7" in source
     assert "retention-days: 90" in source
     assert "automindai-pre-history-rewrite-bundle-${{ github.run_id }}" in source
     assert "rm -f \"$RUNNER_TEMP/AutoMindAI-before-history-rewrite.bundle\"" not in source

@@ -151,6 +151,215 @@
         "result": "SOURCE_MATCH_CONFIRMED",
         "scope_note": "The exact match confirms provenance and CC BY 4.0 for these two files only; it does not certify every file in the dataset."
       }
+    },
+    {
+      "id": "ncbi_skull_statpearls_2023",
+      "title": "Anatomy, Head and Neck, Skull",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK499834/",
+      "authors": [
+        "Bradley W. Anderson",
+        "Michael W. Kortz",
+        "Asa C. Black",
+        "Khalid A. Al Kharazi"
+      ],
+      "last_updated": "2023-11-09",
+      "publisher": "NCBI Bookshelf / StatPearls",
+      "source_type": "educational_anatomy_reference",
+      "role": "cross_check_skull_bones_landmarks_sutures_foramina_and_muscle_tendon_attachments",
+      "coverage": [
+        "neurocranium",
+        "viscerocranium",
+        "22 adult skull bones",
+        "cranial sutures",
+        "cranial fossae",
+        "foramina",
+        "facial bones",
+        "TMJ landmark context"
+      ],
+      "license_status": "link_only_copyrighted_reference; do_not_copy_text_or_figures_into_assets",
+      "limitations": [
+        "Educational reference; not a 3D geometry source.",
+        "Verify nomenclature against FMA and Terminologia Anatomica before creating canonical IDs.",
+        "Anatomical variants and age-related fusion must not be collapsed into invented geometry."
+      ],
+      "integration_policy": {
+        "use_for_reference_cross_check": true,
+        "geometry_import": false,
+        "runtime_deformation_enabled": false,
+        "preserve_mhr_126": true
+      }
+    },
+    {
+      "id": "ncbi_tmj_statpearls_2025",
+      "title": "Anatomy, Head and Neck, Temporomandibular Joint",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK538486/",
+      "authors": [
+        "Bruno Bordoni",
+        "Melina Brizuela"
+      ],
+      "last_updated": "2025-09-08",
+      "publisher": "NCBI Bookshelf / StatPearls",
+      "source_type": "educational_anatomy_reference",
+      "role": "cross_check_tmj_articular_components_ligaments_muscles_and_kinematics",
+      "coverage": [
+        "mandibular condyle",
+        "mandibular fossa",
+        "articular eminence",
+        "articular disc",
+        "joint capsule",
+        "collateral ligaments",
+        "sphenomandibular ligament",
+        "stylomandibular ligament",
+        "pterygomandibular ligament",
+        "masseter",
+        "temporalis",
+        "medial and lateral pterygoids",
+        "digastric",
+        "mylohyoid",
+        "geniohyoid",
+        "rotation and translation"
+      ],
+      "license_status": "link_only_copyrighted_reference; do_not_copy_text_or_figures_into_assets",
+      "limitations": [
+        "Educational overview; individual attachment coordinates require a dedicated anatomical atlas or primary study.",
+        "Do not assume all listed structures are separate meshes in a donor model.",
+        "TMJ motion must be validated bilaterally and in both rotational and translational compartments."
+      ],
+      "integration_policy": {
+        "use_for_reference_cross_check": true,
+        "geometry_import": false,
+        "runtime_deformation_enabled": false,
+        "preserve_mhr_126": true
+      }
+    },
+    {
+      "id": "ncbi_tendons_statpearls_2024",
+      "title": "Anatomy, Tendons",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK513237/",
+      "authors": [
+        "Bruno Bordoni",
+        "Asa C. Black",
+        "Matthew A. Varacallo"
+      ],
+      "last_updated": "2024-05-01",
+      "publisher": "NCBI Bookshelf / StatPearls",
+      "source_type": "educational_anatomy_reference",
+      "role": "cross_check_tendon_aponeurosis_sheath_and_muscle_continuity_definitions",
+      "coverage": [
+        "musculotendinous junction",
+        "epimysium",
+        "perimysium",
+        "endomysium",
+        "tendon force transmission",
+        "fibrous sheaths",
+        "retinacula",
+        "synovial sheaths"
+      ],
+      "license_status": "link_only_copyrighted_reference; do_not_copy_text_or_figures_into_assets",
+      "limitations": [
+        "Conceptual reference, not a tendon inventory or attachment-coordinate dataset.",
+        "Keep tendon, aponeurosis, ligament, fascia and retinaculum as distinct structure types.",
+        "Do not invent slack length, stiffness or material properties without measured source data."
+      ],
+      "integration_policy": {
+        "use_for_reference_cross_check": true,
+        "geometry_import": false,
+        "runtime_deformation_enabled": false,
+        "preserve_mhr_126": true
+      }
+    },
+    {
+      "id": "ncbi_skeletal_muscle_statpearls_2023",
+      "title": "Anatomy, Skeletal Muscle",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK537236/",
+      "authors": [
+        "Heeransh D. Dave",
+        "Micah Shook",
+        "Matthew A. Varacallo"
+      ],
+      "last_updated": "2023-08-28",
+      "publisher": "NCBI Bookshelf / StatPearls",
+      "source_type": "educational_anatomy_reference",
+      "role": "cross_check_skeletal_muscle_organization_and_tendon_attachment_concepts",
+      "coverage": [
+        "skeletal muscle tissue",
+        "muscle fibers",
+        "connective tissue sheaths",
+        "tendon attachment"
+      ],
+      "license_status": "link_only_copyrighted_reference; do_not_copy_text_or_figures_into_assets",
+      "limitations": [
+        "General tissue reference; not a comprehensive named-muscle catalogue.",
+        "Use source-backed muscle-specific origin, insertion, innervation and action records from dedicated anatomical references."
+      ],
+      "integration_policy": {
+        "use_for_reference_cross_check": true,
+        "geometry_import": false,
+        "runtime_deformation_enabled": false,
+        "preserve_mhr_126": true
+      }
+    },
+    {
+      "id": "ncbi_masticatory_system_statpearls_2019",
+      "title": "Masticatory System: Anatomy and Function",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK557988/",
+      "publisher": "NCBI Bookshelf / StatPearls",
+      "source_type": "educational_anatomy_reference",
+      "role": "cross_check_tmj_disc_capsule_compartments_and_masticatory_function",
+      "coverage": [
+        "TMJ articular disc",
+        "fibrocartilage",
+        "joint capsule",
+        "synovial compartments",
+        "rotation",
+        "translation",
+        "mastication"
+      ],
+      "license_status": "link_only_copyrighted_reference; do_not_copy_text_or_figures_into_assets",
+      "limitations": [
+        "Use as a conceptual cross-check, not as a source of mesh coordinates or a complete ligament list.",
+        "Keep upper-compartment translation and lower-compartment rotation separately represented in any joint motion model."
+      ],
+      "integration_policy": {
+        "use_for_reference_cross_check": true,
+        "geometry_import": false,
+        "runtime_deformation_enabled": false,
+        "preserve_mhr_126": true
+      }
+    },
+    {
+      "id": "ncbi_mastication_muscles_2022",
+      "title": "Anatomy, Head and Neck, Mastication Muscles",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK541027/",
+      "authors": [
+        "H. Basit",
+        "M. A. Tariq",
+        "M. A. Siccardi"
+      ],
+      "publisher": "NCBI Bookshelf / StatPearls",
+      "source_type": "educational_anatomy_reference",
+      "role": "primary_text_reference_for_four_masticatory_muscles_origin_insertion_action_and_motor_innervation",
+      "coverage": [
+        "temporalis",
+        "masseter",
+        "medial_pterygoid",
+        "lateral_pterygoid",
+        "muscle_heads_and_fiber_regions",
+        "CN_V3_motor_branches",
+        "accessory_masticatory_muscles"
+      ],
+      "license_status": "link_only_copyrighted_reference; do_not_copy_text_or_figures_into_assets",
+      "limitations": [
+        "Educational reference, not a geometry or attachment-coordinate dataset.",
+        "The lateral pterygoid insertion and superior-head function have reported anatomical variation; preserve uncertainty and separate head records.",
+        "Accessory suprahyoid and facial muscles require their own source-specific records."
+      ],
+      "integration_policy": {
+        "use_for_reference_cross_check": true,
+        "geometry_import": false,
+        "runtime_deformation_enabled": false,
+        "preserve_mhr_126": true
+      }
     }
   ]
 }

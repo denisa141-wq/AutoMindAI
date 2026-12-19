@@ -8,28 +8,40 @@
       "series": "4.2",
       "channel": "legacy_lts_eol",
       "role": "legacy_reproducibility_baseline",
-      "required": true
+      "required": true,
+      "build_channel": "stable",
+      "build_revision": "d0cbe84903e8",
+      "build_source": "https://cdn.builder.blender.org/download/daily"
     },
     {
-      "version": "4.5.17",
+      "version": "4.5.18",
       "series": "4.5",
       "channel": "maintained_lts",
       "role": "backward_compatibility_baseline",
-      "required": true
+      "required": true,
+      "build_channel": "stable",
+      "build_revision": "4b433dc91dcc",
+      "build_source": "https://cdn.builder.blender.org/download/daily"
     },
     {
-      "version": "5.2.5",
+      "version": "5.2.6",
       "series": "5.2",
       "channel": "maintained_lts",
-      "role": "preferred_production_target_after_ci",
-      "required": true
+      "role": "maintained_lts_fallback",
+      "required": true,
+      "build_channel": "stable",
+      "build_revision": "7ff2de0bb2c1",
+      "build_source": "https://cdn.builder.blender.org/download/daily"
     },
     {
-      "version": "5.3.0",
+      "version": "5.3.1",
       "series": "5.3",
       "channel": "stable",
-      "role": "latest_feature_target_after_ci",
-      "required": true
+      "role": "primary_production_default",
+      "required": true,
+      "build_channel": "stable",
+      "build_revision": "6dba84d904e6",
+      "build_source": "https://cdn.builder.blender.org/download/daily"
     }
   ],
   "validation": {

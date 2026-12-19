@@ -38,7 +38,7 @@ if (-not (Test-Path (Join-Path $ueRoot "Engine\Build\BatchFiles\Build.bat"))) {
 $env:UE_ROOT = $ueRoot
 ```
 
-The workflow checks `Build.bat`, `UnrealEditor.exe` and `UnrealEditor-Cmd.exe`, and verifies that the sample project's `EngineAssociation` is `5.6`.
+The tracked sample project defaults to the current UE 5.9 target. The UE 5.6 validation workflow changes `EngineAssociation` to `5.6` only in its disposable checkout before building; it does not modify the committed project file. The workflow then checks `Build.bat`, `UnrealEditor.exe` and `UnrealEditor-Cmd.exe` against the installed UE 5.6 toolchain.
 
 ## Register the GitHub Actions runner
 

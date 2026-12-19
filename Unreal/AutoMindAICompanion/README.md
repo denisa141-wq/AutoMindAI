@@ -10,7 +10,7 @@ Runtime plugin for an optional Unreal Engine companion process. The Qt desktop a
 
 ## Multi-version Unreal Engine build
 
-The plugin is no longer pinned to UE 5.6. Its supported engine family is **Unreal Engine 5.x**, covering UE 5.0 through UE 5.9, with UE 5.9 as the current latest target (released 10 December 2026). The runtime compatibility API reports the exact engine version and compatibility band (5.0-5.3, 5.4-5.6, or 5.7-5.9). UE 5.10+, Engine 4.x, and a future UE major version remain gated pending a separate compatibility audit and validation.
+The plugin is no longer pinned to UE 5.6. Its supported engine family is **Unreal Engine 5.x**, covering UE 5.0 through UE 5.9, with UE 5.9.0 as the current latest released target (released 10 December 2026). The runtime compatibility API reports the exact engine version and compatibility band (5.0-5.3, 5.4-5.6, or 5.7-5.9). UE 5.10+, Engine 4.x, and a future UE major version remain gated pending a separate compatibility audit and validation.
 
 On Windows, set `UE_ROOT` to the exact engine installation and run the generic build script:
 
@@ -21,11 +21,11 @@ $env:UE_ROOT = "C:\\Program Files\\Epic Games\\UE_5.9" # change to an installed 
 
 The script reads the installed engine version from `UnrealEditor.exe`, accepts UE 5.0-5.9 and rejects UE 5.10+ or unsupported major versions, and writes to a version-specific directory such as `BuildOutput/UE5.9-Win64`. It invokes that installation's own Unreal Automation Tool `BuildPlugin` and stores a matching versioned log. Existing package directories are not deleted automatically; choose a fresh `-PackageDirectory` for another build.
 
-The legacy `Build-UE56.ps1` entry point remains available as a wrapper that explicitly requires UE 5.6. New builds should use `Build-UE.ps1`.
+The legacy `Build-UE56.ps1` entry point remains available as a wrapper that explicitly requires UE 5.6. New builds should use `Build-UE.ps1`. The tracked sample project's default `EngineAssociation` is UE 5.9. The UE 5.6 validation workflow changes that field to 5.6 only inside its temporary CI checkout, preserving the legacy test without pinning the project to the older engine.
 
 The version policy is recorded in [unreal-engine-compatibility.json](unreal-engine-compatibility.json). The policy defines the intended UE 5.x range; it does **not** claim that every minor release has already passed a native build. Each engine minor version must be built with its own installed toolchain before it can be marked verified. GitHub-hosted CI runs policy/contract tests only; it does not contain Unreal Engine.
 
-For automated game/editor target validation on a dedicated Windows runner, see [UE56_SELF_HOSTED_RUNNER_SETUP.md](UE56_SELF_HOSTED_RUNNER_SETUP.md). The existing repository workflow still compiles both Development and Development Editor targets on a trusted self-hosted UE5.6 runner. UE 5.9 native validation is a separate pending task: it requires a dedicated UE5.9 runner and a version-matched sample-project configuration. Do not treat the UE5.6 result as UE5.9 validation. GitHub-hosted runners do not include Unreal Engine; no native UE compile is claimed unless this workflow succeeds.
+For automated game/editor target validation, see [UE56_SELF_HOSTED_RUNNER_SETUP.md](UE56_SELF_HOSTED_RUNNER_SETUP.md) and [UE59_SELF_HOSTED_RUNNER_SETUP.md](UE59_SELF_HOSTED_RUNNER_SETUP.md). The repository has separate workflows for UE 5.6 and UE 5.9. Each requires a trusted self-hosted Windows runner with the exact engine installed; UE 5.9 remains pending until its native workflow passes. Do not treat the UE5.6 result as UE5.9 validation. GitHub-hosted runners do not include Unreal Engine; no native UE compile is claimed unless this workflow succeeds.
 
 ## Automatic launch from the Qt host
 The GameInstance subsystem checks the inherited process environment during initialization. If `AUTOMINDAI_COMPANION_TOKEN` is present, it reads `AUTOMINDAI_COMPANION_HOST` and `AUTOMINDAI_COMPANION_PORT`, validates the host as loopback and starts the connection automatically. Missing token means offline/editor preview mode. The session ID is always adopted from the Qt host's `auth.accepted` response; the optional host-side session environment value is not trusted by Unreal.
