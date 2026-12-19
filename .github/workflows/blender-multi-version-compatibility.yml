@@ -38,11 +38,14 @@ jobs:
         include:
           - version: "4.2.23"
             series: "4.2"
-            channel: "legacy baseline"
-          - version: "5.2.6"
+            channel: "legacy LTS baseline (EOL)"
+          - version: "4.5.17"
+            series: "4.5"
+            channel: "maintained LTS"
+          - version: "5.2.5"
             series: "5.2"
-            channel: "LTS"
-          - version: "5.3.1"
+            channel: "maintained LTS"
+          - version: "5.3.0"
             series: "5.3"
             channel: "latest stable"
     steps:
