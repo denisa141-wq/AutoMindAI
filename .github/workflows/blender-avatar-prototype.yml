@@ -1,0 +1,121 @@
+name: Build Blender avatar prototype preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/stage_visible_human_skull.py"
+      - "tools/attach_visible_human_skull_to_mhr126.py"
+      - "tools/render_attached_skull_mhr126_prototype.py"
+      - "assets/skull_reference_stl_audit.v1.json"
+      - ".github/workflows/blender-avatar-prototype.yml"
+  pull_request:
+    paths:
+      - "tools/stage_visible_human_skull.py"
+      - "tools/attach_visible_human_skull_to_mhr126.py"
+      - "tools/render_attached_skull_mhr126_prototype.py"
+      - "assets/skull_reference_stl_audit.v1.json"
+      - ".github/workflows/blender-avatar-prototype.yml"
+permissions:
+  contents: read
+jobs:
+  build-prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxi6 libxkbcommon0 libsm6 libxext6 libegl1 libgl1 libgl1-mesa-dri libxkbcommon-x11-0 libdbus-1-3 libxcb-cursor0
+      - name: Install checksum-verified Blender 4.2.23
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="blender-4.2.23-linux-x64.tar.xz"
+          base="https://ftp.blender.org/release/Blender4.2"
+          curl --fail --location --retry 4 "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl --fail --location --retry 4 "$base/blender-4.2.23.sha256" -o "$RUNNER_TEMP/blender.sha256"
+          grep -F "$archive" "$RUNNER_TEMP/blender.sha256" > "$RUNNER_TEMP/blender-check.sha256"
+          (cd "$RUNNER_TEMP" && sha256sum --check blender-check.sha256)
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/blender" --strip-components=1
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+      - name: Download exact audited Visible Human skull STL pair
+        run: |
+          set -euo pipefail
+          base="https://huggingface.co/datasets/BoneHub/visible-human-3d-models/resolve/9cdfccf/visible_human_3d_models/CT/Mesh/02_Female/SKULL"
+          mkdir -p "$RUNNER_TEMP/skull-input"
+          curl --fail --location --retry 5 "$base/SKULL_CRANIAL_MAXILLA.stl?download=true" -o "$RUNNER_TEMP/skull-input/SKULL_CRANIAL_MAXILLA.stl"
+          curl --fail --location --retry 5 "$base/SKULL_MANDIBLE.stl?download=true" -o "$RUNNER_TEMP/skull-input/SKULL_MANDIBLE.stl"
+      - name: Verify pinned skull source hashes
+        run: |
+          python - "$RUNNER_TEMP/skull-input" <<'PY'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1])
+          manifest=json.loads(pathlib.Path("assets/skull_reference_stl_audit.v1.json").read_text())
+          expected={x["name"]:x for x in manifest["source_files"]}
+          for name in ("SKULL_CRANIAL_MAXILLA.stl","SKULL_MANDIBLE.stl"):
+              p=root/name; item=expected[name]
+              assert p.stat().st_size==item["size_bytes"], name+" size mismatch"
+              actual=hashlib.sha256(p.read_bytes()).hexdigest()
+              assert actual==item["sha256"], name+" SHA-256 mismatch"
+              print("SOURCE_HASH_PASS",name,actual)
+          PY
+      - name: Download official Meta MHR v1.0.1 LOD0
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mhr"
+          curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 https://github.com/facebookresearch/MHR/releases/download/v1.0.1/assets.zip -o "$RUNNER_TEMP/mhr/assets.zip"
+          unzip -q "$RUNNER_TEMP/mhr/assets.zip" -d "$RUNNER_TEMP/mhr"
+          test -s "$RUNNER_TEMP/mhr/assets/LICENSE.txt"
+          fbx="$(find "$RUNNER_TEMP/mhr" -type f -iname 'lod0.fbx' -print -quit)"
+          test -n "$fbx"
+          mkdir -p "$RUNNER_TEMP/mhr-input"
+          cp "$fbx" "$RUNNER_TEMP/mhr-input/lod0.fbx"
+          cp "$RUNNER_TEMP/mhr/assets/LICENSE.txt" "$RUNNER_TEMP/mhr-input/MHR_ASSETS_LICENSE.txt"
+      - name: Stage MHR-126 and exact skull sources
+        run: |
+          blender --background --python-exit-code 1 --python tools/stage_visible_human_skull.py -- --fbx "$RUNNER_TEMP/mhr-input/lod0.fbx" --cranial "$RUNNER_TEMP/skull-input/SKULL_CRANIAL_MAXILLA.stl" --mandible "$RUNNER_TEMP/skull-input/SKULL_MANDIBLE.stl" --out "$RUNNER_TEMP/skull-stage"
+      - name: Attach cranium to c_head and mandible to c_jaw
+        run: |
+          blender --background --python-exit-code 1 --python tools/attach_visible_human_skull_to_mhr126.py -- --scene "$RUNNER_TEMP/skull-stage/automindai_mhr126_visible_human_skull_staging.blend" --output-blend "$RUNNER_TEMP/skull-attached/automindai_real_skull_MHR126_attached.blend" --report "$RUNNER_TEMP/skull-attached/real_skull_MHR126_attachment_report.json"
+      - name: Render actual assembled Blender prototype
+        run: |
+          blender --background --python-exit-code 1 --python tools/render_attached_skull_mhr126_prototype.py -- --scene "$RUNNER_TEMP/skull-attached/automindai_real_skull_MHR126_attached.blend" --output-blend "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.blend" --output-png "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.png" --report "$RUNNER_TEMP/prototype/prototype_render_report.json"
+      - name: Enforce prototype contents and render output
+        run: |
+          python - "$RUNNER_TEMP/prototype/prototype_render_report.json" "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.png" <<'PY'
+          import json,pathlib,sys
+          r=json.loads(pathlib.Path(sys.argv[1]).read_text())
+          assert r["status"]=="PROTOTYPE_RENDER_CREATED"
+          assert r["mhr_joint_count"]==126
+          assert r["cranium_parent_bone"]=="c_head"
+          assert r["mandible_parent_bone"]=="c_jaw"
+          assert r["preview_bone_guides"]==126
+          p=pathlib.Path(sys.argv[2])
+          assert p.is_file() and p.stat().st_size>10000
+          print("PROTOTYPE_RENDER_PASS",p.stat().st_size)
+          PY
+      - name: Assemble evidence and anatomy reference package
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/package/anatomy"
+          cp "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.blend" "$RUNNER_TEMP/package/"
+          cp "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.png" "$RUNNER_TEMP/package/"
+          cp "$RUNNER_TEMP/prototype/prototype_render_report.json" "$RUNNER_TEMP/package/"
+          cp "$RUNNER_TEMP/skull-attached/real_skull_MHR126_attachment_report.json" "$RUNNER_TEMP/package/"
+          cp "$RUNNER_TEMP/mhr-input/MHR_ASSETS_LICENSE.txt" "$RUNNER_TEMP/package/"
+          cp assets/head_neck_anatomy_assembly.v1.json "$RUNNER_TEMP/package/anatomy/"
+          cp assets/anatomical_auxiliary_bones_v1.json "$RUNNER_TEMP/package/anatomy/"
+          cp assets/user_skull_stl_source.v1.json "$RUNNER_TEMP/package/anatomy/"
+          cp docs/ANATOMICAL_AUXILIARY_BONES_RU.md "$RUNNER_TEMP/package/anatomy/"
+          cp docs/anatomy/PROVISIONAL_USER_SKULL_ATTACHMENT.md "$RUNNER_TEMP/package/anatomy/"
+          cp docs/anatomy/TMJ_BLENDER_CI_SCOPE_RU.md "$RUNNER_TEMP/package/anatomy/"
+      - name: Upload Blender scene, prototype image and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoMindAI-MHR126-SKULL-PROTOTYPE
+          path: ${{ runner.temp }}/package/
+          if-no-files-found: error
+          retention-days: 90
