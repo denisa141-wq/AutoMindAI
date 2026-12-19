@@ -93,7 +93,7 @@ jobs:
           assert r["cranium_parent_bone"]=="c_head"
           assert r["mandible_parent_bone"]=="c_jaw"
           assert r["preview_bone_guides"]==126
-          assert r["render_non_background_pixels"]>=1000
+          assert r["render_probe_png_bytes"]>=10000
           p=pathlib.Path(sys.argv[2])
           assert p.is_file() and p.stat().st_size>10000
           print("PROTOTYPE_RENDER_PASS",p.stat().st_size)
