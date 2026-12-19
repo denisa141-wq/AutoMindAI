@@ -124,7 +124,6 @@ Agent Lightning может оптимизировать выбор диалог�
 ### Phase F — hardware validation
 - проверить на отдельном GPU host;
 - проверить fallback без trainer: обычный AutoMindAI должен продолжать работу;
-- UE 5.6 Editor/runtime остаётся SKIPPED по указанию создателя, пока не выполнена отдельная проверка.
 
 ## 7. Критерии готовности
 
@@ -144,4 +143,3 @@ Agent Lightning может оптимизировать выбор диалог�
 - Agent Lightning не установлен и не запускается;
 - C++ gateway, runtime rollout capture, trainer service и реальные training runs — не реализованы;
 - production model/prompt/avatar assets не изменялись;
-- UE 5.6 Editor/runtime — SKIPPED.
