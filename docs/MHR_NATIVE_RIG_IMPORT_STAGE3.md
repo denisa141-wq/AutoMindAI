@@ -28,9 +28,7 @@ A PASS means the scripted import and structural checks passed. It does not prove
 
 ## Step 2 — UE 5.6 shared SkeletalMesh
 
-Enable the Editor Scripting Utilities / Python Editor Script Plugin as required by the installed UE build. Run `tools/import_mhr_lods_into_unreal.py` in the UE 5.6 Editor Python environment.
 
-The script imports LOD0 as `/Game/AutoMindAI/Characters/MHR/SK_MHR_Body`, then calls the documented UE 5.6 API `SkeletalMeshEditorSubsystem.import_lod(base_mesh, lod_index, source_filename)` for LOD1–LOD6 on that same SkeletalMesh. It checks the returned LOD index and fails on `INDEX_NONE` or any unexpected result.
 
 Before adding LODs, the script validates the destination Skeleton against all 126 canonical names in `assets/avatar_rig_manifest.json`. It explicitly enables morph-target import and requires all 117 source morph targets to be present. After import it verifies exactly seven LODs and non-zero vertex counts for each LOD, then writes `ue56_mhr_import_report.json`.
 
