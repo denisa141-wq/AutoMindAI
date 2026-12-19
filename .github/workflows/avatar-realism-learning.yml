@@ -6,6 +6,8 @@ on:
     paths:
       - "tools/learning/avatar_realism/**"
       - "tests/test_avatar_realism_profile.py"
+      - "tests/test_avatar_scene_audit.py"
+      - "tools/audit_existing_avatar_scene.py"
       - ".github/workflows/avatar-realism-learning.yml"
   pull_request:
     paths:
@@ -26,5 +28,9 @@ jobs:
           python-version: "3.12"
       - name: Validate avatar realism profile
         run: python tools/learning/avatar_realism/validate_profile.py
-      - name: Run avatar realism contract tests
+      - name: Compile Blender audit scripts without importing Blender
+        run: python -m py_compile tools/audit_existing_avatar_scene.py tools/learning/avatar_realism/scene_audit_contract.py
+      - name: Run avatar scene audit contract tests
+        run: python -m unittest discover -s tests -p "test_avatar_scene_audit.py" -v
+      - name: Run avatar realism profile tests
         run: python -m unittest discover -s tests -p "test_avatar_realism_profile.py" -v
