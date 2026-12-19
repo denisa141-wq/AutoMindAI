@@ -161,3 +161,17 @@
 - Добавлены 7 тестов контракта и отдельный GitHub Actions workflow.
 - Это план и проверка конфигурационного контракта. Геометрия, текстуры, волосы, материалы и анимации пока автоматически не улучшались; baseline render и Blender automation ещё не подключены.
 - UE 5.6 Editor/runtime: SKIPPED.
+
+
+---
+
+# Дополнение — read-only аудит существующего аватара (19.12.2026)
+
+- Разработка продолжена от существующих AutoMindAI avatar assets и официального MHR-126, а не с создания нового персонажа.
+- Добавлен Blender-аудитор сцены: проверяет 126 уникальных костей и все обязательные joint names, единственный root, иерархию `c_jaw -> c_head`, armature binding, Skin Weights, пустые вершины, некорректные значения и dangling vertex groups.
+- Отдельно проверяются mapped facial shape keys по `mhr_expression_map_v1.json`; неполное покрытие обозначается предупреждением, не маскируется как PASS.
+- Аудитор работает read-only: не меняет исходный .blend, mesh datablocks, bind pose, rig, материалы или веса и не сохраняет сцену. В отчёт включается SHA-256 исходной сцены.
+- Проверка подключена к Blender 4.2.23/4.5.18/5.2.6/5.3.1 compatibility matrix. Blender 5.3.1 остаётся primary production default.
+- Добавлены contract unit tests и отдельный Python CI запуск. Blender API аудит не считается выполненным локально до фактического запуска в Blender CI.
+- Мышечная и сухожильно-связочная деформация остаются отдельными незакрытыми критериями: текущий registry описывает coarse segment bindings, surface landmarks и production deformation ещё не подтверждены.
+- UE 5.6 Editor/runtime: SKIPPED.
