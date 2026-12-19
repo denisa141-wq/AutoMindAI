@@ -8,6 +8,8 @@ on:
       - "assets/avatar_identity_profile.json"
       - "tests/test_avatar_realism_profile.py"
       - "tests/test_avatar_scene_audit.py"
+      - "tests/test_avatar_glb_audit.py"
+      - "tools/audit_existing_avatar_glb.py"
       - "tools/audit_existing_avatar_scene.py"
       - ".github/workflows/avatar-realism-learning.yml"
   pull_request:
@@ -33,8 +35,10 @@ jobs:
       - name: Validate avatar realism profile
         run: python tools/learning/avatar_realism/validate_profile.py
       - name: Compile Blender audit scripts without importing Blender
-        run: python -m py_compile tools/audit_existing_avatar_scene.py tools/learning/avatar_realism/scene_audit_contract.py
+        run: python -m py_compile tools/audit_existing_avatar_scene.py tools/audit_existing_avatar_glb.py tools/learning/avatar_realism/scene_audit_contract.py
       - name: Run avatar scene audit contract tests
         run: python -m unittest discover -s tests -p "test_avatar_scene_audit.py" -v
+      - name: Run existing avatar GLB audit tests
+        run: python -m unittest discover -s tests -p "test_avatar_glb_audit.py" -v
       - name: Run avatar realism profile tests
         run: python -m unittest discover -s tests -p "test_avatar_realism_profile.py" -v
