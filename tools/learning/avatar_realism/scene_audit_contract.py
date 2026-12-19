@@ -23,6 +23,7 @@ def validate_scene_report(
     required_joints = rig_manifest.get("required_joints")
     if (
         not isinstance(required_joints, list)
+        or not all(isinstance(name, str) and name for name in required_joints)
         or len(required_joints) != EXPECTED_BONE_COUNT
         or len(set(required_joints)) != EXPECTED_BONE_COUNT
     ):
@@ -37,7 +38,11 @@ def validate_scene_report(
     if not isinstance(bone_names, list):
         bone_names = []
         errors.append("bone_names must be a list")
-    if len(bone_names) != EXPECTED_BONE_COUNT or len(set(bone_names)) != len(bone_names):
+    if (
+        not all(isinstance(name, str) and name for name in bone_names)
+        or len(bone_names) != EXPECTED_BONE_COUNT
+        or len(set(bone_names)) != len(bone_names)
+    ):
         errors.append("scene bone names must contain 126 unique entries")
 
     if isinstance(required_joints, list):
@@ -78,7 +83,7 @@ def validate_scene_report(
         errors.append("read-only audit must not save the opened Blender scene")
 
     shape_names = report.get("shape_key_names")
-    if not isinstance(shape_names, list):
+    if not isinstance(shape_names, list) or not all(isinstance(name, str) for name in shape_names):
         shape_names = []
         warnings.append("shape_key_names unavailable; facial coverage is NOT MEASURED")
 
