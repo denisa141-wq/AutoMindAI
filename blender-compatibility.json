@@ -6,19 +6,26 @@
     {
       "version": "4.2.23",
       "series": "4.2",
-      "channel": "LTS",
+      "channel": "legacy_lts_eol",
       "role": "legacy_reproducibility_baseline",
       "required": true
     },
     {
-      "version": "5.2.6",
+      "version": "4.5.17",
+      "series": "4.5",
+      "channel": "maintained_lts",
+      "role": "backward_compatibility_baseline",
+      "required": true
+    },
+    {
+      "version": "5.2.5",
       "series": "5.2",
-      "channel": "LTS",
+      "channel": "maintained_lts",
       "role": "preferred_production_target_after_ci",
       "required": true
     },
     {
-      "version": "5.3.1",
+      "version": "5.3.0",
       "series": "5.3",
       "channel": "stable",
       "role": "latest_feature_target_after_ci",
