@@ -43,15 +43,16 @@ JOINTS = [
 ]
 
 
-def fixture_document():
+def fixture_document(morphs=None):
+    morphs = MORPHS if morphs is None else morphs
     nodes = [{"name": name} for name in JOINTS]
     return {
         "asset": {"version": "2.0"},
         "nodes": nodes,
         "skins": [{"joints": list(range(len(nodes)))}],
         "meshes": [{
-            "extras": {"targetNames": MORPHS},
-            "primitives": [{"targets": [{} for _ in MORPHS]}],
+            "extras": {"targetNames": morphs},
+            "primitives": [{"targets": [{} for _ in morphs]}],
         }],
         "animations": [{"channels": [{"target": {"path": "weights"}}]}],
     }
@@ -77,6 +78,28 @@ class AvatarGlbValidationTests(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest["schema_version"], 3)
         validate_manifest_schema(manifest)
+
+    def test_current_manifest_requires_the_complete_18_channel_contract(self):
+        manifest_path = Path(__file__).resolve().parents[1] / "assets" / "avatar_rig_manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        required = manifest["required_morph_targets"]
+        self.assertEqual(len(required), 18)
+        self.assertIn("cheekPuffLeft", required)
+        self.assertIn("cheekPuffRight", required)
+        fixture_manifest = dict(manifest)
+        fixture_manifest["required_joints"] = JOINTS
+        fixture_manifest["required_nodes"] = []
+        self.assertEqual(validate_document(fixture_document(required), fixture_manifest), [])
+        for missing in ("cheekPuffLeft", "cheekPuffRight"):
+            document = fixture_document(list(required))
+            target_names = document["meshes"][0]["extras"]["targetNames"]
+            missing_index = target_names.index(missing)
+            target_names.pop(missing_index)
+            for primitive in document["meshes"][0]["primitives"]:
+                primitive["targets"].pop(missing_index)
+            errors = validate_document(document, fixture_manifest)
+            self.assertIn(f"Missing required morph target: {missing}", errors)
+            self.assertFalse(any("morph targets but" in error for error in errors))
 
     def test_legacy_manifest_schema_remains_supported(self):
         validate_manifest_schema({"schema_version": 1})

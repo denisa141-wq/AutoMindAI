@@ -78,6 +78,16 @@ bool AvatarController::set_speech_level(float level) noexcept {
     return true;
 }
 
+bool AvatarController::set_cheek_puff(float left, float right) noexcept {
+    if (!std::isfinite(left) || !std::isfinite(right) ||
+        left < 0.0F || left > 1.0F || right < 0.0F || right > 1.0F) {
+        return false;
+    }
+    state_.face.cheek_puff_left = left;
+    state_.face.cheek_puff_right = right;
+    return true;
+}
+
 bool AvatarController::set_tongue_pose(float out, float up, float down, float curl) noexcept {
     const float values[] = {out, up, down, curl};
     for (const float value : values) {

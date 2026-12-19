@@ -44,6 +44,8 @@ class AvatarPresentationBridge final : public QObject {
     Q_PROPERTY(float mouthFrownRight READ mouthFrownRight NOTIFY stateChanged)
     Q_PROPERTY(float jawOpen READ jawOpen NOTIFY stateChanged)
     Q_PROPERTY(float mouthPucker READ mouthPucker NOTIFY stateChanged)
+    Q_PROPERTY(float cheekPuffLeft READ cheekPuffLeft NOTIFY stateChanged)
+    Q_PROPERTY(float cheekPuffRight READ cheekPuffRight NOTIFY stateChanged)
     Q_PROPERTY(float tongueOut READ tongueOut NOTIFY stateChanged)
     Q_PROPERTY(float tongueUp READ tongueUp NOTIFY stateChanged)
     Q_PROPERTY(float tongueDown READ tongueDown NOTIFY stateChanged)
@@ -87,6 +89,8 @@ public:
     float mouthFrownRight() const;
     float jawOpen() const;
     float mouthPucker() const;
+    float cheekPuffLeft() const;
+    float cheekPuffRight() const;
     float tongueOut() const;
     float tongueUp() const;
     float tongueDown() const;
@@ -107,6 +111,7 @@ public:
     Q_INVOKABLE bool setWindStrength(float strength);
     Q_INVOKABLE bool setSpeechLevel(float level);
     Q_INVOKABLE bool setTonguePose(float out, float up, float down, float curl);
+    Q_INVOKABLE bool setCheekPuff(float left, float right);
     Q_INVOKABLE QJsonObject companionState() const;
 
 signals:
