@@ -2,12 +2,15 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace automind::learning {
+
+class BackgroundJobStoreLock;
 
 enum class LearningJobKind : std::uint8_t {
     Research,
@@ -40,6 +43,10 @@ struct LearningJob {
 class BackgroundJobStore final {
 public:
     explicit BackgroundJobStore(std::filesystem::path state_file);
+    ~BackgroundJobStore();
+
+    BackgroundJobStore(const BackgroundJobStore&) = delete;
+    BackgroundJobStore& operator=(const BackgroundJobStore&) = delete;
 
     [[nodiscard]] bool load(std::string* error = nullptr);
     [[nodiscard]] std::optional<std::string> enqueue(
@@ -64,6 +71,7 @@ private:
                                          bool allow_empty);
 
     std::filesystem::path state_file_;
+    std::unique_ptr<BackgroundJobStoreLock> process_lock_;
     mutable std::mutex mutex_;
     std::vector<LearningJob> jobs_;
     std::uint64_t next_id_{1U};
