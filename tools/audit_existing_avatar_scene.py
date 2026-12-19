@@ -29,6 +29,7 @@ def parse_args():
     parser.add_argument("--scene", type=Path, required=True)
     parser.add_argument("--rig-manifest", type=Path, required=True)
     parser.add_argument("--expression-map", type=Path, required=True)
+    parser.add_argument("--expression-catalog", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     return parser.parse_args(argv)
 
@@ -130,19 +131,20 @@ def inspect_scene():
 
 def main() -> int:
     args = parse_args()
-    for path in (args.scene, args.rig_manifest, args.expression_map):
+    for path in (args.scene, args.rig_manifest, args.expression_map, args.expression_catalog):
         if not path.is_file():
             raise FileNotFoundError(path)
 
     rig_manifest = read_json(args.rig_manifest)
     expression_map = read_json(args.expression_map)
+    expression_catalog = read_json(args.expression_catalog)
     scene_hash = sha256_file(args.scene)
 
     bpy.ops.wm.open_mainfile(filepath=str(args.scene.resolve()))
     report = inspect_scene()
     report["scene_file"] = args.scene.name
     report["scene_sha256_before_audit"] = scene_hash
-    errors, warnings = validate_scene_report(report, rig_manifest, expression_map)
+    errors, warnings = validate_scene_report(report, rig_manifest, expression_map, expression_catalog)
     report["errors"] = errors
     report["warnings"] = warnings
     report["status"] = "FAIL" if errors else ("PASS_WITH_WARNINGS" if warnings else "PASS")
