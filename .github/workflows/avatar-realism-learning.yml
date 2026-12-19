@@ -1,0 +1,30 @@
+name: Avatar realism learning contract
+
+on:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "tools/learning/avatar_realism/**"
+      - "tests/test_avatar_realism_profile.py"
+      - ".github/workflows/avatar-realism-learning.yml"
+  pull_request:
+    paths:
+      - "tools/learning/avatar_realism/**"
+      - "tests/test_avatar_realism_profile.py"
+      - ".github/workflows/avatar-realism-learning.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  avatar-realism-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate avatar realism profile
+        run: python tools/learning/avatar_realism/validate_profile.py
+      - name: Run avatar realism contract tests
+        run: python -m unittest discover -s tests -p "test_avatar_realism_profile.py" -v
