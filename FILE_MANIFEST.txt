@@ -5,6 +5,7 @@ Validate with: python tools/update_file_manifest.py --check
 
 .gitattributes
 .github/dependabot.yml
+.github/workflows/agent-learning-contract.yml
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
@@ -134,6 +135,7 @@ blender-compatibility.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
+docs/AGENT_SELF_LEARNING_INTEGRATION_RU.md
 docs/AI_CHAT.md
 docs/AI_CORE.md
 docs/AI_MEMORY.md
@@ -398,6 +400,8 @@ src/gui/voice_playback_controller.cpp
 src/gui/voice_playback_controller.hpp
 src/learning/background_job_scheduler.cpp
 src/learning/background_job_scheduler.hpp
+src/learning/background_job_service.cpp
+src/learning/background_job_service.hpp
 src/learning/background_job_store.cpp
 src/learning/background_job_store.hpp
 src/learning/learning_control.cpp
@@ -477,6 +481,7 @@ tests/avatar_presentation_bridge_qt_test.cpp
 tests/avatar_profile_repository_tests.cpp
 tests/avatar_quality_policy_tests.cpp
 tests/background_job_scheduler_tests.cpp
+tests/background_job_service_tests.cpp
 tests/background_job_store_tests.cpp
 tests/backup_change_watcher_tests.cpp
 tests/backup_controller_qt_test.cpp
@@ -551,6 +556,7 @@ tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
 tests/sync_event_tests.cpp
+tests/test_agent_lightning_trajectory_export.py
 tests/test_anatomical_auxiliary_bones_contract.py
 tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
@@ -669,6 +675,7 @@ tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
+tools/learning/agent_lightning/trajectory_export.py
 tools/mhr_parent_chain.py
 tools/qwen3_tts_worker.py
 tools/render_attached_skull_mhr126_prototype.py

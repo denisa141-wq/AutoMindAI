@@ -28,6 +28,7 @@ public:
                                   std::string* error = nullptr);
     [[nodiscard]] bool complete(std::string* error = nullptr);
     [[nodiscard]] bool pause(std::string* error = nullptr);
+    [[nodiscard]] bool pause(std::string reason, std::string* error = nullptr);
     [[nodiscard]] bool fail(std::string reason,
                             std::string* error = nullptr);
 
@@ -53,6 +54,11 @@ public:
     [[nodiscard]] std::optional<LearningJobExecution> start_next(
         std::chrono::milliseconds timeout,
         std::uint64_t estimated_memory_mb = 0U,
+        std::string* error = nullptr);
+    [[nodiscard]] std::optional<LearningJobExecution> start_job(
+        const std::string& job_id,
+        std::chrono::milliseconds timeout,
+        std::uint64_t estimated_memory_mb,
         std::string* error = nullptr);
 
 private:
