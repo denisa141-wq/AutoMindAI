@@ -43,6 +43,7 @@ add_library(automind_core
     src/learning/learning_control.cpp
     src/learning/background_job_store.cpp
     src/learning/background_job_scheduler.cpp
+    src/learning/background_job_service.cpp
     src/runtime/inference_backend_registry.cpp
     src/runtime/onnxruntime_directml_adapter.cpp
     src/backup/backup_manager.cpp
