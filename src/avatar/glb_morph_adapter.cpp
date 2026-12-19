@@ -7,14 +7,15 @@
 
 namespace automind::avatar {
 namespace {
-constexpr std::array<std::string_view, 16> kRequiredTargets{
+constexpr std::array<std::string_view, 18> kRequiredTargets{
     "eyeBlinkLeft", "eyeBlinkRight",
     "browDownLeft", "browDownRight",
     "browInnerUpLeft", "browInnerUpRight",
     "mouthSmileLeft", "mouthSmileRight",
     "mouthFrownLeft", "mouthFrownRight",
     "jawOpen", "mouthPucker",
-    "tongueOut", "tongueUp", "tongueDown", "tongueCurl"
+    "tongueOut", "tongueUp", "tongueDown", "tongueCurl",
+    "cheekPuffLeft", "cheekPuffRight"
 };
 
 float normalized(float value) noexcept {
@@ -89,7 +90,9 @@ GlbMorphAdapter::Weights GlbMorphAdapter::map_weights(
         {"tongueOut", normalized(weights.tongue_out)},
         {"tongueUp", normalized(weights.tongue_up)},
         {"tongueDown", normalized(weights.tongue_down)},
-        {"tongueCurl", normalized(weights.tongue_curl)}
+        {"tongueCurl", normalized(weights.tongue_curl)},
+        {"cheekPuffLeft", normalized(weights.cheek_puff_left)},
+        {"cheekPuffRight", normalized(weights.cheek_puff_right)}
     };
 }
 
