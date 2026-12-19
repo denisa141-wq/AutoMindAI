@@ -13,13 +13,13 @@ The production build is pinned to Blender stable build reference `v53.6dba84d904
 | 5.3.1 | Production default | Required primary pipeline validation |
 | 5.2.6 LTS | Maintained LTS compatibility | Required compatibility validation |
 | 4.5.18 LTS | Maintained LTS compatibility | Required compatibility validation |
-| 4.2.23 | Legacy baseline (EOL) | Retained for reproducibility and regression detection; not a production target |
+| 4.2.23 | Legacy baseline (EOL) | Informational best-effort check; CDN or runtime failures do not block production CI |
 
-The workflow pins each stable build by its official Blender build reference. Version labels alone are not considered sufficient provenance.
+The workflow pins each stable build by its official Blender build reference. Version labels alone are not considered sufficient provenance. The 4.2.23 matrix job is explicitly non-blocking because this EOL build is served through an intermittently unavailable legacy download path; its failure remains visible in the job outcome and must not be reported as a pass.
 
 ## Validation contract
 
-The `.github/workflows/blender-multi-version-compatibility.yml` workflow runs the same MHR pipeline on every matrix version. It verifies official MHR asset checksums, imports all seven LODs, checks native hierarchy consistency, exports the canonical 126-bone rig, compares source/export geometry and skin-weight correspondence, and validates GLB skin/morph data.
+The `.github/workflows/blender-multi-version-compatibility.yml` workflow runs the same MHR pipeline on every matrix version when the pinned runtime can be obtained. It verifies official MHR asset checksums, imports all seven LODs, checks native hierarchy consistency, exports the canonical 126-bone rig, compares source/export geometry and skin-weight correspondence, and validates GLB skin/morph data.
 
 The 5.3.1 production designation is the project default. Production sign-off remains conditional on its own full MHR CI job passing. A successful download or Blender version banner alone is not a compatibility result.
 
@@ -33,4 +33,4 @@ Blender core compatibility does not automatically prove compatibility of third-p
 
 ## Promotion and rollback
 
-Use Blender 5.3.1 as the default production runtime after the pinned CI job is green. Keep 5.2.6 and 4.5.18 compatibility jobs available. Retain the 4.2.23 legacy baseline until the project explicitly retires the corresponding historical artifacts. If 5.3.1 fails a protected MHR validation, stop promotion and diagnose the disposable test output; do not modify source avatar assets to make the test pass.
+Use Blender 5.3.1 as the default production runtime after the pinned CI job is green. Keep 5.2.6 and 4.5.18 compatibility jobs required and blocking. Retain the 4.2.23 legacy baseline as a best-effort, non-blocking check until the project explicitly retires the corresponding historical artifacts. A 4.2.23 download or test failure must remain visible and must never be represented as a successful compatibility result. If 5.3.1 fails a protected MHR validation, stop promotion and diagnose the disposable test output; do not modify source avatar assets to make the test pass.
