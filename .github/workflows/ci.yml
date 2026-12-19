@@ -19,7 +19,7 @@ jobs:
     name: Linux CMake Debug + tests
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Disable unreachable Microsoft apt feed on Ubuntu runner
         shell: bash
         run: |
@@ -95,7 +95,7 @@ jobs:
     name: Linux ASan + UBSan
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Disable unreachable Microsoft apt feed on Ubuntu runner
         shell: bash
         run: |
@@ -122,7 +122,7 @@ jobs:
     name: Windows MSVC x64
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
       - name: Build
@@ -137,19 +137,19 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.9"
+          gradle-version: "9.9.4"
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;37.0.0"
       - name: Build
         run: gradle --no-daemon testDebugUnitTest && gradle --no-daemon assembleDebug
 
@@ -157,7 +157,7 @@ jobs:
     name: Windows MSVC Win32 core
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure Win32 core
         run: cmake -S . -B build-x86 -A Win32 -DBUILD_TESTING=ON -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
       - name: Build Win32 core
