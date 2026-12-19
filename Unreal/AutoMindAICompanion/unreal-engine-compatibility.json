@@ -21,13 +21,18 @@
     {
       "range": "5.7-5.9",
       "label": "UE5Latest",
-      "status": "compatibility_target_not_native_verified"
+      "status": "target_not_native_verified"
     }
   ],
   "native_validation": {
     "required": true,
     "method": "BuildPlugin with the exact installed engine version",
-    "status": "not_run_by_github_hosted_ci"
+    "status": "pending_self_hosted_ue5_9_runner",
+    "validated_versions": [],
+    "pending_versions": [
+      "5.6",
+      "5.9"
+    ]
   },
   "protected_contracts": [
     "MHR-126 skeleton hierarchy and canonical bone names",
