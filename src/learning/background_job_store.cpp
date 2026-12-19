@@ -348,7 +348,7 @@ bool BackgroundJobStore::transition(
 }
 
 bool BackgroundJobStore::save_checkpoint(
-    const std::string& id, std::uint8_t progress_percent,
+    const std::string& id, std::uint32_t progress_percent,
     std::string checkpoint, std::string* error) {
     std::lock_guard lock(mutex_);
     if (progress_percent > 100U || !valid_text(checkpoint, 4096U, true)) {
@@ -368,7 +368,7 @@ bool BackgroundJobStore::save_checkpoint(
         if (error) *error = "Checkpoint progress cannot move backwards";
         return false;
     }
-    it->progress_percent = progress_percent;
+    it->progress_percent = static_cast<std::uint8_t>(progress_percent);
     it->checkpoint = std::move(checkpoint);
     if (!persist_locked(candidate, error)) return false;
     jobs_ = std::move(candidate);
