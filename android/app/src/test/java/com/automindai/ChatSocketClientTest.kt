@@ -2,6 +2,8 @@ package com.automindai
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import okhttp3.Request
 import org.junit.Test
 
 class ChatSocketClientTest {
@@ -9,6 +11,13 @@ class ChatSocketClientTest {
     fun acceptsValidSecureWebSocketEndpoint() {
         assertNull(validateWebSocketEndpoint("wss://chat.example.com/ws"))
         assertNull(validateWebSocketEndpoint("WSS://chat.example.com:8443/automindai?client=android"))
+    }
+
+    @Test
+    fun okhttpNormalizesWssToHttpsInternally() {
+        val request = Request.Builder().url("wss://chat.example.com/ws").build()
+        assertEquals("https", request.url.scheme)
+        assertTrue(request.url.isHttps)
     }
 
     @Test
