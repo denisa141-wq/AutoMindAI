@@ -121,7 +121,12 @@ def main():
     scene.render.film_transparent=False
     scene.render.image_settings.compression=20
     cd=bpy.data.cameras.new("Prototype_Camera"); cam=bpy.data.objects.new("Prototype_Camera",cd); scene.collection.objects.link(cam)
-    cd.type="ORTHO"; cd.ortho_scale=span*1.35; scene.camera=cam
+    cd.type="ORTHO"; cd.ortho_scale=span*1.35
+    # STL coordinates are large while the MHR rig uses a different scale.
+    # Blender's default 1000-unit far clip can hide the entire assembly.
+    cd.clip_start=max(0.001, span*0.00001)
+    cd.clip_end=max(10000.0, span*10.0)
+    scene.camera=cam
     a.output_png.parent.mkdir(parents=True,exist_ok=True)
     candidates=[]
     directions=(Vector((0,-1,0)),Vector((1,0,0)),Vector((0,0,1)),Vector((0,1,0)),Vector((-1,0,0)))
@@ -138,7 +143,10 @@ def main():
             raise RuntimeError(f"Render output is missing or unexpectedly small: {probe}")
         visible=probe.stat().st_size
         candidates.append((visible,index,probe))
-    visible_pixels,best_index,best_probe=max(candidates,key=lambda item:item[0])
+    # PNG byte size is not a visibility metric. Use the known front view.
+    best_index=0
+    best_probe=next(item[2] for item in candidates if item[1]==best_index)
+    visible_pixels=best_probe.stat().st_size
     best_direction=directions[best_index]
     cam.location=center+best_direction.normalized()*span*3.5
     cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
@@ -156,6 +164,7 @@ def main():
       "body_surface_meshes_rendered":len(body),
       "preview_bone_guides":len(rig.data.bones),
       "render_probe_png_bytes":visible_pixels,
+      "camera_clip_start":cd.clip_start,"camera_clip_end":cd.clip_end,
       "selected_camera_view":best_index,
       "source_meshes_and_weights":"preserved; preview materials applied to copied mesh datablocks only",
       "anatomical_registration":"NOT_VALIDATED",
