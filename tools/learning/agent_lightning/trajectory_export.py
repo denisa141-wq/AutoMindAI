@@ -90,6 +90,7 @@ def validate_record(record: Any, *, allow_creator_approved: bool = False) -> dic
         raise TrajectoryError("unsupported schema_version")
 
     episode_id = _text(record["episode_id"], "episode_id", limit=128)
+    _scan_sensitive(episode_id, "episode_id")
     task_type = _text(record["task_type"], "task_type", limit=64)
     if task_type not in TASK_TYPES:
         raise TrajectoryError("task_type is not allowlisted")
@@ -112,6 +113,7 @@ def validate_record(record: Any, *, allow_creator_approved: bool = False) -> dic
         if not isinstance(check, dict) or set(check) != {"name", "passed"}:
             raise TrajectoryError(f"checks[{index}] must contain only name and passed")
         name = _text(check["name"], f"checks[{index}].name", limit=128)
+        _scan_sensitive(name, f"checks[{index}].name")
         if type(check["passed"]) is not bool:
             raise TrajectoryError(f"checks[{index}].passed must be boolean")
         normalized_checks.append({"name": name, "passed": check["passed"]})
@@ -151,6 +153,7 @@ def validate_record(record: Any, *, allow_creator_approved: bool = False) -> dic
     for field in ("model_id", "policy_version"):
         if field in record:
             normalized[field] = _text(record[field], field, limit=128)
+            _scan_sensitive(normalized[field], field)
     return normalized
 
 
