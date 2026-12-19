@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate source manifests and Python scripts
         run: |
@@ -30,7 +30,7 @@ jobs:
           python tests/test_anatomical_skeleton_206_inventory.py
 
       - name: Checkout pinned Open Anatomy Atlas build pipeline
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: CognitionLabSNUC/open-anatomy-atlas
           ref: b2488616c5d7b8cb5b03bb9ee86eda911e3b6232
@@ -99,7 +99,7 @@ jobs:
             --report "$RUNNER_TEMP/anatomy-supplement-blender-report.json"
 
       - name: Upload missing anatomy supplement and comparison reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: automindai-anatomy-supplement-zanatomy
           path: |

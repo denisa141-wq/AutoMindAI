@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Blender runtime dependencies
         run: |
           sudo apt-get update
@@ -100,7 +100,7 @@ jobs:
             --import-report "$RUNNER_TEMP/open-anatomy/skull-import-report.json"
       - name: Upload Blender scene, measurements and source attribution
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: automindai-skull-mhr-calibration-scene
           path: |

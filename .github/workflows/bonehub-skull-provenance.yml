@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Download pinned BoneHub female skull STL pair
         shell: bash
         run: |
@@ -44,7 +44,7 @@ jobs:
           PY
       - name: Upload source match report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bonehub-skull-source-match-report
           path: ${{ runner.temp }}/bonehub-skull/source-match-report.json
