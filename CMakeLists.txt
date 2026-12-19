@@ -344,6 +344,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         src/gui/profile_controller.hpp
         src/gui/backup_controller.cpp
         src/gui/backup_controller.hpp
+        src/gui/learning_controller.cpp
+        src/gui/learning_controller.hpp
         src/gui/avatar_presentation_bridge.cpp
         src/gui/avatar_presentation_bridge.hpp
         src/gui/chat_controller.cpp
