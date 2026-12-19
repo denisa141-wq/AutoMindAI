@@ -39,7 +39,7 @@ jobs:
           - version: "4.2.23"
             series: "4.2"
             channel: "legacy LTS baseline (EOL)"
-          - version: "4.5.17"
+          - version: "4.5.18"
             series: "4.5"
             channel: "maintained LTS"
           - version: "5.2.6"
