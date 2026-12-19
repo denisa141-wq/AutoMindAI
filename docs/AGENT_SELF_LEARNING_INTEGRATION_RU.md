@@ -139,7 +139,9 @@ Agent Lightning может оптимизировать выбор диалог�
 
 На момент добавления этого документа:
 - исследование и архитектурное решение — выполнено;
+- offline trajectory validator/exporter v1 добавлен; 11 локальных unit tests и py_compile пройдены;
+- отдельный GitHub Actions workflow добавлен для проверки data contract;
 - Agent Lightning не установлен и не запускается;
-- C++ gateway, rollout exporter, trainer service и реальные training runs — не реализованы;
+- C++ gateway, runtime rollout capture, trainer service и реальные training runs — не реализованы;
 - production model/prompt/avatar assets не изменялись;
 - UE 5.6 Editor/runtime — SKIPPED.
