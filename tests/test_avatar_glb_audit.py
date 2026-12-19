@@ -7,7 +7,7 @@ import unittest
 from tools.audit_existing_avatar_glb import audit_glb_bytes, parse_glb, AuditError
 
 
-def make_glb(joint_count=126, materials=True, weight_rows=None):
+def make_glb(joint_count=126, materials=True, weight_rows=None, joint_rows=None, target_name='shape_0'):
     binary = bytearray()
     views = []
     accessors = []
@@ -28,7 +28,7 @@ def make_glb(joint_count=126, materials=True, weight_rows=None):
         return len(accessors) - 1
 
     position = add_accessor([(0,0,0),(1,0,0),(0,1,0)], 5126, "VEC3")
-    joints = add_accessor([(0,0,0,0)] * 3, 5121, "VEC4")
+    joints = add_accessor(joint_rows or [(0,0,0,0)] * 3, 5121, "VEC4")
     weights = add_accessor(weight_rows or [(1,0,0,0)] * 3, 5126, "VEC4")
     morph = add_accessor([(0,0,0)] * 3, 5126, "VEC3")
     names = [f"joint_{i}" for i in range(joint_count)]
@@ -40,7 +40,7 @@ def make_glb(joint_count=126, materials=True, weight_rows=None):
         "scene":0,"scenes":[{"nodes":[0,126]}],
         "nodes":nodes,
         "skins":[skin],
-        "meshes":[{"name":"body_mesh","extras":{"targetNames":["shape_0"]},"primitives":[{
+        "meshes":[{"name":"body_mesh","extras":{"targetNames":[target_name]},"primitives":[{
             "attributes":{"POSITION":position,"JOINTS_0":joints,"WEIGHTS_0":weights},
             "targets":[{"POSITION":morph}]
         }]}],
@@ -94,6 +94,33 @@ class ExistingAvatarGlbAuditTests(unittest.TestCase):
         report = audit_glb_bytes(make_glb(), manifest, expression_map, catalog, identity)
         self.assertEqual(report["status"], "FAIL")
         self.assertTrue(any("identity profile" in error for error in report["errors"]))
+
+    def test_rejects_non_normalized_skin_weights(self):
+        manifest, expression_map, catalog, identity = fixtures()
+        report = audit_glb_bytes(
+            make_glb(weight_rows=[(0.5,0,0,0)] * 3),
+            manifest, expression_map, catalog, identity,
+        )
+        self.assertEqual(report["status"], "FAIL")
+        self.assertEqual(report["non_normalized_vertex_count"], 3)
+
+    def test_rejects_joint_indices_outside_skin(self):
+        manifest, expression_map, catalog, identity = fixtures()
+        report = audit_glb_bytes(
+            make_glb(joint_rows=[(200,0,0,0)] * 3),
+            manifest, expression_map, catalog, identity,
+        )
+        self.assertEqual(report["status"], "FAIL")
+        self.assertEqual(report["invalid_joint_index_count"], 3)
+
+    def test_rejects_missing_semantic_morph_name(self):
+        manifest, expression_map, catalog, identity = fixtures()
+        report = audit_glb_bytes(
+            make_glb(target_name="shape_99"),
+            manifest, expression_map, catalog, identity,
+        )
+        self.assertEqual(report["status"], "FAIL")
+        self.assertTrue(any("semantic expression target missing" in error for error in report["errors"]))
 
     def test_warns_when_materials_are_absent(self):
         manifest, expression_map, catalog, identity = fixtures()
