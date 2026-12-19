@@ -62,46 +62,111 @@ def parse_glb(data: bytes) -> tuple[dict[str, Any], bytes]:
 
 
 def accessor_values(document: dict[str, Any], binary: bytes, accessor_index: int) -> list[tuple[Any, ...]]:
+    """Decode a glTF accessor, including its optional sparse overlay.
+
+    glTF 2.0 permits an accessor without bufferView: its base values are zero.
+    Sparse accessors then replace the indexed rows. This is used by Blender's
+    exporter for compact facial morph-target deltas.
+    """
     accessors = document.get("accessors", [])
     views = document.get("bufferViews", [])
-    if not isinstance(accessor_index, int) or accessor_index < 0 or accessor_index >= len(accessors):
+    if type(accessor_index) is not int or accessor_index < 0 or accessor_index >= len(accessors):
         raise AuditError(f"invalid accessor index: {accessor_index}")
     accessor = accessors[accessor_index]
-    view_index = accessor.get("bufferView")
-    if not isinstance(view_index, int) or view_index < 0 or view_index >= len(views):
-        raise AuditError(f"accessor {accessor_index} has no valid bufferView")
-    view = views[view_index]
+    if not isinstance(accessor, dict):
+        raise AuditError(f"accessor {accessor_index} must be an object")
+
     component = COMPONENTS.get(accessor.get("componentType"))
     width = TYPE_WIDTH.get(accessor.get("type"))
     count = accessor.get("count")
-    if component is None or width is None or not isinstance(count, int) or count < 0:
+    if component is None or width is None or type(count) is not int or count < 0:
         raise AuditError(f"accessor {accessor_index} has unsupported component/type/count")
     fmt, component_size = component
     element_size = width * component_size
-    stride = view.get("byteStride", element_size)
-    if not isinstance(stride, int) or stride < element_size:
-        raise AuditError(f"accessor {accessor_index} has invalid byteStride")
-    start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-    if not isinstance(start, int) or start < 0:
-        raise AuditError(f"accessor {accessor_index} has invalid byteOffset")
-    if count and start + (count - 1) * stride + element_size > len(binary):
-        raise AuditError(f"accessor {accessor_index} exceeds GLB binary chunk")
-    values = []
-    normalized = accessor.get("normalized") is True
-    for row in range(count):
-        raw = struct.unpack_from("<" + fmt * width, binary, start + row * stride)
-        if normalized:
-            if fmt == "B":
-                raw = tuple(value / 255.0 for value in raw)
-            elif fmt == "H":
-                raw = tuple(value / 65535.0 for value in raw)
-            elif fmt == "b":
-                raw = tuple(max(value / 127.0, -1.0) for value in raw)
-            elif fmt == "h":
-                raw = tuple(max(value / 32767.0, -1.0) for value in raw)
-        values.append(raw)
-    return values
 
+    def decode_view(
+        view_index: Any, row_width: int, row_count: int, byte_offset: Any,
+        row_component_size: int, row_format: str, label: str,
+    ) -> list[tuple[Any, ...]]:
+        if type(view_index) is not int or view_index < 0 or view_index >= len(views):
+            raise AuditError(f"accessor {accessor_index} {label} has no valid bufferView")
+        view = views[view_index]
+        if not isinstance(view, dict) or view.get("buffer", 0) != 0:
+            raise AuditError(f"accessor {accessor_index} {label} references an unsupported buffer")
+        view_offset = view.get("byteOffset", 0)
+        view_length = view.get("byteLength")
+        if type(view_offset) is not int or view_offset < 0 or type(view_length) is not int or view_length < 0:
+            raise AuditError(f"accessor {accessor_index} {label} has invalid bufferView bounds")
+        if type(byte_offset) is not int or byte_offset < 0:
+            raise AuditError(f"accessor {accessor_index} {label} has invalid byteOffset")
+        row_size = row_width * row_component_size
+        stride = view.get("byteStride", row_size)
+        if type(stride) is not int or stride < row_size or stride % row_component_size:
+            raise AuditError(f"accessor {accessor_index} {label} has invalid byteStride")
+        required = 0 if row_count == 0 else (row_count - 1) * stride + row_size
+        if byte_offset + required > view_length:
+            raise AuditError(f"accessor {accessor_index} {label} exceeds its bufferView")
+        start = view_offset + byte_offset
+        if start + required > len(binary):
+            raise AuditError(f"accessor {accessor_index} {label} exceeds GLB binary chunk")
+        return [
+            struct.unpack_from("<" + row_format * row_width, binary, start + row * stride)
+            for row in range(row_count)
+        ]
+
+    if "bufferView" in accessor:
+        values = decode_view(
+            accessor.get("bufferView"), width, count, accessor.get("byteOffset", 0),
+            component_size, fmt, "base data",
+        )
+    else:
+        if accessor.get("byteOffset", 0) != 0:
+            raise AuditError(f"accessor {accessor_index} has byteOffset without bufferView")
+        values = [(0,) * width for _ in range(count)]
+
+    sparse = accessor.get("sparse")
+    if sparse is not None:
+        if not isinstance(sparse, dict):
+            raise AuditError(f"accessor {accessor_index} has invalid sparse descriptor")
+        sparse_count = sparse.get("count")
+        indices = sparse.get("indices")
+        sparse_values = sparse.get("values")
+        if type(sparse_count) is not int or sparse_count < 0 or sparse_count > count:
+            raise AuditError(f"accessor {accessor_index} has invalid sparse count")
+        if not isinstance(indices, dict) or not isinstance(sparse_values, dict):
+            raise AuditError(f"accessor {accessor_index} has incomplete sparse descriptors")
+
+        index_component = COMPONENTS.get(indices.get("componentType"))
+        if index_component is None or index_component[0] not in ("B", "H", "I"):
+            raise AuditError(f"accessor {accessor_index} has invalid sparse index componentType")
+        index_format, index_size = index_component
+        sparse_indices = decode_view(
+            indices.get("bufferView"), 1, sparse_count, indices.get("byteOffset", 0),
+            index_size, index_format, "sparse indices",
+        )
+        sparse_rows = decode_view(
+            sparse_values.get("bufferView"), width, sparse_count, sparse_values.get("byteOffset", 0),
+            component_size, fmt, "sparse values",
+        )
+
+        previous_index = -1
+        for index_row, value_row in zip(sparse_indices, sparse_rows):
+            target_index = index_row[0]
+            if target_index <= previous_index or target_index >= count:
+                raise AuditError(f"accessor {accessor_index} has unordered or out-of-range sparse indices")
+            previous_index = target_index
+            values[target_index] = value_row
+
+    if accessor.get("normalized") is True:
+        if fmt == "B":
+            values = [tuple(value / 255.0 for value in row) for row in values]
+        elif fmt == "H":
+            values = [tuple(value / 65535.0 for value in row) for row in values]
+        elif fmt == "b":
+            values = [tuple(max(value / 127.0, -1.0) for value in row) for row in values]
+        elif fmt == "h":
+            values = [tuple(max(value / 32767.0, -1.0) for value in row) for row in values]
+    return values
 
 def audit_glb_bytes(
     data: bytes, rig_manifest: Any, expression_map: Any,
