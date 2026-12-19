@@ -46,5 +46,7 @@
     "Unreal Engine 5.10 and later until a minor-version compatibility audit is completed"
   ],
   "maximum_target_version": "5.9",
-  "future_minor_versions_require_audit": true
+  "future_minor_versions_require_audit": true,
+  "latest_released_version": "5.9.0",
+  "latest_released_date": "2026-12-10"
 }
