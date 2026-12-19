@@ -326,6 +326,40 @@
         "runtime_deformation_enabled": false,
         "preserve_mhr_126": true
       }
+    },
+    {
+      "id": "ncbi_mastication_muscles_2022",
+      "title": "Anatomy, Head and Neck, Mastication Muscles",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK541027/",
+      "authors": [
+        "H. Basit",
+        "M. A. Tariq",
+        "M. A. Siccardi"
+      ],
+      "publisher": "NCBI Bookshelf / StatPearls",
+      "source_type": "educational_anatomy_reference",
+      "role": "primary_text_reference_for_four_masticatory_muscles_origin_insertion_action_and_motor_innervation",
+      "coverage": [
+        "temporalis",
+        "masseter",
+        "medial_pterygoid",
+        "lateral_pterygoid",
+        "muscle_heads_and_fiber_regions",
+        "CN_V3_motor_branches",
+        "accessory_masticatory_muscles"
+      ],
+      "license_status": "link_only_copyrighted_reference; do_not_copy_text_or_figures_into_assets",
+      "limitations": [
+        "Educational reference, not a geometry or attachment-coordinate dataset.",
+        "The lateral pterygoid insertion and superior-head function have reported anatomical variation; preserve uncertainty and separate head records.",
+        "Accessory suprahyoid and facial muscles require their own source-specific records."
+      ],
+      "integration_policy": {
+        "use_for_reference_cross_check": true,
+        "geometry_import": false,
+        "runtime_deformation_enabled": false,
+        "preserve_mhr_126": true
+      }
     }
   ]
 }
