@@ -14,6 +14,8 @@ on:
       - "tests/test_avatar_scene_audit.py"
       - "tools/learning/avatar_realism/scene_audit_contract.py"
       - "tools/audit_existing_avatar_scene.py"
+      - "tools/audit_existing_avatar_glb.py"
+      - "tests/test_avatar_glb_audit.py"
       - "MHR_FBX_SHA256_MANIFEST.json"
       - ".github/workflows/blender-multi-version-compatibility.yml"
       - "docs/BLENDER_COMPATIBILITY.md"
@@ -31,6 +33,8 @@ on:
       - "tests/test_avatar_scene_audit.py"
       - "tools/learning/avatar_realism/scene_audit_contract.py"
       - "tools/audit_existing_avatar_scene.py"
+      - "tools/audit_existing_avatar_glb.py"
+      - "tests/test_avatar_glb_audit.py"
       - "MHR_FBX_SHA256_MANIFEST.json"
       - ".github/workflows/blender-multi-version-compatibility.yml"
       - "docs/BLENDER_COMPATIBILITY.md"
@@ -136,7 +140,7 @@ jobs:
             --python tools/import_mhr_native_rig.py -- \
             "$RUNNER_TEMP/mhr/assets" "$RUNNER_TEMP/mhr-report/native-import"
 
-      - name: Read-only audit of the existing MHR-126 avatar scene
+      - name: Read-only audit of the imported official MHR LOD0 rig baseline
         run: |
           blender --background --python-exit-code 1 \
             --python tools/audit_existing_avatar_scene.py -- \
@@ -168,6 +172,16 @@ jobs:
             --input "$RUNNER_TEMP/mhr-report/automindai_mhr_primary_126.glb" \
             --report "$RUNNER_TEMP/mhr-report/morph_skin_audit.json" \
             --expected-max-influences 7
+
+      - name: Read-only audit of the existing AutoMindAI MHR-126 GLB asset
+        run: |
+          python tools/audit_existing_avatar_glb.py \
+            --glb "$RUNNER_TEMP/mhr-report/automindai_mhr_primary_126.glb" \
+            --rig-manifest assets/avatar_rig_manifest.json \
+            --expression-map assets/mhr_expression_map_v1.json \
+            --expression-catalog assets/mhr_face_expression_catalog_v1.json \
+            --identity-profile assets/avatar_identity_profile.json \
+            --report "$RUNNER_TEMP/mhr-report/existing_avatar_glb_audit.json"
 
       - name: Upload version-specific Blender reports and inspection scenes
         if: always()
