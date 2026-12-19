@@ -5,6 +5,7 @@
 #include <condition_variable>
 #include <filesystem>
 #include <mutex>
+#include <memory>
 #include <string>
 #include <stdexcept>
 
@@ -45,9 +46,13 @@ int main() {
                 assert(execution.checkpoint(40U, "research cursor=40"));
                 return BackgroundJobOutcome::completed();
             }, &error));
+        auto index_runs = std::make_shared<unsigned int>(0U);
         assert(service.register_handler(LearningJobKind::KnowledgeIndex, 128U,
-            [](const LearningJob&, LearningJobExecution&, std::stop_token) {
-                return BackgroundJobOutcome::paused("Indexing handler test pause");
+            [index_runs](const LearningJob&, LearningJobExecution&, std::stop_token) {
+                ++(*index_runs);
+                return *index_runs == 1U
+                    ? BackgroundJobOutcome::paused("Indexing handler test pause")
+                    : BackgroundJobOutcome::completed();
             }, &error));
         assert(service.register_handler(LearningJobKind::Benchmark, 512U,
             [](const LearningJob&, LearningJobExecution&, std::stop_token) {
@@ -82,6 +87,11 @@ int main() {
         const auto benchmark_id =
             store.enqueue(LearningJobKind::Benchmark, "benchmark/task-3", &error);
         assert(benchmark_id.has_value());
+        // The older paused job is resumed first and completed before the
+        // benchmark queued behind it, preserving FIFO job selection.
+        assert(service.run_one(100ms, &error));
+        const auto resumed_index = store.find(*index_id);
+        assert(resumed_index && resumed_index->state == LearningJobState::Completed);
         assert(service.run_one(100ms, &error));
         const auto failed = store.find(*benchmark_id);
         assert(failed && failed->state == LearningJobState::Failed);
