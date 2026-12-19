@@ -1,0 +1,46 @@
+{
+  "audit_status": "LOCAL_REAUDIT_COMPLETE_SOURCE_IDENTITY_VERIFIED",
+  "checked_utc": "2026-12-20",
+  "official_source": "University of Denver Visible Human Female final STL + MetaData",
+  "official_stl_count": 128,
+  "local_stl_count": 128,
+  "sha256_identical_count": 128,
+  "sha256_different_count": 0,
+  "missing_count": 0,
+  "official_category_counts": {"Bone": 28, "Cartilage": 16, "Ligament": 8, "Muscle": 76},
+  "official_side_counts": {"Left": 65, "Right": 63},
+  "metadata_workbooks": {
+    "MetaData/Overclosure Data/VHFL_Overclosure.xlsx": {"rows": 108, "max_numeric": 7.0952787577755805},
+    "MetaData/Overclosure Data/VHFR_Overclosure.xlsx": {"rows": 113, "max_numeric": 1000},
+    "MetaData/Volume Data/VHFL_Final_volumes.xlsx": {"rows": 65, "max_numeric": 797443.2576551529},
+    "MetaData/Volume Data/VHFL_Initial_volumes.xlsx": {"rows": 65, "max_numeric": 800247.460784234},
+    "MetaData/Volume Data/VHFR_Final_volumes.xlsx": {"rows": 63, "max_numeric": 821839.2860460285},
+    "MetaData/Volume Data/VHFR_Initial_volumes.xlsx": {"rows": 63, "max_numeric": 824527.6077732585}
+  },
+  "mhr": {
+    "canonical": "MHR-126",
+    "preserve_bones_weights_bind_pose": true,
+    "registration_status": "NOT_SOLVED",
+    "skin_weight_transfer": "NOT_PERFORMED"
+  },
+  "blender_runtime": "NOT_AVAILABLE_IN_CURRENT_CONTAINER",
+  "github": {
+    "repo": "denisa141-wq/AutoMindAI",
+    "pr": 346,
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head_sha": "49f520f64f3c8d77ab570943f47eb0d93fc97e88",
+    "ci_runs_observed": 7,
+    "ci_all_success": true
+  },
+  "no_mutations": true,
+  "metadata_overclosure_interpretation": {
+    "left_rows": 108,
+    "left_sentinel_1000_count": 0,
+    "right_rows": 113,
+    "right_sentinel_1000_count": 21,
+    "meaning_of_1000": "Official README states 1000 mm is a sentinel indicating manual adjustment was required for a region with overclosure greater than 0.1 mm in earlier smoothed surfaces; it is not a literal residual gap in the final STL.",
+    "important": "Do not infer that the final meshes retain these overclosures. The exact byte identity confirms local STL are the official Final STL files."
+  }
+}
