@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "assembly": "AutoMindAI MHR-126 head and neck anatomy",
+  "base_rig": {
+    "source": "Meta MHR v1.0.1 LOD0",
+    "joint_count": 126,
+    "existing_skull_attachment": {
+      "cranium": "c_head",
+      "mandible": "c_jaw",
+      "status": "already merged; preserve transforms, geometry and skin weights"
+    }
+  },
+  "policy": {
+    "preserve_mhr_hierarchy": true,
+    "preserve_skin_weights": true,
+    "do_not_add_joints_to_canonical_126": true,
+    "do_not_fabricate_meshes_or_coordinates": true,
+    "unregistered_geometry_status": "reference_only_until_source_mesh_and_coordinate_frame_are_available"
+  },
+  "regions": {
+    "face": {
+      "structures": [
+        "upper_lip",
+        "lower_lip",
+        "orbicularis_oris",
+        "buccinator",
+        "zygomaticus_major",
+        "zygomaticus_minor",
+        "levator_labii_superioris",
+        "depressor_labii_inferioris",
+        "mentalis",
+        "nasalis",
+        "procerus",
+        "corrugator_supercilii",
+        "frontalis",
+        "orbicularis_oculi",
+        "eyebrow_left",
+        "eyebrow_right",
+        "nose",
+        "left_eye_globe",
+        "right_eye_globe",
+        "upper_eyelids",
+        "lower_eyelids"
+      ],
+      "status": "anatomical registry; geometry requires source assets"
+    },
+    "extraocular": {
+      "structures": [
+        "superior_rectus_L_R",
+        "inferior_rectus_L_R",
+        "medial_rectus_L_R",
+        "lateral_rectus_L_R",
+        "superior_oblique_L_R",
+        "inferior_oblique_L_R",
+        "levator_palpebrae_superioris_L_R"
+      ],
+      "status": "source inventory references exist for several muscle meshes; keep side-specific"
+    },
+    "oral_cavity": {
+      "structures": [
+        "tongue",
+        "intrinsic_tongue_muscles",
+        "genioglossus_L_R",
+        "hyoglossus_L_R",
+        "styloglossus_L_R",
+        "palatoglossus_L_R",
+        "mylohyoid_L_R",
+        "geniohyoid_L_R",
+        "digastric_L_R",
+        "stylohyoid_L_R"
+      ],
+      "status": "anatomical registry; geometry requires source assets"
+    },
+    "larynx": {
+      "cartilages": [
+        "thyroid_cartilage",
+        "cricoid_cartilage",
+        "arytenoid_cartilage_L_R",
+        "epiglottis"
+      ],
+      "muscles": [
+        "cricothyroid_L_R_oblique_and_straight",
+        "posterior_cricoarytenoid_L_R",
+        "lateral_cricoarytenoid_L_R",
+        "thyroarytenoid_L_R",
+        "transverse_arytenoid",
+        "oblique_arytenoid_L_R"
+      ],
+      "connective": [
+        "median_cricothyroid_ligament",
+        "vocal_ligaments",
+        "vocal_folds"
+      ],
+      "status": "anatomy gap inventory contains explicit arytenoid cartilage and laryngeal muscle records; import source meshes when present"
+    },
+    "neck": {
+      "structures": [
+        "hyoid",
+        "platysma_L_R",
+        "longus_capitis_L_R",
+        "longus_colli_L_R",
+        "rectus_capitis_anterior_L_R",
+        "rectus_capitis_lateralis_L_R"
+      ],
+      "status": "anatomical registry"
+    }
+  },
+  "source_records": {
+    "code": "src/anatomy/muscle_system.hpp",
+    "inventory": "assets/anatomy_gap_inventory.v1.json",
+    "inventory_baseline": "Charleeh/ecorche pinned commit 320805e06aee51e2e6f6b22533eb2a59d43f2d4d",
+    "license_note": "Respect each source asset's own licence and attribution; no third-party mesh is embedded by this registry."
+  },
+  "integration": {
+    "geometry_role": "anatomical_reference",
+    "bind_to_existing_mhr_bones_only_after_landmark_mapping": true,
+    "do_not_claim_mesh_attached_from_registry_alone": true
+  }
+}
