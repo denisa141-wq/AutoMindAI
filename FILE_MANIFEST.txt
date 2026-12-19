@@ -14,6 +14,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/bonehub-skull-provenance.yml
 .github/workflows/ci.yml
+.github/workflows/cloud-anatomy-stl-import-audit.yml
 .github/workflows/ecorche-anatomy-reference.yml
 .github/workflows/external-anatomy-gap-import.yml
 .github/workflows/legacy-66bone-history-audit.yml
@@ -664,6 +665,7 @@ tools/build_female_soft_tissue_calibration_workspace.py
 tools/build_skull_mhr_calibration_scene.py
 tools/calibrate_mhr_175cm_disposable.py
 tools/canora_worker.py
+tools/ci/run_anatomy_stl_import_audit.py
 tools/cleanup_repo.sh
 tools/compose_blender_prototype_panels.py
 tools/create_avatar_preview_gif.py
