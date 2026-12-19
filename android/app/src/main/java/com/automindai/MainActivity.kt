@@ -17,6 +17,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
 import java.util.Locale
+import com.automindai.runtime.AndroidHardwareCollector
+import com.automindai.runtime.selectAndroidRuntimeProfile
+import com.automindai.runtime.toTelemetryJson
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var endpointInput: EditText
@@ -45,6 +48,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         buildInterface()
         endpointInput.setText(getSharedPreferences(PREFS, MODE_PRIVATE).getString(ENDPOINT_KEY, ""))
         appendMessage("AutoMindAI", "Мобильный клиент запущен. Укажите защищённый WebSocket-адрес сервера (wss://), затем нажмите «Подключить».", true)
+        appendMessage("Диагностика устройства", buildRuntimeReport(), false)
     }
 
     private fun buildInterface() {
@@ -116,6 +120,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { startSpeechInput() }
         }, matchWrap())
         setContentView(root)
+    }
+
+    private fun buildRuntimeReport(): String {
+        val hardware = AndroidHardwareCollector.collect(this)
+        val profile = hardware.selectAndroidRuntimeProfile()
+        return buildString {
+            appendLine("Android API: ${android.os.Build.VERSION.SDK_INT}")
+            appendLine("CPU cores: ${hardware.logicalCpuCores}")
+            appendLine("RAM total: ${hardware.totalRamMb} MB")
+            appendLine("RAM available: ${hardware.availableRamMb} MB")
+            appendLine("Battery saver: ${hardware.batterySaverEnabled}")
+            appendLine("Power source known: ${hardware.powerStateKnown}")
+            appendLine("On battery: ${hardware.onBattery}")
+            appendLine("Thermal state: ${hardware.thermalState}")
+            appendLine("GPU inference: ${hardware.gpuComputeAvailable}")
+            appendLine("Performance tier: ${profile.tier}")
+            appendLine("Avatar mode: ${profile.avatarMode}")
+            appendLine("Inference mode: ${profile.inferenceMode}")
+            appendLine("Parallel task limit: ${profile.maxParallelTasks}")
+            appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
+            appendLine("Heavy background tasks: ${profile.allowBackgroundHeavyTasks}")
+            appendLine("Reduce animation: ${profile.reduceAnimationRate}")
+            appendLine("Telemetry:")
+            append(hardware.toTelemetryJson())
+        }
     }
 
     private fun connectToServer() {
