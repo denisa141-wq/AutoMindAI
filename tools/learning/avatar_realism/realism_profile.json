@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "profile_id": "automindai-human-realism-v1",
+  "production_dcc": "Blender 5.3.1",
+  "target_engine": "Unreal Engine 5.6",
+  "reference_policy": "synthetic_or_licensed_only",
+  "baseline_required": true,
+  "creator_approval_required_for_promotion": true,
+  "preserve_existing_assets": true,
+  "rig_contract": {
+    "authoritative_rig": "MHR-126",
+    "expected_bone_count": 126,
+    "legacy_rig_bone_count": 66,
+    "automatic_cross_rig_weight_transfer": false,
+    "preserve_face_components": [
+      "AvatarFaceAnimationComponent",
+      "FaceCurveDriverComponent"
+    ]
+  },
+  "evaluation_domains": [
+    "anatomy_silhouette",
+    "skin_material",
+    "eyes",
+    "hair_brows",
+    "facial_animation",
+    "body_skinning",
+    "muscle_deformation",
+    "clothing_contact",
+    "body_motion",
+    "lighting_render",
+    "lod_performance"
+  ],
+  "required_evidence": [
+    "baseline_render",
+    "candidate_render",
+    "fixed_camera_lighting_pose",
+    "asset_hashes",
+    "license_provenance",
+    "rig_contract_report",
+    "skinning_report",
+    "deformation_pose_report",
+    "performance_report",
+    "rollback_reference"
+  ],
+  "promotion_policy": {
+    "automatic_promotion": false,
+    "requires_creator_approval": true,
+    "reject_if_rig_contract_fails": true,
+    "reject_if_skinning_regression": true,
+    "reject_if_deformation_regression": true,
+    "reject_if_asset_provenance_missing": true
+  }
+}
