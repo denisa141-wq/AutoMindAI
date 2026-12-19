@@ -56,6 +56,7 @@ def inspect_scene():
 
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
     skinned_meshes = []
+    unbound_weighted_mesh_count = 0
     unweighted_vertices = 0
     invalid_weight_values = 0
     dangling_vertex_groups = 0
@@ -77,6 +78,8 @@ def inspect_scene():
         ]
         if armature_modifiers:
             skinned_meshes.append(mesh)
+        elif mesh.vertex_groups:
+            unbound_weighted_mesh_count += 1
 
         group_names = [group.name for group in mesh.vertex_groups]
         used_group_indices = set()
@@ -117,6 +120,7 @@ def inspect_scene():
         "jaw_parent": jaw.parent.name if jaw and jaw.parent else None,
         "mesh_count": len(meshes),
         "skinned_mesh_count": len(skinned_meshes),
+        "unbound_weighted_mesh_count": unbound_weighted_mesh_count,
         "skinned_mesh_names": [mesh.name for mesh in skinned_meshes],
         "unweighted_vertices": unweighted_vertices,
         "invalid_weight_values": invalid_weight_values,
