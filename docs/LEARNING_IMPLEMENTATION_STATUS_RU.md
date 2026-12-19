@@ -180,3 +180,6 @@
 - Дополнительная защита существующего персонажа: Avatar Realism Lab теперь привязан к `assets/avatar_identity_profile.json` (`automindai_female_primary_v1`) и требует `identity_lock=true`. Валидатор сверяет ID/lock с каноническим файлом; смена идентичности или снятие блокировки отклоняются. Исходный профиль внешности не изменён.
 
 - Аудит лицевой системы уточнён: semantic indices из `mhr_expression_map_v1.json` разрешаются через официальный каталог `mhr_face_expression_catalog_v1.json` в реальные FBX shape_N keys. Это исключает ложное предупреждение из-за того, что FBX использует индексные имена shape keys. Тесты проверяют и отсутствующие индексы каталога.
+
+
+- Уточнение объекта проверки: Blender scene audit запускается на импортированном официальном MHR LOD0 baseline, а новый GLB audit — на реально экспортируемом `automindai_mhr_primary_126.glb` из существующего pipeline. Проверка GLB охватывает 126 joints, иерархию, inverse bind matrices, skin binding, все веса и морф-таргеты, семантическую карту лица, SHA-256 и locked identity profile. Материалы/волосы/одежда не объявляются готовыми, если их нет в GLB.
