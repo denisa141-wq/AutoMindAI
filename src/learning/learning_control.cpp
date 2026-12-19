@@ -10,8 +10,12 @@ namespace automind::learning {
 
 std::optional<std::string> CreatorApprovalQueue::submit(
     ChangeKind kind, std::string summary) {
-    if (summary.empty()) return std::nullopt;
+    if (summary.empty() || summary.size() > 4096U ||
+        static_cast<unsigned int>(kind) >
+            static_cast<unsigned int>(ChangeKind::MergeOrRelease)) return std::nullopt;
     std::lock_guard lock(mutex_);
+    if (proposals_.size() >= 1000U ||
+        next_id_ == std::numeric_limits<std::uint64_t>::max()) return std::nullopt;
     const std::string id = "learning-" + std::to_string(next_id_++);
     proposals_.push_back({id, kind, std::move(summary), ApprovalState::Pending});
     return id;
@@ -54,6 +58,7 @@ bool CreatorApprovalQueue::restore(const std::vector<ApprovalProposal>& proposal
     std::uint64_t next_id = 1U;
     for (const auto& proposal : proposals) {
         if (proposal.id.rfind("learning-", 0U) != 0U || proposal.summary.empty() ||
+            proposal.summary.size() > 4096U || proposals.size() > 1000U ||
             static_cast<unsigned int>(proposal.kind) >
                 static_cast<unsigned int>(ChangeKind::MergeOrRelease) ||
             static_cast<unsigned int>(proposal.state) >
