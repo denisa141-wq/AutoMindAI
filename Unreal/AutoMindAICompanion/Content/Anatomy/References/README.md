@@ -21,4 +21,3 @@ The prior Open Anatomy assets are not the selected skull source for this integra
 
 ## Runtime validation
 
-Unreal Engine 5.6 Editor/runtime is `SKIPPED_BY_USER`; this is not a pass. Blender scene calibration and visual review remain pending.
