@@ -16,6 +16,10 @@ int main() {
 
     std::string error;
     {
+        BackgroundJobStore unopened(state_file);
+        assert(!unopened.enqueue(LearningJobKind::Research, "before-load", &error));
+    }
+    {
     BackgroundJobStore store(state_file);
     assert(store.load(&error));
     const auto id = store.enqueue(LearningJobKind::Research, "task-001", &error);
