@@ -6,6 +6,7 @@ Validate with: python tools/update_file_manifest.py --check
 .gitattributes
 .github/dependabot.yml
 .github/workflows/anatomy-source-comparison.yml
+.github/workflows/android-apk.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/blender-avatar-prototype.yml
@@ -83,13 +84,16 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/Compan
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/CompanionSampleGameMode.h
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
 android/app/build.gradle.kts
+android/app/src/androidTest/java/com/automindai/MainActivitySmokeTest.kt
 android/app/src/main/AndroidManifest.xml
+android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareCollector.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
 android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
 android/app/src/main/java/com/automindai/security/AndroidFileIntegrityStore.kt
 android/app/src/main/java/com/automindai/security/AndroidKeystoreManifestAuthenticator.kt
+android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTest.kt
 android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
@@ -146,6 +150,7 @@ docs/ANATOMY_AND_METAHUMAN_REFERENCE_SOURCES.md
 docs/ANATOMY_GAP_ANALYSIS_RU.md
 docs/ANATOMY_REFERENCE_SOURCE_AUDIT_RU.md
 docs/ANATOMY_SOURCE_COMPARISON_RU.md
+docs/ANDROID_APK_MVP.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
