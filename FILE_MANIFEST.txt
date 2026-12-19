@@ -570,8 +570,8 @@ tests/test_avatar_production_readiness.py
 tests/test_avatar_proportion_landmarks_stage2.py
 tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_realism_profile.py
-tests/test_avatar_scene_audit.py
 tests/test_avatar_runtime_morph_contract.py
+tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
