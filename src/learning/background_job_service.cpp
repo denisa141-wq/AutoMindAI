@@ -181,7 +181,7 @@ bool BackgroundJobService::run_one(
     case BackgroundJobOutcomeKind::Completed:
         return execution->complete(error);
     case BackgroundJobOutcomeKind::Paused:
-        return execution->pause(error);
+        return execution->pause(std::move(outcome.message), error);
     case BackgroundJobOutcomeKind::Failed:
         return execution->fail(
             outcome.message.empty() ? "Background job handler reported failure"
