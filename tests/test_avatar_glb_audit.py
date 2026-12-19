@@ -32,12 +32,12 @@ def make_glb(joint_count=126, materials=True, weight_rows=None, joint_rows=None,
     weights = add_accessor(weight_rows or [(1,0,0,0)] * 3, 5126, "VEC4")
     morph = add_accessor([(0,0,0)] * 3, 5126, "VEC3")
     names = [f"joint_{i}" for i in range(joint_count)]
-    nodes = [{"name": name, **({"children":[i+1]} if i < 125 else {})} for i,name in enumerate(names)]
+    nodes = [{"name": name, **({"children":[i+1]} if i < joint_count - 1 else {})} for i,name in enumerate(names)]
     nodes.append({"name":"body_mesh","mesh":0,"skin":0})
     skin = {"joints":list(range(joint_count)),"inverseBindMatrices":add_accessor([(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)]*joint_count,5126,"MAT4")}
     doc = {
         "asset":{"version":"2.0"},
-        "scene":0,"scenes":[{"nodes":[0,126]}],
+        "scene":0,"scenes":[{"nodes":[0,joint_count]}],
         "nodes":nodes,
         "skins":[skin],
         "meshes":[{"name":"body_mesh","extras":{"targetNames":[target_name]},"primitives":[{
