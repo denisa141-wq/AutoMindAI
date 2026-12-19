@@ -143,8 +143,8 @@ bool BackgroundJobService::run_one(
         job_token = current_job_stop_.get_token();
     }
 
-    auto execution = scheduler_bridge_.start_next(
-        timeout, registered.estimated_memory_mb, error);
+    auto execution = scheduler_bridge_.start_job(
+        pending.id, timeout, registered.estimated_memory_mb, error);
     if (!execution) return false;
 
     const auto claimed = store_.find(execution->job_id());
