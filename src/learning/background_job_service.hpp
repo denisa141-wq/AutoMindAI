@@ -52,8 +52,10 @@ public:
     void stop() noexcept;
     [[nodiscard]] bool running() const noexcept;
 
-    // Runs at most one durable job. Exposed for deterministic integration tests
-    // and foreground-controlled execution; production normally uses start().
+    // Runs at most one durable job with a registered handler. Unsupported job
+    // kinds remain queued and do not block later supported jobs. Exposed for
+    // deterministic integration tests and foreground-controlled execution;
+    // production normally uses start().
     [[nodiscard]] bool run_one(std::chrono::milliseconds timeout,
                                std::string* error = nullptr);
 
