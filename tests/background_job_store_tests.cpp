@@ -15,6 +15,7 @@ int main() {
     const auto state_file = root / "state" / "jobs.dat";
 
     std::string error;
+    std::string id;
     {
         BackgroundJobStore unopened(state_file);
         assert(!unopened.enqueue(LearningJobKind::Research, "before-load", &error));
@@ -22,15 +23,16 @@ int main() {
     {
     BackgroundJobStore store(state_file);
     assert(store.load(&error));
-    const auto id = store.enqueue(LearningJobKind::Research, "task-001", &error);
-    assert(id && *id == "job-1");
+    const auto created = store.enqueue(LearningJobKind::Research, "task-001", &error);
+    assert(created && *created == "job-1");
+    id = *created;
     assert(store.queued_count() == 1U);
-    assert(!store.save_checkpoint(*id, 10U, "not-running", &error));
-    assert(!store.transition(*id, LearningJobState::Completed, {}, &error));
-    assert(store.transition(*id, LearningJobState::Running, {}, &error));
-    assert(store.save_checkpoint(*id, 35U, "source-page=4;cursor=abc", &error));
-    assert(!store.save_checkpoint(*id, 20U, "regression", &error));
-    assert(!store.save_checkpoint(*id, 101U, "invalid-progress", &error));
+    assert(!store.save_checkpoint(id, 10U, "not-running", &error));
+    assert(!store.transition(id, LearningJobState::Completed, {}, &error));
+    assert(store.transition(id, LearningJobState::Running, {}, &error));
+    assert(store.save_checkpoint(id, 35U, "source-page=4;cursor=abc", &error));
+    assert(!store.save_checkpoint(id, 20U, "regression", &error));
+    assert(!store.save_checkpoint(id, 101U, "invalid-progress", &error));
     }
 
     // Simulate process exit while the job is marked Running. Startup must
@@ -42,17 +44,17 @@ int main() {
         BackgroundJobStore competing(state_file);
         assert(!competing.load(&error));
     }
-    const auto resumed = restored.find(*id);
+    const auto resumed = restored.find(id);
     assert(resumed.has_value());
     assert(resumed->state == LearningJobState::Paused);
     assert(resumed->progress_percent == 35U);
     assert(resumed->checkpoint == "source-page=4;cursor=abc");
-    assert(restored.transition(*id, LearningJobState::Running, {}, &error));
-    assert(restored.find(*id)->checkpoint == "source-page=4;cursor=abc");
-    assert(restored.save_checkpoint(*id, 50U, "source-page=6;cursor=def", &error));
-    assert(restored.transition(*id, LearningJobState::Completed, {}, &error));
-    assert(restored.find(*id)->progress_percent == 100U);
-    assert(!restored.transition(*id, LearningJobState::Running, {}, &error));
+    assert(restored.transition(id, LearningJobState::Running, {}, &error));
+    assert(restored.find(id)->checkpoint == "source-page=4;cursor=abc");
+    assert(restored.save_checkpoint(id, 50U, "source-page=6;cursor=def", &error));
+    assert(restored.transition(id, LearningJobState::Completed, {}, &error));
+    assert(restored.find(id)->progress_percent == 100U);
+    assert(!restored.transition(id, LearningJobState::Running, {}, &error));
 
     const auto second = restored.enqueue(LearningJobKind::Benchmark, "task-002", &error);
     assert(second && *second == "job-2");
