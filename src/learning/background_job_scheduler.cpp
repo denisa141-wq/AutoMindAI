@@ -103,6 +103,14 @@ LearningJobScheduler::LearningJobScheduler(
 std::optional<LearningJobExecution> LearningJobScheduler::start_next(
     std::chrono::milliseconds timeout, std::uint64_t estimated_memory_mb,
     std::string* error) {
+    // Background work is never admitted without an explicit, non-zero
+    // memory estimate. Treating zero as "no budget required" would bypass
+    // the verified resource-budget gate for heavy jobs.
+    if (estimated_memory_mb == 0U) {
+        if (error) *error = "Background learning jobs require a non-zero memory estimate";
+        return std::nullopt;
+    }
+
     for (const auto& job : store_.all()) {
         if (job.state != LearningJobState::Queued &&
             job.state != LearningJobState::Paused) {
@@ -112,7 +120,7 @@ std::optional<LearningJobExecution> LearningJobScheduler::start_next(
         automind::runtime::AiTaskRequest request;
         request.task_class = automind::runtime::AiTaskClass::BackgroundHeavy;
         request.estimated_memory_mb = estimated_memory_mb;
-        request.requires_memory_budget = estimated_memory_mb > 0U;
+        request.requires_memory_budget = true;
 
         auto lease = scheduler_.acquire(request, timeout, error);
         if (!lease) return std::nullopt;
