@@ -158,7 +158,7 @@
 - Добавлен машиночитаемый профиль `tools/learning/avatar_realism/realism_profile.json` и stdlib-валидатор.
 - Контракт закрепляет Blender 5.3.1, MHR-126 как authoritative rig, исторический 66-bone inventory, запрет автоматического переноса Skin Weights между несовместимыми ригами и сохранение AvatarFaceAnimationComponent/FaceCurveDriverComponent.
 - Promotion candidate assets запрещён автоматически: требуются baseline, лицензии/provenance, asset hashes, rig/skinning/deformation/performance reports, rollback reference и явное подтверждение создателя.
-- Добавлены 10 тестов профиля реалистичности, 12 тестов read-only аудита существующей сцены и отдельные GitHub Actions проверки.
+- Добавлены 10 тестов профиля реалистичности, 13 тестов read-only аудита существующей сцены и отдельные GitHub Actions проверки.
 - Это план и проверка конфигурационного контракта. Геометрия, текстуры, волосы, материалы и анимации пока автоматически не улучшались; baseline render и Blender automation ещё не подключены.
 - UE 5.6 Editor/runtime: SKIPPED.
 
