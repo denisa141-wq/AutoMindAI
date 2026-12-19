@@ -2,7 +2,7 @@ name: AutoMindAI CI
 
 on:
   push:
-    branches: [main, "feat/**", "fix/**", "обучение"]
+    branches: [main, "feat/**", "fix/**", "feature/**", "обучение"]
   pull_request:
     branches: [main]
   workflow_dispatch:
