@@ -32,6 +32,16 @@ class MainActivitySmokeTest {
     }
 
     @Test
+    fun rejectsMalformedSecureWebSocketEndpointWithoutCrashing() {
+        onView(withHint("wss://адрес-сервера/ws"))
+            .perform(typeText("wss://"), closeSoftKeyboard())
+        onView(withText("Подключить")).perform(click())
+        onView(withText(containsString("Некорректный WebSocket-адрес. Проверьте адрес сервера.")))
+            .perform(scrollTo())
+            .check(matches(isDisplayed()))
+    }
+
+    @Test
     fun rejectsNonTlsWebSocketEndpoint() {
         onView(withHint("wss://адрес-сервера/ws"))
             .perform(typeText("http://example.invalid/ws"), closeSoftKeyboard())
