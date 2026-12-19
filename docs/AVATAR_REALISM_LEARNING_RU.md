@@ -92,5 +92,5 @@ G. Визуальная проверка UE5.6 и физического жел�
 - Blender scene audit проверяет импортированный официальный MHR LOD0 `.blend` как baseline исходного рига; это не выдаётся за визуальную проверку всех renderer-specific частей персонажа.
 - Отдельный `tools/audit_existing_avatar_glb.py` читает реальный артефакт `automindai_mhr_primary_126.glb`, созданный существующим экспортным pipeline AutoMindAI.
 - GLB audit проверяет 126 уникальных joint nodes, единственный root, inverse bind matrices, mesh-to-skin binding, число вершин, все JOINTS/WEIGHTS наборы, нормализацию весов, диапазон joint indices, морф-таргеты и семантическое сопоставление через официальный MHR catalog.
-- Аудит записывает SHA-256 GLB и не меняет исходный файл. Blender compatibility matrix публикует оба отчёта отдельно.
+- Аудит записывает SHA-256 GLB и не меняет исходный файл. Blender compatibility matrix публикует оба отчёта отдельно. Добавлены 9 regression tests для rig, веса, joint indices, morph mapping и предупреждений о неполных визуальных активах.
 - Проверенный MHR GLB — базовая геометрия тела/риг, а не финальный photorealistic renderer asset: отсутствие материалов, волос и одежды явно отражается предупреждениями. Identity profile остаётся заблокированным и не считается визуально подтверждённым до side-by-side render review.
