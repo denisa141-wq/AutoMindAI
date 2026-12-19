@@ -37,6 +37,10 @@ jobs:
             fi
           done
 
+      - name: Install Qt Multimedia system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libva-dev libva-drm2
+
       - name: Install Qt 6.12.1
         uses: jurplel/install-qt-action@v4.5.0
         with:
