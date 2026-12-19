@@ -105,6 +105,8 @@ float AvatarPresentationBridge::mouthFrownLeft() const { return controller_.stat
 float AvatarPresentationBridge::mouthFrownRight() const { return controller_.state().face.mouth_frown_right; }
 float AvatarPresentationBridge::jawOpen() const { return controller_.state().face.jaw_open; }
 float AvatarPresentationBridge::mouthPucker() const { return controller_.state().face.mouth_pucker; }
+float AvatarPresentationBridge::cheekPuffLeft() const { return controller_.state().face.cheek_puff_left; }
+float AvatarPresentationBridge::cheekPuffRight() const { return controller_.state().face.cheek_puff_right; }
 float AvatarPresentationBridge::tongueOut() const { return controller_.state().face.tongue_out; }
 float AvatarPresentationBridge::tongueUp() const { return controller_.state().face.tongue_up; }
 float AvatarPresentationBridge::tongueDown() const { return controller_.state().face.tongue_down; }
@@ -197,6 +199,12 @@ bool AvatarPresentationBridge::setSpeechLevel(float level) {
     const bool accepted = controller_.set_speech_level(level);
     if (accepted) emit stateChanged();
     return accepted;
+}
+
+bool AvatarPresentationBridge::setCheekPuff(float left, float right) {
+    if (!controller_.set_cheek_puff(left, right)) return false;
+    emit stateChanged();
+    return true;
 }
 
 bool AvatarPresentationBridge::setTonguePose(float out, float up, float down, float curl) {
