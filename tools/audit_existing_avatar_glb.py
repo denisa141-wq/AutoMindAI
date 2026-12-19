@@ -142,6 +142,17 @@ def audit_glb_bytes(
     if not isinstance(joint_nodes, list):
         joint_nodes = []
         errors.append("skin.joints must be an array")
+    joint_nodes_valid = all(type(index) is int for index in joint_nodes)
+    if (
+        not joint_nodes_valid
+        or len(joint_nodes) != 126
+        or len(set(joint_nodes)) != 126
+    ):
+        errors.append("GLB skin must reference 126 unique joint nodes")
+    valid_joint_nodes = [
+        index for index in joint_nodes
+        if type(index) is int and 0 <= index < len(nodes)
+    ]
     joint_names = []
     for node_index in joint_nodes:
         if type(node_index) is not int or node_index < 0 or node_index >= len(nodes):
@@ -165,13 +176,6 @@ def audit_glb_bytes(
     ):
         errors.append("rig manifest must contain 126 unique required joints")
         expected_joints = []
-    joint_nodes_valid = all(type(index) is int for index in joint_nodes)
-    if (
-        not joint_nodes_valid
-        or len(joint_nodes) != 126
-        or len(set(joint_nodes)) != 126
-    ):
-        errors.append("GLB skin must reference 126 unique joint nodes")
     if len(joint_names) != len(joint_nodes) or len(set(joint_names)) != len(joint_names):
         errors.append("GLB skin joint names must be present and unique")
     missing = sorted(set(expected_joints) - set(joint_names))
@@ -190,12 +194,12 @@ def audit_glb_bytes(
                 if child in parents:
                     errors.append(f"GLB node {child} has multiple parents")
                 parents[child] = parent_index
-    joint_set = set(joint_nodes)
-    roots = [index for index in joint_nodes if index not in parents or parents[index] not in joint_set]
+    joint_set = set(valid_joint_nodes)
+    roots = [index for index in valid_joint_nodes if index not in parents or parents[index] not in joint_set]
     if len(roots) != 1:
         errors.append(f"GLB skin joint hierarchy must have exactly one root, got {len(roots)}")
     # Detect cycles in the parent chain of every joint.
-    for start in joint_nodes:
+    for start in valid_joint_nodes:
         seen: set[int] = set()
         current = start
         while current in parents and parents[current] in joint_set:
