@@ -59,8 +59,8 @@ int main() {
                 return BackgroundJobOutcome::failed("Benchmark intentionally failed");
             }, &error));
         assert(service.register_handler(LearningJobKind::CodeAnalysis, 256U,
-            [](const LearningJob&, LearningJobExecution&, std::stop_token) {
-                return BackgroundJobOutcome::completed();
+            [](const LearningJob&, LearningJobExecution&, std::stop_token) -> BackgroundJobOutcome {
+                throw std::runtime_error("controlled test exception");
             }, &error));
 
         const auto research_id =
@@ -97,11 +97,7 @@ int main() {
         assert(failed && failed->state == LearningJobState::Failed);
         assert(failed->last_error == "Benchmark intentionally failed");
 
-        // An exception from a trusted handler is contained and recorded.
-        assert(service.register_handler(LearningJobKind::CodeAnalysis, 128U,
-            [](const LearningJob&, LearningJobExecution&, std::stop_token) -> BackgroundJobOutcome {
-                throw std::runtime_error("controlled test exception");
-            }, &error));
+        // An exception from the pre-registered trusted handler is contained and recorded.
         const auto exception_id =
             store.enqueue(LearningJobKind::CodeAnalysis, "analysis/exception", &error);
         assert(exception_id.has_value());
