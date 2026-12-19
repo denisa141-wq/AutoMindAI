@@ -1,6 +1,9 @@
 #include "learning/learning_control.hpp"
 
 #include <algorithm>
+#include <charconv>
+#include <limits>
+#include <unordered_set>
 #include <utility>
 
 namespace automind::learning {
@@ -39,6 +42,40 @@ std::vector<ApprovalProposal> CreatorApprovalQueue::pending() const {
         if (proposal.state == ApprovalState::Pending) result.push_back(proposal);
     }
     return result;
+}
+
+std::vector<ApprovalProposal> CreatorApprovalQueue::all() const {
+    std::lock_guard lock(mutex_);
+    return proposals_;
+}
+
+bool CreatorApprovalQueue::restore(const std::vector<ApprovalProposal>& proposals) {
+    std::unordered_set<std::string> ids;
+    std::uint64_t next_id = 1U;
+    for (const auto& proposal : proposals) {
+        if (proposal.id.rfind("learning-", 0U) != 0U || proposal.summary.empty() ||
+            static_cast<unsigned int>(proposal.kind) >
+                static_cast<unsigned int>(ChangeKind::MergeOrRelease) ||
+            static_cast<unsigned int>(proposal.state) >
+                static_cast<unsigned int>(ApprovalState::Cancelled) ||
+            !ids.insert(proposal.id).second) {
+            return false;
+        }
+        const auto suffix = proposal.id.substr(9U);
+        std::uint64_t numeric_id = 0U;
+        const auto parsed = std::from_chars(
+            suffix.data(), suffix.data() + suffix.size(), numeric_id);
+        if (suffix.empty() || parsed.ec != std::errc{} ||
+            parsed.ptr != suffix.data() + suffix.size() ||
+            numeric_id == std::numeric_limits<std::uint64_t>::max()) {
+            return false;
+        }
+        next_id = std::max(next_id, numeric_id + 1U);
+    }
+    std::lock_guard lock(mutex_);
+    proposals_ = proposals;
+    next_id_ = next_id;
+    return true;
 }
 
 SandboxQuotaPolicy::SandboxQuotaPolicy(SandboxQuota quota) : quota_(quota) {
