@@ -68,7 +68,7 @@ jobs:
           BLENDER_BUILD_REVISION: ${{ matrix.build_revision }}
         run: |
           set -euo pipefail
-          archive="blender-${BLENDER_VERSION}-stable+v${BLENDER_BUILD_TAG}.${BLENDER_BUILD_REVISION}-linux.x64-release.tar.xz"
+          archive="blender-${BLENDER_VERSION}-stable+v${BLENDER_BUILD_TAG}.${BLENDER_BUILD_REVISION}-linux.x86_64-release.tar.xz"
           base="https://cdn.builder.blender.org/download/daily"
           curl --fail --location --retry 3 --user-agent "AutoMindAI-CI/1.0 (+https://github.com/denisa141-wq/AutoMindAI)" "$base/$archive" -o "$RUNNER_TEMP/$archive"
           curl --fail --location --retry 3 --user-agent "AutoMindAI-CI/1.0 (+https://github.com/denisa141-wq/AutoMindAI)" "$base/$archive.sha256" -o "$RUNNER_TEMP/blender.sha256"
