@@ -23,7 +23,7 @@ jobs:
     runs-on: [self-hosted, Windows, UE5.6]
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Stage companion plugin in sample project
         shell: pwsh
         run: |
@@ -95,7 +95,7 @@ jobs:
         run: ./Unreal/AutoMindAICompanion/Build-UE56.ps1 -EngineRoot "$env:UE_ROOT"
       - name: Upload UE 5.6 and MHR import reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ue56-native-build-and-mhr-import-report
           path: |
