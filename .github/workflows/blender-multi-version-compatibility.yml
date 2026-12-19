@@ -8,6 +8,11 @@ on:
       - "tools/export_mhr_primary_rig.py"
       - "tools/audit_mhr_fbx_glb_correspondence.py"
       - "tools/audit_mhr_morph_targets.py"
+      - "assets/mhr_expression_map_v1.json"
+      - "assets/avatar_rig_manifest.json"
+      - "tests/test_avatar_scene_audit.py"
+      - "tools/learning/avatar_realism/scene_audit_contract.py"
+      - "tools/audit_existing_avatar_scene.py"
       - "MHR_FBX_SHA256_MANIFEST.json"
       - ".github/workflows/blender-multi-version-compatibility.yml"
       - "docs/BLENDER_COMPATIBILITY.md"
@@ -123,6 +128,15 @@ jobs:
           blender --background --python-exit-code 1 \
             --python tools/import_mhr_native_rig.py -- \
             "$RUNNER_TEMP/mhr/assets" "$RUNNER_TEMP/mhr-report/native-import"
+
+      - name: Read-only audit of the existing MHR-126 avatar scene
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/audit_existing_avatar_scene.py -- \
+            --scene "$RUNNER_TEMP/mhr-report/native-import/MHR_LOD0_native.blend" \
+            --rig-manifest assets/avatar_rig_manifest.json \
+            --expression-map assets/mhr_expression_map_v1.json \
+            --report "$RUNNER_TEMP/mhr-report/existing_avatar_scene_audit.json"
 
       - name: Export canonical MHR-126 GLB without modifying source rig
         run: |
