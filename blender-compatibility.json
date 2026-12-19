@@ -1,38 +1,46 @@
 {
   "schema_version": 1,
   "project": "AutoMindAI",
-  "policy": "multi_version_compatibility_matrix",
+  "policy": "production_default_with_compatibility_matrix",
+  "production_default": {
+    "version": "5.3.1",
+    "build_tag": "v53.6dba84d904e6",
+    "channel": "stable",
+    "role": "primary_production_runtime",
+    "required_ci": true
+  },
   "versions": [
     {
+      "version": "5.3.1",
+      "build_tag": "v53.6dba84d904e6",
+      "channel": "stable",
+      "role": "production_default",
+      "required": true
+    },
+    {
+      "version": "5.2.6",
+      "build_tag": "v52.7ff2de0bb2c1",
+      "channel": "maintained_lts",
+      "role": "lts_compatibility",
+      "required": true
+    },
+    {
+      "version": "4.5.18",
+      "build_tag": "v45.4b433dc91dcc",
+      "channel": "maintained_lts",
+      "role": "lts_compatibility",
+      "required": true
+    },
+    {
       "version": "4.2.23",
-      "series": "4.2",
+      "build_tag": "v42.d0cbe84903e8",
       "channel": "legacy_lts_eol",
       "role": "legacy_reproducibility_baseline",
-      "required": true
-    },
-    {
-      "version": "4.5.17",
-      "series": "4.5",
-      "channel": "maintained_lts",
-      "role": "backward_compatibility_baseline",
-      "required": true
-    },
-    {
-      "version": "5.2.5",
-      "series": "5.2",
-      "channel": "maintained_lts",
-      "role": "preferred_production_target_after_ci",
-      "required": true
-    },
-    {
-      "version": "5.3.0",
-      "series": "5.3",
-      "channel": "stable",
-      "role": "latest_feature_target_after_ci",
       "required": true
     }
   ],
   "validation": {
+    "official_blender_build_sha256": true,
     "official_mhr_asset_sha256": true,
     "all_seven_lods_import": true,
     "native_hierarchy_consistency": true,
@@ -48,6 +56,6 @@
     "body_geometry",
     "facial_animation_system"
   ],
-  "promotion_requires_all_matrix_jobs_green": true,
+  "production_signoff_requires_blender_5_3_1_ci_green": true,
   "blender_core_compatibility_does_not_imply_addon_compatibility": true
 }
