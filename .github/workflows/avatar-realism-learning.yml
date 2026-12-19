@@ -18,6 +18,8 @@ on:
       - "assets/avatar_identity_profile.json"
       - "tests/test_avatar_realism_profile.py"
       - "tests/test_avatar_scene_audit.py"
+      - "tests/test_avatar_glb_audit.py"
+      - "tools/audit_existing_avatar_glb.py"
       - "tools/audit_existing_avatar_scene.py"
       - ".github/workflows/avatar-realism-learning.yml"
 
