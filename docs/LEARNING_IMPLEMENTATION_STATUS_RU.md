@@ -127,3 +127,24 @@
 - Данные реальных разговоров, персональная память, секреты и автомобильная диагностика не могут отправляться на training host без отдельного подтверждения создателя.
 - Обучение не может изменять production weights, prompts, память, MHR skeleton, Skin Weights или Unreal assets без отдельного подтверждения и проверенного rollback.
 - UE 5.6 Editor/runtime: SKIPPED.
+
+
+## Дополнение — безопасный экспорт опыта для Agent Lightning, 19.12.2026
+
+Реализован первый исполняемый этап интеграции, без подключения trainer к production runtime:
+
+- Добавлен tools/learning/agent_lightning/trajectory_export.py — автономный offline JSONL validator/exporter на стандартной библиотеке Python.
+- По умолчанию принимаются только синтетические записи. Записи creator_approved допускаются только с флагом --allow-creator-approved и индивидуальным approval_id.
+- Введены schema version 1, allowlist типов задач и полей, ограничения размера файла/записей/текста, строгая проверка reward, timestamp и test checks.
+- Неизвестные поля отклоняются, чтобы не допустить скрытого экспорта user_id, raw_audio, credentials и произвольных пользовательских атрибутов.
+- Проверяются шаблоны API tokens/passwords/private keys, email, phone-like identifiers и VIN-like identifiers в тексте и metadata. Проверка fail-closed: подозрительная запись отклоняется целиком, не пытается автоматически «исправить» или скрыть данные.
+- Экспорт полностью offline, не выполняет сетевых запросов и не отправляет файл Agent Lightning. Выход создаётся через временный файл и атомарную замену; если одна запись не проходит проверку, итоговый файл не создаётся.
+- Добавлены 11 unit tests и отдельный GitHub Actions workflow agent-learning-contract.yml.
+- Локальная проверка в изолированной среде: py_compile PASS; unittest 11/11 PASS.
+
+Ограничения:
+- Это подготовка безопасного data contract, не подключённый rollout capture.
+- Agent Lightning не установлен; gateway, rollout controller, trainer и GPU training run не подключены.
+- Эвристическое обнаружение PII не гарантирует обнаружение всех персональных данных; поэтому по умолчанию разрешены только синтетические записи. Для реальных данных необходима отдельная политика/проверка и конкретное creator approval.
+- Код пока не связан с AgentOrchestrator, avatar events или BackgroundJobService.
+- Production model, prompts, memory, MHR rig, Skin Weights и Unreal assets не изменялись.
