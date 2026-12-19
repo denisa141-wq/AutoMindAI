@@ -14,8 +14,9 @@ int main() {
     fs::remove_all(root, ec);
     const auto state_file = root / "state" / "jobs.dat";
 
-    BackgroundJobStore store(state_file);
     std::string error;
+    {
+    BackgroundJobStore store(state_file);
     assert(store.load(&error));
     const auto id = store.enqueue(LearningJobKind::Research, "task-001", &error);
     assert(id && *id == "job-1");
@@ -26,11 +27,16 @@ int main() {
     assert(store.save_checkpoint(*id, 35U, "source-page=4;cursor=abc", &error));
     assert(!store.save_checkpoint(*id, 20U, "regression", &error));
     assert(!store.save_checkpoint(*id, 101U, "invalid-progress", &error));
+    }
 
     // Simulate process exit while the job is marked Running. Startup must
     // recover it as Paused and retain the last durable checkpoint.
     BackgroundJobStore restored(state_file);
     assert(restored.load(&error));
+    {
+        BackgroundJobStore competing(state_file);
+        assert(!competing.load(&error));
+    }
     const auto resumed = restored.find(*id);
     assert(resumed.has_value());
     assert(resumed->state == LearningJobState::Paused);
