@@ -55,11 +55,12 @@ std::vector<ApprovalProposal> CreatorApprovalQueue::all() const {
 }
 
 bool CreatorApprovalQueue::restore(const std::vector<ApprovalProposal>& proposals) {
+    if (proposals.size() > 1000U) return false;
     std::unordered_set<std::string> ids;
     std::uint64_t next_id = 1U;
     for (const auto& proposal : proposals) {
         if (proposal.id.rfind("learning-", 0U) != 0U || proposal.summary.empty() ||
-            proposal.summary.size() > 4096U || proposals.size() > 1000U ||
+            proposal.summary.size() > 4096U ||
             static_cast<unsigned int>(proposal.kind) >
                 static_cast<unsigned int>(ChangeKind::MergeOrRelease) ||
             static_cast<unsigned int>(proposal.state) >
