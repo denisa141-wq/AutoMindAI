@@ -107,14 +107,14 @@ bool BackgroundJobStore::valid_text(
 
 bool BackgroundJobStore::valid_workspace(const std::string& path) {
     if (path.empty() || path.size() > 512U ||
-        path.front() == '/' || path.front() == '\\\\' ||
+        path.front() == '/' || path.front() == '\\' ||
         path.find(':') != std::string::npos) return false;
 
     // Validate both separator styles on every host OS. A persisted workspace
     // path must not become a traversal path when moved between Windows/Linux.
     std::string component;
     for (const char ch : path) {
-        if (ch == '/' || ch == '\\\\') {
+        if (ch == '/' || ch == '\\') {
             if (component.empty() || component == "." || component == "..")
                 return false;
             component.clear();
