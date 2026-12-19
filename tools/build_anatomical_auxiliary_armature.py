@@ -41,6 +41,9 @@ def validate_layer(layer):
         if len(pair) != 2 or {b.get("side") for b in pair} != REQUIRED_SIDES:
             raise ValueError(f"{structure}: expected exactly one left and one right record")
     missing = ["coordinate_frame_status"] if frame_missing else []
+    for row in bones:
+        if row.get("review_status") != "VERIFIED":
+            missing.append(f"{row.get('id', '<unknown>')}.review_status")
     for bone in bones:
         for field in ("head_local_m", "tail_local_m", "orientation_local", "source_reference"):
             if bone.get(field) is None:
