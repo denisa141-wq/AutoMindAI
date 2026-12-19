@@ -11,7 +11,7 @@
       "required": true
     },
     {
-      "version": "4.5.17",
+      "version": "4.5.18",
       "series": "4.5",
       "channel": "maintained_lts",
       "role": "backward_compatibility_baseline",
