@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only Blender audit for the existing AutoMindAI MHR-126 avatar scene.
+"""Read-only Blender audit for the imported official Meta MHR LOD0 baseline scene.
 
 The script opens an existing .blend file, inspects its native rig, mesh binding,
 vertex weights and facial shape keys, then writes only a JSON report outside the
