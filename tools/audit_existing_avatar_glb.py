@@ -211,13 +211,18 @@ def audit_glb_bytes(
 
     inverse_bind_accessor = skin.get("inverseBindMatrices") if isinstance(skin, dict) else None
     inverse_bind_count = None
-    if inverse_bind_accessor is not None:
+    if inverse_bind_accessor is None:
+        errors.append("canonical MHR skin must include inverseBindMatrices")
+    else:
         try:
+            accessor = document.get("accessors", [])[inverse_bind_accessor]
+            if accessor.get("type") != "MAT4":
+                errors.append("inverseBindMatrices accessor must use MAT4")
             inverse_bind_count = len(accessor_values(document, binary, inverse_bind_accessor))
             if inverse_bind_count != len(joint_nodes):
                 errors.append("inverseBindMatrices count must equal skin joint count")
-        except AuditError as exc:
-            errors.append(str(exc))
+        except (AuditError, IndexError, TypeError) as exc:
+            errors.append(f"invalid inverseBindMatrices accessor: {exc}")
 
     vertex_count = 0
     weighted_vertices = 0
