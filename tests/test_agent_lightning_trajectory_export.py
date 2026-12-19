@@ -65,6 +65,12 @@ class TrajectoryExportTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(TrajectoryError):
                 validate_record(item)
 
+    def test_rejects_secret_in_model_metadata(self):
+        item = self.record()
+        item["model_id"] = "api_key=leaked"
+        with self.assertRaises(TrajectoryError):
+            validate_record(item)
+
     def test_rejects_unknown_task_and_schema(self):
         item = self.record()
         item["task_type"] = "execute_downloaded_script"
