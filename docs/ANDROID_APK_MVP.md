@@ -40,6 +40,7 @@ From this directory, with JDK 17, Gradle 9.9.4, Android SDK Platform 36 and Buil
 ```bash
 gradle :app:testDebugUnitTest
 gradle :app:assembleDebug
+gradle :app:connectedDebugAndroidTest
 ```
 
 The debug artifact is generated at app/build/outputs/apk/debug/app-debug.apk.
@@ -48,5 +49,6 @@ The debug artifact is generated at app/build/outputs/apk/debug/app-debug.apk.
 
 - The server-side WebSocket adapter and exact message schema need integration verification.
 - No signed release APK is produced by this workflow; debug builds are CI artifacts only.
-- Android emulator/device tests, API-26 installation, reconnect/offline queue, permission behavior and audio quality remain unverified until run on Android hardware/emulators.
+- CI runs Android UI smoke tests on an API 35 x86_64 cloud emulator (launcher screen, chat controls and rejection of non-TLS endpoints). This does not validate API 26, physical hardware, microphone capture, speech-service availability or audio quality.
+- API-26 installation, reconnect/offline queue, permission behavior, pairing and real server integration remain release blockers until separately tested.
 - The 3D avatar, Faster-Whisper, Qwen3-TTS, local Qwen inference and native C++ runtime are not yet embedded in the Android APK.
