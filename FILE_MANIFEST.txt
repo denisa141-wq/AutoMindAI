@@ -398,6 +398,8 @@ src/gui/voice_playback_controller.cpp
 src/gui/voice_playback_controller.hpp
 src/learning/background_job_scheduler.cpp
 src/learning/background_job_scheduler.hpp
+src/learning/background_job_service.cpp
+src/learning/background_job_service.hpp
 src/learning/background_job_store.cpp
 src/learning/background_job_store.hpp
 src/learning/learning_control.cpp
@@ -477,6 +479,7 @@ tests/avatar_presentation_bridge_qt_test.cpp
 tests/avatar_profile_repository_tests.cpp
 tests/avatar_quality_policy_tests.cpp
 tests/background_job_scheduler_tests.cpp
+tests/background_job_service_tests.cpp
 tests/background_job_store_tests.cpp
 tests/backup_change_watcher_tests.cpp
 tests/backup_controller_qt_test.cpp
