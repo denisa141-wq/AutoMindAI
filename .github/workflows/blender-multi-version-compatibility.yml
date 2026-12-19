@@ -32,6 +32,8 @@ jobs:
     name: Blender ${{ matrix.version }} (${{ matrix.channel }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # The EOL 4.2.23 lane is informational: CDN outages must not block supported runtimes.
+    continue-on-error: ${{ matrix.version == '4.2.23' }}
     strategy:
       fail-fast: false
       matrix:
