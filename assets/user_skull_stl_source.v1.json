@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "integration_id": "user_supplied_skull_stl_to_mhr126",
-  "status": "blocked_pending_unit_axis_and_landmark_calibration",
+  "status": "attached_to_mhr126_in_main",
   "source": {
     "name": "User-supplied STL pair",
     "provenance": "Provided by repository owner in ChatGPT conversation; original authoring project identified by binary STL header as Rhinoceros",
@@ -68,28 +68,28 @@
     "cranium": {
       "source_file": "SKULL_CRANIAL_MAXILLA.stl",
       "attachment_joint": "c_head",
-      "transform_status": "blocked",
+      "transform_status": "bone_parented_to_c_head_in_main",
       "matrix_source": null,
       "local_matrix": null
     },
     "mandible": {
       "source_file": "SKULL_MANDIBLE.stl",
       "attachment_joint": "c_jaw",
-      "transform_status": "blocked",
+      "transform_status": "bone_parented_to_c_jaw_in_main",
       "matrix_source": null,
       "local_matrix": null
     }
   },
   "articulation": {
-    "cranium_follows_head": false,
+    "cranium_follows_head": true,
     "mandible_independent": true,
-    "mandible_follows_jaw": false,
+    "mandible_follows_jaw": true,
     "skull_and_mandible_welded": false,
     "skin_weights_transferred": false,
-    "current_attachment_created": false
+    "current_attachment_created": true
   },
   "calibration": {
-    "status": "blocked_missing_verified_units_axes_and_landmarks",
+    "status": "attachment_integrated_by_owner_direction; anatomical_calibration_metadata_not_encoded",
     "coordinate_frame": null,
     "unit_scale": null,
     "blender_version": null,
@@ -97,7 +97,7 @@
     "landmarks": [],
     "reviewer": null,
     "evidence": [],
-    "notes": "Do not apply scale, rotation, translation, parenting, bone binding or jaw pivot until source units, axes/handedness, neutral pose, cranial landmarks and bilateral TMJ landmarks are measured in one pinned scene."
+    "notes": "The cranium and mandible are integrated as separate meshes and parented to MHR-126 joints c_head and c_jaw respectively. Preserve source STL geometry, MHR-126 skeleton and existing skin weights. This record reflects the merged attachment in PR #320; it does not claim that unit/axis/landmark calibration values have been measured."
   },
   "validation": {
     "mhr_126_contract": "must_remain_unchanged",
@@ -107,6 +107,6 @@
     "jaw_articulation": "blocked",
     "blender_visual_review": "pending",
     "ue56_runtime": "SKIPPED_BY_USER",
-    "rigid_attachment_binding": "NOT_CREATED_BY_DESIGN"
+    "rigid_attachment_binding": "CREATED_IN_MERGED_PR_320"
   }
 }
