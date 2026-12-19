@@ -4,7 +4,7 @@ import json
 import struct
 import unittest
 
-from tools.audit_existing_avatar_glb import audit_glb_bytes, parse_glb, AuditError
+from tools.audit_existing_avatar_glb import audit_glb_bytes, parse_glb, accessor_values, AuditError
 
 
 def make_glb(joint_count=126, materials=True, weight_rows=None, joint_rows=None, target_name='shape_0'):
@@ -70,6 +70,57 @@ class ExistingAvatarGlbAuditTests(unittest.TestCase):
         self.assertEqual(report["joint_count"], 126)
         self.assertEqual(report["vertex_count"], 3)
         self.assertEqual(report["morph_target_count"], 1)
+
+    def test_decodes_sparse_morph_accessor_without_base_buffer_view(self):
+        binary = bytes([0, 2, 0, 0]) + struct.pack("<ffffff", 1, 2, 3, 4, 5, 6)
+        document = {
+            "bufferViews": [
+                {"buffer": 0, "byteOffset": 0, "byteLength": 2},
+                {"buffer": 0, "byteOffset": 4, "byteLength": 24},
+            ],
+            "accessors": [{
+                "componentType": 5126,
+                "count": 3,
+                "type": "VEC3",
+                "sparse": {
+                    "count": 2,
+                    "indices": {"bufferView": 0, "componentType": 5121},
+                    "values": {"bufferView": 1},
+                },
+            }],
+        }
+        self.assertEqual(
+            accessor_values(document, binary, 0),
+            [(1.0, 2.0, 3.0), (0, 0, 0), (4.0, 5.0, 6.0)],
+        )
+
+    def test_rejects_sparse_accessor_with_unordered_indices(self):
+        binary = bytes([2, 0, 0, 0]) + struct.pack("<ffffff", 1, 2, 3, 4, 5, 6)
+        document = {
+            "bufferViews": [
+                {"buffer": 0, "byteOffset": 0, "byteLength": 2},
+                {"buffer": 0, "byteOffset": 4, "byteLength": 24},
+            ],
+            "accessors": [{
+                "componentType": 5126,
+                "count": 3,
+                "type": "VEC3",
+                "sparse": {
+                    "count": 2,
+                    "indices": {"bufferView": 0, "componentType": 5121},
+                    "values": {"bufferView": 1},
+                },
+            }],
+        }
+        with self.assertRaises(AuditError):
+            accessor_values(document, binary, 0)
+
+    def test_accessor_without_buffer_view_defaults_to_zero_values(self):
+        document = {
+            "bufferViews": [],
+            "accessors": [{"componentType": 5126, "count": 2, "type": "VEC3"}],
+        }
+        self.assertEqual(accessor_values(document, b"", 0), [(0, 0, 0), (0, 0, 0)])
 
     def test_rejects_glb_with_corrupt_header(self):
         with self.assertRaises(AuditError):
