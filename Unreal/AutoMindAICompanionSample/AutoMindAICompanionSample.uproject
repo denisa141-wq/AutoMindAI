@@ -1,14 +1,33 @@
 {
   "FileVersion": 3,
-  "EngineAssociation": "5.6",
+  "EngineAssociation": "5.9",
   "Category": "Samples",
   "Description": "Minimal AutoMindAI Unreal Companion runtime test project.",
   "Modules": [
-    { "Name": "AutoMindAICompanionSample", "Type": "Runtime", "LoadingPhase": "Default" }
+    {
+      "Name": "AutoMindAICompanionSample",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
   ],
   "Plugins": [
-    { "Name": "AutoMindAICompanion", "Enabled": true },
-    { "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": ["Editor"] },
-    { "Name": "EditorScriptingUtilities", "Enabled": true, "TargetAllowList": ["Editor"] }
+    {
+      "Name": "AutoMindAICompanion",
+      "Enabled": true
+    },
+    {
+      "Name": "PythonScriptPlugin",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    },
+    {
+      "Name": "EditorScriptingUtilities",
+      "Enabled": true,
+      "TargetAllowList": [
+        "Editor"
+      ]
+    }
   ]
 }
