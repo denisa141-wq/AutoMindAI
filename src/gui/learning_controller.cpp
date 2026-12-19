@@ -23,24 +23,28 @@ LearningController::LearningController(QString configPath, QObject* parent)
 
     std::vector<automind::learning::ApprovalProposal> restored;
     const int count = settings.beginReadArray(QStringLiteral("learning.approvals"));
-    restored.reserve(static_cast<std::size_t>(count));
-    for (int i = 0; i < count; ++i) {
-        settings.setArrayIndex(i);
-        const int kind = settings.value(QStringLiteral("kind"), -1).toInt();
-        const int state = settings.value(QStringLiteral("state"), -1).toInt();
-        if (kind < 0 || kind > static_cast<int>(
-                automind::learning::ChangeKind::MergeOrRelease) ||
-            state < 0 || state > static_cast<int>(
-                automind::learning::ApprovalState::Cancelled)) {
-            restored.clear();
-            break;
+    if (count <= 1000) {
+        restored.reserve(static_cast<std::size_t>(count));
+        for (int i = 0; i < count; ++i) {
+            settings.setArrayIndex(i);
+            const int kind = settings.value(QStringLiteral("kind"), -1).toInt();
+            const int state = settings.value(QStringLiteral("state"), -1).toInt();
+            const QString summary = settings.value(QStringLiteral("summary")).toString();
+            if (kind < 0 || kind > static_cast<int>(
+                    automind::learning::ChangeKind::MergeOrRelease) ||
+                state < 0 || state > static_cast<int>(
+                    automind::learning::ApprovalState::Cancelled) ||
+                summary.isEmpty() || summary.size() > 4096) {
+                restored.clear();
+                break;
+            }
+            restored.push_back({
+                settings.value(QStringLiteral("id")).toString().toStdString(),
+                static_cast<automind::learning::ChangeKind>(kind),
+                summary.toStdString(),
+                static_cast<automind::learning::ApprovalState>(state)
+            });
         }
-        restored.push_back({
-            settings.value(QStringLiteral("id")).toString().toStdString(),
-            static_cast<automind::learning::ChangeKind>(kind),
-            settings.value(QStringLiteral("summary")).toString().toStdString(),
-            static_cast<automind::learning::ApprovalState>(state)
-        });
     }
     settings.endArray();
     (void)approvals_.restore(restored);
