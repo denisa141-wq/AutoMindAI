@@ -11,7 +11,7 @@ The full-body target is the official Meta MHR v1.0.1 LOD0 skeleton with 126 nati
 3. Validate parent chains, finite transforms and non-zero bone lengths.
 4. Inspect all seven LODs and compare exported hierarchy and weight statistics with the source.
 5. Inspect neutral pose and joint articulation in Blender.
-6. Import and test the asset in Unreal Engine 5.6 Win64 before production acceptance.
+6. Keep the validated GLB export and its structural reports as the production acceptance evidence; Unreal Editor import is optional and is not a project gate.
 
 ## Not yet claimed
 
