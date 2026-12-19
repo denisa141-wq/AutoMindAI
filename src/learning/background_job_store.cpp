@@ -17,6 +17,7 @@
 #include <cerrno>
 #include <fcntl.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -396,6 +397,10 @@ bool BackgroundJobStore::load(std::string* error) {
 std::optional<std::string> BackgroundJobStore::enqueue(
     LearningJobKind kind, std::string workspace_relative, std::string* error) {
     std::lock_guard lock(mutex_);
+    if (!process_lock_) {
+        if (error) *error = "Load the job store successfully before enqueueing jobs";
+        return std::nullopt;
+    }
     if (!valid_kind(static_cast<unsigned int>(kind)) ||
         !valid_workspace(workspace_relative) || jobs_.size() >= kMaxJobs ||
         next_id_ == std::numeric_limits<std::uint64_t>::max()) {
@@ -416,6 +421,10 @@ bool BackgroundJobStore::transition(
     const std::string& id, LearningJobState next,
     std::string error_text, std::string* error) {
     std::lock_guard lock(mutex_);
+    if (!process_lock_) {
+        if (error) *error = "Load the job store successfully before changing jobs";
+        return false;
+    }
     if (!valid_text(error_text, 4096U, true) ||
         !valid_state(static_cast<unsigned int>(next))) {
         if (error) *error = "Invalid job transition data";
@@ -461,6 +470,10 @@ bool BackgroundJobStore::save_checkpoint(
     const std::string& id, std::uint32_t progress_percent,
     std::string checkpoint, std::string* error) {
     std::lock_guard lock(mutex_);
+    if (!process_lock_) {
+        if (error) *error = "Load the job store successfully before saving checkpoints";
+        return false;
+    }
     if (progress_percent > 100U || !valid_text(checkpoint, 4096U, true)) {
         if (error) *error = "Checkpoint data is invalid";
         return false;
