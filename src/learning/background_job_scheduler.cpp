@@ -57,12 +57,12 @@ bool LearningJobExecution::complete(std::string* error) {
     return true;
 }
 
-bool LearningJobExecution::pause(std::string* error) {
+bool LearningJobExecution::pause(std::string reason, std::string* error) {
     if (!*this) {
         if (error) *error = "Learning job execution handle is not active";
         return false;
     }
-    if (!store_->transition(id_, LearningJobState::Paused, {}, error)) return false;
+    if (!store_->transition(id_, LearningJobState::Paused, std::move(reason), error)) return false;
     store_ = nullptr;
     id_.clear();
     lease_ = {};
