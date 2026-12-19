@@ -20,6 +20,19 @@ int main() {
     assert(approved && approved->state == ApprovalState::Approved);
     assert(approvals.pending().empty());
 
+    CreatorApprovalQueue restoredQueue;
+    assert(restoredQueue.restore(approvals.all()));
+    const auto nextProposal = restoredQueue.submit(
+        ChangeKind::PromptOrPolicy, "Persisted queue sequence continues");
+    assert(nextProposal && *nextProposal == "learning-2");
+    const std::vector<ApprovalProposal> invalidRestore{
+        {"learning-3", ChangeKind::ProductionCode, "valid", ApprovalState::Pending},
+        {"learning-3", ChangeKind::ProductionCode, "duplicate", ApprovalState::Pending}
+    };
+    assert(!restoredQueue.restore(invalidRestore));
+    assert(restoredQueue.find(*nextProposal).has_value());
+    assert(!restoredQueue.submit(ChangeKind::ProductionCode, std::string(4097U, 'x')));
+
     SandboxQuotaPolicy quota;
     assert(quota.config().initial_mib == 2048U);
     assert(quota.allowed_mib(0U, 10000U) == 2048U);
