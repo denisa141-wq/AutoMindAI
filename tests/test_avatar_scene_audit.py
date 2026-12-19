@@ -6,7 +6,7 @@ from tools.learning.avatar_realism.scene_audit_contract import validate_scene_re
 def make_contract():
     bones = ["root", "c_head", "c_jaw"] + [f"joint_{i}" for i in range(123)]
     manifest = {
-        "required_joints": bones,
+        "required_joints": list(bones),
         "muscle_system": {"deformation": "disabled"},
         "connective_tissue_system": {"deformation": "disabled"},
     }
@@ -19,7 +19,7 @@ def make_contract():
     report = {
         "armature_count": 1,
         "bone_count": 126,
-        "bone_names": bones,
+        "bone_names": list(bones),
         "root_bones": ["root"],
         "jaw_parent": "c_head",
         "mesh_count": 1,
