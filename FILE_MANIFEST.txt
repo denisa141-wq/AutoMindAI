@@ -193,6 +193,9 @@ docs/HARDWARE_MONITORING.md
 docs/HARDWARE_SENSOR_COLLECTION.md
 docs/HARDWARE_UPGRADE_ADVISOR.md
 docs/HYBRID_DIGITAL_HUMAN_INTEGRATION_PLAN.md
+docs/LEARNING_BACKGROUND_APPROVAL_POLICY_RU.md
+docs/LEARNING_IMPLEMENTATION_STATUS_RU.md
+docs/LEARNING_SYSTEM_ROADMAP_RU.md
 docs/LOCAL_AI_SETUP.md
 docs/M10_MUSCLE_DEFORMATION_INTEGRATION_RU.md
 docs/M9_DEFORMATION_KERNEL_RU.md
@@ -378,6 +381,8 @@ src/gui/backup_controller.cpp
 src/gui/backup_controller.hpp
 src/gui/chat_controller.cpp
 src/gui/chat_controller.hpp
+src/gui/learning_controller.cpp
+src/gui/learning_controller.hpp
 src/gui/main.cpp
 src/gui/profile_controller.cpp
 src/gui/profile_controller.hpp
@@ -387,6 +392,11 @@ src/gui/tray_controller.cpp
 src/gui/tray_controller.hpp
 src/gui/voice_playback_controller.cpp
 src/gui/voice_playback_controller.hpp
+src/learning/background_job_store.cpp
+src/learning/background_job_store.hpp
+src/learning/learning_control.cpp
+src/learning/learning_control.hpp
+src/learning/sandbox_manager.hpp
 src/main.cpp
 src/modules/module.hpp
 src/modules/module_registry.cpp
@@ -460,6 +470,7 @@ tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
 tests/avatar_profile_repository_tests.cpp
 tests/avatar_quality_policy_tests.cpp
+tests/background_job_store_tests.cpp
 tests/backup_change_watcher_tests.cpp
 tests/backup_controller_qt_test.cpp
 tests/backup_key_migration_tests.cpp
@@ -503,6 +514,7 @@ tests/interaction_mode_router_tests.cpp
 tests/isotp_tests.cpp
 tests/knowledge_archive_tests.cpp
 tests/knowledge_graph_tests.cpp
+tests/learning_control_tests.cpp
 tests/learning_review_queue_tests.cpp
 tests/local_model_catalog_tests.cpp
 tests/memory_candidate_extractor_tests.cpp
@@ -527,6 +539,7 @@ tests/qwen3_tts_voice_engine_qt_test.cpp
 tests/rag_context_builder_tests.cpp
 tests/resource_governor_tests.cpp
 tests/resource_task_scheduler_tests.cpp
+tests/sandbox_manager_tests.cpp
 tests/security/test_secure_backup.py
 tests/semantic_memory_tests.cpp
 tests/source_provenance_tests.cpp
