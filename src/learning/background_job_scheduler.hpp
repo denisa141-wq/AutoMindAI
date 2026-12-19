@@ -55,6 +55,11 @@ public:
         std::chrono::milliseconds timeout,
         std::uint64_t estimated_memory_mb = 0U,
         std::string* error = nullptr);
+    [[nodiscard]] std::optional<LearningJobExecution> start_job(
+        const std::string& job_id,
+        std::chrono::milliseconds timeout,
+        std::uint64_t estimated_memory_mb,
+        std::string* error = nullptr);
 
 private:
     BackgroundJobStore& store_;
