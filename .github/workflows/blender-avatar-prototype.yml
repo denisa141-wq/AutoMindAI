@@ -85,6 +85,9 @@ jobs:
           blender --background --python-exit-code 1 --python tools/render_attached_skull_mhr126_prototype.py -- --scene "$RUNNER_TEMP/skull-attached/automindai_real_skull_MHR126_attached.blend" --output-blend "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.blend" --output-png "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.png" --report "$RUNNER_TEMP/prototype/prototype_render_report.json"
       - name: Install PNG inspection dependency
         run: python -m pip install pillow
+      - name: Compose skull and MHR-126 panels into visible prototype
+        run: |
+          python tools/compose_blender_prototype_panels.py --skull "$RUNNER_TEMP/prototype/.skull_panel.png" --mhr "$RUNNER_TEMP/prototype/.mhr126_panel.png" --output "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.png"
       - name: Enforce prototype contents and render output
         run: |
           python - "$RUNNER_TEMP/prototype/prototype_render_report.json" "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.png" <<'PY'
@@ -113,6 +116,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/package/anatomy"
           cp "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.blend" "$RUNNER_TEMP/package/"
           cp "$RUNNER_TEMP/prototype/AutoMindAI_MHR126_SKULL_PROTOTYPE.png" "$RUNNER_TEMP/package/"
+          cp "$RUNNER_TEMP/prototype/.skull_panel.png" "$RUNNER_TEMP/package/SKULL_SOURCE_FRAME.png"
+          cp "$RUNNER_TEMP/prototype/.mhr126_panel.png" "$RUNNER_TEMP/package/MHR126_NATIVE_FRAME.png"
           cp "$RUNNER_TEMP/prototype/prototype_render_report.json" "$RUNNER_TEMP/package/"
           cp "$RUNNER_TEMP/skull-attached/real_skull_MHR126_attachment_report.json" "$RUNNER_TEMP/package/"
           cp "$RUNNER_TEMP/mhr-input/MHR_ASSETS_LICENSE.txt" "$RUNNER_TEMP/package/"
