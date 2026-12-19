@@ -48,7 +48,6 @@ Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md
 Unreal/AutoMindAICompanion/EYE_OPTICS_MATERIAL_PARAMETERS.md
 Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md
 Unreal/AutoMindAICompanion/README.md
-Unreal/AutoMindAICompanion/RUSSIAN_METAHUMAN_VALIDATION.md
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/AutoMindAICompanion.Build.cs
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AutoMindAICompanionModule.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarBehaviorDirectorComponent.cpp
