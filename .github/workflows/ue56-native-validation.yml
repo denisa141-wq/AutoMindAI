@@ -32,6 +32,13 @@ jobs:
           if (!(Test-Path (Join-Path $pluginSource "AutoMindAICompanion.uplugin"))) { throw "Companion plugin source is missing." }
           New-Item -ItemType Directory -Path $pluginDestination -Force | Out-Null
           Copy-Item -Path (Join-Path $pluginSource "*") -Destination $pluginDestination -Recurse -Force
+      - name: Select UE 5.6 in this temporary CI workspace
+        shell: pwsh
+        run: |
+          $project = Join-Path $PWD "Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject"
+          $descriptor = Get-Content -LiteralPath $project -Raw | ConvertFrom-Json
+          $descriptor.EngineAssociation = "5.6"
+          $descriptor | ConvertTo-Json -Depth 32 | Set-Content -LiteralPath $project -Encoding utf8
       - name: Verify UE 5.6 installation
         shell: pwsh
         run: |
