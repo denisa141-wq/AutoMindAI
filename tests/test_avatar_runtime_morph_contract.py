@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Static checks for the normalized avatar channel contract and truthful asset status."""
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = ROOT / "src/avatar/avatar_controller.hpp"
+ADAPTER_CPP = ROOT / "src/avatar/glb_morph_adapter.cpp"
+MANIFEST = ROOT / "assets/avatar_rig_manifest.json"
 BRIDGE = ROOT / "src/gui/avatar_presentation_bridge.hpp"
 BRIDGE_CPP = ROOT / "src/gui/avatar_presentation_bridge.cpp"
 QML = ROOT / "qml/Avatar3D.qml"
@@ -30,6 +33,8 @@ CHANNELS = {
     "tongue_up": "tongueUp",
     "tongue_down": "tongueDown",
     "tongue_curl": "tongueCurl",
+    "cheek_puff_left": "cheekPuffLeft",
+    "cheek_puff_right": "cheekPuffRight",
 }
 
 
@@ -40,6 +45,8 @@ def require(condition: bool, message: str) -> None:
 
 def main() -> int:
     header = HEADER.read_text(encoding="utf-8")
+    adapter_cpp = ADAPTER_CPP.read_text(encoding="utf-8")
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     bridge = BRIDGE.read_text(encoding="utf-8")
     bridge_cpp = BRIDGE_CPP.read_text(encoding="utf-8")
     qml = QML.read_text(encoding="utf-8")
@@ -48,6 +55,7 @@ def main() -> int:
 
     for native, qml_name in CHANNELS.items():
         require(native in header, f"Native controller is missing {native}")
+        require(qml_name in adapter_cpp, f"GLB adapter is missing required target {qml_name}")
         require(qml_name in bridge, f"Qt bridge is missing {qml_name}")
         require(f'property real {qml_name}:' in qml,
                 f"Avatar3D.qml is missing normalized channel {qml_name}")
@@ -55,6 +63,13 @@ def main() -> int:
                 f"Rigged QML adapter does not bind {qml_name}")
         require(native in contract and qml_name in contract,
                 f"Contract table is missing {native} -> {qml_name}")
+
+    required_targets = manifest.get("required_morph_targets", [])
+    require(len(required_targets) == 18, "Rig manifest must declare exactly 18 required morph targets")
+    require(set(required_targets) == set(CHANNELS.values()),
+            "Rig manifest and normalized runtime channel table must describe the same 18 targets")
+    require("cheek_puff_left" in adapter_cpp and "cheek_puff_right" in adapter_cpp,
+            "GLB adapter must map both cheek-puff state fields")
 
     require("facialControlsAvailable: riggedModelLoaded" in qml,
             "Raw GLB must not be reported as facially controllable without an adapter")
