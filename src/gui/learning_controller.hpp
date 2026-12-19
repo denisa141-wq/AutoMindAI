@@ -32,6 +32,7 @@ signals:
 
 private:
     void persistEnabled();
+    void persistApprovals();
     QString settingsPath_;
     bool enabled_{false};
     automind::learning::CreatorApprovalQueue approvals_;
