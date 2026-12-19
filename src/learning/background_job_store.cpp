@@ -383,10 +383,6 @@ bool BackgroundJobStore::load(std::string* error) {
     // holds it open without FILE_SHARE_DELETE. Close it before persisting the
     // recovered snapshot; POSIX permits the old behavior, which hid this bug.
     input.close();
-    if (input.fail()) {
-        if (error) *error = "Cannot close job state file after reading";
-        return false;
-    }
     // A job left in Running state at process shutdown is an interrupted job.
     // Recover it as Paused so no work is silently considered active after restart.
     bool recovered_interrupted_job = false;
