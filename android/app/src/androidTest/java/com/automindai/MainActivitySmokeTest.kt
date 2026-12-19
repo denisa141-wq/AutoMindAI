@@ -6,6 +6,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.typeText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withHint
@@ -36,6 +37,7 @@ class MainActivitySmokeTest {
             .perform(typeText("http://example.invalid/ws"), closeSoftKeyboard())
         onView(withText("Подключить")).perform(click())
         onView(withText(containsString("Для защиты соединения используется только wss://")))
+            .perform(scrollTo())
             .check(matches(isDisplayed()))
     }
 }
