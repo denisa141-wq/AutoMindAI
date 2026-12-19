@@ -65,7 +65,8 @@ def fixtures():
 class ExistingAvatarGlbAuditTests(unittest.TestCase):
     def test_valid_existing_mhr_glb_passes(self):
         report = audit_glb_bytes(make_glb(), *fixtures())
-        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["status"], "PASS_WITH_WARNINGS")
+        self.assertEqual(report["errors"], [])
         self.assertEqual(report["joint_count"], 126)
         self.assertEqual(report["vertex_count"], 3)
         self.assertEqual(report["morph_target_count"], 1)
