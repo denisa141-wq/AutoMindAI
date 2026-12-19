@@ -10,6 +10,7 @@ MANIFEST = ROOT / "assets/avatar_rig_manifest.json"
 BRIDGE = ROOT / "src/gui/avatar_presentation_bridge.hpp"
 BRIDGE_CPP = ROOT / "src/gui/avatar_presentation_bridge.cpp"
 QML = ROOT / "qml/Avatar3D.qml"
+MAIN_QML = ROOT / "qml/Main.qml"
 CONTRACT = ROOT / "docs/AVATAR_RUNTIME_MORPH_CONTRACT.md"
 UNREAL_EMOTION_COMPONENT = (
     ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/"
@@ -50,6 +51,7 @@ def main() -> int:
     bridge = BRIDGE.read_text(encoding="utf-8")
     bridge_cpp = BRIDGE_CPP.read_text(encoding="utf-8")
     qml = QML.read_text(encoding="utf-8")
+    main_qml = MAIN_QML.read_text(encoding="utf-8")
     contract = CONTRACT.read_text(encoding="utf-8")
     unreal_emotion = UNREAL_EMOTION_COMPONENT.read_text(encoding="utf-8")
 
@@ -70,6 +72,15 @@ def main() -> int:
             "Rig manifest and normalized runtime channel table must describe the same 18 targets")
     require("cheek_puff_left" in adapter_cpp and "cheek_puff_right" in adapter_cpp,
             "GLB adapter must map both cheek-puff state fields")
+
+    require("float AvatarPresentationBridge::cheekPuffLeft()" in bridge_cpp and
+            "float AvatarPresentationBridge::cheekPuffRight()" in bridge_cpp,
+            "Qt bridge must publish both cheek-puff values")
+    require("bool AvatarPresentationBridge::setCheekPuff(float left, float right)" in bridge_cpp,
+            "Qt bridge must expose the bounded cheek-puff setter")
+    require("avatarController.cheekPuffLeft" in main_qml and
+            "avatarController.cheekPuffRight" in main_qml,
+            "Main.qml must forward both cheek-puff channels to the avatar instances")
 
     require("facialControlsAvailable: riggedModelLoaded" in qml,
             "Raw GLB must not be reported as facially controllable without an adapter")
