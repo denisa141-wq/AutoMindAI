@@ -25,6 +25,7 @@ int main() {
     assert(store.transition(*id, LearningJobState::Running, {}, &error));
     assert(store.save_checkpoint(*id, 35U, "source-page=4;cursor=abc", &error));
     assert(!store.save_checkpoint(*id, 20U, "regression", &error));
+    assert(!store.save_checkpoint(*id, 101U, "invalid-progress", &error));
 
     // Simulate process exit while the job is marked Running. Startup must
     // recover it as Paused and retain the last durable checkpoint.
