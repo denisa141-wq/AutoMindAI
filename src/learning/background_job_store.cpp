@@ -254,6 +254,11 @@ bool BackgroundJobStore::load(std::string* error) {
             if (error) *error = "Completed job must have 100 percent progress";
             return false;
         }
+        if (job.state == LearningJobState::Queued &&
+            (progress != 0U || !job.checkpoint.empty())) {
+            if (error) *error = "Queued job cannot contain progress or a checkpoint";
+            return false;
+        }
         std::uint64_t numeric_id = 0U;
         const auto suffix = job.id.substr(4U);
         if (!parse_number(suffix, numeric_id) ||
