@@ -8,7 +8,8 @@ WEIGHT_SUM_TOLERANCE = 1.0e-3
 
 
 def validate_scene_report(
-    report: Any, rig_manifest: Any, expression_map: Any
+    report: Any, rig_manifest: Any, expression_map: Any,
+    expression_catalog: Any = None,
 ) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     warnings: list[str] = []
@@ -97,15 +98,40 @@ def validate_scene_report(
         channels = {}
 
     expected_shapes: set[str] = set()
-    for channel in channels.values():
-        if isinstance(channel, dict):
-            names = channel.get("mhr", [])
-            if isinstance(names, list):
-                expected_shapes.update(name for name in names if isinstance(name, str))
+    if expression_catalog is not None:
+        catalog_rows = expression_catalog.get("channels") if isinstance(expression_catalog, dict) else None
+        if not isinstance(catalog_rows, list):
+            errors.append("MHR expression catalog channels must be a list")
+            catalog_rows = []
+        shape_by_coefficient = {
+            row.get("coefficient_index"): row.get("shape_key")
+            for row in catalog_rows
+            if isinstance(row, dict)
+            and type(row.get("coefficient_index")) is int
+            and isinstance(row.get("shape_key"), str)
+        }
+        for channel in channels.values():
+            if not isinstance(channel, dict):
+                continue
+            indices = channel.get("indices", [])
+            if not isinstance(indices, list):
+                errors.append("expression-map indices must be lists")
+                continue
+            for index in indices:
+                if type(index) is not int or index not in shape_by_coefficient:
+                    errors.append(f"expression-map coefficient index is absent from MHR catalog: {index}")
+                else:
+                    expected_shapes.add(shape_by_coefficient[index])
+    else:
+        for channel in channels.values():
+            if isinstance(channel, dict):
+                names = channel.get("mhr", [])
+                if isinstance(names, list):
+                    expected_shapes.update(name for name in names if isinstance(name, str))
 
     missing_shapes = sorted(expected_shapes - set(shape_names))
     if not expected_shapes:
-        warnings.append("no mapped facial expression names available; facial coverage is NOT MEASURED")
+        warnings.append("no mapped facial expression shapes available; facial coverage is NOT MEASURED")
     elif missing_shapes:
         warnings.append(
             f"{len(missing_shapes)} mapped facial expression shapes are absent: "
