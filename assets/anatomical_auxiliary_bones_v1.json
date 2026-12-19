@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "layer_id": "automindai_anatomical_auxiliary_bones_v1",
-  "purpose": "Separate anatomical reference layer; never alters canonical Meta MHR-126 rig.",
+  "purpose": "Represent anatomical bones absent as separate joints in Meta MHR-126 without changing the canonical MHR animation rig.",
   "canonical_rig": {
     "id": "Meta MHR v1.0.1 LOD0",
     "bone_count": 126,
@@ -12,20 +12,19 @@
   },
   "status": "REFERENCE_ONLY_COORDINATES_PENDING",
   "units": "metres",
-  "coordinate_frame": "MHR LOD0 armature local; source transform and metric scale require independent verification",
-  "coordinate_frame_status": "UNVERIFIED",
+  "coordinate_frame": "MHR LOD0 armature local; not populated until FBX bind transforms and anatomical surface landmarks are reviewed",
   "rules": [
-    "Records are separate anatomical structures, not additions to the canonical MHR-126 armature.",
+    "These records are a separate anatomical layer, not additions to the canonical MHR-126 armature.",
     "Do not change MHR bone names, indices, hierarchy, bind pose, mesh or skin weights.",
-    "MHR anchor candidates are references only, not anatomical equivalence claims.",
-    "Coordinates remain null until measured from a licensed anatomical reference and registered to native MHR LOD0.",
-    "No runtime deformation, constraints or skinning until independent coordinate, orientation and source review passes."
+    "MHR anchor candidates are references only; they are not anatomical equivalence claims.",
+    "All coordinates and transforms remain null until measured from an approved anatomical reference and the MHR LOD0 surface.",
+    "Do not enable deformation, constraints or skinning from this file while status is REFERENCE_ONLY_COORDINATES_PENDING."
   ],
   "bones": [
     {
       "id": "scapula_left",
       "name_en": "Left scapula",
-      "name_ru": "лопатка (слева)",
+      "name_ru": "Лопатка (слева)",
       "anatomical_structure": "scapula",
       "side": "left",
       "anatomical_parent": "thorax",
@@ -44,9 +43,69 @@
       "deformation_enabled": false
     },
     {
+      "id": "radius_left",
+      "name_en": "Left radius",
+      "name_ru": "Лучевая кость (слева)",
+      "anatomical_structure": "radius",
+      "side": "left",
+      "anatomical_parent": "forearm",
+      "mhr_anchor_candidates": [
+        "l_lowarm",
+        "l_wrist"
+      ],
+      "role": "auxiliary_anatomical_bone",
+      "joint_center_local_m": null,
+      "head_local_m": null,
+      "tail_local_m": null,
+      "orientation_local": null,
+      "source_reference": null,
+      "review_status": "NOT_CALIBRATED",
+      "deformation_enabled": false
+    },
+    {
+      "id": "ulna_left",
+      "name_en": "Left ulna",
+      "name_ru": "Локтевая кость (слева)",
+      "anatomical_structure": "ulna",
+      "side": "left",
+      "anatomical_parent": "forearm",
+      "mhr_anchor_candidates": [
+        "l_lowarm",
+        "l_wrist"
+      ],
+      "role": "auxiliary_anatomical_bone",
+      "joint_center_local_m": null,
+      "head_local_m": null,
+      "tail_local_m": null,
+      "orientation_local": null,
+      "source_reference": null,
+      "review_status": "NOT_CALIBRATED",
+      "deformation_enabled": false
+    },
+    {
+      "id": "fibula_left",
+      "name_en": "Left fibula",
+      "name_ru": "Малоберцовая кость (слева)",
+      "anatomical_structure": "fibula",
+      "side": "left",
+      "anatomical_parent": "lower_leg",
+      "mhr_anchor_candidates": [
+        "l_lowleg",
+        "l_talocrural"
+      ],
+      "role": "auxiliary_anatomical_bone",
+      "joint_center_local_m": null,
+      "head_local_m": null,
+      "tail_local_m": null,
+      "orientation_local": null,
+      "source_reference": null,
+      "review_status": "NOT_CALIBRATED",
+      "deformation_enabled": false
+    },
+    {
       "id": "scapula_right",
       "name_en": "Right scapula",
-      "name_ru": "лопатка (справа)",
+      "name_ru": "Лопатка (справа)",
       "anatomical_structure": "scapula",
       "side": "right",
       "anatomical_parent": "thorax",
@@ -65,55 +124,15 @@
       "deformation_enabled": false
     },
     {
-      "id": "radius_left",
-      "name_en": "Left radius",
-      "name_ru": "лучевая кость (слева)",
-      "anatomical_structure": "radius",
-      "side": "left",
-      "anatomical_parent": "forearm",
-      "mhr_anchor_candidates": [
-        "l_lowarm",
-        "l_wrist"
-      ],
-      "role": "auxiliary_anatomical_bone",
-      "joint_center_local_m": null,
-      "head_local_m": null,
-      "tail_local_m": null,
-      "orientation_local": null,
-      "source_reference": null,
-      "review_status": "NOT_CALIBRATED",
-      "deformation_enabled": false
-    },
-    {
       "id": "radius_right",
       "name_en": "Right radius",
-      "name_ru": "лучевая кость (справа)",
+      "name_ru": "Лучевая кость (справа)",
       "anatomical_structure": "radius",
       "side": "right",
       "anatomical_parent": "forearm",
       "mhr_anchor_candidates": [
         "r_lowarm",
         "r_wrist"
-      ],
-      "role": "auxiliary_anatomical_bone",
-      "joint_center_local_m": null,
-      "head_local_m": null,
-      "tail_local_m": null,
-      "orientation_local": null,
-      "source_reference": null,
-      "review_status": "NOT_CALIBRATED",
-      "deformation_enabled": false
-    },
-    {
-      "id": "ulna_left",
-      "name_en": "Left ulna",
-      "name_ru": "локтевая кость (слева)",
-      "anatomical_structure": "ulna",
-      "side": "left",
-      "anatomical_parent": "forearm",
-      "mhr_anchor_candidates": [
-        "l_lowarm",
-        "l_wrist"
       ],
       "role": "auxiliary_anatomical_bone",
       "joint_center_local_m": null,
@@ -127,7 +146,7 @@
     {
       "id": "ulna_right",
       "name_en": "Right ulna",
-      "name_ru": "локтевая кость (справа)",
+      "name_ru": "Локтевая кость (справа)",
       "anatomical_structure": "ulna",
       "side": "right",
       "anatomical_parent": "forearm",
@@ -145,29 +164,9 @@
       "deformation_enabled": false
     },
     {
-      "id": "fibula_left",
-      "name_en": "Left fibula",
-      "name_ru": "малоберцовая кость (слева)",
-      "anatomical_structure": "fibula",
-      "side": "left",
-      "anatomical_parent": "lower_leg",
-      "mhr_anchor_candidates": [
-        "l_lowleg",
-        "l_talocrural"
-      ],
-      "role": "auxiliary_anatomical_bone",
-      "joint_center_local_m": null,
-      "head_local_m": null,
-      "tail_local_m": null,
-      "orientation_local": null,
-      "source_reference": null,
-      "review_status": "NOT_CALIBRATED",
-      "deformation_enabled": false
-    },
-    {
       "id": "fibula_right",
       "name_en": "Right fibula",
-      "name_ru": "малоберцовая кость (справа)",
+      "name_ru": "Малоберцовая кость (справа)",
       "anatomical_structure": "fibula",
       "side": "right",
       "anatomical_parent": "lower_leg",
@@ -187,6 +186,7 @@
   ],
   "validation": {
     "expected_auxiliary_bone_count": 8,
+    "expected_per_structure_per_side": 2,
     "coordinates_populated": 0,
     "reviewed_bones": 0,
     "ready_for_runtime": false
