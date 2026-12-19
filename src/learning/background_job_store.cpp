@@ -1,6 +1,8 @@
 #include "learning/background_job_store.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <charconv>
 #include <cstdio>
 #include <fstream>
@@ -14,6 +16,8 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#else
+#include <unistd.h>
 #endif
 
 namespace automind::learning {
@@ -142,8 +146,21 @@ bool BackgroundJobStore::persist_locked(
         }
     }
 
+    // Give each write attempt its own temporary file. A fixed ".tmp" name
+    // lets separate store instances/processes truncate each other's in-flight
+    // snapshots before either one reaches the atomic rename.
+    static std::atomic_uint64_t temporary_sequence{0U};
+#ifdef _WIN32
+    const auto process_id = static_cast<std::uint64_t>(GetCurrentProcessId());
+#else
+    const auto process_id = static_cast<std::uint64_t>(::getpid());
+#endif
+    const auto timestamp = static_cast<std::uint64_t>(
+        std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto sequence = temporary_sequence.fetch_add(1U, std::memory_order_relaxed);
     auto temporary = state_file_;
-    temporary += ".tmp";
+    temporary += ".tmp." + std::to_string(process_id) + "." +
+                 std::to_string(timestamp) + "." + std::to_string(sequence);
     {
         std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
         if (!output) {
