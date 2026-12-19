@@ -268,6 +268,16 @@ bool BackgroundJobStore::load(std::string* error) {
         if (error) *error = "Error reading job state file";
         return false;
     }
+    // A job left in Running state at process shutdown is an interrupted job.
+    // Recover it as Paused so no work is silently considered active after restart.
+    bool recovered_interrupted_job = false;
+    for (auto& job : loaded) {
+        if (job.state == LearningJobState::Running) {
+            job.state = LearningJobState::Paused;
+            recovered_interrupted_job = true;
+        }
+    }
+    if (recovered_interrupted_job && !persist_locked(loaded, error)) return false;
     jobs_ = std::move(loaded);
     next_id_ = next_id;
     return true;
@@ -316,7 +326,8 @@ bool BackgroundJobStore::transition(
             (next == LearningJobState::Paused || next == LearningJobState::Completed ||
              next == LearningJobState::Failed)) ||
         (current == LearningJobState::Paused &&
-            (next == LearningJobState::Queued || next == LearningJobState::Cancelled)) ||
+            (next == LearningJobState::Running || next == LearningJobState::Queued ||
+             next == LearningJobState::Cancelled)) ||
         (current == LearningJobState::Failed &&
             (next == LearningJobState::Queued || next == LearningJobState::Cancelled));
     if (!allowed) {
@@ -351,6 +362,10 @@ bool BackgroundJobStore::save_checkpoint(
         (it->state != LearningJobState::Running &&
          it->state != LearningJobState::Paused)) {
         if (error) *error = "Checkpoint can only be saved for a running or paused job";
+        return false;
+    }
+    if (progress_percent < it->progress_percent) {
+        if (error) *error = "Checkpoint progress cannot move backwards";
         return false;
     }
     it->progress_percent = progress_percent;
