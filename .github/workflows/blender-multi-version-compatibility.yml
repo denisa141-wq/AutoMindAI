@@ -65,10 +65,18 @@ jobs:
           set -euo pipefail
           archive="blender-${BLENDER_VERSION}-stable+${BLENDER_BUILD_TAG}-linux.x64-release.tar.xz"
           base="https://cdn.builder.blender.org/download/daily"
-          curl --fail --location --retry 3 "$base/$archive" -o "$RUNNER_TEMP/$archive"
-          curl --fail --location --retry 3 "$base/$archive.sha256" -o "$RUNNER_TEMP/blender.sha256"
-          grep -F "$archive" "$RUNNER_TEMP/blender.sha256" > "$RUNNER_TEMP/blender-check.sha256"
-          test -s "$RUNNER_TEMP/blender-check.sha256"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 120 --connect-timeout 30 "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 120 --connect-timeout 30 "$base/$archive.sha256" -o "$RUNNER_TEMP/blender.sha256"
+
+          # Blender's CDN checksum sidecar may be a bare 64-character digest
+          # rather than the usual "digest  filename" sha256sum format.
+          expected_sha="$(awk 'NF { print $1; exit }' "$RUNNER_TEMP/blender.sha256" | tr -d '\r')"
+          if [[ ! "$expected_sha" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "Invalid SHA-256 sidecar for $archive" >&2
+            cat "$RUNNER_TEMP/blender.sha256" >&2
+            exit 1
+          fi
+          printf '%s  %s\n' "$expected_sha" "$archive" > "$RUNNER_TEMP/blender-check.sha256"
           (cd "$RUNNER_TEMP" && sha256sum --check blender-check.sha256)
           mkdir -p "$RUNNER_TEMP/blender"
           tar -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/blender" --strip-components=1
