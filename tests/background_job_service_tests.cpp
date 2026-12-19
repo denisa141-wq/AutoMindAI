@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 #include <stdexcept>
+#include <thread>
 
 using namespace automind::learning;
 using namespace automind::runtime;
@@ -151,6 +152,16 @@ int main() {
             std::unique_lock lock(mutex);
             assert(changed.wait_for(lock, 2s, [&] { return called; }));
         }
+        // The callback signals just before returning. Wait until run_one has
+        // committed Completed before stop() requests cooperative cancellation.
+        const auto deadline = std::chrono::steady_clock::now() + 2s;
+        while (std::chrono::steady_clock::now() < deadline) {
+            const auto job = store.find(*id);
+            if (job && job->state == LearningJobState::Completed) break;
+            std::this_thread::sleep_for(1ms);
+        }
+        const auto before_stop = store.find(*id);
+        assert(before_stop && before_stop->state == LearningJobState::Completed);
         service.stop();
         const auto completed = store.find(*id);
         assert(completed && completed->state == LearningJobState::Completed);
