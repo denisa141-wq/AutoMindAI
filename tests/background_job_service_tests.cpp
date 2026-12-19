@@ -138,6 +138,14 @@ int main() {
                 changed.notify_one();
                 return BackgroundJobOutcome::completed();
             }, &error));
+        for (const auto kind : {LearningJobKind::KnowledgeIndex,
+                                LearningJobKind::Benchmark,
+                                LearningJobKind::CodeAnalysis}) {
+            assert(service.register_handler(kind, 128U,
+                [](const LearningJob&, LearningJobExecution&, std::stop_token) {
+                    return BackgroundJobOutcome::completed();
+                }, &error));
+        }
         assert(service.start(&error));
         assert(service.running());
         service.set_enabled(true);
