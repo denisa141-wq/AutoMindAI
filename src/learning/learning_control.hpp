@@ -3,7 +3,6 @@
 #include "runtime/resource_governor.hpp"
 
 #include <cstdint>
-#include <vector>
 #include <mutex>
 #include <optional>
 #include <string>
