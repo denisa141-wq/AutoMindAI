@@ -313,6 +313,7 @@ src/ai/memory_reconciler.hpp
 src/ai/model_provider.hpp
 src/ai/onnxruntime_genai_provider.cpp
 src/ai/onnxruntime_genai_provider.hpp
+src/ai/openai_compatible_embedding_provider.hpp
 src/ai/openai_compatible_provider.cpp
 src/ai/openai_compatible_provider.hpp
 src/ai/persistent_vector_index.cpp
@@ -541,6 +542,7 @@ tests/muscle_system_tests.cpp
 tests/onnxruntime_directml_adapter_tests.cpp
 tests/onnxruntime_genai_model_smoke.cpp
 tests/onnxruntime_genai_provider_tests.cpp
+tests/openai_compatible_embedding_provider_tests.cpp
 tests/openai_compatible_provider_tests.cpp
 tests/owner_account_store_tests.cpp
 tests/persistent_vector_index_tests.cpp
