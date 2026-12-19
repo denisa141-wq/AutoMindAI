@@ -90,6 +90,10 @@ int main() {
     auto unknown_budget = scheduler.acquire(foreground, 100ms, &error);
     assert(!unknown_budget.has_value());
 
+    // Restore valid telemetry for the lease ownership check.
+    policy.memory_budget_known = true;
+    scheduler.update_policy(policy);
+
     // Lease ownership is move-only and releases exactly once.
     auto lease = scheduler.acquire(background, 100ms);
     assert(lease.has_value());
@@ -104,6 +108,8 @@ int main() {
     AiTaskPolicy fair_policy;
     fair_policy.max_parallel_tasks = 1U;
     fair_policy.allow_background_heavy_tasks = false;
+    fair_policy.memory_budget_known = true;
+    fair_policy.available_task_memory_mb = 2048U;
     fair_scheduler.update_policy(fair_policy);
     std::atomic<bool> background_timed_out{false};
     std::thread background_thread([&] {
