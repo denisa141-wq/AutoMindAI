@@ -411,9 +411,9 @@ std::string make_embeddings_endpoint(std::string base_url) {
 
 std::string make_embedding_request_body(const std::string& model,
                                         const std::string& input) {
-    return "{\\"model\\":\\"" + json_escape(model) +
-           "\\",\\"input\\":\\"" + json_escape(input) + "\\"}";
-}
+    return "{\"model\":\"" + json_escape(model) +
+           "\",\"input\":\"" + json_escape(input) + "\"}";
+
 
 std::vector<float> extract_embedding(const std::string& body) {
     JsonValue root;
