@@ -1,9 +1,10 @@
-"""Run inside the UE 5.6 Editor Python environment.
+"""Run inside the UE 5.6-5.9 Editor Python environment.
 
 Imports native MHR LOD0 once, then adds LOD1-6 to the same SkeletalMesh.
 This script does not rebuild or retarget the native 126-bone rig. Source FBXs and source skin weights are not modified.
 """
 import json
+import os
 import unreal
 from pathlib import Path
 
@@ -116,7 +117,7 @@ else:
     skeletal_mesh = unreal.load_asset(asset_path)
     validate_skeletal_mesh(skeletal_mesh, expected_bones, "LOD0 import")
 
-# UE 5.6 API signature is import_lod(base_mesh, lod_index, source_filename).
+# UE 5.6-5.9 API signature is import_lod(base_mesh, lod_index, source_filename).
 # It returns the imported LOD index, or INDEX_NONE (-1) on failure.
 for lod_index in range(1, EXPECTED_LOD_COUNT):
     source = str(FBX_DIR / f"lod{lod_index}.fbx")
@@ -150,8 +151,22 @@ morph_count = validate_skeletal_mesh(
 if not unreal.EditorAssetLibrary.save_loaded_asset(skeletal_mesh):
     raise RuntimeError("Unreal Editor failed to save the imported MHR SkeletalMesh.")
 
+report_version = os.environ.get("AUTOMINDAI_MHR_REPORT_VERSION", "5.6").strip()
+version_parts = report_version.split(".")
+if (
+    len(version_parts) != 2
+    or version_parts[0] != "5"
+    or not version_parts[1].isdigit()
+    or int(version_parts[1]) > 9
+):
+    raise RuntimeError(
+        "AUTOMINDAI_MHR_REPORT_VERSION must be a supported UE 5.0-5.9 version."
+    )
+report_minor = int(version_parts[1])
+
 report = {
     "status": "PASS",
+    "engine_version": report_version,
     "asset": asset_path,
     "bone_count": len(expected_bones),
     "lod_count": lod_count,
@@ -162,11 +177,11 @@ report = {
     "source_assets_modified": False,
     "legacy_skin_weights_transferred": False,
     "notes": [
-        "UE 5.6 Editor import API executed for all seven native MHR LODs.",
+        f"UE {report_version} Editor import API executed for all seven native MHR LODs.",
         "Review bind pose, Skin Weights, Physics Asset, IK, retargeting and visual deformation in the Editor.",
         "This automated import report does not replace visual deformation acceptance."
     ],
 }
-report_path = REPO_ROOT / "Unreal" / "AutoMindAICompanion" / "Content" / "Characters" / "MHR" / "ue56_mhr_import_report.json"
+report_path = REPO_ROOT / "Unreal" / "AutoMindAICompanion" / "Content" / "Characters" / "MHR" / f"ue5{report_minor}_mhr_import_report.json"
 report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-unreal.log("UE 5.6 MHR import validation passed: " + str(report_path))
+unreal.log(f"UE {report_version} MHR import validation passed: " + str(report_path))
