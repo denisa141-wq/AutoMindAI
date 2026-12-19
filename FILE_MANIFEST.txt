@@ -10,6 +10,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/avatar-realism-learning.yml
+.github/workflows/blender-anatomy-stl-import.yml
 .github/workflows/blender-avatar-prototype.yml
 .github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/bonehub-skull-provenance.yml
@@ -677,6 +678,7 @@ tools/hardware_sensor_worker/HardwareSensorWorker.csproj
 tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
 tools/import_anatomy_gap_assets.py
+tools/import_anatomy_into_base_scene.py
 tools/import_anatomy_supplement_obj.py
 tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
