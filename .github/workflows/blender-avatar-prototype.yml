@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Blender runtime dependencies
         run: |
           sudo apt-get update
@@ -138,7 +138,7 @@ jobs:
           cp docs/anatomy/PROVISIONAL_USER_SKULL_ATTACHMENT.md "$RUNNER_TEMP/package/anatomy/"
           cp docs/anatomy/TMJ_BLENDER_CI_SCOPE_RU.md "$RUNNER_TEMP/package/anatomy/"
       - name: Upload Blender scene, prototype image and reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AutoMindAI-MHR126-SKULL-PROTOTYPE
           path: ${{ runner.temp }}/package/
