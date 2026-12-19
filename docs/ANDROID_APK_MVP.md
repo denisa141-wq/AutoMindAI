@@ -9,7 +9,7 @@ The Android app is a mobile client for the existing AutoMindAI runtime, not a po
 - JSON chat transport using OkHttp.
 - Russian speech input through the Android speech-recognition service.
 - Russian text-to-speech through Android TextToSpeech.
-- Device hardware/runtime profile display is retained in the runtime package for diagnostics and will be brought into the main screen in a later increment.
+- Device hardware/runtime profile and versioned telemetry are displayed in the chat screen, preserving the existing Android diagnostics functionality.
 
 ## WebSocket message contract
 
