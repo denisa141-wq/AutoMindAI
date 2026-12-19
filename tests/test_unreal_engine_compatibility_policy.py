@@ -14,6 +14,8 @@ def test_policy_declares_ue5_family_and_excludes_unverified_major_versions():
     assert policy["supported_major_versions"] == [5]
     assert policy["minimum_version"] == "5.0"
     assert policy["maximum_target_version"] == "5.9"
+    assert policy["latest_released_version"] == "5.9.0"
+    assert policy["latest_released_date"] == "2026-12-10"
     assert policy["future_minor_versions_require_audit"] is True
     assert policy["future_major_versions_require_audit"] is True
     assert policy["native_validation"]["required"] is True
@@ -30,6 +32,11 @@ def test_policy_has_explicit_legacy_modern_and_forward_ue5_bands():
         "UE5Modern": "5.4-5.6",
         "UE5Latest": "5.7-5.9",
     }
+
+
+def test_sample_project_defaults_to_latest_released_ue5_target():
+    project = json.loads((ROOT / "Unreal" / "AutoMindAICompanionSample" / "AutoMindAICompanionSample.uproject").read_text(encoding="utf-8"))
+    assert project["EngineAssociation"] == "5.9"
 
 
 def test_runtime_compatibility_header_does_not_pin_minor_version():
