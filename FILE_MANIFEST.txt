@@ -133,8 +133,8 @@ assets/user_skull_stl_source.v1.json
 blender-compatibility.json
 config/default.ini
 docs/ADAPTIVE_AVATAR_QUALITY.md
-docs/AGENT_SELF_LEARNING_INTEGRATION_RU.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
+docs/AGENT_SELF_LEARNING_INTEGRATION_RU.md
 docs/AI_CHAT.md
 docs/AI_CORE.md
 docs/AI_MEMORY.md
