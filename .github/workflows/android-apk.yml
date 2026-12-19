@@ -75,4 +75,5 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none
           disable-animations: true
+          working-directory: android
           script: gradle --no-daemon :app:connectedDebugAndroidTest
