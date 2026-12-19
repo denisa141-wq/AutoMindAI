@@ -37,16 +37,20 @@ jobs:
       matrix:
         include:
           - version: "4.2.23"
-            series: "4.2"
+            build_tag: "42"
+            build_revision: "d0cbe84903e8"
             channel: "legacy LTS baseline (EOL)"
           - version: "4.5.18"
-            series: "4.5"
+            build_tag: "45"
+            build_revision: "4b433dc91dcc"
             channel: "maintained LTS"
           - version: "5.2.6"
-            series: "5.2"
+            build_tag: "52"
+            build_revision: "7ff2de0bb2c1"
             channel: "maintained LTS"
           - version: "5.3.1"
-            series: "5.3"
+            build_tag: "53"
+            build_revision: "6dba84d904e6"
             channel: "latest stable"
     steps:
       - uses: actions/checkout@v7
@@ -60,16 +64,21 @@ jobs:
         shell: bash
         env:
           BLENDER_VERSION: ${{ matrix.version }}
-          BLENDER_SERIES: ${{ matrix.series }}
+          BLENDER_BUILD_TAG: ${{ matrix.build_tag }}
+          BLENDER_BUILD_REVISION: ${{ matrix.build_revision }}
         run: |
           set -euo pipefail
-          archive="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
-          base="https://download.blender.org/release/Blender${BLENDER_SERIES}"
+          archive="blender-${BLENDER_VERSION}-stable+v${BLENDER_BUILD_TAG}.${BLENDER_BUILD_REVISION}-linux.x64-release.tar.xz"
+          base="https://cdn.builder.blender.org/download/daily"
           curl --fail --location --retry 3 --user-agent "AutoMindAI-CI/1.0 (+https://github.com/denisa141-wq/AutoMindAI)" "$base/$archive" -o "$RUNNER_TEMP/$archive"
-          curl --fail --location --retry 3 --user-agent "AutoMindAI-CI/1.0 (+https://github.com/denisa141-wq/AutoMindAI)" "$base/blender-${BLENDER_VERSION}.sha256" -o "$RUNNER_TEMP/blender.sha256"
-          grep -F "$archive" "$RUNNER_TEMP/blender.sha256" > "$RUNNER_TEMP/blender-check.sha256"
-          test -s "$RUNNER_TEMP/blender-check.sha256"
-          (cd "$RUNNER_TEMP" && sha256sum --check blender-check.sha256)
+          curl --fail --location --retry 3 --user-agent "AutoMindAI-CI/1.0 (+https://github.com/denisa141-wq/AutoMindAI)" "$base/$archive.sha256" -o "$RUNNER_TEMP/blender.sha256"
+          expected="$(awk 'NR == 1 { print $1 }' "$RUNNER_TEMP/blender.sha256")"
+          if ! [[ "$expected" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "Invalid SHA-256 manifest for pinned Blender build: $archive" >&2
+            exit 1
+          fi
+          printf '%s  %s\n' "$expected" "$RUNNER_TEMP/$archive" | sha256sum --check --status
+          echo "Verified official Blender stable build $BLENDER_VERSION ($BLENDER_BUILD_REVISION)"
           mkdir -p "$RUNNER_TEMP/blender"
           tar -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/blender" --strip-components=1
           echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
