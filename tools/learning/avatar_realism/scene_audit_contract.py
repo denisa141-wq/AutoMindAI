@@ -21,9 +21,12 @@ def validate_scene_report(
         return ["expression map must be a JSON object"], []
 
     required_joints = rig_manifest.get("required_joints")
+    required_joints_valid = (
+        isinstance(required_joints, list)
+        and all(isinstance(name, str) and name for name in required_joints)
+    )
     if (
-        not isinstance(required_joints, list)
-        or not all(isinstance(name, str) and name for name in required_joints)
+        not required_joints_valid
         or len(required_joints) != EXPECTED_BONE_COUNT
         or len(set(required_joints)) != EXPECTED_BONE_COUNT
     ):
@@ -38,14 +41,15 @@ def validate_scene_report(
     if not isinstance(bone_names, list):
         bone_names = []
         errors.append("bone_names must be a list")
+    bone_names_valid = all(isinstance(name, str) and name for name in bone_names)
     if (
-        not all(isinstance(name, str) and name for name in bone_names)
+        not bone_names_valid
         or len(bone_names) != EXPECTED_BONE_COUNT
         or len(set(bone_names)) != len(bone_names)
     ):
         errors.append("scene bone names must contain 126 unique entries")
 
-    if isinstance(required_joints, list):
+    if required_joints_valid and bone_names_valid:
         missing = sorted(set(required_joints) - set(bone_names))
         if missing:
             errors.append(f"scene is missing required native joints: {missing[:12]}")
