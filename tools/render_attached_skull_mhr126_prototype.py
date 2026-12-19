@@ -108,29 +108,48 @@ def main():
         for c in list(joint.users_collection): c.objects.unlink(joint)
         preview.objects.link(joint)
 
-    # Camera, lights and render are disposable presentation elements.
-    scene.render.engine="BLENDER_EEVEE_NEXT"
-    scene.render.resolution_x=1500; scene.render.resolution_y=1800; scene.render.resolution_percentage=100
+    # Robust preview rendering: evaluate multiple orthographic views and keep
+    # the view with the greatest visible geometry. Reject empty/blank renders.
+    import numpy as np
+    scene.render.engine="BLENDER_WORKBENCH"
+    scene.display.shading.light="STUDIO"
+    scene.display.shading.color_type="MATERIAL"
+    scene.display.shading.show_shadows=True
+    scene.display.shading.show_cavity=True
+    scene.display.shading.cavity_type="BOTH"
+    scene.render.resolution_x=640; scene.render.resolution_y=768; scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"; scene.render.image_settings.color_mode="RGBA"
     scene.render.film_transparent=False
-    scene.view_settings.view_transform="AgX"
     scene.render.image_settings.compression=20
-    world=scene.world or bpy.data.worlds.new("AutoMindAI_Prototype_World")
-    scene.world=world; world.use_nodes=True
-    world.node_tree.nodes["Background"].inputs["Color"].default_value=(0.018,0.025,0.04,1)
-    world.node_tree.nodes["Background"].inputs["Strength"].default_value=0.35
-
-    ld=bpy.data.lights.new("Prototype_Key","AREA"); lo_obj=bpy.data.objects.new("Prototype_Key",ld); scene.collection.objects.link(lo_obj)
-    lo_obj.location=center+Vector((span*1.1,-span*1.6,span*1.2)); ld.energy=span*span*3.0; ld.size=span*0.8
-    fd=bpy.data.lights.new("Prototype_Fill","AREA"); fo=bpy.data.objects.new("Prototype_Fill",fd); scene.collection.objects.link(fo)
-    fo.location=center+Vector((-span,-span,span*0.25)); fd.energy=span*span*1.1; fd.size=span
     cd=bpy.data.cameras.new("Prototype_Camera"); cam=bpy.data.objects.new("Prototype_Camera",cd); scene.collection.objects.link(cam)
-    cam.location=center+Vector((span*0.12,-span*3.3,span*0.12))
-    cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
-    cd.type="ORTHO"; cd.ortho_scale=span*1.22; scene.camera=cam
-    scene.render.filepath=str(a.output_png.resolve())
+    cd.type="ORTHO"; cd.ortho_scale=span*1.35; scene.camera=cam
     a.output_png.parent.mkdir(parents=True,exist_ok=True)
+    candidates=[]
+    directions=(Vector((0,-1,0)),Vector((1,0,0)),Vector((0,0,1)),Vector((0,1,0)),Vector((-1,0,0)))
+    for index,direction in enumerate(directions):
+        cam.location=center+direction.normalized()*span*3.5
+        cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
+        probe=a.output_png.with_name(f".prototype_view_{index}.png")
+        scene.render.filepath=str(probe.resolve())
+        bpy.ops.render.render(write_still=True)
+        img=bpy.data.images.load(str(probe.resolve()),check_existing=False)
+        pixels=np.asarray(img.pixels[:],dtype=np.float32).reshape((-1,4))
+        rgb=pixels[:,:3]
+        corner=np.median(np.asarray([rgb[0],rgb[639],rgb[-640],rgb[-1]]),axis=0)
+        visible=int((np.linalg.norm(rgb-corner,axis=1)>0.075).sum())
+        candidates.append((visible,index,probe))
+        bpy.data.images.remove(img)
+    visible_pixels,best_index,best_probe=max(candidates,key=lambda item:item[0])
+    if visible_pixels<1000:
+        raise RuntimeError(f"Prototype render is effectively blank: only {visible_pixels} foreground pixels")
+    best_direction=directions[best_index]
+    cam.location=center+best_direction.normalized()*span*3.5
+    cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
+    scene.render.resolution_x=1500; scene.render.resolution_y=1800; scene.render.resolution_percentage=100
+    scene.render.filepath=str(a.output_png.resolve())
     bpy.ops.render.render(write_still=True)
+    for _,_,probe in candidates:
+        if probe.exists(): probe.unlink()
 
     report={
       "status":"PROTOTYPE_RENDER_CREATED",
@@ -139,6 +158,8 @@ def main():
       "cranium_parent_bone":cranium.parent_bone,"mandible_parent_bone":mandible.parent_bone,
       "body_surface_meshes_rendered":len(body),
       "preview_bone_guides":len(rig.data.bones),
+      "render_non_background_pixels":visible_pixels,
+      "selected_camera_view":best_index,
       "source_meshes_and_weights":"preserved; preview materials applied to copied mesh datablocks only",
       "anatomical_registration":"NOT_VALIDATED",
       "source_units_axes_handedness":"UNKNOWN",
