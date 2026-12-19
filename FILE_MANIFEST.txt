@@ -9,10 +9,12 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
+.github/workflows/avatar-realism-learning.yml
 .github/workflows/blender-avatar-prototype.yml
 .github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/bonehub-skull-provenance.yml
 .github/workflows/ci.yml
+.github/workflows/cloud-anatomy-stl-import-audit.yml
 .github/workflows/ecorche-anatomy-reference.yml
 .github/workflows/external-anatomy-gap-import.yml
 .github/workflows/legacy-66bone-history-audit.yml
@@ -167,6 +169,7 @@ docs/AVATAR_MUSCLE_SYSTEM_STAGE1.md
 docs/AVATAR_ORAL_ANATOMY.md
 docs/AVATAR_PROPORTION_CORRECTION_STAGE4.md
 docs/AVATAR_PROPORTION_LANDMARKS_STAGE2.md
+docs/AVATAR_REALISM_LEARNING_RU.md
 docs/AVATAR_RIGGING_GUIDE.md
 docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
 docs/AVATAR_SKELETON_STAGE1.md
@@ -564,10 +567,13 @@ tests/test_audio2face_ue_bridge_contract.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
+tests/test_avatar_glb_audit.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_proportion_landmarks_stage2.py
 tests/test_avatar_proportion_measurement_stage3.py
+tests/test_avatar_realism_profile.py
 tests/test_avatar_runtime_morph_contract.py
+tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
@@ -637,6 +643,8 @@ tools/anatomy/validate_skull_landmark_registry.py
 tools/attach_user_skull_stl_mhr126.py
 tools/attach_visible_human_skull_to_mhr126.py
 tools/audit_anatomy_v2_archive.py
+tools/audit_existing_avatar_glb.py
+tools/audit_existing_avatar_scene.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
 tools/audit_mhr_bind_pose.py
@@ -657,6 +665,7 @@ tools/build_female_soft_tissue_calibration_workspace.py
 tools/build_skull_mhr_calibration_scene.py
 tools/calibrate_mhr_175cm_disposable.py
 tools/canora_worker.py
+tools/ci/run_anatomy_stl_import_audit.py
 tools/cleanup_repo.sh
 tools/compose_blender_prototype_panels.py
 tools/create_avatar_preview_gif.py
@@ -676,6 +685,9 @@ tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
 tools/learning/agent_lightning/trajectory_export.py
+tools/learning/avatar_realism/realism_profile.json
+tools/learning/avatar_realism/scene_audit_contract.py
+tools/learning/avatar_realism/validate_profile.py
 tools/mhr_parent_chain.py
 tools/qwen3_tts_worker.py
 tools/render_attached_skull_mhr126_prototype.py

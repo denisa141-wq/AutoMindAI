@@ -148,3 +148,41 @@
 - Эвристическое обнаружение PII не гарантирует обнаружение всех персональных данных; поэтому по умолчанию разрешены только синтетические записи. Для реальных данных необходима отдельная политика/проверка и конкретное creator approval.
 - Код пока не связан с AgentOrchestrator, avatar events или BackgroundJobService.
 - Production model, prompts, memory, MHR rig, Skin Weights и Unreal assets не изменялись.
+
+
+---
+
+# Дополнение — Avatar Realism Lab (19.12.2026)
+
+- Добавлен отдельный план обучения улучшению реалистичности цифрового человека: анатомия/силуэт, кожа и SSS, глаза, волосы/брови, лицевая анимация, skinning, мышечная деформация, одежда, движения, свет/рендер и LOD/производительность.
+- Добавлен машиночитаемый профиль `tools/learning/avatar_realism/realism_profile.json` и stdlib-валидатор.
+- Контракт закрепляет Blender 5.3.1, MHR-126 как authoritative rig, исторический 66-bone inventory, запрет автоматического переноса Skin Weights между несовместимыми ригами и сохранение AvatarFaceAnimationComponent/FaceCurveDriverComponent.
+- Promotion candidate assets запрещён автоматически: требуются baseline, лицензии/provenance, asset hashes, rig/skinning/deformation/performance reports, rollback reference и явное подтверждение создателя.
+- Добавлены 10 тестов профиля реалистичности, 13 тестов read-only аудита существующей сцены и отдельные GitHub Actions проверки.
+- Это план и проверка конфигурационного контракта. Геометрия, текстуры, волосы, материалы и анимации пока автоматически не улучшались; baseline render и Blender automation ещё не подключены.
+- UE 5.6 Editor/runtime: SKIPPED.
+
+
+---
+
+# Дополнение — read-only аудит существующего аватара (19.12.2026)
+
+- Разработка продолжена от существующих AutoMindAI avatar assets и официального MHR-126, а не с создания нового персонажа.
+- Добавлен Blender-аудитор сцены: проверяет 126 уникальных костей и все обязательные joint names, единственный root, иерархию `c_jaw -> c_head`, armature binding, Skin Weights, пустые вершины, некорректные значения и dangling vertex groups.
+- Отдельно проверяются mapped facial shape keys по `mhr_expression_map_v1.json`; неполное покрытие обозначается предупреждением, не маскируется как PASS.
+- Аудитор работает read-only: не меняет исходный .blend, mesh datablocks, bind pose, rig, материалы или веса и не сохраняет сцену. В отчёт включается SHA-256 исходной сцены.
+- Проверка подключена к Blender 4.2.23/4.5.18/5.2.6/5.3.1 compatibility matrix. Blender 5.3.1 остаётся primary production default.
+- Добавлены contract unit tests и отдельный Python CI запуск. Blender API аудит не считается выполненным локально до фактического запуска в Blender CI.
+- Мышечная и сухожильно-связочная деформация остаются отдельными незакрытыми критериями: текущий registry описывает coarse segment bindings, surface landmarks и production deformation ещё не подтверждены.
+- UE 5.6 Editor/runtime: SKIPPED.
+
+
+- Дополнительная защита существующего персонажа: Avatar Realism Lab теперь привязан к `assets/avatar_identity_profile.json` (`automindai_female_primary_v1`) и требует `identity_lock=true`. Валидатор сверяет ID/lock с каноническим файлом; смена идентичности или снятие блокировки отклоняются. Исходный профиль внешности не изменён.
+
+- Аудит лицевой системы уточнён: semantic indices из `mhr_expression_map_v1.json` разрешаются через официальный каталог `mhr_face_expression_catalog_v1.json` в реальные FBX shape_N keys. Это исключает ложное предупреждение из-за того, что FBX использует индексные имена shape keys. Тесты проверяют и отсутствующие индексы каталога.
+
+
+- Уточнение объекта проверки: Blender scene audit запускается на импортированном официальном MHR LOD0 baseline, а новый GLB audit — на реально экспортируемом `automindai_mhr_primary_126.glb` из существующего pipeline. Проверка GLB охватывает 126 joints, иерархию, inverse bind matrices, skin binding, все веса и морф-таргеты, семантическую карту лица, SHA-256 и locked identity profile. Материалы/волосы/одежда не объявляются готовыми, если их нет в GLB.
+
+
+- Добавлены 9 unit tests для GLB аудита: корректная структура, 126 костей, обязательные имена, identity lock, нормализация весов, диапазон joint indices и соответствие semantic morph names. Отсутствие материалов/волос/одежды проверяется как явное предупреждение, а не скрывается под PASS.
