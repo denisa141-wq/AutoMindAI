@@ -68,6 +68,10 @@ jobs:
 
       - name: Run Android emulator instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub-hosted Linux runners without KVM reject -accel off by default.
+          # Explicitly opt into the emulator's TCG software CPU backend.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
