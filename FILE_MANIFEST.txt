@@ -27,7 +27,6 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/skull-coordinate-provenance.yml
 .github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
-.github/workflows/ue56-native-validation.yml
 .github/workflows/ue59-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
@@ -71,7 +70,6 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EyeOpticsMaterialCo
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrMuscleBindingRegistryComponent.h
-Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanion/UE59_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanion/unreal-engine-compatibility.json
 Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
@@ -238,7 +236,6 @@ docs/SPEECH_STUDIO_ESTUARY_INTEGRATION_AUDIT_RU.md
 docs/THIRD_PARTY_AVATAR_TECHNOLOGY_AUDIT.md
 docs/UE5_MIGRATION_AUDIT_AND_18_STAGE_PLAN.md
 docs/UNIVERSAL_AVATAR_MANAGER.md
-docs/UNREAL_ENGINE_5_6_VALIDATION.md
 docs/VOICE_ACTIVITY_DETECTION.md
 docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
