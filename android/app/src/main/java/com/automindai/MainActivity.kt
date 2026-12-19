@@ -67,7 +67,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(statusView, matchWrap())
         endpointInput = EditText(this).apply {
             hint = "wss://адрес-сервера/ws"
-            singleLine = true
+            setSingleLine(true)
             textSize = 14f
         }
         root.addView(endpointInput, matchWrap())
