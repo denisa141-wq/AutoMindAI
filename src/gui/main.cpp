@@ -3,6 +3,7 @@
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
 #include "backup_controller.hpp"
+#include "learning_controller.hpp"
 #include "runtime/hardware_sensor_worker.hpp"
 #include "runtime/hardware_telemetry_aggregator.hpp"
 #include "runtime/hardware_upgrade_advisor.hpp"
@@ -204,8 +205,10 @@ int main(int argc, char* argv[]) {
     QQmlApplicationEngine engine;
     TrayController trayController(&app);
     BackupController backupController(QString::fromStdString(configPath.string()));
+    LearningController learningController(QString::fromStdString(configPath.string()));
     engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
     engine.rootContext()->setContextProperty(QStringLiteral("backupController"), &backupController);
+    engine.rootContext()->setContextProperty(QStringLiteral("learningController"), &learningController);
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);
