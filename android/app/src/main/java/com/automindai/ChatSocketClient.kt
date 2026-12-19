@@ -23,7 +23,13 @@ class ChatSocketClient(
     @Synchronized
     fun connect(endpoint: String) {
         disconnect()
-        val request = Request.Builder().url(endpoint).build()
+        val request = try {
+            Request.Builder().url(endpoint).build()
+        } catch (_: IllegalArgumentException) {
+            onState("Некорректный адрес")
+            onError("Некорректный WebSocket-адрес. Проверьте адрес сервера.")
+            return
+        }
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 onState("Подключено к AutoMindAI")
