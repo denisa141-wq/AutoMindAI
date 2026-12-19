@@ -111,6 +111,41 @@ int main() {
     }
 
     {
+        BackgroundJobStore store(root / "partial-handlers.state");
+        std::string error;
+        assert(store.load(&error));
+        ResourceTaskScheduler scheduler;
+        AiTaskPolicy policy;
+        policy.max_parallel_tasks = 1U;
+        policy.allow_background_heavy_tasks = true;
+        policy.memory_budget_known = true;
+        policy.available_task_memory_mb = 1024U;
+        scheduler.update_policy(policy);
+
+        BackgroundJobService service(store, scheduler);
+        assert(!service.start(&error)); // zero handlers must fail closed
+        assert(service.register_handler(LearningJobKind::Research, 128U,
+            [](const LearningJob&, LearningJobExecution&, std::stop_token) {
+                return BackgroundJobOutcome::completed();
+            }, &error));
+        assert(service.start(&error)); // one trusted handler is sufficient
+
+        const auto unsupported =
+            store.enqueue(LearningJobKind::CodeAnalysis, "analysis/not-yet-supported", &error);
+        const auto supported =
+            store.enqueue(LearningJobKind::Research, "research/supported", &error);
+        assert(unsupported.has_value() && supported.has_value());
+
+        service.set_enabled(true);
+        assert(service.run_one(100ms, &error));
+        const auto skipped = store.find(*unsupported);
+        const auto completed = store.find(*supported);
+        assert(skipped && skipped->state == LearningJobState::Queued);
+        assert(completed && completed->state == LearningJobState::Completed);
+        service.stop();
+    }
+
+    {
         BackgroundJobStore store(root / "threaded.state");
         std::string error;
         assert(store.load(&error));
