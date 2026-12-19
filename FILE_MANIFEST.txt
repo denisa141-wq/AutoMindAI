@@ -33,6 +33,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -566,6 +567,7 @@ tests/test_audio2face_ue_bridge_contract.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
+tests/test_avatar_glb_audit.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_proportion_landmarks_stage2.py
 tests/test_avatar_proportion_measurement_stage3.py
@@ -641,6 +643,7 @@ tools/anatomy/validate_skull_landmark_registry.py
 tools/attach_user_skull_stl_mhr126.py
 tools/attach_visible_human_skull_to_mhr126.py
 tools/audit_anatomy_v2_archive.py
+tools/audit_existing_avatar_glb.py
 tools/audit_existing_avatar_scene.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
@@ -709,4 +712,3 @@ tools/verify_bonehub_skull_source_match.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
