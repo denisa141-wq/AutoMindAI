@@ -35,6 +35,7 @@ int main() {
 
     // Simulate process exit while the job is marked Running. Startup must
     // recover it as Paused and retain the last durable checkpoint.
+    {
     BackgroundJobStore restored(state_file);
     assert(restored.load(&error));
     {
@@ -65,6 +66,7 @@ int main() {
     }
     assert(!restored.load(&error));
     assert(restored.find(*second).has_value());
+    }
 
     fs::remove_all(root, ec);
     return 0;
