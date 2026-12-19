@@ -112,3 +112,18 @@
 
 Все изменения находятся только в ветке «обучение». `main` не изменён. PR и слияние не выполнялись.
 - 2026-12-19: Windows x64 и Win32 CI выявили единый сбой `background_job_store_tests`: после чтения состояния загрузчик пытался заменить файл восстановления, пока `std::ifstream` ещё держал его открытым. На Windows `MoveFileExW` не мог заменить занятый файл. Поток теперь закрывается после успешного чтения и до атомарной записи восстановленного состояния; проверка `fail()` после EOF не используется, поскольку EOF штатно устанавливает failbit. Повторный CI для исправления ожидается.
+
+
+---
+
+# Дополнение — интеграция самостоятельного обучения агента, 19.12.2026
+
+- Проведён обзор Microsoft Agent Lightning v1.0, Letta/Letta Code, Amica и Utsuwa.
+- Для экспериментов по оптимизации поведения выбран Agent Lightning (MIT) как отдельный training plane. Он не добавляется в C++/Android runtime как обязательная зависимость: его training stack использует отдельные компоненты и GPU-oriented setup.
+- Letta/Letta Code (Apache-2.0) не добавляется как вторая система памяти: в AutoMindAI уже есть LocalKnowledgeStore, SemanticMemory, MemoryCandidateExtractor, MemoryReconciler и review queue.
+- Amica (MIT) остаётся техническим ориентиром для 3D conversational interface. Utsuwa (AGPL-3.0-or-later) не копируется и не вендорится без отдельного лицензионного решения.
+- Подробная архитектура, data/privacy gates, reward criteria, rollout boundary, rollback и критерии приёмки описаны в docs/AGENT_SELF_LEARNING_INTEGRATION_RU.md.
+- На этом этапе добавлено исследование и решение по архитектуре, а не работающий trainer: Agent Lightning не установлен, training gateway, trajectory exporter, rollout capture и обучение модели не реализованы.
+- Данные реальных разговоров, персональная память, секреты и автомобильная диагностика не могут отправляться на training host без отдельного подтверждения создателя.
+- Обучение не может изменять production weights, prompts, память, MHR skeleton, Skin Weights или Unreal assets без отдельного подтверждения и проверенного rollback.
+- UE 5.6 Editor/runtime: SKIPPED.
