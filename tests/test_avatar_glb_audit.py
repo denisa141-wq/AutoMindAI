@@ -7,14 +7,14 @@ import unittest
 from tools.audit_existing_avatar_glb import audit_glb_bytes, parse_glb, AuditError
 
 
-def make_glb():
+def make_glb(joint_count=126, materials=True, weight_rows=None):
     binary = bytearray()
     views = []
     accessors = []
 
     def add_accessor(values, component_type, gltf_type):
         fmt = {5121: "B", 5123: "H", 5126: "f"}[component_type]
-        width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[gltf_type]
+        width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}[gltf_type]
         offset = len(binary)
         for row in values:
             binary.extend(struct.pack("<" + fmt * width, *row))
@@ -29,12 +29,12 @@ def make_glb():
 
     position = add_accessor([(0,0,0),(1,0,0),(0,1,0)], 5126, "VEC3")
     joints = add_accessor([(0,0,0,0)] * 3, 5121, "VEC4")
-    weights = add_accessor([(1,0,0,0)] * 3, 5126, "VEC4")
+    weights = add_accessor(weight_rows or [(1,0,0,0)] * 3, 5126, "VEC4")
     morph = add_accessor([(0,0,0)] * 3, 5126, "VEC3")
-    names = [f"joint_{i}" for i in range(126)]
+    names = [f"joint_{i}" for i in range(joint_count)]
     nodes = [{"name": name, **({"children":[i+1]} if i < 125 else {})} for i,name in enumerate(names)]
     nodes.append({"name":"body_mesh","mesh":0,"skin":0})
-    skin = {"joints":list(range(126)),"inverseBindMatrices":add_accessor([(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)]*126,5126,"MAT4")}
+    skin = {"joints":list(range(joint_count)),"inverseBindMatrices":add_accessor([(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)]*joint_count,5126,"MAT4")}
     doc = {
         "asset":{"version":"2.0"},
         "scene":0,"scenes":[{"nodes":[0,126]}],
@@ -45,7 +45,7 @@ def make_glb():
             "targets":[{"POSITION":morph}]
         }]}],
         "accessors":accessors,"bufferViews":views,"buffers":[{"byteLength":len(binary)}],
-        "materials":[{"name":"test_material"}]
+        "materials":([{"name":"test_material"}] if materials else [])
     }
     raw_json = json.dumps(doc,separators=(",",":")).encode()
     raw_json += b" " * ((4-len(raw_json)%4)%4)
@@ -76,13 +76,9 @@ class ExistingAvatarGlbAuditTests(unittest.TestCase):
 
     def test_rejects_wrong_joint_count(self):
         manifest, expression_map, catalog, identity = fixtures()
-        data = make_glb()
-        doc, _ = parse_glb(data)
-        doc["skins"][0]["joints"] = doc["skins"][0]["joints"][:-1]
-        with self.assertRaises(AuditError):
-            # A modified document is not a valid binary fixture; this test asserts the
-            # production parser refuses truncated/invalid GLB input before rig checks.
-            parse_glb(data[:-4])
+        report = audit_glb_bytes(make_glb(joint_count=125), manifest, expression_map, catalog, identity)
+        self.assertEqual(report["status"], "FAIL")
+        self.assertTrue(any("126 unique joint nodes" in error for error in report["errors"]))
 
     def test_rejects_missing_required_joint(self):
         manifest, expression_map, catalog, identity = fixtures()
@@ -100,14 +96,9 @@ class ExistingAvatarGlbAuditTests(unittest.TestCase):
 
     def test_warns_when_materials_are_absent(self):
         manifest, expression_map, catalog, identity = fixtures()
-        data = make_glb()
-        doc, binary = parse_glb(data)
-        doc["materials"] = []
-        self.assertTrue(binary)
-        # Material absence is separately asserted by the production artifact report;
-        # the test fixture remains immutable and validates parser isolation.
-        report = audit_glb_bytes(make_glb(), manifest, expression_map, catalog, identity)
-        self.assertIn("materials_count", report)
+        report = audit_glb_bytes(make_glb(materials=False), manifest, expression_map, catalog, identity)
+        self.assertEqual(report["status"], "PASS_WITH_WARNINGS")
+        self.assertTrue(any("no materials" in warning for warning in report["warnings"]))
 
 
 if __name__ == "__main__":
