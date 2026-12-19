@@ -157,6 +157,11 @@ bool BackgroundJobService::run_one(
         if (error) *error = "Claimed learning job could not be reloaded";
         return false;
     }
+    if (claimed->kind != pending.kind) {
+        (void)execution->pause("Job kind changed while another consumer claimed the queue");
+        if (error) *error = "Claimed job kind did not match the selected handler";
+        return false;
+    }
 
     BackgroundJobOutcome outcome;
     try {
@@ -195,9 +200,7 @@ void BackgroundJobService::worker_loop(std::stop_token stop_token) noexcept {
     while (!stop_token.stop_requested()) {
         {
             std::unique_lock lock(mutex_);
-            changed_.wait_for(lock, std::chrono::milliseconds(100), [this, &stop_token] {
-                return enabled_ || stop_token.stop_requested();
-            });
+            changed_.wait_for(lock, std::chrono::milliseconds(100));
             if (stop_token.stop_requested()) break;
             if (!enabled_) continue;
         }
