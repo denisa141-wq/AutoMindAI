@@ -264,6 +264,10 @@ bool BackgroundJobStore::persist_locked(
 
 bool BackgroundJobStore::load(std::string* error) {
     std::lock_guard lock(mutex_);
+    if (state_file_.empty()) {
+        if (error) *error = "Job state file path is empty";
+        return false;
+    }
     if (!process_lock_) {
         std::error_code directory_error;
         const auto parent = state_file_.parent_path();
