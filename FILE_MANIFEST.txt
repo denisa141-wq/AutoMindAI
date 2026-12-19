@@ -9,6 +9,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
+.github/workflows/avatar-realism-learning.yml
 .github/workflows/blender-avatar-prototype.yml
 .github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/bonehub-skull-provenance.yml
@@ -167,6 +168,7 @@ docs/AVATAR_MUSCLE_SYSTEM_STAGE1.md
 docs/AVATAR_ORAL_ANATOMY.md
 docs/AVATAR_PROPORTION_CORRECTION_STAGE4.md
 docs/AVATAR_PROPORTION_LANDMARKS_STAGE2.md
+docs/AVATAR_REALISM_LEARNING_RU.md
 docs/AVATAR_RIGGING_GUIDE.md
 docs/AVATAR_RUNTIME_MORPH_CONTRACT.md
 docs/AVATAR_SKELETON_STAGE1.md
@@ -567,6 +569,7 @@ tests/test_avatar_anatomy_reference_stage1.py
 tests/test_avatar_production_readiness.py
 tests/test_avatar_proportion_landmarks_stage2.py
 tests/test_avatar_proportion_measurement_stage3.py
+tests/test_avatar_realism_profile.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
@@ -676,6 +679,8 @@ tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
 tools/learning/agent_lightning/trajectory_export.py
+tools/learning/avatar_realism/realism_profile.json
+tools/learning/avatar_realism/validate_profile.py
 tools/mhr_parent_chain.py
 tools/qwen3_tts_worker.py
 tools/render_attached_skull_mhr126_prototype.py
