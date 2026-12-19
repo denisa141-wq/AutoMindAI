@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <mutex>
 #include <string>
+#include <stdexcept>
 
 using namespace automind::learning;
 using namespace automind::runtime;
@@ -87,7 +88,17 @@ int main() {
         assert(failed->last_error == "Benchmark intentionally failed");
 
         // An exception from a trusted handler is contained and recorded.
-        assert(service.register_handler == service.register_handler); // compile-time API sanity
+        assert(service.register_handler(LearningJobKind::CodeAnalysis, 128U,
+            [](const LearningJob&, LearningJobExecution&, std::stop_token) -> BackgroundJobOutcome {
+                throw std::runtime_error("controlled test exception");
+            }, &error));
+        const auto exception_id =
+            store.enqueue(LearningJobKind::CodeAnalysis, "analysis/exception", &error);
+        assert(exception_id.has_value());
+        assert(service.run_one(100ms, &error));
+        const auto exception_job = store.find(*exception_id);
+        assert(exception_job && exception_job->state == LearningJobState::Failed);
+        assert(exception_job->last_error.find("controlled test exception") != std::string::npos);
         service.stop();
         assert(!service.running());
     }
