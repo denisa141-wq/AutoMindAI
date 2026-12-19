@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <charconv>
 #include <limits>
+#include <system_error>
 #include <unordered_set>
 #include <utility>
 
@@ -84,8 +85,13 @@ bool CreatorApprovalQueue::restore(const std::vector<ApprovalProposal>& proposal
 }
 
 SandboxQuotaPolicy::SandboxQuotaPolicy(SandboxQuota quota) : quota_(quota) {
-    quota_.initial_mib = std::max<std::uint64_t>(1U, quota_.initial_mib);
-    quota_.maximum_mib = std::max(quota_.initial_mib, quota_.maximum_mib);
+    constexpr std::uint64_t maximum_supported_mib = 16384U;
+    quota_.initial_mib = std::clamp<std::uint64_t>(
+        quota_.initial_mib, 1U, maximum_supported_mib);
+    quota_.maximum_mib = std::clamp<std::uint64_t>(
+        quota_.maximum_mib, quota_.initial_mib, maximum_supported_mib);
+    quota_.free_space_reserve_mib = std::min<std::uint64_t>(
+        quota_.free_space_reserve_mib, maximum_supported_mib);
 }
 
 std::uint64_t SandboxQuotaPolicy::allowed_mib(
