@@ -30,6 +30,12 @@ the later chestnut-hair/brown-eye concept.
 
 ## Channel names
 
+The canonical production contract contains 18 required channels. The manifest,
+platform-neutral controller, GLB adapter and Qt presentation bridge must expose
+the same names. Additional morph targets in imported assets are permitted as
+optional asset data; they are not runtime-controlled unless explicitly added to
+this contract.
+
 | Normalized channel | QML property | Meaning |
 | --- | --- | --- |
 | eye_blink_left / eye_blink_right | eyeBlinkLeft / eyeBlinkRight | Independent eyelid closure |
@@ -39,10 +45,17 @@ the later chestnut-hair/brown-eye concept.
 | mouth_frown_left / mouth_frown_right | mouthFrownLeft / mouthFrownRight | Frown |
 | jaw_open | jawOpen | Jaw opening |
 | mouth_pucker | mouthPucker | Lip rounding |
+| cheek_puff_left / cheek_puff_right | cheekPuffLeft / cheekPuffRight | Independent cheek inflation |
 | tongue_out / tongue_up / tongue_down / tongue_curl | tongueOut / tongueUp / tongueDown / tongueCurl | Tongue pose |
 
-All weights are normalized to [0, 1]. Emotion and speech calculations remain in
-AvatarController; render adapters only translate channels to asset-specific controls.
+All normalized runtime weights are finite and clamped to [0, 1]. The GLB adapter
+requires all 18 canonical names, binds by exact name rather than array position,
+and rejects missing, empty or duplicate names. Extra imported names are tolerated
+as optional asset channels and are not emitted by the AutoMindAI adapter. Emotion
+and speech calculations remain in AvatarController; render adapters only translate
+channels to asset-specific controls. The Meta MHR source adapter retains its separate
+signed [-1, 1] coefficient domain; conversion into this normalized runtime contract
+must be explicit at the integration boundary.
 
 ## Current adapter capabilities
 
