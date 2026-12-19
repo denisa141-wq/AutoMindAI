@@ -109,6 +109,16 @@ jobs:
           ratio=foreground/len(pixels)
           assert foreground>5000 and 0.002<ratio<0.98, f"Render appears blank or incorrectly framed: foreground={foreground}, ratio={ratio:.6f}"
           print("PROTOTYPE_RENDER_PASS",p.stat().st_size,"foreground_pixels",foreground,"ratio",ratio)
+          for panel_name in (".skull_panel.png",".mhr126_panel.png"):
+              panel=p.with_name(panel_name)
+              assert panel.is_file() and panel.stat().st_size>10000, f"Missing panel: {panel_name}"
+              im=Image.open(panel).convert("RGB")
+              px=list(im.getdata())
+              bg=px[0]
+              count=sum(1 for c in px if max(abs(c[i]-bg[i]) for i in range(3))>18)
+              frac=count/len(px)
+              assert count>10000 and 0.001<frac<0.98, f"{panel_name} is blank or misframed: {count} ({frac:.6f})"
+              print("PANEL_RENDER_PASS",panel_name,count,frac)
           PY
       - name: Assemble evidence and anatomy reference package
         run: |
