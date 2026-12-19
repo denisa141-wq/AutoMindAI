@@ -29,6 +29,9 @@ class MainActivitySmokeTest {
         onView(withHint("Введите сообщение…")).check(matches(isDisplayed()))
         onView(withText("Отправить")).check(matches(isDisplayed()))
         onView(withText("Голосовой ввод")).check(matches(isDisplayed()))
+        onView(withText(containsString("Android API:")))
+            .perform(scrollTo())
+            .check(matches(isDisplayed()))
     }
 
     @Test
