@@ -30,6 +30,11 @@ class ChatSocketClient(
             onError("Некорректный WebSocket-адрес. Проверьте адрес сервера.")
             return
         }
+        if (request.url.scheme != "wss") {
+            onState("Небезопасный адрес")
+            onError("Разрешены только защищённые WebSocket-адреса wss://.")
+            return
+        }
         webSocket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 onState("Подключено к AutoMindAI")
