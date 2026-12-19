@@ -1,0 +1,30 @@
+name: Agent learning trajectory contract
+
+on:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "tools/learning/agent_lightning/**"
+      - "tests/test_agent_lightning_trajectory_export.py"
+      - ".github/workflows/agent-learning-contract.yml"
+  pull_request:
+    paths:
+      - "tools/learning/agent_lightning/**"
+      - "tests/test_agent_lightning_trajectory_export.py"
+      - ".github/workflows/agent-learning-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trajectory-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile trajectory exporter
+        run: python -m py_compile tools/learning/agent_lightning/trajectory_export.py
+      - name: Run trajectory contract tests
+        run: python -m unittest discover -s tests -p "test_agent_lightning_trajectory_export.py" -v
