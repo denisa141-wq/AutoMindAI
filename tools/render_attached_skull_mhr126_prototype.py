@@ -138,7 +138,6 @@ def main():
             raise RuntimeError(f"Render output is missing or unexpectedly small: {probe}")
         visible=probe.stat().st_size
         candidates.append((visible,index,probe))
-        bpy.data.images.remove(img)
     visible_pixels,best_index,best_probe=max(candidates,key=lambda item:item[0])
     best_direction=directions[best_index]
     cam.location=center+best_direction.normalized()*span*3.5
