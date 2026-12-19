@@ -33,5 +33,4 @@ RECOVERED ORIGINAL GEOMETRY AND SCENE:
 NOT VERIFIED:
 - Blender scene opening, source object matrices, STL units, axis/handedness, anatomical left/right and condyle/fossa landmarks.
 - Exact global triangle-to-triangle distance, local joint clearance, neutral occlusion and jaw articulation.
-- Skin-weight transfer, facial runtime or Unreal Engine 5.6 runtime.
 - No external repository source was copied into AutoMindAI.
