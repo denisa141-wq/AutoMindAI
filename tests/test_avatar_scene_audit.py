@@ -58,6 +58,18 @@ class ExistingAvatarSceneAuditTests(unittest.TestCase):
         errors, _ = validate_scene_report(report, manifest, expressions)
         self.assertTrue(any("missing required native joints" in item for item in errors))
 
+    def test_rejects_malformed_joint_manifest_entries(self):
+        report, manifest, expressions = make_contract()
+        manifest["required_joints"][0] = {"unexpected": "object"}
+        errors, _ = validate_scene_report(report, manifest, expressions)
+        self.assertTrue(any("126 unique required joints" in item for item in errors))
+
+    def test_rejects_malformed_scene_bone_entries(self):
+        report, manifest, expressions = make_contract()
+        report["bone_names"][0] = {"unexpected": "object"}
+        errors, _ = validate_scene_report(report, manifest, expressions)
+        self.assertTrue(any("126 unique entries" in item for item in errors))
+
     def test_rejects_wrong_jaw_parent(self):
         report, manifest, expressions = make_contract()
         report["jaw_parent"] = "root"
