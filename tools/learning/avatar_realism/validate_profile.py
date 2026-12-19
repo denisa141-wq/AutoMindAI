@@ -23,7 +23,7 @@ REQUIRED_FACE_COMPONENTS = {
 }
 
 
-def validate_profile(profile: Any) -> list[str]:
+def validate_profile(profile: Any, identity_profile: Any = None) -> list[str]:
     errors: list[str] = []
     if not isinstance(profile, dict):
         return ["profile must be a JSON object"]
@@ -37,6 +37,18 @@ def validate_profile(profile: Any) -> list[str]:
         errors.append("creator approval must be required")
     if profile.get("preserve_existing_assets") is not True:
         errors.append("existing avatar assets must be preserved")
+    if profile.get("identity_profile_id") != "automindai_female_primary_v1":
+        errors.append("identity_profile_id must remain automindai_female_primary_v1")
+    if profile.get("identity_lock") is not True:
+        errors.append("the existing avatar identity lock must remain enabled")
+    if identity_profile is not None:
+        if not isinstance(identity_profile, dict):
+            errors.append("identity profile must be a JSON object")
+        else:
+            if identity_profile.get("profile_id") != profile.get("identity_profile_id"):
+                errors.append("Avatar Realism Lab must reference the repository's existing identity profile")
+            if identity_profile.get("identity_lock") is not True:
+                errors.append("repository avatar identity profile must remain locked")
 
     rig = profile.get("rig_contract")
     if not isinstance(rig, dict):
@@ -78,12 +90,14 @@ def validate_profile(profile: Any) -> list[str]:
 
 def main() -> int:
     path = Path(__file__).with_name("realism_profile.json")
+    identity_path = Path(__file__).resolve().parents[3] / "assets" / "avatar_identity_profile.json"
     try:
         profile = json.loads(path.read_text(encoding="utf-8"))
+        identity_profile = json.loads(identity_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        print(f"FAIL: cannot read profile: {exc}", file=sys.stderr)
+        print(f"FAIL: cannot read avatar profile: {exc}", file=sys.stderr)
         return 2
-    errors = validate_profile(profile)
+    errors = validate_profile(profile, identity_profile)
     if errors:
         for error in errors:
             print(f"FAIL: {error}", file=sys.stderr)
