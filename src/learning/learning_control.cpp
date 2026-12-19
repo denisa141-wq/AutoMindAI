@@ -70,11 +70,11 @@ BackgroundWorkDecision evaluate_background_work(
     if (context.foreground_busy) return {false, BackgroundPauseReason::ForegroundBusy};
     if (context.vehicle_diagnostics_active)
         return {false, BackgroundPauseReason::VehicleDiagnosticsActive};
-    if (context.resource_pressure == runtime::ResourcePressure::Severe ||
-        context.resource_pressure == runtime::ResourcePressure::Critical)
+    if (context.resource_pressure == automind::runtime::ResourcePressure::Severe ||
+        context.resource_pressure == automind::runtime::ResourcePressure::Critical)
         return {false, BackgroundPauseReason::ResourcePressure};
     if (context.heavy_task &&
-        (context.resource_pressure != runtime::ResourcePressure::Normal ||
+        (context.resource_pressure != automind::runtime::ResourcePressure::Normal ||
          !context.heavy_tasks_allowed))
         return {false, BackgroundPauseReason::HeavyTaskNotAllowed};
     return {true, BackgroundPauseReason::None};
