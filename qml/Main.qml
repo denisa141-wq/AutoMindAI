@@ -408,6 +408,8 @@ ApplicationWindow {
                                             Binding { target: avatar3dLoader.item; property: "mouthFrownRight"; value: avatarController.mouthFrownRight; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "jawOpen"; value: avatarController.jawOpen; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "mouthPucker"; value: avatarController.mouthPucker; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "cheekPuffLeft"; value: avatarController.cheekPuffLeft; when: avatar3dLoader.status === Loader.Ready }
+                                            Binding { target: avatar3dLoader.item; property: "cheekPuffRight"; value: avatarController.cheekPuffRight; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "tongueOut"; value: avatarController.tongueOut; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "tongueUp"; value: avatarController.tongueUp; when: avatar3dLoader.status === Loader.Ready }
                                             Binding { target: avatar3dLoader.item; property: "tongueDown"; value: avatarController.tongueDown; when: avatar3dLoader.status === Loader.Ready }
@@ -958,7 +960,6 @@ ApplicationWindow {
                                     }
                                 }
 
-
                                 GridLayout {
                                     Layout.fillWidth: true
                                     columns: width > 720 ? 2 : 1
@@ -1380,6 +1381,8 @@ ApplicationWindow {
                         Binding { target: dockAvatarLoader.item; property: "mouthFrownRight"; value: avatarController.mouthFrownRight; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "jawOpen"; value: avatarController.jawOpen; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "mouthPucker"; value: avatarController.mouthPucker; when: dockAvatarLoader.status === Loader.Ready }
+                         Binding { target: dockAvatarLoader.item; property: "cheekPuffLeft"; value: avatarController.cheekPuffLeft; when: dockAvatarLoader.status === Loader.Ready }
+                         Binding { target: dockAvatarLoader.item; property: "cheekPuffRight"; value: avatarController.cheekPuffRight; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "activity"; value: avatarController.activity; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "emotion"; value: avatarController.emotion; when: dockAvatarLoader.status === Loader.Ready }
                         Binding { target: dockAvatarLoader.item; property: "windStrength"; value: avatarController.windStrength; when: dockAvatarLoader.status === Loader.Ready }
