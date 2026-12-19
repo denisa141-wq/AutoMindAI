@@ -130,6 +130,12 @@ def audit_glb_bytes(
         errors.append(f"expected exactly one skin, got {len(skins)}")
     if len(meshes) < 1:
         errors.append("GLB must contain at least one mesh")
+    mesh_nodes = [
+        node for node in nodes
+        if isinstance(node, dict) and isinstance(node.get("mesh"), int)
+    ]
+    if not mesh_nodes or any(node.get("skin") != 0 for node in mesh_nodes):
+        errors.append("every mesh node must be bound to the canonical GLB skin")
 
     skin = skins[0] if len(skins) == 1 else {}
     joint_nodes = skin.get("joints", []) if isinstance(skin, dict) else []
@@ -245,6 +251,9 @@ def audit_glb_bytes(
             continue
         mesh_names.append(mesh.get("name", ""))
         targets = mesh.get("extras", {}).get("targetNames", []) if isinstance(mesh.get("extras"), dict) else []
+        if not isinstance(targets, list) or not all(isinstance(name, str) and name for name in targets):
+            errors.append("mesh.extras.targetNames must be a list of non-empty strings")
+            targets = []
         primitives = mesh.get("primitives", [])
         if not isinstance(primitives, list):
             errors.append("mesh primitives must be an array")
@@ -348,8 +357,8 @@ def audit_glb_bytes(
         warnings.append("no semantic facial coefficients mapped; facial control coverage NOT MEASURED")
 
     profile_id = identity_profile.get("profile_id")
-    if identity_profile.get("identity_lock") is not True or not isinstance(profile_id, str):
-        errors.append("canonical avatar identity profile must remain locked")
+    if profile_id != "automindai_female_primary_v1" or identity_profile.get("identity_lock") is not True:
+        errors.append("canonical avatar identity profile must remain automindai_female_primary_v1 and locked")
     if len(document.get("materials", [])) == 0:
         warnings.append("GLB contains no materials; photorealistic skin, hair and clothing appearance is NOT MEASURED")
     if not any("hair" in name.lower() for name in mesh_names):
