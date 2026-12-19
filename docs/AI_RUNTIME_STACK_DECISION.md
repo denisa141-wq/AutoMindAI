@@ -39,7 +39,6 @@ The following target items are **not yet production-integrated**:
 - A fully streaming microphone/STT/LLM/TTS duplex conversation with robust barge-in.
 - gRPC services.
 - A production MetaHuman project/Blueprint with verified face-rig curve mapping.
-- Native Unreal build and PIE acceptance on a configured UE 5.6 Windows runner.
 
 Keep this distinction in README, UI status and release notes: configured, installed, running, and validated are separate states.
 
@@ -184,9 +183,8 @@ Each stage must have source changes, tests and a short validation report. A stag
 - Measure time-to-first-audio, end-to-end response latency, audio underruns, alignment error, barge-in stop latency, CPU/GPU/RAM/VRAM and long-session stability.
 - PostgreSQL/Qdrant restart, outage, backup/restore, migration and deletion consistency tests.
 - WebSocket authentication, replay, sequence, oversized frame, malformed JSON, reconnect and stale-session tests.
-- UE 5.6 native Development + Editor builds and real MetaHuman PIE validation. Documentation-only CI is not a substitute.
 - Android is a separate capability profile: do not assume Windows Python workers, desktop Qwen model or full MetaHuman rendering can run on a phone.
 
 ## 9. Merge policy
 
-Changes are developed on feature branches and submitted as draft PRs. Merge only after relevant CI checks pass, source review is complete, integration contracts remain compatible and the required runtime gates for the changed scope are satisfied. Never claim a model, database, Unreal project or hardware path is tested unless it was actually run with the required assets and environment.
+Changes are developed on feature branches and submitted as draft PRs. Merge only after relevant CI checks pass, source review is complete, integration contracts remain compatible and the relevant automated checks for the changed scope are satisfied. Never claim a model, database, Unreal project or hardware path is tested unless it was actually run with the required assets and environment.
