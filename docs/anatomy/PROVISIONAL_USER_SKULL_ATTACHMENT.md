@@ -29,4 +29,3 @@ blender --background existing_mhr_scene.blend --python tools/attach_user_skull_s
   --report output/user_skull_mhr126_provisional.json
 ```
 
-Unreal Engine 5.6 Editor/runtime is `SKIPPED_BY_USER`, not passed.
