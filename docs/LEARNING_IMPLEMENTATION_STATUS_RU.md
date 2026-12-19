@@ -148,3 +148,16 @@
 - Эвристическое обнаружение PII не гарантирует обнаружение всех персональных данных; поэтому по умолчанию разрешены только синтетические записи. Для реальных данных необходима отдельная политика/проверка и конкретное creator approval.
 - Код пока не связан с AgentOrchestrator, avatar events или BackgroundJobService.
 - Production model, prompts, memory, MHR rig, Skin Weights и Unreal assets не изменялись.
+
+
+---
+
+# Дополнение — Avatar Realism Lab (19.12.2026)
+
+- Добавлен отдельный план обучения улучшению реалистичности цифрового человека: анатомия/силуэт, кожа и SSS, глаза, волосы/брови, лицевая анимация, skinning, мышечная деформация, одежда, движения, свет/рендер и LOD/производительность.
+- Добавлен машиночитаемый профиль `tools/learning/avatar_realism/realism_profile.json` и stdlib-валидатор.
+- Контракт закрепляет Blender 5.3.1, MHR-126 как authoritative rig, исторический 66-bone inventory, запрет автоматического переноса Skin Weights между несовместимыми ригами и сохранение AvatarFaceAnimationComponent/FaceCurveDriverComponent.
+- Promotion candidate assets запрещён автоматически: требуются baseline, лицензии/provenance, asset hashes, rig/skinning/deformation/performance reports, rollback reference и явное подтверждение создателя.
+- Добавлены 7 тестов контракта и отдельный GitHub Actions workflow.
+- Это план и проверка конфигурационного контракта. Геометрия, текстуры, волосы, материалы и анимации пока автоматически не улучшались; baseline render и Blender automation ещё не подключены.
+- UE 5.6 Editor/runtime: SKIPPED.
