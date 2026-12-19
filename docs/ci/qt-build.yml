@@ -27,6 +27,8 @@ jobs:
         uses: jurplel/install-qt-action@v4.5.0
         with:
           version: '6.12.1'
+          # Pin the upstream aqtinstall fix for Qt 6.11+ repository layout (merged PR #1000).
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@f383b3c7d9658e881bd8ce8810057393bd934ee1'
           host: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
