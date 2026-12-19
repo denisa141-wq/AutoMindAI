@@ -27,7 +27,8 @@ public:
                                   std::string data,
                                   std::string* error = nullptr);
     [[nodiscard]] bool complete(std::string* error = nullptr);
-    [[nodiscard]] bool pause(std::string reason = {}, std::string* error = nullptr);
+    [[nodiscard]] bool pause(std::string* error = nullptr);
+    [[nodiscard]] bool pause(std::string reason, std::string* error = nullptr);
     [[nodiscard]] bool fail(std::string reason,
                             std::string* error = nullptr);
 
