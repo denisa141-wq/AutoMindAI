@@ -143,6 +143,7 @@ jobs:
             --scene "$RUNNER_TEMP/mhr-report/native-import/MHR_LOD0_native.blend" \
             --rig-manifest assets/avatar_rig_manifest.json \
             --expression-map assets/mhr_expression_map_v1.json \
+            --expression-catalog assets/mhr_face_expression_catalog_v1.json \
             --report "$RUNNER_TEMP/mhr-report/existing_avatar_scene_audit.json"
 
       - name: Export canonical MHR-126 GLB without modifying source rig
