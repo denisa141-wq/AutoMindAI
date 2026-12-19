@@ -178,3 +178,5 @@
 
 
 - Дополнительная защита существующего персонажа: Avatar Realism Lab теперь привязан к `assets/avatar_identity_profile.json` (`automindai_female_primary_v1`) и требует `identity_lock=true`. Валидатор сверяет ID/lock с каноническим файлом; смена идентичности или снятие блокировки отклоняются. Исходный профиль внешности не изменён.
+
+- Аудит лицевой системы уточнён: semantic indices из `mhr_expression_map_v1.json` разрешаются через официальный каталог `mhr_face_expression_catalog_v1.json` в реальные FBX shape_N keys. Это исключает ложное предупреждение из-за того, что FBX использует индексные имена shape keys.
