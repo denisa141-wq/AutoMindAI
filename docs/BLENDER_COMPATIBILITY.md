@@ -1,22 +1,27 @@
-# Blender compatibility policy
+# Blender compatibility and production policy
 
-## Version targets
+## Production default
 
-The Blender pipeline is tested independently from Unreal Engine compatibility. The compatibility matrix is:
+**Blender 5.3.1 is the primary production version for AutoMindAI.** New Blender pipeline work, automated MHR imports/exports, and production scene validation must target this pinned stable build unless a task explicitly requires a compatibility check.
+
+The production build is pinned to Blender stable build reference `v53.6dba84d904e6`. CI downloads the exact build from the official Blender build CDN and verifies its published SHA-256 checksum before execution. This avoids relying on version-only archive URLs that may return HTTP 403 or point to a different build.
+
+## Compatibility matrix
 
 | Version | Role | Policy |
 |---|---|---|
-| 4.2.23 LTS | Existing baseline | Retained for reproducibility of earlier anatomy and MHR audit artifacts |
-| 5.2.6 LTS | Current LTS target | Preferred stable production target after its CI matrix job passes |
-| 5.3.1 | Latest stable target (18 Dec 2026) | Current feature target; promote to default only after the full MHR CI job passes |
+| 5.3.1 | Production default | Required primary pipeline validation |
+| 5.2.6 LTS | Maintained LTS compatibility | Required compatibility validation |
+| 4.5.18 LTS | Maintained LTS compatibility | Required compatibility validation |
+| 4.2.23 | Legacy baseline (EOL) | Retained for reproducibility and regression detection; not a production target |
 
-Blender 5.3 was released on 10 November 2026; corrective release 5.3.1 followed on 8 December 2026. Blender 5.2.6 LTS was released on 15 December 2026. See the [official Blender release notes](https://www.blender.org/download/releases/) and [Blender project milestones](https://projects.blender.org/blender/blender/milestones).
+The workflow pins each stable build by its official Blender build reference. Version labels alone are not considered sufficient provenance.
 
 ## Validation contract
 
-The `.github/workflows/blender-multi-version-compatibility.yml` workflow runs the same MHR pipeline on all three versions. It verifies official MHR asset checksums, imports all seven LODs, checks native hierarchy consistency, exports the canonical 126-bone rig, compares source/export geometry and skin-weight correspondence, and validates GLB skin/morph data.
+The `.github/workflows/blender-multi-version-compatibility.yml` workflow runs the same MHR pipeline on every matrix version. It verifies official MHR asset checksums, imports all seven LODs, checks native hierarchy consistency, exports the canonical 126-bone rig, compares source/export geometry and skin-weight correspondence, and validates GLB skin/morph data.
 
-A version is supported only after its own matrix job succeeds. A download or Blender version banner alone is not a compatibility result. The current workflow definition establishes test targets; it does not pre-empt CI results.
+The 5.3.1 production designation is the project default. Production sign-off remains conditional on its own full MHR CI job passing. A successful download or Blender version banner alone is not a compatibility result.
 
 ## Protected avatar data
 
@@ -26,6 +31,6 @@ The Blender upgrade must not rebuild or rename the MHR-126 skeleton, alter the s
 
 Blender core compatibility does not automatically prove compatibility of third-party add-ons, including MetaHuman import/export and RigLogic integrations. Each add-on must be checked against its own supported Blender versions and license before enabling it in the production pipeline.
 
-## Promotion rule
+## Promotion and rollback
 
-Keep the existing pinned Blender 4.2.23 workflows unchanged until the new matrix is green. Do not remove the old baseline or promote 5.3.1 to the sole production version until its import/export, weight-correspondence, and artifact checks pass.
+Use Blender 5.3.1 as the default production runtime after the pinned CI job is green. Keep 5.2.6 and 4.5.18 compatibility jobs available. Retain the 4.2.23 legacy baseline until the project explicitly retires the corresponding historical artifacts. If 5.3.1 fails a protected MHR validation, stop promotion and diagnose the disposable test output; do not modify source avatar assets to make the test pass.
