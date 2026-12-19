@@ -154,10 +154,23 @@ def audit_glb_bytes(
         joint_names.append(name)
 
     expected_joints = rig_manifest.get("required_joints")
-    if not isinstance(expected_joints, list) or len(expected_joints) != 126 or len(set(expected_joints)) != 126:
+    expected_joints_valid = (
+        isinstance(expected_joints, list)
+        and all(isinstance(name, str) and name for name in expected_joints)
+    )
+    if (
+        not expected_joints_valid
+        or len(expected_joints) != 126
+        or len(set(expected_joints)) != 126
+    ):
         errors.append("rig manifest must contain 126 unique required joints")
         expected_joints = []
-    if len(joint_nodes) != 126 or len(set(joint_nodes)) != 126:
+    joint_nodes_valid = all(type(index) is int for index in joint_nodes)
+    if (
+        not joint_nodes_valid
+        or len(joint_nodes) != 126
+        or len(set(joint_nodes)) != 126
+    ):
         errors.append("GLB skin must reference 126 unique joint nodes")
     if len(joint_names) != len(joint_nodes) or len(set(joint_names)) != len(joint_names):
         errors.append("GLB skin joint names must be present and unique")
@@ -314,7 +327,7 @@ def audit_glb_bytes(
                 errors.append("primitive targets must be an array")
                 primitive_targets = []
             morph_target_count += len(primitive_targets)
-            if targets and len(targets) != len(primitive_targets):
+            if len(targets) != len(primitive_targets):
                 errors.append("mesh.extras.targetNames count must match primitive morph target count")
             target_names = set(targets) if isinstance(targets, list) else set()
             for index in mapped_indices:
@@ -361,10 +374,10 @@ def audit_glb_bytes(
         errors.append("canonical avatar identity profile must remain automindai_female_primary_v1 and locked")
     if len(document.get("materials", [])) == 0:
         warnings.append("GLB contains no materials; photorealistic skin, hair and clothing appearance is NOT MEASURED")
-    if not any("hair" in name.lower() for name in mesh_names):
-        warnings.append("no hair mesh in this MHR body GLB; hair appearance is supplied by a separate renderer asset")
-    if not any("cloth" in name.lower() or "jacket" in name.lower() for name in mesh_names):
-        warnings.append("no clothing mesh in this MHR body GLB; clothing appearance is NOT MEASURED")
+    if not any("hair" in str(name).lower() for name in mesh_names):
+        warnings.append("no hair mesh in this MHR body GLB; hair asset presence and appearance are NOT MEASURED")
+    if not any("cloth" in str(name).lower() or "jacket" in str(name).lower() for name in mesh_names):
+        warnings.append("no clothing mesh in this MHR body GLB; clothing asset presence and appearance are NOT MEASURED")
 
     return {
         "schema_version": 1,
