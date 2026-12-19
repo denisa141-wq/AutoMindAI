@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-and-test:
-    name: ${{ matrix.os }} / Qt 6.8.3
+    name: ${{ matrix.os }} / Qt 6.12.1
     strategy:
       fail-fast: false
       matrix:
@@ -21,12 +21,12 @@ jobs:
             generator: Visual Studio 17 2022
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Install Qt 6.8.3
-        uses: jurplel/install-qt-action@v4
+      - name: Install Qt 6.12.1
+        uses: jurplel/install-qt-action@v4.5.0
         with:
-          version: '6.8.3'
+          version: '6.12.1'
           host: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
