@@ -71,14 +71,27 @@ int main() {
         assert(recovered && recovered->state == LearningJobState::Paused);
         assert(scheduler.active_tasks() == 0U);
 
+        // A zero estimate must never bypass the verified memory budget,
+        // even while background work is otherwise enabled.
+        policy.allow_background_heavy_tasks = true;
+        scheduler.update_policy(policy);
+        const auto zero_budget_id = store.enqueue(
+            LearningJobKind::Benchmark, "bench/job-zero-memory", &error);
+        assert(zero_budget_id.has_value());
+        auto zero_budget = bridge.start_next(5ms, 0U, &error);
+        assert(!zero_budget.has_value());
+        const auto zero_budget_job = store.find(*zero_budget_id);
+        assert(zero_budget_job && zero_budget_job->state == LearningJobState::Queued);
+
         policy.allow_background_heavy_tasks = false;
         scheduler.update_policy(policy);
         const auto blocked_id = store.enqueue(
             LearningJobKind::Benchmark, "bench/job-3", &error);
         assert(blocked_id.has_value());
-        auto blocked = bridge.start_next(5ms, 0U, &error);
+        auto blocked = bridge.start_next(5ms, 512U, &error);
         assert(!blocked.has_value());
-        assert(store.find(*blocked_id)->state == LearningJobState::Queued);
+        const auto blocked_job = store.find(*blocked_id);
+        assert(blocked_job && blocked_job->state == LearningJobState::Queued);
     }
 
     std::filesystem::remove_all(root, ec);
