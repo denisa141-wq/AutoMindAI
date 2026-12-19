@@ -12,15 +12,83 @@
 #include <utility>
 
 #ifdef _WIN32
+// windows.h is included below for the named lock implementation.
+#else
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+#endif
+
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
-#else
-#include <unistd.h>
 #endif
 
 namespace automind::learning {
+
+class BackgroundJobStoreLock final {
+public:
+    ~BackgroundJobStoreLock() {
+#ifdef _WIN32
+        if (handle_ != INVALID_HANDLE_VALUE) {
+            OVERLAPPED overlapped{};
+            UnlockFileEx(handle_, 0U, 1U, 0U, &overlapped);
+            CloseHandle(handle_);
+        }
+#else
+        if (descriptor_ >= 0) {
+            (void)::flock(descriptor_, LOCK_UN);
+            (void)::close(descriptor_);
+        }
+#endif
+    }
+
+    bool acquire(const std::filesystem::path& state_file, std::string* error) {
+        auto lock_path = state_file;
+        lock_path += ".lock";
+#ifdef _WIN32
+        handle_ = CreateFileW(lock_path.c_str(), GENERIC_READ | GENERIC_WRITE,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                              OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle_ == INVALID_HANDLE_VALUE) {
+            if (error) *error = "Cannot open learning job lock file";
+            return false;
+        }
+        OVERLAPPED overlapped{};
+        if (!LockFileEx(handle_, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                        0U, 1U, 0U, &overlapped)) {
+            if (error) *error = "Another process already owns this learning job store";
+            CloseHandle(handle_);
+            handle_ = INVALID_HANDLE_VALUE;
+            return false;
+        }
+#else
+        descriptor_ = ::open(lock_path.c_str(), O_CREAT | O_RDWR, S_IRUSR | S_IWUSR);
+        if (descriptor_ < 0) {
+            if (error) *error = "Cannot open learning job lock file";
+            return false;
+        }
+        if (::flock(descriptor_, LOCK_EX | LOCK_NB) != 0) {
+            if (error) *error = "Another process already owns this learning job store";
+            (void)::close(descriptor_);
+            descriptor_ = -1;
+            return false;
+        }
+#endif
+        return true;
+    }
+
+private:
+#ifdef _WIN32
+    HANDLE handle_{INVALID_HANDLE_VALUE};
+#else
+    int descriptor_{-1};
+#endif
+};
+
 namespace {
 
 constexpr std::size_t kMaxJobs = 5000U;
@@ -99,6 +167,8 @@ bool valid_state(unsigned int value) {
 
 BackgroundJobStore::BackgroundJobStore(std::filesystem::path state_file)
     : state_file_(std::move(state_file)) {}
+
+BackgroundJobStore::~BackgroundJobStore() = default;
 
 bool BackgroundJobStore::valid_text(
     const std::string& value, std::size_t max_size, bool allow_empty) {
@@ -194,6 +264,20 @@ bool BackgroundJobStore::persist_locked(
 
 bool BackgroundJobStore::load(std::string* error) {
     std::lock_guard lock(mutex_);
+    if (!process_lock_) {
+        std::error_code directory_error;
+        const auto parent = state_file_.parent_path();
+        if (!parent.empty()) {
+            std::filesystem::create_directories(parent, directory_error);
+            if (directory_error) {
+                if (error) *error = "Cannot create job state directory: " + directory_error.message();
+                return false;
+            }
+        }
+        auto candidate_lock = std::make_unique<BackgroundJobStoreLock>();
+        if (!candidate_lock->acquire(state_file_, error)) return false;
+        process_lock_ = std::move(candidate_lock);
+    }
     std::error_code ec;
     if (!std::filesystem::exists(state_file_, ec)) {
         if (ec) {
