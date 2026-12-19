@@ -41,16 +41,16 @@ int main() {
     assert(evaluate_background_work(context).reason ==
         BackgroundPauseReason::VehicleDiagnosticsActive);
     context.vehicle_diagnostics_active = false;
-    context.resource_pressure = runtime::ResourcePressure::Critical;
+    context.resource_pressure = automind::runtime::ResourcePressure::Critical;
     assert(evaluate_background_work(context).reason ==
         BackgroundPauseReason::ResourcePressure);
-    context.resource_pressure = runtime::ResourcePressure::Normal;
+    context.resource_pressure = automind::runtime::ResourcePressure::Normal;
     context.heavy_task = true;
     assert(evaluate_background_work(context).reason ==
         BackgroundPauseReason::HeavyTaskNotAllowed);
     context.heavy_tasks_allowed = true;
     assert(evaluate_background_work(context).may_run);
-    context.resource_pressure = runtime::ResourcePressure::Moderate;
+    context.resource_pressure = automind::runtime::ResourcePressure::Moderate;
     assert(evaluate_background_work(context).reason ==
         BackgroundPauseReason::HeavyTaskNotAllowed);
     context.heavy_task = false;
