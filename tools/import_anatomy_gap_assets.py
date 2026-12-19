@@ -36,7 +36,7 @@ EXPECTED = {
 }
 
 FEMALE_NODE_REQUIREMENTS = {
-    "skin", "breast_l", "breast_r", "uterus", "ovary_l", "ovary_r",
+    "breast_l", "breast_r", "uterus", "ovary_l", "ovary_r",
     "fallopian_tubes", "vagina", "pelvic_floor",
 }
 
@@ -501,6 +501,7 @@ def open_anatomy_female_import(args, report, source_map):
         obj["source_commit"] = "c050aa7b1bc56ceed668199b01ea017341928d7b"
     report["open_anatomy_female"] = {
         "catalog_entries": len(catalog),
+        "whole_body_skin_mesh_present": "skin" in names,
         "system_counts": counts,
         "mesh_objects": len(objects),
         "female_specific_nodes": sorted(FEMALE_NODE_REQUIREMENTS),

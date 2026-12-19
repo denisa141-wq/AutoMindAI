@@ -30,6 +30,7 @@ def finite_vector(value, length, label):
 
 
 def validate_layer(layer):
+    frame_missing = layer.get("coordinate_frame_status") != "VERIFIED"
     bones = layer.get("bones", [])
     if len(bones) != 8:
         raise ValueError(f"Expected 8 auxiliary records, got {len(bones)}")
@@ -39,11 +40,21 @@ def validate_layer(layer):
         pair = [b for b in bones if b.get("anatomical_structure") == structure]
         if len(pair) != 2 or {b.get("side") for b in pair} != REQUIRED_SIDES:
             raise ValueError(f"{structure}: expected exactly one left and one right record")
-    missing = []
+    missing = ["coordinate_frame_status"] if frame_missing else []
+    for row in bones:
+        if row.get("review_status") != "VERIFIED":
+            missing.append(f"{row.get('id', '<unknown>')}.review_status")
     for bone in bones:
-        for field in ("head_local_m", "tail_local_m", "orientation_local", "source_reference"):
+        for field in ("joint_center_local_m","head_local_m","tail_local_m","orientation_local","source_reference"):
             if bone.get(field) is None:
                 missing.append(f"{bone.get('id', '<unknown>')}.{field}")
+        source_ref = bone.get("source_reference")
+        if isinstance(source_ref, dict):
+            for key in ("uri","license","evidence"):
+                if not source_ref.get(key):
+                    missing.append(f"{bone.get('id', '<unknown>')}.source_reference.{key}")
+        else:
+            missing.append(f"{bone.get('id', '<unknown>')}.source_reference")
         if bone.get("deformation_enabled") is not False:
             raise ValueError(f"{bone.get('id')}: deformation must remain disabled")
     return missing
@@ -111,8 +122,7 @@ def main():
 
     if not args.fbx.is_file():
         raise FileNotFoundError(args.fbx)
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
+    objects_before=set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=str(args.fbx.resolve()), use_anim=False)
     armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
     if len(armatures) != 1 or len(armatures[0].data.bones) != EXPECTED_MHR_BONES:
@@ -140,10 +150,12 @@ def main():
         bone = data.edit_bones.new(record["id"])
         bone.head = head
         bone.tail = tail
+        bone.use_deform=False
         # Apply the reviewed local orientation as bone roll around its longitudinal axis.
         direction = (tail - head).normalized()
+        desired_z=quat @ Vector((0.0,0.0,1.0))
         desired_y = quat @ Vector((0.0, 1.0, 0.0))
-        roll_axis = desired_y - direction * desired_y.dot(direction)
+        roll_axis = desired_z - direction * desired_z.dot(direction)
         if roll_axis.length <= 1e-6:
             fallback = quat @ Vector((1.0, 0.0, 0.0))
             roll_axis = fallback - direction * fallback.dot(direction)
@@ -153,8 +165,9 @@ def main():
     bpy.ops.object.mode_set(mode="OBJECT")
 
     after = snapshot_source(source)
-    if before != after:
-        raise RuntimeError("Canonical MHR source armature or skin-weight inventory changed during build")
+    if before!=after: raise RuntimeError("Canonical MHR source armature or skin-weight inventory changed during build")
+    if set(bpy.data.objects) != objects_before | {obj}:
+        raise RuntimeError("Unexpected Blender objects were modified or created during auxiliary build")
     report.update({
         "status": "BUILT_ON_SEPARATE_ARMATURE",
         "generated_auxiliary_bones": len(data.bones),

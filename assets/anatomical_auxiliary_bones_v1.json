@@ -190,5 +190,6 @@
     "coordinates_populated": 0,
     "reviewed_bones": 0,
     "ready_for_runtime": false
-  }
+  },
+  "coordinate_frame_status": "UNVERIFIED"
 }

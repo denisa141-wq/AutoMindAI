@@ -7,6 +7,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
+.github/workflows/blender-avatar-prototype.yml
 .github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/bonehub-skull-provenance.yml
 .github/workflows/ci.yml
@@ -110,6 +111,7 @@ assets/facial_feature_development_v1.json
 assets/female_anatomy_geometry_source_map.v1.json
 assets/female_soft_tissue_anatomy_v1.json
 assets/full_skeleton_source_candidates_v1.json
+assets/head_neck_anatomy_assembly.v1.json
 assets/mhr_126_bone_catalog_ru.json
 assets/mhr_126_muscle_bindings.json
 assets/mhr_126_surface_calibration_queue.json
@@ -169,6 +171,7 @@ docs/BACKUP_APPLICATION_INTEGRATION.md
 docs/BACKUP_FOLLOWUP.md
 docs/BACKUP_KEY_MIGRATION_PLAN.md
 docs/BACKUP_RECOVERY.md
+docs/BLENDER_AVATAR_PROTOTYPE_RU.md
 docs/BLENDER_COMPATIBILITY.md
 docs/BUILD_RU.md
 docs/CANORA_SETUP_RU.md
@@ -629,6 +632,7 @@ tools/build_skull_mhr_calibration_scene.py
 tools/calibrate_mhr_175cm_disposable.py
 tools/canora_worker.py
 tools/cleanup_repo.sh
+tools/compose_blender_prototype_panels.py
 tools/create_avatar_preview_gif.py
 tools/export_mhr_primary_rig.py
 tools/extract_anatomy_supplement.py
@@ -647,6 +651,7 @@ tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
 tools/mhr_parent_chain.py
 tools/qwen3_tts_worker.py
+tools/render_attached_skull_mhr126_prototype.py
 tools/render_mhr_skeleton_preview.py
 tools/render_skull_component_review.py
 tools/sam3d_mhr_worker.py

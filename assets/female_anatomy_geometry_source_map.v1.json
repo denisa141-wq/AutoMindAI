@@ -6,7 +6,7 @@
     "model": "packages/open-anatomy-3d/models/anatomy-female.glb",
     "license": "CC-BY-4.0"
   },
-  "status": "SOURCE_GEOMETRY_MAPPED_REFERENCE_IMPORT_PENDING",
+  "status": "SOURCE_GEOMETRY_MAPPED_REFERENCE_IMPORT_PARTIAL",
   "policy": {
     "attach_to_mhr": false,
     "transfer_skin_weights": false,
@@ -14,7 +14,6 @@
     "do_not_infer_substructure_geometry": true
   },
   "imported_reference_nodes": [
-    "skin",
     "breast_l",
     "breast_r",
     "uterus",
@@ -242,10 +241,8 @@
     }
   ],
   "whole_body_skin": {
-    "source_nodes": [
-      "skin"
-    ],
-    "coverage": "FULL_BODY_SKIN_REFERENCE_ONLY",
-    "status": "AVAILABLE_WHOLE_MESH"
+    "source_nodes": [],
+    "coverage": "NOT_PRESENT_IN_PINNED_FEMALE_GLB",
+    "status": "MISSING_IN_PINNED_SOURCE"
   }
 }
