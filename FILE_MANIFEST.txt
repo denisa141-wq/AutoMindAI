@@ -132,6 +132,7 @@ assets/skull_reference_symmetry_diagnostic.v1.json
 assets/user_skull_stl_source.v1.json
 blender-compatibility.json
 config/default.ini
+docs/AGENT_SELF_LEARNING_INTEGRATION_RU.md
 docs/ADAPTIVE_AVATAR_QUALITY.md
 docs/ADAPTIVE_HARDWARE_RUNTIME.md
 docs/AI_CHAT.md
