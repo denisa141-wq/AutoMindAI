@@ -30,6 +30,7 @@ def make_contract():
         "jaw_parent": "c_head",
         "mesh_count": 1,
         "skinned_mesh_count": 1,
+        "unbound_weighted_mesh_count": 0,
         "unweighted_vertices": 0,
         "invalid_weight_values": 0,
         "dangling_vertex_groups": 0,
@@ -81,6 +82,12 @@ class ExistingAvatarSceneAuditTests(unittest.TestCase):
         report["jaw_parent"] = "root"
         errors, _ = validate_scene_report(report, manifest, expressions, catalog)
         self.assertTrue(any("c_jaw parent" in item for item in errors))
+
+    def test_rejects_weighted_mesh_without_native_armature_modifier(self):
+        report, manifest, expressions, catalog = make_contract()
+        report["unbound_weighted_mesh_count"] = 1
+        errors, _ = validate_scene_report(report, manifest, expressions, catalog)
+        self.assertTrue(any("unbound_weighted_mesh_count" in item for item in errors))
 
     def test_rejects_unweighted_vertices(self):
         report, manifest, expressions, catalog = make_contract()
