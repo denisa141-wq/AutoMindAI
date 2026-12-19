@@ -106,14 +106,24 @@ bool BackgroundJobStore::valid_text(
 }
 
 bool BackgroundJobStore::valid_workspace(const std::string& path) {
-    if (path.empty() || path.size() > 512U) return false;
-    const std::filesystem::path candidate(path);
-    if (candidate.is_absolute() || candidate.has_root_name() ||
-        candidate.has_root_directory()) return false;
-    for (const auto& component : candidate) {
-        if (component.empty() || component == "." || component == "..") return false;
+    if (path.empty() || path.size() > 512U ||
+        path.front() == '/' || path.front() == '\\\\' ||
+        path.find(':') != std::string::npos) return false;
+
+    // Validate both separator styles on every host OS. A persisted workspace
+    // path must not become a traversal path when moved between Windows/Linux.
+    std::string component;
+    for (const char ch : path) {
+        if (ch == '/' || ch == '\\\\') {
+            if (component.empty() || component == "." || component == "..")
+                return false;
+            component.clear();
+            continue;
+        }
+        if (static_cast<unsigned char>(ch) < 0x20U) return false;
+        component.push_back(ch);
     }
-    return true;
+    return !component.empty() && component != "." && component != "..";
 }
 
 bool BackgroundJobStore::persist_locked(
