@@ -266,6 +266,7 @@ docs/anatomy/TMJ_PROVISIONAL_ASSEMBLY_RU.md
 docs/anatomy/TMJ_REAL_GEOMETRY_EXACT_WELD_RU.md
 docs/anatomy/TMJ_UNIFIED_WORKBENCH_RU.md
 docs/anatomy/skull-component-inventory.json
+docs/audits/AutoMindAI_reaudit_2026-12-20.md
 docs/ci/qt-build.yml
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
 experimental/python-memory-adapter/README_RU.md
