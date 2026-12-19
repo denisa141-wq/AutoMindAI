@@ -30,6 +30,7 @@ def finite_vector(value, length, label):
 
 
 def validate_layer(layer):
+    frame_missing = layer.get("coordinate_frame_status") != "VERIFIED"
     bones = layer.get("bones", [])
     if len(bones) != 8:
         raise ValueError(f"Expected 8 auxiliary records, got {len(bones)}")
@@ -39,7 +40,7 @@ def validate_layer(layer):
         pair = [b for b in bones if b.get("anatomical_structure") == structure]
         if len(pair) != 2 or {b.get("side") for b in pair} != REQUIRED_SIDES:
             raise ValueError(f"{structure}: expected exactly one left and one right record")
-    missing = []
+    missing = ["coordinate_frame_status"] if frame_missing else []
     for bone in bones:
         for field in ("head_local_m", "tail_local_m", "orientation_local", "source_reference"):
             if bone.get(field) is None:
