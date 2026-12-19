@@ -91,7 +91,7 @@ class AvatarGlbValidationTests(unittest.TestCase):
         fixture_manifest["required_nodes"] = []
         self.assertEqual(validate_document(fixture_document(required), fixture_manifest), [])
         for missing in ("cheekPuffLeft", "cheekPuffRight"):
-            document = fixture_document(required)
+            document = fixture_document(list(required))
             target_names = document["meshes"][0]["extras"]["targetNames"]
             missing_index = target_names.index(missing)
             target_names.pop(missing_index)
