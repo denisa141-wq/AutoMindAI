@@ -175,3 +175,6 @@
 - Добавлены contract unit tests и отдельный Python CI запуск. Blender API аудит не считается выполненным локально до фактического запуска в Blender CI.
 - Мышечная и сухожильно-связочная деформация остаются отдельными незакрытыми критериями: текущий registry описывает coarse segment bindings, surface landmarks и production deformation ещё не подтверждены.
 - UE 5.6 Editor/runtime: SKIPPED.
+
+
+- Дополнительная защита существующего персонажа: Avatar Realism Lab теперь привязан к `assets/avatar_identity_profile.json` (`automindai_female_primary_v1`) и требует `identity_lock=true`. Валидатор сверяет ID/lock с каноническим файлом; смена идентичности или снятие блокировки отклоняются. Исходный профиль внешности не изменён.
