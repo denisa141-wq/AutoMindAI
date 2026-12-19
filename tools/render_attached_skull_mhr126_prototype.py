@@ -91,7 +91,16 @@ def main():
     center=(lo+hi)*0.5
     span=max(hi[i]-lo[i] for i in range(3))
     if not math.isfinite(span) or span<=0: raise RuntimeError("Invalid prototype bounds")
-    radius=span*0.0028
+    rig_points=[]
+    for obj in body:
+        rig_points.extend(obj.matrix_world @ Vector(c) for c in obj.bound_box)
+    for bone in rig.data.bones:
+        rig_points.extend((rig.matrix_world @ bone.head_local,rig.matrix_world @ bone.tail_local))
+    rig_lo=Vector(tuple(min(p[i] for p in rig_points) for i in range(3)))
+    rig_hi=Vector(tuple(max(p[i] for p in rig_points) for i in range(3)))
+    rig_span=max(rig_hi[i]-rig_lo[i] for i in range(3))
+    if not math.isfinite(rig_span) or rig_span<=0: raise RuntimeError("Invalid native MHR rig bounds")
+    radius=rig_span*0.0028
     for b in rig.data.bones:
         h=rig.matrix_world @ b.head_local; t=rig.matrix_world @ b.tail_local
         d=t-h
