@@ -6,15 +6,15 @@ The Blender pipeline is tested independently from Unreal Engine compatibility. T
 
 | Version | Role | Policy |
 |---|---|---|
-| 4.2.23 LTS | Existing baseline | Retained for reproducibility of earlier anatomy and MHR audit artifacts |
-| 5.2.6 LTS | Current LTS target | Preferred stable production target after its CI matrix job passes |
+| 4.2.23 | Legacy baseline | Retained for reproducibility of earlier anatomy and MHR audit artifacts |
+| 4.5.17 LTS | Maintained LTS baseline | Backward compatibility target; promote only after its CI matrix job passes |\n| 5.2.6 LTS | Current LTS target | Preferred stable production target after its CI matrix job passes |
 | 5.3.1 | Latest stable target (18 Dec 2026) | Current feature target; promote to default only after the full MHR CI job passes |
 
 Blender 5.3 was released on 10 November 2026; corrective release 5.3.1 followed on 8 December 2026. Blender 5.2.6 LTS was released on 15 December 2026. See the [official Blender release notes](https://www.blender.org/download/releases/) and [Blender project milestones](https://projects.blender.org/blender/blender/milestones).
 
 ## Validation contract
 
-The `.github/workflows/blender-multi-version-compatibility.yml` workflow runs the same MHR pipeline on all three versions. It verifies official MHR asset checksums, imports all seven LODs, checks native hierarchy consistency, exports the canonical 126-bone rig, compares source/export geometry and skin-weight correspondence, and validates GLB skin/morph data.
+The `.github/workflows/blender-multi-version-compatibility.yml` workflow runs the same MHR pipeline on all four versions. It verifies official MHR asset checksums, imports all seven LODs, checks native hierarchy consistency, exports the canonical 126-bone rig, compares source/export geometry and skin-weight correspondence, and validates GLB skin/morph data.
 
 A version is supported only after its own matrix job succeeds. A download or Blender version banner alone is not a compatibility result. The current workflow definition establishes test targets; it does not pre-empt CI results.
 
@@ -28,4 +28,4 @@ Blender core compatibility does not automatically prove compatibility of third-p
 
 ## Promotion rule
 
-Keep the existing pinned Blender 4.2.23 workflows unchanged until the new matrix is green. Do not remove the old baseline or promote 5.3.1 to the sole production version until its import/export, weight-correspondence, and artifact checks pass.
+Keep the Blender 4.2.23 legacy baseline until the new matrix is green. Do not remove the old baseline or promote 5.3.1 to the sole production version until its import/export, weight-correspondence, and artifact checks pass.
