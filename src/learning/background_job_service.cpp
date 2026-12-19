@@ -68,13 +68,10 @@ bool BackgroundJobService::start(std::string* error) {
         if (error) *error = "Background job service is already running";
         return false;
     }
-    for (unsigned int kind = 0U;
-         kind <= static_cast<unsigned int>(LearningJobKind::CodeAnalysis); ++kind) {
-        if (!handlers_.contains(kind)) {
-            if (error) *error =
-                "Register a trusted built-in handler for every supported job kind before starting the worker";
-            return false;
-        }
+    if (handlers_.empty()) {
+        if (error) *error =
+            "Register at least one trusted built-in handler before starting the worker";
+        return false;
     }
     started_ = true;
     worker_ = std::jthread([this](std::stop_token token) { worker_loop(token); });
@@ -117,32 +114,31 @@ bool BackgroundJobService::run_one(
     }
 
     bool found = false;
-    for (const auto& job : store_.all()) {
-        if (job.state == LearningJobState::Queued ||
-            job.state == LearningJobState::Paused) {
-            pending = job;
-            found = true;
-            break;
-        }
-    }
-    if (!found) {
-        if (error) *error = "No queued or paused learning jobs are available";
-        return false;
-    }
-
     std::stop_token job_token;
     {
         std::lock_guard lock(mutex_);
-        const auto it = handlers_.find(static_cast<unsigned int>(pending.kind));
         if (!enabled_) {
-            if (error) *error = "Background learning was disabled before the job was claimed";
+            if (error) *error = "Background learning was disabled before a job was selected";
             return false;
         }
-        if (it == handlers_.end()) {
-            if (error) *error = "No trusted built-in handler is registered for this job kind";
+        // Select the oldest runnable job. Jobs whose kind has no trusted
+        // handler remain queued instead of blocking supported job kinds.
+        for (const auto& job : store_.all()) {
+            if (job.state != LearningJobState::Queued &&
+                job.state != LearningJobState::Paused) {
+                continue;
+            }
+            const auto it = handlers_.find(static_cast<unsigned int>(job.kind));
+            if (it == handlers_.end()) continue;
+            pending = job;
+            registered = it->second;
+            found = true;
+            break;
+        }
+        if (!found) {
+            if (error) *error = "No queued or paused jobs have a registered trusted handler";
             return false;
         }
-        registered = it->second;
         current_job_stop_ = std::stop_source{};
         job_token = current_job_stop_.get_token();
     }
