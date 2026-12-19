@@ -3,6 +3,7 @@
 #include "runtime/resource_governor.hpp"
 
 #include <cstdint>
+#include <vector>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -37,6 +38,8 @@ public:
     [[nodiscard]] bool resolve(const std::string& id, ApprovalState decision);
     [[nodiscard]] std::optional<ApprovalProposal> find(const std::string& id) const;
     [[nodiscard]] std::vector<ApprovalProposal> pending() const;
+    [[nodiscard]] std::vector<ApprovalProposal> all() const;
+    [[nodiscard]] bool restore(const std::vector<ApprovalProposal>& proposals);
 
 private:
     mutable std::mutex mutex_;
