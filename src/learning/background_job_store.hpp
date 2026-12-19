@@ -49,7 +49,7 @@ public:
         const std::string& id, LearningJobState next,
         std::string error_text = {}, std::string* error = nullptr);
     [[nodiscard]] bool save_checkpoint(
-        const std::string& id, std::uint8_t progress_percent,
+        const std::string& id, std::uint32_t progress_percent,
         std::string checkpoint, std::string* error = nullptr);
     [[nodiscard]] std::vector<LearningJob> all() const;
     [[nodiscard]] std::optional<LearningJob> find(const std::string& id) const;
