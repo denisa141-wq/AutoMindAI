@@ -158,7 +158,7 @@
 - Добавлен машиночитаемый профиль `tools/learning/avatar_realism/realism_profile.json` и stdlib-валидатор.
 - Контракт закрепляет Blender 5.3.1, MHR-126 как authoritative rig, исторический 66-bone inventory, запрет автоматического переноса Skin Weights между несовместимыми ригами и сохранение AvatarFaceAnimationComponent/FaceCurveDriverComponent.
 - Promotion candidate assets запрещён автоматически: требуются baseline, лицензии/provenance, asset hashes, rig/skinning/deformation/performance reports, rollback reference и явное подтверждение создателя.
-- Добавлены 7 тестов контракта и отдельный GitHub Actions workflow.
+- Добавлены 10 тестов профиля реалистичности, 12 тестов read-only аудита существующей сцены и отдельные GitHub Actions проверки.
 - Это план и проверка конфигурационного контракта. Геометрия, текстуры, волосы, материалы и анимации пока автоматически не улучшались; baseline render и Blender automation ещё не подключены.
 - UE 5.6 Editor/runtime: SKIPPED.
 
@@ -179,4 +179,4 @@
 
 - Дополнительная защита существующего персонажа: Avatar Realism Lab теперь привязан к `assets/avatar_identity_profile.json` (`automindai_female_primary_v1`) и требует `identity_lock=true`. Валидатор сверяет ID/lock с каноническим файлом; смена идентичности или снятие блокировки отклоняются. Исходный профиль внешности не изменён.
 
-- Аудит лицевой системы уточнён: semantic indices из `mhr_expression_map_v1.json` разрешаются через официальный каталог `mhr_face_expression_catalog_v1.json` в реальные FBX shape_N keys. Это исключает ложное предупреждение из-за того, что FBX использует индексные имена shape keys.
+- Аудит лицевой системы уточнён: semantic indices из `mhr_expression_map_v1.json` разрешаются через официальный каталог `mhr_face_expression_catalog_v1.json` в реальные FBX shape_N keys. Это исключает ложное предупреждение из-за того, что FBX использует индексные имена shape keys. Тесты проверяют и отсутствующие индексы каталога.
