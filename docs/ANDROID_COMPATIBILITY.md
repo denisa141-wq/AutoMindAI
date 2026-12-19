@@ -23,7 +23,7 @@
 - Re-evaluate the runtime profile after memory pressure, battery-saver changes, power connection changes or thermal-state changes. Battery saver and thermal pressure disable heavy background tasks and reduce animation/workload.
 - The diagnostic and sync functions must remain usable when the device cannot render the 3D avatar. Use a lightweight 2D/status fallback and capability-gate 3D features.
 
-## Required validation matrix
+## Build toolchain baseline\n\nThe current CI migration uses Android Gradle Plugin 9.6.0, Gradle 9.9.4, the AGP built-in Kotlin integration pinned to Kotlin Gradle Plugin 2.5.0, JDK 17, compileSdk/targetSdk 36, and Android SDK Build Tools 37.0.0. The Kotlin Android plugin was removed as required by AGP built-in Kotlin; the Java/Kotlin bytecode target remains 17. These build-tool updates do not change the app's minimum supported OS (API 26).\n\n## Required validation matrix
 
 1. Android API 26 emulator or physical device: install, first launch, permissions, pairing, offline queue, reconnect and sync.
 2. Android API 27 device/emulator: regression coverage.
