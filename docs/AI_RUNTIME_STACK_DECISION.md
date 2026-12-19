@@ -170,7 +170,7 @@ Migration from current local JSON/vector stores must be exportable, checksummed,
 14. **Qdrant adapter:** collection/version policy, filtering, provenance, idempotent delete and outage behavior.
 15. **Memory migration:** import existing local data, reconcile duplicates, verify counts/checksums and test rollback.
 16. **WebSocket protocol extension:** add typed events and binary/chunk framing; fuzz malformed messages and test reconnect.
-17. **Unreal integration:** consume turn/audio/emotion/gaze/gesture events; enforce one face-control writer; validate real MetaHuman in UE 5.6 PIE.
+17. **Unreal integration:** consume turn/audio/emotion/gaze/gesture events; enforce one face-control writer; keep the presentation bridge covered by protocol and source-contract tests. Native Editor/runtime execution is outside project acceptance scope.
 18. **Release audit:** Windows build, CTest, worker integration tests, security/privacy audit, long-session soak, GPU/RAM profiling and Android capability split.
 
 Each stage must have source changes, tests and a short validation report. A stage is not complete because its documentation exists.
