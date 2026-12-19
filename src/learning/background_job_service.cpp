@@ -68,9 +68,13 @@ bool BackgroundJobService::start(std::string* error) {
         if (error) *error = "Background job service is already running";
         return false;
     }
-    if (handlers_.empty()) {
-        if (error) *error = "No trusted built-in background job handlers are registered";
-        return false;
+    for (unsigned int kind = 0U;
+         kind <= static_cast<unsigned int>(LearningJobKind::CodeAnalysis); ++kind) {
+        if (!handlers_.contains(kind)) {
+            if (error) *error =
+                "Register a trusted built-in handler for every supported job kind before starting the worker";
+            return false;
+        }
     }
     started_ = true;
     worker_ = std::jthread([this](std::stop_token token) { worker_loop(token); });
