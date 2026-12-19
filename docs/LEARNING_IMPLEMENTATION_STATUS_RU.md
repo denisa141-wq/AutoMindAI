@@ -1,3 +1,38 @@
+# Актуальное дополнение — 19.12.2026, после PR #343
+
+Это дополнение имеет приоритет над более ранними статусными записями ниже.
+
+## Git и слияние
+- PR #343 «Add safe background learning job infrastructure» успешно объединён в `main` методом squash.
+- Merge commit: `6b651197196e1185dadaa9bec3fdc0de7e6beda7`.
+- Head PR перед слиянием: `c39b6002588ddb74682dfcca7c22d9352927e777`.
+- Ветка `обучение` вошла в `main`; дальнейшая разработка продолжается от актуального `main`.
+
+## Подтверждённые проверки PR head
+Все проверки для head `c39b6002588ddb74682dfcca7c22d9352927e777` завершились успешно:
+- AutoMindAI CI: Android Debug, Linux CMake Debug + CTest, Linux ASan/UBSan, Windows MSVC x64 и Win32 — PASS.
+- Qt build: Ubuntu 24.04 / Qt 6.12.1 и Windows 2022 / Qt 6.12.1 — PASS.
+- Meta MHR real FBX import and rig compatibility audit — PASS.
+- Avatar contract validation — PASS.
+- Legacy 66-bone history inventory — PASS.
+- Исправлена проверка `FILE_MANIFEST.txt`: обязательный заголовок, пустая строка и финальная запись `FILE_MANIFEST.txt` соответствуют генератору манифеста.
+
+Пост-merge workflow для merge commit `6b651197196e1185dadaa9bec3fdc0de7e6beda7` запущены отдельно и на момент этого обновления ожидают выполнения. Их нельзя считать завершёнными до получения результатов.
+
+## Фактический уровень готовности фонового обучения
+- Реализованы durable job store, восстановление незавершённых заданий в Paused, контрольные точки, межпроцессная блокировка и scheduler admission adapter.
+- `LearningJobScheduler` интегрирован с `ResourceTaskScheduler`: фоновые задания получают lease и обязательный ненулевой memory budget; без бюджета запуск отклоняется.
+- Это пока НЕ полноценный worker/executor: задания не выполняются автоматически, скачанный код не запускается.
+- Файловый SandboxManager проверяет workspace/path/quota, но не является OS-level изоляцией процесса или сети и не обеспечивает жёсткую файловую квоту.
+- Не реализованы: фоновый исполнитель встроенных задач, расписание/worker lifecycle, интернет ingestion, peer-AI consultation, автоматическое обновление моделей и переобучение.
+- Для следующего этапа нужен ограниченный исполнитель только для встроенных типов задач; произвольное выполнение загруженного кода остаётся запрещённым до OS-level sandbox.
+
+## Платформенные ограничения
+- UE 5.6 Editor/runtime: SKIPPED по указанию пользователя, не PASS.
+- Проверка на физическом Android-устройстве и полном UE5.6 runtime в этой среде не заявляется.
+
+---
+
 # AutoMindAI — статус реализации системы обучения
 
 Дата фиксации: 2026-12-19.
