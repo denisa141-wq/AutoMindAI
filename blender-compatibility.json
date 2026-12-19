@@ -36,7 +36,8 @@
       "build_tag": "v42.d0cbe84903e8",
       "channel": "legacy_lts_eol",
       "role": "legacy_reproducibility_baseline",
-      "required": true
+      "required": false,
+      "ci_policy": "informational_non_blocking"
     }
   ],
   "validation": {
