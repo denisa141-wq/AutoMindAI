@@ -130,6 +130,10 @@ bool BackgroundJobService::run_one(
     {
         std::lock_guard lock(mutex_);
         const auto it = handlers_.find(static_cast<unsigned int>(pending.kind));
+        if (!enabled_) {
+            if (error) *error = "Background learning was disabled before the job was claimed";
+            return false;
+        }
         if (it == handlers_.end()) {
             if (error) *error = "No trusted built-in handler is registered for this job kind";
             return false;
