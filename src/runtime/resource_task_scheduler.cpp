@@ -61,7 +61,10 @@ bool ResourceTaskScheduler::can_start_locked(
             !policy_.allow_background_heavy_tasks) {
             continue;
         }
-        if (candidate.requires_memory_budget) {
+        const bool needs_memory_budget =
+            candidate.requires_memory_budget ||
+            candidate.task_class == AiTaskClass::BackgroundHeavy;
+        if (needs_memory_budget) {
             if (!policy_.memory_budget_known ||
                 candidate.estimated_memory_mb == 0U ||
                 candidate.estimated_memory_mb > policy_.available_task_memory_mb ||
@@ -80,7 +83,10 @@ std::optional<ResourceTaskScheduler::Lease> ResourceTaskScheduler::acquire(
     const AiTaskRequest& request, std::chrono::milliseconds timeout,
     std::string* error) {
     std::unique_lock lock(mutex_);
-    if (request.requires_memory_budget &&
+    const bool needs_memory_budget =
+        request.requires_memory_budget ||
+        request.task_class == AiTaskClass::BackgroundHeavy;
+    if (needs_memory_budget &&
         (!policy_.memory_budget_known || request.estimated_memory_mb == 0U ||
          request.estimated_memory_mb > policy_.available_task_memory_mb)) {
         if (error) *error = "Task memory requirement exceeds the verified resource budget";
@@ -110,10 +116,10 @@ std::optional<ResourceTaskScheduler::Lease> ResourceTaskScheduler::acquire(
         [ticket](const Waiter& waiter) { return waiter.ticket == ticket; });
     if (selected != waiters_.end()) waiters_.erase(selected);
     ++active_tasks_;
-    if (request.requires_memory_budget) {
+    if (needs_memory_budget) {
         reserved_memory_mb_ += request.estimated_memory_mb;
     }
-    const auto reserved = request.requires_memory_budget
+    const auto reserved = needs_memory_budget
         ? request.estimated_memory_mb : 0U;
     lock.unlock();
     changed_.notify_all();

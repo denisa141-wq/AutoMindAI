@@ -40,6 +40,9 @@ add_library(automind_core
     src/runtime/inference_advisor.cpp
     src/runtime/resource_governor.cpp
     src/runtime/resource_task_scheduler.cpp
+    src/learning/learning_control.cpp
+    src/learning/background_job_store.cpp
+    src/learning/background_job_scheduler.cpp
     src/runtime/inference_backend_registry.cpp
     src/runtime/onnxruntime_directml_adapter.cpp
     src/backup/backup_manager.cpp
@@ -343,6 +346,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         src/gui/profile_controller.hpp
         src/gui/backup_controller.cpp
         src/gui/backup_controller.hpp
+        src/gui/learning_controller.cpp
+        src/gui/learning_controller.hpp
         src/gui/avatar_presentation_bridge.cpp
         src/gui/avatar_presentation_bridge.hpp
         src/gui/chat_controller.cpp
@@ -894,6 +899,46 @@ if(BUILD_TESTING)
     add_dependencies(core_tests test_plugin bad_test_plugin throwing_destroy_test_plugin)
     automindai_enable_warnings(core_tests)
     add_test(NAME core_tests COMMAND core_tests)
+
+    add_executable(learning_control_tests tests/learning_control_tests.cpp)
+    target_link_libraries(learning_control_tests PRIVATE automind_core)
+    automindai_enable_warnings(learning_control_tests)
+    if(MSVC)
+        target_compile_options(learning_control_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(learning_control_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME learning_control_tests COMMAND learning_control_tests)
+
+    add_executable(background_job_store_tests tests/background_job_store_tests.cpp)
+    target_link_libraries(background_job_store_tests PRIVATE automind_core)
+    automindai_enable_warnings(background_job_store_tests)
+    if(MSVC)
+        target_compile_options(background_job_store_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(background_job_store_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME background_job_store_tests COMMAND background_job_store_tests)
+
+    add_executable(background_job_scheduler_tests tests/background_job_scheduler_tests.cpp)
+    target_link_libraries(background_job_scheduler_tests PRIVATE automind_core)
+    automindai_enable_warnings(background_job_scheduler_tests)
+    if(MSVC)
+        target_compile_options(background_job_scheduler_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(background_job_scheduler_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME background_job_scheduler_tests COMMAND background_job_scheduler_tests)
+
+    add_executable(sandbox_manager_tests tests/sandbox_manager_tests.cpp)
+    target_link_libraries(sandbox_manager_tests PRIVATE automind_core)
+    automindai_enable_warnings(sandbox_manager_tests)
+    if(MSVC)
+        target_compile_options(sandbox_manager_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(sandbox_manager_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME sandbox_manager_tests COMMAND sandbox_manager_tests)
     add_test(NAME cli_help COMMAND automindai --help)
     add_test(NAME cli_version COMMAND automindai --version)
     add_test(NAME cli_decode_dtc COMMAND automindai --decode-dtc 0301)

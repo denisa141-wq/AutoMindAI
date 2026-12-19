@@ -110,6 +110,7 @@ ApplicationWindow {
                 NavButton { label: "Диагностика"; symbol: "⌁"; selected: page === "diagnostics"; onClicked: page = "diagnostics" }
                 NavButton { label: "ECU / Прошивки"; symbol: "▤"; selected: page === "ecu"; onClicked: page = "ecu" }
                 NavButton { label: "База знаний"; symbol: "▧"; selected: page === "knowledge"; onClicked: page = "knowledge" }
+                NavButton { label: "Обучение ИИ"; symbol: "▣"; selected: page === "learning"; onClicked: page = "learning" }
                 NavButton { label: "Резервные копии"; symbol: "▣"; selected: page === "backup"; onClicked: page = "backup" }
                 Item { Layout.fillHeight: true }
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#26384b" }
@@ -857,6 +858,7 @@ ApplicationWindow {
                                             text: page === "diagnostics" ? "Рабочее место диагностики электронных систем автомобиля"
                                                 : page === "ecu" ? "Анализ блоков управления, Flash и EEPROM"
                                                 : page === "knowledge" ? "Техническая документация и накопленные материалы"
+                                                : page === "learning" ? "Памятка задач, правил и критериев завершения обучения"
                                                 : page === "backup" ? "Зашифрованные копии, проверка целостности и восстановление"
                                                 : "Параметры приложения и персонализация"
                                             color: "#91a0b2"; font.pixelSize: 11
@@ -955,6 +957,103 @@ ApplicationWindow {
                                         title: "Проверка материалов"
                                         subtitle: "Планируется проверка источников, версий и целостности добавленных файлов."
                                         status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
+                                    }
+                                }
+
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: width > 720 ? 2 : 1
+                                    columnSpacing: 14
+                                    rowSpacing: 14
+                                    visible: page === "learning"
+                                    FeatureCard { title: "1. Изучать технологии"; subtitle: "Вести каталог C++20/23, Python, CMake, Qt/QML, Unreal C++, C#, JavaScript/TypeScript, SQL, Bash и PowerShell. Отслеживать версии и совместимость."; status: "ПОСТОЯННОЕ ИССЛЕДОВАНИЕ"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "2. Пополнять базу знаний"; subtitle: "Использовать официальные и проверенные источники. Сохранять ссылки, даты, версии, лицензии и контрольные суммы. Устаревшие сведения помечать и перепроверять."; status: "ИСТОЧНИКИ ОБЯЗАТЕЛЬНЫ"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "3. Практиковаться в песочнице"; subtitle: "Начальная квота — 2 ГиБ на диске. Расширять только в заданных пределах и при достаточном свободном месте. Исходники — read-only, сеть выключена по умолчанию, CPU/RAM/диск/время ограничены."; status: "КВОТА-ПОЛИТИКА ГОТОВА · ИЗОЛЯЦИЯ В РАЗРАБОТКЕ"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "4. Проверять каждое изменение"; subtitle: "Сборка доступных компонентов, unit/integration/regression-тесты, аудит безопасности, сравнение с базовой версией. Ошибки исправлять и повторять тесты."; status: "НЕПРОВЕРЕННОЕ НЕ СЧИТАТЬ ГОТОВЫМ"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "5. Улучшать ИИ безопасно"; subtitle: "Сначала улучшать знания, инструменты и адаптеры. Кандидаты моделей и промптов сравнивать на фиксированных тестах; версии хранить, откат обеспечивать. Не менять базовую модель бесконтрольно."; status: "КАНДИДАТ → ОЦЕНКА → ОТКАТ"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "6. Обращаться к другим ИИ"; subtitle: "При низкой уверенности, конфликте источников или повторной ошибке получать независимую оценку. Передавать минимум данных; приватное — только по разрешённой политике."; status: "ПРИВАТНОСТЬ И ПРОВЕРКА"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "7. Беречь память и данные"; subtitle: "Разделять личную память, технические знания, историю, документы и кеш. Устаревшее сначала архивировать. Автоматически очищать только временный кеш; не удалять канонические данные и backup."; status: "СОХРАННОСТЬ ДАННЫХ"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "8. Работать в фоне"; subtitle: "Сохранять контрольные точки и возобновлять задачи после перезапуска. Чат, голос, аватар и диагностика важнее обучения. При перегреве, нехватке ресурсов или активной диагностике — пауза/снижение нагрузки."; status: "ПОЛИТИКА ДОПУСКА ГОТОВА · ИСПОЛНИТЕЛЬ НЕ ПОДКЛЮЧЁН"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "9. Ждать подтверждения создателя"; subtitle: "До отдельного подтверждения конкретного изменения нельзя менять production-код, модель, веса, промпты, конфигурацию, зависимости и права ОС; передавать приватные данные; удалять постоянную память; выполнять merge/release."; status: "ОЧЕРЕДЬ APPROVAL ГОТОВА · КОНВЕЙЕР ПОДКЛЮЧИТЬ"; Layout.preferredHeight: 150 }
+                                    FeatureCard { title: "10. Вести прозрачный журнал"; subtitle: "Показывать задачу, статус, источники, расход ресурсов, ошибки, результаты тестов и ожидающие подтверждения. Невыполнимые проверки указывать отдельно."; status: "ОТЧЁТНОСТЬ"; Layout.preferredHeight: 150 }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    radius: 12
+                                    color: "#142536"
+                                    border.color: "#31566a"
+                                    implicitHeight: learningControls.implicitHeight + 28
+                                    ColumnLayout {
+                                        id: learningControls
+                                        anchors.fill: parent
+                                        anchors.margins: 14
+                                        spacing: 10
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: "Разрешить фоновые исследования"
+                                                color: "#e5ebf3"; font.pixelSize: 12; font.bold: true
+                                            }
+                                            Switch {
+                                                checked: learningController.enabled
+                                                onToggled: learningController.setEnabled(checked)
+                                            }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: learningController.status
+                                            color: "#c5d0dc"; font.pixelSize: 11; wrapMode: Text.WordWrap
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: learningController.quotaDescription
+                                            color: "#d3a65c"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                        }
+                                        Text {
+                                            text: "Ожидающие подтверждения"
+                                            color: "#e5ebf3"; font.pixelSize: 11; font.bold: true
+                                        }
+                                        Repeater {
+                                            model: learningController.pendingApprovals
+                                            delegate: RowLayout {
+                                                Layout.fillWidth: true
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.id + ": " + modelData.summary
+                                                    color: "#c5d0dc"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                                }
+                                                Button {
+                                                    text: "Разрешить"
+                                                    onClicked: learningController.approveChange(modelData.id)
+                                                }
+                                                Button {
+                                                    text: "Отклонить"
+                                                    onClicked: learningController.rejectChange(modelData.id)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: learningRules.implicitHeight + 32
+                                    radius: 12; color: "#172333"; border.color: "#8a6835"
+                                    ColumnLayout {
+                                        id: learningRules
+                                        anchors.fill: parent; anchors.margins: 16; spacing: 8
+                                        Text { text: "НЕИЗМЕНЯЕМЫЕ ПРАВИЛА"; color: "#e5bd78"; font.pixelSize: 11; font.bold: true }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "• Автономное исследование и тесты в песочнице разрешены в рамках лимитов.\n• Любое изменение рабочей системы требует отдельного подтверждения создателя.\n• Обучение не мешает чату, голосу, аватару и автомобильной диагностике.\n• Успех фиксируется только после фактического тестирования.\n• Unreal Engine 5.6 Editor/runtime: SKIPPED по указанию создателя, не PASS."
+                                            color: "#c5d0dc"; font.pixelSize: 11; wrapMode: Text.WordWrap
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "Статус: контроллер и политики подключены. Исполнитель фоновых задач, жёсткая изоляция песочницы и полный конвейер обучения ещё не реализованы."
+                                            color: "#d3a65c"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                        }
                                     }
                                 }
 
@@ -1405,6 +1504,7 @@ ApplicationWindow {
         if (page === "diagnostics") return "Диагностика"
         if (page === "ecu") return "ECU / Прошивки"
         if (page === "knowledge") return "База знаний"
+        if (page === "learning") return "Обучение ИИ"
         if (page === "backup") return "Резервные копии"
         if (page === "memory") return "Память ассистента"
         if (page === "settings") return "Настройки"

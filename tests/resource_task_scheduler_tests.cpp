@@ -52,14 +52,28 @@ int main() {
 
     AiTaskRequest background;
     background.task_class = AiTaskClass::BackgroundHeavy;
+    background.estimated_memory_mb = 256U;
+    // BackgroundHeavy must reserve memory even if a caller forgets to set
+    // requires_memory_budget explicitly.
     auto background_wait = scheduler.acquire(background, 10ms, &error);
     assert(!background_wait.has_value());
 
     policy.allow_background_heavy_tasks = true;
     scheduler.update_policy(policy);
+
+    // BackgroundHeavy cannot bypass resource telemetry by leaving the
+    // optional requires_memory_budget flag false.
+    AiTaskRequest zero_memory_background = background;
+    zero_memory_background.estimated_memory_mb = 0U;
+    auto zero_memory_rejected = scheduler.acquire(zero_memory_background, 100ms, &error);
+    assert(!zero_memory_rejected.has_value());
+    assert(error.find("budget") != std::string::npos);
+
     auto allowed_background = scheduler.acquire(background, 100ms);
     assert(allowed_background.has_value());
+    assert(scheduler.reserved_memory_mb() == 256U);
     allowed_background.reset();
+    assert(scheduler.reserved_memory_mb() == 0U);
 
     // A policy reduction never revokes active work but prevents another start.
     auto active = scheduler.acquire(foreground, 100ms);
@@ -76,6 +90,10 @@ int main() {
     auto unknown_budget = scheduler.acquire(foreground, 100ms, &error);
     assert(!unknown_budget.has_value());
 
+    // Restore valid telemetry for the lease ownership check.
+    policy.memory_budget_known = true;
+    scheduler.update_policy(policy);
+
     // Lease ownership is move-only and releases exactly once.
     auto lease = scheduler.acquire(background, 100ms);
     assert(lease.has_value());
@@ -90,6 +108,8 @@ int main() {
     AiTaskPolicy fair_policy;
     fair_policy.max_parallel_tasks = 1U;
     fair_policy.allow_background_heavy_tasks = false;
+    fair_policy.memory_budget_known = true;
+    fair_policy.available_task_memory_mb = 2048U;
     fair_scheduler.update_policy(fair_policy);
     std::atomic<bool> background_timed_out{false};
     std::thread background_thread([&] {
