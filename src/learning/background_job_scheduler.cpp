@@ -143,4 +143,32 @@ std::optional<LearningJobExecution> LearningJobScheduler::start_next(
     return std::nullopt;
 }
 
+std::optional<LearningJobExecution> LearningJobScheduler::start_job(
+    const std::string& job_id, std::chrono::milliseconds timeout,
+    std::uint64_t estimated_memory_mb, std::string* error) {
+    if (job_id.empty() || estimated_memory_mb == 0U) {
+        if (error) *error = "A job ID and non-zero memory estimate are required";
+        return std::nullopt;
+    }
+    const auto job = store_.find(job_id);
+    if (!job || (job->state != LearningJobState::Queued &&
+                 job->state != LearningJobState::Paused)) {
+        if (error) *error = "Selected learning job is no longer available";
+        return std::nullopt;
+    }
+
+    automind::runtime::AiTaskRequest request;
+    request.task_class = automind::runtime::AiTaskClass::BackgroundHeavy;
+    request.estimated_memory_mb = estimated_memory_mb;
+    request.requires_memory_budget = true;
+    auto lease = scheduler_.acquire(request, timeout, error);
+    if (!lease) return std::nullopt;
+
+    if (!store_.transition(job_id, LearningJobState::Running, {}, error)) {
+        lease.reset();
+        return std::nullopt;
+    }
+    return LearningJobExecution(&store_, job_id, std::move(*lease));
+}
+
 } // namespace automind::learning
