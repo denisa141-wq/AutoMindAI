@@ -78,7 +78,7 @@ struct BackgroundWorkContext {
     bool foreground_busy{false};
     bool vehicle_diagnostics_active{false};
     bool heavy_task{false};
-    runtime::ResourcePressure resource_pressure{runtime::ResourcePressure::Normal};
+    automind::runtime::ResourcePressure resource_pressure{automind::runtime::ResourcePressure::Normal};
     bool heavy_tasks_allowed{false};
 };
 
