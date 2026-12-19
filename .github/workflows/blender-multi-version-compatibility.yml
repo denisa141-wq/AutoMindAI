@@ -51,7 +51,7 @@ jobs:
           - version: "5.3.1"
             build_tag: "53"
             build_revision: "6dba84d904e6"
-            channel: "latest stable"
+            channel: "primary production default"
     steps:
       - uses: actions/checkout@v7
 
