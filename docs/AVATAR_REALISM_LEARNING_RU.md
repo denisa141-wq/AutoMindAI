@@ -72,7 +72,7 @@ G. Визуальная проверка UE5.6 и физического жел�
 
 - Добавлен Blender-аудитор `tools/audit_existing_avatar_scene.py`. Он открывает существующую сцену и только читает её: не меняет геометрию, трансформы, bind pose, материалы, Skin Weights или лицевые каналы и не сохраняет .blend.
 - Контракт сверяет MHR-126, полный список канонических joint names из `assets/avatar_rig_manifest.json`, единственный root, связь `c_jaw -> c_head`, привязку мешей к armature, отсутствующие веса, некорректные значения и ссылки vertex groups на кости.
-- Сверяются shape keys с существующей картой `assets/mhr_expression_map_v1.json`. Отсутствующие лицевые каналы выдаются как предупреждения/NOT MEASURED, а не скрываются под общим PASS.
+- Сверяются shape keys с существующей картой `assets/mhr_expression_map_v1.json`; semantic coefficient indices разрешаются через `assets/mhr_face_expression_catalog_v1.json` в реальные FBX shape_N keys. Отсутствующие лицевые каналы выдаются как предупреждения/NOT MEASURED, а неизвестные индексы каталога — FAIL.
 - Состояние мышечной и соединительнотканной деформации выводится отдельно. Пока surface calibration и production deformation не включены, аудитор не заявляет их готовность.
 - Аудит подключён к Blender multi-version MHR pipeline для всех закреплённых версий, включая основной Blender 5.3.1. Отчёт сохраняется как CI artifact рядом с отчётами импорта/экспорта.
 - Добавлены unit tests контракта; они не заменяют запуск Blender. Реальный Blender execution будет подтверждён только GitHub Actions matrix.
