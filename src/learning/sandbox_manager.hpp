@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace automind::learning {
 
@@ -178,12 +179,24 @@ public:
         const auto current = usage();
         if (!current.complete) return {false, current.used_bytes, 0U, current.error};
         constexpr std::uint64_t mib = 1024U * 1024U;
-        const auto quota_mib = quota_policy_.allowed_mib(
-            quota_policy_.config().initial_mib, free_disk_mib());
+        const auto current_quota_mib = quota_policy_.config().initial_mib;
+        auto quota_mib = current_quota_mib;
+        if (additional_bytes > UINT64_MAX - current.used_bytes) {
+            return {false, current.used_bytes, 0U, "Requested allocation overflows the size counter"};
+        }
+        const auto required_bytes = current.used_bytes + additional_bytes;
+        if (required_bytes > current_quota_mib * mib) {
+            const auto requested_mib = required_bytes / mib +
+                (required_bytes % mib == 0U ? 0U : 1U);
+            if (!quota_policy_.can_grow_to(requested_mib, free_disk_mib())) {
+                return {false, current.used_bytes, current_quota_mib * mib,
+                        "Sandbox quota cannot grow without consuming reserved disk space"};
+            }
+            quota_mib = requested_mib;
+        }
         const auto quota_bytes = quota_mib > UINT64_MAX / mib
             ? UINT64_MAX : quota_mib * mib;
-        if (additional_bytes > quota_bytes ||
-            current.used_bytes > quota_bytes - additional_bytes) {
+        if (required_bytes > quota_bytes) {
             return {false, current.used_bytes, quota_bytes,
                     "Sandbox quota would be exceeded"};
         }
