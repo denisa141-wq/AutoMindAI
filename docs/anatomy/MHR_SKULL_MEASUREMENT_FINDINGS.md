@@ -53,7 +53,6 @@ The render is an isolated anatomy diagnostic with the MHR body mesh hidden for v
 3. Record the bilateral hinge axis and a reviewed neutral mandibular pose in a disposable calibration copy.
 4. Determine whether the source skull and mandible geometry can be registered to the canonical MHR neutral pose without altering the MHR rig, its bind pose, weights, or source geometry.
 5. Test jaw opening only in a disposable derived scene after the hinge landmarks are reviewed.
-6. Run actual Blender visual review and UE 5.6 editor/runtime validation.
 
 ## Protected invariants
 
@@ -100,6 +99,5 @@ The mandible world bounds are approximately X [-0.06196, 0.05981], Y [-0.07110, 
 2. Do not apply a guessed scale, translation, rotation, or joint offset. In particular, do not normalize the two authored GLB scales merely because they differ.
 3. Obtain and inspect the pinned source GLB and the exact MHR FBX import settings in one disposable Blender scene. Verify the armature object matrix, FBX unit conversion, forward/up axes, and bone coordinate frame against the source FBX metadata.
 4. Identify bilateral mandibular condyles and temporal articular surfaces from actual mesh geometry/reference views. Proximity to a joint name is not a substitute for these landmarks.
-5. Keep neutral alignment, jaw articulation, Blender visual sign-off, facial runtime, and UE 5.6 validation pending until those checks pass.
 
 This follow-up is documentation-only. It changes no mesh, transform, MHR bone, bind pose, skin weight, or facial runtime.
