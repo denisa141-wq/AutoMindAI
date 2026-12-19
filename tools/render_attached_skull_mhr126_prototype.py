@@ -108,53 +108,65 @@ def main():
         for c in list(joint.users_collection): c.objects.unlink(joint)
         preview.objects.link(joint)
 
-    # Robust preview rendering: evaluate multiple orthographic views and keep
-    # the view with the greatest visible geometry. Reject empty/blank renders.
+    # Render the two source coordinate frames independently. The STL and MHR
+    # numeric coordinate systems are not calibrated to each other; putting both
+    # into one camera frame makes one of them collapse to a dot. Separate panels
+    # preserve each source transform and make the limitation explicit.
     scene.render.engine="BLENDER_WORKBENCH"
     scene.display.shading.light="STUDIO"
     scene.display.shading.color_type="MATERIAL"
     scene.display.shading.show_shadows=True
     scene.display.shading.show_cavity=True
     scene.display.shading.cavity_type="BOTH"
-    scene.render.resolution_x=640; scene.render.resolution_y=768; scene.render.resolution_percentage=100
+    scene.render.resolution_x=1000; scene.render.resolution_y=1000; scene.render.resolution_percentage=100
     scene.render.image_settings.file_format="PNG"; scene.render.image_settings.color_mode="RGBA"
     scene.render.film_transparent=False
-    scene.render.image_settings.compression=20
+    scene.render.image_settings.compression=15
     cd=bpy.data.cameras.new("Prototype_Camera"); cam=bpy.data.objects.new("Prototype_Camera",cd); scene.collection.objects.link(cam)
-    cd.type="ORTHO"; cd.ortho_scale=span*1.35
-    # STL coordinates are large while the MHR rig uses a different scale.
-    # Blender's default 1000-unit far clip can hide the entire assembly.
-    cd.clip_start=max(0.001, span*0.00001)
-    cd.clip_end=max(10000.0, span*10.0)
+    cd.type="ORTHO"; cd.clip_start=0.001; cd.clip_end=1.0e8
     scene.camera=cam
     a.output_png.parent.mkdir(parents=True,exist_ok=True)
-    candidates=[]
-    directions=(Vector((0,-1,0)),Vector((1,0,0)),Vector((0,0,1)),Vector((0,1,0)),Vector((-1,0,0)))
-    for index,direction in enumerate(directions):
-        cam.location=center+direction.normalized()*span*3.5
+
+    guide_objects=[o for o in preview.objects if o.type=="MESH"]
+    all_meshes=[o for o in scene.objects if o.type=="MESH"]
+    def render_panel(label, visible_objects, extra_points=()):
+        visible=set(visible_objects)
+        for obj in all_meshes:
+            obj.hide_render=(obj not in visible)
+        points=list(extra_points)
+        for obj in visible_objects:
+            points.extend(obj.matrix_world @ Vector(c) for c in obj.bound_box)
+        if not points:
+            raise RuntimeError(f"No geometry points available for {label} panel")
+        lo=Vector(tuple(min(p[i] for p in points) for i in range(3)))
+        hi=Vector(tuple(max(p[i] for p in points) for i in range(3)))
+        center=(lo+hi)*0.5
+        direction=Vector((0,-1,0))
+        cam.location=center+direction*max((hi-lo).length*2.5,1.0)
         cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
-        probe=a.output_png.with_name(f".prototype_view_{index}.png")
-        scene.render.filepath=str(probe.resolve())
+        inverse=cam.rotation_euler.to_matrix().transposed()
+        projected=[inverse @ (p-center) for p in points]
+        width=max(p.x for p in projected)-min(p.x for p in projected)
+        height=max(p.y for p in projected)-min(p.y for p in projected)
+        cd.ortho_scale=max(width,height,1.0)*1.22
+        scene.render.filepath=str(a.output_png.with_name(f".{label}_panel.png").resolve())
         bpy.ops.render.render(write_still=True)
-        # Validate a real PNG payload after render. Blender's in-memory pixel
-        # buffer may be empty in headless EGL/Workbench sessions even when the
-        # PNG has been written correctly; image-content validation runs in CI.
-        if not probe.is_file() or probe.stat().st_size < 10000:
-            raise RuntimeError(f"Render output is missing or unexpectedly small: {probe}")
-        visible=probe.stat().st_size
-        candidates.append((visible,index,probe))
-    # PNG byte size is not a visibility metric. Use the known front view.
-    best_index=0
-    best_probe=next(item[2] for item in candidates if item[1]==best_index)
-    visible_pixels=best_probe.stat().st_size
-    best_direction=directions[best_index]
-    cam.location=center+best_direction.normalized()*span*3.5
-    cam.rotation_euler=(center-cam.location).to_track_quat("-Z","Y").to_euler()
-    scene.render.resolution_x=1500; scene.render.resolution_y=1800; scene.render.resolution_percentage=100
+        panel=Path(scene.render.filepath)
+        if not panel.is_file() or panel.stat().st_size<10000:
+            raise RuntimeError(f"{label} panel render missing or too small")
+        return panel,cd.ortho_scale
+
+    skull_panel,skull_scale=render_panel("skull", [cranium,mandible])
+    # Include the weighted MHR body surface plus all 126 presentation-only
+    # bone rods/joints. No source rig or mesh is transformed.
+    rig_panel,rig_scale=render_panel("mhr126", [*body,*guide_objects])
+    for obj in all_meshes: obj.hide_render=False
+    scene.render.resolution_x=1500; scene.render.resolution_y=1800
     scene.render.filepath=str(a.output_png.resolve())
-    bpy.ops.render.render(write_still=True)
-    for _,_,probe in candidates:
-        if probe.exists(): probe.unlink()
+    bpy.ops.wm.save_as_mainfile(filepath=str(a.output_blend.resolve()))
+    report_panels={"skull_panel":skull_panel.name,"mhr126_panel":rig_panel.name,
+                   "skull_ortho_scale":skull_scale,"mhr126_ortho_scale":rig_scale}
+    report_render_bytes=skull_panel.stat().st_size+rig_panel.stat().st_size
 
     report={
       "status":"PROTOTYPE_RENDER_CREATED",
@@ -163,9 +175,9 @@ def main():
       "cranium_parent_bone":cranium.parent_bone,"mandible_parent_bone":mandible.parent_bone,
       "body_surface_meshes_rendered":len(body),
       "preview_bone_guides":len(rig.data.bones),
-      "render_probe_png_bytes":visible_pixels,
+      "render_probe_png_bytes":report_render_bytes,\n      "render_panels":report_panels,
       "camera_clip_start":cd.clip_start,"camera_clip_end":cd.clip_end,
-      "selected_camera_view":best_index,
+      "selected_camera_view":"separate_native_coordinate_panels",
       "source_meshes_and_weights":"preserved; preview materials applied to copied mesh datablocks only",
       "anatomical_registration":"NOT_VALIDATED",
       "source_units_axes_handedness":"UNKNOWN",
