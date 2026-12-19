@@ -48,4 +48,3 @@ No guessed scale, translation, rotation, joint offset or pivot is permitted. If 
 
 ## Runtime scope
 
-Unreal Engine 5.6 Editor/runtime validation is explicitly `SKIPPED_BY_USER` and must not be reported as passed. Other static validation and CI checks may proceed independently. Blender visual review remains pending until an actual scene is opened and reviewed.
