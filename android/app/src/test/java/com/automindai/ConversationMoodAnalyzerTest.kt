@@ -1,0 +1,50 @@
+package com.automindai
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ConversationMoodAnalyzerTest {
+    @Test
+    fun detectsPositiveMoodFromRussianText() {
+        val state = ConversationMoodAnalyzer().update("Я очень рад, спасибо, это отлично!")
+        assertTrue(state.joy > 0.2f)
+        assertEquals("Радость", state.dominant())
+    }
+
+    @Test
+    fun detectsFatigueAndCuriosity() {
+        val analyzer = ConversationMoodAnalyzer()
+        val tired = analyzer.update("Я очень устал, совсем нет сил")
+        assertTrue(tired.fatigue > 0.2f)
+
+        val curious = ConversationMoodAnalyzer().update("Почему это происходит? Хочу узнать подробнее")
+        assertTrue(curious.curiosity > 0.2f)
+        assertTrue(curious.interest > 0.2f)
+    }
+
+    @Test
+    fun smoothsTransitionsInsteadOfSwitchingAbruptly() {
+        val analyzer = ConversationMoodAnalyzer(smoothing = 0.25f)
+        val first = analyzer.update("Это отлично, я счастлив!")
+        val second = analyzer.update("Мне грустно и очень плохо")
+        assertTrue(second.joy > 0f)
+        assertTrue(second.sadness > 0f)
+        assertTrue(second.joy < first.joy)
+    }
+
+    @Test
+    fun decaysToNeutralAfterNeutralMessages() {
+        val analyzer = ConversationMoodAnalyzer(smoothing = 1f)
+        analyzer.update("Это отлично!")
+        val neutral = analyzer.update("Проверим параметры двигателя")
+        assertEquals("Нейтральное состояние", neutral.dominant())
+    }
+
+    @Test
+    fun clampsSmoothingAndEmotionScores() {
+        val analyzer = ConversationMoodAnalyzer(smoothing = 2f)
+        val state = analyzer.update("Супер! Отлично! Прекрасно! Я счастлив!")
+        assertTrue(state.joy in 0f..1f)
+    }
+}
