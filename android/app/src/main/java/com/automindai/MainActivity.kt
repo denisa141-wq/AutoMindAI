@@ -38,6 +38,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var wsMessage: EditText
     private lateinit var wsStatus: TextView
     private lateinit var output: TextView
+    private lateinit var emotionStatus: TextView
+    private val moodAnalyzer = ConversationMoodAnalyzer()
     private lateinit var settings: EncryptedAiSettings
     private lateinit var socket: ChatSocketClient
     private lateinit var tts: TextToSpeech
@@ -188,6 +190,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         label(assistant, "Режим аватара: ${profile.avatarMode}. Реальный 3D-рендер будет подключён к общему avatar runtime.", 12f, muted)
+        emotionStatus = TextView(this).apply {
+            text = "Настроение собеседника: ожидаю сообщение"
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(0, 10, 0, 2)
+        }
+        assistant.addView(emotionStatus)
 
         val status = card(root, 16)
         label(status, "СТАТУС СИСТЕМЫ", 18f, white, true)
@@ -219,7 +228,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = 8 })
         action(composer, "🎙 Голосовой ввод") { startSpeechInput() }
-        val send = action(composer, "Отправить запрос") { }\n        send.setOnClickListener { sendToAi(send) }
+        val send = action(composer, "Отправить запрос") { sendToAi(send) }
         output = TextView(this).apply {
             text = "Ответы ассистента появятся здесь."
             textSize = 14f
@@ -227,25 +236,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 14, 0, 8)
         }
         composer.addView(output)
-
-        val emotions = card(root, 14)
-        label(emotions, "ЭМОЦИИ АССИСТЕНТА", 11f, cyan, true)
-        val emotionRow = HorizontalScrollView(this)
-        val emotionButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("Нейтральный", "Радость", "Интерес", "Удивление", "Эмпатия", "Усталость").forEach { emotion ->
-            val b = Button(this).apply {
-                text = emotion; isAllCaps = false; setTextColor(white)
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(elevated); setStroke(1, blue); cornerRadius = 20f
-                }
-                setOnClickListener { label(emotions, "Выбрано состояние: $emotion", 12f, cyan) }
-            }
-            emotionButtons.addView(b, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { rightMargin = 6 })
-        }
-        emotionRow.addView(emotionButtons)
-        emotions.addView(emotionRow)
 
         val settingsPanel = card(root, 14)
         val settingsToggle = Button(this).apply { text = "Подключения и настройки ▾"; isAllCaps = false }
@@ -294,6 +284,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = "Введите сообщение."
             return
         }
+        applyConversationMood(text)
         send.isEnabled = false
         output.text = "Подключение к облачному ИИ…"
         val cloud = cloudUrl.text.toString().trim()
@@ -320,6 +311,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Estimate the user's conversational tone and publish normalized avatar controls. */
+    private fun applyConversationMood(userText: String) {
+        val state = moodAnalyzer.update(userText)
+        if (::emotionStatus.isInitialized) {
+            emotionStatus.text = "Настроение собеседника: ${state.dominant()} • адаптация аватара"
+        }
+        if (::socket.isInitialized) {
+            val envelope = JSONObject()
+                .put("type", "avatar.emotion.update")
+                .put("payload", JSONObject().put("emotion", state.toJson()))
+            socket.send(envelope.toString())
+        }
+    }
+
     private fun connectToServer() {
         val endpoint = wsEndpoint.text.toString().trim()
         if (!endpoint.startsWith("wss://", ignoreCase = true)) {
@@ -335,6 +340,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = "Введите сообщение WebSocket."
             return
         }
+        applyConversationMood(text)
         val sent = socket.send(JSONObject()
             .put("type", "chat.message")
             .put("text", text)
@@ -377,7 +383,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == SPEECH_REQUEST && resultCode == RESULT_OK) {
             val recognized = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!recognized.isNullOrBlank()) message.setText(recognized)
+            if (!recognized.isNullOrBlank()) {
+                message.setText(recognized)
+                applyConversationMood(recognized)
+            }
         }
     }
 
