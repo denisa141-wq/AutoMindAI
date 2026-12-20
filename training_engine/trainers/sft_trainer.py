@@ -22,7 +22,7 @@ def train_lora(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5
             prompt_ids = tokenizer.apply_chat_template(messages[:-1], tokenize=True, add_generation_prompt=True)
             full_ids = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=False)
         else:
-            prompt = f"### Instruction:\\n{row['instruction']}\\n### Input:\\n{row['input']}\\n### Response:\\n"
+            prompt = f"### Instruction:\n{row['instruction']}\n### Input:\n{row['input']}\n### Response:\n"
             full = prompt + row["output"] + (tokenizer.eos_token or "")
             prompt_ids = tokenizer(prompt, add_special_tokens=True, truncation=True, max_length=max_length)["input_ids"]
             full_ids = tokenizer(full, add_special_tokens=True, truncation=True, max_length=max_length)["input_ids"]
