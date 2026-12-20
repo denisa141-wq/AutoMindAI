@@ -320,9 +320,11 @@ if(Qt6Network_FOUND)
     automindai_enable_warnings(automind_qt_transport)
 endif()
 
-# Isolated Python training service adapter. Build only with the full Qt desktop SDK.
+# Isolated Python training service adapter. Build only when all required Qt SDK targets exist.
 # Headless core builds must not acquire a Qt dependency.
-if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
+if(TARGET Qt6::Core AND TARGET Qt6::Network AND TARGET Qt6::Gui AND
+   TARGET Qt6::Widgets AND TARGET Qt6::Qml AND TARGET Qt6::Quick AND
+   TARGET Qt6::QuickControls2)
     add_library(automind_qt_training
         src/learning/training_orchestrator.cpp
         src/learning/training_orchestrator.hpp
@@ -837,7 +839,7 @@ if(BUILD_TESTING AND TARGET automindai_gui AND TARGET Qt6::Core AND TARGET Qt6::
     add_test(NAME backup_controller_qt_tests COMMAND backup_controller_qt_tests)
 endif()
 
-if(BUILD_TESTING AND AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND AND TARGET automind_qt_training)
+if(BUILD_TESTING AND TARGET Qt6::Core AND TARGET Qt6::Network AND TARGET Qt6::Gui AND TARGET Qt6::Widgets AND TARGET Qt6::Qml AND TARGET Qt6::Quick AND TARGET Qt6::QuickControls2 AND TARGET automind_qt_training)
     add_executable(training_orchestrator_contract_tests
         tests/training_orchestrator_contract_tests.cpp
     )
