@@ -322,10 +322,13 @@ endif()
 
 if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set(CMAKE_AUTOMOC ON)
-    set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)\n    set_source_files_properties(qml/AutoMindTheme.qml PROPERTIES QT_RESOURCE_ALIAS AutoMindTheme.qml)
+    set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
+    set_source_files_properties(qml/AutoMindTheme.qml PROPERTIES QT_RESOURCE_ALIAS AutoMindTheme.qml)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait.jpg)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait_speaking.jpg)
-    set(AUTOMINDAI_QML_FILES\n        ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml\n        ${CMAKE_CURRENT_SOURCE_DIR}/qml/AutoMindTheme.qml)
+    set(AUTOMINDAI_QML_FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml
+        ${CMAKE_CURRENT_SOURCE_DIR}/qml/AutoMindTheme.qml)
     set(AUTOMINDAI_AVATAR_RESOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait.jpg
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking.jpg)
