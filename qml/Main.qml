@@ -47,7 +47,7 @@ ApplicationWindow {
     minimumHeight: 680
     visible: true
     title: "AutoMindAI"
-    color: SharedUi.AutoMindTheme.background
+    color: AutoMindTheme.background
 
     onClosing: function(close) {
         if (trayController.available) {
@@ -65,20 +65,20 @@ ApplicationWindow {
         if (profileController.firstRun) page = "assistant"
     }
 
-    palette.window: SharedUi.AutoMindTheme.background
-    palette.windowText: SharedUi.AutoMindTheme.textPrimary
-    palette.base: SharedUi.AutoMindTheme.surface
-    palette.text: SharedUi.AutoMindTheme.textPrimary
-    palette.button: SharedUi.AutoMindTheme.surfaceElevated
-    palette.buttonText: SharedUi.AutoMindTheme.textPrimary
-    palette.highlight: SharedUi.AutoMindTheme.accent
+    palette.window: AutoMindTheme.background
+    palette.windowText: AutoMindTheme.textPrimary
+    palette.base: AutoMindTheme.surface
+    palette.text: AutoMindTheme.textPrimary
+    palette.button: AutoMindTheme.surfaceElevated
+    palette.buttonText: AutoMindTheme.textPrimary
+    palette.highlight: AutoMindTheme.accent
 
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: SharedUi.AutoMindTheme.background }
-            GradientStop { position: 0.58; color: SharedUi.AutoMindTheme.background }
-            GradientStop { position: 1.0; color: SharedUi.AutoMindTheme.surface }
+            GradientStop { position: 0.0; color: AutoMindTheme.background }
+            GradientStop { position: 0.58; color: AutoMindTheme.background }
+            GradientStop { position: 1.0; color: AutoMindTheme.surface }
         }
     }
 
@@ -87,7 +87,7 @@ ApplicationWindow {
         spacing: 0
 
         Rectangle {
-            Layout.preferredWidth: SharedUi.AutoMindTheme.sidebarWidth
+            Layout.preferredWidth: AutoMindTheme.sidebarWidth
             Layout.fillHeight: true
             color: "#111a26"
             ColumnLayout {
@@ -96,7 +96,7 @@ ApplicationWindow {
                 spacing: 18
                 RowLayout {
                     spacing: 10
-                    Rectangle { width: 38; height: 38; radius: 11; color: "#174b57"; border.color: SharedUi.AutoMindTheme.accentBright; border.width: 1
+                    Rectangle { width: 38; height: 38; radius: 11; color: "#174b57"; border.color: AutoMindTheme.accentBright; border.width: 1
                         Text { anchors.centerIn: parent; text: "A"; font.pixelSize: 22; font.bold: true; color: "white" }
                     }
                     Column {
