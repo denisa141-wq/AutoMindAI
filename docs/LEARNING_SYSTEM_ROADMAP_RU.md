@@ -19,6 +19,17 @@ The first release is a foundation for post-launch development. Do not delay the 
 - Detect language and tool versions before applying knowledge. Prefer official documentation and primary sources.
 - Do not claim to know or support every language/tool until the relevant knowledge and validation coverage exist.
 
+### 2.1.1 Experimental language candidate: Rattle / AnTT
+
+- Track Anthropic's Rattle language and its accompanying AnTT proof assistant as an optional research candidate for the self-improvement and verified-code workflow.
+- Official upstream: https://github.com/anthropics/rattle. Verify the repository, exact revision, licence and current project status again before every integration attempt.
+- Rattle is a research preview, not a production dependency. Its upstream status states that it is not maintained and is not accepting contributions; it has known verification gaps and has not undergone a security audit.
+- Do not make Rattle a required build dependency, runtime dependency or replacement for C++20/23, Python, CMake or the existing Unreal Engine toolchain.
+- Future evaluation is gated on a reproducible build in an isolated Linux x86-64 sandbox, independent review of the threat model and proof boundaries, licence/dependency audit, compiler and AnTT tests, and documented compatibility constraints.
+- Initially evaluate only small, isolated algorithms and proof-of-concept modules. Candidate areas include deterministic geometry/math utilities and other code with precise preconditions and postconditions. Do not use it to modify avatar skeletons, skin weights, muscle/tendon attachment data, production assets, safety-critical vehicle/ECU workflows or the running application.
+- Compare verified candidates against the existing C++ implementation for correctness, performance, resource use and maintainability. Keep C++ as the production implementation unless measured results justify a separately approved integration.
+- Reassess upstream maintenance, supported targets, security findings and ecosystem maturity before each milestone. If Rattle remains unmaintained or its proof assumptions are unsuitable, retain it as documented research only and evaluate maintained formal-verification alternatives.
+
 ### 2.2 Model improvement
 
 - Separate knowledge-base updates, prompt/policy updates, tool improvements, adapters/LoRA experiments and base-model replacement.
