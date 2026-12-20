@@ -14,6 +14,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
@@ -42,6 +43,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var output: TextView
     private lateinit var hardwareSummary: TextView
     private lateinit var diagnostics: TextView
+    private lateinit var emotionStatus: TextView
+    private val moodAnalyzer = ConversationMoodAnalyzer()
     private lateinit var settings: EncryptedAiSettings
     private lateinit var socket: ChatSocketClient
     @Volatile private var tts: TextToSpeech? = null
@@ -105,82 +108,229 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun buildInterface() {
+        val bg = getColor(R.color.automind_background)
+        val panel = getColor(R.color.automind_surface)
+        val elevated = getColor(R.color.automind_surface_elevated)
+        val blue = getColor(R.color.automind_accent)
+        val cyan = getColor(R.color.automind_accent_bright)
+        val white = getColor(R.color.automind_text_primary)
+        val muted = getColor(R.color.automind_text_secondary)
+        val green = getColor(R.color.automind_success)
+
+        fun card(parent: LinearLayout, padding: Int = 16): LinearLayout {
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(padding, padding, padding, padding)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(panel)
+                    setStroke(1, getColor(R.color.automind_border))
+                    cornerRadius = 18f
+                }
+                parent.addView(this, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 12 })
+            }
+        }
+
+        fun label(parent: LinearLayout, value: String, size: Float = 14f, color: Int = white, bold: Boolean = false) {
+            parent.addView(TextView(this).apply {
+                text = value
+                textSize = size
+                setTextColor(color)
+                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, 3, 0, 7)
+            })
+        }
+
+        fun action(parent: LinearLayout, title: String, onClick: () -> Unit): Button {
+            return Button(this).apply {
+                text = title
+                isAllCaps = false
+                setTextColor(white)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(elevated)
+                    setStroke(1, blue)
+                    cornerRadius = 22f
+                }
+                setOnClickListener { onClick() }
+                parent.addView(this, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 8 })
+            }
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 24, 32, 24)
+            setPadding(16, 12, 16, 18)
+            setBackgroundColor(bg)
         }
-        val scroll = ScrollView(this).apply { addView(root) }
-        root.addView(TextView(this).apply {
-            text = "AutoMindAI"
-            textSize = 26f
-        })
-        hardwareSummary = TextView(this).apply {
-            text = "API ${Build.VERSION.SDK_INT} • Сбор характеристик устройства…"
-            textSize = 14f
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(bg)
+            addView(root)
         }
-        root.addView(hardwareSummary)
 
-        val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾" }
-        diagnostics = TextView(this).apply {
-            contentDescription = "device-diagnostics"
-            text = "Сбор диагностических данных…"
-            visibility = View.GONE
+        val header = card(root, 14)
+        label(header, "AutoMindAI", 25f, white, true)
+        label(header, "Интеллектуальный ассистент для диагностики, анализа и тюнинга", 12f, muted)
+        label(header, "ЛОКАЛЬНЫЙ ИИ  •  НЕ ПРОВЕРЕНО       ОБЛАКО  •  НЕ ПРОВЕРЕНО", 11f, cyan, true)
+
+        val metrics = card(root, 12)
+        label(metrics, "МОНИТОРИНГ УСТРОЙСТВА", 11f, cyan, true)
+        hardwareSummary = TextView(this).apply {
+            text = "Сбор характеристик устройства…"
             textSize = 13f
+            setTextColor(white)
+        }
+        metrics.addView(hardwareSummary)
+        val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾"; isAllCaps = false; id = R.id.diagnostics_toggle }
+        diagnostics = TextView(this).apply {
+            id = R.id.diagnostics_content
+            contentDescription = "device-diagnostics"
+            text = "Ожидание данных…"
+            textSize = 12f
+            setTextColor(muted)
+            visibility = View.GONE
         }
         diagnosticsToggle.setOnClickListener {
             val show = diagnostics.visibility != View.VISIBLE
             diagnostics.visibility = if (show) View.VISIBLE else View.GONE
             diagnosticsToggle.text = if (show) "Диагностика устройства  ▴" else "Диагностика устройства  ▾"
         }
-        root.addView(diagnosticsToggle)
-        root.addView(diagnostics)
+        metrics.addView(diagnosticsToggle)
+        metrics.addView(diagnostics)
 
-        root.addView(TextView(this).apply { text = "Облачный и локальный ИИ"; textSize = 18f })
-        cloudUrl = field(root, "Cloud HTTPS URL", "https://api.openai.com/v1")
-        cloudModel = field(root, "Cloud model", "gpt-4o-mini")
-        apiKey = field(root, "Cloud API key (хранится в Android Keystore)", "")
-        apiKey.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        localUrl = field(root, "Local OpenAI-compatible server (loopback only)", "http://127.0.0.1:11434/v1")
-        localModel = field(root, "Local model", "qwen2.5:1.5b")
-        message = field(root, "Сообщение", "")
-        message.hint = "Введите сообщение…"
-        message.minLines = 2
-        message.maxLines = 4
+        val navigation = card(root, 12)
+        label(navigation, "РАЗДЕЛЫ AUTO MINDAI", 11f, cyan, true)
+        val navScroll = HorizontalScrollView(this)
+        val navRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Главная", "Диагностика", "ECU / Flash / EEPROM", "WinOLS / Карты", "DAMOS / A2L",
+            "Тюнинг", "База знаний", "Обучение ИИ", "Видео / аудио", "Система / ПК",
+            "Резервные копии", "Синхронизация", "Настройки").forEach { item ->
+            val button = Button(this).apply {
+                text = item
+                isAllCaps = false
+                setTextColor(white)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(elevated); setStroke(1, blue); cornerRadius = 20f
+                }
+                setOnClickListener { output.text = "Раздел: $item\nМодуль будет открыт после подключения соответствующей рабочей панели." }
+            }
+            navRow.addView(button, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { rightMargin = 8 })
+        }
+        navScroll.addView(navRow)
+        navigation.addView(navScroll)
 
-        val send = Button(this).apply { text = "Отправить" }
-        root.addView(send)
+        val assistant = card(root, 18)
+        label(assistant, "ЦИФРОВОЙ АССИСТЕНТ", 12f, cyan, true)
+        val avatar = TextView(this).apply {
+            text = "AutoMindAI\n3D-АВАТАР"
+            gravity = Gravity.CENTER
+            textSize = 25f
+            setTextColor(white)
+            setPadding(12, 56, 12, 56)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.automind_surface))
+                setStroke(2, blue)
+                cornerRadius = 18f
+            }
+        }
+        assistant.addView(avatar, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        label(assistant, "Режим аватара определяется общим runtime. 3D-рендер подключается через существующий avatar pipeline.", 12f, muted)
+        emotionStatus = TextView(this).apply {
+            text = "Оценка настроения: ожидаю сообщение"
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(0, 10, 0, 2)
+        }
+        assistant.addView(emotionStatus)
+
+        val status = card(root, 16)
+        label(status, "СТАТУС СИСТЕМЫ", 18f, white, true)
+        label(status, "● Android runtime доступен", 13f, green)
+        label(status, "● Faster-Whisper: состояние не подключено", 12f, muted)
+        label(status, "● Qwen3-TTS 1.7B: состояние не подключено", 12f, muted)
+        label(status, "● Облачный / локальный LLM: проверка при запросе", 12f, muted)
+        label(status, "● PostgreSQL + Qdrant: состояние не подключено", 12f, muted)
+        label(status, "● Оркестратор C++: Android native bridge", 12f, muted)
+
+        val task = card(root, 16)
+        label(task, "ТЕКУЩАЯ ЗАДАЧА", 16f, white, true)
+        label(task, "Готов к работе. Задайте запрос голосом или текстом.", 13f, muted)
+
+        val composer = card(root, 14)
+        label(composer, "ГОЛОСОВОЙ И ТЕКСТОВЫЙ ДИАЛОГ", 11f, cyan, true)
+        message = EditText(this).apply {
+            id = R.id.composer_input
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "Скажите или введите запрос…"
+            minLines = 2
+            maxLines = 4
+            setPadding(12, 10, 12, 10)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(elevated); setStroke(1, blue); cornerRadius = 22f
+            }
+        }
+        composer.addView(message, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = 8 })
+        action(composer, "Голосовой ввод") { startSpeechInput() }.id = R.id.speech_input
+        val send = action(composer, "Отправить") { }.apply { id = R.id.send_message }
         send.setOnClickListener { sendToAi(send) }
+        output = TextView(this).apply {
+            id = R.id.assistant_output
+            text = "Ответы ассистента появятся здесь."
+            textSize = 14f
+            setTextColor(white)
+            setPadding(0, 14, 0, 8)
+        }
+        composer.addView(output)
 
-        root.addView(TextView(this).apply { text = "WebSocket-сервер"; textSize = 18f })
-        wsEndpoint = field(root, "Защищённый адрес сервера", "")
+        val settingsPanel = card(root, 14)
+        val settingsToggle = Button(this).apply { text = "Подключения и настройки ▾"; isAllCaps = false }
+        settingsPanel.addView(settingsToggle)
+        val settingsContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        settingsToggle.setOnClickListener {
+            val show = settingsContent.visibility != View.VISIBLE
+            settingsContent.visibility = if (show) View.VISIBLE else View.GONE
+            settingsToggle.text = if (show) "Подключения и настройки ▴" else "Подключения и настройки ▾"
+        }
+        label(settingsContent, "Облачный и локальный ИИ", 16f, white, true)
+        cloudUrl = field(settingsContent, "Cloud HTTPS URL", "https://api.openai.com/v1")
+        cloudModel = field(settingsContent, "Cloud model", "gpt-4o-mini")
+        apiKey = field(settingsContent, "Cloud API key (Android Keystore)", "")
+        apiKey.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        localUrl = field(settingsContent, "Local OpenAI-compatible server", "http://127.0.0.1:11434/v1")
+        localModel = field(settingsContent, "Local model", "qwen2.5:1.5b")
+        label(settingsContent, "WebSocket-сервер", 16f, white, true)
+        wsEndpoint = field(settingsContent, "Защищённый адрес сервера", "")
+        wsEndpoint.id = R.id.websocket_endpoint
         wsEndpoint.hint = "wss://адрес-сервера/ws"
-        wsStatus = TextView(this).apply { text = "Отключено"; textSize = 13f }
-        root.addView(wsStatus)
-        val socketButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        socketButtons.addView(Button(this).apply {
-            text = "Подключить"
+        wsStatus = TextView(this).apply { text = "Отключено"; setTextColor(muted) }
+        settingsContent.addView(wsStatus)
+        val wsButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        wsButtons.addView(Button(this).apply {
+            text = "Подключить"; isAllCaps = false; id = R.id.websocket_connect
             setOnClickListener { connectToServer() }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        socketButtons.addView(Button(this).apply {
-            text = "Отключить"
+        wsButtons.addView(Button(this).apply {
+            text = "Отключить"; isAllCaps = false; id = R.id.websocket_disconnect
             setOnClickListener { if (::socket.isInitialized) socket.disconnect() }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        root.addView(socketButtons)
-        wsMessage = field(root, "Сообщение WebSocket", "")
-        val wsSend = Button(this).apply { text = "Отправить на сервер" }
-        root.addView(wsSend)
-        wsSend.setOnClickListener { sendToSocket() }
+        settingsContent.addView(wsButtons)
+        wsMessage = field(settingsContent, "Сообщение WebSocket", "")
+        action(settingsContent, "Отправить через WebSocket") { sendToSocket() }
+        label(settingsContent, "Диагностика устройства отображается в карточке мониторинга.", 12f, muted)
+        settingsPanel.addView(settingsContent)
 
-        root.addView(Button(this).apply {
-            text = "Голосовой ввод"
-            setOnClickListener { startSpeechInput() }
-        })
-        output = TextView(this).apply {
-            text = "Облако используется первым. При ошибке выполняется попытка локального сервера. Для локального режима нужен запущенный OpenAI-compatible inference server и загруженная модель."
-            textSize = 15f
-            setPadding(0, 24, 0, 16)
-        }
-        root.addView(output)
+        label(root, "AutoMindAI • единая визуальная система Windows / Android", 10f, muted)
         setContentView(scroll)
     }
 
@@ -190,6 +340,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = "Введите сообщение."
             return
         }
+        applyConversationMood(text)
         send.isEnabled = false
         output.text = "Подключение к облачному ИИ…"
         val cloud = cloudUrl.text.toString().trim()
@@ -216,6 +367,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /** Estimate conversational tone locally; the authenticated companion host remains the avatar-state authority. */
+    private fun applyConversationMood(userText: String) {
+        val state = moodAnalyzer.update(userText)
+        if (::emotionStatus.isInitialized) {
+            emotionStatus.text = "Оценка настроения: ${state.dominant()} • локальный анализ"
+        }
+    }
+
     private fun connectToServer() {
         val endpoint = wsEndpoint.text.toString().trim()
         if (!endpoint.startsWith("wss://", ignoreCase = true)) {
@@ -231,6 +390,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = "Введите сообщение WebSocket."
             return
         }
+        applyConversationMood(text)
         val sent = socket.send(JSONObject()
             .put("type", "chat.message")
             .put("text", text)
