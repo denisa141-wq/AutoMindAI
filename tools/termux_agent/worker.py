@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Restricted, crash-safe GitHub issue queue worker for AutoMindAI on Termux."""
-import fcntl
+try:
+    import fcntl
+except ImportError:  # Keep the module importable for Windows CI; Termux uses fcntl.
+    fcntl = None
+    import msvcrt
 import json
 import os
 import pathlib
@@ -92,6 +96,14 @@ def load_state():
         state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(f"Файл состояния повреждён; остановка без перезаписи: {exc}")
+    if isinstance(state, list):
+        # Migrate the previous worker's list of completed issue numbers.
+        migrated = {}
+        for number in state:
+            if str(number).isdigit():
+                migrated[str(number)] = {"phase": "done", "task": "legacy"}
+        save_state(migrated)
+        return migrated
     if not isinstance(state, dict):
         raise SystemExit("Неверный формат файла состояния; остановка без перезаписи.")
     return state
@@ -187,6 +199,16 @@ def process_issue(issue, token, state):
         entry["phase"] = "done"
         save_state(state)
 
+def acquire_process_lock(handle):
+    if fcntl is not None:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    else:
+        handle.seek(0)
+        handle.write("\\0")
+        handle.flush()
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+
 def main():
     if not (ROOT / ".git").exists():
         raise SystemExit(f"Git-репозиторий не найден: {ROOT}")
@@ -200,8 +222,8 @@ def main():
 
     with LOCK_FILE.open("a+", encoding="utf-8") as lock_handle:
         try:
-            fcntl.flock(lock_handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+            acquire_process_lock(lock_handle)
+        except (BlockingIOError, OSError):
             print("AutoMindAI worker already running; exiting.", flush=True)
             return
         state = load_state()
