@@ -52,6 +52,9 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Verify Android and Qt theme token parity
+        run: python3 tests/test_android_qml_theme_parity.py
+
       - name: Run unit tests
         working-directory: android
         run: gradle --no-daemon :app:testDebugUnitTest
