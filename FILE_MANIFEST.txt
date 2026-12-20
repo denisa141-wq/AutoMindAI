@@ -94,8 +94,8 @@ android/app/src/main/AndroidManifest.xml
 android/app/src/main/cpp/CMakeLists.txt
 android/app/src/main/cpp/automindai_llama_jni.cpp
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
-android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
+android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt
 android/app/src/main/java/com/automindai/ai/EncryptedAiSettings.kt
 android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
@@ -105,9 +105,9 @@ android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
 android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
 android/app/src/main/java/com/automindai/security/AndroidFileIntegrityStore.kt
 android/app/src/main/java/com/automindai/security/AndroidKeystoreManifestAuthenticator.kt
-android/app/src/main/res/xml/network_security_config.xml
 android/app/src/main/res/values/colors.xml
 android/app/src/main/res/values/styles.xml
+android/app/src/main/res/xml/network_security_config.xml
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
@@ -600,8 +600,8 @@ tests/sync_event_tests.cpp
 tests/test_agent_lightning_trajectory_export.py
 tests/test_anatomical_auxiliary_bones_contract.py
 tests/test_anatomical_skeleton_206_inventory.py
-tests/test_anatomy_v2_archive_audit.py
 tests/test_android_qml_theme_parity.py
+tests/test_anatomy_v2_archive_audit.py
 tests/test_audio2face_ue_bridge_contract.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
