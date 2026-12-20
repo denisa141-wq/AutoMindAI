@@ -1,0 +1,2 @@
+module AutoMindAI.Ui
+singleton AutoMindTheme 1.0 AutoMindTheme.qml
