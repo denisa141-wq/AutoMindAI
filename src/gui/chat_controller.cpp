@@ -39,6 +39,7 @@
 #include <QPointer>
 
 #include <filesystem>
+#include <exception>
 #include <chrono>
 #include <stop_token>
 #include <limits>
