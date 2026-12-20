@@ -61,7 +61,8 @@ bool TrainingOrchestrator::setGatewayUrl(const QString& url) {
         gatewayUrl_.clear();
         return false;
     }
-    gatewayUrl_ = QUrl(url, QUrl::StrictMode).toString(QUrl::RemoveTrailingSlash);
+    gatewayUrl_ = QUrl(url, QUrl::StrictMode).toString(QUrl::FullyEncoded);
+    if (gatewayUrl_.endsWith(QLatin1Char('/'))) gatewayUrl_.chop(1);
     return true;
 }
 
