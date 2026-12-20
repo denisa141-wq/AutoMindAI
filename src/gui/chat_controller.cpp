@@ -222,6 +222,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
     // Semantic retrieval is opt-in. The endpoint and model must be explicitly
     // configured; credentials are read only from the process environment.
     std::shared_ptr<automind::ai::KnowledgeRetrievalPipeline> retrievalPipeline;
+    QString semanticRetrievalStatus;
     const QString embeddingBaseUrl = settings.value(
         QStringLiteral("ai.embedding_base_url"), QString()).toString().trimmed();
     const QString embeddingModel = settings.value(
@@ -255,8 +256,8 @@ ChatController::ChatController(QString configPath, QObject* parent)
                             std::move(embeddingProvider), std::move(vectorIndex),
                             std::move(knowledgeGraph), std::move(provenance));
                 } else {
-                    setStatus(QStringLiteral("Семантический поиск отключён: не удалось синхронизировать граф знаний: ") +
-                        QString::fromStdString(graphSync.error));
+                    semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён: не удалось синхронизировать граф знаний: ") +
+                        QString::fromStdString(graphSync.error);
                 }
             } else {
                 const QString diagnostic = !vectorLoad.success
@@ -264,14 +265,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
                     : (!graphLoad.success
                         ? QString::fromStdString(graphLoad.error)
                         : QString::fromStdString(provenanceLoad.error));
-                setStatus(QStringLiteral("Семантический поиск отключён: ошибка загрузки индекса или графа: ") +
-                    diagnostic);
+                semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён: ошибка загрузки индекса или графа: ") +
+                    diagnostic;
             }
         } catch (const std::exception& error) {
-            setStatus(QStringLiteral("Семантический поиск отключён: ") +
-                QString::fromUtf8(error.what()));
+            semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён: ") +
+                QString::fromUtf8(error.what());
         } catch (...) {
-            setStatus(QStringLiteral("Семантический поиск отключён из-за неизвестной ошибки инициализации."));
+            semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён из-за неизвестной ошибки инициализации.");
         }
     }
 
@@ -285,6 +286,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
         (cloudFallbackEnabled_ && cloudProviderAvailable_
             ? QStringLiteral("разрешён.") : QStringLiteral("выключен.")) +
         QStringLiteral(" Доступность локального движка будет проверена при первом запросе; история хранится локально."));
+    if (!embeddingBaseUrl.isEmpty() && !embeddingModel.isEmpty()) {
+        setStatus(status_ + QStringLiteral(" ") +
+            (semanticRetrievalStatus.isEmpty()
+                ? QStringLiteral("Семантический поиск настроен; индекс будет обновлён отдельной командой.")
+                : semanticRetrievalStatus));
+    } else {
+        setStatus(status_ + QStringLiteral(" Семантический поиск не настроен; используется лексический поиск."));
+    }
     if (!historyLoaded) setStatus(status_ + QStringLiteral(" Предыдущий файл истории повреждён или недоступен."));
 }
 
