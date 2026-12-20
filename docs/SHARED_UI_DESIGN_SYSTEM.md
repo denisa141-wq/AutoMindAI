@@ -60,5 +60,5 @@ Windows и Android используют один визуальный станд
 
 - Android uses the shared dark workstation palette through native color resources and the manifest theme.
 - The Android dashboard keeps hardware collection and TextToSpeech initialization on background executors so first-frame startup is not blocked.
-- The Android mood estimator applies the same bounded evidence and smoothing thresholds as the shared C++ analyzer, and sends the existing `payload.emotion` envelope to the avatar WebSocket when connected.
-- Manual emotion selection is not used as a substitute for automatic conversational adaptation. Full Windows/Android layout and screenshot parity remain separate acceptance work.
+- The Android mood estimator mirrors the shared C++ lexical rules, bounded evidence formula and smoothing threshold. It currently displays a local estimate only; it does not send an unsupported emotion event to the companion socket. The authenticated Qt host remains the sole publisher of versioned `avatar.state` events.
+- Manual emotion selection is not used as a substitute for automatic conversational adaptation. Android-to-host mood forwarding requires an explicit authenticated chat/companion protocol extension and is not claimed as complete. Full Windows/Android layout and screenshot parity remain separate acceptance work.
