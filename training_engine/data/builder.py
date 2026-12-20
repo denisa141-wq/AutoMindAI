@@ -42,6 +42,10 @@ class DatasetValidator:
                     raise ValueError(f"line {line_number}: empty output")
                 if any(len(row[key]) > cls.MAX_FIELD_CHARS for key in cls.REQUIRED):
                     raise ValueError(f"line {line_number}: field exceeds character limit")
+                if any(redact_basic_pii(row[key]) != row[key] for key in cls.REQUIRED):
+                    raise ValueError(f"line {line_number}: possible PII or secret; redact before training")
+                if "conversation_id" in row and not __import__("re").fullmatch(r"[a-f0-9]{32}", row["conversation_id"]):
+                    raise ValueError(f"line {line_number}: conversation_id must be an opaque generated UUID")
                 stats["lines"] += 1
         if not stats["lines"]:
             raise ValueError("dataset is empty")
@@ -69,6 +73,7 @@ class DatasetBuilder:
             if not count:
                 raise ValueError("dataset is empty")
             DatasetValidator.validate(temp)
+            DatasetValidator.validate(temp)
             os.replace(temp, target)
             return target
         finally:
@@ -82,7 +87,7 @@ class DatasetBuilder:
                 if item.get("consent") is not True or item.get("feedback") == "bad":
                     continue
                 yield {
-                    "conversation_id": str(item.get("conversation_id") or item.get("id") or ""),
+                    "conversation_id": uuid.uuid4().hex,
                     "instruction": redact_basic_pii(item.get("system_prompt", "")),
                     "input": redact_basic_pii(item.get("user_input", "")),
                     "output": redact_basic_pii(item.get("assistant_output", "")),
@@ -97,13 +102,14 @@ class DatasetBuilder:
                 if trajectory.get("consent") is not True:
                     continue
                 turns = trajectory.get("turns", [])
+                group_id = uuid.uuid4().hex
                 if not isinstance(turns, list):
                     raise ValueError(f"trajectory {index}: turns must be a list")
                 for turn in turns:
                     if not isinstance(turn, dict):
                         raise ValueError(f"trajectory {index}: turn must be an object")
                     yield {
-                        "conversation_id": str(trajectory.get("id", "")),
+                        "conversation_id": group_id,
                         "instruction": redact_basic_pii(turn.get("system_prompt", "")),
                         "input": redact_basic_pii(turn.get("user_input", "")),
                         "output": redact_basic_pii(turn.get("assistant_response", "")),
