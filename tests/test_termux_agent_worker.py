@@ -1,4 +1,6 @@
+import email.message
 import importlib.util
+import io
 import pathlib
 import tempfile
 import unittest
@@ -36,6 +38,21 @@ class TermuxWorkerTests(unittest.TestCase):
         state = worker.load_state()
         self.assertEqual(state["7"]["phase"], "done")
         self.assertEqual(state["8"]["phase"], "done")
+
+    def test_http_403_diagnostic_includes_github_message_and_permission_hint(self):
+        headers = email.message.Message()
+        headers["X-GitHub-Request-Id"] = "TEST-REQUEST-ID"
+        error = worker.urllib.error.HTTPError(
+            "https://api.github.com/repos/owner/repo/issues/42/comments",
+            403, "Forbidden", headers,
+            io.BytesIO(b'{"message":"Resource not accessible by personal access token"}')
+        )
+        diagnostic = worker.format_http_error(error)
+        self.assertIn("HTTP 403", diagnostic)
+        self.assertIn("Resource not accessible by personal access token", diagnostic)
+        self.assertIn("Issues: Read and write", diagnostic)
+        self.assertIn("TEST-REQUEST-ID", diagnostic)
+        self.assertNotIn("token", diagnostic.lower().split("authorization")[0])
 
     def test_issue_marker_is_stable(self):
         self.assertEqual(worker.issue_marker(123), "<!-- automindai-termux-worker:issue:123 -->")
