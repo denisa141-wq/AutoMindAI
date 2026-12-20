@@ -840,11 +840,14 @@ if(BUILD_TESTING AND TARGET automindai_gui AND TARGET Qt6::Core AND TARGET Qt6::
     add_test(NAME backup_controller_qt_tests COMMAND backup_controller_qt_tests)
 endif()
 
-if(BUILD_TESTING AND AUTOMINDAI_BUILD_QT_TRAINING_TESTS AND TARGET automind_qt_training)
+if(BUILD_TESTING AND AUTOMINDAI_BUILD_QT_TRAINING_TESTS AND
+   TARGET Qt6::Core AND TARGET Qt6::Network AND TARGET automind_qt_training)
     add_executable(training_orchestrator_contract_tests
         tests/training_orchestrator_contract_tests.cpp
     )
-    target_link_libraries(training_orchestrator_contract_tests PRIVATE automind_qt_training)
+    set_target_properties(training_orchestrator_contract_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(training_orchestrator_contract_tests PRIVATE
+        automind_qt_training Qt6::Core Qt6::Network)
     automindai_enable_warnings(training_orchestrator_contract_tests)
     if(MSVC)
         target_compile_options(training_orchestrator_contract_tests PRIVATE /UNDEBUG)
