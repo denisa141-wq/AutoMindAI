@@ -14,7 +14,7 @@ namespace automind::ai {
 struct AnthropicSettings {
     std::string base_url{"https://api.anthropic.com"};
     std::string api_key;
-    std::string model{"claude-sonnet-5-5"};
+    std::string model{"claude-sonnet-5"};
     std::string api_version{"2026-10-21"};
     std::chrono::milliseconds timeout{30000};
 };
