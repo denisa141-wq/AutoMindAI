@@ -196,9 +196,17 @@ def test_continuous_learning_rejects_invalid_options_before_evaluation(monkeypat
         ({"max_regression": float("nan")}, "max_regression"),
         ({"max_regression": 1.1}, "max_regression"),
     ]
-    for kwargs, message in invalid:
+    for invalid_kwargs, message in invalid:
+        call_kwargs = {
+            "training_file": training,
+            "holdout_file": holdout,
+            "model_id": "local-model",
+            "registry": tmp_path / "registry",
+            "output": tmp_path / "out",
+        }
+        call_kwargs.update(invalid_kwargs)
         with pytest.raises(ValueError, match=message):
-            learning.run_cycle(training, holdout, "local-model", tmp_path / "registry", tmp_path / "out", **kwargs)
+            learning.run_cycle(**call_kwargs)
 
 
 
