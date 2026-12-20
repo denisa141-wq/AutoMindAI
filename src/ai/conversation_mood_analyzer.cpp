@@ -83,11 +83,19 @@ std::string normalize_utf8_case(std::string_view input) {
 
         if (i + 1 < input.size()) {
             const auto second = static_cast<unsigned char>(input[i + 1]);
-            // U+0410..U+042F (А..Я) -> U+0430..U+044F (а..я).
-            if (first == 0xD0U && second >= 0x90U && second <= 0xAFU) {
+            // U+0410..U+041F (А..П) -> U+0430..U+043F (а..п).
+            // Both code points remain in the D0 UTF-8 block.
+            if (first == 0xD0U && second >= 0x90U && second <= 0x9FU) {
+                result.push_back(static_cast<char>(0xD0U));
+                result.push_back(static_cast<char>(second + 0x20U));
+                i += 2;
+                continue;
+            }
+            // U+0420..U+042F (Р..Я) -> U+0440..U+044F (р..я).
+            // These code points cross from D0 to D1.
+            if (first == 0xD0U && second >= 0xA0U && second <= 0xAFU) {
                 result.push_back(static_cast<char>(0xD1U));
-                result.push_back(static_cast<char>(
-                    second <= 0x9FU ? second + 0x20U : second - 0x20U));
+                result.push_back(static_cast<char>(second - 0x20U));
                 i += 2;
                 continue;
             }
