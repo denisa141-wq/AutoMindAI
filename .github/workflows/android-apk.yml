@@ -118,7 +118,21 @@ jobs:
           mkdir -p android/app/build/diagnostics
           timeout 20s adb devices -l > android/app/build/diagnostics/adb-devices.txt 2>&1 || true
           timeout 20s adb -s emulator-5554 logcat -d -t 6000 > android/app/build/diagnostics/emulator-logcat.txt 2>&1 || true
-          find android/app/build/outputs/androidTest-results android/app/build/reports/androidTests -type f -name '*.xml' -print -exec cat {} \\; 2>/dev/null || true
+          python3 - <<'PY'
+          from pathlib import Path
+
+          roots = (
+              Path("android/app/build/outputs/androidTest-results"),
+              Path("android/app/build/reports/androidTests"),
+          )
+          output = Path("android/app/build/diagnostics/instrumentation-reports.txt")
+          files = sorted(path for root in roots if root.exists() for path in root.rglob("*.xml"))
+          with output.open("w", encoding="utf-8") as stream:
+              for path in files:
+                  stream.write(f"\\n===== {path} =====\\n")
+                  stream.write(path.read_text(encoding="utf-8", errors="replace"))
+          print(f"Captured {len(files)} instrumentation XML report(s)")
+          PY
 
       - name: Upload emulator diagnostics
         if: always()
