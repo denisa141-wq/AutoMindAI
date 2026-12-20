@@ -1,6 +1,6 @@
 """Atomic JSONL dataset creation and strict validation."""
 from pathlib import Path
-import json, os, uuid
+import json, os, re, uuid
 from training_engine.data.privacy import redact_basic_pii
 
 class DatasetValidator:
@@ -44,7 +44,7 @@ class DatasetValidator:
                     raise ValueError(f"line {line_number}: field exceeds character limit")
                 if any(redact_basic_pii(row[key]) != row[key] for key in cls.REQUIRED):
                     raise ValueError(f"line {line_number}: possible PII or secret; redact before training")
-                if "conversation_id" in row and not __import__("re").fullmatch(r"[a-f0-9]{32}", row["conversation_id"]):
+                if "conversation_id" in row and (not isinstance(row["conversation_id"], str) or not re.fullmatch(r"[a-f0-9]{32}", row["conversation_id"])):
                     raise ValueError(f"line {line_number}: conversation_id must be an opaque generated UUID")
                 stats["lines"] += 1
         if not stats["lines"]:
