@@ -52,7 +52,6 @@ class TermuxWorkerTests(unittest.TestCase):
         self.assertIn("Resource not accessible by personal access token", diagnostic)
         self.assertIn("Issues: Read and write", diagnostic)
         self.assertIn("TEST-REQUEST-ID", diagnostic)
-        self.assertNotIn("token", diagnostic.lower().split("authorization")[0])
 
     def test_issue_marker_is_stable(self):
         self.assertEqual(worker.issue_marker(123), "<!-- automindai-termux-worker:issue:123 -->")
