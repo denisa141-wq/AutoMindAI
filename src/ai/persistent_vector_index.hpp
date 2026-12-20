@@ -29,7 +29,7 @@ public:
     VectorIndexResult load();
     VectorIndexResult save() const;
     VectorIndexResult upsert(VectorEntry entry);
-    // Atomically replaces the rebuildable cache after validating all entries.
+    // Replaces the rebuildable cache after validating all entries; restores in-memory state on save failure.
     VectorIndexResult replace_all(std::vector<VectorEntry> entries);
     VectorIndexResult erase(const std::string& record_id);
     std::vector<VectorSearchHit> search(const std::string& provider_id,
