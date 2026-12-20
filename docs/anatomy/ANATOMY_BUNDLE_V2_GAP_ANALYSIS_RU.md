@@ -50,7 +50,7 @@ MHR-126 остаётся единственным runtime-ригом. Нельз
 1. **Весовая топология:** 73 639 вершин в CSV против 75 666 вершин canonical MHR LOD0. Индексы нельзя переносить без точного vertex/topology identity map.
 2. **Челюсть:** README bundle сообщает, что исходная группа `c_jaw` смешивает подъязычную кость и нижнюю челюсть: 687 вершин — hyoid, 63 — mandible. Это непригодно для jaw skinning.
 3. **TMJ:** в bundle указан уход мыщелка примерно на 18 мм при открытии 24 мм; pivot validation остаётся незакрытой.
-4. **Лицензия:** README bundle указывает BodyParts3D CC BY-SA 2.1 JP, тогда как вложенные ATTRIBUTION/LICENCE документы заявляют CC BY 4.0. Противоречие нужно разрешить по pinned upstream source до распространения. Права на экспортированные MHR weights и procedural teeth/tongue также требуют явной записи.
+4. **Лицензия:** официальное уведомление DBCLS от 2026-11-26 подтверждает, что текущие данные BodyParts3D из официального архива распространяются по CC BY 4.0, а старые OBJ header-комментарии CC BY-SA 2.1 Japan устарели. Для конкретного skull mesh всё равно нужно закрепить точный исходный архив/версию и обязательную атрибуцию. Права на экспортированные MHR weights и procedural teeth/tongue требуют отдельной записи; общая лицензия BodyParts3D на них автоматически не распространяется.
 5. **Blender:** apply script не был проверен запуском в Blender. Статические тесты без bpy не подтверждают успешную обработку сцены.
 
 ## Безопасный порядок дальнейшей интеграции
@@ -72,4 +72,4 @@ MHR-126 остаётся единственным runtime-ригом. Нельз
 
 ## Итог
 
-Сейчас можно принять в AutoMindAI результаты аудита, provenance metadata и отдельные reference candidates после лицензирования. Автоматический перенос body weights, mandible, skull attachment или jaw motion запрещён до устранения перечисленных блокеров.
+Сейчас можно принять в AutoMindAI результаты аудита и provenance metadata. Skull reference можно рассматривать под CC BY 4.0 после подтверждения точной версии исходного BodyParts3D архива и атрибуции; teeth/tongue и MHR weight exports требуют отдельного provenance/license record. Автоматический перенос body weights, mandible, skull attachment или jaw motion запрещён до устранения перечисленных блокеров.
