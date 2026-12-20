@@ -36,7 +36,8 @@ def safe_extract(archive: Path, destination: Path) -> int:
                 raise ValueError(f"duplicate ZIP path: {normalized}")
             seen.add(normalized)
             mode = (info.external_attr >> 16) & 0xFFFF
-            if stat.S_ISLNK(mode) or (mode and not (stat.S_ISREG(mode) or stat.S_ISDIR(mode))):
+            file_type = stat.S_IFMT(mode)
+            if file_type == stat.S_IFLNK or file_type not in (0, stat.S_IFREG, stat.S_IFDIR):
                 raise ValueError(f"links and special files are forbidden: {raw!r}")
             if info.flag_bits & 0x1:
                 raise ValueError("encrypted ZIP entries are forbidden")
