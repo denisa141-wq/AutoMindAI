@@ -60,7 +60,7 @@ PowerShell:
 
 ```powershell
 $env:ANTHROPIC_API_KEY = "YOUR_ANTHROPIC_API_KEY"
-.\\automindai_gui.exe
+.\automindai_gui.exe
 ```
 
 Linux:
