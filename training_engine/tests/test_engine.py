@@ -121,6 +121,52 @@ def test_sft_trainer_rejects_invalid_parameter_types_before_loading_dependencies
 
 
 
+
+def test_continuous_learning_passes_structured_holdout_rows(monkeypatch, tmp_path):
+    import training_engine.continuous_learning as learning
+
+    training = tmp_path / "training.jsonl"
+    holdout = tmp_path / "holdout.jsonl"
+    training.write_text(json.dumps({
+        "instruction": "system", "input": "training question", "output": "training answer"
+    }) + "\\n", encoding="utf-8")
+    holdout.write_text(json.dumps({
+        "instruction": "system", "input": "held-out question", "output": "held-out answer"
+    }) + "\\n", encoding="utf-8")
+
+    monkeypatch.setattr(learning, "validate_synthetic_manifest", lambda *args: None)
+    observed = []
+
+    def fake_evaluate(model_id, adapter_path, rows):
+        assert rows and all(isinstance(row, dict) for row in rows)
+        assert all({"instruction", "input", "output"} <= row.keys() for row in rows)
+        observed.append((adapter_path, rows))
+        return 1.0 if adapter_path is None else 0.9
+
+    adapter = tmp_path / "candidate"
+    adapter.mkdir()
+    (adapter / "adapter_config.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(learning, "evaluate", fake_evaluate)
+    monkeypatch.setattr(learning, "train_lora", lambda *args: str(adapter))
+
+    class FakeRegistry:
+        def __init__(self, root):
+            self.root = root
+
+        def register(self, adapter_path, metrics, base_model):
+            assert adapter_path == adapter
+            assert metrics["holdout_loss_before"] == 1.0
+            assert metrics["holdout_loss_after"] == 0.9
+            return "candidate-version"
+
+    monkeypatch.setattr(learning, "CheckpointManager", FakeRegistry)
+    result = learning.run_cycle(training, holdout, "local-model", tmp_path / "registry", tmp_path / "out")
+    assert result == "candidate-version"
+    assert len(observed) == 2
+    assert observed[0][1][0]["input"] == "held-out question"
+
+
+
 def test_dpo_trainer_rejects_invalid_parameters_before_ml_imports(tmp_path):
     from training_engine.trainers.dpo_trainer import train_dpo
 
