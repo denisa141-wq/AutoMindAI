@@ -5,39 +5,66 @@
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <utility>
 
 namespace automind::ai {
 namespace {
-struct Rule { std::string_view token; float ConversationalMood::*weight; };
-constexpr std::array<Rule, 55> kRules{{
-    {"рад", &ConversationalMood::joy}, {"счаст", &ConversationalMood::joy},
-    {"отлично", &ConversationalMood::joy}, {"прекрасно", &ConversationalMood::joy},
-    {"спасибо", &ConversationalMood::joy}, {"супер", &ConversationalMood::joy},
-    {"здорово", &ConversationalMood::joy}, {"happy", &ConversationalMood::joy},
-    {"great", &ConversationalMood::joy}, {"thanks", &ConversationalMood::joy},
-    {"груст", &ConversationalMood::sadness}, {"печаль", &ConversationalMood::sadness},
-    {"плохо", &ConversationalMood::sadness}, {"одинок", &ConversationalMood::sadness},
-    {"расстро", &ConversationalMood::sadness}, {"sad", &ConversationalMood::sadness},
-    {"lonely", &ConversationalMood::sadness}, {"upset", &ConversationalMood::sadness},
-    {"удив", &ConversationalMood::surprise}, {"неожидан", &ConversationalMood::surprise},
-    {"ого", &ConversationalMood::surprise}, {"wow", &ConversationalMood::surprise},
-    {"surpris", &ConversationalMood::surprise},
-    {"понимаю", &ConversationalMood::empathy}, {"сочувств", &ConversationalMood::empathy},
-    {"поддерж", &ConversationalMood::empathy}, {"пережива", &ConversationalMood::empathy},
-    {"support", &ConversationalMood::empathy}, {"understand", &ConversationalMood::empathy},
-    {"интересно", &ConversationalMood::interest}, {"расскажи", &ConversationalMood::interest},
-    {"подробнее", &ConversationalMood::interest}, {"объясни", &ConversationalMood::interest},
-    {"интересует", &ConversationalMood::interest}, {"interesting", &ConversationalMood::interest},
-    {"explain", &ConversationalMood::interest},
-    {"устал", &ConversationalMood::fatigue}, {"выгор", &ConversationalMood::fatigue},
-    {"нет сил", &ConversationalMood::fatigue}, {"измотан", &ConversationalMood::fatigue},
-    {"tired", &ConversationalMood::fatigue}, {"exhausted", &ConversationalMood::fatigue},
-    {"давай сделаем", &ConversationalMood::motivation}, {"вперёд", &ConversationalMood::motivation},
-    {"вперед", &ConversationalMood::motivation}, {"получится", &ConversationalMood::motivation},
-    {"добьюсь", &ConversationalMood::motivation}, {"motivated", &ConversationalMood::motivation},
-    {"почему", &ConversationalMood::curiosity}, {"что если", &ConversationalMood::curiosity},
-    {"любопыт", &ConversationalMood::curiosity}, {"why", &ConversationalMood::curiosity},
-    {"what if", &ConversationalMood::curiosity}, {"curious", &ConversationalMood::curiosity}
+struct Rule { std::string_view token; std::size_t index; };
+constexpr std::array<Rule, 54> kRules{{
+    {"рад", 0},
+    {"счаст", 0},
+    {"отлично", 0},
+    {"прекрасно", 0},
+    {"спасибо", 0},
+    {"супер", 0},
+    {"здорово", 0},
+    {"happy", 0},
+    {"great", 0},
+    {"thanks", 0},
+    {"груст", 1},
+    {"печаль", 1},
+    {"плохо", 1},
+    {"одинок", 1},
+    {"расстро", 1},
+    {"sad", 1},
+    {"lonely", 1},
+    {"upset", 1},
+    {"удив", 2},
+    {"неожидан", 2},
+    {"ого", 2},
+    {"wow", 2},
+    {"surpris", 2},
+    {"понимаю", 3},
+    {"сочувств", 3},
+    {"поддерж", 3},
+    {"пережива", 3},
+    {"support", 3},
+    {"understand", 3},
+    {"интересно", 4},
+    {"расскажи", 4},
+    {"подробнее", 4},
+    {"объясни", 4},
+    {"интересует", 4},
+    {"interesting", 4},
+    {"explain", 4},
+    {"устал", 5},
+    {"выгор", 5},
+    {"нет сил", 5},
+    {"измотан", 5},
+    {"tired", 5},
+    {"exhausted", 5},
+    {"давай сделаем", 6},
+    {"вперёд", 6},
+    {"вперед", 6},
+    {"получится", 6},
+    {"добьюсь", 6},
+    {"motivated", 6},
+    {"почему", 7},
+    {"что если", 7},
+    {"любопыт", 7},
+    {"why", 7},
+    {"what if", 7},
+    {"curious", 7}
 }};
 
 std::string normalize_ascii(std::string_view input) {
@@ -72,8 +99,7 @@ const ConversationalMood& ConversationMoodAnalyzer::update(std::string_view user
     std::array<bool, 8> matched{};
     for (const auto& rule : kRules) {
         if (text.find(rule.token) != std::string::npos) {
-            const auto index = static_cast<std::size_t>(rule.weight - &raw.joy);
-            if (index < matched.size()) matched[index] = true;
+            if (rule.index < matched.size()) matched[rule.index] = true;
         }
     }
     const std::array<float ConversationalMood::*, 8> fields{{
