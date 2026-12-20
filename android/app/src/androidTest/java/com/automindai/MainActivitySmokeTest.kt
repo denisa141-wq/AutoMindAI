@@ -50,7 +50,7 @@ class MainActivitySmokeTest {
 
         onView(withHint("wss://адрес-сервера/ws"))
             .perform(scrollTo(), replaceText("http://example.invalid/ws"), closeSoftKeyboard())
-        onView(withText("Подключить")).perform(click())
+        onView(withText("Подключить")).perform(scrollTo(), click())
         onView(withText(containsString("Для защиты соединения используется только wss://")))
             .perform(scrollTo())
             .check(matches(isDisplayed()))
