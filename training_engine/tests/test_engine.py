@@ -96,6 +96,30 @@ def test_dpo_builder_rejects_identical_preferences_in_build_and_validation(tmp_p
         DPOBuilder.validate(path)
 
 
+def test_qwen_loader_rejects_invalid_model_and_lora_parameters():
+    from training_engine.trainers.qwen_loader import QwenLoader
+    for model_id in ("", None):
+        with pytest.raises(ValueError, match="model_id"):
+            QwenLoader(model_id)
+    for rank in (0, 257, True, 16.0):
+        with pytest.raises(ValueError, match="lora_r"):
+            QwenLoader("local-model", lora_r=rank)
+    with pytest.raises(ValueError, match="use_qlora"):
+        QwenLoader("local-model", use_qlora=1)
+
+
+def test_sft_trainer_rejects_invalid_parameter_types_before_loading_dependencies(tmp_path):
+    from training_engine.trainers.sft_trainer import train_lora
+    invalid = [
+        {"epochs": True}, {"max_length": 128.0}, {"batch_size": False},
+        {"grad_accum": "4"}, {"lora_r": 0}, {"use_qlora": 1},
+        {"lr": True}, {"lr": float("nan")},
+    ]
+    for kwargs in invalid:
+        with pytest.raises(ValueError):
+            train_lora(tmp_path / "missing.jsonl", tmp_path / "out", **kwargs)
+
+
 def test_checkpoint_register_is_candidate_and_requires_approval(tmp_path):
     source = tmp_path / "adapter"
     source.mkdir()
