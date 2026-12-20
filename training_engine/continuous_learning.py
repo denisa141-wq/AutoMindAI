@@ -23,7 +23,7 @@ def run_cycle(training_file: Path, holdout_file: Path, model_id: str,
     # Evaluator owns response-only tokenization and requires structured SFT rows.
     baseline = evaluate(model_id, None, holdout)
     adapter = train_lora(str(training_file), str(output / f"run_{int(time.time())}"), use_qlora, model_id)
-    candidate = evaluate(model_id, adapter, texts)
+    candidate = evaluate(model_id, adapter, holdout)
     if candidate > baseline + max_regression:
         raise RuntimeError(f"candidate rejected: holdout loss regressed {baseline:.5f} -> {candidate:.5f}")
     metrics = {"holdout_loss_before":baseline, "holdout_loss_after":candidate,
