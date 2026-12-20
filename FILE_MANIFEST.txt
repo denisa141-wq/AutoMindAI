@@ -511,6 +511,7 @@ tests/anatomy/test_skull_pair_guard.py
 tests/anatomy/test_tmj_coordinate_frame_audit.py
 tests/anatomy/test_tmj_workbench_runner.py
 tests/anatomy_deformation_tests.cpp
+tests/anthropic_provider_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
@@ -574,7 +575,6 @@ tests/mhr_expression_adapter_tests.cpp
 tests/muscle_deformation_integration_tests.cpp
 tests/muscle_system_tests.cpp
 tests/onnxruntime_directml_adapter_tests.cpp
-tests/anthropic_provider_tests.cpp
 tests/onnxruntime_genai_model_smoke.cpp
 tests/onnxruntime_genai_provider_tests.cpp
 tests/openai_compatible_embedding_provider_tests.cpp
