@@ -107,6 +107,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾" }
         diagnostics = TextView(this).apply {
+            contentDescription = "device-diagnostics"
             text = "Сбор диагностических данных…"
             visibility = View.GONE
             textSize = 13f
