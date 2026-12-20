@@ -320,6 +320,18 @@ if(Qt6Network_FOUND)
     automindai_enable_warnings(automind_qt_transport)
 endif()
 
+# Isolated Python training service adapter. The portable core never links PyTorch.
+if(Qt6Network_FOUND)
+    add_library(automind_qt_training
+        src/learning/training_orchestrator.cpp
+        src/learning/training_orchestrator.hpp
+    )
+    set_target_properties(automind_qt_training PROPERTIES AUTOMOC ON)
+    target_include_directories(automind_qt_training PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_qt_training PUBLIC automind_core Qt6::Core Qt6::Network)
+    automindai_enable_warnings(automind_qt_training)
+endif()
+
 if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set(CMAKE_AUTOMOC ON)
     set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
@@ -822,6 +834,20 @@ if(BUILD_TESTING AND TARGET automindai_gui AND TARGET Qt6::Core AND TARGET Qt6::
         target_compile_options(backup_controller_qt_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME backup_controller_qt_tests COMMAND backup_controller_qt_tests)
+endif()
+
+if(BUILD_TESTING AND TARGET automind_qt_training)
+    add_executable(training_orchestrator_contract_tests
+        tests/training_orchestrator_contract_tests.cpp
+    )
+    target_link_libraries(training_orchestrator_contract_tests PRIVATE automind_qt_training)
+    automindai_enable_warnings(training_orchestrator_contract_tests)
+    if(MSVC)
+        target_compile_options(training_orchestrator_contract_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(training_orchestrator_contract_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME training_orchestrator_contract_tests COMMAND training_orchestrator_contract_tests)
 endif()
 
 if(BUILD_TESTING AND Qt6Network_FOUND)
