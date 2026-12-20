@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <mutex>
 #include <memory>
+#include <optional>
 #include <string>
 #include <stdexcept>
 #include <thread>
