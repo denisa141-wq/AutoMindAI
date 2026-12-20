@@ -92,7 +92,7 @@ ConversationalEmotion ConversationalMood::dominant(float threshold) const noexce
 ConversationMoodAnalyzer::ConversationMoodAnalyzer(float smoothing) noexcept
     : smoothing_(std::isfinite(smoothing) ? std::clamp(smoothing, 0.05F, 1.0F) : 0.35F) {}
 
-const ConversationalMood& ConversationMoodAnalyzer::update(std::string_view user_text) noexcept {
+const ConversationalMood& ConversationMoodAnalyzer::update(std::string_view user_text) {
     if (user_text.empty()) return current_;
     const auto text = normalize_ascii(user_text);
     ConversationalMood raw{};
