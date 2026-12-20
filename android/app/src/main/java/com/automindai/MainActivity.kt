@@ -219,7 +219,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = 8 })
         action(composer, "🎙 Голосовой ввод") { startSpeechInput() }
-        val send = action(composer, "Отправить запрос") { sendToAi(it as Button) }
+        val send = action(composer, "Отправить запрос") { }\n        send.setOnClickListener { sendToAi(send) }
         output = TextView(this).apply {
             text = "Ответы ассистента появятся здесь."
             textSize = 14f
