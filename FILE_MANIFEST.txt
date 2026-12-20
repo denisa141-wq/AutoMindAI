@@ -88,6 +88,8 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.c
 android/app/build.gradle.kts
 android/app/src/main/AndroidManifest.xml
 android/app/src/main/java/com/automindai/MainActivity.kt
+android/app/src/main/java/com/automindai/ai/EncryptedAiSettings.kt
+android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareCollector.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
 android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
