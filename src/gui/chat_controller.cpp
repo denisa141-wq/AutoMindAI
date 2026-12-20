@@ -13,6 +13,11 @@
 #include "runtime/resource_task_scheduler.hpp"
 #include "runtime/platform_hardware.hpp"
 #include "ai/qt_http_transport.hpp"
+#include "ai/openai_compatible_embedding_provider.hpp"
+#include "ai/knowledge_retrieval_pipeline.hpp"
+#include "ai/persistent_vector_index.hpp"
+#include "ai/knowledge_graph.hpp"
+#include "ai/source_provenance.hpp"
 
 #include <QDir>
 #include <QByteArray>
@@ -34,6 +39,7 @@
 #include <QPointer>
 
 #include <filesystem>
+#include <exception>
 #include <chrono>
 #include <stop_token>
 #include <limits>
@@ -214,8 +220,66 @@ ChatController::ChatController(QString configPath, QObject* parent)
         "Разделяй измеренные данные, гипотезы и проверки. Не выдумывай параметры ЭБУ, "
         "распиновки и результаты диагностики. Для опасных операций с прошивкой требуй "
         "идентификацию блока, резервную копию и проверку питания.";
+    // Semantic retrieval is opt-in. The endpoint and model must be explicitly
+    // configured; credentials are read only from the process environment.
+    std::shared_ptr<automind::ai::KnowledgeRetrievalPipeline> retrievalPipeline;
+    QString semanticRetrievalStatus;
+    const QString embeddingBaseUrl = settings.value(
+        QStringLiteral("ai.embedding_base_url"), QString()).toString().trimmed();
+    const QString embeddingModel = settings.value(
+        QStringLiteral("ai.embedding_model"), QString()).toString().trimmed();
+    if (!embeddingBaseUrl.isEmpty() && !embeddingModel.isEmpty()) {
+        try {
+            automind::ai::OpenAICompatibleSettings embeddingSettings;
+            embeddingSettings.base_url = embeddingBaseUrl.toStdString();
+            embeddingSettings.model = embeddingModel.toStdString();
+            embeddingSettings.api_key = QProcessEnvironment::systemEnvironment()
+                .value(QStringLiteral("AUTOMINDAI_EMBEDDING_API_KEY")).toStdString();
+
+            auto embeddingProvider =
+                std::make_shared<automind::ai::OpenAICompatibleEmbeddingProvider>(
+                    transport, std::move(embeddingSettings));
+            auto vectorIndex = std::make_shared<automind::ai::PersistentVectorIndex>(
+                memoryDataPath / "knowledge_vectors.bin");
+            auto knowledgeGraph = std::make_shared<automind::ai::KnowledgeGraph>(
+                memoryDataPath / "knowledge_graph.bin");
+            auto provenance = std::make_shared<automind::ai::SourceProvenance>(
+                memoryDataPath / "knowledge_provenance.bin");
+
+            const auto vectorLoad = vectorIndex->load();
+            const auto graphLoad = knowledgeGraph->load();
+            const auto provenanceLoad = provenance->load();
+            if (vectorLoad.success && graphLoad.success && provenanceLoad.success) {
+                const auto graphSync = knowledgeGraph->sync_nodes(*knowledge);
+                if (graphSync.success) {
+                    retrievalPipeline =
+                        std::make_shared<automind::ai::KnowledgeRetrievalPipeline>(
+                            std::move(embeddingProvider), std::move(vectorIndex),
+                            std::move(knowledgeGraph), std::move(provenance));
+                } else {
+                    semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён: не удалось синхронизировать граф знаний: ") +
+                        QString::fromStdString(graphSync.error);
+                }
+            } else {
+                const QString diagnostic = !vectorLoad.success
+                    ? QString::fromStdString(vectorLoad.error)
+                    : (!graphLoad.success
+                        ? QString::fromStdString(graphLoad.error)
+                        : QString::fromStdString(provenanceLoad.error));
+                semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён: ошибка загрузки индекса или графа: ") +
+                    diagnostic;
+            }
+        } catch (const std::exception& error) {
+            semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён: ") +
+                QString::fromUtf8(error.what());
+        } catch (...) {
+            semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён из-за неизвестной ошибки инициализации.");
+        }
+    }
+
     engine_ = std::make_shared<automind::ai::ConversationEngine>(
-        hybridProvider_, std::move(conversationSettings), memoryStore_, knowledge);
+        hybridProvider_, std::move(conversationSettings), memoryStore_, knowledge,
+        std::move(retrievalPipeline));
     configured_ = true;
     restoreEngineHistory();
     setStatus(QStringLiteral("Hybrid AI настроен: локальная модель ") +
@@ -223,6 +287,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
         (cloudFallbackEnabled_ && cloudProviderAvailable_
             ? QStringLiteral("разрешён.") : QStringLiteral("выключен.")) +
         QStringLiteral(" Доступность локального движка будет проверена при первом запросе; история хранится локально."));
+    if (!embeddingBaseUrl.isEmpty() && !embeddingModel.isEmpty()) {
+        setStatus(status_ + QStringLiteral(" ") +
+            (semanticRetrievalStatus.isEmpty()
+                ? QStringLiteral("Семантический поиск подключён; сохранённый индекс загружен, новые записи индексируются при добавлении. Автоматическая переиндексация существующей базы при запуске не выполняется.")
+                : semanticRetrievalStatus));
+    } else {
+        setStatus(status_ + QStringLiteral(" Семантический поиск не настроен; используется лексический поиск."));
+    }
     if (!historyLoaded) setStatus(status_ + QStringLiteral(" Предыдущий файл истории повреждён или недоступен."));
 }
 
