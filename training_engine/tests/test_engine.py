@@ -28,7 +28,7 @@ def test_dataset_builder_and_validator(tmp_path):
     }])
     assert DatasetValidator.validate(path)["lines"] == 1
     row = json.loads(path.read_text(encoding="utf-8"))
-    assert row["conversation_id"] == "c1" and "[EMAIL]" in row["input"]
+    assert row["conversation_id"] != "c1" and len(row["conversation_id"]) == 32 and "[EMAIL]" in row["input"]
 
 
 def test_dataset_builder_ignores_unconsented_rows(tmp_path):
