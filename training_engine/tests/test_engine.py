@@ -167,6 +167,41 @@ def test_continuous_learning_passes_structured_holdout_rows(monkeypatch, tmp_pat
 
 
 
+
+def test_continuous_learning_rejects_invalid_options_before_evaluation(monkeypatch, tmp_path):
+    import training_engine.continuous_learning as learning
+
+    training = tmp_path / "training.jsonl"
+    holdout = tmp_path / "holdout.jsonl"
+    for path, question in ((training, "train"), (holdout, "holdout")):
+        path.write_text(json.dumps({
+            "instruction": "system", "input": question, "output": question + " answer"
+        }) + "\\n", encoding="utf-8")
+        manifest = {
+            "schema_version": 1, "dataset_type": "sft", "classification": "synthetic",
+            "source": "agent_lightning_trajectory_export",
+            "dataset_sha256": __import__("hashlib").sha256(path.read_bytes()).hexdigest(),
+            "record_count": 1,
+        }
+        Path(str(path) + ".manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    monkeypatch.setattr(learning, "evaluate", lambda *args: pytest.fail("evaluation must not start"))
+    monkeypatch.setattr(learning, "train_lora", lambda *args: pytest.fail("training must not start"))
+    invalid = [
+        ({"use_qlora": 1}, "use_qlora"),
+        ({"model_id": ""}, "model_id"),
+        ({"model_id": None}, "model_id"),
+        ({"max_regression": True}, "max_regression"),
+        ({"max_regression": "0.1"}, "max_regression"),
+        ({"max_regression": float("nan")}, "max_regression"),
+        ({"max_regression": 1.1}, "max_regression"),
+    ]
+    for kwargs, message in invalid:
+        with pytest.raises(ValueError, match=message):
+            learning.run_cycle(training, holdout, "local-model", tmp_path / "registry", tmp_path / "out", **kwargs)
+
+
+
 def test_dpo_trainer_rejects_invalid_parameters_before_ml_imports(tmp_path):
     from training_engine.trainers.dpo_trainer import train_dpo
 
