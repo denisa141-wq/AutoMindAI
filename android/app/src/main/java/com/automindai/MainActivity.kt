@@ -79,8 +79,9 @@ class MainActivity : Activity() {
             executor.execute {
                 val result = runCatching {
                     if (key.isNotBlank()) settings.saveApiKey(key)
+                    val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
                     FailoverChatClient(
-                        cloud, model, settings.readApiKey(), local, localName
+                        cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
                     ).reply(text)
                 }
                 runOnUiThread {
