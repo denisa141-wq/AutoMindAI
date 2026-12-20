@@ -1,7 +1,13 @@
 """Lazy Qwen loader; optional ML dependencies are imported only for actual training."""
 class QwenLoader:
     def __init__(self, model_id, use_qlora=False, lora_r=16):
-        self.model_id = model_id; self.use_qlora = use_qlora; self.lora_r = lora_r
+        if not isinstance(model_id, str) or not model_id.strip():
+            raise ValueError("model_id must be a non-empty model identifier or local path")
+        if type(use_qlora) is not bool:
+            raise ValueError("use_qlora must be a boolean")
+        if type(lora_r) is not int or not 1 <= lora_r <= 256:
+            raise ValueError("lora_r must be an integer between 1 and 256")
+        self.model_id = model_id.strip(); self.use_qlora = use_qlora; self.lora_r = lora_r
 
     def load(self):
         import torch
