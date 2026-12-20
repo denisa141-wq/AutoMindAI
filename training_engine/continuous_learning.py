@@ -1,7 +1,7 @@
 """Manual, holdout-gated learning cycle. Never activates a candidate model."""
-import argparse, hashlib, json, os, time
+import argparse, hashlib, json, math, time
 from pathlib import Path
-from training_engine.data.builder import DatasetBuilder, DatasetValidator
+from training_engine.data.builder import DatasetValidator
 from training_engine.eval.evaluator import evaluate
 from training_engine.trainers.sft_trainer import train_lora
 from training_engine.registry.checkpoint_manager import CheckpointManager
@@ -9,6 +9,8 @@ from training_engine.registry.checkpoint_manager import CheckpointManager
 def run_cycle(training_file: Path, holdout_file: Path, model_id: str,
               registry: Path, output: Path, use_qlora=False, max_regression=0.05):
     training_file, holdout_file = Path(training_file), Path(holdout_file)
+    if not math.isfinite(max_regression) or not 0 <= max_regression <= 1:
+        raise ValueError("max_regression must be finite and between 0 and 1")
     DatasetValidator.validate(training_file); DatasetValidator.validate(holdout_file)
     if hashlib.sha256(training_file.read_bytes()).digest() == hashlib.sha256(holdout_file.read_bytes()).digest():
         raise RuntimeError("training and holdout datasets must be independent")
