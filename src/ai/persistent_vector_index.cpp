@@ -7,6 +7,7 @@
 #include <fstream>
 #include <system_error>
 #include <utility>
+#include <unordered_set>
 
 namespace automind::ai {
 namespace {
@@ -32,14 +33,14 @@ VectorIndexResult PersistentVectorIndex::save()const{std::lock_guard<std::mutex>
 VectorIndexResult PersistentVectorIndex::upsert(VectorEntry entry){std::string error;if(!valid_entry(entry,error))return fail(error);std::lock_guard<std::mutex> lock(mutex_);if(!entries_.empty()&&entry.embedding.size()!=dimensions_)return fail("embedding dimensions do not match this index");const auto it=std::find_if(entries_.begin(),entries_.end(),[&](const auto& e){return e.record_id==entry.record_id;});if(it!=entries_.end()){if(it->provider_id!=entry.provider_id)return fail("cannot change provider for an existing index record; erase it first");const auto old=*it;*it=std::move(entry);auto result=save_locked();if(!result.success)*it=old;return result;}const auto old_dimensions=dimensions_;dimensions_=entry.embedding.size();entries_.push_back(std::move(entry));auto result=save_locked();if(!result.success){entries_.pop_back();dimensions_=old_dimensions;}return result;}
 VectorIndexResult PersistentVectorIndex::replace_all(std::vector<VectorEntry> entries) {
     std::size_t new_dimensions = 0;
-    for (std::size_t i = 0; i < entries.size(); ++i) {
+    std::unordered_set<std::string> seen_ids;
+    for (const auto& entry : entries) {
         std::string error;
-        if (!valid_entry(entries[i], error)) return fail(error);
-        if (i == 0) new_dimensions = entries[i].embedding.size();
-        if (entries[i].embedding.size() != new_dimensions)
+        if (!valid_entry(entry, error)) return fail(error);
+        if (new_dimensions == 0) new_dimensions = entry.embedding.size();
+        if (entry.embedding.size() != new_dimensions)
             return fail("replacement entries have inconsistent dimensions");
-        if (std::any_of(entries.begin(), entries.begin() + static_cast<std::ptrdiff_t>(i),
-            [&](const auto& existing) { return existing.record_id == entries[i].record_id; }))
+        if (!seen_ids.insert(entry.record_id).second)
             return fail("replacement contains duplicate record identifiers");
     }
 
