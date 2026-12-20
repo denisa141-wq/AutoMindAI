@@ -19,6 +19,8 @@ import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.ai.FailoverChatClient
 import com.automindai.runtime.AndroidHardwareCollector
+import com.automindai.runtime.AndroidHardwareSnapshot
+import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.selectAndroidRuntimeProfile
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -67,8 +69,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun buildInterface(
-        hardware: com.automindai.runtime.AndroidHardwareTelemetry,
-        profile: com.automindai.runtime.AndroidRuntimeProfile
+        hardware: AndroidHardwareSnapshot,
+        profile: AndroidRuntimeProfile
     ) {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
