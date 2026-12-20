@@ -94,8 +94,9 @@ bool TrainingOrchestrator::validateRequest(const TrainingRequest& request,
     }
     static const QRegularExpression modelPattern(
         QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$"));
-    if (!modelPattern.match(request.baseModel).hasMatch()) {
-        setError(error, QStringLiteral("baseModel must be an allowlist-style model identifier"));
+    if (!modelPattern.match(request.baseModel).hasMatch() &&
+        !QDir::isAbsolutePath(request.baseModel)) {
+        setError(error, QStringLiteral("baseModel must be an allowlisted model ID or absolute local path"));
         return false;
     }
     if (request.epochs < 1 || request.epochs > 10 ||
