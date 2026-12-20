@@ -31,7 +31,10 @@ TrainingOrchestrator::~TrainingOrchestrator() {
         if (timer) timer->stop();
     }
     for (auto* reply : activeReplies_) {
-        if (reply) reply->abort();
+        if (reply) {
+            disconnect(reply, nullptr, this, nullptr);
+            reply->abort();
+        }
     }
 }
 
@@ -82,7 +85,10 @@ bool TrainingOrchestrator::validateRequest(const TrainingRequest& request,
     }
     if (request.datasetPath.trimmed().isEmpty() ||
         !QDir::isAbsolutePath(request.datasetPath) ||
-        request.datasetPath.size() > 4096) {
+        request.datasetPath.size() > 4096 ||
+        request.datasetPath.contains(QChar::Null) ||
+        request.datasetPath.contains(QLatin1Char('\\n')) ||
+        request.datasetPath.contains(QLatin1Char('\\r'))) {
         setError(error, QStringLiteral("datasetPath must be an absolute path of at most 4096 characters"));
         return false;
     }
