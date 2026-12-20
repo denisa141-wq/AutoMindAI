@@ -158,13 +158,19 @@ def test_trajectory_recorder_requires_consent_and_saves(tmp_path):
 
 
 def test_splitter_keeps_groups_together_and_three_splits_nonempty(tmp_path):
-    source = DatasetBuilder(tmp_path / "source").build_from_conversations([
-        {"id":f"c{i}", "consent":True, "user_input":f"q{i}", "assistant_output":f"a{i}"}
-        for i in range(3)
-    ])
-    stats = split_jsonl(source, tmp_path / "splits")
+    import sys
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "tools" / "learning" / "agent_lightning"))
+    from synthetic_trajectory_factory import write_synthetic_dataset
+    source_jsonl = tmp_path / "source.jsonl"
+    write_synthetic_dataset(source_jsonl, 6, start_index=30000)
+    source = import_synthetic_jsonl(source_jsonl, tmp_path / "source")
+    splits_dir = tmp_path / "splits"
+    stats = split_jsonl(source, splits_dir)
     assert set(stats) == {"train", "validation", "test"}
     assert all(value > 0 for value in stats.values())
+    for name in stats:
+        validate_synthetic_manifest(splits_dir / f"{name}.jsonl", "sft")
 
 def test_synthetic_importer_creates_verified_sft_manifest(tmp_path):
     import sys
