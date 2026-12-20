@@ -298,6 +298,8 @@ modules/README.md
 qml/AutoMindTheme.qml
 qml/Avatar3D.qml
 qml/Main.qml
+src/ai/anthropic_provider.cpp
+src/ai/anthropic_provider.hpp
 src/ai/agent_orchestrator.cpp
 src/ai/agent_orchestrator.hpp
 src/ai/conflict_detection.cpp
@@ -573,6 +575,7 @@ tests/muscle_deformation_integration_tests.cpp
 tests/muscle_system_tests.cpp
 tests/onnxruntime_directml_adapter_tests.cpp
 tests/onnxruntime_genai_model_smoke.cpp
+tests/anthropic_provider_tests.cpp
 tests/onnxruntime_genai_provider_tests.cpp
 tests/openai_compatible_embedding_provider_tests.cpp
 tests/openai_compatible_provider_tests.cpp
