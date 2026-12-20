@@ -34,6 +34,7 @@ public:
     [[nodiscard]] static bool isAllowedGatewayUrl(const QString& url);
     [[nodiscard]] static bool validateRequest(const TrainingRequest& request,
                                                QString* error = nullptr);
+    [[nodiscard]] static bool isValidCandidateVersion(const QString& version);
 
     void startTraining(const TrainingRequest& request);
 
