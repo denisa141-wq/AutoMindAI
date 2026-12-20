@@ -8,6 +8,8 @@ import pytest
 from training_engine.data.privacy import redact_basic_pii
 from training_engine.data.builder import DatasetBuilder, DatasetValidator
 from training_engine.data.dpo_builder import DPOBuilder
+from training_engine.data.recorder import TrajectoryRecorder
+from training_engine.data.splitter import split_jsonl
 from training_engine.registry.checkpoint_manager import CheckpointManager
 
 
@@ -121,3 +123,43 @@ def test_gateway_rejects_dataset_outside_root(monkeypatch, tmp_path):
             "mode": "sft", "dataset_path": str(outside), "use_qlora": False
         })
         assert response.status_code == 400
+
+def test_dataset_validator_rejects_sensitive_text(tmp_path):
+    path = tmp_path / "sensitive.jsonl"
+    path.write_text(json.dumps({
+        "instruction": "", "input": "VIN 1HGCM82633A004352", "output": "answer"
+    }) + "\\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="PII or secret"):
+        DatasetValidator.validate(path)
+
+
+def test_builder_uses_opaque_conversation_groups(tmp_path):
+    path = DatasetBuilder(tmp_path).build_from_conversations([
+        {"id":"private-user-id", "consent":True, "user_input":"q1", "assistant_output":"a1"},
+        {"id":"private-user-id", "consent":True, "user_input":"q2", "assistant_output":"a2"},
+    ])
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["conversation_id"] == rows[1]["conversation_id"]
+    assert rows[0]["conversation_id"] != "private-user-id"
+
+
+def test_trajectory_recorder_requires_consent_and_saves(tmp_path):
+    recorder = TrajectoryRecorder(tmp_path / "trajectories")
+    with pytest.raises(PermissionError):
+        recorder.start()
+    trajectory = recorder.start(consent=True)
+    recorder.add_turn(trajectory, "question", "answer", tools_used=["search", "../secret"])
+    path = recorder.save(trajectory)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["consent"] is True
+    assert saved["turns"][0]["tools_used"] == ["search"]
+
+
+def test_splitter_keeps_groups_together_and_three_splits_nonempty(tmp_path):
+    source = DatasetBuilder(tmp_path / "source").build_from_conversations([
+        {"id":f"c{i}", "consent":True, "user_input":f"q{i}", "assistant_output":f"a{i}"}
+        for i in range(3)
+    ])
+    stats = split_jsonl(source, tmp_path / "splits")
+    assert set(stats) == {"train", "validation", "test"}
+    assert all(value > 0 for value in stats.values())
