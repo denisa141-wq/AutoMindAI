@@ -29,7 +29,6 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/skull-coordinate-provenance.yml
 .github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
-.github/workflows/ue56-native-validation.yml
 .github/workflows/ue59-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
@@ -51,7 +50,6 @@ Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md
 Unreal/AutoMindAICompanion/EYE_OPTICS_MATERIAL_PARAMETERS.md
 Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md
 Unreal/AutoMindAICompanion/README.md
-Unreal/AutoMindAICompanion/RUSSIAN_METAHUMAN_VALIDATION.md
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/AutoMindAICompanion.Build.cs
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AutoMindAICompanionModule.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarBehaviorDirectorComponent.cpp
@@ -73,7 +71,6 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EyeOpticsMaterialCo
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrMuscleBindingRegistryComponent.h
-Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanion/UE59_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanion/unreal-engine-compatibility.json
 Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
@@ -244,7 +241,6 @@ docs/SPEECH_STUDIO_ESTUARY_INTEGRATION_AUDIT_RU.md
 docs/THIRD_PARTY_AVATAR_TECHNOLOGY_AUDIT.md
 docs/UE5_MIGRATION_AUDIT_AND_18_STAGE_PLAN.md
 docs/UNIVERSAL_AVATAR_MANAGER.md
-docs/UNREAL_ENGINE_5_6_VALIDATION.md
 docs/VOICE_ACTIVITY_DETECTION.md
 docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md
@@ -303,6 +299,8 @@ src/ai/knowledge_archive.cpp
 src/ai/knowledge_archive.hpp
 src/ai/knowledge_graph.cpp
 src/ai/knowledge_graph.hpp
+src/ai/knowledge_retrieval_pipeline.cpp
+src/ai/knowledge_retrieval_pipeline.hpp
 src/ai/learning_review_queue.cpp
 src/ai/learning_review_queue.hpp
 src/ai/local_knowledge_store.cpp
@@ -316,6 +314,7 @@ src/ai/memory_reconciler.hpp
 src/ai/model_provider.hpp
 src/ai/onnxruntime_genai_provider.cpp
 src/ai/onnxruntime_genai_provider.hpp
+src/ai/openai_compatible_embedding_provider.hpp
 src/ai/openai_compatible_provider.cpp
 src/ai/openai_compatible_provider.hpp
 src/ai/persistent_vector_index.cpp
@@ -507,6 +506,7 @@ tests/companion_server_qt_test.cpp
 tests/config_invalid_assistant.ini
 tests/config_invalid_autoload.ini
 tests/conflict_detection_tests.cpp
+tests/conversation_hybrid_retrieval_tests.cpp
 tests/conversation_turn_coordinator_tests.cpp
 tests/core_tests.cpp
 tests/data_governance_tests.cpp
@@ -544,6 +544,7 @@ tests/muscle_system_tests.cpp
 tests/onnxruntime_directml_adapter_tests.cpp
 tests/onnxruntime_genai_model_smoke.cpp
 tests/onnxruntime_genai_provider_tests.cpp
+tests/openai_compatible_embedding_provider_tests.cpp
 tests/openai_compatible_provider_tests.cpp
 tests/owner_account_store_tests.cpp
 tests/persistent_vector_index_tests.cpp
