@@ -97,8 +97,7 @@ class TrainRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: str = Field(pattern=r"^(sft|dpo)$")
     dataset_path: str = Field(min_length=1, max_length=4096)
-    base_model: str = Field(default="Qwen/Qwen2.5-0.5B-Instruct", min_length=3, max_length=256,
-        pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
+    base_model: str = Field(default="Qwen/Qwen2.5-0.5B-Instruct", min_length=3, max_length=4096)
     use_qlora: bool = False
     epochs: int = Field(default=1, ge=1, le=10)
     lr: float = Field(default=2e-4, gt=0, le=0.01, allow_inf_nan=False)
@@ -109,9 +108,21 @@ class TrainRequest(BaseModel):
     def model_is_allowlisted(cls, value):
         allowed = {item.strip() for item in os.environ.get(
             "AUTOMINDAI_ALLOWED_MODELS", "Qwen/Qwen2.5-0.5B-Instruct").split(",") if item.strip()}
-        if value not in allowed:
-            raise ValueError("base_model is not in AUTOMINDAI_ALLOWED_MODELS")
-        return value
+        if value in allowed and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", value):
+            return value
+        configured_root = os.environ.get("AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT", "").strip()
+        if configured_root:
+            root = Path(configured_root).expanduser().resolve()
+            candidate = Path(value).expanduser()
+            if candidate.is_symlink():
+                raise ValueError("local model directory must not be a symlink")
+            try:
+                resolved = candidate.resolve(strict=True)
+                if resolved.is_relative_to(root) and resolved.is_dir() and (resolved / "config.json").is_file():
+                    return str(resolved)
+            except (OSError, RuntimeError):
+                pass
+        raise ValueError("base_model must be allowlisted or a local model directory inside AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT")
 
 class ApprovalRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
