@@ -143,13 +143,13 @@ def _ml_ready(use_qlora: bool, mode: str = "sft"):
     except Exception as exc:
         return False, f"ML runtime check failed: {type(exc).__name__}"
 
-def _safe_dataset_snapshot(raw_path: str, job_id: str) -> Path:
+def _safe_dataset_snapshot(raw_path: str, job_id: str, dataset_type: str) -> Path:
     supplied = Path(raw_path)
     if supplied.is_symlink() or supplied.name in ("", ".", ".."):
         raise ValueError("dataset must be a regular file directly inside datasets directory")
     if supplied.parent.resolve() != DATASETS.resolve():
         raise ValueError("dataset must be directly inside configured datasets directory")
-    validate_synthetic_manifest(supplied)
+    validate_synthetic_manifest(supplied, dataset_type)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     descriptor = os.open(str(supplied), flags)
     staged = JOBS / f"{job_id}.dataset.jsonl"
@@ -165,16 +165,26 @@ def _safe_dataset_snapshot(raw_path: str, job_id: str) -> Path:
             target.flush(); os.fsync(target.fileno())
         staged_manifest = Path(str(staged) + ".manifest.json")
         source_manifest = Path(str(supplied) + ".manifest.json")
-        manifest_bytes = source_manifest.read_bytes()
+        manifest_source_fd = os.open(str(source_manifest), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
+        try:
+            manifest_info = os.fstat(manifest_source_fd)
+            if not stat.S_ISREG(manifest_info.st_mode) or manifest_info.st_size > 65536:
+                raise ValueError("dataset manifest must be a regular file no larger than 64 KiB")
+            with os.fdopen(manifest_source_fd, "rb", closefd=True) as manifest_source:
+                manifest_bytes = manifest_source.read()
+        except Exception:
+            with suppress(OSError): os.close(manifest_source_fd)
+            raise
         manifest_fd = os.open(str(staged_manifest), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
         with os.fdopen(manifest_fd, "wb") as manifest_stream:
             manifest_stream.write(manifest_bytes)
             manifest_stream.flush(); os.fsync(manifest_stream.fileno())
-        validate_synthetic_manifest(staged)
+        validate_synthetic_manifest(staged, dataset_type)
         return staged
     except Exception:
         with suppress(OSError): os.close(descriptor)
         staged.unlink(missing_ok=True)
+        Path(str(staged) + ".manifest.json").unlink(missing_ok=True)
         raise
 
 def _recover_interrupted_jobs():
@@ -251,7 +261,7 @@ def record_edit(req: EditRequest):
 def start_training(req: TrainRequest, background: BackgroundTasks):
     job_id = uuid.uuid4().hex[:16]
     try:
-        staged = _safe_dataset_snapshot(req.dataset_path, job_id)
+        staged = _safe_dataset_snapshot(req.dataset_path, job_id, req.mode)
         if req.mode == "dpo": DPOBuilder.validate(staged)
         else: DatasetValidator.validate(staged)
     except (OSError, ValueError) as exc:
