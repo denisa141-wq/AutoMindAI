@@ -30,6 +30,32 @@ VectorIndexResult PersistentVectorIndex::load(){std::lock_guard<std::mutex> lock
 VectorIndexResult PersistentVectorIndex::save_locked()const{std::error_code ec;if(!file_path_.parent_path().empty())std::filesystem::create_directories(file_path_.parent_path(),ec);if(ec)return fail("cannot create vector index directory: "+ec.message());auto temp=file_path_;temp+=".tmp";{std::ofstream out(temp,std::ios::binary|std::ios::trunc);if(!out)return fail("cannot create temporary vector index");out.write(kMagic,static_cast<std::streamsize>(sizeof(kMagic)));if(!write_u32(out,kVersion)||!write_u32(out,static_cast<std::uint32_t>(entries_.size()))||!write_u32(out,static_cast<std::uint32_t>(dimensions_)))return fail("cannot write vector index header");for(const auto& e:entries_){if(!write_string(out,e.record_id)||!write_string(out,e.provider_id)||!write_u32(out,static_cast<std::uint32_t>(e.embedding.size())))return fail("cannot write vector entry header");for(float v:e.embedding){std::uint32_t bits=0;std::memcpy(&bits,&v,sizeof(v));if(!write_u32(out,bits))return fail("cannot write vector component");}}out.flush();if(!out)return fail("cannot flush vector index");}std::filesystem::rename(temp,file_path_,ec);if(ec){std::error_code remove_ec;std::filesystem::remove(file_path_,remove_ec);ec.clear();std::filesystem::rename(temp,file_path_,ec);}if(ec)return fail("cannot replace vector index: "+ec.message());return ok();}
 VectorIndexResult PersistentVectorIndex::save()const{std::lock_guard<std::mutex> lock(mutex_);return save_locked();}
 VectorIndexResult PersistentVectorIndex::upsert(VectorEntry entry){std::string error;if(!valid_entry(entry,error))return fail(error);std::lock_guard<std::mutex> lock(mutex_);if(!entries_.empty()&&entry.embedding.size()!=dimensions_)return fail("embedding dimensions do not match this index");const auto it=std::find_if(entries_.begin(),entries_.end(),[&](const auto& e){return e.record_id==entry.record_id;});if(it!=entries_.end()){if(it->provider_id!=entry.provider_id)return fail("cannot change provider for an existing index record; erase it first");const auto old=*it;*it=std::move(entry);auto result=save_locked();if(!result.success)*it=old;return result;}const auto old_dimensions=dimensions_;dimensions_=entry.embedding.size();entries_.push_back(std::move(entry));auto result=save_locked();if(!result.success){entries_.pop_back();dimensions_=old_dimensions;}return result;}
+VectorIndexResult PersistentVectorIndex::replace_all(std::vector<VectorEntry> entries) {
+    std::size_t new_dimensions = 0;
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        std::string error;
+        if (!valid_entry(entries[i], error)) return fail(error);
+        if (i == 0) new_dimensions = entries[i].embedding.size();
+        if (entries[i].embedding.size() != new_dimensions)
+            return fail("replacement entries have inconsistent dimensions");
+        if (std::any_of(entries.begin(), entries.begin() + static_cast<std::ptrdiff_t>(i),
+            [&](const auto& existing) { return existing.record_id == entries[i].record_id; }))
+            return fail("replacement contains duplicate record identifiers");
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto previous_entries = std::move(entries_);
+    const auto previous_dimensions = dimensions_;
+    entries_ = std::move(entries);
+    dimensions_ = new_dimensions;
+    auto result = save_locked();
+    if (!result.success) {
+        entries_ = std::move(previous_entries);
+        dimensions_ = previous_dimensions;
+    }
+    return result;
+}
+
 VectorIndexResult PersistentVectorIndex::erase(const std::string& record_id){std::lock_guard<std::mutex> lock(mutex_);const auto it=std::find_if(entries_.begin(),entries_.end(),[&](const auto& e){return e.record_id==record_id;});if(it==entries_.end())return fail("record is not indexed");const auto old=*it;const auto pos=static_cast<std::size_t>(std::distance(entries_.begin(),it));entries_.erase(it);const auto old_dimensions=dimensions_;if(entries_.empty())dimensions_=0;auto result=save_locked();if(!result.success){entries_.insert(entries_.begin()+static_cast<std::ptrdiff_t>(pos),old);dimensions_=old_dimensions;}return result;}
 std::vector<VectorSearchHit> PersistentVectorIndex::search(const std::string& provider_id,const std::vector<float>& query,std::size_t limit,double minimum_similarity)const{std::lock_guard<std::mutex> lock(mutex_);std::vector<VectorSearchHit> result;if(provider_id.empty()||query.size()!=dimensions_||query.empty()||!std::isfinite(minimum_similarity)||minimum_similarity < -1.0||minimum_similarity>1.0)return result;for(float v:query)if(!std::isfinite(v))return {};for(const auto& e:entries_)if(e.provider_id==provider_id){const double score=cosine(query,e.embedding);if(score>=minimum_similarity)result.push_back({e.record_id,score});}std::sort(result.begin(),result.end(),[](const auto& a,const auto& b){if(a.similarity==b.similarity)return a.record_id<b.record_id;return a.similarity>b.similarity;});if(result.size()>limit)result.resize(limit);return result;}
 std::size_t PersistentVectorIndex::size()const{std::lock_guard<std::mutex> lock(mutex_);return entries_.size();}
