@@ -74,20 +74,22 @@ void run() {
     record.tags = {"turbocharger", "boost", "actuator"};
     record.source = "oem-manual";
     record.created_utc = "2026-12-20";
-    require(store->upsert(record).success, "persist authoritative knowledge record");
-    require(graph->sync_nodes(*store).success, "sync graph nodes");
-    require(provenance->attach(record.id, "source-oem-1",
-        "Actuator and boost pressure diagnostic procedure").success, "attach source");
-
-    const auto indexed = pipeline->index_record(record);
-    require(indexed.success, "index knowledge record");
-    require(vectors->size() == 1, "persistent vector index contains record");
-
     ConversationSettings settings;
     settings.system_prompt = "AutoMindAI diagnostic assistant.";
     settings.max_semantic_knowledge_hits = 3;
     auto engine = std::make_shared<ConversationEngine>(
         model, settings, std::shared_ptr<LocalKnowledgeStore>{}, store, pipeline);
+    require(engine->add_knowledge(record).success, "persist and index knowledge through conversation engine");
+    require(graph->sync_nodes(*store).success, "sync graph nodes");
+    require(provenance->attach(record.id, "source-oem-1",
+        "Actuator and boost pressure diagnostic procedure").success, "attach source");
+    require(vectors->size() == 1, "persistent vector index contains record");
+    require(engine->rebuild_semantic_knowledge_index().success, "rebuild semantic index");
+    embeddings->fail = true;
+    require(!engine->rebuild_semantic_knowledge_index().success,
+        "failed rebuild reports embedding error");
+    require(vectors->size() == 1, "failed rebuild preserves previous vector cache");
+    embeddings->fail = false;
 
     const auto result = engine->send("How do I diagnose turbocharger actuator?");
     require(result.success, "conversation generation succeeds");
