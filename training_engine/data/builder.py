@@ -75,9 +75,9 @@ class DatasetBuilder:
             stats = DatasetValidator.validate(temp)
             digest = hashlib.sha256(temp.read_bytes()).hexdigest()
             os.replace(temp, target)
-            manifest = {"schema_version":1, "classification":classification,
-                        "source":source, "dataset_sha256":digest,
-                        "record_count":stats["lines"]}
+            manifest = {"schema_version":1, "dataset_type":"sft",
+                        "classification":classification, "source":source,
+                        "dataset_sha256":digest, "record_count":stats["lines"]}
             sidecar = Path(str(target) + ".manifest.json")
             if sidecar.is_symlink():
                 raise ValueError("refusing to replace a dataset manifest symlink")
@@ -134,7 +134,7 @@ class DatasetBuilder:
         return self._write(rows(), name)
 
 
-def validate_synthetic_manifest(dataset_path: Path) -> dict:
+def validate_synthetic_manifest(dataset_path: Path, dataset_type="sft") -> dict:
     dataset_path = Path(dataset_path)
     sidecar = Path(str(dataset_path) + ".manifest.json")
     if sidecar.is_symlink() or not sidecar.is_file():
@@ -147,10 +147,18 @@ def validate_synthetic_manifest(dataset_path: Path) -> dict:
         raise ValueError("unsupported dataset manifest schema")
     if manifest.get("classification") != "synthetic":
         raise ValueError("only synthetic datasets are accepted by default")
-    stats = DatasetValidator.validate(dataset_path)
+    if dataset_type == "sft":
+        stats = DatasetValidator.validate(dataset_path)["lines"]
+        allowed_source = "agent_lightning_trajectory_export"
+    elif dataset_type == "dpo":
+        from training_engine.data.dpo_builder import DPOBuilder
+        stats = DPOBuilder.validate(dataset_path)
+        allowed_source = "automindai_synthetic_dpo_factory"
+    else:
+        raise ValueError("unsupported dataset type")
     digest = hashlib.sha256(dataset_path.read_bytes()).hexdigest()
-    if manifest.get("dataset_sha256") != digest or manifest.get("record_count") != stats["lines"]:
+    if manifest.get("dataset_type") != dataset_type or manifest.get("dataset_sha256") != digest or manifest.get("record_count") != stats:
         raise ValueError("dataset manifest does not match dataset content")
-    if manifest.get("source") != "agent_lightning_trajectory_export":
+    if manifest.get("source") != allowed_source:
         raise ValueError("dataset provenance is not allowlisted")
     return manifest
