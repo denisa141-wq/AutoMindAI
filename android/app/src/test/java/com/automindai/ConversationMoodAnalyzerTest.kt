@@ -17,6 +17,18 @@ class ConversationMoodAnalyzerTest {
     }
 
     @Test
+    fun matchesSharedCppSingleCueAndEmphasisEvidence() {
+        val singleCue = ConversationMoodAnalyzer().update("Почему?")
+        assertEquals(0.1925f, singleCue.curiosity, 0.0001f)
+
+        val emphasized = ConversationMoodAnalyzer().update("Почему?!")
+        assertEquals(0.1925f, emphasized.curiosity, 0.0001f)
+
+        val twoCues = ConversationMoodAnalyzer().update("Почему? Что если?")
+        assertEquals(0.2765f, twoCues.curiosity, 0.0001f)
+    }
+
+    @Test
     fun detectsPositiveMoodFromRussianText() {
         val state = ConversationMoodAnalyzer().update("Я очень рад, спасибо, это отлично!")
         assertTrue(state.joy > 0.2f)
