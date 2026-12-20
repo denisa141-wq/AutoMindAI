@@ -1,19 +1,32 @@
-# AutoMindAI Android APK — MVP
+# AutoMindAI Android APK — hybrid chat MVP
 
 ## Current scope
 
-The Android app is a mobile client for the existing AutoMindAI runtime, not a port of the C++ engine or Unreal Engine avatar. It currently provides:
+The Android app is a mobile client for AutoMindAI's hybrid runtime. It preserves the existing cloud/local chat path and Android Keystore-backed API-key storage, and adds an optional secure WebSocket chat path.
 
-- Native Android launcher activity, API 26 minimum.
-- Editable secure WebSocket endpoint (wss://) saved in app-private preferences.
-- JSON chat transport using OkHttp.
-- Russian speech input through the Android speech-recognition service.
+- Native Android launcher activity, minimum API 26, compile/target API 36.
+- Cloud OpenAI-compatible chat over HTTPS.
+- Local OpenAI-compatible chat over HTTP only to exact loopback hosts `127.0.0.1` or `localhost`; cloud is attempted first and local is the fallback.
+- Cloud API key encrypted with AES-GCM using a non-exportable Android Keystore key.
+- Optional WebSocket chat over `wss://` only.
+- Russian speech input through the Android configured speech-recognition service.
 - Russian text-to-speech through Android TextToSpeech.
-- Device hardware/runtime profile and versioned telemetry are displayed in the chat screen, preserving the existing Android diagnostics functionality.
+- Device hardware profile and diagnostics remain available in the UI.
+- Existing Android NDK/CMake configuration is preserved.
 
-## WebSocket message contract
+This APK is not a port of the full C++ orchestrator or Unreal Engine avatar. It does not embed Faster-Whisper or Qwen3-TTS 1.7B.
 
-Client sends one JSON object per message:
+## Chat transports
+
+### Cloud/local HTTP
+
+The existing failover client sends OpenAI-compatible `/chat/completions` requests. The cloud endpoint must use HTTPS. The local endpoint must use HTTP and an exact loopback host; arbitrary LAN and public HTTP endpoints are rejected. The cloud backend is tried first, then the local backend.
+
+### Optional WebSocket
+
+The WebSocket client validates the original URI before OkHttp normalizes `wss://` to an HTTPS URL internally. Non-TLS schemes, malformed hosts, user-info and fragments are rejected.
+
+Client message:
 
 ```json
 {
@@ -23,17 +36,23 @@ Client sends one JSON object per message:
 }
 ```
 
-The current client accepts a server response as JSON with the first non-empty field among text, content, or message. Plain text responses are also displayed. This is an initial transport contract; server-side adapter compatibility must be confirmed before production release.
+Server response accepts JSON with the first non-empty field among `text`, `content`, or `message`; plain text is also displayed. Server-side adapter compatibility must be confirmed before production use.
+
+## Speech
+
+- Speech recognition uses Android's configured `RecognizerIntent` provider with locale `ru-RU`. The provider may use on-device or network processing according to Android/device configuration; this is not Faster-Whisper.
+- Speech output uses the Android system `TextToSpeech` engine. It is not Qwen3-TTS and voice quality depends on installed Android language packs.
+- Microphone permission is requested at runtime. The app does not capture audio in the background.
 
 ## Security
 
-- Only wss:// endpoints are accepted by the UI.
-- Android cleartext traffic is disabled.
-- No API key or cloud credential is stored in the APK.
-- Credentials and pairing tokens must be added later through Android Keystore-backed enrollment, not hardcoded configuration.
-- Speech recognition may be provided by the device's configured recognition service; it is not the Faster-Whisper local engine.
+- Cloud backend is HTTPS-only.
+- Local HTTP is limited to exact loopback hosts and is allowed by the existing Android network security configuration only for those hosts.
+- WebSocket transport accepts only `wss://`.
+- API keys are encrypted with Android Keystore AES-GCM; no credential is hardcoded in source or packaged as a default value.
+- No user conversation, microphone recording, VIN, ECU data or diagnostic history is sent to any training pipeline by this APK.
 
-## Build
+## Build and tests
 
 From this directory, with JDK 17, Gradle 9.9.4, Android SDK Platform 36 and Build Tools 36.0.0:
 
@@ -43,12 +62,12 @@ gradle :app:assembleDebug
 gradle :app:connectedDebugAndroidTest
 ```
 
-The debug artifact is generated at app/build/outputs/apk/debug/app-debug.apk.
+The debug artifact is generated at `app/build/outputs/apk/debug/app-debug.apk`. CI uploads it as an artifact; this workflow does not sign a release APK.
 
 ## Release blockers
 
 - The server-side WebSocket adapter and exact message schema need integration verification.
-- No signed release APK is produced by this workflow; debug builds are CI artifacts only.
-- CI runs Android UI smoke tests on an API 35 x86_64 cloud emulator (launcher screen, chat controls and rejection of non-TLS endpoints). This does not validate API 26, physical hardware, microphone capture, speech-service availability or audio quality.
-- API-26 installation, reconnect/offline queue, permission behavior, pairing and real server integration remain release blockers until separately tested.
-- The 3D avatar, Faster-Whisper, Qwen3-TTS, local Qwen inference and native C++ runtime are not yet embedded in the Android APK.
+- API-26 installation and real physical-device testing are still required.
+- Microphone permission, speech provider availability, Russian TTS voice availability and audio quality require device testing.
+- Reconnect/offline queue, pairing, credential rotation and production server integration remain future work.
+- The APK does not currently embed Faster-Whisper, Qwen3-TTS, local Qwen LLM weights, Qdrant/PostgreSQL or the Unreal Engine 5.6 3D avatar runtime.
