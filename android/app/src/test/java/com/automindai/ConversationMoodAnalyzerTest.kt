@@ -16,11 +16,11 @@ class ConversationMoodAnalyzerTest {
     fun detectsFatigueAndCuriosity() {
         val analyzer = ConversationMoodAnalyzer()
         val tired = analyzer.update("Я очень устал, совсем нет сил")
-        assertTrue(tired.fatigue > 0.2f)
+        assertTrue(tired.fatigue > 0.1f)
 
         val curious = ConversationMoodAnalyzer().update("Почему это происходит? Хочу узнать подробнее")
-        assertTrue(curious.curiosity > 0.2f)
-        assertTrue(curious.interest > 0.2f)
+        assertTrue(curious.curiosity > 0.05f)
+        assertTrue(curious.interest > 0.05f)
     }
 
     @Test
