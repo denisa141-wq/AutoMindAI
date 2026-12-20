@@ -30,6 +30,13 @@ class TermuxWorkerTests(unittest.TestCase):
             worker.load_state()
         self.assertEqual(worker.STATE_FILE.read_text(encoding="utf-8"), "{broken")
 
+    def test_legacy_list_state_is_migrated(self):
+        worker.CONFIG.mkdir(parents=True)
+        worker.STATE_FILE.write_text('[\"7\", \"8\"]', encoding="utf-8")
+        state = worker.load_state()
+        self.assertEqual(state["7"]["phase"], "done")
+        self.assertEqual(state["8"]["phase"], "done")
+
     def test_issue_marker_is_stable(self):
         self.assertEqual(worker.issue_marker(123), "<!-- automindai-termux-worker:issue:123 -->")
 
