@@ -45,6 +45,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var settings: EncryptedAiSettings
     private lateinit var socket: ChatSocketClient
     @Volatile private var tts: TextToSpeech? = null
+    @Volatile private var ttsInitStatus: Int? = null
     @Volatile private var ttsReady = false
 
     companion object {
@@ -71,9 +72,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // Speech service binding can stall on cold Android emulator boots.
         // Never block Activity.onCreate() on TextToSpeech initialization.
         ttsExecutor.execute {
-            tts = runCatching {
+            val engine = runCatching {
                 TextToSpeech(applicationContext, this@MainActivity)
             }.getOrNull()
+            if (engine != null) {
+                if (isFinishing || isDestroyed) {
+                    engine.shutdown()
+                } else {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) {
+                            engine.shutdown()
+                        } else {
+                            tts = engine
+                            ttsInitStatus?.let { configureTts(engine, it) }
+                        }
+                    }
+                }
+            }
         }
 
         // Hardware/service queries may involve slow Binder calls. Collect them
@@ -263,17 +278,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onInit(status: Int) {
+        ttsInitStatus = status
+        runOnUiThread {
+            tts?.let { configureTts(it, status) }
+        }
+    }
+
+    private fun configureTts(engine: TextToSpeech, status: Int) {
+        if (engine !== tts || isFinishing || isDestroyed) return
         ttsReady = status == TextToSpeech.SUCCESS
-        val engine = tts
-        if (ttsReady && engine != null) {
-            val language = engine.setLanguage(Locale("ru", "RU"))
-            if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
-                runOnUiThread {
-                    if (!isFinishing && !isDestroyed) {
-                        output.text = "Русский голосовой пакет TTS недоступен. Установите русский голос в настройках Android."
-                    }
-                }
-            }
+        if (!ttsReady) return
+        val language = engine.setLanguage(Locale("ru", "RU"))
+        if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
+            output.text = "Русский голосовой пакет TTS недоступен. Установите русский голос в настройках Android."
         }
     }
 
