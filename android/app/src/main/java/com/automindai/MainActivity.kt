@@ -14,6 +14,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
@@ -219,7 +220,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = 8 })
         action(composer, "🎙 Голосовой ввод") { startSpeechInput() }
-        val send = action(composer, "Отправить запрос") { }\n        send.setOnClickListener { sendToAi(send) }
+        val send = action(composer, "Отправить запрос") { }
+        send.setOnClickListener { sendToAi(send) }
         output = TextView(this).apply {
             text = "Ответы ассистента появятся здесь."
             textSize = 14f
