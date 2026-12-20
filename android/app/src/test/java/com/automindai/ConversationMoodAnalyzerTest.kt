@@ -68,6 +68,14 @@ class ConversationMoodAnalyzerTest {
     }
 
     @Test
+    fun whitespaceInputDecaysStateLikeSharedCppAnalyzer() {
+        val analyzer = ConversationMoodAnalyzer()
+        val initial = analyzer.update("Почему?")
+        val decayed = analyzer.update("   \n\t")
+        assertEquals(initial.curiosity * 0.65f, decayed.curiosity, 0.0001f)
+    }
+
+    @Test
     fun clampsSmoothingAndEmotionScores() {
         val analyzer = ConversationMoodAnalyzer(smoothing = 2f)
         val state = analyzer.update("Супер! Отлично! Прекрасно! Я счастлив!")
