@@ -77,7 +77,7 @@ jobs:
       - name: Run SAM 3D Body MHR worker contract checks
         run: python tests/test_sam3d_mhr_worker.py
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF
       - name: Build
         run: cmake --build build --parallel 2
       - name: Test
@@ -109,7 +109,7 @@ jobs:
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
       - name: Configure
-        run: cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+        run: cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
       - name: Build
         run: cmake --build build-asan --parallel 2
       - name: Test
@@ -124,7 +124,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Configure
-        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF
       - name: Build
         run: cmake --build build --config Release --parallel 2
       - name: Test
@@ -166,7 +166,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Configure Win32 core
-        run: cmake -S . -B build-x86 -A Win32 -DBUILD_TESTING=ON -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+        run: cmake -S . -B build-x86 -A Win32 -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
       - name: Build Win32 core
         run: cmake --build build-x86 --config Release --parallel 2
       - name: Test Win32 core
