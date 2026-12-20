@@ -117,6 +117,12 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(const LocalKnowledge
     return vector_index_->replace_all(std::move(replacement));
 }
 
+GraphResult KnowledgeRetrievalPipeline::sync_graph(const LocalKnowledgeStore& store) {
+    std::lock_guard lock(mutex_);
+    if (!knowledge_graph_) return {false, "Knowledge graph is not configured"};
+    return knowledge_graph_->sync_nodes(store);
+}
+
 KnowledgeRetrievalResult KnowledgeRetrievalPipeline::retrieve(
     const std::string& query, const LocalKnowledgeStore& store,
     KnowledgeRetrievalSettings settings) const {
