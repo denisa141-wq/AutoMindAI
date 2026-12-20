@@ -1,0 +1,76 @@
+import importlib.util
+import pathlib
+import tempfile
+import unittest
+from unittest import mock
+
+MODULE_PATH = pathlib.Path(__file__).parents[1] / "tools" / "termux_agent" / "worker.py"
+SPEC = importlib.util.spec_from_file_location("termux_worker", MODULE_PATH)
+worker = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(worker)
+
+class TermuxWorkerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = pathlib.Path(self.temp.name)
+        worker.CONFIG = root
+        worker.STATE_FILE = root / "seen_issues.json"
+
+    def test_state_is_written_atomically_and_round_trips(self):
+        state = {"42": {"phase": "claimed", "task": "status"}}
+        worker.save_state(state)
+        self.assertEqual(worker.load_state(), state)
+        self.assertFalse((worker.CONFIG / "seen_issues.tmp").exists())
+
+    def test_corrupt_state_fails_closed(self):
+        worker.CONFIG.mkdir(parents=True, exist_ok=True)
+        worker.STATE_FILE.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            worker.load_state()
+        self.assertEqual(worker.STATE_FILE.read_text(encoding="utf-8"), "{broken")
+
+    def test_legacy_list_state_is_migrated(self):
+        worker.CONFIG.mkdir(parents=True, exist_ok=True)
+        worker.STATE_FILE.write_text('[\"7\", \"8\"]', encoding="utf-8")
+        state = worker.load_state()
+        self.assertEqual(state["7"]["phase"], "done")
+        self.assertEqual(state["8"]["phase"], "done")
+
+    def test_issue_marker_is_stable(self):
+        self.assertEqual(worker.issue_marker(123), "<!-- automindai-termux-worker:issue:123 -->")
+
+    def test_unknown_task_never_runs_a_command(self):
+        with mock.patch.object(worker, "run") as run_command:
+            code, output = worker.execute("arbitrary shell text")
+        self.assertEqual(code, 2)
+        self.assertIn("не разрешена", output)
+        run_command.assert_not_called()
+
+    def test_claimed_task_after_restart_is_not_reexecuted(self):
+        state = {"42": {"phase": "claimed", "task": "build"}}
+        issue = {"number": 42, "title": "[termux-agent] build",
+                 "user": {"login": worker.OWNER}}
+        with mock.patch.object(worker, "execute") as execute, \
+             mock.patch.object(worker, "find_existing_report", return_value=777), \
+             mock.patch.object(worker, "request", return_value={}):
+            worker.process_issue(issue, "token", state)
+        execute.assert_not_called()
+        self.assertEqual(state["42"]["phase"], "done")
+        self.assertEqual(state["42"]["code"], 125)
+
+    def test_existing_comment_prevents_duplicate_post(self):
+        state = {"42": {"phase": "result_ready", "task": "status",
+                        "code": 0, "output": "clean"}}
+        issue = {"number": 42, "title": "[termux-agent] status",
+                 "user": {"login": worker.OWNER}}
+        with mock.patch.object(worker, "find_existing_report", return_value=777), \
+             mock.patch.object(worker, "request", return_value={}) as request:
+            worker.process_issue(issue, "token", state)
+        methods = [call.args[2] if len(call.args) > 2 else "GET"
+                   for call in request.call_args_list]
+        self.assertEqual(methods, ["PATCH"])
+        self.assertEqual(state["42"]["phase"], "done")
+
+if __name__ == "__main__":
+    unittest.main()

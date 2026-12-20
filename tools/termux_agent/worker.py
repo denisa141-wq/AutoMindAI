@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Restricted, crash-safe GitHub issue queue worker for AutoMindAI on Termux."""
+try:
+    import fcntl
+except ImportError:  # Keep the module importable for Windows CI; Termux uses fcntl.
+    fcntl = None
+    import msvcrt
+import json
+import os
+import pathlib
+import subprocess
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+OWNER = "denisa141-wq"
+REPO = "AutoMindAI"
+API = f"https://api.github.com/repos/{OWNER}/{REPO}"
+ROOT = pathlib.Path.home() / "work" / "AutoMindAI"
+CONFIG = pathlib.Path.home() / ".config" / "automindai"
+TOKEN_FILE = CONFIG / "github_token"
+STATE_FILE = CONFIG / "seen_issues.json"
+LOCK_FILE = CONFIG / "worker.lock"
+POLL_SECONDS = 60
+ALLOWED = {"status", "sync", "inventory", "configure", "build", "test"}
+MARKER_PREFIX = "<!-- automindai-termux-worker:issue:"
+
+def request(path, token, method="GET", data=None):
+    body = None if data is None else json.dumps(data).encode("utf-8")
+    req = urllib.request.Request(API + path, data=body, method=method)
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    req.add_header("Authorization", "Bearer " + token)
+    if body is not None:
+        req.add_header("Content-Type", "application/json")
+    with urllib.request.urlopen(req, timeout=30) as response:
+        raw = response.read()
+        return json.loads(raw) if raw else {}
+
+def run(args, timeout=1800):
+    try:
+        proc = subprocess.run(
+            args, cwd=ROOT, text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, timeout=timeout, check=False
+        )
+        return proc.returncode, (proc.stdout or "")[-12000:]
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+        return 124, (str(output) + "\nКоманда завершилась по тайм-ауту.")[-12000:]
+
+def execute(task):
+    if task == "status":
+        return run(["git", "status", "--short", "--branch"])
+    if task == "sync":
+        code, output = run(["git", "status", "--porcelain"])
+        if code or output.strip():
+            return 2, "Отказ: рабочее дерево не чистое. Сначала сохраните локальные изменения.\n" + output
+        return run(["git", "pull", "--ff-only", "origin", "main"], 600)
+    if task == "inventory":
+        commands = (
+            ["uname", "-a"], ["git", "--version"], ["cmake", "--version"],
+            ["clang++", "--version"], ["python", "--version"],
+            ["df", "-h", str(ROOT)],
+        )
+        lines, failed = [], False
+        for command in commands:
+            lines.append("$ " + " ".join(command))
+            try:
+                code, output = run(command, 30)
+                lines.append(output)
+                failed = failed or code != 0
+            except OSError as exc:
+                lines.append(f"{type(exc).__name__}: {exc}")
+                failed = True
+        return (1 if failed else 0), "\n".join(lines)
+    if task == "configure":
+        return run(["cmake", "-S", ".", "-B", "build-termux",
+                    "-DBUILD_TESTING=ON", "-DCMAKE_BUILD_TYPE=Release"], 1200)
+    if task == "build":
+        if not (ROOT / "build-termux" / "CMakeCache.txt").is_file():
+            return 2, "Сначала выполните задачу configure."
+        return run(["cmake", "--build", "build-termux", "--parallel", "2"], 3600)
+    if task == "test":
+        if not (ROOT / "build-termux" / "CTestTestfile.cmake").is_file():
+            return 2, "Сначала выполните configure и build."
+        return run(["ctest", "--test-dir", "build-termux", "--output-on-failure"], 3600)
+    return 2, "Задача не разрешена."
+
+def load_state():
+    if not STATE_FILE.exists():
+        return {}
+    try:
+        state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"Файл состояния повреждён; остановка без перезаписи: {exc}")
+    if isinstance(state, list):
+        # Migrate the previous worker's list of completed issue numbers.
+        migrated = {}
+        for number in state:
+            if str(number).isdigit():
+                migrated[str(number)] = {"phase": "done", "task": "legacy"}
+        save_state(migrated)
+        return migrated
+    if not isinstance(state, dict):
+        raise SystemExit("Неверный формат файла состояния; остановка без перезаписи.")
+    return state
+
+def save_state(state):
+    CONFIG.mkdir(parents=True, exist_ok=True)
+    temporary = STATE_FILE.with_suffix(".tmp")
+    with temporary.open("w", encoding="utf-8") as handle:
+        json.dump(state, handle, ensure_ascii=False, sort_keys=True)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, STATE_FILE)
+
+def issue_marker(number):
+    return f"{MARKER_PREFIX}{number} -->"
+
+def find_existing_report(number, token):
+    page = 1
+    marker = issue_marker(number)
+    while True:
+        query = urllib.parse.urlencode({"per_page": 100, "page": page})
+        comments = request(f"/issues/{number}/comments?{query}", token)
+        for comment in comments:
+            author = (comment.get("user") or {}).get("login", "").lower()
+            if author == OWNER and marker in comment.get("body", ""):
+                return comment.get("id")
+        if len(comments) < 100:
+            return None
+        page += 1
+
+def list_open_issues(token):
+    page = 1
+    while True:
+        query = urllib.parse.urlencode({"state": "open", "per_page": 100, "page": page})
+        issues = request(f"/issues?{query}", token)
+        for issue in issues:
+            yield issue
+        if len(issues) < 100:
+            return
+        page += 1
+
+def process_issue(issue, token, state):
+    number = issue.get("number")
+    key = str(number)
+    if not isinstance(number, int) or issue.get("pull_request"):
+        return
+    title = issue.get("title", "")
+    if not title.startswith("[termux-agent] "):
+        return
+    if (issue.get("user") or {}).get("login", "").lower() != OWNER:
+        return
+
+    entry = state.get(key)
+    if entry is None:
+        task = title[len("[termux-agent] "):].strip().lower()
+        entry = {"phase": "claimed", "task": task}
+        state[key] = entry
+        save_state(state)
+        if task not in ALLOWED:
+            code, output = 2, f"Отклонено: разрешены только {', '.join(sorted(ALLOWED))}."
+        else:
+            print(f"Running issue #{number}: {task}", flush=True)
+            try:
+                code, output = execute(task)
+            except Exception as exc:
+                code, output = 1, f"{type(exc).__name__}: {exc}"
+        entry.update({"phase": "result_ready", "code": int(code), "output": str(output)[-10000:]})
+        save_state(state)
+    elif entry.get("phase") == "claimed":
+        entry.update({
+            "phase": "result_ready", "code": 125,
+            "output": "Worker остановился во время выполнения или до сохранения результата. "
+                      "Автоматический повтор запрещён; проверьте устройство и создайте новую задачу."
+        })
+        save_state(state)
+
+    if entry.get("phase") == "result_ready":
+        existing_id = find_existing_report(number, token)
+        if existing_id is None:
+            code = entry.get("code", 1)
+            prefix = "SUCCESS" if code == 0 else "FAILED"
+            marker = issue_marker(number)
+            report = (f"{marker}\nTermux worker: {prefix} — {entry.get('task', 'unknown')}\n\n"
+                      f"```text\n{entry.get('output', '')[-10000:]}\n```")
+            comment = request(f"/issues/{number}/comments", token, "POST", {"body": report})
+            existing_id = comment.get("id")
+        entry.update({"phase": "commented", "comment_id": existing_id})
+        save_state(state)
+
+    if entry.get("phase") == "commented":
+        request(f"/issues/{number}", token, "PATCH", {"state": "closed"})
+        entry["phase"] = "done"
+        save_state(state)
+
+def acquire_process_lock(handle):
+    if fcntl is not None:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    else:
+        handle.seek(0)
+        handle.write("\\0")
+        handle.flush()
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+
+def main():
+    if not (ROOT / ".git").exists():
+        raise SystemExit(f"Git-репозиторий не найден: {ROOT}")
+    if not TOKEN_FILE.is_file():
+        raise SystemExit(f"Файл GitHub token не найден: {TOKEN_FILE}")
+    token = TOKEN_FILE.read_text(encoding="utf-8").strip()
+    if not token:
+        raise SystemExit("GitHub token file is empty.")
+    CONFIG.mkdir(parents=True, exist_ok=True)
+    os.chmod(CONFIG, 0o700)
+
+    with LOCK_FILE.open("a+", encoding="utf-8") as lock_handle:
+        try:
+            acquire_process_lock(lock_handle)
+        except (BlockingIOError, OSError):
+            print("AutoMindAI worker already running; exiting.", flush=True)
+            return
+        state = load_state()
+        print("AutoMindAI Termux worker started; allowlisted tasks:",
+              ", ".join(sorted(ALLOWED)), flush=True)
+        while True:
+            try:
+                for issue in list_open_issues(token):
+                    try:
+                        process_issue(issue, token, state)
+                    except urllib.error.HTTPError as exc:
+                        print(f"Issue processing HTTP error: {exc.code}", flush=True)
+                    except Exception as exc:
+                        print(f"Issue processing error: {type(exc).__name__}: {exc}", flush=True)
+            except urllib.error.HTTPError as exc:
+                print(f"GitHub HTTP error: {exc.code}", flush=True)
+            except Exception as exc:
+                print(f"Worker error: {type(exc).__name__}: {exc}", flush=True)
+            time.sleep(POLL_SECONDS)
+
+if __name__ == "__main__":
+    main()
