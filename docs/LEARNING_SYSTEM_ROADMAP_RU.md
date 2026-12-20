@@ -26,7 +26,10 @@ The first release is a foundation for post-launch development. Do not delay the 
 - Rattle is a research preview, not a production dependency. Its upstream status states that it is not maintained and is not accepting contributions; it has known verification gaps and has not undergone a security audit.
 - Do not make Rattle a required build dependency, runtime dependency or replacement for C++20/23, Python, CMake or the existing Unreal Engine toolchain.
 - Future evaluation is gated on a reproducible build in an isolated Linux x86-64 sandbox, independent review of the threat model and proof boundaries, licence/dependency audit, compiler and AnTT tests, and documented compatibility constraints.
-- Initially evaluate only small, isolated algorithms and proof-of-concept modules. Candidate areas include deterministic geometry/math utilities and other code with precise preconditions and postconditions. Do not use it to modify avatar skeletons, skin weights, muscle/tendon attachment data, production assets, safety-critical vehicle/ECU workflows or the running application.
+- Initially evaluate Rattle in small, isolated algorithms and proof-of-concept modules. Candidate areas include deterministic geometry/math utilities and other code with precise preconditions and postconditions.
+- Rattle may analyze and prepare proposed patches for any project area, including avatar skeletons, skin weights, muscle/tendon attachment data, geometry and production code. This permission is limited to creating reviewable candidate changes in an isolated branch or sandbox; it does not authorize applying, merging, activating or deploying them.
+- **Creator approval is mandatory for every change to project code, assets, skeleton/rig data, skin weights, muscle/tendon attachment data, geometry, configuration, permissions or production behavior.** AutoMindAI and Rattle must first produce a diff and a verification report. The creator (the repository owner) must personally inspect and explicitly approve the exact proposed change before it can be applied or merged. Silence, automated test success, another AI's approval or a prior approval for a different diff do not count as authorization.
+- Approval is bound to the reviewed commit/diff. If the patch changes after approval, the changed version requires a new creator review and approval. Without approval, keep the candidate isolated and inactive; do not write it into `main`, production assets or the running application.
 - Compare verified candidates against the existing C++ implementation for correctness, performance, resource use and maintainability. Keep C++ as the production implementation unless measured results justify a separately approved integration.
 - Reassess upstream maintenance, supported targets, security findings and ecosystem maturity before each milestone. If Rattle remains unmaintained or its proof assumptions are unsuitable, retain it as documented research only and evaluate maintained formal-verification alternatives.
 
@@ -128,7 +131,7 @@ Integrate with the existing resource governor and AI task scheduler. Reuse exist
 9. Keep the candidate inactive until all gates pass.
 10. Activate through a versioned, reversible update process; otherwise discard or archive it.
 
-Autonomous learning may update its private knowledge index. Changes to production code, model weights, system permissions, external data sharing or destructive retention actions require explicit authorization.
+Autonomous learning may update its private knowledge index under the retention and provenance rules above. **No project change may be applied, merged into `main`, activated or deployed without the creator's explicit approval of the exact diff after review.** This gate applies to code, tests, build files, dependencies, model weights, configuration, permissions, project assets, avatar anatomy/rigging and production behavior. Automated CI, tests, AI review or a previous approval cannot substitute for creator approval. External data sharing and destructive retention actions also require explicit authorization.
 
 ## 7. Security and acceptance criteria
 
