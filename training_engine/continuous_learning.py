@@ -13,7 +13,7 @@ def run_cycle(training_file: Path, holdout_file: Path, model_id: str,
     if hashlib.sha256(training_file.read_bytes()).digest() == hashlib.sha256(holdout_file.read_bytes()).digest():
         raise RuntimeError("training and holdout datasets must be independent")
     holdout = [json.loads(line) for line in holdout_file.read_text(encoding="utf-8").splitlines() if line.strip()]
-    texts = [f"### Instruction:\\n{row['instruction']}\\n### Input:\\n{row['input']}\\n### Response:\\n{row['output']}" for row in holdout]
+    texts = [f"### Instruction:\n{row['instruction']}\n### Input:\n{row['input']}\n### Response:\n{row['output']}" for row in holdout]
     baseline = evaluate(model_id, None, texts)
     adapter = train_lora(str(training_file), str(output / f"run_{int(time.time())}"), use_qlora, model_id)
     candidate = evaluate(model_id, adapter, texts)
