@@ -61,11 +61,11 @@ class DPOBuilder:
                 stream.flush(); os.fsync(stream.fileno())
             count = self.validate(temp)
             digest = hashlib.sha256(temp.read_bytes()).hexdigest()
-            os.replace(temp, target)
-            manifest = {"schema_version":1, "dataset_type":"dpo", "classification":classification,
-                        "source":source, "dataset_sha256":digest, "record_count":count}
             sidecar = Path(str(target) + ".manifest.json")
             if sidecar.is_symlink(): raise ValueError("refusing to replace a dataset manifest symlink")
+            manifest = {"schema_version":1, "dataset_type":"dpo", "classification":classification,
+                        "source":source, "dataset_sha256":digest, "record_count":count}
+            os.replace(temp, target)
             sidecar_temp = sidecar.with_name(f".{sidecar.name}.{uuid.uuid4().hex}.tmp")
             try:
                 with sidecar_temp.open("x", encoding="utf-8") as stream:
