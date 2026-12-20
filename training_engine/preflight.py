@@ -2,7 +2,7 @@
 import argparse, importlib.util, json, platform, shutil, sys
 
 def collect_report(require_gpu=False):
-    core_names = ("fastapi", "pydantic", "yaml", "filelock", "httpx")
+    core_names = ("fastapi", "uvicorn", "pydantic", "filelock", "httpx")
     ml_names = ("torch", "transformers", "peft", "trl", "accelerate", "datasets", "bitsandbytes", "safetensors")
     core = {name: importlib.util.find_spec(name) is not None for name in core_names}
     ml = {name: importlib.util.find_spec(name) is not None for name in ml_names}
