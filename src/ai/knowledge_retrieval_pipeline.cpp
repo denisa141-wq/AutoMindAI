@@ -1,6 +1,7 @@
 #include "ai/knowledge_retrieval_pipeline.hpp"
 
 #include <algorithm>
+#include <exception>
 #include <cmath>
 #include <utility>
 
