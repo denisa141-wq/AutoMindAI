@@ -42,7 +42,7 @@ cat >> ~/.bashrc <<'EOF'
 # AutoMindAI: start the GitHub task worker automatically
 if [ -f "$HOME/work/AutoMindAI/tools/termux_agent/worker.py" ]; then
     if ! pgrep -f '[t]ools/termux_agent/worker.py' >/dev/null 2>&1; then
-        nohup python "$HOME/work/AutoMindAI/tools/termux_agent/worker.py" \\
+        nohup python "$HOME/work/AutoMindAI/tools/termux_agent/worker.py" \
           >> "$HOME/.config/automindai/worker.log" 2>&1 &
     fi
 fi
