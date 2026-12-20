@@ -75,15 +75,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 24)
+            setBackgroundColor(getColor(R.color.automind_background))
         }
-        val scroll = ScrollView(this).apply { addView(root) }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(getColor(R.color.automind_background))
+            isFillViewport = true
+            addView(root)
+        }
         root.addView(TextView(this).apply {
             text = "AutoMindAI"
             textSize = 26f
+            setTextColor(getColor(R.color.automind_text_primary))
         })
         root.addView(TextView(this).apply {
             text = "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\nПрофиль: ${profile.tier} • Аватар: ${profile.avatarMode}\nGPU inference: ${hardware.gpuComputeAvailable}"
             textSize = 14f
+            setTextColor(getColor(R.color.automind_text_secondary))
         })
 
         val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾" }
