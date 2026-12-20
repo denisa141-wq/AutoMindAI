@@ -27,6 +27,6 @@ def split_jsonl(source: Path, output_dir: Path, train=0.8, validation=0.1, test=
         temp = target / f".{name}.{uuid.uuid4().hex}.tmp"
         with temp.open("x", encoding="utf-8") as stream:
             for group_id in group_ids:
-                for row in groups[group_id]: stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\\n")
+                for row in groups[group_id]: stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
         temp.replace(path); stats[name] = sum(len(groups[group_id]) for group_id in group_ids)
     return stats
