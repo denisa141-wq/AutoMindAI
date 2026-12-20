@@ -76,5 +76,6 @@ jobs:
           path: |
             android/app/build/outputs/androidTest-results/connected/debug/**
             android/app/build/reports/androidTests/connected/debug/**
+            android/build/ci-instrumentation-diagnostics/**
           if-no-files-found: warn
           retention-days: 7
