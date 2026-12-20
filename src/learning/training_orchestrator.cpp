@@ -109,6 +109,12 @@ bool TrainingOrchestrator::validateRequest(const TrainingRequest& request,
     return true;
 }
 
+bool TrainingOrchestrator::isValidCandidateVersion(const QString& version) {
+    static const QRegularExpression pattern(
+        QStringLiteral("^v[0-9]{8}_[0-9]{6}_[a-f0-9]{8}$"));
+    return pattern.match(version).hasMatch();
+}
+
 void TrainingOrchestrator::startTraining(const TrainingRequest& request) {
     QString validationError;
     if (gatewayUrl_.isEmpty() || !isAllowedGatewayUrl(gatewayUrl_)) {
@@ -239,6 +245,10 @@ void TrainingOrchestrator::pollJobStatus(const QString& jobId) {
         if (status == QStringLiteral("done") || status == QStringLiteral("completed")) {
             const QString version = object.value(QStringLiteral("version")).toString();
             stopPolling(jobId);
+            if (!isValidCandidateVersion(version)) {
+                emit jobFailed(jobId, QStringLiteral("Training Gateway returned an invalid candidate version"));
+                return;
+            }
             emit jobFinished(jobId, version);
         } else if (status == QStringLiteral("failed") ||
                    status == QStringLiteral("cancelled")) {
