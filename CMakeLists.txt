@@ -541,6 +541,17 @@ if(BUILD_TESTING)
         add_test(NAME ${backup_test} COMMAND ${backup_test})
     endforeach()
 
+    add_executable(anthropic_provider_tests
+        tests/anthropic_provider_tests.cpp)
+    target_link_libraries(anthropic_provider_tests PRIVATE automind_core)
+    automindai_enable_warnings(anthropic_provider_tests)
+    if(MSVC)
+        target_compile_options(anthropic_provider_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(anthropic_provider_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME anthropic_provider_tests COMMAND anthropic_provider_tests)
+
     add_executable(onnxruntime_genai_provider_tests
         tests/onnxruntime_genai_provider_tests.cpp)
     target_link_libraries(onnxruntime_genai_provider_tests PRIVATE automind_core)
