@@ -42,14 +42,14 @@ class MainActivitySmokeTest {
             .check(matches(isDisplayed()))
 
         onView(withHint("wss://адрес-сервера/ws"))
-            .perform(replaceText("wss://"), closeSoftKeyboard())
-        onView(withText("Подключить")).perform(click())
+            .perform(scrollTo(), replaceText("wss://"), closeSoftKeyboard())
+        onView(withText("Подключить")).perform(scrollTo(), click())
         onView(withText(containsString("Некорректный WebSocket-адрес. Проверьте адрес сервера.")))
             .perform(scrollTo())
             .check(matches(isDisplayed()))
 
         onView(withHint("wss://адрес-сервера/ws"))
-            .perform(replaceText("http://example.invalid/ws"), closeSoftKeyboard())
+            .perform(scrollTo(), replaceText("http://example.invalid/ws"), closeSoftKeyboard())
         onView(withText("Подключить")).perform(click())
         onView(withText(containsString("Для защиты соединения используется только wss://")))
             .perform(scrollTo())
