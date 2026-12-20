@@ -72,93 +72,219 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         hardware: AndroidHardwareSnapshot,
         profile: AndroidRuntimeProfile
     ) {
+        val bg = android.graphics.Color.rgb(5, 11, 22)
+        val panel = android.graphics.Color.rgb(10, 20, 36)
+        val elevated = android.graphics.Color.rgb(16, 30, 50)
+        val blue = android.graphics.Color.rgb(22, 140, 255)
+        val cyan = android.graphics.Color.rgb(55, 184, 255)
+        val white = android.graphics.Color.rgb(244, 248, 255)
+        val muted = android.graphics.Color.rgb(169, 186, 208)
+        val green = android.graphics.Color.rgb(34, 212, 94)
+
+        fun card(parent: LinearLayout, padding: Int = 16): LinearLayout {
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(padding, padding, padding, padding)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(panel)
+                    setStroke(1, android.graphics.Color.rgb(36, 70, 107))
+                    cornerRadius = 18f
+                }
+                parent.addView(this, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 12 })
+            }
+        }
+
+        fun label(parent: LinearLayout, value: String, size: Float = 14f, color: Int = white, bold: Boolean = false) {
+            parent.addView(TextView(this).apply {
+                text = value
+                textSize = size
+                setTextColor(color)
+                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, 3, 0, 7)
+            })
+        }
+
+        fun action(parent: LinearLayout, title: String, onClick: () -> Unit): Button {
+            return Button(this).apply {
+                text = title
+                isAllCaps = false
+                setTextColor(white)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(elevated)
+                    setStroke(1, blue)
+                    cornerRadius = 22f
+                }
+                setOnClickListener { onClick() }
+                parent.addView(this, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 8 })
+            }
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 24, 32, 24)
+            setPadding(16, 12, 16, 18)
+            setBackgroundColor(bg)
         }
-        val scroll = ScrollView(this).apply { addView(root) }
-        root.addView(TextView(this).apply {
-            text = "AutoMindAI"
-            textSize = 26f
-        })
-        root.addView(TextView(this).apply {
-            text = "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\nПрофиль: ${profile.tier} • Аватар: ${profile.avatarMode}\nGPU inference: ${hardware.gpuComputeAvailable}"
-            textSize = 14f
-        })
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(bg)
+            addView(root)
+        }
 
-        val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾" }
-        val diagnostics = TextView(this).apply {
-            text = buildString {
-                appendLine("Android API: ${Build.VERSION.SDK_INT}")
-                appendLine("CPU cores: ${hardware.logicalCpuCores}")
-                appendLine("RAM total: ${hardware.totalRamMb} MB")
-                appendLine("RAM available: ${hardware.availableRamMb} MB")
-                appendLine("Battery saver: ${hardware.batterySaverEnabled}")
-                appendLine("Thermal state: ${hardware.thermalState}")
-                appendLine("Performance tier: ${profile.tier}")
-                appendLine("Avatar mode: ${profile.avatarMode}")
-                appendLine("Inference mode: ${profile.inferenceMode}")
-                appendLine("Parallel task limit: ${profile.maxParallelTasks}")
-                appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
-                appendLine("Heavy background tasks: ${profile.allowBackgroundHeavyTasks}")
+        val header = card(root, 14)
+        label(header, "A   AutoMindAI", 25f, white, true)
+        label(header, "Интеллектуальный ассистент для диагностики, анализа и тюнинга", 12f, muted)
+        label(header, "ЛОКАЛЬНЫЙ ИИ  •  НЕ ПРОВЕРЕНО       ОБЛАКО  •  НЕ ПРОВЕРЕНО", 11f, cyan, true)
+
+        val metrics = card(root, 12)
+        label(metrics, "МОНИТОРИНГ УСТРОЙСТВА", 11f, cyan, true)
+        label(metrics, "CPU: —     GPU: —     RAM: ${hardware.availableRamMb}/${hardware.totalRamMb} MB", 13f, white)
+        label(metrics, "Ядра CPU: ${hardware.logicalCpuCores}     Профиль: ${profile.tier}", 12f, muted)
+        label(metrics, "GPU inference: ${if (hardware.gpuComputeAvailable) "доступен" else "не подтверждён"}", 12f, muted)
+
+        val navigation = card(root, 12)
+        label(navigation, "РАЗДЕЛЫ AUTO MINDAI", 11f, cyan, true)
+        val navScroll = HorizontalScrollView(this)
+        val navRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Главная", "Диагностика", "ECU / Flash / EEPROM", "WinOLS / Карты", "DAMOS / A2L",
+            "Тюнинг", "База знаний", "Обучение ИИ", "Видео / аудио", "Система / ПК",
+            "Резервные копии", "Синхронизация", "Настройки").forEach { item ->
+            val button = Button(this).apply {
+                text = item
+                isAllCaps = false
+                setTextColor(white)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(elevated); setStroke(1, blue); cornerRadius = 20f
+                }
+                setOnClickListener { output.text = "Раздел: $item\nМодуль будет открыт после подключения соответствующей рабочей панели." }
             }
-            visibility = View.GONE
-            textSize = 13f
+            navRow.addView(button, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { rightMargin = 8 })
         }
-        diagnosticsToggle.setOnClickListener {
-            val show = diagnostics.visibility != View.VISIBLE
-            diagnostics.visibility = if (show) View.VISIBLE else View.GONE
-            diagnosticsToggle.text = if (show) "Диагностика устройства  ▴" else "Диагностика устройства  ▾"
-        }
-        root.addView(diagnosticsToggle)
-        root.addView(diagnostics)
+        navScroll.addView(navRow)
+        navigation.addView(navScroll)
 
-        root.addView(TextView(this).apply { text = "Облачный и локальный ИИ"; textSize = 18f })
-        cloudUrl = field(root, "Cloud HTTPS URL", "https://api.openai.com/v1")
-        cloudModel = field(root, "Cloud model", "gpt-4o-mini")
-        apiKey = field(root, "Cloud API key (хранится в Android Keystore)", "")
+        val assistant = card(root, 18)
+        label(assistant, "ЦИФРОВОЙ АССИСТЕНТ", 12f, cyan, true)
+        val avatar = TextView(this).apply {
+            text = "AutoMindAI\n3D-АВАТАР"
+            gravity = Gravity.CENTER
+            textSize = 25f
+            setTextColor(white)
+            setPadding(12, 56, 12, 56)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.rgb(7, 17, 31))
+                setStroke(2, blue)
+                cornerRadius = 18f
+            }
+        }
+        assistant.addView(avatar, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        label(assistant, "Режим аватара: ${profile.avatarMode}. Реальный 3D-рендер будет подключён к общему avatar runtime.", 12f, muted)
+
+        val status = card(root, 16)
+        label(status, "СТАТУС СИСТЕМЫ", 18f, white, true)
+        label(status, "● Android runtime доступен", 13f, green)
+        label(status, "● Faster-Whisper: состояние не подключено", 12f, muted)
+        label(status, "● Qwen3-TTS 1.7B: состояние не подключено", 12f, muted)
+        label(status, "● Облачный / локальный LLM: проверка при запросе", 12f, muted)
+        label(status, "● PostgreSQL + Qdrant: состояние не подключено", 12f, muted)
+        label(status, "● Оркестратор C++: Android native bridge", 12f, muted)
+
+        val task = card(root, 16)
+        label(task, "ТЕКУЩАЯ ЗАДАЧА", 16f, white, true)
+        label(task, "Готов к работе. Задайте запрос голосом или текстом.", 13f, muted)
+
+        val composer = card(root, 14)
+        label(composer, "ГОЛОСОВОЙ И ТЕКСТОВЫЙ ДИАЛОГ", 11f, cyan, true)
+        message = EditText(this).apply {
+            setTextColor(white)
+            setHintTextColor(muted)
+            hint = "Скажите или введите запрос…"
+            minLines = 2
+            maxLines = 4
+            setPadding(12, 10, 12, 10)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(elevated); setStroke(1, blue); cornerRadius = 22f
+            }
+        }
+        composer.addView(message, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = 8 })
+        action(composer, "🎙 Голосовой ввод") { startSpeechInput() }
+        val send = action(composer, "Отправить запрос") { sendToAi(it as Button) }
+        output = TextView(this).apply {
+            text = "Ответы ассистента появятся здесь."
+            textSize = 14f
+            setTextColor(white)
+            setPadding(0, 14, 0, 8)
+        }
+        composer.addView(output)
+
+        val emotions = card(root, 14)
+        label(emotions, "ЭМОЦИИ АССИСТЕНТА", 11f, cyan, true)
+        val emotionRow = HorizontalScrollView(this)
+        val emotionButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Нейтральный", "Радость", "Интерес", "Удивление", "Эмпатия", "Усталость").forEach { emotion ->
+            val b = Button(this).apply {
+                text = emotion; isAllCaps = false; setTextColor(white)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(elevated); setStroke(1, blue); cornerRadius = 20f
+                }
+                setOnClickListener { label(emotions, "Выбрано состояние: $emotion", 12f, cyan) }
+            }
+            emotionButtons.addView(b, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { rightMargin = 6 })
+        }
+        emotionRow.addView(emotionButtons)
+        emotions.addView(emotionRow)
+
+        val settingsPanel = card(root, 14)
+        val settingsToggle = Button(this).apply { text = "Подключения и настройки ▾"; isAllCaps = false }
+        settingsPanel.addView(settingsToggle)
+        val settingsContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        settingsToggle.setOnClickListener {
+            val show = settingsContent.visibility != View.VISIBLE
+            settingsContent.visibility = if (show) View.VISIBLE else View.GONE
+            settingsToggle.text = if (show) "Подключения и настройки ▴" else "Подключения и настройки ▾"
+        }
+        label(settingsContent, "Облачный и локальный ИИ", 16f, white, true)
+        cloudUrl = field(settingsContent, "Cloud HTTPS URL", "https://api.openai.com/v1")
+        cloudModel = field(settingsContent, "Cloud model", "gpt-4o-mini")
+        apiKey = field(settingsContent, "Cloud API key (Android Keystore)", "")
         apiKey.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        localUrl = field(root, "Local OpenAI-compatible server (loopback only)", "http://127.0.0.1:11434/v1")
-        localModel = field(root, "Local model", "qwen2.5:1.5b")
-        message = field(root, "Сообщение", "")
-        message.hint = "Введите сообщение…"
-        message.minLines = 2
-        message.maxLines = 4
-
-        val send = Button(this).apply { text = "Отправить" }
-        root.addView(send)
-        send.setOnClickListener { sendToAi(send) }
-
-        root.addView(TextView(this).apply { text = "WebSocket-сервер"; textSize = 18f })
-        wsEndpoint = field(root, "Защищённый адрес сервера", "")
+        localUrl = field(settingsContent, "Local OpenAI-compatible server", "http://127.0.0.1:11434/v1")
+        localModel = field(settingsContent, "Local model", "qwen2.5:1.5b")
+        label(settingsContent, "WebSocket-сервер", 16f, white, true)
+        wsEndpoint = field(settingsContent, "Защищённый адрес сервера", "")
         wsEndpoint.hint = "wss://адрес-сервера/ws"
-        wsStatus = TextView(this).apply { text = "Отключено"; textSize = 13f }
-        root.addView(wsStatus)
-        val socketButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        socketButtons.addView(Button(this).apply {
-            text = "Подключить"
+        wsStatus = TextView(this).apply { text = "Отключено"; setTextColor(muted) }
+        settingsContent.addView(wsStatus)
+        val wsButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        wsButtons.addView(Button(this).apply {
+            text = "Подключить"; isAllCaps = false
             setOnClickListener { connectToServer() }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        socketButtons.addView(Button(this).apply {
-            text = "Отключить"
+        wsButtons.addView(Button(this).apply {
+            text = "Отключить"; isAllCaps = false
             setOnClickListener { if (::socket.isInitialized) socket.disconnect() }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        root.addView(socketButtons)
-        wsMessage = field(root, "Сообщение WebSocket", "")
-        val wsSend = Button(this).apply { text = "Отправить на сервер" }
-        root.addView(wsSend)
-        wsSend.setOnClickListener { sendToSocket() }
+        settingsContent.addView(wsButtons)
+        wsMessage = field(settingsContent, "Сообщение WebSocket", "")
+        action(settingsContent, "Отправить через WebSocket") { sendToSocket() }
+        label(settingsContent, "Диагностика устройства", 16f, white, true)
+        label(settingsContent, "Android API: ${Build.VERSION.SDK_INT}\nCPU cores: ${hardware.logicalCpuCores}\nRAM: ${hardware.availableRamMb}/${hardware.totalRamMb} MB\nBattery saver: ${hardware.batterySaverEnabled}\nThermal state: ${hardware.thermalState}\nInference mode: ${profile.inferenceMode}\nParallel task limit: ${profile.maxParallelTasks}", 12f, muted)
+        settingsPanel.addView(settingsContent)
 
-        root.addView(Button(this).apply {
-            text = "Голосовой ввод"
-            setOnClickListener { startSpeechInput() }
-        })
-        output = TextView(this).apply {
-            text = "Облако используется первым. При ошибке выполняется попытка локального сервера. Для локального режима нужен запущенный OpenAI-compatible inference server и загруженная модель."
-            textSize = 15f
-            setPadding(0, 24, 0, 16)
-        }
-        root.addView(output)
+        label(root, "AutoMindAI • единая визуальная система Windows / Android", 10f, muted)
         setContentView(scroll)
     }
 
