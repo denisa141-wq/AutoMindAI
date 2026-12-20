@@ -80,7 +80,7 @@ void run() {
     auto engine = std::make_shared<ConversationEngine>(
         model, settings, std::shared_ptr<LocalKnowledgeStore>{}, store, pipeline);
     require(engine->add_knowledge(record).success, "persist and index knowledge through conversation engine");
-    require(graph->sync_nodes(*store).success, "sync graph nodes");
+    require(graph->contains_node(record.id), "conversation engine syncs graph nodes on knowledge save");
     require(provenance->attach(record.id, "source-oem-1",
         "Actuator and boost pressure diagnostic procedure").success, "attach source");
     require(vectors->size() == 1, "persistent vector index contains record");
