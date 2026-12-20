@@ -205,3 +205,23 @@ def test_gateway_rejects_unverified_manual_dataset(monkeypatch, tmp_path):
         })
         assert response.status_code == 400
         assert "only synthetic" in response.json()["detail"]
+
+def test_train_request_accepts_only_rooted_local_model_directories(monkeypatch, tmp_path):
+    from training_engine.gateway.app import TrainRequest
+    root = tmp_path / "models"
+    local_model = root / "qwen-local"
+    local_model.mkdir(parents=True)
+    (local_model / "config.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT", str(root))
+    request = TrainRequest.model_validate({
+        "mode":"sft", "dataset_path":str(tmp_path / "train.jsonl"),
+        "base_model":str(local_model), "use_qlora":False
+    })
+    assert Path(request.base_model) == local_model.resolve()
+    outside = tmp_path / "outside-model"
+    outside.mkdir(); (outside / "config.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(Exception, match="AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT"):
+        TrainRequest.model_validate({
+            "mode":"sft", "dataset_path":str(tmp_path / "train.jsonl"),
+            "base_model":str(outside), "use_qlora":False
+        })
