@@ -176,7 +176,7 @@ def test_continuous_learning_rejects_invalid_options_before_evaluation(monkeypat
     for path, question in ((training, "train"), (holdout, "holdout")):
         path.write_text(json.dumps({
             "instruction": "system", "input": question, "output": question + " answer"
-        }) + "\\n", encoding="utf-8")
+        }) + "\n", encoding="utf-8")
         manifest = {
             "schema_version": 1, "dataset_type": "sft", "classification": "synthetic",
             "source": "agent_lightning_trajectory_export",
