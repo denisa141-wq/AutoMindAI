@@ -116,7 +116,8 @@ def find_existing_report(number, token):
         query = urllib.parse.urlencode({"per_page": 100, "page": page})
         comments = request(f"/issues/{number}/comments?{query}", token)
         for comment in comments:
-            if marker in comment.get("body", ""):
+            author = (comment.get("user") or {}).get("login", "").lower()
+            if author == OWNER and marker in comment.get("body", ""):
                 return comment.get("id")
         if len(comments) < 100:
             return None
