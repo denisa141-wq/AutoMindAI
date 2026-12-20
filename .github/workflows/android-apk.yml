@@ -80,14 +80,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: android
-          script: |
-            set +e
-            gradle --no-daemon :app:connectedDebugAndroidTest
-            gradle_status=$?
-            python3 ../.github/scripts/verify_android_instrumentation.py
-            report_status=$?
-            if [ "$gradle_status" -ne 0 ]; then exit "$gradle_status"; fi
-            exit "$report_status"
+          script: bash ../.github/scripts/run_android_instrumentation.sh
 
       - name: Capture emulator failure diagnostics
         if: failure()
