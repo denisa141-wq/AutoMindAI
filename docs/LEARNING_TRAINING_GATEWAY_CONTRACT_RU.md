@@ -24,3 +24,18 @@ Python trajectory_export.py остаётся источником проверк
 ## Проверки
 
 Для нового C++ контракта добавлен training_gateway_contract_tests в CMake/CTest. CI должен компилировать и запускать только этот новый тест вместе с обычной сборкой. Успех теста не подтверждает наличие gateway/trainer. UE 5.6 Editor/runtime пропущен согласно проектному правилу.
+
+
+---
+
+# Обновление 20.12.2026 — подключён Training Engine
+
+Описанный выше `ITrainingGateway`/`DisabledTrainingGateway` остаётся provider-neutral C++20 fallback-контрактом и сохранён для исходной совместимости. Рабочий desktop-путь теперь использует отдельный optional Qt adapter `TrainingOrchestrator`, подключённый к `LearningController`. Он отправляет SFT/DPO запросы на loopback FastAPI service и опрашивает состояние задания. Qt и Python ML-зависимости не добавляются в `automind_core`.
+
+Python service размещён в `training_engine/`. Он поддерживает dataset validation, synthetic-only provenance sidecars, SFT/DPO trainers, независимый holdout evaluation, SHA-256 candidate registry и approval-gated activation/rollback. Запись разговоров выключена по умолчанию. Неизвестные/ручные dataset sidecars не принимаются gateway.
+
+Важные ограничения:
+- Для SFT/DPO требуется отдельный synthetic dataset с корректным sidecar. Для SFT holdout обязателен `datasets/eval.jsonl`; пересекающиеся SFT samples блокируют запуск.
+- Candidate регистрируется только после прохождения holdout loss gate и не становится active автоматически.
+- Реальное обучение требует установленных ML-зависимостей, разрешённой модели и достаточной RAM/VRAM. Контрактные тесты не заменяют реальный Qwen training run.
+- API key не сохраняется в QSettings; Qt adapter допускает только loopback HTTP. Для удалённого размещения нужен отдельный TLS deployment.
