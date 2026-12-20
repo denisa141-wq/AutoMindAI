@@ -55,3 +55,11 @@ Windows и Android используют один визуальный станд
 ## Текущий статус
 
 Это фундамент дизайн-системы и первый шаг миграции. Полная идентичность Windows/Android не заявляется до подключения Android-клиента к общим токенам и прохождения скриншотных тестов на обеих платформах.
+
+## Android migration progress
+
+- Android now uses the matching dark workstation palette through its native resource theme.
+- The Android application theme is applied at the manifest level; the main scroll surface and primary header text use the shared palette.
+- `tests/test_android_qml_theme_parity.py` compares 13 Android color resources with the Qt Quick singleton and verifies that the Android manifest selects the shared theme. The Android workflow runs this contract before Gradle tests.
+- This is a theme-foundation milestone only. It does not claim matching navigation, layout, avatar rendering, or feature coverage. Those require subsequent UI migration and device screenshot comparison.
+- The native Android Activity remains in place as a compatibility implementation; no existing chat, WebSocket, Keystore, voice, or hardware-profile behavior has been removed.
