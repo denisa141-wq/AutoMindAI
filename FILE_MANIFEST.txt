@@ -34,6 +34,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -91,6 +92,7 @@ android/app/src/main/cpp/CMakeLists.txt
 android/app/src/main/cpp/automindai_llama_jni.cpp
 android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt
+android/app/src/main/java/com/automindai/ai/EncryptedAiSettings.kt
 android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
 android/app/src/main/java/com/automindai/ai/GgufModelPolicy.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareCollector.kt
@@ -98,6 +100,7 @@ android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
 android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
 android/app/src/main/java/com/automindai/security/AndroidFileIntegrityStore.kt
 android/app/src/main/java/com/automindai/security/AndroidKeystoreManifestAuthenticator.kt
+android/app/src/main/res/xml/network_security_config.xml
 android/app/src/test/java/com/automindai/ai/GgufModelPolicyTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTest.kt
@@ -157,6 +160,7 @@ docs/ANATOMY_GAP_ANALYSIS_RU.md
 docs/ANATOMY_REFERENCE_SOURCE_AUDIT_RU.md
 docs/ANATOMY_SOURCE_COMPARISON_RU.md
 docs/ANDROID_COMPATIBILITY.md
+docs/ANDROID_EMBEDDED_LLAMA_CPP.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
 docs/ANDROID_RUNTIME_PROFILE.md
@@ -719,4 +723,3 @@ tools/verify_bonehub_skull_source_match.py
 tools/whisper_stt_worker.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
