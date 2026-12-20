@@ -8,6 +8,7 @@ passes them through the existing offline trajectory validator/exporter.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import json
 import sys
 import tempfile
@@ -86,7 +87,7 @@ def build_synthetic_records(count: int) -> list[dict[str, Any]]:
         records.append({
             "schema_version": 1,
             "episode_id": f"synthetic-factory-v1-{index + 1:06d}",
-            **template,
+            **deepcopy(template),
             "classification": "synthetic",
             "created_at_utc": CREATED_AT_UTC,
             "model_id": "synthetic-fixture-v1",
