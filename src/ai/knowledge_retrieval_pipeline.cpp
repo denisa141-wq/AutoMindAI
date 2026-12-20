@@ -79,15 +79,37 @@ VectorIndexResult KnowledgeRetrievalPipeline::index_record(const KnowledgeRecord
 }
 
 VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(const LocalKnowledgeStore& store) {
+    if (!embedding_provider_ || !vector_index_)
+        return {false, "Semantic embedding provider or vector index is not configured"};
+
+    // Build the replacement off to the side. The current persistent cache is
+    // retained if any embedding request fails or returns inconsistent vectors.
+    std::lock_guard lock(mutex_);
     const auto records = store.records();
+    std::vector<VectorEntry> replacement;
+    const auto provider_id = embedding_provider_->id();
     for (const auto& record : records) {
         if (record.kind != RecordKind::Knowledge) continue;
-        const auto indexed = index_record(record);
-        if (!indexed.success) {
-            return {false, "Index rebuild stopped at record " + record.id + ": " + indexed.error};
+        if (record.id.empty() || record.title.empty() || record.content.empty())
+            return {false, "Cannot index an invalid knowledge record: " + record.id};
+
+        std::vector<float> embedding;
+        try {
+            embedding = embedding_provider_->embed(embedding_text(record));
+        } catch (const std::exception& error) {
+            return {false, "Index rebuild stopped at record " + record.id + ": " + error.what()};
+        } catch (...) {
+            return {false, "Index rebuild stopped at record " + record.id +
+                ": embedding provider failed"};
         }
+        if (!valid_embedding(embedding))
+            return {false, "Index rebuild received an invalid vector for record " + record.id};
+        if (!replacement.empty() &&
+            replacement.front().embedding.size() != embedding.size())
+            return {false, "Embedding dimensions changed while rebuilding the index"};
+        replacement.push_back({record.id, provider_id, std::move(embedding)});
     }
-    return {true, {}};
+    return vector_index_->replace_all(std::move(replacement));
 }
 
 KnowledgeRetrievalResult KnowledgeRetrievalPipeline::retrieve(
