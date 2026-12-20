@@ -43,5 +43,16 @@ int main() {
 
     ConversationMoodAnalyzer invalid(std::nanf(""));
     assert(invalid.update("wow").surprise > 0.0F);
+
+    // One clear cue in a single message must cross the default confidence threshold.
+    ConversationMoodAnalyzer singleCue;
+    const auto& curiosityCue = singleCue.update("почему?");
+    assert(curiosityCue.curiosity >= 0.18F);
+    assert(curiosityCue.dominant() == ConversationalEmotion::Curiosity);
+
+    ConversationMoodAnalyzer singleSadCue;
+    const auto& sadnessCue = singleSadCue.update("грустно");
+    assert(sadnessCue.sadness >= 0.18F);
+    assert(sadnessCue.dominant() == ConversationalEmotion::Sadness);
     return 0;
 }

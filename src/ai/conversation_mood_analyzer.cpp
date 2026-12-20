@@ -136,12 +136,16 @@ const ConversationalMood& ConversationMoodAnalyzer::update(std::string_view user
     if (user_text.empty()) return current_;
     const auto text = normalize_utf8_case(user_text);
     ConversationalMood raw{};
-    std::array<bool, 8> matched{};
+    std::array<std::size_t, 8> match_counts{};
     for (const auto& rule : kRules) {
-        if (text.find(rule.token) != std::string::npos) {
-            if (rule.index < matched.size()) matched[rule.index] = true;
+        if (rule.index < match_counts.size() &&
+            text.find(rule.token) != std::string::npos) {
+            ++match_counts[rule.index];
         }
     }
+    const auto exclamation_count = static_cast<std::size_t>(
+        std::count(text.begin(), text.end(), '!'));
+    const float emphasis = exclamation_count >= 2 ? 0.10F : 0.0F;
     const std::array<float ConversationalMood::*, 8> fields{{
         &ConversationalMood::joy, &ConversationalMood::sadness,
         &ConversationalMood::surprise, &ConversationalMood::empathy,
@@ -149,7 +153,10 @@ const ConversationalMood& ConversationMoodAnalyzer::update(std::string_view user
         &ConversationalMood::motivation, &ConversationalMood::curiosity
     }};
     for (std::size_t i = 0; i < fields.size(); ++i) {
-        raw.*fields[i] = matched[i] ? 0.28F : 0.0F;
+        const auto hits = match_counts[i];
+        const float evidence = hits == 0 ? 0.0F :
+            std::min(1.0F, 0.55F + static_cast<float>(hits - 1) * 0.12F + emphasis);
+        raw.*fields[i] = evidence;
         current_.*fields[i] = clamp01(current_.*fields[i] * (1.0F - smoothing_) +
                                       raw.*fields[i] * smoothing_);
     }
