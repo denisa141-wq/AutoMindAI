@@ -93,6 +93,7 @@ android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
 android/app/src/main/java/com/automindai/security/AndroidFileIntegrityStore.kt
 android/app/src/main/java/com/automindai/security/AndroidKeystoreManifestAuthenticator.kt
 android/app/src/main/res/xml/network_security_config.xml
+android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTest.kt
 android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
