@@ -1,7 +1,7 @@
 """Loopback-only FastAPI gateway for isolated SFT/DPO training."""
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-import hmac, importlib.util, ipaddress, json, logging, os, re, shutil, stat, time, uuid
+import hashlib, hmac, importlib.util, ipaddress, json, logging, math, os, re, shutil, stat, time, uuid
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -264,8 +264,26 @@ def start_training(req: TrainRequest, background: BackgroundTasks):
     return {"job_id":job_id, "status":"queued"}
 
 def _run_job(job_id: str, request: TrainRequest):
-    state = {"job_id":job_id, "status":"running", "started_at":time.time()}
+    state = {"job_id":job_id, "status":"running", "progress":0, "started_at":time.time()}
     try:
+        _atomic_json(JOBS / f"{job_id}.json", state)
+        holdout_file = DATASETS / "eval.jsonl"
+        if holdout_file.is_symlink() or not holdout_file.is_file():
+            raise RuntimeError("independent datasets/eval.jsonl holdout is required; candidate registration is blocked")
+        DatasetValidator.validate(holdout_file)
+        training_digest = hashlib.sha256(Path(request.dataset_path).read_bytes()).digest()
+        holdout_bytes = holdout_file.read_bytes()
+        holdout_digest = hashlib.sha256(holdout_bytes).hexdigest()
+        if training_digest == bytes.fromhex(holdout_digest):
+            raise RuntimeError("training and holdout datasets must be independent")
+        holdout_rows = [json.loads(line) for line in holdout_bytes.decode("utf-8").splitlines() if line.strip()]
+        eval_texts = [f"### Instruction:\\n{row['instruction']}\\n### Input:\\n{row['input']}\\n### Response:\\n{row['output']}" for row in holdout_rows]
+        max_regression = float(os.environ.get("AUTOMINDAI_MAX_HOLDOUT_REGRESSION", "0.05"))
+        if not math.isfinite(max_regression) or not 0 <= max_regression <= 1:
+            raise RuntimeError("AUTOMINDAI_MAX_HOLDOUT_REGRESSION must be finite and between 0 and 1")
+        from training_engine.eval.evaluator import evaluate
+        baseline_loss = evaluate(request.base_model, None, eval_texts)
+        state.update({"progress":10, "status":"running"})
         _atomic_json(JOBS / f"{job_id}.json", state)
         if request.mode == "sft":
             from training_engine.trainers.sft_trainer import train_lora
@@ -274,13 +292,22 @@ def _run_job(job_id: str, request: TrainRequest):
         else:
             from training_engine.trainers.dpo_trainer import train_dpo
             adapter = train_dpo(request.dataset_path, str(OUTPUT / job_id), request.use_qlora, request.base_model)
+        state.update({"progress":85, "status":"running"})
+        _atomic_json(JOBS / f"{job_id}.json", state)
+        candidate_loss = evaluate(request.base_model, adapter, eval_texts)
+        if candidate_loss > baseline_loss + max_regression:
+            raise RuntimeError(f"candidate rejected by holdout gate: loss {baseline_loss:.6f} -> {candidate_loss:.6f}")
         report_path = Path(adapter) / "training_verify.json"
         metrics = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {"mode":request.mode}
+        metrics.update({"holdout_loss_before":baseline_loss, "holdout_loss_after":candidate_loss,
+                        "holdout_sha256":holdout_digest, "holdout_rows":len(holdout_rows),
+                        "promotion_state":"candidate_pending_creator_approval"})
         version = CheckpointManager(REGISTRY).register(Path(adapter), metrics, request.base_model)
-        state.update({"status":"done", "version":version, "candidate":True, "finished_at":time.time()})
+        state.update({"status":"done", "progress":100, "version":version, "candidate":True,
+                      "holdout_passed":True, "finished_at":time.time()})
     except Exception as exc:
         logger.exception("Training job %s failed", job_id)
-        state.update({"status":"failed", "error":f"{type(exc).__name__}: training failed; inspect server logs",
+        state.update({"status":"failed", "error":f"{type(exc).__name__}: training/evaluation failed; inspect server logs",
                       "finished_at":time.time()})
     finally:
         with suppress(Exception): _atomic_json(JOBS / f"{job_id}.json", state)
