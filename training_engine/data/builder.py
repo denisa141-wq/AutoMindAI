@@ -14,6 +14,15 @@ class DatasetValidator:
     def _reject_constant(value):
         raise ValueError(f"non-finite JSON number is not allowed: {value}")
 
+    @staticmethod
+    def _reject_duplicate_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
     @classmethod
     def validate(cls, path: Path) -> dict:
         path = Path(path)
@@ -27,7 +36,7 @@ class DatasetValidator:
                 if len(line.encode("utf-8")) > cls.MAX_LINE_BYTES:
                     raise ValueError(f"line {line_number}: exceeds 1 MiB")
                 try:
-                    row = json.loads(line, parse_constant=cls._reject_constant)
+                    row = json.loads(line, parse_constant=cls._reject_constant, object_pairs_hook=cls._reject_duplicate_keys)
                 except (json.JSONDecodeError, ValueError) as exc:
                     raise ValueError(f"line {line_number}: invalid JSON: {exc}") from exc
                 if not isinstance(row, dict):
@@ -137,13 +146,13 @@ class DatasetBuilder:
 def validate_synthetic_manifest(dataset_path: Path, dataset_type="sft") -> dict:
     dataset_path = Path(dataset_path)
     sidecar = Path(str(dataset_path) + ".manifest.json")
-    if sidecar.is_symlink() or not sidecar.is_file():
-        raise ValueError("synthetic dataset manifest is required")
+    if sidecar.is_symlink() or not sidecar.is_file() or sidecar.stat().st_size > 65536:
+        raise ValueError("synthetic dataset manifest is required and must be at most 64 KiB")
     try:
         manifest = json.loads(sidecar.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError("dataset manifest is unreadable") from exc
-    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+    if not isinstance(manifest, dict) or type(manifest.get("schema_version")) is not int or manifest.get("schema_version") != 1:
         raise ValueError("unsupported dataset manifest schema")
     if manifest.get("classification") != "synthetic":
         raise ValueError("only synthetic datasets are accepted by default")
@@ -157,7 +166,8 @@ def validate_synthetic_manifest(dataset_path: Path, dataset_type="sft") -> dict:
     else:
         raise ValueError("unsupported dataset type")
     digest = hashlib.sha256(dataset_path.read_bytes()).hexdigest()
-    if manifest.get("dataset_type") != dataset_type or manifest.get("dataset_sha256") != digest or manifest.get("record_count") != stats:
+    if (manifest.get("dataset_type") != dataset_type or manifest.get("dataset_sha256") != digest or
+            type(manifest.get("record_count")) is not int or manifest.get("record_count") != stats):
         raise ValueError("dataset manifest does not match dataset content")
     if manifest.get("source") != allowed_source:
         raise ValueError("dataset provenance is not allowlisted")
