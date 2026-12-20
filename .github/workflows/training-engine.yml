@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "training_engine/**"
+      - "tools/learning/agent_lightning/**"
+      - "tests/test_synthetic_trajectory_factory.py"
       - "src/learning/training_orchestrator.*"
       - "tests/training_orchestrator_contract_tests.cpp"
       - ".github/workflows/training-engine.yml"
@@ -34,4 +36,4 @@ jobs:
       - name: Compile Python package
         run: python -m compileall -q training_engine
       - name: Run training engine tests
-        run: python -m pytest -q training_engine/tests
+        run: python -m pytest -q training_engine/tests tests/test_synthetic_trajectory_factory.py
