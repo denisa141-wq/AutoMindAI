@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib, hmac, json, os, re, shutil, stat, uuid
 from filelock import FileLock
 
-_VERSION = re.compile(r"^v\\d{8}_\\d{6}_[a-f0-9]{8}$")
+_VERSION = re.compile(r"^v\d{8}_\d{6}_[a-f0-9]{8}$")
 
 class CheckpointManager:
     def __init__(self, root: Path):
