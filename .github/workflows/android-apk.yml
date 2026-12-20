@@ -69,6 +69,7 @@ jobs:
 
       - name: Run Android emulator instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 25
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
@@ -80,7 +81,9 @@ jobs:
           disable-animations: true
           working-directory: android
           script: |
+            set +e
             gradle --no-daemon :app:connectedDebugAndroidTest
+            gradle_status=$?
             python3 - <<'PY'
             import sys
             import xml.etree.ElementTree as ET
@@ -111,27 +114,43 @@ jobs:
                 sys.exit(1)
             print(f"Instrumentation result verified: {total_tests} tests, 0 failures, 0 errors")
             PY
+            report_status=$?
+            if [ "$gradle_status" -ne 0 ]; then exit "$gradle_status"; fi
+            exit "$report_status"
 
       - name: Capture emulator failure diagnostics
         if: failure()
+        timeout-minutes: 5
         run: |
-          mkdir -p android/app/build/diagnostics
-          timeout 20s adb devices -l > android/app/build/diagnostics/adb-devices.txt 2>&1 || true
-          timeout 20s adb -s emulator-5554 logcat -d -t 6000 > android/app/build/diagnostics/emulator-logcat.txt 2>&1 || true
+          set +e
+          DIAG="android/app/build/diagnostics"
+          mkdir -p "$DIAG"
+          {
+            echo "captured_at_utc=$(date -u +%FT%TZ)"
+            echo "github_run_id=$GITHUB_RUN_ID"
+            echo "github_sha=$GITHUB_SHA"
+            echo "runner=$(uname -a)"
+          } > "$DIAG/run-metadata.txt"
+          timeout 15s adb devices -l > "$DIAG/adb-devices.txt" 2>&1 || echo "adb devices timed out or failed" >> "$DIAG/adb-devices.txt"
+          timeout 30s adb logcat -d -t 6000 > "$DIAG/emulator-logcat.txt" 2>&1 || echo "adb logcat timed out or failed" >> "$DIAG/emulator-logcat.txt"
+          timeout 15s adb shell getprop > "$DIAG/emulator-properties.txt" 2>&1 || echo "adb getprop timed out or failed" >> "$DIAG/emulator-properties.txt"
           python3 - <<'PY'
           from pathlib import Path
 
           roots = (
               Path("android/app/build/outputs/androidTest-results"),
               Path("android/app/build/reports/androidTests"),
+              Path("android/app/build/outputs/logs"),
           )
           output = Path("android/app/build/diagnostics/instrumentation-reports.txt")
-          files = sorted(path for root in roots if root.exists() for path in root.rglob("*.xml"))
+          files = sorted(path for root in roots if root.exists()
+                         for path in root.rglob("*")
+                         if path.is_file() and path.suffix.lower() in {".xml", ".txt", ".html"})
           with output.open("w", encoding="utf-8") as stream:
               for path in files:
                   stream.write(f"\\n===== {path} =====\\n")
                   stream.write(path.read_text(encoding="utf-8", errors="replace"))
-          print(f"Captured {len(files)} instrumentation XML report(s)")
+          print(f"Captured {len(files)} instrumentation/log report(s)")
           PY
 
       - name: Upload emulator diagnostics
@@ -143,5 +162,5 @@ jobs:
             android/app/build/diagnostics/**
             android/app/build/outputs/androidTest-results/connected/debug/**
             android/app/build/reports/androidTests/connected/debug/**
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 7
