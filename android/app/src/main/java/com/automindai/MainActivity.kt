@@ -173,7 +173,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         val header = card(root, 14)
-        label(header, "A   AutoMindAI", 25f, white, true)
+        label(header, "AutoMindAI", 25f, white, true)
         label(header, "Интеллектуальный ассистент для диагностики, анализа и тюнинга", 12f, muted)
         label(header, "ЛОКАЛЬНЫЙ ИИ  •  НЕ ПРОВЕРЕНО       ОБЛАКО  •  НЕ ПРОВЕРЕНО", 11f, cyan, true)
 
@@ -185,7 +185,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(white)
         }
         metrics.addView(hardwareSummary)
-        val diagnosticsToggle = Button(this).apply { text = "Подробная диагностика ▾"; isAllCaps = false }
+        val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾"; isAllCaps = false }
         diagnostics = TextView(this).apply {
             contentDescription = "device-diagnostics"
             text = "Ожидание данных…"
@@ -196,7 +196,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         diagnosticsToggle.setOnClickListener {
             val show = diagnostics.visibility != View.VISIBLE
             diagnostics.visibility = if (show) View.VISIBLE else View.GONE
-            diagnosticsToggle.text = if (show) "Подробная диагностика ▴" else "Подробная диагностика ▾"
+            diagnosticsToggle.text = if (show) "Диагностика устройства  ▴" else "Подробная диагностика ▾"
         }
         metrics.addView(diagnosticsToggle)
         metrics.addView(diagnostics)
@@ -279,8 +279,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         composer.addView(message, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = 8 })
-        action(composer, "🎙 Голосовой ввод") { startSpeechInput() }
-        val send = action(composer, "Отправить запрос") { }
+        action(composer, "Голосовой ввод") { startSpeechInput() }
+        val send = action(composer, "Отправить") { }
         send.setOnClickListener { sendToAi(send) }
         output = TextView(this).apply {
             text = "Ответы ассистента появятся здесь."
