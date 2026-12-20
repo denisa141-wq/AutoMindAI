@@ -35,7 +35,11 @@ void missing_key_and_http_are_rejected(){
  auto t=std::make_shared<FakeTransport>();AnthropicSettings s;AnthropicProvider p(t,s);
  auto r=p.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);CHECK(r.error.find("ANTHROPIC_API_KEY")!=std::string::npos);CHECK(t->calls==0);
  s.api_key="secret";s.base_url="http://api.anthropic.com";AnthropicProvider p2(t,s);
- r=p2.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);CHECK(r.error.find("HTTPS")!=std::string::npos);CHECK(t->calls==0);
+ r=p2.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);CHECK(r.error.find("trusted https")!=std::string::npos);CHECK(t->calls==0);
+ s.base_url="https://api.anthropic.com.attacker.invalid";AnthropicProvider p3(t,s);
+ r=p3.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);CHECK(r.error.find("trusted")!=std::string::npos);CHECK(t->calls==0);
+ s.base_url="https://attacker.invalid/api.anthropic.com";AnthropicProvider p4(t,s);
+ r=p4.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);CHECK(t->calls==0);
 }
 void handles_api_and_json_errors_without_key_leak(){
  auto t=std::make_shared<FakeTransport>();AnthropicSettings s;s.api_key="private";AnthropicProvider p(t,s);
