@@ -4,14 +4,26 @@ import json
 
 def train_lora(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5-0.5B-Instruct",
                epochs=1, lr=2e-4, lora_r=16, max_length=512, batch_size=2, grad_accum=4):
+    if type(use_qlora) is not bool:
+        raise ValueError("use_qlora must be a boolean")
+    if type(max_length) is not int or not 16 <= max_length <= 32768:
+        raise ValueError("max_length must be an integer between 16 and 32768")
+    if type(epochs) is not int or not 1 <= epochs <= 10:
+        raise ValueError("epochs must be an integer between 1 and 10")
+    if type(batch_size) is not int or not 1 <= batch_size <= 64:
+        raise ValueError("batch_size must be an integer between 1 and 64")
+    if type(grad_accum) is not int or not 1 <= grad_accum <= 128:
+        raise ValueError("grad_accum must be an integer between 1 and 128")
+    if isinstance(lr, bool) or not isinstance(lr, (int, float)) or not 0 < lr <= .01:
+        raise ValueError("learning rate must be a finite number in (0, 0.01]")
+    import math
+    if not math.isfinite(float(lr)):
+        raise ValueError("learning rate must be finite")
+    from training_engine.data.builder import DatasetValidator
+    from training_engine.trainers.qwen_loader import QwenLoader
     import torch
     from datasets import load_dataset
     from transformers import Trainer, TrainingArguments, DataCollatorForSeq2Seq
-    from training_engine.data.builder import DatasetValidator
-    from training_engine.trainers.qwen_loader import QwenLoader
-    if not 16 <= max_length <= 32768 or not 1 <= epochs <= 10 or not 1 <= batch_size <= 64 or not 1 <= grad_accum <= 128:
-        raise ValueError("training parameters are outside permitted limits")
-    if not torch.isfinite(torch.tensor(float(lr))) or not 0 < lr <= .01: raise ValueError("invalid learning rate")
     DatasetValidator.validate(Path(dataset_path))
     loader = QwenLoader(model_id, use_qlora, lora_r); model, tokenizer = loader.load(); model = loader.apply_lora(model)
     before = {name: param.detach().cpu().clone() for name, param in model.named_parameters() if param.requires_grad}
