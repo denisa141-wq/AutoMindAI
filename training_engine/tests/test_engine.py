@@ -184,3 +184,24 @@ def test_synthetic_dpo_fixture_has_verified_manifest(tmp_path):
     manifest = validate_synthetic_manifest(dataset, "dpo")
     assert manifest["dataset_type"] == "dpo"
     assert manifest["classification"] == "synthetic"
+
+def test_gateway_rejects_unverified_manual_dataset(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    import training_engine.gateway.app as gateway
+    datasets = tmp_path / "datasets"
+    jobs = tmp_path / "jobs"
+    datasets.mkdir(); jobs.mkdir()
+    dataset = DatasetBuilder(datasets).build_from_conversations([{
+        "id":"private-id", "consent":True, "user_input":"synthetic question",
+        "assistant_output":"synthetic answer"
+    }])
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    monkeypatch.setattr(gateway, "JOBS", jobs)
+    from filelock import FileLock
+    monkeypatch.setattr(gateway, "_TRAINING_LOCK", FileLock(str(jobs / ".lock"), timeout=0, thread_local=False))
+    with TestClient(gateway.app, client=("127.0.0.1", 12345)) as client:
+        response = client.post("/train", json={
+            "mode":"sft", "dataset_path":str(dataset), "use_qlora":False
+        })
+        assert response.status_code == 400
+        assert "only synthetic" in response.json()["detail"]
