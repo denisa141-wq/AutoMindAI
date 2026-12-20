@@ -1,0 +1,111 @@
+"""Atomic JSONL dataset creation and strict validation."""
+from pathlib import Path
+import json, os, uuid
+from training_engine.data.privacy import redact_basic_pii
+
+class DatasetValidator:
+    REQUIRED = {"instruction", "input", "output"}
+    OPTIONAL = {"conversation_id"}
+    MAX_LINE_BYTES = 1_048_576
+    MAX_FIELD_CHARS = 200_000
+    MAX_DATASET_BYTES = 256 * 1024 * 1024
+
+    @staticmethod
+    def _reject_constant(value):
+        raise ValueError(f"non-finite JSON number is not allowed: {value}")
+
+    @classmethod
+    def validate(cls, path: Path) -> dict:
+        path = Path(path)
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("dataset must be a regular non-symlink file")
+        if path.stat().st_size > cls.MAX_DATASET_BYTES:
+            raise ValueError("dataset exceeds 256 MiB")
+        stats = {"lines": 0, "empty_outputs": 0}
+        with path.open("r", encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, 1):
+                if len(line.encode("utf-8")) > cls.MAX_LINE_BYTES:
+                    raise ValueError(f"line {line_number}: exceeds 1 MiB")
+                try:
+                    row = json.loads(line, parse_constant=cls._reject_constant)
+                except (json.JSONDecodeError, ValueError) as exc:
+                    raise ValueError(f"line {line_number}: invalid JSON: {exc}") from exc
+                if not isinstance(row, dict):
+                    raise ValueError(f"line {line_number}: expected object")
+                missing = cls.REQUIRED - row.keys()
+                unknown = row.keys() - cls.REQUIRED - cls.OPTIONAL
+                if missing or unknown:
+                    raise ValueError(f"line {line_number}: missing={sorted(missing)}, unknown={sorted(unknown)}")
+                if any(not isinstance(row[key], str) for key in cls.REQUIRED):
+                    raise ValueError(f"line {line_number}: required fields must be strings")
+                if not row["output"].strip():
+                    raise ValueError(f"line {line_number}: empty output")
+                if any(len(row[key]) > cls.MAX_FIELD_CHARS for key in cls.REQUIRED):
+                    raise ValueError(f"line {line_number}: field exceeds character limit")
+                stats["lines"] += 1
+        if not stats["lines"]:
+            raise ValueError("dataset is empty")
+        return stats
+
+class DatasetBuilder:
+    def __init__(self, output_dir: Path):
+        self.output_dir = Path(output_dir).resolve()
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+
+    def _write(self, rows, name: str) -> Path:
+        if Path(name).name != name or not name.endswith(".jsonl"):
+            raise ValueError("name must be a plain .jsonl filename")
+        target = self.output_dir / name
+        if target.is_symlink():
+            raise ValueError("refusing to replace a symlink")
+        temp = self.output_dir / f".{name}.{uuid.uuid4().hex}.tmp"
+        count = 0
+        try:
+            with temp.open("x", encoding="utf-8") as stream:
+                for row in rows:
+                    stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\\n")
+                    count += 1
+                stream.flush(); os.fsync(stream.fileno())
+            if not count:
+                raise ValueError("dataset is empty")
+            os.replace(temp, target)
+            DatasetValidator.validate(target)
+            return target
+        finally:
+            temp.unlink(missing_ok=True)
+
+    def build_from_conversations(self, records: list[dict], name="train.jsonl") -> Path:
+        def rows():
+            for index, item in enumerate(records, 1):
+                if not isinstance(item, dict):
+                    raise ValueError(f"record {index}: expected object")
+                if item.get("consent") is not True or item.get("feedback") == "bad":
+                    continue
+                yield {
+                    "conversation_id": str(item.get("conversation_id") or item.get("id") or ""),
+                    "instruction": redact_basic_pii(item.get("system_prompt", "")),
+                    "input": redact_basic_pii(item.get("user_input", "")),
+                    "output": redact_basic_pii(item.get("assistant_output", "")),
+                }
+        return self._write(rows(), name)
+
+    def build_from_trajectories(self, trajectories: list[dict], name="train.jsonl") -> Path:
+        def rows():
+            for index, trajectory in enumerate(trajectories, 1):
+                if not isinstance(trajectory, dict):
+                    raise ValueError(f"trajectory {index}: expected object")
+                if trajectory.get("consent") is not True:
+                    continue
+                turns = trajectory.get("turns", [])
+                if not isinstance(turns, list):
+                    raise ValueError(f"trajectory {index}: turns must be a list")
+                for turn in turns:
+                    if not isinstance(turn, dict):
+                        raise ValueError(f"trajectory {index}: turn must be an object")
+                    yield {
+                        "conversation_id": str(trajectory.get("id", "")),
+                        "instruction": redact_basic_pii(turn.get("system_prompt", "")),
+                        "input": redact_basic_pii(turn.get("user_input", "")),
+                        "output": redact_basic_pii(turn.get("assistant_response", "")),
+                    }
+        return self._write(rows(), name)
