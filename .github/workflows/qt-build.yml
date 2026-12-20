@@ -63,6 +63,7 @@ jobs:
           -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
           -DCMAKE_BUILD_TYPE=Release
           -DBUILD_TESTING=ON
+          -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=ON
 
       - name: Build core, GUI and QML module
         run: cmake --build build --config Release --parallel
