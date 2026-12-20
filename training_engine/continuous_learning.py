@@ -1,0 +1,32 @@
+"""Manual, holdout-gated learning cycle. Never activates a candidate model."""
+import argparse, hashlib, json, os, time
+from pathlib import Path
+from training_engine.data.builder import DatasetBuilder, DatasetValidator
+from training_engine.eval.evaluator import evaluate
+from training_engine.trainers.sft_trainer import train_lora
+from training_engine.registry.checkpoint_manager import CheckpointManager
+
+def run_cycle(training_file: Path, holdout_file: Path, model_id: str,
+              registry: Path, output: Path, use_qlora=False, max_regression=0.05):
+    training_file, holdout_file = Path(training_file), Path(holdout_file)
+    DatasetValidator.validate(training_file); DatasetValidator.validate(holdout_file)
+    if hashlib.sha256(training_file.read_bytes()).digest() == hashlib.sha256(holdout_file.read_bytes()).digest():
+        raise RuntimeError("training and holdout datasets must be independent")
+    holdout = [json.loads(line) for line in holdout_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    texts = [f"### Instruction:\\n{row['instruction']}\\n### Input:\\n{row['input']}\\n### Response:\\n{row['output']}" for row in holdout]
+    baseline = evaluate(model_id, None, texts)
+    adapter = train_lora(str(training_file), str(output / f"run_{int(time.time())}"), use_qlora, model_id)
+    candidate = evaluate(model_id, adapter, texts)
+    if candidate > baseline + max_regression:
+        raise RuntimeError(f"candidate rejected: holdout loss regressed {baseline:.5f} -> {candidate:.5f}")
+    metrics = {"holdout_loss_before":baseline, "holdout_loss_after":candidate,
+               "holdout_sha256":hashlib.sha256(holdout_file.read_bytes()).hexdigest()}
+    return CheckpointManager(registry).register(Path(adapter), metrics, model_id)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--training", type=Path, required=True); parser.add_argument("--holdout", type=Path, required=True)
+    parser.add_argument("--model", required=True); parser.add_argument("--registry", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True); parser.add_argument("--qlora", action="store_true")
+    args = parser.parse_args()
+    print(run_cycle(args.training, args.holdout, args.model, args.registry, args.output, args.qlora))
