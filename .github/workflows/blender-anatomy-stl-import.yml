@@ -1,0 +1,140 @@
+name: Blender 5.3.1 anatomy STL import audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_archive_url:
+        description: Direct HTTPS URL to the verified anatomy ZIP (no redirects)
+        required: true
+        type: string
+      source_archive_sha256:
+        description: SHA-256 of the source ZIP (64 hex characters)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  anatomy-import:
+    name: Import Visible Human STL into a disposable MHR-126 scene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Blender runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils libx11-6 libxxf86vm1 libxfixes3 libxrender1 libxi6 libxkbcommon0 libsm6 libxext6 libegl1 libgl1 libgl1-mesa-dri libxkbcommon-x11-0 libdbus-1-3 libxcb-cursor0
+
+      - name: Download and verify official Blender 5.3.1
+        shell: bash
+        env:
+          BLENDER_VERSION: "5.3.1"
+          BLENDER_BUILD_TAG: "53"
+          BLENDER_BUILD_REVISION: "6dba84d904e6"
+        run: |
+          set -euo pipefail
+          archive="blender-${BLENDER_VERSION}-stable+v${BLENDER_BUILD_TAG}.${BLENDER_BUILD_REVISION}-linux.x86_64-release.tar.xz"
+          base="https://cdn.builder.blender.org/download/daily"
+          curl --fail --silent --show-error --retry 3 --proto '=https' --max-redirs 0 "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl --fail --silent --show-error --retry 3 --proto '=https' --max-redirs 0 "$base/$archive.sha256" -o "$RUNNER_TEMP/blender.sha256"
+          expected="$(awk 'NR == 1 {print $1}' "$RUNNER_TEMP/blender.sha256")"
+          [[ "$expected" =~ ^[[:xdigit:]]{64}$ ]]
+          printf '%s  %s\n' "$expected" "$RUNNER_TEMP/$archive" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/blender" --strip-components=1
+          "$RUNNER_TEMP/blender/blender" --background --version
+          echo "$RUNNER_TEMP/blender" >> "$GITHUB_PATH"
+
+      - name: Download, validate and safely extract anatomy source bundle
+        shell: bash
+        env:
+          SOURCE_URL: ${{ inputs.source_archive_url }}
+          EXPECTED_SHA256: ${{ inputs.source_archive_sha256 }}
+        run: |
+          set -euo pipefail
+          python - "$SOURCE_URL" <<'PY'
+          import sys
+          from urllib.parse import urlsplit
+          from ipaddress import ip_address
+          url = urlsplit(sys.argv[1])
+          allowed = {"github.com", "raw.githubusercontent.com", "drive.google.com",
+                     "www.dropbox.com", "dl.dropboxusercontent.com"}
+          if url.scheme != "https" or not url.hostname or url.hostname.lower() not in allowed:
+              raise SystemExit("Source URL host is not on the HTTPS allowlist")
+          if url.username or url.password or url.port not in (None, 443):
+              raise SystemExit("Credentials and non-standard ports are forbidden")
+          try:
+              if ip_address(url.hostname):
+                  raise SystemExit("IP literal URLs are forbidden")
+          except ValueError:
+              pass
+          if url.fragment:
+              raise SystemExit("URL fragments are forbidden")
+          PY
+          [[ "$EXPECTED_SHA256" =~ ^[[:xdigit:]]{64}$ ]] || { echo "Invalid SHA-256 input" >&2; exit 1; }
+          curl --fail --silent --show-error --retry 3 --proto '=https' --max-redirs 0 --max-filesize 104857600 "$SOURCE_URL" -o "$RUNNER_TEMP/anatomy-source.zip"
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$RUNNER_TEMP/anatomy-source.zip" | sha256sum --check
+          python tools/safe_extract_zip.py "$RUNNER_TEMP/anatomy-source.zip" "$RUNNER_TEMP/anatomy-source"
+          root="$RUNNER_TEMP/anatomy-source/AutoMindAI_Skeleton_Assembly"
+          base_blend="$root/AutoMindAI_MHR126_Skull_Base.blend"
+          importer="$root/tools/import_anatomy_into_base_scene.py"
+          test -s "$base_blend"
+          test -d "$root/source_stl/Left"
+          test -d "$root/source_stl/Right"
+          install -D "$GITHUB_WORKSPACE/tools/import_anatomy_into_base_scene.py" "$importer"
+
+      - name: Run import on a disposable copy and audit resulting scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/anatomy-source/AutoMindAI_Skeleton_Assembly"
+          out="$RUNNER_TEMP/anatomy-import-output"
+          mkdir -p "$out"
+          cp "$root/AutoMindAI_MHR126_Skull_Base.blend" "$out/AutoMindAI_MHR126_Skull_Base_working_copy.blend"
+          cat > "$RUNNER_TEMP/run_import_and_audit.py" <<'PY'
+          import bpy, json, runpy, sys
+          from pathlib import Path
+          root, output = Path(sys.argv[-2]), Path(sys.argv[-1])
+          importer = root / "tools/import_anatomy_into_base_scene.py"
+          expected = {"Bone": 28, "Muscle": 76, "Cartilage": 16, "Ligament": 8}
+          source_files = [p for side in ("Left", "Right") for p in (root / "source_stl" / side).glob("*.stl")]
+          if len(source_files) != 128:
+              raise RuntimeError(f"Expected 128 STL files, found {len(source_files)}")
+          source_counts = {c: sum(1 for p in source_files if f"_{c}_" in p.stem) for c in expected}
+          if source_counts != expected:
+              raise RuntimeError(f"Source category counts mismatch: {source_counts}")
+          runpy.run_path(str(importer), run_name="__main__")
+          arm = bpy.data.objects.get("body_world")
+          if arm is None or arm.type != "ARMATURE" or len(arm.data.bones) != 126:
+              raise RuntimeError("MHR-126 invariant failed after import")
+          imported = [o for o in bpy.data.objects if o.get("source_file") and o.get("anatomical_side")]
+          if len(imported) != 128:
+              raise RuntimeError(f"Expected 128 imported anatomy objects, found {len(imported)}")
+          if any(o.get("registration_status") != "UNREGISTERED_SOURCE_COORDINATES_PRESERVED" or
+                 o.get("rig_binding_status") != "NOT_BOUND_TO_MHR126" for o in imported):
+              raise RuntimeError("Unexpected anatomy registration/binding state")
+          report = {"status": "PASS", "bone_count": len(arm.data.bones),
+                    "imported_object_count": len(imported),
+                    "unregistered_count": len(imported), "not_bound_count": len(imported),
+                    "safety": "Original base scene is untouched; imported references remain unregistered and unskinned."}
+          if bpy.app.version[:3] != (5, 3, 1):
+              raise RuntimeError(f"Expected Blender 5.3.1, got {bpy.app.version_string}")
+          (output / "anatomy_import_audit.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+          bpy.ops.wm.save_as_mainfile(filepath=str(output / "AutoMindAI_MHR126_anatomy_imported.blend"))
+          print(json.dumps(report, indent=2))
+          PY
+          "$RUNNER_TEMP/blender/blender" --background "$out/AutoMindAI_MHR126_Skull_Base_working_copy.blend" --python-exit-code 1 --python "$RUNNER_TEMP/run_import_and_audit.py" -- "$root" "$out"
+
+      - name: Upload imported scene and audit report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: automindai-blender-5.3.1-anatomy-import-audit
+          path: |
+            ${{ runner.temp }}/anatomy-import-output/*.blend
+            ${{ runner.temp }}/anatomy-import-output/*.json
+          if-no-files-found: error
+          retention-days: 30
