@@ -23,7 +23,7 @@ struct ConversationalMood {
 class ConversationMoodAnalyzer final {
 public:
     explicit ConversationMoodAnalyzer(float smoothing = 0.35F) noexcept;
-    [[nodiscard]] const ConversationalMood& update(std::string_view user_text) noexcept;
+    [[nodiscard]] const ConversationalMood& update(std::string_view user_text);
     void reset() noexcept;
     [[nodiscard]] const ConversationalMood& state() const noexcept { return current_; }
 
