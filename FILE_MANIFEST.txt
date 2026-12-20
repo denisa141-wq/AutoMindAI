@@ -749,6 +749,8 @@ tools/setup_qwen3_tts.ps1
 tools/setup_russian_aligner.ps1
 tools/setup_whisper_stt.ps1
 tools/stage_visible_human_skull.py
+tools/termux_agent/README.md
+tools/termux_agent/worker.py
 tools/tests/test_nrrd_stl_coordinate_provenance.py
 tools/update_file_manifest.py
 tools/validate_avatar_glb.py
