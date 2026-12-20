@@ -38,6 +38,7 @@ public:
     // Adds/updates vectors for all confirmed knowledge records. The vector
     // index is a rebuildable cache; LocalKnowledgeStore remains authoritative.
     VectorIndexResult rebuild_index(const LocalKnowledgeStore& store);
+    GraphResult sync_graph(const LocalKnowledgeStore& store);
 
     // Embedding or index failures are returned to the caller so the application
     // can keep lexical retrieval active and report that semantic retrieval is unavailable.
