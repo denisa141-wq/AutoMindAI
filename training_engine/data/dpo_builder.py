@@ -22,6 +22,8 @@ class DPOBuilder:
                     raise ValueError(f"line {line_no}: expected prompt/chosen/rejected object")
                 if any(not isinstance(row[key], str) or not row[key].strip() for key in DPOBuilder.REQUIRED):
                     raise ValueError(f"line {line_no}: all DPO fields must be non-empty strings")
+                if any(redact_basic_pii(row[key]) != row[key] for key in DPOBuilder.REQUIRED):
+                    raise ValueError(f"line {line_no}: possible PII or secret; redact before training")
                 count += 1
         if not count: raise ValueError("DPO dataset is empty")
         return count
