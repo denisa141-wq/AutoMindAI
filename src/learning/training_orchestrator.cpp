@@ -88,8 +88,8 @@ bool TrainingOrchestrator::validateRequest(const TrainingRequest& request,
         !QDir::isAbsolutePath(request.datasetPath) ||
         request.datasetPath.size() > 4096 ||
         request.datasetPath.contains(QChar::Null) ||
-        request.datasetPath.contains(QLatin1Char('\\n')) ||
-        request.datasetPath.contains(QLatin1Char('\\r'))) {
+        request.datasetPath.contains(QLatin1Char('\n')) ||
+        request.datasetPath.contains(QLatin1Char('\r'))) {
         setError(error, QStringLiteral("datasetPath must be an absolute path of at most 4096 characters"));
         return false;
     }
