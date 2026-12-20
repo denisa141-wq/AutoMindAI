@@ -68,8 +68,8 @@ class DatasetBuilder:
                 stream.flush(); os.fsync(stream.fileno())
             if not count:
                 raise ValueError("dataset is empty")
+            DatasetValidator.validate(temp)
             os.replace(temp, target)
-            DatasetValidator.validate(target)
             return target
         finally:
             temp.unlink(missing_ok=True)
