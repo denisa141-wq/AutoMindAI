@@ -43,6 +43,15 @@ class SyntheticTrajectoryFactoryTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(len({record["episode_id"] for record in first}), 7)
 
+
+    def test_supports_disjoint_fixture_ranges_for_holdout(self):
+        training = build_synthetic_records(8, start_index=0)
+        holdout = build_synthetic_records(8, start_index=10000)
+        training_text = {(row["input"], row["output"]) for row in training}
+        holdout_text = {(row["input"], row["output"]) for row in holdout}
+        self.assertTrue(training_text.isdisjoint(holdout_text))
+        self.assertTrue(all(validate_record(row) == row for row in holdout))
+
     def test_rejects_invalid_record_counts(self):
         for count in (0, -1, MAX_SYNTHETIC_RECORDS + 1, True, 1.5):
             with self.subTest(count=count), self.assertRaises(ValueError):

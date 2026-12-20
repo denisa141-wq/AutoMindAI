@@ -1,0 +1,233 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import pytest
+
+from training_engine.data.privacy import redact_basic_pii
+from training_engine.data.builder import DatasetBuilder, DatasetValidator
+from training_engine.data.dpo_builder import DPOBuilder
+from training_engine.data.recorder import TrajectoryRecorder
+from training_engine.data.splitter import split_jsonl
+from training_engine.data.synthetic_import import import_synthetic_jsonl, build_synthetic_dpo_fixture
+from training_engine.data.builder import validate_synthetic_manifest
+from training_engine.registry.checkpoint_manager import CheckpointManager
+
+
+def test_privacy_redacts_email_phone_vin_and_secret():
+    value = redact_basic_pii("mail test@example.org phone +1 555 123 4567 VIN 1HGCM82633A004352 api_key=abc123")
+    assert "[EMAIL]" in value and "[PHONE]" in value and "[VIN]" in value
+    assert "abc123" not in value
+
+
+def test_dataset_builder_and_validator(tmp_path):
+    path = DatasetBuilder(tmp_path / "datasets").build_from_conversations([{
+        "id": "c1", "consent": True, "feedback": "good", "system_prompt": "s",
+        "user_input": "question test@example.org", "assistant_output": "answer"
+    }])
+    assert DatasetValidator.validate(path)["lines"] == 1
+    row = json.loads(path.read_text(encoding="utf-8"))
+    assert row["conversation_id"] != "c1" and len(row["conversation_id"]) == 32 and "[EMAIL]" in row["input"]
+
+
+def test_dataset_builder_ignores_unconsented_rows(tmp_path):
+    with pytest.raises(ValueError, match="dataset is empty"):
+        DatasetBuilder(tmp_path).build_from_conversations([{
+            "consent": False, "user_input": "q", "assistant_output": "a"
+        }])
+
+
+def test_dataset_validator_rejects_unknown_fields_and_symlinks(tmp_path):
+    path = tmp_path / "bad.jsonl"
+    path.write_text(json.dumps({"instruction": "", "input": "q", "output": "a", "raw_audio": "x"}) + "\n")
+    with pytest.raises(ValueError, match="unknown"):
+        DatasetValidator.validate(path)
+    link = tmp_path / "link.jsonl"
+    link.symlink_to(path)
+    with pytest.raises(ValueError, match="regular non-symlink"):
+        DatasetValidator.validate(link)
+
+
+def test_dpo_builder_round_trip_and_rejects_bad_pairs(tmp_path):
+    path = DPOBuilder(tmp_path).build([{"prompt":"q", "chosen":"yes", "rejected":"no"}])
+    assert DPOBuilder.validate(path) == 1
+    with pytest.raises(ValueError):
+        DPOBuilder(tmp_path).build([{"prompt":"q", "chosen":"", "rejected":"no"}], "bad.jsonl")
+
+
+def test_checkpoint_register_is_candidate_and_requires_approval(tmp_path):
+    source = tmp_path / "adapter"
+    source.mkdir()
+    (source / "adapter_config.json").write_text('{"r":16}', encoding="utf-8")
+    manager = CheckpointManager(tmp_path / "registry")
+    version = manager.register(source, {"loss": 0.4}, "Qwen/Qwen2.5-0.5B-Instruct")
+    assert manager.list_versions() == [version]
+    assert manager.active_path() is None
+    with pytest.raises(PermissionError):
+        manager.activate(version, "not-approved", "creator-approval")
+    active = manager.activate(version, "creator-approval", "creator-approval")
+    assert active.endswith(version)
+
+
+def test_checkpoint_detects_tampering_and_symlinks(tmp_path):
+    source = tmp_path / "adapter"
+    source.mkdir()
+    artifact = source / "weights.safetensors"
+    artifact.write_bytes(b"synthetic test artifact")
+    manager = CheckpointManager(tmp_path / "registry")
+    version = manager.register(source, {"metric": 1.0}, "local-test-model")
+    candidate = tmp_path / "registry" / version
+    artifact_copy = candidate / "weights.safetensors"
+    artifact_copy.write_bytes(b"modified")
+    with pytest.raises(RuntimeError, match="integrity"):
+        manager.activate(version, "approval", "approval")
+
+    linked = tmp_path / "adapter-linked"
+    linked.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("not copied", encoding="utf-8")
+    (linked / "link.txt").symlink_to(outside)
+    with pytest.raises(ValueError, match="symlink"):
+        manager.register(linked, {}, "local-test-model")
+
+
+def test_registry_rejects_path_traversal(tmp_path):
+    manager = CheckpointManager(tmp_path / "registry")
+    with pytest.raises(ValueError, match="invalid checkpoint"):
+        manager.activate("../outside", "approval", "approval")
+
+
+def test_gateway_health_and_capture_default_off(monkeypatch, tmp_path):
+    monkeypatch.setenv("AUTOMINDAI_TRAINING_ROOT", str(tmp_path / "service"))
+    monkeypatch.delenv("AUTOMINDAI_ENABLE_CONVERSATION_CAPTURE", raising=False)
+    from fastapi.testclient import TestClient
+    from training_engine.gateway.app import app
+    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+        assert client.get("/health").status_code == 200
+        response = client.post("/record", json={
+            "user_input": "q", "assistant_output": "a", "consent": True
+        })
+        assert response.status_code == 403
+        assert "disabled" in response.json()["detail"]
+
+
+def test_gateway_rejects_dataset_outside_root(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    import training_engine.gateway.app as gateway
+    datasets = tmp_path / "datasets"
+    datasets.mkdir()
+    outside = tmp_path / "outside.jsonl"
+    outside.write_text('{"instruction":"","input":"q","output":"a"}\n', encoding="utf-8")
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    with TestClient(gateway.app, client=("127.0.0.1", 12345)) as client:
+        response = client.post("/train", json={
+            "mode": "sft", "dataset_path": str(outside), "use_qlora": False
+        })
+        assert response.status_code == 400
+
+def test_dataset_validator_rejects_sensitive_text(tmp_path):
+    path = tmp_path / "sensitive.jsonl"
+    path.write_text(json.dumps({
+        "instruction": "", "input": "VIN 1HGCM82633A004352", "output": "answer"
+    }) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="PII or secret"):
+        DatasetValidator.validate(path)
+
+
+def test_builder_uses_opaque_conversation_groups(tmp_path):
+    path = DatasetBuilder(tmp_path).build_from_conversations([
+        {"id":"private-user-id", "consent":True, "user_input":"q1", "assistant_output":"a1"},
+        {"id":"private-user-id", "consent":True, "user_input":"q2", "assistant_output":"a2"},
+    ])
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert rows[0]["conversation_id"] == rows[1]["conversation_id"]
+    assert rows[0]["conversation_id"] != "private-user-id"
+
+
+def test_trajectory_recorder_requires_consent_and_saves(tmp_path):
+    recorder = TrajectoryRecorder(tmp_path / "trajectories")
+    with pytest.raises(PermissionError):
+        recorder.start()
+    trajectory = recorder.start(consent=True)
+    recorder.add_turn(trajectory, "question", "answer", tools_used=["search", "../secret"])
+    path = recorder.save(trajectory)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["consent"] is True
+    assert saved["turns"][0]["tools_used"] == ["search"]
+
+
+def test_splitter_keeps_groups_together_and_three_splits_nonempty(tmp_path):
+    import sys
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "tools" / "learning" / "agent_lightning"))
+    from synthetic_trajectory_factory import write_synthetic_dataset
+    source_jsonl = tmp_path / "source.jsonl"
+    write_synthetic_dataset(source_jsonl, 6, start_index=30000)
+    source = import_synthetic_jsonl(source_jsonl, tmp_path / "source")
+    splits_dir = tmp_path / "splits"
+    stats = split_jsonl(source, splits_dir)
+    assert set(stats) == {"train", "validation", "test"}
+    assert all(value > 0 for value in stats.values())
+    for name in stats:
+        validate_synthetic_manifest(splits_dir / f"{name}.jsonl", "sft")
+
+def test_synthetic_importer_creates_verified_sft_manifest(tmp_path):
+    import sys
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "tools" / "learning" / "agent_lightning"))
+    from synthetic_trajectory_factory import write_synthetic_dataset
+    source = tmp_path / "source.jsonl"
+    write_synthetic_dataset(source, 4, start_index=20000)
+    dataset = import_synthetic_jsonl(source, tmp_path / "datasets")
+    manifest = validate_synthetic_manifest(dataset, "sft")
+    assert manifest["classification"] == "synthetic"
+    assert manifest["record_count"] == 4
+
+
+def test_synthetic_dpo_fixture_has_verified_manifest(tmp_path):
+    dataset = build_synthetic_dpo_fixture(tmp_path / "datasets")
+    manifest = validate_synthetic_manifest(dataset, "dpo")
+    assert manifest["dataset_type"] == "dpo"
+    assert manifest["classification"] == "synthetic"
+
+def test_gateway_rejects_unverified_manual_dataset(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    import training_engine.gateway.app as gateway
+    datasets = tmp_path / "datasets"
+    jobs = tmp_path / "jobs"
+    datasets.mkdir(); jobs.mkdir()
+    dataset = DatasetBuilder(datasets).build_from_conversations([{
+        "id":"private-id", "consent":True, "user_input":"synthetic question",
+        "assistant_output":"synthetic answer"
+    }])
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    monkeypatch.setattr(gateway, "JOBS", jobs)
+    from filelock import FileLock
+    monkeypatch.setattr(gateway, "_TRAINING_LOCK", FileLock(str(jobs / ".lock"), timeout=0, thread_local=False))
+    with TestClient(gateway.app, client=("127.0.0.1", 12345)) as client:
+        response = client.post("/train", json={
+            "mode":"sft", "dataset_path":str(dataset), "use_qlora":False
+        })
+        assert response.status_code == 400
+        assert "only synthetic" in response.json()["detail"]
+
+def test_train_request_accepts_only_rooted_local_model_directories(monkeypatch, tmp_path):
+    from training_engine.gateway.app import TrainRequest
+    root = tmp_path / "models"
+    local_model = root / "qwen-local"
+    local_model.mkdir(parents=True)
+    (local_model / "config.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT", str(root))
+    request = TrainRequest.model_validate({
+        "mode":"sft", "dataset_path":str(tmp_path / "train.jsonl"),
+        "base_model":str(local_model), "use_qlora":False
+    })
+    assert Path(request.base_model) == local_model.resolve()
+    outside = tmp_path / "outside-model"
+    outside.mkdir(); (outside / "config.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(Exception, match="AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT"):
+        TrainRequest.model_validate({
+            "mode":"sft", "dataset_path":str(tmp_path / "train.jsonl"),
+            "base_model":str(outside), "use_qlora":False
+        })

@@ -181,3 +181,19 @@
 
 
 - Добавлены 9 unit tests для GLB аудита: корректная структура, 126 костей, обязательные имена, identity lock, нормализация весов, диапазон joint indices и соответствие semantic morph names. Отсутствие материалов/волос/одежды проверяется как явное предупреждение, а не скрывается под PASS.
+
+
+---
+
+# Актуальное дополнение — Training Engine integration (20.12.2026)
+
+- Архив `AutoMindAI_Training_Engine_Backup.zip` интегрирован в отдельный Python training plane под `training_engine/`; архивные `__pycache__`, pytest cache и резервные дубликаты в runtime не переносятся.
+- Добавлены FastAPI gateway, C++20/Qt loopback orchestrator, подключение к `LearningController`, dataset builder/validator, explicit-consent recorder, SFT/DPO trainers, preflight, group-aware splitter, evaluator и candidate registry.
+- Старый provider-neutral `ITrainingGateway` сохранён как source-compatible fallback; новый desktop path использует `TrainingOrchestrator`. `automind_core` остаётся без Qt/PyTorch зависимости.
+- Разговорный capture выключен по умолчанию. Для training endpoint обязательны synthetic provenance sidecars, соответствующие SHA-256 и schema; ручные conversation datasets не проходят default gate.
+- SFT/DPO выполняются в изолированном Python service. QLoRA выключен по умолчанию; CPU SFT доступен при наличии ML dependencies.
+- Candidate registration требует независимый synthetic `datasets/eval.jsonl`, baseline/candidate holdout loss и ограничение регрессии. SFT train/holdout overlap блокируется.
+- Candidate activation и rollback требуют внешнего approval token; регистрация candidate не меняет active model.
+- Добавлены Python contract tests и C++ Qt contract tests. GitHub Actions должны подтвердить сборку и тесты перед слиянием.
+
+Ограничения: фактический SFT/DPO run на Qwen, проверка CUDA/VRAM, production model activation, remote TLS deployment и физическое оборудование ещё не подтверждены. UE5.6 Editor/runtime остаётся SKIPPED.

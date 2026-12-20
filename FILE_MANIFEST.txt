@@ -2,7 +2,6 @@ AutoMindAI current mainline source manifest (maintenance branch snapshot)
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
-
 .gitattributes
 .github/dependabot.yml
 .github/workflows/agent-learning-contract.yml
@@ -31,6 +30,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/skull-coordinate-provenance.yml
 .github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
+.github/workflows/training-engine.yml
 .github/workflows/ue59-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
@@ -254,6 +254,7 @@ docs/SKULL_REFERENCE_IMPORT_PLAN_RU.md
 docs/SMART_PHYSICAL_VALIDATION.md
 docs/SPEECH_STUDIO_ESTUARY_INTEGRATION_AUDIT_RU.md
 docs/THIRD_PARTY_AVATAR_TECHNOLOGY_AUDIT.md
+docs/TRAINING_ENGINE_INTEGRATION_RU.md
 docs/UE5_MIGRATION_AUDIT_AND_18_STAGE_PLAN.md
 docs/UNIVERSAL_AVATAR_MANAGER.md
 docs/VOICE_ACTIVITY_DETECTION.md
@@ -429,6 +430,8 @@ src/learning/learning_control.hpp
 src/learning/sandbox_manager.hpp
 src/learning/training_gateway.cpp
 src/learning/training_gateway.hpp
+src/learning/training_orchestrator.cpp
+src/learning/training_orchestrator.hpp
 src/main.cpp
 src/modules/module.hpp
 src/modules/module_registry.cpp
@@ -648,6 +651,7 @@ tests/test_voice_viseme_integration_contract.py
 tests/test_whisper_stt_worker.py
 tests/test_whisper_stt_worker_contract.py
 tests/training_gateway_contract_tests.cpp
+tests/training_orchestrator_contract_tests.cpp
 tests/viseme_timeline_tests.cpp
 tests/voice_activity_detector_tests.cpp
 tests/voice_engine_tests.cpp
@@ -738,6 +742,34 @@ tools/validate_skull_mhr_calibration_report.py
 tools/validate_voice_pipeline.py
 tools/verify_bonehub_skull_source_match.py
 tools/whisper_stt_worker.py
+training_engine/Dockerfile
+training_engine/README.md
+training_engine/__init__.py
+training_engine/continuous_learning.py
+training_engine/data/__init__.py
+training_engine/data/builder.py
+training_engine/data/dpo_builder.py
+training_engine/data/privacy.py
+training_engine/data/recorder.py
+training_engine/data/splitter.py
+training_engine/data/synthetic_import.py
+training_engine/docker-compose.yml
+training_engine/eval/__init__.py
+training_engine/eval/evaluator.py
+training_engine/gateway/README.md
+training_engine/gateway/__init__.py
+training_engine/gateway/app.py
+training_engine/preflight.py
+training_engine/registry/__init__.py
+training_engine/registry/checkpoint_manager.py
+training_engine/requirements-ml.txt
+training_engine/requirements.txt
+training_engine/tests/__init__.py
+training_engine/tests/test_engine.py
+training_engine/trainers/__init__.py
+training_engine/trainers/dpo_trainer.py
+training_engine/trainers/qwen_loader.py
+training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
 FILE_MANIFEST.txt

@@ -1,0 +1,1 @@
+Run from repository root: `python -m uvicorn training_engine.gateway.app:app --host 127.0.0.1 --port 8765`. Capture is disabled by default. See `docs/TRAINING_ENGINE_INTEGRATION_RU.md`.

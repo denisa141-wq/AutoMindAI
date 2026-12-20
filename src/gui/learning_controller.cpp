@@ -10,6 +10,15 @@
 
 LearningController::LearningController(QString configPath, QObject* parent)
     : QObject(parent) {
+    trainingOrchestrator_ = new automind::learning::TrainingOrchestrator(this);
+    connect(trainingOrchestrator_, &automind::learning::TrainingOrchestrator::jobQueued,
+            this, &LearningController::trainingJobQueued);
+    connect(trainingOrchestrator_, &automind::learning::TrainingOrchestrator::jobProgress,
+            this, &LearningController::trainingJobProgress);
+    connect(trainingOrchestrator_, &automind::learning::TrainingOrchestrator::jobFinished,
+            this, &LearningController::trainingJobFinished);
+    connect(trainingOrchestrator_, &automind::learning::TrainingOrchestrator::jobFailed,
+            this, &LearningController::trainingJobFailed);
     const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (!appData.isEmpty()) {
         QDir().mkpath(appData);
@@ -54,8 +63,8 @@ bool LearningController::enabled() const noexcept { return enabled_; }
 
 QString LearningController::status() const {
     return enabled_
-        ? QStringLiteral("Обучение разрешено; исполнитель фоновых заданий ещё не подключён.")
-        : QStringLiteral("Обучение приостановлено. Исследование и фоновые задания выключены.");
+        ? QStringLiteral("Обучение разрешено. Python Training Gateway подключается отдельно по loopback; запуск модели не подтверждён.")
+        : QStringLiteral("Обучение приостановлено. Запуск SFT/DPO заблокирован до явного включения.");
 }
 
 QString LearningController::quotaDescription() const {
@@ -133,4 +142,34 @@ void LearningController::persistApprovals() {
     }
     settings.endArray();
     settings.sync();
+}
+
+bool LearningController::setTrainingGatewayUrl(const QString& url) {
+    return trainingOrchestrator_ && trainingOrchestrator_->setGatewayUrl(url);
+}
+
+bool LearningController::setTrainingApiKey(const QString& key) {
+    return trainingOrchestrator_ && trainingOrchestrator_->setApiKey(key);
+}
+
+void LearningController::startTraining(const QString& mode, const QString& datasetPath,
+                                       const QString& baseModel, bool useQLoRA,
+                                       int epochs, double learningRate, int loraRank) {
+    if (!enabled_) {
+        emit trainingJobFailed({}, QStringLiteral("Learning is disabled in AutoMindAI settings"));
+        return;
+    }
+    if (!trainingOrchestrator_) {
+        emit trainingJobFailed({}, QStringLiteral("Training orchestrator is unavailable"));
+        return;
+    }
+    automind::learning::TrainingRequest request;
+    request.mode = mode;
+    request.datasetPath = datasetPath;
+    request.baseModel = baseModel;
+    request.useQLoRA = useQLoRA;
+    request.epochs = epochs;
+    request.learningRate = learningRate;
+    request.loraRank = loraRank;
+    trainingOrchestrator_->startTraining(request);
 }
