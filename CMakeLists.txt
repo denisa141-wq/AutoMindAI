@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(AutoMindAI VERSION 0.28.0 LANGUAGES CXX)
 
 include(CTest)
+option(AUTOMINDAI_BUILD_QT_TRAINING_TESTS "Build Qt TrainingOrchestrator contract tests" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -320,6 +321,22 @@ if(Qt6Network_FOUND)
     automindai_enable_warnings(automind_qt_transport)
 endif()
 
+# Isolated Python training service adapter. Build only when all required Qt SDK targets exist.
+# Headless core builds must not acquire a Qt dependency.
+if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND AND
+   TARGET Qt6::Core AND TARGET Qt6::Network AND TARGET Qt6::Gui AND
+   TARGET Qt6::Widgets AND TARGET Qt6::Qml AND TARGET Qt6::Quick AND
+   TARGET Qt6::QuickControls2)
+    add_library(automind_qt_training
+        src/learning/training_orchestrator.cpp
+        src/learning/training_orchestrator.hpp
+    )
+    set_target_properties(automind_qt_training PROPERTIES AUTOMOC ON)
+    target_include_directories(automind_qt_training PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(automind_qt_training PUBLIC automind_core Qt6::Core Qt6::Network)
+    automindai_enable_warnings(automind_qt_training)
+endif()
+
 if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set(CMAKE_AUTOMOC ON)
     set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
@@ -400,7 +417,7 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     endif()
     target_link_libraries(automindai_gui PRIVATE
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
-        Qt6::Network automind_qt_transport automind_qt_voice automind_qt_hardware
+        Qt6::Network automind_qt_transport automind_qt_training automind_qt_voice automind_qt_hardware
     )
 
     if(Qt6Multimedia_FOUND)
@@ -824,6 +841,24 @@ if(BUILD_TESTING AND TARGET automindai_gui AND TARGET Qt6::Core AND TARGET Qt6::
     add_test(NAME backup_controller_qt_tests COMMAND backup_controller_qt_tests)
 endif()
 
+if(BUILD_TESTING AND AUTOMINDAI_BUILD_QT_TRAINING_TESTS AND
+   AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND AND
+   TARGET Qt6::Core AND TARGET Qt6::Network AND TARGET automind_qt_training)
+    add_executable(training_orchestrator_contract_tests
+        tests/training_orchestrator_contract_tests.cpp
+    )
+    set_target_properties(training_orchestrator_contract_tests PROPERTIES AUTOMOC ON)
+    target_link_libraries(training_orchestrator_contract_tests PRIVATE
+        automind_qt_training Qt6::Core Qt6::Network)
+    automindai_enable_warnings(training_orchestrator_contract_tests)
+    if(MSVC)
+        target_compile_options(training_orchestrator_contract_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(training_orchestrator_contract_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME training_orchestrator_contract_tests COMMAND training_orchestrator_contract_tests)
+endif()
+
 if(BUILD_TESTING AND Qt6Network_FOUND)
     add_executable(chat_controller_qt_test
         tests/chat_controller_qt_test.cpp
@@ -1001,6 +1036,14 @@ if(BUILD_TESTING)
             "${test_source}" NAME_WE)
 
         if(test_name STREQUAL "ai_core_tests")
+            continue()
+        endif()
+
+        # This contract test includes Qt headers and is created only by the
+        # explicit Qt desktop test block above. Never auto-add it to headless
+        # core builds through the generic *_tests.cpp glob.
+        if(test_name STREQUAL "training_orchestrator_contract_tests" AND
+           (NOT AUTOMINDAI_BUILD_QT_TRAINING_TESTS OR NOT TARGET automind_qt_training))
             continue()
         endif()
 

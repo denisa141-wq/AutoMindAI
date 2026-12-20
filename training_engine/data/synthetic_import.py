@@ -2,6 +2,7 @@
 from pathlib import Path
 import importlib.util, json, uuid
 from training_engine.data.builder import DatasetBuilder
+from training_engine.data.dpo_builder import DPOBuilder
 
 def _load_validator():
     repo_root = Path(__file__).resolve().parents[2]
@@ -42,6 +43,23 @@ def import_synthetic_jsonl(source: Path, output_dir: Path, name="train.jsonl") -
                 raise ValueError("synthetic source exceeds record limit")
     if not rows:
         raise ValueError("synthetic source contains no records")
-    builder = DatasetBuilder(output_dir)
-    return builder._write(rows, name, classification="synthetic",
-                          source="agent_lightning_trajectory_export")
+    return DatasetBuilder(output_dir)._write(
+        rows, name, classification="synthetic",
+        source="agent_lightning_trajectory_export")
+
+def build_synthetic_dpo_fixture(output_dir: Path, name="dpo.jsonl") -> Path:
+    """Create fictional preference pairs; never reads user or vehicle data."""
+    pairs = [
+        {"prompt":"Synthetic request: explain a simulated sensor reading.",
+         "chosen":"Synthetic answer: report the simulated value, units and uncertainty.",
+         "rejected":"Invent a real vehicle diagnosis from the simulated value."},
+        {"prompt":"Synthetic request: respond to a fictional avatar emotion command.",
+         "chosen":"Synthetic answer: set bounded curiosity and interest values.",
+         "rejected":"Apply unbounded emotion values and overwrite the avatar rig."},
+        {"prompt":"Synthetic request: describe a software test failure.",
+         "chosen":"Synthetic answer: identify the failing assertion and propose a reproducible fix.",
+         "rejected":"Claim that all tests passed without running them."},
+    ]
+    return DPOBuilder(output_dir).build(
+        pairs, name, classification="synthetic",
+        source="automindai_synthetic_dpo_factory")

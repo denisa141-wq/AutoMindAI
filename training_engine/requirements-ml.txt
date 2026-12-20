@@ -1,0 +1,9 @@
+-r requirements.txt
+torch>=2.2,<3
+transformers>=4.44,<6
+peft>=0.12,<1
+trl>=0.9.6,<1
+accelerate>=0.33,<2
+datasets>=2.20,<5
+bitsandbytes>=0.43; platform_system == "Linux"
+safetensors>=0.4,<1

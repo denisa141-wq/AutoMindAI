@@ -31,6 +31,13 @@ ApplicationWindow {
         title: "Выберите папку для резервных копий"
         onAccepted: backupController.setBackupRoot(selectedFolder.toLocalFile())
     }
+    FileDialog {
+        id: trainingDatasetDialog
+        title: "Выберите проверенный синтетический JSONL-набор"
+        fileMode: FileDialog.OpenFile
+        nameFilters: ["JSON Lines (*.jsonl)"]
+        onAccepted: trainingDatasetPath.text = selectedFile.toLocalFile()
+    }
     MessageDialog {
         id: restoreConfirmDialog
         property string snapshotId: ""
@@ -60,6 +67,30 @@ ApplicationWindow {
     property string page: "dashboard"
     property bool agentPanelExpanded: true
     property bool agentPanelVisible: true
+    property string trainingStatusText: "Шлюз обучения не запущен. Укажите адрес локального Training Gateway."
+    property string trainingJobId: ""
+    property int trainingProgressValue: 0
+
+    Connections {
+        target: learningController
+        function onTrainingJobQueued(id) {
+            window.trainingJobId = id
+            window.trainingProgressValue = 0
+            window.trainingStatusText = "Задание поставлено в очередь: " + id
+        }
+        function onTrainingJobProgress(id, status, progress) {
+            window.trainingJobId = id
+            window.trainingProgressValue = progress
+            window.trainingStatusText = "Задание " + id + ": " + status + " (" + progress + "%)"
+        }
+        function onTrainingJobFinished(id, version) {
+            window.trainingProgressValue = 100
+            window.trainingStatusText = "Кандидат модели зарегистрирован: " + version + ". Production не изменён."
+        }
+        function onTrainingJobFailed(id, error) {
+            window.trainingStatusText = "Ошибка обучения: " + error
+        }
+    }
 
     Component.onCompleted: {
         if (profileController.firstRun) page = "assistant"
@@ -1009,6 +1040,113 @@ ApplicationWindow {
                                             Layout.fillWidth: true
                                             text: learningController.quotaDescription
                                             color: "#d3a65c"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                        }
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            radius: 8
+                                            color: "#101c29"
+                                            border.color: "#31566a"
+                                            implicitHeight: trainingControls.implicitHeight + 20
+                                            ColumnLayout {
+                                                id: trainingControls
+                                                anchors.fill: parent
+                                                anchors.margins: 10
+                                                spacing: 7
+                                                Text {
+                                                    text: "Локальный Training Engine (SFT / DPO)"
+                                                    color: "#e5ebf3"; font.pixelSize: 12; font.bold: true
+                                                }
+                                                TextField {
+                                                    id: trainingGatewayUrl
+                                                    Layout.fillWidth: true
+                                                    text: "http://127.0.0.1:8765"
+                                                    placeholderText: "Training Gateway URL (только loopback HTTP)"
+                                                }
+                                                TextField {
+                                                    id: trainingApiKey
+                                                    Layout.fillWidth: true
+                                                    placeholderText: "API key (не сохраняется в настройках)"
+                                                    echoMode: TextInput.Password
+                                                }
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    TextField {
+                                                        id: trainingDatasetPath
+                                                        Layout.fillWidth: true
+                                                        placeholderText: "Путь к синтетическому JSONL dataset"
+                                                    }
+                                                    Button {
+                                                        text: "Файл"
+                                                        onClicked: trainingDatasetDialog.open()
+                                                    }
+                                                }
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    ComboBox {
+                                                        id: trainingMode
+                                                        Layout.fillWidth: true
+                                                        model: ["sft", "dpo"]
+                                                    }
+                                                    TextField {
+                                                        id: trainingBaseModel
+                                                        Layout.fillWidth: true
+                                                        text: "Qwen/Qwen2.5-0.5B-Instruct"
+                                                        placeholderText: "Allowlisted model ID или локальный путь"
+                                                    }
+                                                }
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    CheckBox { id: trainingUseQLoRA; text: "QLoRA (CUDA)" }
+                                                    Label { text: "Epochs" }
+                                                    SpinBox { id: trainingEpochs; from: 1; to: 10; value: 1 }
+                                                    Label { text: "LoRA rank" }
+                                                    SpinBox { id: trainingRank; from: 1; to: 256; value: 16 }
+                                                }
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    TextField {
+                                                        id: trainingLearningRate
+                                                        Layout.fillWidth: true
+                                                        text: "0.0002"
+                                                        validator: DoubleValidator { bottom: 0.0000001; top: 0.01; notation: DoubleValidator.StandardNotation }
+                                                        placeholderText: "Learning rate"
+                                                    }
+                                                    Button {
+                                                        text: "Запустить обучение"
+                                                        enabled: learningController.enabled && trainingDatasetPath.text.length > 0
+                                                        onClicked: {
+                                                            if (!learningController.setTrainingGatewayUrl(trainingGatewayUrl.text)) {
+                                                                window.trainingStatusText = "Отклонён адрес: разрешён только localhost/127.0.0.1/::1."
+                                                                return
+                                                            }
+                                                            if (!learningController.setTrainingApiKey(trainingApiKey.text)) {
+                                                                window.trainingStatusText = "API key должен содержать минимум 32 символа."
+                                                                return
+                                                            }
+                                                            trainingApiKey.clear()
+                                                            learningController.startTraining(trainingMode.currentText,
+                                                                trainingDatasetPath.text, trainingBaseModel.text,
+                                                                trainingUseQLoRA.checked, trainingEpochs.value,
+                                                                Number(trainingLearningRate.text), trainingRank.value)
+                                                        }
+                                                    }
+                                                }
+                                                ProgressBar {
+                                                    Layout.fillWidth: true
+                                                    from: 0; to: 100
+                                                    value: window.trainingProgressValue
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: window.trainingStatusText
+                                                    color: "#c5d0dc"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: "Обучение принимает только синтетические данные с manifest SHA-256 и отдельным datasets/eval.jsonl. Кандидат не активируется автоматически."
+                                                    color: "#d3a65c"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                                }
+                                            }
                                         }
                                         Text {
                                             text: "Ожидающие подтверждения"

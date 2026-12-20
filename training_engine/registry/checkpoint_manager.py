@@ -1,0 +1,126 @@
+"""Candidate-only adapter registry with integrity manifests and explicit activation approval."""
+from datetime import datetime, timezone
+from pathlib import Path
+import hashlib, hmac, json, os, re, shutil, stat, uuid
+from filelock import FileLock
+
+_VERSION = re.compile(r"^v\d{8}_\d{6}_[a-f0-9]{8}$")
+
+class CheckpointManager:
+    def __init__(self, root: Path):
+        self.root = Path(root).resolve(); self.root.mkdir(parents=True, exist_ok=True)
+        self.index = self.root / "index.json"
+        self.lock = FileLock(str(self.root / ".registry.lock"), timeout=30)
+        with self.lock:
+            if self.index.is_symlink(): raise RuntimeError("registry index must not be a symlink")
+            if not self.index.exists(): self._atomic(self.index, [])
+
+    @staticmethod
+    def _atomic(path: Path, payload) -> None:
+        temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            with temp.open("x", encoding="utf-8") as stream:
+                json.dump(payload, stream, ensure_ascii=False, indent=2, allow_nan=False)
+                stream.flush(); os.fsync(stream.fileno())
+            os.replace(temp, path)
+        finally: temp.unlink(missing_ok=True)
+
+    def _load(self) -> list[dict]:
+        try: data = json.loads(self.index.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc: raise RuntimeError("registry index is corrupt") from exc
+        if not isinstance(data, list): raise RuntimeError("registry index must be a list")
+        seen = set()
+        for item in data:
+            if not isinstance(item, dict): raise RuntimeError("registry entry must be an object")
+            version = item.get("version")
+            if not isinstance(version, str) or not _VERSION.fullmatch(version) or version in seen:
+                raise RuntimeError("registry contains an invalid or duplicate version")
+            if item.get("path") != str(self.root / version): raise RuntimeError("registry path is non-canonical")
+            seen.add(version)
+        return data
+
+    @staticmethod
+    def _manifest(directory: Path) -> dict:
+        files = {}
+        for item in sorted(directory.rglob("*")):
+            info = item.lstat()
+            if stat.S_ISLNK(info.st_mode) or not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
+                raise ValueError("candidate contains a symlink or special file")
+            if stat.S_ISREG(info.st_mode) and item != directory / "manifest.sha256.json":
+                digest = hashlib.sha256()
+                with item.open("rb") as stream:
+                    for chunk in iter(lambda: stream.read(1024 * 1024), b""): digest.update(chunk)
+                files[item.relative_to(directory).as_posix()] = digest.hexdigest()
+        if not files: raise ValueError("candidate contains no regular files")
+        return files
+
+    @classmethod
+    def _verify(cls, directory: Path) -> bool:
+        try:
+            manifest_path = directory / "manifest.sha256.json"
+            if manifest_path.is_symlink(): return False
+            expected = json.loads(manifest_path.read_text(encoding="utf-8"))
+            return isinstance(expected, dict) and bool(expected) and cls._manifest(directory) == expected
+        except (OSError, ValueError, json.JSONDecodeError): return False
+
+    def register(self, adapter_path: Path, metrics: dict, base_model: str) -> str:
+        source = Path(adapter_path)
+        if source.is_symlink(): raise ValueError("adapter directory must not be a symlink")
+        src = source.resolve()
+        if not src.is_dir() or not any(src.iterdir()): raise ValueError("adapter directory is missing or empty")
+        if not isinstance(base_model, str) or not base_model.strip(): raise ValueError("base_model is required")
+        if not isinstance(metrics, dict): raise ValueError("metrics must be an object")
+        try: json.dumps(metrics, allow_nan=False)
+        except (TypeError, ValueError) as exc: raise ValueError("metrics must be finite JSON data") from exc
+        version = "v" + datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_") + uuid.uuid4().hex[:8]
+        dest = self.root / version
+        with self.lock:
+            previous = self._load(); copied = False
+            try:
+                shutil.copytree(src, dest, symlinks=True); copied = True
+                self._atomic(dest / "manifest.sha256.json", self._manifest(dest))
+                entry = {"version": version, "base_model": base_model.strip(), "metrics": metrics,
+                         "path": str(dest), "created_at": datetime.now(timezone.utc).isoformat(),
+                         "state": "candidate"}
+                self._atomic(self.index, [*previous, entry])
+                return version
+            except Exception:
+                self._atomic(self.index, previous)
+                if copied: shutil.rmtree(dest, ignore_errors=True)
+                raise
+
+    def _validated(self, version: str) -> Path:
+        if not isinstance(version, str) or not _VERSION.fullmatch(version): raise ValueError("invalid checkpoint version")
+        entry = next((x for x in self._load() if x["version"] == version), None)
+        if entry is None: raise ValueError("version not found")
+        path = (self.root / version).resolve()
+        if path.parent != self.root or entry["path"] != str(path) or not path.is_dir():
+            raise RuntimeError("checkpoint path invalid")
+        if not self._verify(path): raise RuntimeError("checkpoint integrity verification failed")
+        return path
+
+    def activate(self, version: str, approval_id: str, expected_approval: str) -> str:
+        if not expected_approval or not isinstance(approval_id, str) or not hmac.compare_digest(approval_id, expected_approval):
+            raise PermissionError("explicit creator approval is required for model activation")
+        with self.lock:
+            path = self._validated(version)
+            self._atomic(self.root / "active.json", {"version": version, "path": str(path)})
+            return str(path)
+
+    def rollback(self, version: str, approval_id: str, expected_approval: str) -> str:
+        return self.activate(version, approval_id, expected_approval)
+
+    def active_path(self):
+        with self.lock:
+            active_file = self.root / "active.json"
+            if active_file.is_symlink(): raise RuntimeError("active checkpoint pointer must not be a symlink")
+            if not active_file.exists(): return None
+            try: active = json.loads(active_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc: raise RuntimeError("active checkpoint metadata is corrupt") from exc
+            version = active.get("version") if isinstance(active, dict) else None
+            path = self._validated(version)
+            if active.get("path") != str(path): raise RuntimeError("active checkpoint path invalid")
+            return str(path)
+
+    def list_versions(self):
+        with self.lock: return [entry["version"] for entry in self._load()]
