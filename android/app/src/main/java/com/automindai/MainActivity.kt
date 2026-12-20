@@ -78,7 +78,7 @@ class MainActivity : Activity() {
             val localName = localModel.text.toString().trim()
             executor.execute {
                 val result = runCatching {
-                    settings.saveApiKey(key)
+                    if (key.isNotBlank()) settings.saveApiKey(key)
                     FailoverChatClient(
                         cloud, model, settings.readApiKey(), local, localName
                     ).reply(text)
