@@ -169,7 +169,7 @@ def _safe_dataset_snapshot(raw_path: str, job_id: str) -> Path:
 def _recover_interrupted_jobs():
     recovered = 0
     for path in JOBS.glob("*.json"):
-        if path.is_symlink() or not path.is_file() or not re.fullmatch(r"[a-f0-9]{16}\\.json", path.name):
+        if path.is_symlink() or not path.is_file() or not re.fullmatch(r"[a-f0-9]{16}\.json", path.name):
             continue
         try:
             state = json.loads(path.read_text(encoding="utf-8"))
