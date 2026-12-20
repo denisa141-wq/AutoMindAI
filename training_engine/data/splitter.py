@@ -17,8 +17,10 @@ def split_jsonl(source: Path, output_dir: Path, train=0.8, validation=0.1, test=
             groups.setdefault(group, []).append(row)
     keys = sorted(groups); random.Random(seed).shuffle(keys)
     if len(keys) < 3: raise ValueError("at least three distinct conversation groups are required")
-    n_train = max(1, min(len(keys) - 2, round(len(keys) * train)))
-    n_validation = max(1, min(len(keys) - n_train - 1, round(len(keys) * validation)))
+    n_train = max(1, round(len(keys) * train))
+    n_validation = max(1, round(len(keys) * validation))
+    if n_train + n_validation >= len(keys):
+        n_train, n_validation = len(keys) - 2, 1
     assignments = {"train":keys[:n_train], "validation":keys[n_train:n_train+n_validation], "test":keys[n_train+n_validation:]}
     target = Path(output_dir); target.mkdir(parents=True, exist_ok=True)
     stats = {}
