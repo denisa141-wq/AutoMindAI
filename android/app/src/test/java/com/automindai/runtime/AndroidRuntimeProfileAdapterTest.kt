@@ -65,6 +65,15 @@ class AndroidRuntimeProfileAdapterTest {
     }
 
     @Test
+    fun impossibleAvailableMemoryReadingFallsBackToMinimalProfile() {
+        val profile = snapshot(totalRam = 4096L, availableRam = 8192L)
+            .selectAndroidRuntimeProfile()
+        assertEquals(AndroidPerformanceTier.MINIMAL, profile.tier)
+        assertEquals(AndroidAvatarMode.TWO_DIMENSIONAL, profile.avatarMode)
+        assertEquals(0L, profile.maxLocalModelMemoryMb)
+    }
+
+    @Test
     fun batterySaverAndThermalPressureReduceAnimation() {
         val saver = snapshot(batterySaver = true).selectAndroidRuntimeProfile()
         assertTrue(saver.reduceAnimationRate)
