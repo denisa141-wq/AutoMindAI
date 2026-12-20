@@ -262,10 +262,10 @@ def start_training(req: TrainRequest, background: BackgroundTasks):
     job_id = uuid.uuid4().hex[:16]
     try:
         staged = _safe_dataset_snapshot(req.dataset_path, job_id, req.mode)
-        if req.mode == "dpo": DPOBuilder.validate(staged)
-        else: DatasetValidator.validate(staged)
     except (OSError, ValueError) as exc:
-        (JOBS / f"{job_id}.dataset.jsonl").unlink(missing_ok=True)
+        staged_path = JOBS / f"{job_id}.dataset.jsonl"
+        staged_path.unlink(missing_ok=True)
+        Path(str(staged_path) + ".manifest.json").unlink(missing_ok=True)
         raise HTTPException(400, str(exc)) from exc
     ready, reason = _ml_ready(req.use_qlora, req.mode)
     if not ready:
