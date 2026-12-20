@@ -106,7 +106,7 @@ class TrajectoryExportTests(unittest.TestCase):
             destination = root / "out.jsonl"
             payload = json.dumps(self.record())
             payload = payload[:-1] + ', "reward": 0.1}'
-            source.write_text(payload + "\\n", encoding="utf-8")
+            source.write_text(payload + "\n", encoding="utf-8")
             with self.assertRaisesRegex(TrajectoryError, "duplicate JSON key"):
                 export_jsonl(source, destination)
             self.assertFalse(destination.exists())
