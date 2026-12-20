@@ -39,7 +39,9 @@ internal class ConversationMoodAnalyzer(smoothing: Float = 0.35f) {
     @Synchronized
     fun update(text: String): State {
         val normalized = text.lowercase(Locale.ROOT)
-        if (normalized.isBlank()) return current
+        // Match the shared C++ analyzer: only an empty input skips smoothing;
+        // whitespace-only input decays prior evidence toward neutral.
+        if (normalized.isEmpty()) return current
 
         val raw = State(
             joy = score(normalized, listOf("рад", "счаст", "отлично", "прекрасно", "спасибо", "супер", "здорово", "happy", "great", "thanks")),
