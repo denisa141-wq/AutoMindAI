@@ -135,7 +135,8 @@ def validate_record(record: Any, *, allow_creator_approved: bool = False) -> dic
     elif classification == "creator_approved":
         if not allow_creator_approved:
             raise TrajectoryError("creator-approved data requires --allow-creator-approved")
-        approval_id = _text(record.get("approval_id"), "approval_id", limit=128)\n        _scan_sensitive(approval_id, "approval_id")
+        approval_id = _text(record.get("approval_id"), "approval_id", limit=128)
+        _scan_sensitive(approval_id, "approval_id")
     else:
         raise TrajectoryError("classification must be synthetic or creator_approved")
 
