@@ -59,6 +59,7 @@ class MainActivitySmokeTest {
                 assertNotNull("Connect button is missing", connect)
                 assertNotNull("Disconnect button is missing", disconnect)
                 assertNotNull("Composer input is missing", composer)
+                assertEquals("Скажите или введите запрос…", composer.hint.toString())
                 assertNotNull("Send button is missing", send)
                 assertNotNull("Speech input button is missing", speech)
                 assertNotNull("Assistant output is missing", output)
