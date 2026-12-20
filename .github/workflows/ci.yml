@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "feat/**", "fix/**", "feature/**", "обучение"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**", "fix/**", "feature/**"]
   workflow_dispatch:
 
 permissions:
@@ -149,7 +149,7 @@ jobs:
         with:
           gradle-version: "9.9.4"
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Build
         run: gradle --no-daemon testDebugUnitTest && gradle --no-daemon assembleDebug
       - name: Upload Android debug APK
