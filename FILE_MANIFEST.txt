@@ -213,6 +213,7 @@ docs/LEARNING_BACKGROUND_APPROVAL_POLICY_RU.md
 docs/LEARNING_IMPLEMENTATION_STATUS_RU.md
 docs/LEARNING_SYSTEM_ROADMAP_RU.md
 docs/LEARNING_TRAINING_GATEWAY_AUDIT_RU.md
+docs/LEARNING_TRAINING_GATEWAY_CONTRACT_RU.md
 docs/LOCAL_AI_SETUP.md
 docs/M10_MUSCLE_DEFORMATION_INTEGRATION_RU.md
 docs/M9_DEFORMATION_KERNEL_RU.md
@@ -420,6 +421,8 @@ src/learning/background_job_store.hpp
 src/learning/learning_control.cpp
 src/learning/learning_control.hpp
 src/learning/sandbox_manager.hpp
+src/learning/training_gateway.cpp
+src/learning/training_gateway.hpp
 src/main.cpp
 src/modules/module.hpp
 src/modules/module_registry.cpp
@@ -637,6 +640,7 @@ tests/test_voice_pipeline_smoke_script.py
 tests/test_voice_viseme_integration_contract.py
 tests/test_whisper_stt_worker.py
 tests/test_whisper_stt_worker_contract.py
+tests/training_gateway_contract_tests.cpp
 tests/viseme_timeline_tests.cpp
 tests/voice_activity_detector_tests.cpp
 tests/voice_engine_tests.cpp

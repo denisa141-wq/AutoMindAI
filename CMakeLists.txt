@@ -44,6 +44,7 @@ add_library(automind_core
     src/learning/background_job_store.cpp
     src/learning/background_job_scheduler.cpp
     src/learning/background_job_service.cpp
+    src/learning/training_gateway.cpp
     src/runtime/inference_backend_registry.cpp
     src/runtime/onnxruntime_directml_adapter.cpp
     src/backup/backup_manager.cpp
@@ -940,6 +941,16 @@ if(BUILD_TESTING)
         target_compile_options(background_job_service_tests PRIVATE -UNDEBUG)
     endif()
     add_test(NAME background_job_service_tests COMMAND background_job_service_tests)
+
+    add_executable(training_gateway_contract_tests tests/training_gateway_contract_tests.cpp)
+    target_link_libraries(training_gateway_contract_tests PRIVATE automind_core)
+    automindai_enable_warnings(training_gateway_contract_tests)
+    if(MSVC)
+        target_compile_options(training_gateway_contract_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(training_gateway_contract_tests PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME training_gateway_contract_tests COMMAND training_gateway_contract_tests)
 
     add_executable(sandbox_manager_tests tests/sandbox_manager_tests.cpp)
     target_link_libraries(sandbox_manager_tests PRIVATE automind_core)
