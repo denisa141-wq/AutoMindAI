@@ -1,76 +1,91 @@
 package com.automindai
 
+import android.app.Instrumentation
+import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.rule.ActivityTestRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.test.ext.junit.runners.AndroidJUnit4
 
 @RunWith(AndroidJUnit4::class)
 class MainActivitySmokeTest {
-    @get:Rule
-    val activityRule = ActivityTestRule(MainActivity::class.java)
-
-    // Inspect and drive the actual view hierarchy on the main thread. Espresso's
-    // RootViewPicker requires window focus, which is not guaranteed by the
-    // headless GitHub Actions emulator even when the Activity has been created.
     @Test
     fun mainScreenDiagnosticsAndSecureEndpointValidationWorkInOneSession() {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            val activity = activityRule.activity
-            val views = descendants(activity.window.decorView)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val monitor = Instrumentation.ActivityMonitor(MainActivity::class.java.name, null, false)
+        instrumentation.addMonitor(monitor)
 
-            fun textView(text: String): TextView? =
-                views.filterIsInstance<TextView>().firstOrNull { it.text.toString() == text }
+        var activity: MainActivity? = null
+        try {
+            // startActivitySync() waits for the main looper to become completely idle.
+            // That is unreliable on the headless CI emulator while Android services
+            // and hardware telemetry are initializing. The monitor observes Activity
+            // creation directly and lets the test proceed without an idle-queue wait.
+            val launchIntent = Intent(instrumentation.targetContext, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            instrumentation.targetContext.startActivity(launchIntent)
+            val launched = monitor.waitForActivityWithTimeout(45_000)
+            assertNotNull("MainActivity was not created by the emulator", launched)
+            activity = launched as MainActivity
 
-            fun editText(hint: String): EditText? =
-                views.filterIsInstance<EditText>().firstOrNull { it.hint?.toString() == hint }
+            instrumentation.runOnMainSync {
+                val current = activity!!
+                val views = descendants(current.window.decorView)
 
-            assertNotNull("App title is missing", textView("AutoMindAI"))
-            assertNotNull("Connect button is missing", textView("Подключить"))
-            assertNotNull("Disconnect button is missing", textView("Отключить"))
-            assertNotNull("Composer is missing", editText("Введите сообщение…"))
-            assertNotNull("Send button is missing", textView("Отправить"))
-            assertNotNull("Speech input button is missing", textView("Голосовой ввод"))
+                fun textView(text: String): TextView? =
+                    views.filterIsInstance<TextView>().firstOrNull { it.text.toString() == text }
 
-            val diagnosticsToggle = textView("Диагностика устройства  ▾")
-            val diagnostics = views.filterIsInstance<TextView>()
-                .firstOrNull { it.contentDescription == "device-diagnostics" }
-            assertNotNull("Diagnostics toggle is missing", diagnosticsToggle)
-            assertNotNull("Diagnostics content is missing", diagnostics)
-            assertTrue("Diagnostics toggle did not handle click", diagnosticsToggle!!.performClick())
-            assertEquals(View.VISIBLE, diagnostics!!.visibility)
-            assertTrue("Diagnostics content is empty", diagnostics.text.isNotBlank())
+                assertNotNull("App title is missing", textView("AutoMindAI"))
 
-            val endpoint = editText("wss://адрес-сервера/ws")
-            val connect = textView("Подключить")
-            // The output TextView is appended last by MainActivity.buildInterface().
-            val output = textView("Ответы ассистента появятся здесь.")
-            assertNotNull("WebSocket endpoint field is missing", endpoint)
-            assertNotNull("Connect button is missing", connect)
-            assertNotNull("Output view is missing", output)
+                val endpoint = current.findViewById<EditText>(R.id.websocket_endpoint)
+                val connect = current.findViewById<Button>(R.id.websocket_connect)
+                val disconnect = current.findViewById<Button>(R.id.websocket_disconnect)
+                val composer = current.findViewById<EditText>(R.id.composer_input)
+                val send = current.findViewById<Button>(R.id.send_message)
+                val speech = current.findViewById<Button>(R.id.speech_input)
+                val output = current.findViewById<TextView>(R.id.assistant_output)
+                val diagnosticsToggle = current.findViewById<Button>(R.id.diagnostics_toggle)
+                val diagnostics = current.findViewById<TextView>(R.id.diagnostics_content)
 
-            endpoint!!.setText("wss://")
-            assertTrue("Connect button did not handle malformed secure URL", connect!!.performClick())
-            assertEquals(
-                "Ошибка WebSocket:\nНекорректный WebSocket-адрес. Проверьте адрес сервера.",
-                output!!.text.toString()
-            )
+                assertNotNull("WebSocket endpoint field is missing", endpoint)
+                assertNotNull("Connect button is missing", connect)
+                assertNotNull("Disconnect button is missing", disconnect)
+                assertNotNull("Composer input is missing", composer)
+                assertNotNull("Send button is missing", send)
+                assertNotNull("Speech input button is missing", speech)
+                assertNotNull("Assistant output is missing", output)
+                assertNotNull("Diagnostics toggle is missing", diagnosticsToggle)
+                assertNotNull("Diagnostics content is missing", diagnostics)
 
-            endpoint.setText("http://example.invalid/ws")
-            assertTrue("Connect button did not handle insecure URL", connect.performClick())
-            assertEquals(
-                "Для защиты соединения используется только wss://. Настройте TLS на сервере.",
-                output.text.toString()
-            )
+                assertTrue("Diagnostics toggle did not handle click", diagnosticsToggle.performClick())
+                assertEquals(View.VISIBLE, diagnostics.visibility)
+                assertTrue("Diagnostics content is empty", diagnostics.text.isNotBlank())
+
+                endpoint.setText("wss://")
+                assertTrue("Connect button did not handle malformed secure URL", connect.performClick())
+                assertEquals(
+                    "Ошибка WebSocket:\nНекорректный WebSocket-адрес. Проверьте адрес сервера.",
+                    output.text.toString()
+                )
+
+                endpoint.setText("http://example.invalid/ws")
+                assertTrue("Connect button did not handle insecure URL", connect.performClick())
+                assertEquals(
+                    "Для защиты соединения используется только wss://. Настройте TLS на сервере.",
+                    output.text.toString()
+                )
+            }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+            activity?.runOnUiThread { activity?.finish() }
         }
     }
 
