@@ -768,9 +768,9 @@ training_engine/registry/checkpoint_manager.py
 training_engine/requirements-ml.txt
 training_engine/requirements.txt
 training_engine/tests/__init__.py
-training_engine/tests/test_preflight.py
 training_engine/tests/test_engine.py
 training_engine/tests/test_evaluator.py
+training_engine/tests/test_preflight.py
 training_engine/trainers/__init__.py
 training_engine/trainers/dpo_trainer.py
 training_engine/trainers/qwen_loader.py
