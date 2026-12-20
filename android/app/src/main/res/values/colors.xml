@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="automind_background">#050B16</color>
+    <color name="automind_surface">#0A1424</color>
+    <color name="automind_surface_elevated">#101E32</color>
+    <color name="automind_border">#24466B</color>
+    <color name="automind_border_strong">#168CFF</color>
+    <color name="automind_accent">#168CFF</color>
+    <color name="automind_accent_bright">#37B8FF</color>
+    <color name="automind_text_primary">#F4F8FF</color>
+    <color name="automind_text_secondary">#A9BAD0</color>
+    <color name="automind_text_muted">#71849D</color>
+    <color name="automind_success">#22D45E</color>
+    <color name="automind_warning">#FFBF47</color>
+    <color name="automind_danger">#FF5268</color>
+</resources>
