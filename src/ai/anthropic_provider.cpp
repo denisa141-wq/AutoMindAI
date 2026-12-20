@@ -169,20 +169,20 @@ GenerationResult AnthropicProvider::generate_cancellable(const std::vector<ChatM
     std::string system;
     std::ostringstream body;
     body<<"{\"model\":\""<<escape(settings_.model)<<"\",\"max_tokens\":"<<options.max_output_tokens;
-    bool first=true;
+    bool firstMessage=true;
+    body<<",\"messages\":[";
     for(const auto& message:messages) {
         if(message.role==MessageRole::System) {
             if(!system.empty())system+='\n';
             system+=message.content;
             continue;
         }
-        body<<(first?",\"messages\":[":",");
-        if(!first)body<<',';
+        if(!firstMessage)body<<',';
         body<<"{\"role\":\""<<(message.role==MessageRole::Assistant?"assistant":"user")
             <<"\",\"content\":\""<<escape(message.content)<<"\"}";
-        first=false;
+        firstMessage=false;
     }
-    if(first)return {false,{},"At least one user or assistant message is required"};
+    if(firstMessage)return {false,{},"At least one user or assistant message is required"};
     body<<']';
     if(!system.empty())body<<",\"system\":\""<<escape(system)<<"\"";
     body<<'}';
