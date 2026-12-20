@@ -37,19 +37,23 @@ KnowledgeRetrievalPipeline::KnowledgeRetrievalPipeline(
       provenance_(std::move(provenance)) {}
 
 std::string KnowledgeRetrievalPipeline::embedding_text(const KnowledgeRecord& record) {
-    std::string text = record.title;
-    text += "\n";
+    std::string text;
+    const auto append_bounded = [&text](const std::string& value) {
+        if (text.size() >= kMaxEmbeddingInputBytes) return;
+        const auto remaining = kMaxEmbeddingInputBytes - text.size();
+        const auto count = utf8_safe_prefix(value, remaining);
+        text.append(value.data(), count);
+    };
+
+    append_bounded(record.title);
+    append_bounded("\n");
     for (const auto& tag : record.tags) {
-        text += tag;
-        text += ' ';
+        if (text.size() >= kMaxEmbeddingInputBytes) break;
+        append_bounded(tag);
+        append_bounded(" ");
     }
-    text += "\n";
-    const auto remaining = text.size() < kMaxEmbeddingInputBytes
-        ? kMaxEmbeddingInputBytes - text.size() : 0U;
-    if (remaining > 0) {
-        const auto count = utf8_safe_prefix(record.content, remaining);
-        text.append(record.content.data(), count);
-    }
+    append_bounded("\n");
+    append_bounded(record.content);
     return text;
 }
 
@@ -136,6 +140,10 @@ KnowledgeRetrievalResult KnowledgeRetrievalPipeline::retrieve(
     }
 
     settings.search.provider_id = embedding_provider_->id();
+    if (settings.search.graph_seed_record_id.empty()) {
+        const auto lexical_seed = store.search(query, 1);
+        if (!lexical_seed.empty()) settings.search.graph_seed_record_id = lexical_seed.front().record.id;
+    }
     HybridSearch search(store, *vector_index_, *knowledge_graph_);
     const auto hits = search.search(query, query_embedding, settings.search);
     RagContextBuilder builder(provenance_.get());
