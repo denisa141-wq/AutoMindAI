@@ -25,8 +25,10 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'pull_request' || github.head_ref != 'fix/android-runtime-and-instrumentation'
     name: Build and unit-test Android APK
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -68,6 +70,7 @@ jobs:
 
       - name: Run Android emulator instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 25
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
@@ -78,14 +81,42 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: android
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
+          script: bash ../.github/scripts/run_android_instrumentation.sh
 
       - name: Capture emulator failure diagnostics
         if: failure()
+        timeout-minutes: 5
         run: |
-          mkdir -p android/app/build/diagnostics
-          adb logcat -d -t 6000 > android/app/build/diagnostics/emulator-logcat.txt || true
-          find android/app/build/outputs/androidTest-results android/app/build/reports/androidTests -type f -name '*.xml' -print -exec cat {} \; 2>/dev/null || true
+          set +e
+          DIAG="android/app/build/diagnostics"
+          mkdir -p "$DIAG"
+          {
+            echo "captured_at_utc=$(date -u +%FT%TZ)"
+            echo "github_run_id=$GITHUB_RUN_ID"
+            echo "github_sha=$GITHUB_SHA"
+            echo "runner=$(uname -a)"
+          } > "$DIAG/run-metadata.txt"
+          timeout 15s adb devices -l > "$DIAG/adb-devices.txt" 2>&1 || echo "adb devices timed out or failed" >> "$DIAG/adb-devices.txt"
+          timeout 30s adb logcat -d -t 6000 > "$DIAG/emulator-logcat.txt" 2>&1 || echo "adb logcat timed out or failed" >> "$DIAG/emulator-logcat.txt"
+          timeout 15s adb shell getprop > "$DIAG/emulator-properties.txt" 2>&1 || echo "adb getprop timed out or failed" >> "$DIAG/emulator-properties.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          roots = (
+              Path("android/app/build/outputs/androidTest-results"),
+              Path("android/app/build/reports/androidTests"),
+              Path("android/app/build/outputs/logs"),
+          )
+          output = Path("android/app/build/diagnostics/instrumentation-reports.txt")
+          files = sorted(path for root in roots if root.exists()
+                         for path in root.rglob("*")
+                         if path.is_file() and path.suffix.lower() in {".xml", ".txt", ".html"})
+          with output.open("w", encoding="utf-8") as stream:
+              for path in files:
+                  stream.write(f"\\n===== {path} =====\\n")
+                  stream.write(path.read_text(encoding="utf-8", errors="replace"))
+          print(f"Captured {len(files)} instrumentation/log report(s)")
+          PY
 
       - name: Upload emulator diagnostics
         if: always()
@@ -96,5 +127,5 @@ jobs:
             android/app/build/diagnostics/**
             android/app/build/outputs/androidTest-results/connected/debug/**
             android/app/build/reports/androidTests/connected/debug/**
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 7

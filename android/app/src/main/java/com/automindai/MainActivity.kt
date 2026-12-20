@@ -28,6 +28,8 @@ import org.json.JSONObject
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val executor = Executors.newSingleThreadExecutor()
+    private val startupExecutor = Executors.newSingleThreadExecutor()
+    private val ttsExecutor = Executors.newSingleThreadExecutor()
     private lateinit var cloudUrl: EditText
     private lateinit var cloudModel: EditText
     private lateinit var apiKey: EditText
@@ -38,10 +40,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var wsMessage: EditText
     private lateinit var wsStatus: TextView
     private lateinit var output: TextView
+    private lateinit var hardwareSummary: TextView
+    private lateinit var diagnostics: TextView
     private lateinit var settings: EncryptedAiSettings
     private lateinit var socket: ChatSocketClient
-    private lateinit var tts: TextToSpeech
-    private var ttsReady = false
+    @Volatile private var tts: TextToSpeech? = null
+    @Volatile private var ttsInitStatus: Int? = null
+    @Volatile private var ttsReady = false
 
     companion object {
         private const val AUDIO_PERMISSION_REQUEST = 410
@@ -51,9 +56,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
-        val hardware = AndroidHardwareCollector.collect(this)
-        val profile = hardware.selectAndroidRuntimeProfile()
-        buildInterface(hardware, profile)
+        buildInterface()
 
         socket = ChatSocketClient(
             onState = { state -> runOnUiThread { wsStatus.text = state } },
@@ -65,13 +68,43 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             },
             onError = { error -> runOnUiThread { output.text = "Ошибка WebSocket:\n$error" } }
         )
-        tts = TextToSpeech(this, this)
+
+        // Speech service binding can stall on cold Android emulator boots.
+        // Never block Activity.onCreate() on TextToSpeech initialization.
+        ttsExecutor.execute {
+            val engine = runCatching {
+                TextToSpeech(applicationContext, this@MainActivity)
+            }.getOrNull()
+            if (engine != null) {
+                if (isFinishing || isDestroyed) {
+                    engine.shutdown()
+                } else {
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) {
+                            engine.shutdown()
+                        } else {
+                            tts = engine
+                            ttsInitStatus?.let { configureTts(engine, it) }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Hardware/service queries may involve slow Binder calls. Collect them
+        // after the first frame so the main screen remains immediately usable.
+        startupExecutor.execute {
+            val hardware = runCatching { AndroidHardwareCollector.collect(this) }.getOrNull()
+            if (hardware != null) {
+                val profile = hardware.selectAndroidRuntimeProfile()
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) updateHardwareInfo(hardware, profile)
+                }
+            }
+        }
     }
 
-    private fun buildInterface(
-        hardware: AndroidHardwareSnapshot,
-        profile: AndroidRuntimeProfile
-    ) {
+    private fun buildInterface() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 24)
@@ -81,27 +114,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "AutoMindAI"
             textSize = 26f
         })
-        root.addView(TextView(this).apply {
-            text = "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\nПрофиль: ${profile.tier} • Аватар: ${profile.avatarMode}\nGPU inference: ${hardware.gpuComputeAvailable}"
+        hardwareSummary = TextView(this).apply {
+            text = "API ${Build.VERSION.SDK_INT} • Сбор характеристик устройства…"
             textSize = 14f
-        })
+        }
+        root.addView(hardwareSummary)
 
         val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾" }
-        val diagnostics = TextView(this).apply {
-            text = buildString {
-                appendLine("Android API: ${Build.VERSION.SDK_INT}")
-                appendLine("CPU cores: ${hardware.logicalCpuCores}")
-                appendLine("RAM total: ${hardware.totalRamMb} MB")
-                appendLine("RAM available: ${hardware.availableRamMb} MB")
-                appendLine("Battery saver: ${hardware.batterySaverEnabled}")
-                appendLine("Thermal state: ${hardware.thermalState}")
-                appendLine("Performance tier: ${profile.tier}")
-                appendLine("Avatar mode: ${profile.avatarMode}")
-                appendLine("Inference mode: ${profile.inferenceMode}")
-                appendLine("Parallel task limit: ${profile.maxParallelTasks}")
-                appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
-                appendLine("Heavy background tasks: ${profile.allowBackgroundHeavyTasks}")
-            }
+        diagnostics = TextView(this).apply {
+            contentDescription = "device-diagnostics"
+            text = "Сбор диагностических данных…"
             visibility = View.GONE
             textSize = 13f
         }
@@ -256,17 +278,51 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onInit(status: Int) {
+        ttsInitStatus = status
+        runOnUiThread {
+            tts?.let { configureTts(it, status) }
+        }
+    }
+
+    private fun configureTts(engine: TextToSpeech, status: Int) {
+        if (engine !== tts || isFinishing || isDestroyed) return
         ttsReady = status == TextToSpeech.SUCCESS
-        if (ttsReady) {
-            val language = tts.setLanguage(Locale("ru", "RU"))
-            if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
-                runOnUiThread { output.text = "Русский голосовой пакет TTS недоступен. Установите русский голос в настройках Android." }
-            }
+        if (!ttsReady) return
+        val language = engine.setLanguage(Locale("ru", "RU"))
+        if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
+            output.text = "Русский голосовой пакет TTS недоступен. Установите русский голос в настройках Android."
         }
     }
 
     private fun speak(text: String) {
-        if (ttsReady && text.isNotBlank()) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "automindai_reply")
+        val engine = tts
+        if (ttsReady && engine != null && text.isNotBlank()) {
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "automindai_reply")
+        }
+    }
+
+    private fun updateHardwareInfo(
+        hardware: AndroidHardwareSnapshot,
+        profile: AndroidRuntimeProfile
+    ) {
+        hardwareSummary.text =
+            "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
+            "Профиль: ${profile.tier} • Аватар: ${profile.avatarMode}\n" +
+            "GPU inference: ${hardware.gpuComputeAvailable}"
+        diagnostics.text = buildString {
+            appendLine("Android API: ${Build.VERSION.SDK_INT}")
+            appendLine("CPU cores: ${hardware.logicalCpuCores}")
+            appendLine("RAM total: ${hardware.totalRamMb} MB")
+            appendLine("RAM available: ${hardware.availableRamMb} MB")
+            appendLine("Battery saver: ${hardware.batterySaverEnabled}")
+            appendLine("Thermal state: ${hardware.thermalState}")
+            appendLine("Performance tier: ${profile.tier}")
+            appendLine("Avatar mode: ${profile.avatarMode}")
+            appendLine("Inference mode: ${profile.inferenceMode}")
+            appendLine("Parallel task limit: ${profile.maxParallelTasks}")
+            appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
+            appendLine("Heavy background tasks: ${profile.allowBackgroundHeavyTasks}")
+        }
     }
 
     private fun field(parent: LinearLayout, label: String, value: String): EditText {
@@ -280,8 +336,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         if (::socket.isInitialized) socket.disconnect()
-        if (::tts.isInitialized) tts.shutdown()
+        ttsReady = false
+        tts?.shutdown()
+        tts = null
         executor.shutdownNow()
+        startupExecutor.shutdownNow()
+        ttsExecutor.shutdownNow()
         super.onDestroy()
     }
 }
