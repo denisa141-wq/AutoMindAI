@@ -10,6 +10,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/agent-learning-contract.yml
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/android-apk.yml
+.github/workflows/android-instrumentation.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/avatar-realism-learning.yml
