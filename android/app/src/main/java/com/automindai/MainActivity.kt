@@ -185,8 +185,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(white)
         }
         metrics.addView(hardwareSummary)
-        val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾"; isAllCaps = false }
+        val diagnosticsToggle = Button(this).apply { text = "Диагностика устройства  ▾"; isAllCaps = false; id = R.id.diagnostics_toggle }
         diagnostics = TextView(this).apply {
+            id = R.id.diagnostics_content
             contentDescription = "device-diagnostics"
             text = "Ожидание данных…"
             textSize = 12f
@@ -266,6 +267,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val composer = card(root, 14)
         label(composer, "ГОЛОСОВОЙ И ТЕКСТОВЫЙ ДИАЛОГ", 11f, cyan, true)
         message = EditText(this).apply {
+            id = R.id.composer_input
             setTextColor(white)
             setHintTextColor(muted)
             hint = "Скажите или введите запрос…"
@@ -279,10 +281,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         composer.addView(message, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = 8 })
-        action(composer, "Голосовой ввод") { startSpeechInput() }
-        val send = action(composer, "Отправить") { }
+        action(composer, "Голосовой ввод") { startSpeechInput() }.id = R.id.speech_input
+        val send = action(composer, "Отправить") { }.apply { id = R.id.send_message }
         send.setOnClickListener { sendToAi(send) }
         output = TextView(this).apply {
+            id = R.id.assistant_output
             text = "Ответы ассистента появятся здесь."
             textSize = 14f
             setTextColor(white)
@@ -308,16 +311,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         localModel = field(settingsContent, "Local model", "qwen2.5:1.5b")
         label(settingsContent, "WebSocket-сервер", 16f, white, true)
         wsEndpoint = field(settingsContent, "Защищённый адрес сервера", "")
+        wsEndpoint.id = R.id.websocket_endpoint
         wsEndpoint.hint = "wss://адрес-сервера/ws"
         wsStatus = TextView(this).apply { text = "Отключено"; setTextColor(muted) }
         settingsContent.addView(wsStatus)
         val wsButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         wsButtons.addView(Button(this).apply {
-            text = "Подключить"; isAllCaps = false
+            text = "Подключить"; isAllCaps = false; id = R.id.websocket_connect
             setOnClickListener { connectToServer() }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         wsButtons.addView(Button(this).apply {
-            text = "Отключить"; isAllCaps = false
+            text = "Отключить"; isAllCaps = false; id = R.id.websocket_disconnect
             setOnClickListener { if (::socket.isInitialized) socket.disconnect() }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         settingsContent.addView(wsButtons)
