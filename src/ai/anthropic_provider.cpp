@@ -118,6 +118,23 @@ std::string escape(const std::string& s) {
     case '\f':o<<"\\f";break; default: if(c<0x20)o<<"\\u"<<std::hex<<std::setw(4)<<std::setfill('0')<<static_cast<unsigned>(c)<<std::dec;else o<<static_cast<char>(c);
     } return o.str();
 }
+bool is_trusted_anthropic_url(const std::string& url) {
+    constexpr std::string_view scheme="https://";
+    if(url.size()<scheme.size() || url.compare(0,scheme.size(),scheme)!=0)
+        return false;
+    const auto authority_end=url.find_first_of("/?#",scheme.size());
+    const auto authority=url.substr(scheme.size(),
+        authority_end==std::string::npos?std::string::npos:authority_end-scheme.size());
+    std::string normalized=authority;
+    std::transform(normalized.begin(),normalized.end(),normalized.begin(),
+        [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
+    if(normalized!="api.anthropic.com" && normalized!="api.anthropic.com:443")
+        return false;
+    if(url.find('?',scheme.size())!=std::string::npos ||
+       url.find('#',scheme.size())!=std::string::npos)
+        return false;
+    return true;
+}
 std::string endpoint(std::string base) {
     while(!base.empty()&&base.back()=='/')base.pop_back();
     constexpr std::string_view suffix="/v1/messages";
@@ -161,7 +178,8 @@ GenerationResult AnthropicProvider::generate(const std::vector<ChatMessage>& mes
 GenerationResult AnthropicProvider::generate_cancellable(const std::vector<ChatMessage>& messages,
     const GenerationOptions& options,std::stop_token cancellation) {
     if(cancellation.stop_requested())return {false,{},"Generation cancelled"};
-    if(settings_.base_url.rfind("https://",0)!=0)return {false,{},"Anthropic API endpoint must use HTTPS"};
+    if(!is_trusted_anthropic_url(settings_.base_url))
+        return {false,{},"Anthropic API endpoint must use the trusted https://api.anthropic.com host"};
     if(settings_.api_key.empty())return {false,{},"ANTHROPIC_API_KEY is not configured"};
     if(messages.empty())return {false,{},"At least one chat message is required"};
     if(options.max_output_tokens==0||options.max_output_tokens>131072)return {false,{},"Generation token limit is outside supported limits"};
