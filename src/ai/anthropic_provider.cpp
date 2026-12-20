@@ -85,7 +85,7 @@ private:
         if(s_[p_]=='"') { std::string v; if(!string(v))return false; out.value=std::move(v); return true; }
         if(s_[p_]=='{') {
             ++p_; Json::Object o; ws(); if(take('}')){out.value=std::move(o);return true;}
-            do { std::string k; if(!string(k)||!take(':'))return false; Json v; if(!value(v,depth+1))return false; o.emplace_back(std::move(k),std::move(v)); ws(); if(take('}')){out.value=std::move(o);return true;} } while(take(','));
+            do { ws(); std::string k; if(!string(k)||!take(':'))return false; Json v; if(!value(v,depth+1))return false; o.emplace_back(std::move(k),std::move(v)); ws(); if(take('}')){out.value=std::move(o);return true;} } while(take(','));
             return false;
         }
         if(s_[p_]=='[') {
