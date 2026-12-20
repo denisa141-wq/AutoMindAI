@@ -9,7 +9,9 @@ def evaluate(base_model_id: str, adapter_path: str | None, eval_texts: list[str]
     if not 16 <= max_length <= 32768:
         raise ValueError("max_length must be between 16 and 32768")
     tokenizer = AutoTokenizer.from_pretrained(base_model_id, use_fast=True, trust_remote_code=False)
-    model = AutoModelForCausalLM.from_pretrained(base_model_id, torch_dtype="auto", device_map="auto", trust_remote_code=False)
+    dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float32
+    model = AutoModelForCausalLM.from_pretrained(base_model_id, torch_dtype=dtype,
+        device_map="auto", trust_remote_code=False)
     if adapter_path:
         model = PeftModel.from_pretrained(model, adapter_path)
     model.eval(); losses = []
