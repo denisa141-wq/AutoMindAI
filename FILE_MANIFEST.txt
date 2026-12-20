@@ -600,8 +600,8 @@ tests/sync_event_tests.cpp
 tests/test_agent_lightning_trajectory_export.py
 tests/test_anatomical_auxiliary_bones_contract.py
 tests/test_anatomical_skeleton_206_inventory.py
-tests/test_android_qml_theme_parity.py
 tests/test_anatomy_v2_archive_audit.py
+tests/test_android_qml_theme_parity.py
 tests/test_audio2face_ue_bridge_contract.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
