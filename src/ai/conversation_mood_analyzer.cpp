@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <string>
 #include <utility>
@@ -67,10 +66,42 @@ constexpr std::array<Rule, 54> kRules{{
     {"curious", 7}
 }};
 
-std::string normalize_ascii(std::string_view input) {
-    std::string result(input);
-    std::transform(result.begin(), result.end(), result.begin(),
-        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+// Lowercase ASCII and Russian Cyrillic UTF-8 without a locale-dependent
+// byte-wise tolower() call. UTF-8 bytes outside these explicitly supported
+// ranges are preserved unchanged.
+std::string normalize_utf8_case(std::string_view input) {
+    std::string result;
+    result.reserve(input.size());
+    for (std::size_t i = 0; i < input.size();) {
+        const auto first = static_cast<unsigned char>(input[i]);
+        if (first < 0x80U) {
+            result.push_back(static_cast<char>(
+                first >= 'A' && first <= 'Z' ? first + ('a' - 'A') : first));
+            ++i;
+            continue;
+        }
+
+        if (i + 1 < input.size()) {
+            const auto second = static_cast<unsigned char>(input[i + 1]);
+            // U+0410..U+042F (А..Я) -> U+0430..U+044F (а..я).
+            if (first == 0xD0U && second >= 0x90U && second <= 0x9FU) {
+                result.push_back(static_cast<char>(0xD1U));
+                result.push_back(static_cast<char>(second + 0x20U));
+                i += 2;
+                continue;
+            }
+            // U+0401 (Ё) -> U+0451 (ё).
+            if (first == 0xD0U && second == 0x81U) {
+                result.push_back(static_cast<char>(0xD1U));
+                result.push_back(static_cast<char>(0x91U));
+                i += 2;
+                continue;
+            }
+        }
+
+        result.push_back(static_cast<char>(first));
+        ++i;
+    }
     return result;
 }
 float clamp01(float value) noexcept { return std::clamp(value, 0.0F, 1.0F); }
