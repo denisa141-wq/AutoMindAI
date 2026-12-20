@@ -20,21 +20,10 @@ data class SharedHardwareSnapshot(
     val thermalState: SharedThermalState
 )
 
-enum class SharedThermalState {
-    UNKNOWN, NORMAL, WARM, HOT, CRITICAL
-}
-
-enum class AndroidPerformanceTier {
-    MINIMAL, BALANCED, HIGH
-}
-
-enum class AndroidAvatarMode {
-    TWO_DIMENSIONAL, THREE_DIMENSIONAL
-}
-
-enum class AndroidInferenceMode {
-    CLOUD_PREFERRED, HYBRID, LOCAL_PREFERRED
-}
+enum class SharedThermalState { UNKNOWN, NORMAL, WARM, HOT, CRITICAL }
+enum class AndroidPerformanceTier { MINIMAL, BALANCED, HIGH }
+enum class AndroidAvatarMode { TWO_DIMENSIONAL, THREE_DIMENSIONAL }
+enum class AndroidInferenceMode { CLOUD_PREFERRED, HYBRID, LOCAL_PREFERRED }
 
 data class AndroidRuntimeProfile(
     val tier: AndroidPerformanceTier,
@@ -81,9 +70,12 @@ fun AndroidHardwareSnapshot.selectAndroidRuntimeProfile(): AndroidRuntimeProfile
 
 fun SharedHardwareSnapshot.selectSharedRuntimeProfile(): AndroidRuntimeProfile {
     val memoryKnown = totalRamMb > 0L
-    val memoryConstrained =
-        (memoryKnown && totalRamMb < 4096L) ||
-            (availableRamMb > 0L && availableRamMb < 768L)
+    // Keep parity with C++: impossible available-RAM readings are treated as
+    // constrained telemetry, not as evidence of extra capacity.
+    val memoryConstrained = memoryKnown &&
+        (totalRamMb < 4096L ||
+            availableRamMb < 768L ||
+            availableRamMb > totalRamMb)
     val cpuConstrained = logicalCpuCores > 0 && logicalCpuCores < 4
     val thermallyConstrained = thermalState == SharedThermalState.WARM ||
         thermalState == SharedThermalState.HOT ||
