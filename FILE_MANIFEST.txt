@@ -251,6 +251,7 @@ docs/READY_MADE_SOLUTIONS_INTEGRATION_RU.md
 docs/RESOURCE_GOVERNOR.md
 docs/SAM3D_MHR_INFERENCE.md
 docs/SEMANTIC_MEMORY.md
+docs/SHARED_UI_DESIGN_SYSTEM.md
 docs/SKULL_REFERENCE_IMPORT_PLAN_RU.md
 docs/SMART_PHYSICAL_VALIDATION.md
 docs/SPEECH_STUDIO_ESTUARY_INTEGRATION_AUDIT_RU.md
@@ -290,6 +291,7 @@ experimental/python-memory-adapter/migrations/001_create_memory_schema.sql
 experimental/python-memory-adapter/postgres_memory_repository.py
 experimental/python-memory-adapter/tests/test_adapter_audit.py
 modules/README.md
+qml/AutoMindTheme.qml
 qml/Avatar3D.qml
 qml/Main.qml
 src/ai/agent_orchestrator.cpp
