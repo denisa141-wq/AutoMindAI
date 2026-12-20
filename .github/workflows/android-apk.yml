@@ -27,6 +27,7 @@ jobs:
   build:
     name: Build and unit-test Android APK
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -115,8 +116,9 @@ jobs:
         if: failure()
         run: |
           mkdir -p android/app/build/diagnostics
-          adb logcat -d -t 6000 > android/app/build/diagnostics/emulator-logcat.txt || true
-          find android/app/build/outputs/androidTest-results android/app/build/reports/androidTests -type f -name '*.xml' -print -exec cat {} \; 2>/dev/null || true
+          timeout 20s adb devices -l > android/app/build/diagnostics/adb-devices.txt 2>&1 || true
+          timeout 20s adb -s emulator-5554 logcat -d -t 6000 > android/app/build/diagnostics/emulator-logcat.txt 2>&1 || true
+          find android/app/build/outputs/androidTest-results android/app/build/reports/androidTests -type f -name '*.xml' -print -exec cat {} \\; 2>/dev/null || true
 
       - name: Upload emulator diagnostics
         if: always()
