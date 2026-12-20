@@ -24,14 +24,14 @@ class TermuxWorkerTests(unittest.TestCase):
         self.assertFalse((worker.CONFIG / "seen_issues.tmp").exists())
 
     def test_corrupt_state_fails_closed(self):
-        worker.CONFIG.mkdir(parents=True)
+        worker.CONFIG.mkdir(parents=True, exist_ok=True)
         worker.STATE_FILE.write_text("{broken", encoding="utf-8")
         with self.assertRaises(SystemExit):
             worker.load_state()
         self.assertEqual(worker.STATE_FILE.read_text(encoding="utf-8"), "{broken")
 
     def test_legacy_list_state_is_migrated(self):
-        worker.CONFIG.mkdir(parents=True)
+        worker.CONFIG.mkdir(parents=True, exist_ok=True)
         worker.STATE_FILE.write_text('[\"7\", \"8\"]', encoding="utf-8")
         state = worker.load_state()
         self.assertEqual(state["7"]["phase"], "done")
