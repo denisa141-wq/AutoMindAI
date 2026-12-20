@@ -13,7 +13,13 @@ import java.util.concurrent.TimeUnit
  * OkHttp's HttpUrl intentionally represents secure WebSocket URLs as HTTPS URLs,
  * so checking HttpUrl.scheme == "wss" rejects every valid secure endpoint.
  */
+private const val MAX_WEBSOCKET_ENDPOINT_CHARS = 2048
+private const val MAX_WEBSOCKET_MESSAGE_BYTES = 1024 * 1024
+
 internal fun validateWebSocketEndpoint(endpoint: String): String? {
+    if (endpoint.length > MAX_WEBSOCKET_ENDPOINT_CHARS) {
+        return "Некорректный WebSocket-адрес. Проверьте адрес сервера."
+    }
     val uri = try {
         URI(endpoint.trim())
     } catch (_: Exception) {
@@ -74,6 +80,11 @@ class ChatSocketClient(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (text.toByteArray(Charsets.UTF_8).size > MAX_WEBSOCKET_MESSAGE_BYTES) {
+                    onError("Ответ WebSocket превышает допустимый размер 1 МиБ.")
+                    webSocket.close(1009, "Message too large")
+                    return
+                }
                 onText(extractReply(text))
             }
 
@@ -93,7 +104,13 @@ class ChatSocketClient(
         onState("Подключение…")
     }
 
-    fun send(message: String): Boolean = webSocket?.send(message) ?: false
+    fun send(message: String): Boolean {
+        if (message.toByteArray(Charsets.UTF_8).size > MAX_WEBSOCKET_MESSAGE_BYTES) {
+            onError("Сообщение WebSocket превышает допустимый размер 1 МиБ.")
+            return false
+        }
+        return webSocket?.send(message) ?: false
+    }
 
     @Synchronized
     fun disconnect() {
