@@ -101,12 +101,8 @@ ConversationResult ConversationEngine::send(std::string user_text, std::stop_tok
         KnowledgeRetrievalSettings retrieval_settings;
         retrieval_settings.search.limit = settings_.max_semantic_knowledge_hits;
         retrieval_settings.context.max_documents = settings_.max_semantic_knowledge_hits;
-        const auto system_bytes = context.front().content.size();
-        const auto remaining_bytes = settings_.max_retrieved_context_bytes > system_bytes
-            ? settings_.max_retrieved_context_bytes - system_bytes : 0U;
-        retrieval_settings.context.max_context_bytes = std::min(
-            settings_.max_semantic_context_bytes, remaining_bytes);
-        if (retrieval_settings.context.max_context_bytes >= 128U) {
+        retrieval_settings.context.max_context_bytes = settings_.max_semantic_context_bytes;
+        if (retrieval_settings.context.max_context_bytes >= 256U) {
             const auto retrieved = retrieval_pipeline_->retrieve(
                 retrieval_query, *knowledge_store_, retrieval_settings);
             if (retrieved.success && !retrieved.citations.empty()) {
