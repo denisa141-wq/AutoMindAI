@@ -73,7 +73,6 @@ class DatasetBuilder:
             if not count:
                 raise ValueError("dataset is empty")
             DatasetValidator.validate(temp)
-            DatasetValidator.validate(temp)
             os.replace(temp, target)
             return target
         finally:
@@ -81,13 +80,16 @@ class DatasetBuilder:
 
     def build_from_conversations(self, records: list[dict], name="train.jsonl") -> Path:
         def rows():
+            groups = {}
             for index, item in enumerate(records, 1):
                 if not isinstance(item, dict):
                     raise ValueError(f"record {index}: expected object")
                 if item.get("consent") is not True or item.get("feedback") == "bad":
                     continue
+                source_group = str(item.get("conversation_id") or item.get("id") or f"record-{index}")
+                group_id = groups.setdefault(source_group, uuid.uuid4().hex)
                 yield {
-                    "conversation_id": uuid.uuid4().hex,
+                    "conversation_id": group_id,
                     "instruction": redact_basic_pii(item.get("system_prompt", "")),
                     "input": redact_basic_pii(item.get("user_input", "")),
                     "output": redact_basic_pii(item.get("assistant_output", "")),
