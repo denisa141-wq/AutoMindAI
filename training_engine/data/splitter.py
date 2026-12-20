@@ -1,0 +1,32 @@
+"""Deterministic group-aware JSONL split; records from one conversation never leak across splits."""
+from pathlib import Path
+import json, math, random, uuid
+from training_engine.data.builder import DatasetValidator
+
+def split_jsonl(source: Path, output_dir: Path, train=0.8, validation=0.1, test=0.1, seed=42):
+    ratios = (train, validation, test)
+    if any(not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0 for value in ratios):
+        raise ValueError("split ratios must be finite positive numbers")
+    if abs(sum(ratios) - 1.0) > 1e-9: raise ValueError("split ratios must sum to 1")
+    DatasetValidator.validate(source)
+    groups = {}
+    with Path(source).open("r", encoding="utf-8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            group = row.get("conversation_id") or uuid.uuid4().hex
+            groups.setdefault(group, []).append(row)
+    keys = sorted(groups); random.Random(seed).shuffle(keys)
+    if len(keys) < 3: raise ValueError("at least three distinct conversation groups are required")
+    n_train = max(1, min(len(keys) - 2, round(len(keys) * train)))
+    n_validation = max(1, min(len(keys) - n_train - 1, round(len(keys) * validation)))
+    assignments = {"train":keys[:n_train], "validation":keys[n_train:n_train+n_validation], "test":keys[n_train+n_validation:]}
+    target = Path(output_dir); target.mkdir(parents=True, exist_ok=True)
+    stats = {}
+    for name, group_ids in assignments.items():
+        path = target / f"{name}.jsonl"
+        temp = target / f".{name}.{uuid.uuid4().hex}.tmp"
+        with temp.open("x", encoding="utf-8") as stream:
+            for group_id in group_ids:
+                for row in groups[group_id]: stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\\n")
+        temp.replace(path); stats[name] = sum(len(groups[group_id]) for group_id in group_ids)
+    return stats
