@@ -56,11 +56,18 @@ class FailoverChatClient(
         local: Boolean
     ): String {
         val normalized = base.trim().trimEnd('/')
-        val isLoopback = normalized.startsWith("http://127.0.0.1") ||
-            normalized.startsWith("http://localhost") ||
-            normalized.startsWith("http://[::1]")
-        require(if (local) isLoopback else normalized.startsWith("https://")) {
-            if (local) "Локальный адрес должен указывать на loopback (127.0.0.1/localhost)."
+        val parsed = runCatching { java.net.URI(normalized) }.getOrElse {
+            throw IllegalArgumentException("Некорректный URL backend.")
+        }
+        require(parsed.userInfo == null && parsed.fragment == null && !parsed.host.isNullOrBlank()) {
+            "URL backend содержит недопустимые компоненты."
+        }
+        val isLoopback = parsed.scheme.equals("http", ignoreCase = true) &&
+            (parsed.host.equals("127.0.0.1", ignoreCase = true) ||
+                parsed.host.equals("localhost", ignoreCase = true))
+        val isSecureCloud = parsed.scheme.equals("https", ignoreCase = true)
+        require(if (local) isLoopback else isSecureCloud) {
+            if (local) "Локальный адрес должен использовать HTTP и точный loopback host (127.0.0.1/localhost)."
             else "Облачный адрес должен использовать HTTPS."
         }
         val endpoint = if (normalized.endsWith("/chat/completions")) normalized
