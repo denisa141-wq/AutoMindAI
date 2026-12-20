@@ -6,6 +6,14 @@ from training_engine.data.privacy import redact_basic_pii
 class DPOBuilder:
     REQUIRED = {"prompt", "chosen", "rejected"}
     @staticmethod
+    def _reject_duplicate_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result: raise ValueError(f"duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    @staticmethod
     def validate(path: Path) -> int:
         path = Path(path)
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 256 * 1024 * 1024:
@@ -15,7 +23,7 @@ class DPOBuilder:
             for line_no, line in enumerate(stream, 1):
                 if len(line.encode("utf-8")) > 1_048_576:
                     raise ValueError(f"line {line_no}: exceeds 1 MiB")
-                try: row = json.loads(line, parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)))
+                try: row = json.loads(line, parse_constant=lambda x: (_ for _ in ()).throw(ValueError(x)), object_pairs_hook=DPOBuilder._reject_duplicate_keys)
                 except (json.JSONDecodeError, ValueError) as exc:
                     raise ValueError(f"line {line_no}: invalid JSON: {exc}") from exc
                 if not isinstance(row, dict) or set(row) != DPOBuilder.REQUIRED:
