@@ -251,9 +251,13 @@ StoreResult ConversationEngine::add_knowledge(KnowledgeRecord record) {
     const auto indexed_record = record;
     const auto saved = knowledge_store_->upsert(std::move(record));
     if (!saved.success || !retrieval_pipeline_) return saved;
+    const auto graph_sync = retrieval_pipeline_->sync_graph(*knowledge_store_);
     const auto indexed = retrieval_pipeline_->index_record(indexed_record);
-    if (!indexed.success) {
-        return {true, "Knowledge saved; semantic index update is pending: " + indexed.error};
+    if (!graph_sync.success || !indexed.success) {
+        std::string warning = "Knowledge saved; ";
+        if (!graph_sync.success) warning += "knowledge graph sync pending: " + graph_sync.error + "; ";
+        if (!indexed.success) warning += "semantic index update pending: " + indexed.error;
+        return {true, std::move(warning)};
     }
     return saved;
 }
@@ -261,6 +265,8 @@ StoreResult ConversationEngine::add_knowledge(KnowledgeRecord record) {
 VectorIndexResult ConversationEngine::rebuild_semantic_knowledge_index() {
     if (!knowledge_store_) return {false, "Knowledge storage is not configured"};
     if (!retrieval_pipeline_) return {false, "Semantic retrieval is not configured"};
+    const auto graph_sync = retrieval_pipeline_->sync_graph(*knowledge_store_);
+    if (!graph_sync.success) return {false, "Knowledge graph sync failed: " + graph_sync.error};
     return retrieval_pipeline_->rebuild_index(*knowledge_store_);
 }
 
