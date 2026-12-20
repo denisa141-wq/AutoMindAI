@@ -14,6 +14,8 @@ def train_lora(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5
         raise ValueError("batch_size must be an integer between 1 and 64")
     if type(grad_accum) is not int or not 1 <= grad_accum <= 128:
         raise ValueError("grad_accum must be an integer between 1 and 128")
+    if type(lora_r) is not int or not 1 <= lora_r <= 256:
+        raise ValueError("lora_r must be an integer between 1 and 256")
     if isinstance(lr, bool) or not isinstance(lr, (int, float)) or not 0 < lr <= .01:
         raise ValueError("learning rate must be a finite number in (0, 0.01]")
     import math
