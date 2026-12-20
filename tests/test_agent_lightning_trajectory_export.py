@@ -52,6 +52,13 @@ class TrajectoryExportTests(unittest.TestCase):
             validate_record(item)
         self.assertEqual(validate_record(item, allow_creator_approved=True)["approval_id"], "approval-42")
 
+    def test_rejects_sensitive_approval_id(self):
+        item = self.record()
+        item["classification"] = "creator_approved"
+        item["approval_id"] = "api_key=leaked"
+        with self.assertRaisesRegex(TrajectoryError, "secret or personal identifier"):
+            validate_record(item, allow_creator_approved=True)
+
     def test_creator_approved_requires_approval_id(self):
         item = self.record()
         item["classification"] = "creator_approved"
@@ -91,6 +98,18 @@ class TrajectoryExportTests(unittest.TestCase):
             exported = json.loads(destination.read_text(encoding="utf-8"))
             self.assertEqual(exported["classification"], "synthetic")
             self.assertFalse(list(destination.parent.glob("*.tmp")))
+
+    def test_rejects_duplicate_json_keys(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "input.jsonl"
+            destination = root / "out.jsonl"
+            payload = json.dumps(self.record())
+            payload = payload[:-1] + ', "reward": 0.1}'
+            source.write_text(payload + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(TrajectoryError, "duplicate JSON key"):
+                export_jsonl(source, destination)
+            self.assertFalse(destination.exists())
 
     def test_rejects_whole_file_without_partial_output(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -73,6 +73,16 @@ def _scan_sensitive(text: str, field: str) -> None:
             raise TrajectoryError(f"{field} contains a secret or personal identifier pattern")
 
 
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject ambiguous JSON objects instead of silently accepting the last key."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise TrajectoryError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def validate_record(record: Any, *, allow_creator_approved: bool = False) -> dict[str, Any]:
     if not isinstance(record, dict):
         raise TrajectoryError("record must be a JSON object")
@@ -125,7 +135,8 @@ def validate_record(record: Any, *, allow_creator_approved: bool = False) -> dic
     elif classification == "creator_approved":
         if not allow_creator_approved:
             raise TrajectoryError("creator-approved data requires --allow-creator-approved")
-        _text(record.get("approval_id"), "approval_id", limit=128)
+        approval_id = _text(record.get("approval_id"), "approval_id", limit=128)
+        _scan_sensitive(approval_id, "approval_id")
     else:
         raise TrajectoryError("classification must be synthetic or creator_approved")
 
@@ -170,7 +181,7 @@ def export_jsonl(source: Path, destination: Path, *, allow_creator_approved: boo
             if not line.strip():
                 continue
             try:
-                parsed = json.loads(line)
+                parsed = json.loads(line, object_pairs_hook=_reject_duplicate_keys)
                 records.append(validate_record(parsed, allow_creator_approved=allow_creator_approved))
             except (json.JSONDecodeError, TrajectoryError) as exc:
                 raise TrajectoryError(f"line {line_number}: {exc}") from exc
