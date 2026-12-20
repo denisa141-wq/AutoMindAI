@@ -39,7 +39,7 @@ void missing_key_and_http_are_rejected(){
 }
 void handles_api_and_json_errors_without_key_leak(){
  auto t=std::make_shared<FakeTransport>();AnthropicSettings s;s.api_key="private";AnthropicProvider p(t,s);
- t->response={401,R"({"type":"error","error":{"type":"authentication_error","message":"Invalid API key"}})"};
+ t->response={401,R"({"type":"error","error":{"type":"authentication_error","message":"Invalid API key: private"}})"};
  auto r=p.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);CHECK(r.error.find("401")!=std::string::npos);CHECK(r.error.find("Invalid API key")!=std::string::npos);CHECK(r.error.find("private")==std::string::npos);
  t->response={200,R"({"content":[]})"};r=p.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);
  t->response={200,"{invalid"};r=p.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);
@@ -49,6 +49,8 @@ void cancellation_and_limits(){
  std::stop_source stop;stop.request_stop();auto r=p.generate_cancellable({{MessageRole::User,"hi"}},{},stop.get_token());CHECK(!r.success);CHECK(t->calls==0);
  GenerationOptions o;o.max_output_tokens=0;r=p.generate({{MessageRole::User,"hi"}},o);CHECK(!r.success);CHECK(t->calls==0);
  t->response={200,std::string(4U*1024U*1024U+1U,'x')};r=p.generate({{MessageRole::User,"hi"}},{});CHECK(!r.success);CHECK(r.error.find("4 MiB")!=std::string::npos);
+ std::vector<ChatMessage> huge{{MessageRole::User,std::string(4U*1024U*1024U+1U,'x')}};
+ r=p.generate(huge,{});CHECK(!r.success);CHECK(r.error.find("request exceeds")!=std::string::npos);
 }
 }
 int main(){request_mapping_and_response();missing_key_and_http_are_rejected();handles_api_and_json_errors_without_key_leak();cancellation_and_limits();if(failures){std::cerr<<failures<<" Anthropic tests failed\n";return 1;}std::cout<<"All Anthropic provider tests passed\n";return 0;}
