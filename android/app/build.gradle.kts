@@ -15,7 +15,9 @@ android {
         versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            // arm64-v8a is the production device ABI; x86_64 is required by the
+            // GitHub Actions Android emulator used for connected instrumentation tests.
+            abiFilters += listOf("arm64-v8a", "x86_64")
         }
         externalNativeBuild {
             cmake {
