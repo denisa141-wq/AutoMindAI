@@ -1039,6 +1039,14 @@ if(BUILD_TESTING)
             continue()
         endif()
 
+        # This contract test includes Qt headers and is created only by the
+        # explicit Qt desktop test block above. Never auto-add it to headless
+        # core builds through the generic *_tests.cpp glob.
+        if(test_name STREQUAL "training_orchestrator_contract_tests" AND
+           (NOT AUTOMINDAI_BUILD_QT_TRAINING_TESTS OR NOT TARGET automind_qt_training))
+            continue()
+        endif()
+
         if(NOT TARGET "${test_name}")
             add_executable("${test_name}" "${test_source}")
             target_link_libraries("${test_name}"
