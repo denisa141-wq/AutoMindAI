@@ -84,9 +84,10 @@ std::string normalize_utf8_case(std::string_view input) {
         if (i + 1 < input.size()) {
             const auto second = static_cast<unsigned char>(input[i + 1]);
             // U+0410..U+042F (А..Я) -> U+0430..U+044F (а..я).
-            if (first == 0xD0U && second >= 0x90U && second <= 0x9FU) {
+            if (first == 0xD0U && second >= 0x90U && second <= 0xAFU) {
                 result.push_back(static_cast<char>(0xD1U));
-                result.push_back(static_cast<char>(second + 0x20U));
+                result.push_back(static_cast<char>(
+                    second <= 0x9FU ? second + 0x20U : second - 0x20U));
                 i += 2;
                 continue;
             }
