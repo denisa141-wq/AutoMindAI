@@ -626,6 +626,7 @@ tests/test_skull_mhr126_pose_audit.py
 tests/test_skull_mhr_contract.py
 tests/test_skull_pair_symmetry_diagnostic.py
 tests/test_stage_visible_human_skull_safety.py
+tests/test_synthetic_trajectory_factory.py
 tests/test_unreal_companion_client_contract.py
 tests/test_unreal_engine_compatibility_policy.py
 tests/test_unreal_face_curve_driver_contract.py
@@ -696,6 +697,7 @@ tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
+tools/learning/agent_lightning/synthetic_trajectory_factory.py
 tools/learning/agent_lightning/trajectory_export.py
 tools/learning/avatar_realism/realism_profile.json
 tools/learning/avatar_realism/scene_audit_contract.py

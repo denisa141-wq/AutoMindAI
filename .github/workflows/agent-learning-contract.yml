@@ -6,11 +6,13 @@ on:
     paths:
       - "tools/learning/agent_lightning/**"
       - "tests/test_agent_lightning_trajectory_export.py"
+      - "tests/test_synthetic_trajectory_factory.py"
       - ".github/workflows/agent-learning-contract.yml"
   pull_request:
     paths:
       - "tools/learning/agent_lightning/**"
       - "tests/test_agent_lightning_trajectory_export.py"
+      - "tests/test_synthetic_trajectory_factory.py"
       - ".github/workflows/agent-learning-contract.yml"
 
 permissions:
@@ -24,7 +26,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile trajectory exporter
-        run: python -m py_compile tools/learning/agent_lightning/trajectory_export.py
+      - name: Compile trajectory tools
+        run: python -m py_compile tools/learning/agent_lightning/trajectory_export.py tools/learning/agent_lightning/synthetic_trajectory_factory.py
       - name: Run trajectory contract tests
         run: python -m unittest discover -s tests -p "test_agent_lightning_trajectory_export.py" -v
+      - name: Run synthetic trajectory factory tests
+        run: python -m unittest discover -s tests -p "test_synthetic_trajectory_factory.py" -v
