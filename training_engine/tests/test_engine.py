@@ -56,6 +56,19 @@ def test_dpo_builder_round_trip_and_rejects_bad_pairs(tmp_path):
         DPOBuilder(tmp_path).build([{"prompt":"q", "chosen":"", "rejected":"no"}], "bad.jsonl")
 
 
+def test_dpo_builder_rejects_identical_preferences_in_build_and_validation(tmp_path):
+    builder = DPOBuilder(tmp_path)
+    with pytest.raises(ValueError, match="must differ"):
+        builder.build([{"prompt":"q", "chosen":"same", "rejected":"same"}], "identical.jsonl")
+
+    path = tmp_path / "identical-existing.jsonl"
+    path.write_text(json.dumps({
+        "prompt":"q", "chosen":"same", "rejected":"same"
+    }) + "\\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="must differ"):
+        DPOBuilder.validate(path)
+
+
 def test_checkpoint_register_is_candidate_and_requires_approval(tmp_path):
     source = tmp_path / "adapter"
     source.mkdir()
