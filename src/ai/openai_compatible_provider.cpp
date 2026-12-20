@@ -1,10 +1,12 @@
 #include "ai/openai_compatible_provider.hpp"
+#include "ai/openai_compatible_embedding_provider.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cctype>
 #include <cmath>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <variant>
@@ -392,6 +394,115 @@ GenerationResult OpenAICompatibleProvider::generate_cancellable(
         return {false, {}, "AI API returned an invalid or unsupported chat completion JSON response"};
     }
     return {true, std::move(answer), {}};
+}
+
+
+namespace {
+std::string make_embeddings_endpoint(std::string base_url) {
+    while (!base_url.empty() && base_url.back() == '/') base_url.pop_back();
+    constexpr const char* suffix = "/embeddings";
+    constexpr std::size_t suffix_size = sizeof("/embeddings") - 1U;
+    if (base_url.size() >= suffix_size &&
+        base_url.compare(base_url.size() - suffix_size, suffix_size, suffix) == 0) {
+        return base_url;
+    }
+    return base_url + suffix;
+}
+
+std::string make_embedding_request_body(const std::string& model,
+                                        const std::string& input) {
+    return "{\"model\":\"" + json_escape(model) +
+           "\",\"input\":\"" + json_escape(input) + "\"}";
+}
+
+std::vector<float> extract_embedding(const std::string& body) {
+    JsonValue root;
+    if (!JsonParser(body).parse(root)) {
+        throw std::runtime_error("Embedding API returned invalid JSON");
+    }
+    const auto* data_value = object_field(root, "data");
+    const auto* data = data_value
+        ? std::get_if<JsonValue::Array>(&data_value->value) : nullptr;
+    if (!data || data->size() != 1U) {
+        throw std::runtime_error("Embedding API response must contain exactly one data item");
+    }
+    const auto* embedding_value = object_field(data->front(), "embedding");
+    const auto* embedding = embedding_value
+        ? std::get_if<JsonValue::Array>(&embedding_value->value) : nullptr;
+    if (!embedding || embedding->empty() || embedding->size() > 65536U) {
+        throw std::runtime_error("Embedding API returned an invalid vector dimension");
+    }
+
+    std::vector<float> result;
+    result.reserve(embedding->size());
+    for (const auto& component : *embedding) {
+        const auto* number = std::get_if<double>(&component.value);
+        if (!number || !std::isfinite(*number) ||
+            *number > static_cast<double>(std::numeric_limits<float>::max()) ||
+            *number < -static_cast<double>(std::numeric_limits<float>::max())) {
+            throw std::runtime_error("Embedding API returned a non-numeric or non-finite vector component");
+        }
+        result.push_back(static_cast<float>(*number));
+    }
+    return result;
+}
+} // namespace
+
+OpenAICompatibleEmbeddingProvider::OpenAICompatibleEmbeddingProvider(
+    std::shared_ptr<IHttpTransport> transport, OpenAICompatibleSettings settings)
+    : transport_(std::move(transport)), settings_(std::move(settings)) {
+    if (!transport_) throw std::invalid_argument("HTTP transport is required");
+    if (settings_.base_url.empty()) throw std::invalid_argument("Embedding API base URL is required");
+    if (settings_.model.empty()) throw std::invalid_argument("Embedding model name is required");
+    if (settings_.timeout.count() <= 0) settings_.timeout = std::chrono::milliseconds{30000};
+}
+
+std::string OpenAICompatibleEmbeddingProvider::id() const {
+    return "openai-compatible-embedding:" + settings_.model + "@" + settings_.base_url;
+}
+
+std::vector<float> OpenAICompatibleEmbeddingProvider::embed(const std::string& text) {
+    if (text.empty()) throw std::invalid_argument("Embedding input must not be empty");
+    constexpr std::size_t max_input_bytes = 64U * 1024U;
+    if (text.size() > max_input_bytes) {
+        throw std::invalid_argument("Embedding input exceeds the 64 KiB safety limit");
+    }
+
+    const bool local_loopback = is_loopback_http_endpoint(settings_.base_url);
+    if (!local_loopback && !is_https_endpoint(settings_.base_url)) {
+        throw std::runtime_error("Non-loopback embedding endpoints must use HTTPS");
+    }
+    if (settings_.api_key.empty() && !local_loopback) {
+        throw std::runtime_error("API key is not configured for a non-local embedding endpoint");
+    }
+
+    HttpRequest request;
+    request.url = make_embeddings_endpoint(settings_.base_url);
+    request.timeout = settings_.timeout;
+    if (!settings_.api_key.empty()) {
+        request.headers.emplace_back("Authorization", "Bearer " + settings_.api_key);
+    }
+    request.headers.emplace_back("Content-Type", "application/json");
+    request.headers.emplace_back("Accept", "application/json");
+    request.body = make_embedding_request_body(settings_.model, text);
+
+    const auto response = transport_->post(request);
+    constexpr std::size_t max_response_bytes = 4U * 1024U * 1024U;
+    if (response.body.size() > max_response_bytes) {
+        throw std::runtime_error("Embedding API response exceeds the 4 MiB safety limit");
+    }
+    if (response.status_code == 0) {
+        throw std::runtime_error(response.transport_error.empty()
+            ? "Embedding API transport failed before receiving an HTTP response"
+            : response.transport_error);
+    }
+    if (response.status_code < 200 || response.status_code >= 300) {
+        auto message = json_error_message(response.body);
+        if (message.empty()) message = "HTTP request failed";
+        throw std::runtime_error("Embedding API error (HTTP " +
+            std::to_string(response.status_code) + "): " + message);
+    }
+    return extract_embedding(response.body);
 }
 
 } // namespace automind::ai

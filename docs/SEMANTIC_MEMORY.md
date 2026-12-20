@@ -19,3 +19,18 @@ The application must present both source statements and obtain user approval bef
 change to persistent memory.
 
 The vector index is a cache. `LocalKnowledgeStore` remains the source of truth.
+
+
+## OpenAI-compatible embedding adapter
+
+`OpenAICompatibleEmbeddingProvider` implements the existing `IEmbeddingProvider`
+contract through the configured `IHttpTransport`. It calls the provider's
+`/embeddings` endpoint and validates the response shape, vector dimensions,
+finite numeric values, input size and response size. Loopback HTTP is allowed;
+non-loopback endpoints require HTTPS and an API key. The adapter does not
+download or select a model.
+
+The adapter is a provider implementation, not yet an application integration.
+The desktop `ConversationEngine` still uses lexical retrieval unless a
+caller explicitly constructs and connects a semantic/vector retrieval path.
+The configured embedding model must be installed and tested separately.
