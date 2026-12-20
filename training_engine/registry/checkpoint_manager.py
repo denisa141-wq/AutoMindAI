@@ -46,7 +46,7 @@ class CheckpointManager:
             info = item.lstat()
             if stat.S_ISLNK(info.st_mode) or not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
                 raise ValueError("candidate contains a symlink or special file")
-            if stat.S_ISREG(info.st_mode) and item.name != "manifest.sha256.json":
+            if stat.S_ISREG(info.st_mode) and item != directory / "manifest.sha256.json":
                 digest = hashlib.sha256()
                 with item.open("rb") as stream:
                     for chunk in iter(lambda: stream.read(1024 * 1024), b""): digest.update(chunk)
@@ -111,15 +111,16 @@ class CheckpointManager:
         return self.activate(version, approval_id, expected_approval)
 
     def active_path(self):
-        active_file = self.root / "active.json"
-        if active_file.is_symlink(): raise RuntimeError("active checkpoint pointer must not be a symlink")
-        if not active_file.exists(): return None
-        try: active = json.loads(active_file.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc: raise RuntimeError("active checkpoint metadata is corrupt") from exc
-        version = active.get("version") if isinstance(active, dict) else None
-        path = self._validated(version)
-        if active.get("path") != str(path): raise RuntimeError("active checkpoint path invalid")
-        return str(path)
+        with self.lock:
+            active_file = self.root / "active.json"
+            if active_file.is_symlink(): raise RuntimeError("active checkpoint pointer must not be a symlink")
+            if not active_file.exists(): return None
+            try: active = json.loads(active_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc: raise RuntimeError("active checkpoint metadata is corrupt") from exc
+            version = active.get("version") if isinstance(active, dict) else None
+            path = self._validated(version)
+            if active.get("path") != str(path): raise RuntimeError("active checkpoint path invalid")
+            return str(path)
 
     def list_versions(self):
         with self.lock: return [entry["version"] for entry in self._load()]
