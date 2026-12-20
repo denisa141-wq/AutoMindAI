@@ -1,14 +1,14 @@
 """Deterministic group-aware JSONL split; records from one conversation never leak across splits."""
 from pathlib import Path
-import json, math, random, uuid
-from training_engine.data.builder import DatasetValidator
+import hashlib, json, math, os, random, uuid
+from training_engine.data.builder import validate_synthetic_manifest
 
 def split_jsonl(source: Path, output_dir: Path, train=0.8, validation=0.1, test=0.1, seed=42):
     ratios = (train, validation, test)
     if any(not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0 for value in ratios):
         raise ValueError("split ratios must be finite positive numbers")
     if abs(sum(ratios) - 1.0) > 1e-9: raise ValueError("split ratios must sum to 1")
-    DatasetValidator.validate(source)
+    validate_synthetic_manifest(source, "sft")
     groups = {}
     with Path(source).open("r", encoding="utf-8") as stream:
         for line in stream:
@@ -30,5 +30,17 @@ def split_jsonl(source: Path, output_dir: Path, train=0.8, validation=0.1, test=
         with temp.open("x", encoding="utf-8") as stream:
             for group_id in group_ids:
                 for row in groups[group_id]: stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
-        temp.replace(path); stats[name] = sum(len(groups[group_id]) for group_id in group_ids)
+        temp.replace(path)
+        count = sum(len(groups[group_id]) for group_id in group_ids)
+        sidecar = Path(str(path) + ".manifest.json")
+        sidecar_temp = target / f".{sidecar.name}.{uuid.uuid4().hex}.tmp"
+        manifest = {"schema_version":1, "dataset_type":"sft", "classification":"synthetic",
+                    "source":"agent_lightning_trajectory_export",
+                    "dataset_sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
+                    "record_count":count}
+        with sidecar_temp.open("x", encoding="utf-8") as stream:
+            json.dump(manifest, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            stream.flush(); os.fsync(stream.fileno())
+        sidecar_temp.replace(sidecar)
+        stats[name] = count
     return stats
