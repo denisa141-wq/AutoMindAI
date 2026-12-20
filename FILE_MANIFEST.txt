@@ -300,6 +300,8 @@ src/ai/conflict_detection.cpp
 src/ai/conflict_detection.hpp
 src/ai/conversation_engine.cpp
 src/ai/conversation_engine.hpp
+src/ai/conversation_mood_analyzer.cpp
+src/ai/conversation_mood_analyzer.hpp
 src/ai/conversation_turn_coordinator.cpp
 src/ai/conversation_turn_coordinator.hpp
 src/ai/data_governance.cpp
@@ -530,6 +532,7 @@ tests/config_invalid_assistant.ini
 tests/config_invalid_autoload.ini
 tests/conflict_detection_tests.cpp
 tests/conversation_hybrid_retrieval_tests.cpp
+tests/conversation_mood_analyzer_tests.cpp
 tests/conversation_turn_coordinator_tests.cpp
 tests/core_tests.cpp
 tests/data_governance_tests.cpp
