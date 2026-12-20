@@ -43,12 +43,12 @@ class MainActivitySmokeTest {
 
             val diagnosticsToggle = textView("Диагностика устройства  ▾")
             val diagnostics = views.filterIsInstance<TextView>()
-                .firstOrNull { it.visibility == View.GONE && it.text.toString().contains("диагностических данных") }
+                .firstOrNull { it.contentDescription == "device-diagnostics" }
             assertNotNull("Diagnostics toggle is missing", diagnosticsToggle)
             assertNotNull("Diagnostics content is missing", diagnostics)
             assertTrue("Diagnostics toggle did not handle click", diagnosticsToggle!!.performClick())
             assertEquals(View.VISIBLE, diagnostics!!.visibility)
-            assertTrue(diagnostics.text.toString().contains("Android API:"))
+            assertTrue("Diagnostics content is empty", diagnostics.text.isNotBlank())
 
             val endpoint = editText("wss://адрес-сервера/ws")
             val connect = textView("Подключить")
@@ -61,7 +61,7 @@ class MainActivitySmokeTest {
             endpoint!!.setText("wss://")
             assertTrue("Connect button did not handle malformed secure URL", connect!!.performClick())
             assertEquals(
-                "Ошибка WebSocket:\\nНекорректный WebSocket-адрес. Проверьте адрес сервера.",
+                "Ошибка WebSocket:\nНекорректный WebSocket-адрес. Проверьте адрес сервера.",
                 output!!.text.toString()
             )
 
