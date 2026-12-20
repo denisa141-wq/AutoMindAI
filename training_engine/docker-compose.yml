@@ -1,0 +1,22 @@
+services:
+  training-gateway:
+    build:
+      context: ..
+      dockerfile: training_engine/Dockerfile
+    command: ["uvicorn", "training_engine.gateway.app:app", "--host", "0.0.0.0", "--port", "8765"]
+    environment:
+      AUTOMINDAI_TRAINING_ROOT: /var/lib/automindai-training
+      AUTOMINDAI_API_KEY: ${AUTOMINDAI_API_KEY:?Set a strong AUTOMINDAI_API_KEY in the host environment}
+      AUTOMINDAI_ENABLE_CONVERSATION_CAPTURE: "0"
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ${AUTOMINDAI_TRAINING_DATA:-./training-data}:/var/lib/automindai-training
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
