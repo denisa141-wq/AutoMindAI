@@ -1,6 +1,6 @@
 """Atomic JSONL dataset creation and strict validation."""
 from pathlib import Path
-import json, os, re, uuid
+import hashlib, json, os, re, uuid
 from training_engine.data.privacy import redact_basic_pii
 
 class DatasetValidator:
@@ -56,7 +56,7 @@ class DatasetBuilder:
         self.output_dir = Path(output_dir).resolve()
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
-    def _write(self, rows, name: str) -> Path:
+    def _write(self, rows, name: str, classification="unverified", source="manual_builder") -> Path:
         if Path(name).name != name or not name.endswith(".jsonl"):
             raise ValueError("name must be a plain .jsonl filename")
         target = self.output_dir / name
@@ -72,8 +72,23 @@ class DatasetBuilder:
                 stream.flush(); os.fsync(stream.fileno())
             if not count:
                 raise ValueError("dataset is empty")
-            DatasetValidator.validate(temp)
+            stats = DatasetValidator.validate(temp)
+            digest = hashlib.sha256(temp.read_bytes()).hexdigest()
             os.replace(temp, target)
+            manifest = {"schema_version":1, "classification":classification,
+                        "source":source, "dataset_sha256":digest,
+                        "record_count":stats["lines"]}
+            sidecar = Path(str(target) + ".manifest.json")
+            if sidecar.is_symlink():
+                raise ValueError("refusing to replace a dataset manifest symlink")
+            sidecar_temp = sidecar.with_name(f".{sidecar.name}.{uuid.uuid4().hex}.tmp")
+            try:
+                with sidecar_temp.open("x", encoding="utf-8") as stream:
+                    json.dump(manifest, stream, ensure_ascii=False, indent=2, allow_nan=False)
+                    stream.flush(); os.fsync(stream.fileno())
+                os.replace(sidecar_temp, sidecar)
+            finally:
+                sidecar_temp.unlink(missing_ok=True)
             return target
         finally:
             temp.unlink(missing_ok=True)
@@ -117,3 +132,25 @@ class DatasetBuilder:
                         "output": redact_basic_pii(turn.get("assistant_response", "")),
                     }
         return self._write(rows(), name)
+
+
+def validate_synthetic_manifest(dataset_path: Path) -> dict:
+    dataset_path = Path(dataset_path)
+    sidecar = Path(str(dataset_path) + ".manifest.json")
+    if sidecar.is_symlink() or not sidecar.is_file():
+        raise ValueError("synthetic dataset manifest is required")
+    try:
+        manifest = json.loads(sidecar.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError("dataset manifest is unreadable") from exc
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+        raise ValueError("unsupported dataset manifest schema")
+    if manifest.get("classification") != "synthetic":
+        raise ValueError("only synthetic datasets are accepted by default")
+    stats = DatasetValidator.validate(dataset_path)
+    digest = hashlib.sha256(dataset_path.read_bytes()).hexdigest()
+    if manifest.get("dataset_sha256") != digest or manifest.get("record_count") != stats["lines"]:
+        raise ValueError("dataset manifest does not match dataset content")
+    if manifest.get("source") != "agent_lightning_trajectory_export":
+        raise ValueError("dataset provenance is not allowlisted")
+    return manifest
