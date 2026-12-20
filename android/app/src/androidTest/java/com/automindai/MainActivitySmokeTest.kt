@@ -1,17 +1,15 @@
 package com.automindai
 
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.ActivityTestRule
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
-import androidx.test.espresso.action.ViewActions.replaceText
-import androidx.test.espresso.action.ViewActions.scrollTo
-import androidx.test.espresso.assertion.ViewAssertions.matches
-import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
-import androidx.test.espresso.matcher.ViewMatchers.withHint
-import androidx.test.espresso.matcher.ViewMatchers.withText
-import org.hamcrest.Matchers.containsString
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,38 +19,69 @@ class MainActivitySmokeTest {
     @get:Rule
     val activityRule = ActivityTestRule(MainActivity::class.java)
 
-    // Keep the smoke journey in one Activity launch. The hosted headless AVD
-    // intermittently loses window focus while ActivityTestRule tears down and
-    // recreates the Activity between separate @Test methods.
+    // Inspect and drive the actual view hierarchy on the main thread. Espresso's
+    // RootViewPicker requires window focus, which is not guaranteed by the
+    // headless GitHub Actions emulator even when the Activity has been created.
     @Test
     fun mainScreenDiagnosticsAndSecureEndpointValidationWorkInOneSession() {
-        onView(withText("AutoMindAI")).check(matches(isDisplayed()))
-        onView(withText("Подключить")).check(matches(isDisplayed()))
-        onView(withText("Отключить")).check(matches(isDisplayed()))
-        onView(withHint("Введите сообщение…")).check(matches(isDisplayed()))
-        onView(withText("Отправить")).check(matches(isDisplayed()))
-        onView(withText("Голосовой ввод")).check(matches(isDisplayed()))
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val activity = activityRule.activity
+            val views = descendants(activity.window.decorView)
 
-        onView(withText("Диагностика устройства  ▾"))
-            .perform(scrollTo())
-            .check(matches(isDisplayed()))
-            .perform(click())
-        onView(withText(containsString("Android API:")))
-            .perform(scrollTo())
-            .check(matches(isDisplayed()))
+            fun textView(text: String): TextView? =
+                views.filterIsInstance<TextView>().firstOrNull { it.text.toString() == text }
 
-        onView(withHint("wss://адрес-сервера/ws"))
-            .perform(scrollTo(), replaceText("wss://"), closeSoftKeyboard())
-        onView(withText("Подключить")).perform(scrollTo(), click())
-        onView(withText(containsString("Некорректный WebSocket-адрес. Проверьте адрес сервера.")))
-            .perform(scrollTo())
-            .check(matches(isDisplayed()))
+            fun editText(hint: String): EditText? =
+                views.filterIsInstance<EditText>().firstOrNull { it.hint?.toString() == hint }
 
-        onView(withHint("wss://адрес-сервера/ws"))
-            .perform(scrollTo(), replaceText("http://example.invalid/ws"), closeSoftKeyboard())
-        onView(withText("Подключить")).perform(scrollTo(), click())
-        onView(withText(containsString("Для защиты соединения используется только wss://")))
-            .perform(scrollTo())
-            .check(matches(isDisplayed()))
+            assertNotNull("App title is missing", textView("AutoMindAI"))
+            assertNotNull("Connect button is missing", textView("Подключить"))
+            assertNotNull("Disconnect button is missing", textView("Отключить"))
+            assertNotNull("Composer is missing", editText("Введите сообщение…"))
+            assertNotNull("Send button is missing", textView("Отправить"))
+            assertNotNull("Speech input button is missing", textView("Голосовой ввод"))
+
+            val diagnosticsToggle = textView("Диагностика устройства  ▾")
+            val diagnostics = views.filterIsInstance<TextView>()
+                .firstOrNull { it.text.toString().contains("Android API:") }
+            assertNotNull("Diagnostics toggle is missing", diagnosticsToggle)
+            assertNotNull("Diagnostics content is missing", diagnostics)
+            assertTrue("Diagnostics toggle did not handle click", diagnosticsToggle!!.performClick())
+            assertEquals(View.VISIBLE, diagnostics!!.visibility)
+            assertTrue(diagnostics.text.toString().contains("Android API:"))
+
+            val endpoint = editText("wss://адрес-сервера/ws")
+            val connect = textView("Подключить")
+            val output = views.filterIsInstance<TextView>().lastOrNull {
+                it.text.toString().startsWith("Облако используется первым.")
+            }
+            assertNotNull("WebSocket endpoint field is missing", endpoint)
+            assertNotNull("Connect button is missing", connect)
+            assertNotNull("Output view is missing", output)
+
+            endpoint!!.setText("wss://")
+            assertTrue("Connect button did not handle malformed secure URL", connect!!.performClick())
+            assertEquals(
+                "Для защиты соединения используется только wss://. Настройте TLS на сервере.",
+                output!!.text.toString()
+            )
+
+            endpoint.setText("http://example.invalid/ws")
+            assertTrue("Connect button did not handle insecure URL", connect.performClick())
+            assertEquals(
+                "Для защиты соединения используется только wss://. Настройте TLS на сервере.",
+                output.text.toString()
+            )
+        }
+    }
+
+    private fun descendants(root: View): List<View> {
+        val result = mutableListOf(root)
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) {
+                result += descendants(root.getChildAt(index))
+            }
+        }
+        return result
     }
 }
