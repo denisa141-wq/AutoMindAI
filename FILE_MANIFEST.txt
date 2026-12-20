@@ -752,6 +752,7 @@ training_engine/data/dpo_builder.py
 training_engine/data/privacy.py
 training_engine/data/recorder.py
 training_engine/data/splitter.py
+training_engine/data/synthetic_import.py
 training_engine/docker-compose.yml
 training_engine/eval/__init__.py
 training_engine/eval/evaluator.py
