@@ -84,10 +84,19 @@ class FailoverChatClient(
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            require(response.toByteArray(Charsets.UTF_8).size <= 4 * 1024 * 1024) {
-                "Ответ превышает лимит 4 МиБ."
-            }
+            val response = stream?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 4 * 1024 * 1024) { "Ответ превышает лимит 4 МиБ." }
+                    output.write(buffer, 0, count)
+                }
+                output.toString("UTF-8")
+            }.orEmpty()
             if (status !in 200..299) {
                 val detail = runCatching {
                     JSONObject(response).optJSONObject("error")?.optString("message")
