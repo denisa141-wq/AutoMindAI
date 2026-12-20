@@ -11,6 +11,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/avatar-realism-learning.yml
+.github/workflows/blender-anatomy-stl-import.yml
 .github/workflows/blender-avatar-prototype.yml
 .github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/bonehub-skull-provenance.yml
@@ -594,6 +595,7 @@ tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_realism_profile.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_scene_audit.py
+tests/test_safe_extract_zip.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
@@ -667,6 +669,7 @@ tools/attach_visible_human_skull_to_mhr126.py
 tools/audit_anatomy_v2_archive.py
 tools/audit_existing_avatar_glb.py
 tools/audit_existing_avatar_scene.py
+tools/import_anatomy_into_base_scene.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
 tools/audit_mhr_bind_pose.py
@@ -716,6 +719,7 @@ tools/qwen3_tts_worker.py
 tools/render_attached_skull_mhr126_prototype.py
 tools/render_mhr_skeleton_preview.py
 tools/render_skull_component_review.py
+tools/safe_extract_zip.py
 tools/sam3d_mhr_worker.py
 tools/setup_canora_voice.ps1
 tools/setup_qwen3_tts.ps1
