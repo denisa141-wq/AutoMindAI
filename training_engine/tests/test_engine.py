@@ -64,7 +64,7 @@ def test_dpo_builder_rejects_identical_preferences_in_build_and_validation(tmp_p
     path = tmp_path / "identical-existing.jsonl"
     path.write_text(json.dumps({
         "prompt":"q", "chosen":"same", "rejected":"same"
-    }) + "\\n", encoding="utf-8")
+    }) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="must differ"):
         DPOBuilder.validate(path)
 
