@@ -1,0 +1,67 @@
+package com.automindai.ai
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/** Stores the cloud API key encrypted with a non-exportable Android Keystore AES key. */
+class EncryptedAiSettings(context: Context) {
+    private val preferences = context.getSharedPreferences("ai_connection_settings", Context.MODE_PRIVATE)
+
+    fun saveApiKey(value: String) {
+        if (value.isBlank()) {
+            preferences.edit().remove(KEY_CIPHERTEXT).remove(KEY_IV).apply()
+            return
+        }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        preferences.edit()
+            .putString(KEY_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(KEY_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .apply()
+    }
+
+    fun readApiKey(): String {
+        val ivValue = preferences.getString(KEY_IV, null) ?: return ""
+        val encryptedValue = preferences.getString(KEY_CIPHERTEXT, null) ?: return ""
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            getOrCreateKey(),
+            GCMParameterSpec(128, Base64.decode(ivValue, Base64.NO_WRAP))
+        )
+        return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
+    }
+
+    private fun getOrCreateKey(): SecretKey = synchronized(LOCK) {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey(ALIAS, null) as? SecretKey) ?: run {
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+            generator.init(
+                KeyGenParameterSpec.Builder(
+                    ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setRandomizedEncryptionRequired(true)
+                    .build()
+            )
+            generator.generateKey()
+        }
+    }
+
+    private companion object {
+        const val ALIAS = "com.automindai.ai.settings.aes.v1"
+        const val TRANSFORMATION = "AES/GCM/NoPadding"
+        const val KEY_IV = "api_key_iv"
+        const val KEY_CIPHERTEXT = "api_key_ciphertext"
+        val LOCK = Any()
+    }
+}
