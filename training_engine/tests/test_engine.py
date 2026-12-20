@@ -128,7 +128,7 @@ def test_dataset_validator_rejects_sensitive_text(tmp_path):
     path = tmp_path / "sensitive.jsonl"
     path.write_text(json.dumps({
         "instruction": "", "input": "VIN 1HGCM82633A004352", "output": "answer"
-    }) + "\\n", encoding="utf-8")
+    }) + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="PII or secret"):
         DatasetValidator.validate(path)
 
