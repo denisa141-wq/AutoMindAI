@@ -9,7 +9,7 @@ from starlette.responses import JSONResponse
 from filelock import FileLock, Timeout
 
 from training_engine.data.recorder import ConversationRecorder
-from training_engine.data.builder import DatasetValidator
+from training_engine.data.builder import DatasetValidator, validate_synthetic_manifest
 from training_engine.data.dpo_builder import DPOBuilder
 from training_engine.registry.checkpoint_manager import CheckpointManager
 
@@ -149,6 +149,7 @@ def _safe_dataset_snapshot(raw_path: str, job_id: str) -> Path:
         raise ValueError("dataset must be a regular file directly inside datasets directory")
     if supplied.parent.resolve() != DATASETS.resolve():
         raise ValueError("dataset must be directly inside configured datasets directory")
+    validate_synthetic_manifest(supplied)
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
     descriptor = os.open(str(supplied), flags)
     staged = JOBS / f"{job_id}.dataset.jsonl"
@@ -162,8 +163,14 @@ def _safe_dataset_snapshot(raw_path: str, job_id: str) -> Path:
         with os.fdopen(descriptor, "rb", closefd=True) as source, os.fdopen(target_fd, "wb") as target:
             shutil.copyfileobj(source, target, length=1024 * 1024)
             target.flush(); os.fsync(target.fileno())
-        if staged.stat().st_size > DatasetValidator.MAX_DATASET_BYTES:
-            raise ValueError("dataset exceeds 256 MiB gateway limit")
+        staged_manifest = Path(str(staged) + ".manifest.json")
+        source_manifest = Path(str(supplied) + ".manifest.json")
+        manifest_bytes = source_manifest.read_bytes()
+        manifest_fd = os.open(str(staged_manifest), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        with os.fdopen(manifest_fd, "wb") as manifest_stream:
+            manifest_stream.write(manifest_bytes)
+            manifest_stream.flush(); os.fsync(manifest_stream.fileno())
+        validate_synthetic_manifest(staged)
         return staged
     except Exception:
         with suppress(OSError): os.close(descriptor)
@@ -181,7 +188,9 @@ def _recover_interrupted_jobs():
                 state.update({"status":"failed", "error":"worker restarted before completion",
                               "finished_at":time.time(), "recovered":True})
                 _atomic_json(path, state)
-                (JOBS / f"{path.stem}.dataset.jsonl").unlink(missing_ok=True)
+                staged = JOBS / f"{path.stem}.dataset.jsonl"
+                staged.unlink(missing_ok=True)
+                Path(str(staged) + ".manifest.json").unlink(missing_ok=True)
                 recovered += 1
         except (OSError, json.JSONDecodeError, TypeError):
             logger.exception("Could not recover job state %s", path.name)
@@ -251,11 +260,13 @@ def start_training(req: TrainRequest, background: BackgroundTasks):
     ready, reason = _ml_ready(req.use_qlora, req.mode)
     if not ready:
         staged.unlink(missing_ok=True)
+        Path(str(staged) + ".manifest.json").unlink(missing_ok=True)
         raise HTTPException(503, "training runtime unavailable: " + reason)
     try:
         _TRAINING_LOCK.acquire(timeout=0)
     except Timeout:
         staged.unlink(missing_ok=True)
+        Path(str(staged) + ".manifest.json").unlink(missing_ok=True)
         raise HTTPException(429, "another training job is running")
     try:
         _atomic_json(JOBS / f"{job_id}.json", {"job_id":job_id, "status":"queued", "created_at":time.time()})
@@ -263,6 +274,7 @@ def start_training(req: TrainRequest, background: BackgroundTasks):
         background.add_task(_run_job, job_id, request_copy)
     except Exception:
         staged.unlink(missing_ok=True)
+        Path(str(staged) + ".manifest.json").unlink(missing_ok=True)
         _TRAINING_LOCK.release()
         raise
     return {"job_id":job_id, "status":"queued"}
@@ -273,8 +285,8 @@ def _run_job(job_id: str, request: TrainRequest):
         _atomic_json(JOBS / f"{job_id}.json", state)
         holdout_file = DATASETS / "eval.jsonl"
         if holdout_file.is_symlink() or not holdout_file.is_file():
-            raise RuntimeError("independent datasets/eval.jsonl holdout is required; candidate registration is blocked")
-        DatasetValidator.validate(holdout_file)
+            raise RuntimeError("independent synthetic datasets/eval.jsonl holdout is required; candidate registration is blocked")
+        validate_synthetic_manifest(holdout_file)
         training_digest = hashlib.sha256(Path(request.dataset_path).read_bytes()).digest()
         holdout_bytes = holdout_file.read_bytes()
         holdout_digest = hashlib.sha256(holdout_bytes).hexdigest()
@@ -318,6 +330,7 @@ def _run_job(job_id: str, request: TrainRequest):
         staged = Path(request.dataset_path)
         if staged.parent.resolve() == JOBS.resolve() and staged.name == f"{job_id}.dataset.jsonl":
             staged.unlink(missing_ok=True)
+            Path(str(staged) + ".manifest.json").unlink(missing_ok=True)
         with suppress(Exception): _TRAINING_LOCK.release()
 
 @app.get("/jobs/{job_id}")
