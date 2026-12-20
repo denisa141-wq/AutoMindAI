@@ -13,6 +13,9 @@ int main() {
     assert(!TrainingOrchestrator::isAllowedGatewayUrl(QStringLiteral("http://example.com")));
     assert(!TrainingOrchestrator::isAllowedGatewayUrl(QStringLiteral("http://127.0.0.1:8765/path")));
     assert(!TrainingOrchestrator::isAllowedGatewayUrl(QStringLiteral("http://user:pass@127.0.0.1:8765")));
+    assert(TrainingOrchestrator::isValidCandidateVersion(QStringLiteral("v20261220_123456_abcdef12")));
+    assert(!TrainingOrchestrator::isValidCandidateVersion(QStringLiteral("../active")));
+    assert(!TrainingOrchestrator::isValidCandidateVersion(QStringLiteral("v20261220_123456_ABCDEF12")));
 
     TrainingRequest request;
     request.datasetPath = QStringLiteral("/tmp/datasets/train.jsonl");
