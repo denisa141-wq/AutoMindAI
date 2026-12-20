@@ -323,7 +323,8 @@ endif()
 
 # Isolated Python training service adapter. Build only when all required Qt SDK targets exist.
 # Headless core builds must not acquire a Qt dependency.
-if(TARGET Qt6::Core AND TARGET Qt6::Network AND TARGET Qt6::Gui AND
+if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND AND
+   TARGET Qt6::Core AND TARGET Qt6::Network AND TARGET Qt6::Gui AND
    TARGET Qt6::Widgets AND TARGET Qt6::Qml AND TARGET Qt6::Quick AND
    TARGET Qt6::QuickControls2)
     add_library(automind_qt_training
@@ -841,6 +842,7 @@ if(BUILD_TESTING AND TARGET automindai_gui AND TARGET Qt6::Core AND TARGET Qt6::
 endif()
 
 if(BUILD_TESTING AND AUTOMINDAI_BUILD_QT_TRAINING_TESTS AND
+   AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND AND
    TARGET Qt6::Core AND TARGET Qt6::Network AND TARGET automind_qt_training)
     add_executable(training_orchestrator_contract_tests
         tests/training_orchestrator_contract_tests.cpp
