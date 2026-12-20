@@ -55,3 +55,10 @@ Windows и Android используют один визуальный станд
 ## Текущий статус
 
 Это фундамент дизайн-системы и первый шаг миграции. Полная идентичность Windows/Android не заявляется до подключения Android-клиента к общим токенам и прохождения скриншотных тестов на обеих платформах.
+
+## Android migration progress
+
+- Android uses the shared dark workstation palette through native color resources and the manifest theme.
+- The Android dashboard keeps hardware collection and TextToSpeech initialization on background executors so first-frame startup is not blocked.
+- The Android mood estimator applies the same bounded evidence and smoothing thresholds as the shared C++ analyzer, and sends the existing `payload.emotion` envelope to the avatar WebSocket when connected.
+- Manual emotion selection is not used as a substitute for automatic conversational adaptation. Full Windows/Android layout and screenshot parity remain separate acceptance work.
