@@ -31,7 +31,7 @@ def main() -> None:
     qml_text = QML_THEME.read_text(encoding="utf-8")
     qml_tokens = dict(
         re.findall(
-            r'readonly\\s+property\\s+color\\s+(\\w+)\\s*:\\s*"(#[0-9A-Fa-f]{6,8})"',
+            r'readonly\s+property\s+color\s+(\w+)\s*:\s*"(#[0-9A-Fa-f]{6,8})"',
             qml_text,
         )
     )
@@ -63,7 +63,7 @@ def main() -> None:
         errors.append("Android application does not use @style/AutoMindTheme")
 
     if errors:
-        raise SystemExit("\\n".join(errors))
+        raise SystemExit("\n".join(errors))
     print(f"Android/Qt theme parity passed: {len(TOKEN_MAP)} color tokens and manifest theme.")
 
 
