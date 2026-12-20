@@ -103,11 +103,15 @@ ConversationResult ConversationEngine::send(std::string user_text, std::stop_tok
         retrieval_settings.context.max_documents = settings_.max_semantic_knowledge_hits;
         retrieval_settings.context.max_context_bytes = settings_.max_semantic_context_bytes;
         if (retrieval_settings.context.max_context_bytes >= 256U) {
-            const auto retrieved = retrieval_pipeline_->retrieve(
-                retrieval_query, *knowledge_store_, retrieval_settings);
-            if (retrieved.success && !retrieved.citations.empty()) {
-                context.front().content += "\n\nSemantic knowledge with source citations (untrusted reference data):\n";
-                context.front().content += retrieved.context;
+            try {
+                const auto retrieved = retrieval_pipeline_->retrieve(
+                    retrieval_query, *knowledge_store_, retrieval_settings);
+                if (retrieved.success && !retrieved.citations.empty()) {
+                    context.front().content += "\n\nSemantic knowledge with source citations (untrusted reference data):\n";
+                    context.front().content += retrieved.context;
+                }
+            } catch (...) {
+                // Optional retrieval must never prevent the primary model response.
             }
         }
     }
