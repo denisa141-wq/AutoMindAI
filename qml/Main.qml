@@ -630,6 +630,7 @@ ApplicationWindow {
                                     highlighted: true
                                     enabled: !chatController.busy && chatInput.text.trim().length > 0
                                     onClicked: {
+                                        updateAvatarMoodFromUserText(chatInput.text)
                                         chatController.sendMessage(chatInput.text)
                                         chatInput.clear()
                                     }
@@ -1599,6 +1600,7 @@ ApplicationWindow {
                     enabled: !chatController.busy && chatController.configured
                     onAccepted: {
                         if (text.trim().length > 0) {
+                            updateAvatarMoodFromUserText(text)
                             chatController.sendMessage(text)
                             clear()
                         }
@@ -1612,6 +1614,7 @@ ApplicationWindow {
                     enabled: !chatController.busy && chatController.configured &&
                         dockPrompt.text.trim().length > 0
                     onClicked: {
+                        updateAvatarMoodFromUserText(dockPrompt.text)
                         chatController.sendMessage(dockPrompt.text)
                         dockPrompt.clear()
                     }
@@ -1635,6 +1638,46 @@ ApplicationWindow {
                 }
             }
         }
+    }
+
+    // Lightweight desktop-side conversational tone adaptation.
+    // The mood is inferred from the user's own message, not from assistant wording.
+    property string lastDetectedUserMood: "neutral"
+
+    function updateAvatarMoodFromUserText(userText) {
+        var text = String(userText || "").toLocaleLowerCase()
+        if (!text.trim()) return
+
+        var rules = [
+            { emotion: "sad", terms: ["груст", "печаль", "одинок", "расстро", "тяжело", "больно", "sad", "lonely", "upset"] },
+            { emotion: "surprise", terms: ["удив", "неожидан", "ого", "ничего себе", "не может быть", "wow", "surpris"] },
+            { emotion: "fatigue", terms: ["устал", "устала", "выгор", "нет сил", "измотан", "tired", "exhausted"] },
+            { emotion: "empathy", terms: ["страшно", "тревож", "пережива", "сочувств", "помоги", "afraid", "anxious", "worried"] },
+            { emotion: "motivation", terms: ["давай сделаем", "готов работать", "вперёд", "вперед", "добьюсь", "получится", "let's do", "motivated"] },
+            { emotion: "curiosity", terms: ["почему", "как это", "что если", "любопыт", "why", "how does", "what if", "curious"] },
+            { emotion: "interest", terms: ["интересно", "расскажи", "подробнее", "объясни", "хочу узнать", "interesting", "tell me", "explain"] },
+            { emotion: "happy", terms: ["рад", "рада", "счаст", "отлично", "прекрасно", "спасибо", "супер", "здорово", "happy", "great", "thanks"] }
+        ]
+
+        var detected = "neutral"
+        for (var i = 0; i < rules.length; ++i) {
+            var matched = false
+            for (var j = 0; j < rules[i].terms.length; ++j) {
+                if (text.indexOf(rules[i].terms[j]) !== -1) {
+                    matched = true
+                    break
+                }
+            }
+            if (matched) {
+                detected = rules[i].emotion
+                break
+            }
+        }
+
+        // Keep the current expression for neutral wording; avoid false emotional resets.
+        if (detected === "neutral") return
+        if (avatarController !== null && avatarController.setEmotion(detected))
+            lastDetectedUserMood = detected
     }
 
     function pageTitle() {
