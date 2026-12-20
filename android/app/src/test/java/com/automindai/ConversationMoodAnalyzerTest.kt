@@ -60,7 +60,7 @@ class ConversationMoodAnalyzerTest {
     }
 
     @Test
-    fun decaysToNeutralAfterNeutralMessages() {
+    fun returnsToNeutralOnNeutralMessages() {
         val analyzer = ConversationMoodAnalyzer(smoothing = 1f)
         analyzer.update("Это отлично!")
         val neutral = analyzer.update("Проверим параметры двигателя")
@@ -72,5 +72,9 @@ class ConversationMoodAnalyzerTest {
         val analyzer = ConversationMoodAnalyzer(smoothing = 2f)
         val state = analyzer.update("Супер! Отлично! Прекрасно! Я счастлив!")
         assertTrue(state.joy in 0f..1f)
+
+        val invalidSmoothing = ConversationMoodAnalyzer(smoothing = Float.NaN)
+        val finiteState = invalidSmoothing.update("Почему?")
+        assertEquals(0.1925f, finiteState.curiosity, 0.0001f)
     }
 }
