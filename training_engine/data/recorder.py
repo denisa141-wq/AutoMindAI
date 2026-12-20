@@ -52,3 +52,38 @@ class ConversationRecorder:
             "rejected": redact_basic_pii(original),
         })
         return record_id
+
+class TrajectoryRecorder:
+    def __init__(self, root: Path):
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def start(self, consent: bool = False) -> dict:
+        if consent is not True:
+            raise PermissionError("explicit consent is required")
+        return {"id":uuid.uuid4().hex, "ts":time.time(), "consent":True, "turns":[]}
+
+    def add_turn(self, trajectory: dict, user_input: str, assistant_output: str,
+                 tools_used=None, system_prompt: str = "") -> None:
+        if trajectory.get("consent") is not True:
+            raise PermissionError("trajectory lacks explicit consent")
+        if not isinstance(user_input, str) or not user_input.strip() or not isinstance(assistant_output, str) or not assistant_output.strip():
+            raise ValueError("turn input/output must not be empty")
+        safe_tools = [tool for tool in (tools_used or [])
+                      if isinstance(tool, str) and __import__("re").fullmatch(r"[A-Za-z0-9_.-]{1,80}", tool)]
+        trajectory["turns"].append({
+            "system_prompt":redact_basic_pii(system_prompt),
+            "user_input":redact_basic_pii(user_input),
+            "assistant_response":redact_basic_pii(assistant_output),
+            "tools_used":safe_tools,
+        })
+
+    def save(self, trajectory: dict) -> Path:
+        trajectory_id = trajectory.get("id")
+        if not isinstance(trajectory_id, str) or not __import__("re").fullmatch(r"[a-f0-9]{32}", trajectory_id):
+            raise ValueError("trajectory id must be a 32-character UUID hex string")
+        if trajectory.get("consent") is not True or not trajectory.get("turns"):
+            raise ValueError("trajectory requires consent and at least one turn")
+        target = self.root / f"{trajectory_id}.json"
+        _atomic_json(target, trajectory)
+        return target
