@@ -418,10 +418,10 @@ src/learning/background_job_service.cpp
 src/learning/background_job_service.hpp
 src/learning/background_job_store.cpp
 src/learning/background_job_store.hpp
-src/learning/training_gateway.cpp
-src/learning/training_gateway.hpp
 src/learning/learning_control.cpp
 src/learning/learning_control.hpp
+src/learning/training_gateway.cpp
+src/learning/training_gateway.hpp
 src/learning/sandbox_manager.hpp
 src/main.cpp
 src/modules/module.hpp
