@@ -334,7 +334,7 @@ def _run_job(job_id: str, request: TrainRequest):
                 request.base_model, request.epochs, request.lr, request.lora_r)
         else:
             from training_engine.trainers.dpo_trainer import train_dpo
-            adapter = train_dpo(request.dataset_path, str(OUTPUT / job_id), request.use_qlora, request.base_model)
+            adapter = train_dpo(request.dataset_path, str(OUTPUT / job_id), request.use_qlora, request.base_model, epochs=request.epochs, lr=request.lr, lora_r=request.lora_r)
         state.update({"progress":85, "status":"running"})
         _atomic_json(JOBS / f"{job_id}.json", state)
         candidate_loss = evaluate(request.base_model, adapter, eval_texts)
