@@ -290,7 +290,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
     if (!embeddingBaseUrl.isEmpty() && !embeddingModel.isEmpty()) {
         setStatus(status_ + QStringLiteral(" ") +
             (semanticRetrievalStatus.isEmpty()
-                ? QStringLiteral("Семантический поиск настроен; индекс будет обновлён отдельной командой.")
+                ? QStringLiteral("Семантический поиск подключён; сохранённый индекс загружен, новые записи индексируются при добавлении. Автоматическая переиндексация существующей базы при запуске не выполняется.")
                 : semanticRetrievalStatus));
     } else {
         setStatus(status_ + QStringLiteral(" Семантический поиск не настроен; используется лексический поиск."));
