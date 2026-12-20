@@ -57,4 +57,4 @@ void cancellation_and_limits(){
  r=p.generate(huge,{});CHECK(!r.success);CHECK(r.error.find("request exceeds")!=std::string::npos);
 }
 }
-int main(){request_mapping_and_response();missing_key_and_http_are_rejected();handles_api_and_json_errors_without_key_leak();cancellation_and_limits();if(failures){std::cerr<<failures<<" Anthropic tests failed\n";return 1;}std::cout<<"All Anthropic provider tests passed\n";return 0;}
+int main(){CHECK(AnthropicSettings{}.model=="claude-sonnet-5");request_mapping_and_response();missing_key_and_http_are_rejected();handles_api_and_json_errors_without_key_leak();cancellation_and_limits();if(failures){std::cerr<<failures<<" Anthropic tests failed\n";return 1;}std::cout<<"All Anthropic provider tests passed\n";return 0;}
