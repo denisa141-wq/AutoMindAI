@@ -243,7 +243,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         ))
         label(assistant, "Режим аватара определяется общим runtime. 3D-рендер подключается через существующий avatar pipeline.", 12f, muted)
         emotionStatus = TextView(this).apply {
-            text = "Настроение собеседника: ожидаю сообщение"
+            text = "Оценка настроения: ожидаю сообщение"
             textSize = 12f
             setTextColor(muted)
             setPadding(0, 10, 0, 2)
@@ -363,17 +363,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /** Estimate conversational tone and publish the normalized emotion vector to the existing avatar runtime. */
+    /** Estimate conversational tone locally; the authenticated companion host remains the avatar-state authority. */
     private fun applyConversationMood(userText: String) {
         val state = moodAnalyzer.update(userText)
         if (::emotionStatus.isInitialized) {
-            emotionStatus.text = "Настроение собеседника: ${state.dominant()} • адаптация аватара"
-        }
-        if (::socket.isInitialized) {
-            val envelope = JSONObject()
-                .put("type", "avatar.emotion.update")
-                .put("payload", JSONObject().put("emotion", state.toJson()))
-            socket.send(envelope.toString())
+            emotionStatus.text = "Оценка настроения: ${state.dominant()} • локальный анализ"
         }
     }
 
