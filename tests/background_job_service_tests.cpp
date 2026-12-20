@@ -137,9 +137,18 @@ int main() {
         assert(unsupported.has_value() && supported.has_value());
 
         service.set_enabled(true);
-        assert(service.run_one(100ms, &error));
+        // start() owns a worker thread. Do not race that worker with run_one():
+        // wait for its observable completion instead of attempting a second consumer.
+        const auto deadline = std::chrono::steady_clock::now() + 2s;
+        std::optional<LearningJob> completed;
+        while (std::chrono::steady_clock::now() < deadline) {
+            completed = store.find(*supported);
+            if (completed && completed->state == LearningJobState::Completed) {
+                break;
+            }
+            std::this_thread::sleep_for(2ms);
+        }
         const auto skipped = store.find(*unsupported);
-        const auto completed = store.find(*supported);
         assert(skipped && skipped->state == LearningJobState::Queued);
         assert(completed && completed->state == LearningJobState::Completed);
         service.stop();
