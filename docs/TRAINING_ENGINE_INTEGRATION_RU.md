@@ -11,7 +11,7 @@ The supplied backup has been integrated as a separate Python training plane, wit
 - Conversation capture is disabled unless `AUTOMINDAI_ENABLE_CONVERSATION_CAPTURE=1`; each request still requires explicit consent.
 - PII minimization includes email, phone, VIN-like identifiers and common secret assignments. This is heuristic, not a guarantee; only synthetic training data is accepted by default policy.
 - Checkpoint registration creates a candidate only. It never switches the active model automatically. Activation and rollback require an externally configured approval token and matching approval ID.
-- Candidate files receive SHA-256 manifests; symlinks and special files are rejected.
+- Candidate files receive SHA-256 manifests; symlinks and special files are rejected. Registration never updates `active.json`.
 
 ## Compatibility and preservation
 
