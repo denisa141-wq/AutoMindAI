@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import pytest
+
+from training_engine.data.privacy import redact_basic_pii
+from training_engine.data.builder import DatasetBuilder, DatasetValidator
+from training_engine.data.dpo_builder import DPOBuilder
+from training_engine.registry.checkpoint_manager import CheckpointManager
+
+
+def test_privacy_redacts_email_phone_vin_and_secret():
+    value = redact_basic_pii("mail test@example.org phone +1 555 123 4567 VIN 1HGCM82633A004352 api_key=abc123")
+    assert "[EMAIL]" in value and "[PHONE]" in value and "[VIN]" in value
+    assert "abc123" not in value
+
+
+def test_dataset_builder_and_validator(tmp_path):
+    path = DatasetBuilder(tmp_path / "datasets").build_from_conversations([{
+        "id": "c1", "consent": True, "feedback": "good", "system_prompt": "s",
+        "user_input": "question test@example.org", "assistant_output": "answer"
+    }])
+    assert DatasetValidator.validate(path)["lines"] == 1
+    row = json.loads(path.read_text(encoding="utf-8"))
+    assert row["conversation_id"] == "c1" and "[EMAIL]" in row["input"]
+
+
+def test_dataset_builder_ignores_unconsented_rows(tmp_path):
+    with pytest.raises(ValueError, match="dataset is empty"):
+        DatasetBuilder(tmp_path).build_from_conversations([{
+            "consent": False, "user_input": "q", "assistant_output": "a"
+        }])
+
+
+def test_dataset_validator_rejects_unknown_fields_and_symlinks(tmp_path):
+    path = tmp_path / "bad.jsonl"
+    path.write_text(json.dumps({"instruction": "", "input": "q", "output": "a", "raw_audio": "x"}) + "\n")
+    with pytest.raises(ValueError, match="unknown"):
+        DatasetValidator.validate(path)
+    link = tmp_path / "link.jsonl"
+    link.symlink_to(path)
+    with pytest.raises(ValueError, match="regular non-symlink"):
+        DatasetValidator.validate(link)
+
+
+def test_dpo_builder_round_trip_and_rejects_bad_pairs(tmp_path):
+    path = DPOBuilder(tmp_path).build([{"prompt":"q", "chosen":"yes", "rejected":"no"}])
+    assert DPOBuilder.validate(path) == 1
+    with pytest.raises(ValueError):
+        DPOBuilder(tmp_path).build([{"prompt":"q", "chosen":"", "rejected":"no"}], "bad.jsonl")
+
+
+def test_checkpoint_register_is_candidate_and_requires_approval(tmp_path):
+    source = tmp_path / "adapter"
+    source.mkdir()
+    (source / "adapter_config.json").write_text('{"r":16}', encoding="utf-8")
+    manager = CheckpointManager(tmp_path / "registry")
+    version = manager.register(source, {"loss": 0.4}, "Qwen/Qwen2.5-0.5B-Instruct")
+    assert manager.list_versions() == [version]
+    assert manager.active_path() is None
+    with pytest.raises(PermissionError):
+        manager.activate(version, "not-approved", "creator-approval")
+    active = manager.activate(version, "creator-approval", "creator-approval")
+    assert active.endswith(version)
+
+
+def test_checkpoint_detects_tampering_and_symlinks(tmp_path):
+    source = tmp_path / "adapter"
+    source.mkdir()
+    artifact = source / "weights.safetensors"
+    artifact.write_bytes(b"synthetic test artifact")
+    manager = CheckpointManager(tmp_path / "registry")
+    version = manager.register(source, {"metric": 1.0}, "local-test-model")
+    candidate = tmp_path / "registry" / version
+    artifact_copy = candidate / "weights.safetensors"
+    artifact_copy.write_bytes(b"modified")
+    with pytest.raises(RuntimeError, match="integrity"):
+        manager.activate(version, "approval", "approval")
+
+    linked = tmp_path / "adapter-linked"
+    linked.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("not copied", encoding="utf-8")
+    (linked / "link.txt").symlink_to(outside)
+    with pytest.raises(ValueError, match="symlink"):
+        manager.register(linked, {}, "local-test-model")
+
+
+def test_registry_rejects_path_traversal(tmp_path):
+    manager = CheckpointManager(tmp_path / "registry")
+    with pytest.raises(ValueError, match="invalid checkpoint"):
+        manager.activate("../outside", "approval", "approval")
+
+
+def test_gateway_health_and_capture_default_off(monkeypatch, tmp_path):
+    monkeypatch.setenv("AUTOMINDAI_TRAINING_ROOT", str(tmp_path / "service"))
+    monkeypatch.delenv("AUTOMINDAI_ENABLE_CONVERSATION_CAPTURE", raising=False)
+    from fastapi.testclient import TestClient
+    from training_engine.gateway.app import app
+    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+        assert client.get("/health").status_code == 200
+        response = client.post("/record", json={
+            "user_input": "q", "assistant_output": "a", "consent": True
+        })
+        assert response.status_code == 403
+        assert "disabled" in response.json()["detail"]
+
+
+def test_gateway_rejects_dataset_outside_root(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    import training_engine.gateway.app as gateway
+    datasets = tmp_path / "datasets"
+    datasets.mkdir()
+    outside = tmp_path / "outside.jsonl"
+    outside.write_text('{"instruction":"","input":"q","output":"a"}\n', encoding="utf-8")
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    with TestClient(gateway.app, client=("127.0.0.1", 12345)) as client:
+        response = client.post("/train", json={
+            "mode": "sft", "dataset_path": str(outside), "use_qlora": False
+        })
+        assert response.status_code == 400
