@@ -40,11 +40,13 @@ generation. Embedding failures are fail-soft: the existing lexical retrieval
 and conversation continue.
 
 A confirmed knowledge record is persisted to `LocalKnowledgeStore` first.
-`ConversationEngine::add_knowledge()` then attempts to index it. If indexing
-fails, the record remains saved and the result reports that the semantic index
-needs rebuilding. Call `rebuild_semantic_knowledge_index()` after configuring
-or changing the embedding model; it builds replacement vectors before
-atomically replacing the cache. A failed rebuild preserves the previous cache.
+`ConversationEngine::add_knowledge()` synchronizes the graph and then attempts
+to index the saved record. If either operation fails, the record remains saved
+and the result reports the pending work. Call
+`rebuild_semantic_knowledge_index()` after configuring or changing the embedding
+model; it synchronizes graph nodes and builds replacement vectors before
+atomically replacing the cache. A failed embedding rebuild preserves the
+previous vector cache.
 
 The vector index is a rebuildable cache. `LocalKnowledgeStore` remains the
 source of truth. Hybrid search resolves vector and graph IDs back to records
