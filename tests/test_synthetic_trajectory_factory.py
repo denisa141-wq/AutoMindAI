@@ -62,14 +62,23 @@ class SyntheticTrajectoryFactoryTests(unittest.TestCase):
             )
             self.assertTrue(all(record["classification"] == "synthetic" for record in records))
 
-    def test_does_not_overwrite_source_when_paths_resolve_to_same_file(self):
+    def test_invalid_generation_preserves_existing_destination(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            destination = Path(temp_dir) / "same.jsonl"
+            destination = Path(temp_dir) / "synthetic.jsonl"
             destination.write_text("sentinel", encoding="utf-8")
-            # The factory never reads arbitrary input and always uses a private
-            # temporary source; the destination is replaced only after validation.
+            with self.assertRaises(ValueError):
+                write_synthetic_dataset(destination, 0)
+            self.assertEqual(destination.read_text(encoding="utf-8"), "sentinel")
+
             self.assertEqual(write_synthetic_dataset(destination, 1), 1)
             self.assertNotEqual(destination.read_text(encoding="utf-8"), "sentinel")
+
+    def test_records_do_not_share_mutable_check_lists(self):
+        records = build_synthetic_records(6)
+        first = next(record for record in records if record["task_type"] == "conversation")
+        second = next(record for record in records[5:] if record["task_type"] == "conversation")
+        first["checks"][0]["passed"] = False
+        self.assertTrue(second["checks"][0]["passed"])
 
 
 if __name__ == "__main__":
