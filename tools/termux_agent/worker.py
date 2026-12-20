@@ -175,7 +175,7 @@ def process_issue(issue, token, state):
             prefix = "SUCCESS" if code == 0 else "FAILED"
             marker = issue_marker(number)
             report = (f"{marker}\nTermux worker: {prefix} — {entry.get('task', 'unknown')}\n\n"
-                      f"\`\`\`text\n{entry.get('output', '')[-10000:]}\n\`\`\`")
+                      f"```text\n{entry.get('output', '')[-10000:]}\n```")
             comment = request(f"/issues/{number}/comments", token, "POST", {"body": report})
             existing_id = comment.get("id")
         entry.update({"phase": "commented", "comment_id": existing_id})
