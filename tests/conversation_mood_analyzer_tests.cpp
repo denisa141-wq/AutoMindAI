@@ -9,8 +9,23 @@ int main() {
     ConversationMoodAnalyzer analyzer(1.0F);
     const auto& positive = analyzer.update("я рад, спасибо, это отлично");
     assert(positive.joy > 0.2F);
-    assert(positive.dominant() == ConversationalEmotion::Joy);\n\n    analyzer.reset();\n    const auto& uppercaseRussian = analyzer.update("РАД, СПАСИБО, ОТЛИЧНО");\n    assert(uppercaseRussian.joy > 0.2F);\n    assert(uppercaseRussian.dominant() == ConversationalEmotion::Joy);\n\n    analyzer.reset();\n    const auto& mixedCaseRussian = analyzer.update("Я РАд и СЧАСТЛИВ");\n    assert(mixedCaseRussian.joy > 0.2F);\n\n    analyzer.reset();\n    const auto& yoCase = analyzer.update("ВПЕРЁД");\n    assert(yoCase.motivation > 0.2F);\n    assert(yoCase.dominant() == ConversationalEmotion::Motivation);
+    assert(positive.dominant() == ConversationalEmotion::Joy);
 
+    analyzer.reset();
+    const auto& uppercaseRussian = analyzer.update("РАД, СПАСИБО, ОТЛИЧНО");
+    assert(uppercaseRussian.joy > 0.2F);
+    assert(uppercaseRussian.dominant() == ConversationalEmotion::Joy);
+
+    analyzer.reset();
+    const auto& mixedCaseRussian = analyzer.update("Я РАд и СЧАСТЛИВ");
+    assert(mixedCaseRussian.joy > 0.2F);
+
+    analyzer.reset();
+    const auto& yoCase = analyzer.update("ВПЕРЁД");
+    assert(yoCase.motivation > 0.2F);
+    assert(yoCase.dominant() == ConversationalEmotion::Motivation);
+
+    analyzer.reset();
     const auto& tired = analyzer.update("я устал, нет сил");
     assert(tired.fatigue > 0.2F);
     assert(tired.joy == 0.0F);
