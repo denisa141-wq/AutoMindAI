@@ -33,6 +33,14 @@ class ChatSocketClientTest {
     }
 
     @Test
+    fun rejectsOversizedEndpointBeforeUriParsing() {
+        assertEquals(
+            "Некорректный WebSocket-адрес. Проверьте адрес сервера.",
+            validateWebSocketEndpoint("wss://" + "a".repeat(2048))
+        )
+    }
+
+    @Test
     fun rejectsMalformedSecureEndpoint() {
         assertEquals(
             "Некорректный WebSocket-адрес. Проверьте адрес сервера.",
