@@ -21,6 +21,8 @@ class QwenLoader:
             kwargs["torch_dtype"] = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float32
             if torch.cuda.is_available(): kwargs["device_map"] = "auto"
         model = AutoModelForCausalLM.from_pretrained(self.model_id, **kwargs)
+        if self.use_qlora:
+            model.config.use_cache = False
         tokenizer = AutoTokenizer.from_pretrained(self.model_id, use_fast=True, trust_remote_code=False)
         if tokenizer.pad_token_id is None: tokenizer.pad_token = tokenizer.eos_token
         model.config.pad_token_id = tokenizer.pad_token_id
