@@ -1,6 +1,5 @@
 package com.automindai
 
-import org.json.JSONObject
 import java.util.Locale
 import kotlin.math.max
 
@@ -8,7 +7,7 @@ import kotlin.math.max
  * Lightweight, explainable text-affect estimator.
  *
  * It estimates conversational tone only; it is not a clinical or identity inference system.
- * Scores are smoothed to avoid abrupt avatar expression changes between adjacent messages.
+ * Its lexical rules and bounded evidence formula mirror the shared C++ analyzer.
  */
 internal class ConversationMoodAnalyzer(
     private val smoothing: Float = 0.35f
@@ -33,15 +32,7 @@ internal class ConversationMoodAnalyzer(
             return if (winner == null || winner.value < 0.18f) "Нейтральное состояние" else winner.key
         }
 
-        fun toJson(): JSONObject = JSONObject()
-            .put("joy", joy.toDouble())
-            .put("sadness", sadness.toDouble())
-            .put("surprise", surprise.toDouble())
-            .put("empathy", empathy.toDouble())
-            .put("interest", interest.toDouble())
-            .put("fatigue", fatigue.toDouble())
-            .put("motivation", motivation.toDouble())
-            .put("curiosity", curiosity.toDouble())
+
     }
 
     private var current = State()
@@ -52,14 +43,14 @@ internal class ConversationMoodAnalyzer(
         if (normalized.isBlank()) return current
 
         val raw = State(
-            joy = score(normalized, listOf("рад", "рада", "счаст", "отлично", "прекрасно", "спасибо", "класс", "здорово", "супер", "люблю", "happy", "great", "thanks", "excellent", "love")),
-            sadness = score(normalized, listOf("груст", "печаль", "плохо", "жаль", "одинок", "расстро", "тяжело", "больно", "sad", "sorry", "upset", "lonely", "hurt")),
-            surprise = score(normalized, listOf("неожидан", "удив", "ого", "ничего себе", "не может быть", "wow", "surprised", "unexpected")),
-            empathy = score(normalized, listOf("понимаю", "сочувств", "поддерж", "пережива", "трудно тебе", "держись", "understand", "support", "with you")),
-            interest = score(normalized, listOf("интересно", "расскажи", "подробнее", "хочу узнать", "объясни", "интересует", "интересуюсь", "interesting", "tell me", "explain")),
-            fatigue = score(normalized, listOf("устал", "устала", "выгорел", "выгорела", "нет сил", "измотан", "сонный", "сонная", "надоело", "tired", "exhausted", "burned out")),
-            motivation = score(normalized, listOf("давай сделаем", "получится", "готов работать", "вперёд", "вперед", "цель", "планирую", "добьюсь", "let's do", "we can", "motivated", "goal")),
-            curiosity = score(normalized, listOf("почему", "как это", "что если", "любопытно", "а если", "интересно узнать", "why", "how does", "what if", "curious"))
+            joy = score(normalized, listOf("рад", "счаст", "отлично", "прекрасно", "спасибо", "супер", "здорово", "happy", "great", "thanks")),
+            sadness = score(normalized, listOf("груст", "печаль", "плохо", "одинок", "расстро", "sad", "lonely", "upset")),
+            surprise = score(normalized, listOf("удив", "неожидан", "ого", "wow", "surpris")),
+            empathy = score(normalized, listOf("понимаю", "сочувств", "поддерж", "пережива", "support", "understand")),
+            interest = score(normalized, listOf("интересно", "расскажи", "подробнее", "объясни", "интересует", "interesting", "explain")),
+            fatigue = score(normalized, listOf("устал", "выгор", "нет сил", "измотан", "tired", "exhausted")),
+            motivation = score(normalized, listOf("давай сделаем", "вперёд", "вперед", "получится", "добьюсь", "motivated")),
+            curiosity = score(normalized, listOf("почему", "что если", "любопыт", "why", "what if", "curious"))
         )
 
         val alpha = smoothing.coerceIn(0.05f, 1f)
@@ -85,8 +76,8 @@ internal class ConversationMoodAnalyzer(
     private fun score(text: String, terms: List<String>): Float {
         val hits = terms.count { text.contains(it) }
         if (hits == 0) return 0f
-        val exclamation = if (text.count { it == '!' } >= 2) 0.12f else 0f
-        return (0.55f + max(0, hits - 1) * 0.12f + if (exclamation > 0f) 0.10f else 0f).coerceAtMost(1f)
+        val emphasis = if (text.count { it == '!' } >= 2) 0.10f else 0f
+        return (0.55f + max(0, hits - 1) * 0.12f + emphasis).coerceAtMost(1f)
     }
 
     private fun blend(previous: Float, next: Float, alpha: Float): Float =
