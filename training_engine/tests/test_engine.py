@@ -120,6 +120,33 @@ def test_sft_trainer_rejects_invalid_parameter_types_before_loading_dependencies
             train_lora(tmp_path / "missing.jsonl", tmp_path / "out", **kwargs)
 
 
+
+def test_dpo_trainer_rejects_invalid_parameters_before_ml_imports(tmp_path):
+    from training_engine.trainers.dpo_trainer import train_dpo
+
+    invalid = [
+        ({"use_qlora": 1}, "use_qlora"),
+        ({"model_id": ""}, "model_id"),
+        ({"model_id": None}, "model_id"),
+        ({"beta": True}, "DPO beta"),
+        ({"beta": 0}, "DPO beta"),
+        ({"beta": float("nan")}, "DPO beta"),
+        ({"beta": float("inf")}, "DPO beta"),
+        ({"lr": True}, "DPO learning rate"),
+        ({"lr": 0}, "DPO learning rate"),
+        ({"lr": float("nan")}, "DPO learning rate"),
+        ({"lr": 0.02}, "DPO learning rate"),
+        ({"epochs": True}, "DPO epochs"),
+        ({"epochs": 0}, "DPO epochs"),
+        ({"lora_r": True}, "DPO LoRA rank"),
+        ({"lora_r": 257}, "DPO LoRA rank"),
+    ]
+    for kwargs, message in invalid:
+        with pytest.raises(ValueError, match=message):
+            train_dpo(tmp_path / "missing.jsonl", tmp_path / "out", **kwargs)
+
+
+
 def test_checkpoint_register_is_candidate_and_requires_approval(tmp_path):
     source = tmp_path / "adapter"
     source.mkdir()
