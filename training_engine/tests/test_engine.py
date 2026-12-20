@@ -63,24 +63,24 @@ def test_dataset_builders_preserve_existing_data_when_manifest_is_symlink(tmp_pa
     sft_dir = tmp_path / "sft"
     sft_dir.mkdir()
     sft_target = sft_dir / "train.jsonl"
-    sft_target.write_text("previous-sft-data\\n", encoding="utf-8")
+    sft_target.write_text("previous-sft-data\n", encoding="utf-8")
     Path(str(sft_target) + ".manifest.json").symlink_to(outside)
     with pytest.raises(ValueError, match="manifest symlink"):
         DatasetBuilder(sft_dir).build_from_conversations([{
             "consent": True, "user_input": "question", "assistant_output": "answer"
         }])
-    assert sft_target.read_text(encoding="utf-8") == "previous-sft-data\\n"
+    assert sft_target.read_text(encoding="utf-8") == "previous-sft-data\n"
 
     dpo_dir = tmp_path / "dpo"
     dpo_dir.mkdir()
     dpo_target = dpo_dir / "dpo.jsonl"
-    dpo_target.write_text("previous-dpo-data\\n", encoding="utf-8")
+    dpo_target.write_text("previous-dpo-data\n", encoding="utf-8")
     Path(str(dpo_target) + ".manifest.json").symlink_to(outside)
     with pytest.raises(ValueError, match="manifest symlink"):
         DPOBuilder(dpo_dir).build([{
             "prompt": "q", "chosen": "good", "rejected": "bad"
         }])
-    assert dpo_target.read_text(encoding="utf-8") == "previous-dpo-data\\n"
+    assert dpo_target.read_text(encoding="utf-8") == "previous-dpo-data\n"
 
 
 def test_dpo_builder_rejects_identical_preferences_in_build_and_validation(tmp_path):
@@ -129,10 +129,10 @@ def test_continuous_learning_passes_structured_holdout_rows(monkeypatch, tmp_pat
     holdout = tmp_path / "holdout.jsonl"
     training.write_text(json.dumps({
         "instruction": "system", "input": "training question", "output": "training answer"
-    }) + "\\n", encoding="utf-8")
+    }) + "\n", encoding="utf-8")
     holdout.write_text(json.dumps({
         "instruction": "system", "input": "held-out question", "output": "held-out answer"
-    }) + "\\n", encoding="utf-8")
+    }) + "\n", encoding="utf-8")
 
     monkeypatch.setattr(learning, "validate_synthetic_manifest", lambda *args: None)
     observed = []
