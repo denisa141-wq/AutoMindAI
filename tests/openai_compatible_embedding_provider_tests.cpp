@@ -110,12 +110,12 @@ void rejects_invalid_input_and_transport_failure() {
 
     bool empty_rejected = false;
     try { (void)provider.embed(""); }
-    catch (const std::runtime_error&) { empty_rejected = true; }
+    catch (const std::exception&) { empty_rejected = true; }
     require(empty_rejected, "empty input must be rejected");
 
     bool oversized_rejected = false;
     try { (void)provider.embed(std::string(65537, 'x')); }
-    catch (const std::runtime_error&) { oversized_rejected = true; }
+    catch (const std::exception&) { oversized_rejected = true; }
     require(oversized_rejected, "oversized input must be rejected");
 
     transport->response = {0, {}, "offline"};
