@@ -153,9 +153,13 @@ def _safe_dataset_snapshot(raw_path: str, job_id: str) -> Path:
     descriptor = os.open(str(supplied), flags)
     staged = JOBS / f"{job_id}.dataset.jsonl"
     try:
-        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+        source_info = os.fstat(descriptor)
+        if not stat.S_ISREG(source_info.st_mode):
             raise ValueError("dataset must be a regular file")
-        with os.fdopen(descriptor, "rb", closefd=True) as source, staged.open("xb") as target:
+        if source_info.st_size > DatasetValidator.MAX_DATASET_BYTES:
+            raise ValueError("dataset exceeds 256 MiB gateway limit")
+        target_fd = os.open(str(staged), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        with os.fdopen(descriptor, "rb", closefd=True) as source, os.fdopen(target_fd, "wb") as target:
             shutil.copyfileobj(source, target, length=1024 * 1024)
             target.flush(); os.fsync(target.fileno())
         if staged.stat().st_size > DatasetValidator.MAX_DATASET_BYTES:
