@@ -3,6 +3,7 @@
 #include "ai/local_knowledge_store.hpp"
 #include "ai/interaction_mode_router.hpp"
 #include "ai/model_provider.hpp"
+#include "ai/persistent_vector_index.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -19,6 +20,8 @@ struct ConversationSettings {
     std::size_t max_history_messages{40};
     std::size_t max_memory_hits{5};
     std::size_t max_knowledge_hits{5};
+    std::size_t max_semantic_knowledge_hits{5};
+    std::size_t max_semantic_context_bytes{8U * 1024U};
     std::size_t max_retrieved_context_bytes{16U * 1024U};
     bool include_confirmed_memory{true};
     GenerationOptions generation;
@@ -36,7 +39,8 @@ public:
         std::shared_ptr<IModelProvider> provider,
         ConversationSettings settings = {},
         std::shared_ptr<LocalKnowledgeStore> memory_store = {},
-        std::shared_ptr<LocalKnowledgeStore> knowledge_store = {});
+        std::shared_ptr<LocalKnowledgeStore> knowledge_store = {},
+        std::shared_ptr<class KnowledgeRetrievalPipeline> retrieval_pipeline = {});
 
     ConversationResult send(std::string user_text);
     ConversationResult send(std::string user_text, std::stop_token cancellation);
@@ -54,6 +58,7 @@ public:
     StoreResult remember(KnowledgeRecord record, bool user_consented);
     StoreResult forget(const std::string& id);
     StoreResult add_knowledge(KnowledgeRecord record);
+    VectorIndexResult rebuild_semantic_knowledge_index();
 
 private:
     std::vector<ChatMessage> build_context_locked(const std::string& query) const;
@@ -63,6 +68,7 @@ private:
     ConversationSettings settings_;
     std::shared_ptr<LocalKnowledgeStore> memory_store_;
     std::shared_ptr<LocalKnowledgeStore> knowledge_store_;
+    std::shared_ptr<class KnowledgeRetrievalPipeline> retrieval_pipeline_;
     mutable std::mutex mutex_;
     std::mutex send_mutex_;
     std::uint64_t history_revision_{0};

@@ -296,6 +296,8 @@ src/ai/knowledge_archive.cpp
 src/ai/knowledge_archive.hpp
 src/ai/knowledge_graph.cpp
 src/ai/knowledge_graph.hpp
+src/ai/knowledge_retrieval_pipeline.cpp
+src/ai/knowledge_retrieval_pipeline.hpp
 src/ai/learning_review_queue.cpp
 src/ai/learning_review_queue.hpp
 src/ai/local_knowledge_store.cpp
@@ -501,6 +503,7 @@ tests/companion_server_qt_test.cpp
 tests/config_invalid_assistant.ini
 tests/config_invalid_autoload.ini
 tests/conflict_detection_tests.cpp
+tests/conversation_hybrid_retrieval_tests.cpp
 tests/conversation_turn_coordinator_tests.cpp
 tests/core_tests.cpp
 tests/data_governance_tests.cpp
