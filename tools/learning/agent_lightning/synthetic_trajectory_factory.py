@@ -74,20 +74,26 @@ _TEMPLATES: tuple[dict[str, Any], ...] = (
 )
 
 
-def build_synthetic_records(count: int) -> list[dict[str, Any]]:
+def build_synthetic_records(count: int, start_index: int = 0) -> list[dict[str, Any]]:
     """Return deterministic fictional records; never accepts caller-provided text."""
     if type(count) is not int or not 1 <= count <= MAX_SYNTHETIC_RECORDS:
         raise TrajectoryError(
             f"count must be an integer from 1 to {MAX_SYNTHETIC_RECORDS}"
         )
+    if type(start_index) is not int or start_index < 0 or start_index + count > 2_147_483_647:
+        raise TrajectoryError("start_index must be a non-negative bounded integer")
 
     records: list[dict[str, Any]] = []
-    for index in range(count):
-        template = _TEMPLATES[index % len(_TEMPLATES)]
+    for index in range(start_index, start_index + count):
+        template = deepcopy(_TEMPLATES[index % len(_TEMPLATES)])
+        episode_id = f"synthetic-factory-v1-{index + 1:06d}"
+        fixture_suffix = f" Fixture reference: {episode_id}."
+        template["input"] += fixture_suffix
+        template["output"] += fixture_suffix
         records.append({
             "schema_version": 1,
-            "episode_id": f"synthetic-factory-v1-{index + 1:06d}",
-            **deepcopy(template),
+            "episode_id": episode_id,
+            **template,
             "classification": "synthetic",
             "created_at_utc": CREATED_AT_UTC,
             "model_id": "synthetic-fixture-v1",
@@ -96,10 +102,10 @@ def build_synthetic_records(count: int) -> list[dict[str, Any]]:
     return records
 
 
-def write_synthetic_dataset(output: Path, count: int) -> int:
+def write_synthetic_dataset(output: Path, count: int, start_index: int = 0) -> int:
     """Validate and atomically export the canned synthetic dataset as JSONL."""
     output = output.expanduser()
-    records = build_synthetic_records(count)
+    records = build_synthetic_records(count, start_index)
     output.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="automindai-synthetic-trajectories-") as temp_dir:
@@ -116,9 +122,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("output", type=Path, help="destination JSONL file")
     parser.add_argument("--count", type=int, default=len(_TEMPLATES),
                         help=f"number of synthetic records (1..{MAX_SYNTHETIC_RECORDS})")
+    parser.add_argument("--start-index", type=int, default=0,
+                        help="zero-based fixture range offset; use a disjoint range for holdout data")
     args = parser.parse_args(argv)
     try:
-        count = write_synthetic_dataset(args.output, args.count)
+        count = write_synthetic_dataset(args.output, args.count, args.start_index)
     except (OSError, UnicodeError, TrajectoryError) as exc:
         print(f"synthetic trajectory generation rejected: {exc}", file=sys.stderr)
         return 2
