@@ -9,9 +9,8 @@ import kotlin.math.max
  * It estimates conversational tone only; it is not a clinical or identity inference system.
  * Its lexical rules and bounded evidence formula mirror the shared C++ analyzer.
  */
-internal class ConversationMoodAnalyzer(
-    private val smoothing: Float = 0.35f
-) {
+internal class ConversationMoodAnalyzer(smoothing: Float = 0.35f) {
+    private val smoothing = if (smoothing.isFinite()) smoothing.coerceIn(0.05f, 1f) else 0.35f
     data class State(
         val joy: Float = 0f,
         val sadness: Float = 0f,
@@ -53,7 +52,7 @@ internal class ConversationMoodAnalyzer(
             curiosity = score(normalized, listOf("почему", "что если", "любопыт", "why", "what if", "curious"))
         )
 
-        val alpha = smoothing.coerceIn(0.05f, 1f)
+        val alpha = smoothing
         current = State(
             joy = blend(current.joy, raw.joy, alpha),
             sadness = blend(current.sadness, raw.sadness, alpha),
