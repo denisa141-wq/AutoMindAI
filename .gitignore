@@ -17,3 +17,9 @@
 __pycache__/
 *.pyc
 /data/
+
+# Local Training Engine state and model artifacts
+training-data/
+training_engine/.venv/
+training_engine/**/__pycache__/
+training_engine/**/.pytest_cache/
