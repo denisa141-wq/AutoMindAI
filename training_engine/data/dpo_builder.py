@@ -43,7 +43,7 @@ class DPOBuilder:
                     if any(not isinstance(value, str) or not value.strip() for value in row.values()):
                         raise ValueError(f"pair {index}: prompt/chosen/rejected required")
                     row = {key: redact_basic_pii(value) for key, value in row.items()}
-                    stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\\n")
+                    stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
                 stream.flush(); os.fsync(stream.fileno())
             self.validate(temp); os.replace(temp, target); return target
         finally:
