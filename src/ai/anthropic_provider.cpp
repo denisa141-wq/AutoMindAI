@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cctype>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
