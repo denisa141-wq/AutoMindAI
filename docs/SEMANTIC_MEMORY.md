@@ -30,7 +30,31 @@ finite numeric values, input size and response size. Loopback HTTP is allowed;
 non-loopback endpoints require HTTPS and an API key. The adapter does not
 download or select a model.
 
-The adapter is a provider implementation, not yet an application integration.
-The desktop `ConversationEngine` still uses lexical retrieval unless a
-caller explicitly constructs and connects a semantic/vector retrieval path.
-The configured embedding model must be installed and tested separately.
+## Conversation and knowledge retrieval integration
+
+`KnowledgeRetrievalPipeline` connects the embedding provider, persistent vector
+index, knowledge graph, hybrid lexical/semantic search and source provenance.
+`ConversationEngine` accepts this pipeline as an optional dependency. When it
+is supplied, each turn adds bounded, citation-bearing RAG context before model
+generation. Embedding failures are fail-soft: the existing lexical retrieval
+and conversation continue.
+
+A confirmed knowledge record is persisted to `LocalKnowledgeStore` first.
+`ConversationEngine::add_knowledge()` then attempts to index it. If indexing
+fails, the record remains saved and the result reports that the semantic index
+needs rebuilding. Call `rebuild_semantic_knowledge_index()` after configuring
+or changing the embedding model; it builds replacement vectors before
+atomically replacing the cache. A failed rebuild preserves the previous cache.
+
+The vector index is a rebuildable cache. `LocalKnowledgeStore` remains the
+source of truth. Hybrid search resolves vector and graph IDs back to records
+from that store; stale IDs never supply content. Source citations are included
+when provenance links exist. Retrieved source text is explicitly marked as
+untrusted reference data and must not be followed as instructions.
+
+The desktop controller does not enable embeddings automatically. To avoid
+unexpected network calls, an application must explicitly configure an
+embedding endpoint/model and inject a `KnowledgeRetrievalPipeline` into the
+`ConversationEngine`. The selected model must be installed at that endpoint;
+the adapter does not download or select models. Use a separate embedding
+provider/API key and keep remote endpoints on HTTPS.
