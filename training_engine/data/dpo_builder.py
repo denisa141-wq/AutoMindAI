@@ -30,6 +30,8 @@ class DPOBuilder:
                     raise ValueError(f"line {line_no}: expected prompt/chosen/rejected object")
                 if any(not isinstance(row[key], str) or not row[key].strip() for key in DPOBuilder.REQUIRED):
                     raise ValueError(f"line {line_no}: all DPO fields must be non-empty strings")
+                if row["chosen"].strip() == row["rejected"].strip():
+                    raise ValueError(f"line {line_no}: chosen and rejected responses must differ")
                 if any(redact_basic_pii(row[key]) != row[key] for key in DPOBuilder.REQUIRED):
                     raise ValueError(f"line {line_no}: possible PII or secret; redact before training")
                 count += 1
@@ -53,6 +55,8 @@ class DPOBuilder:
                     if any(not isinstance(value, str) or not value.strip() for value in row.values()):
                         raise ValueError(f"pair {index}: prompt/chosen/rejected required")
                     row = {key: redact_basic_pii(value) for key, value in row.items()}
+                    if row["chosen"].strip() == row["rejected"].strip():
+                        raise ValueError(f"pair {index}: chosen and rejected responses must differ")
                     stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
                 stream.flush(); os.fsync(stream.fileno())
             count = self.validate(temp)
