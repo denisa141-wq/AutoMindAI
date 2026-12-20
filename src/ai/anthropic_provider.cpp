@@ -193,12 +193,23 @@ GenerationResult AnthropicProvider::generate_cancellable(const std::vector<ChatM
     request.headers={{"x-api-key",settings_.api_key},{"anthropic-version",settings_.api_version},
                      {"Content-Type","application/json"},{"Accept","application/json"}};
     request.body=body.str();
+    if(request.body.size()>4U*1024U*1024U)
+        return {false,{},"Anthropic request exceeds the 4 MiB safety limit"};
+    // The current Messages API version rejects sampling parameters; temperature is
+    // intentionally omitted instead of forwarding GenerationOptions::temperature.
     const auto response=transport_->post_cancellable(request,cancellation);
     if(cancellation.stop_requested())return {false,{},"Generation cancelled"};
     if(response.body.size()>4U*1024U*1024U)return {false,{},"Anthropic response exceeds the 4 MiB safety limit"};
     if(response.status_code==0)return {false,{},response.transport_error.empty()?"Anthropic transport failed":response.transport_error};
     if(response.status_code<200||response.status_code>=300) {
         auto error=api_error(response.body); if(error.empty())error="HTTP request failed";
+        if(!settings_.api_key.empty()) {
+            std::size_t key_position=0;
+            while((key_position=error.find(settings_.api_key,key_position))!=std::string::npos) {
+                error.replace(key_position,settings_.api_key.size(),"[redacted]");
+                key_position+=10;
+            }
+        }
         return {false,{},"Anthropic API error (HTTP "+std::to_string(response.status_code)+"): "+error};
     }
     std::string answer;
