@@ -11,6 +11,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/avatar-realism-learning.yml
+.github/workflows/blender-anatomy-stl-import.yml
 .github/workflows/blender-avatar-prototype.yml
 .github/workflows/blender-multi-version-compatibility.yml
 .github/workflows/bonehub-skull-provenance.yml
@@ -628,6 +629,7 @@ tests/test_provisional_attachment_runtime_contract.py
 tests/test_provisional_user_skull_attachment.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
+tests/test_safe_extract_zip.py
 tests/test_sam3d_mhr_worker.py
 tests/test_skull_component_inventory.py
 tests/test_skull_mhr126_pose_audit.py
@@ -701,6 +703,7 @@ tools/hardware_sensor_worker/HardwareSensorWorker.csproj
 tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
 tools/import_anatomy_gap_assets.py
+tools/import_anatomy_into_base_scene.py
 tools/import_anatomy_supplement_obj.py
 tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
@@ -716,6 +719,7 @@ tools/qwen3_tts_worker.py
 tools/render_attached_skull_mhr126_prototype.py
 tools/render_mhr_skeleton_preview.py
 tools/render_skull_component_review.py
+tools/safe_extract_zip.py
 tools/sam3d_mhr_worker.py
 tools/setup_canora_voice.ps1
 tools/setup_qwen3_tts.ps1
