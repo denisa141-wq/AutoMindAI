@@ -63,7 +63,7 @@ class DatasetBuilder:
         try:
             with temp.open("x", encoding="utf-8") as stream:
                 for row in rows:
-                    stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\\n")
+                    stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
                     count += 1
                 stream.flush(); os.fsync(stream.fileno())
             if not count:
