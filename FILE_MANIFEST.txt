@@ -745,11 +745,16 @@ tools/whisper_stt_worker.py
 training_engine/Dockerfile
 training_engine/README.md
 training_engine/__init__.py
+training_engine/continuous_learning.py
 training_engine/data/__init__.py
 training_engine/data/builder.py
 training_engine/data/dpo_builder.py
 training_engine/data/privacy.py
 training_engine/data/recorder.py
+training_engine/data/splitter.py
+training_engine/docker-compose.yml
+training_engine/eval/__init__.py
+training_engine/eval/evaluator.py
 training_engine/gateway/README.md
 training_engine/gateway/__init__.py
 training_engine/gateway/app.py
