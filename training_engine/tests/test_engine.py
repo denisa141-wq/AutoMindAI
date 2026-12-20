@@ -10,6 +10,8 @@ from training_engine.data.builder import DatasetBuilder, DatasetValidator
 from training_engine.data.dpo_builder import DPOBuilder
 from training_engine.data.recorder import TrajectoryRecorder
 from training_engine.data.splitter import split_jsonl
+from training_engine.data.synthetic_import import import_synthetic_jsonl, build_synthetic_dpo_fixture
+from training_engine.data.builder import validate_synthetic_manifest
 from training_engine.registry.checkpoint_manager import CheckpointManager
 
 
@@ -163,3 +165,22 @@ def test_splitter_keeps_groups_together_and_three_splits_nonempty(tmp_path):
     stats = split_jsonl(source, tmp_path / "splits")
     assert set(stats) == {"train", "validation", "test"}
     assert all(value > 0 for value in stats.values())
+
+def test_synthetic_importer_creates_verified_sft_manifest(tmp_path):
+    import sys
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "tools" / "learning" / "agent_lightning"))
+    from synthetic_trajectory_factory import write_synthetic_dataset
+    source = tmp_path / "source.jsonl"
+    write_synthetic_dataset(source, 4, start_index=20000)
+    dataset = import_synthetic_jsonl(source, tmp_path / "datasets")
+    manifest = validate_synthetic_manifest(dataset, "sft")
+    assert manifest["classification"] == "synthetic"
+    assert manifest["record_count"] == 4
+
+
+def test_synthetic_dpo_fixture_has_verified_manifest(tmp_path):
+    dataset = build_synthetic_dpo_fixture(tmp_path / "datasets")
+    manifest = validate_synthetic_manifest(dataset, "dpo")
+    assert manifest["dataset_type"] == "dpo"
+    assert manifest["classification"] == "synthetic"
