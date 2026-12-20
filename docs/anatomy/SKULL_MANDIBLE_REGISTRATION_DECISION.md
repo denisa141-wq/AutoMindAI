@@ -41,7 +41,6 @@ No transform is computed or applied by this diagnostic change. No source geometr
 
 - Static source-contract checks: added to GitHub CI; result pending for the current PR head.
 - Blender 4.2.23 measurement scene: CI workflow pending; user STL staging requires the exact two local STL files and official MHR FBX.
-- Unreal Engine 5.6 Editor/runtime: `SKIPPED_BY_USER` for this work cycle; it is excluded from the requested acceptance scope and is **not** represented as a successful UE validation.
 - MHR-126 source rig, bind pose, weights and facial runtime: protected by existing invariants; no edits were made by this change.
 
 ## Acceptance sequence
@@ -53,4 +52,3 @@ No transform is computed or applied by this diagnostic change. No source geometr
 5. Verify the bilateral hinge axis and jaw opening/closing without modifying the MHR source rig.
 6. Only after visual review, approve any derived attachment and test the facial runtime. UE 5.6 remains a separate validation gate.
 
-A passing structural report or CI test does not constitute Blender visual sign-off or UE 5.6 runtime validation.

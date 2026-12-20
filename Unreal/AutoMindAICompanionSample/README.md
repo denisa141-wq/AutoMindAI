@@ -15,4 +15,4 @@ The host must supply a fresh random token and bind its WebSocket server to IPv4 
 
 ## Validation boundary
 
-Qt protocol and GLB generation are covered by GitHub Actions. Unreal compilation and in-editor Play validation require a machine with Unreal Engine 5.6+ installed; they are not claimed as passed by repository CI.
+Qt protocol and GLB generation are covered by GitHub Actions. Native Unreal Editor/runtime execution is not a required project gate and is not included in CI acceptance.

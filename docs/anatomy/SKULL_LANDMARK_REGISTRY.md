@@ -39,4 +39,3 @@ The validator rejects guessed units, inferred left/right from raw X, scale/non-r
 - Preserve official MHR-126 joints, hierarchy, rest/bind pose and skin weights.
 - Preserve facial runtime, muscles and tendons.
 - Do not infer a jaw pivot from `c_jaw`, a centroid, AABB or symmetry plane.
-- Unreal Engine 5.6 Editor/runtime remains SKIPPED_BY_USER and is not a passed validation.

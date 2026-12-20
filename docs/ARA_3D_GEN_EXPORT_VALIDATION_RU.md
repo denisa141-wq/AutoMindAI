@@ -41,7 +41,6 @@ Ara's generated skeleton has 69 joints in this tested export. It is not the cano
 1. Parse FBX independently and compare FBX and GLB skeletons, bind poses, geometry bounds, material slots, animation clips and morph target names.
 2. Inspect the exported character in Blender from front/side/back and verify skin deformation at shoulders, elbows, wrists, hips, knees, ankles, fingers, jaw and eyes.
 3. Test animation retargeting on a disposable skeleton only.
-4. Test Unreal import only when a configured UE environment is available. The UE 5.6 editor test remains WAIVED / NOT RUN, not passed.
 5. Keep all generated assets in CI artifacts or a staging folder until licensing and visual acceptance are complete.
 
 ## Protected production invariants

@@ -76,7 +76,6 @@ Skin uses PBR base color, roughness variation, normal detail and subsurface scat
 7. Test hair motion at rest and during head turns; reject scalp penetration and unstable oscillation.
 8. Render front, profile and three-quarter views under neutral white lighting; compare against the approved identity reference.
 9. Record asset source, author, license, source project, engine version and export settings.
-10. Run UE 5.6 Win64 Development and Editor builds, then a real in-editor runtime test with the selected licensed character.
 
 ## Acceptance
 

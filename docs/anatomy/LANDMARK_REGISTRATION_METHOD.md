@@ -29,4 +29,3 @@ A numerical fit is diagnostic only. Review residuals and the fitted overlay on a
 - Keep cranium and mandible as separate immutable source objects.
 - Do not infer the jaw pivot from c_jaw, a centroid, an AABB, or the symmetry plane.
 - Do not transfer skin weights or deform the source meshes.
-- Unreal Engine 5.6 Editor/runtime remains SKIPPED_BY_USER for the current work cycle and is not a passed validation.

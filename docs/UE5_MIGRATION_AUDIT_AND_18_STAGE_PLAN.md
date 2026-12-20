@@ -18,7 +18,6 @@ This matches the existing plugin README and current source layout. It avoids dup
 - `UFaceCurveDriverComponent` — face-curve bridge intended for MetaHuman Face Animation Blueprint integration.
 - `UEyeOpticsMaterialComponent` — configurable eye material parameters.
 - `Unreal/AutoMindAICompanionSample` — minimal UE 5.6 sample project.
-- `Build-UE56.ps1` and `.github/workflows/ue56-native-validation.yml` — native build path, requiring a self-hosted Windows runner with UE 5.6 installed.
 - Existing voice documentation describes Russian STT/TTS, phoneme alignment, viseme timeline and Unreal packet streaming.
 
 ## Existing non-Unreal application to preserve

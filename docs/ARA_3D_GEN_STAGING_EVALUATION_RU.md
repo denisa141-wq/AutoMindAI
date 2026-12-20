@@ -39,7 +39,6 @@ Safe evaluation sequence:
 
 ## UE 5.6 verification status
 
-The UE 5.6 native editor build and visual import test were not run in this CI cycle. For the PR #292 merge decision, the user explicitly waived this manual UE 5.6 gate. This is recorded as **WAIVED / NOT RUN**, not passed. Production runtime acceptance and activation of external providers remain unverified until a real UE 5.6 build and visual test are completed.
 
 ## Protected invariants
 

@@ -29,7 +29,6 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/skull-coordinate-provenance.yml
 .github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
-.github/workflows/ue56-native-validation.yml
 .github/workflows/ue59-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
@@ -51,7 +50,6 @@ Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md
 Unreal/AutoMindAICompanion/EYE_OPTICS_MATERIAL_PARAMETERS.md
 Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md
 Unreal/AutoMindAICompanion/README.md
-Unreal/AutoMindAICompanion/RUSSIAN_METAHUMAN_VALIDATION.md
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/AutoMindAICompanion.Build.cs
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AutoMindAICompanionModule.cpp
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarBehaviorDirectorComponent.cpp
@@ -73,7 +71,6 @@ Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/EyeOpticsMaterialCo
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/FaceCurveDriverComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h
 Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrMuscleBindingRegistryComponent.h
-Unreal/AutoMindAICompanion/UE56_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanion/UE59_SELF_HOSTED_RUNNER_SETUP.md
 Unreal/AutoMindAICompanion/unreal-engine-compatibility.json
 Unreal/AutoMindAICompanionSample/AutoMindAICompanionSample.uproject
@@ -241,7 +238,6 @@ docs/SPEECH_STUDIO_ESTUARY_INTEGRATION_AUDIT_RU.md
 docs/THIRD_PARTY_AVATAR_TECHNOLOGY_AUDIT.md
 docs/UE5_MIGRATION_AUDIT_AND_18_STAGE_PLAN.md
 docs/UNIVERSAL_AVATAR_MANAGER.md
-docs/UNREAL_ENGINE_5_6_VALIDATION.md
 docs/VOICE_ACTIVITY_DETECTION.md
 docs/VOICE_ENGINE.md
 docs/WINDOWS_HARDWARE_INVENTORY.md

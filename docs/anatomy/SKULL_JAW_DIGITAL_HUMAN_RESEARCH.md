@@ -42,7 +42,6 @@ The recovered original STL pair has closed manifold topology in the VTK checks: 
 - Blender scene opening/execution, source object matrices, and visual inspection.
 - Verified STL unit convention, axis/handedness, anatomical left/right and condyle/fossa landmarks.
 - Exact global triangle-to-triangle distance, local joint clearance, neutral occlusion and jaw articulation.
-- Skin-weight transfer, facial runtime, or Unreal Engine 5.6 runtime.
 - No source STL was edited or attached to the rig; no skin weights were transferred.
 
 ## Licence handling

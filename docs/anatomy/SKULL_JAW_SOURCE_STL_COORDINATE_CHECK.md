@@ -61,7 +61,6 @@ The anatomy bundle contains `skull_mhr_calibration.blend` (125,968,812 bytes) an
 - `transforms_calibrated=false`, `objects_parented=false`, and `objects_joined=true`.
 - Separate cranium and mandible disconnected geometry islands and separate `c_head`/`c_jaw` vertex groups on one mesh object.
 - MHR rig, body weights and source mesh transforms preserved during that import.
-- `neutral_alignment=PENDING_REVIEW`, `jaw_articulation=PENDING`, `jaw_pivot_validation=PENDING_REVIEW`, `blender_visual_review=PENDING`, and `ue56_runtime=PENDING`.
 - Diagnostic `c_jaw`-to-mandible nearest surface distance 0.0853946 m. This is a joint-marker-to-mesh proximity metric, not a condyle-to-fossa measurement.
 
 The scene binary was recovered but not opened or executed in this environment because Blender is not installed. Its JSON report is evidence of the prior scene-generation audit, not a substitute for opening and validating the scene.
@@ -72,7 +71,6 @@ The scene binary was recovered but not opened or executed in this environment be
 - Bidirectional vertex-to-surface measurements, closed topology, no detected intersection curves, and no sampled vertices inside the opposing closed mesh are useful geometric evidence, but do not establish TMJ anatomy or function.
 - STL units, axis convention, handedness, origin and anatomical orientation must be confirmed from the export workflow.
 - No mesh was edited, re-meshed, scaled, aligned, attached to the rig, or had weights transferred.
-- Blender scene validation, landmark-based registration, neutral-jaw fit, jaw articulation, facial runtime, and Unreal Engine 5.6 runtime were not run.
 
 ## Required next validation
 

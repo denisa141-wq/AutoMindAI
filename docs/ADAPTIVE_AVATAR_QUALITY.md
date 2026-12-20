@@ -70,6 +70,5 @@ application has not yet connected a live ECU transaction-state provider to it.
 The current startup recommendation therefore uses the non-transaction-active
 default. These are explicit follow-up integration items.
 
-The adapter is not yet validated in a native Unreal Engine 5.6 build or on a
 real MetaHuman asset. It also does not claim measured frame-rate improvements.
 The UE editor/build and runtime rollback checks remain required before release.

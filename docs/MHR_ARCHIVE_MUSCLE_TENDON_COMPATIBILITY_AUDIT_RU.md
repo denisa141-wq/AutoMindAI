@@ -60,7 +60,6 @@ Reference skeleton архива использует 15 категорий ко�
 4. Получить surface landmarks на официальном MHR LOD0: origin, insertion, сторона, локальная система координат, world coordinates, projection distance, confidence, источник и reviewer.
 5. Проверить преобразования координат с учётом rotation и bind pose на disposable duplicate.
 6. Сравнить skin weights и деформацию до/после; исходные FBX, bind pose и веса не изменять.
-7. Только после независимого визуального и технического review рассматривать включение деформации. UE 5.6 native Editor validation остаётся отдельным gate.
 
 ## Статус
 

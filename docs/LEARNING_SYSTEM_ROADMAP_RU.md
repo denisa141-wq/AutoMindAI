@@ -145,4 +145,3 @@ Autonomous learning may update its private knowledge index. Changes to productio
 
 **Phase F:** implement retention review, stale knowledge archival, safe cache cleanup and user-facing controls.
 
-All phases remain planned until code is merged and tests are actually run. Unreal Engine 5.6 Editor/runtime validation remains marked **SKIPPED** per project instruction; it must not be reported as passed.
