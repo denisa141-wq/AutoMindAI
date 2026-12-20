@@ -12,6 +12,7 @@ on:
     paths:
       - "tools/learning/agent_lightning/**"
       - "tests/test_agent_lightning_trajectory_export.py"
+      - "tests/test_synthetic_trajectory_factory.py"
       - ".github/workflows/agent-learning-contract.yml"
 
 permissions:
