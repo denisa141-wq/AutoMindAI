@@ -125,7 +125,7 @@ ConversationMoodAnalyzer::ConversationMoodAnalyzer(float smoothing) noexcept
 
 const ConversationalMood& ConversationMoodAnalyzer::update(std::string_view user_text) {
     if (user_text.empty()) return current_;
-    const auto text = normalize_ascii(user_text);
+    const auto text = normalize_utf8_case(user_text);
     ConversationalMood raw{};
     std::array<bool, 8> matched{};
     for (const auto& rule : kRules) {
