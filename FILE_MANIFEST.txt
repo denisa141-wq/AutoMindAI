@@ -5,6 +5,7 @@ Validate with: python tools/update_file_manifest.py --check
 
 .gitattributes
 .github/dependabot.yml
+.github/scripts/verify_android_instrumentation.py
 .github/workflows/agent-learning-contract.yml
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/android-apk.yml
