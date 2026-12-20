@@ -91,7 +91,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
                      : QStringLiteral("https://api.openai.com/v1")).toString().trimmed();
     const QString cloudModel = settings.value(
         QStringLiteral("ai.cloud_model"),
-        useAnthropic ? QStringLiteral("claude-sonnet-5-5")
+        useAnthropic ? QStringLiteral("claude-sonnet-5")
                      : QStringLiteral("gpt-4o-mini")).toString().trimmed();
     automind::ai::OpenAICompatibleSettings cloudSettings;
     cloudSettings.base_url = cloudBaseUrl.toStdString();

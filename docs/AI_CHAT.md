@@ -50,7 +50,7 @@ Claude is an optional cloud provider; it does not replace the local model or the
 ```ini
 ai.cloud_provider = anthropic
 ai.cloud_base_url = https://api.anthropic.com
-ai.cloud_model = claude-sonnet-5-5
+ai.cloud_model = claude-sonnet-5
 ai.allow_cloud_fallback = false
 ```
 
