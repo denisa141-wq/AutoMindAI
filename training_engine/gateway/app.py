@@ -320,12 +320,12 @@ def _run_job(job_id: str, request: TrainRequest):
             holdout_samples = {(row["input"], row["output"]) for row in holdout_rows}
             if training_samples.intersection(holdout_samples):
                 raise RuntimeError("training and holdout contain overlapping synthetic samples")
-        eval_texts = [f"### Instruction:\n{row['instruction']}\n### Input:\n{row['input']}\n### Response:\n{row['output']}" for row in holdout_rows]
+        eval_rows = holdout_rows
         max_regression = float(os.environ.get("AUTOMINDAI_MAX_HOLDOUT_REGRESSION", "0.05"))
         if not math.isfinite(max_regression) or not 0 <= max_regression <= 1:
             raise RuntimeError("AUTOMINDAI_MAX_HOLDOUT_REGRESSION must be finite and between 0 and 1")
         from training_engine.eval.evaluator import evaluate
-        baseline_loss = evaluate(request.base_model, None, eval_texts)
+        baseline_loss = evaluate(request.base_model, None, eval_rows)
         state.update({"progress":10, "status":"running"})
         _atomic_json(JOBS / f"{job_id}.json", state)
         if request.mode == "sft":
@@ -337,7 +337,7 @@ def _run_job(job_id: str, request: TrainRequest):
             adapter = train_dpo(request.dataset_path, str(OUTPUT / job_id), request.use_qlora, request.base_model, epochs=request.epochs, lr=request.lr, lora_r=request.lora_r)
         state.update({"progress":85, "status":"running"})
         _atomic_json(JOBS / f"{job_id}.json", state)
-        candidate_loss = evaluate(request.base_model, adapter, eval_texts)
+        candidate_loss = evaluate(request.base_model, adapter, eval_rows)
         if candidate_loss > baseline_loss + max_regression:
             raise RuntimeError(f"candidate rejected by holdout gate: loss {baseline_loss:.6f} -> {candidate_loss:.6f}")
         report_path = Path(adapter) / "training_verify.json"
