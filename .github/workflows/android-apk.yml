@@ -80,43 +80,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: android
-          script: |
-            set +e
-            gradle --no-daemon :app:connectedDebugAndroidTest
-            gradle_status=$?
-            python3 - <<'PY'
-            import sys
-            import xml.etree.ElementTree as ET
-            from pathlib import Path
-
-            report_dir = Path("app/build/outputs/androidTest-results/connected/debug")
-            reports = sorted(report_dir.rglob("*.xml")) if report_dir.exists() else []
-            if not reports:
-                print(f"ERROR: no Android instrumentation XML reports found under {report_dir}")
-                sys.exit(1)
-
-            total_tests = total_failures = total_errors = 0
-            for report in reports:
-                root = ET.parse(report).getroot()
-                tests = int(root.attrib.get("tests", "0"))
-                failures = int(root.attrib.get("failures", "0"))
-                errors = int(root.attrib.get("errors", "0"))
-                total_tests += tests
-                total_failures += failures
-                total_errors += errors
-                print(f"{report}: tests={tests}, failures={failures}, errors={errors}")
-
-            if total_tests < 1:
-                print("ERROR: instrumentation produced no executed tests")
-                sys.exit(1)
-            if total_failures or total_errors:
-                print(f"ERROR: instrumentation failed: {total_failures} failures, {total_errors} errors")
-                sys.exit(1)
-            print(f"Instrumentation result verified: {total_tests} tests, 0 failures, 0 errors")
-            PY
-            report_status=$?
-            if [ "$gradle_status" -ne 0 ]; then exit "$gradle_status"; fi
-            exit "$report_status"
+          script: bash ../.github/scripts/run_android_instrumentation.sh
 
       - name: Capture emulator failure diagnostics
         if: failure()
