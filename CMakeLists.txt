@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(AutoMindAI VERSION 0.28.0 LANGUAGES CXX)
 
 include(CTest)
+option(AUTOMINDAI_BUILD_QT_TRAINING_TESTS "Build Qt TrainingOrchestrator contract tests" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
