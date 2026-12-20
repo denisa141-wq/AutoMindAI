@@ -595,7 +595,6 @@ tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_realism_profile.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_scene_audit.py
-tests/test_safe_extract_zip.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
@@ -630,6 +629,7 @@ tests/test_provisional_attachment_runtime_contract.py
 tests/test_provisional_user_skull_attachment.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
+tests/test_safe_extract_zip.py
 tests/test_sam3d_mhr_worker.py
 tests/test_skull_component_inventory.py
 tests/test_skull_mhr126_pose_audit.py
@@ -669,7 +669,6 @@ tools/attach_visible_human_skull_to_mhr126.py
 tools/audit_anatomy_v2_archive.py
 tools/audit_existing_avatar_glb.py
 tools/audit_existing_avatar_scene.py
-tools/import_anatomy_into_base_scene.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
 tools/audit_mhr_bind_pose.py
@@ -704,6 +703,7 @@ tools/hardware_sensor_worker/HardwareSensorWorker.csproj
 tools/hardware_sensor_worker/Program.cs
 tools/hardware_sensor_worker/README.md
 tools/import_anatomy_gap_assets.py
+tools/import_anatomy_into_base_scene.py
 tools/import_anatomy_supplement_obj.py
 tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
