@@ -45,8 +45,8 @@ to index the saved record. If either operation fails, the record remains saved
 and the result reports the pending work. Call
 `rebuild_semantic_knowledge_index()` after configuring or changing the embedding
 model; it synchronizes graph nodes and builds replacement vectors before
-atomically replacing the cache. A failed embedding rebuild preserves the
-previous vector cache.
+replacing the cache. Embedding or validation failures leave the previous vector
+cache untouched; persistence failures are reported.
 
 The vector index is a rebuildable cache. `LocalKnowledgeStore` remains the
 source of truth. Hybrid search resolves vector and graph IDs back to records
