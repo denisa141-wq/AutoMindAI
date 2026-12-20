@@ -303,6 +303,12 @@ def _run_job(job_id: str, request: TrainRequest):
         if training_digest == bytes.fromhex(holdout_digest):
             raise RuntimeError("training and holdout datasets must be independent")
         holdout_rows = [json.loads(line) for line in holdout_bytes.decode("utf-8").splitlines() if line.strip()]
+        if request.mode == "sft":
+            training_rows = [json.loads(line) for line in Path(request.dataset_path).read_text(encoding="utf-8").splitlines() if line.strip()]
+            training_samples = {(row["input"], row["output"]) for row in training_rows}
+            holdout_samples = {(row["input"], row["output"]) for row in holdout_rows}
+            if training_samples.intersection(holdout_samples):
+                raise RuntimeError("training and holdout contain overlapping synthetic samples")
         eval_texts = [f"### Instruction:\n{row['instruction']}\n### Input:\n{row['input']}\n### Response:\n{row['output']}" for row in holdout_rows]
         max_regression = float(os.environ.get("AUTOMINDAI_MAX_HOLDOUT_REGRESSION", "0.05"))
         if not math.isfinite(max_regression) or not 0 <= max_regression <= 1:
