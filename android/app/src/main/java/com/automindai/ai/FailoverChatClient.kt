@@ -1,0 +1,109 @@
+package com.automindai.ai
+
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class ChatReply(val text: String, val backend: String)
+
+class FailoverChatClient(
+    private val cloudBaseUrl: String,
+    private val cloudModel: String,
+    private val cloudApiKey: String,
+    private val localBaseUrl: String,
+    private val localModel: String
+) {
+    fun reply(userText: String): ChatReply {
+        require(userText.isNotBlank()) { "Введите сообщение." }
+        val messages = JSONArray()
+            .put(JSONObject().put("role", "user").put("content", userText))
+        val errors = mutableListOf<String>()
+
+        if (cloudBaseUrl.isNotBlank() && cloudModel.isNotBlank() && cloudApiKey.isNotBlank()) {
+            try {
+                return ChatReply(
+                    request(cloudBaseUrl, cloudModel, cloudApiKey, messages, local = false),
+                    "Облако"
+                )
+            } catch (error: Exception) {
+                errors += "Облако: ${error.message ?: "ошибка запроса"}"
+            }
+        } else {
+            errors += "Облако: не заданы URL, модель или API-ключ"
+        }
+
+        if (localBaseUrl.isNotBlank() && localModel.isNotBlank()) {
+            try {
+                return ChatReply(
+                    request(localBaseUrl, localModel, "", messages, local = true),
+                    "Локальный сервер"
+                )
+            } catch (error: Exception) {
+                errors += "Локальный ИИ: ${error.message ?: "ошибка запроса"}"
+            }
+        } else {
+            errors += "Локальный ИИ: не заданы URL или модель"
+        }
+        throw IllegalStateException(errors.joinToString("\n"))
+    }
+
+    private fun request(
+        base: String,
+        model: String,
+        apiKey: String,
+        messages: JSONArray,
+        local: Boolean
+    ): String {
+        val normalized = base.trim().trimEnd('/')
+        val isLoopback = normalized.startsWith("http://127.0.0.1") ||
+            normalized.startsWith("http://localhost") ||
+            normalized.startsWith("http://[::1]")
+        require(if (local) isLoopback else normalized.startsWith("https://")) {
+            if (local) "Локальный адрес должен указывать на loopback (127.0.0.1/localhost)."
+            else "Облачный адрес должен использовать HTTPS."
+        }
+        val endpoint = if (normalized.endsWith("/chat/completions")) normalized
+            else "$normalized/chat/completions"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 8_000
+            readTimeout = 45_000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json")
+            if (apiKey.isNotBlank()) setRequestProperty("Authorization", "Bearer $apiKey")
+        }
+        try {
+            val body = JSONObject()
+                .put("model", model)
+                .put("messages", messages)
+                .put("temperature", 0.7)
+                .put("max_tokens", 1024)
+                .toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(response.toByteArray(Charsets.UTF_8).size <= 4 * 1024 * 1024) {
+                "Ответ превышает лимит 4 МиБ."
+            }
+            if (status !in 200..299) {
+                val detail = runCatching {
+                    JSONObject(response).optJSONObject("error")?.optString("message")
+                }.getOrNull().orEmpty()
+                throw IllegalStateException("HTTP $status ${detail.ifBlank { "ошибка сервера" }}")
+            }
+            val content = JSONObject(response)
+                .optJSONArray("choices")
+                ?.optJSONObject(0)
+                ?.optJSONObject("message")
+                ?.optString("content")
+                .orEmpty()
+            require(content.isNotBlank()) { "Сервер вернул пустой или неподдерживаемый ответ." }
+            return content
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
