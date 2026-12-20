@@ -7,6 +7,7 @@
 #include "ai/memory_reconciler.hpp"
 #include "ai/hybrid_model_provider.hpp"
 #include "ai/openai_compatible_provider.hpp"
+#include "ai/anthropic_provider.hpp"
 #include "ai/onnxruntime_genai_provider.hpp"
 #include "ai/local_model_catalog.hpp"
 #include "runtime/inference_advisor.hpp"
@@ -77,17 +78,28 @@ ChatController::ChatController(QString configPath, QObject* parent)
         QStringLiteral("ai.local_model"),
         QStringLiteral("qwen2.5:7b")).toString().toStdString();
 
-    automind::ai::OpenAICompatibleSettings cloudSettings;
-    cloudSettings.base_url = settings.value(
+    const QString cloudProviderId = settings.value(
+        QStringLiteral("ai.cloud_provider"), QStringLiteral("openai-compatible"))
+        .toString().trimmed().toLower();
+    const bool useAnthropic = cloudProviderId == QStringLiteral("anthropic");
+    const QString cloudApiKey = QProcessEnvironment::systemEnvironment().value(
+        useAnthropic ? QStringLiteral("ANTHROPIC_API_KEY")
+                     : QStringLiteral("AUTOMINDAI_API_KEY"));
+    const QString cloudBaseUrl = settings.value(
         QStringLiteral("ai.cloud_base_url"),
-        QStringLiteral("https://api.openai.com/v1")).toString().toStdString();
-    cloudSettings.model = settings.value(
+        useAnthropic ? QStringLiteral("https://api.anthropic.com")
+                     : QStringLiteral("https://api.openai.com/v1")).toString().trimmed();
+    const QString cloudModel = settings.value(
         QStringLiteral("ai.cloud_model"),
-        QStringLiteral("gpt-4o-mini")).toString().toStdString();
-    cloudSettings.api_key = QProcessEnvironment::systemEnvironment()
-        .value(QStringLiteral("AUTOMINDAI_API_KEY")).toStdString();
-    cloudProviderAvailable_ = !cloudSettings.api_key.empty() &&
-        !cloudSettings.base_url.empty() && !cloudSettings.model.empty();
+        useAnthropic ? QStringLiteral("claude-sonnet-5-5")
+                     : QStringLiteral("gpt-4o-mini")).toString().trimmed();
+    automind::ai::OpenAICompatibleSettings cloudSettings;
+    cloudSettings.base_url = cloudBaseUrl.toStdString();
+    cloudSettings.model = cloudModel.toStdString();
+    if (!useAnthropic) cloudSettings.api_key = cloudApiKey.toStdString();
+    cloudProviderAvailable_ = (cloudProviderId == QStringLiteral("anthropic") ||
+        cloudProviderId == QStringLiteral("openai-compatible")) &&
+        !cloudApiKey.isEmpty() && !cloudBaseUrl.isEmpty() && !cloudModel.isEmpty();
 
     if (localProviderId != QStringLiteral("onnxruntime-genai") &&
         (localSettings.base_url.empty() || localSettings.model.empty())) {
@@ -203,7 +215,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
                 QStringLiteral("qwen2.5:7b")).toString() + QStringLiteral(")");
     }
     std::shared_ptr<automind::ai::IModelProvider> cloudProvider;
-    if (cloudProviderAvailable_) {
+    if (cloudProviderAvailable_ && useAnthropic) {
+        automind::ai::AnthropicSettings anthropicSettings;
+        anthropicSettings.base_url = cloudBaseUrl.toStdString();
+        anthropicSettings.model = cloudModel.toStdString();
+        anthropicSettings.api_key = cloudApiKey.toStdString();
+        cloudProvider = std::make_shared<automind::ai::AnthropicProvider>(
+            transport, std::move(anthropicSettings));
+    } else if (cloudProviderAvailable_) {
         cloudProvider = std::make_shared<automind::ai::OpenAICompatibleProvider>(
             transport, std::move(cloudSettings));
     }

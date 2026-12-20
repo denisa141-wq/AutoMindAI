@@ -300,6 +300,8 @@ qml/Avatar3D.qml
 qml/Main.qml
 src/ai/agent_orchestrator.cpp
 src/ai/agent_orchestrator.hpp
+src/ai/anthropic_provider.cpp
+src/ai/anthropic_provider.hpp
 src/ai/conflict_detection.cpp
 src/ai/conflict_detection.hpp
 src/ai/conversation_engine.cpp
@@ -509,6 +511,7 @@ tests/anatomy/test_skull_pair_guard.py
 tests/anatomy/test_tmj_coordinate_frame_audit.py
 tests/anatomy/test_tmj_workbench_runner.py
 tests/anatomy_deformation_tests.cpp
+tests/anthropic_provider_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp

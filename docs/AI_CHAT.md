@@ -43,6 +43,37 @@ export AUTOMINDAI_API_KEY="YOUR_API_KEY"
 
 Cloud fallback is disabled by default. It can only be enabled when the cloud API key is available and the user explicitly enables the setting. Enabling fallback permits conversation context to be sent to the configured cloud endpoint if the local provider fails.
 
+### Anthropic Claude as an additional provider
+
+Claude is an optional cloud provider; it does not replace the local model or the existing OpenAI-compatible provider. Select it explicitly in `config/default.ini`:
+
+```ini
+ai.cloud_provider = anthropic
+ai.cloud_base_url = https://api.anthropic.com
+ai.cloud_model = claude-sonnet-5-5
+ai.allow_cloud_fallback = false
+```
+
+Set `ANTHROPIC_API_KEY` in the environment of the process that launches AutoMindAI. Never place the key in an INI file, source code, logs, or a commit.
+
+PowerShell:
+
+```powershell
+$env:ANTHROPIC_API_KEY = "YOUR_ANTHROPIC_API_KEY"
+.\automindai_gui.exe
+```
+
+Linux:
+
+```bash
+export ANTHROPIC_API_KEY="YOUR_ANTHROPIC_API_KEY"
+./automindai_gui
+```
+
+The Anthropic adapter uses the Messages API directly, sends system instructions separately from user/assistant turns, requires HTTPS, honors cancellation, and limits response bodies to 4 MiB. It extracts only text content blocks. Claude tool execution is not enabled: model output cannot launch commands or modify project files. Cloud fallback remains off until the user explicitly enables it; when enabled, conversation context may leave the device and Anthropic usage is subject to the account's API pricing and data terms.
+
+Return to the existing OpenAI-compatible provider by setting `ai.cloud_provider = openai-compatible` and `AUTOMINDAI_API_KEY`.
+
 ## Conversation and memory
 
 Chat history is saved as JSON in the user's writable Qt application-data directory (`AppDataLocation/data/chat_history.json`). It is restored on the next launch and limited to the latest 40 user/assistant messages. The file is stored locally in readable (unencrypted) form; protect the operating-system account and device accordingly. Clearing chat removes the saved history file.
