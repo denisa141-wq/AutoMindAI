@@ -26,6 +26,40 @@ POLL_SECONDS = 60
 ALLOWED = {"status", "sync", "inventory", "configure", "build", "test"}
 MARKER_PREFIX = "<!-- automindai-termux-worker:issue:"
 
+def format_http_error(exc):
+    """Return actionable GitHub API diagnostics without exposing credentials."""
+    method = getattr(exc, "method", None) or "HTTP"
+    url = exc.geturl() if hasattr(exc, "geturl") else ""
+    headers = getattr(exc, "headers", None)
+    request_id = headers.get("X-GitHub-Request-Id") if headers else None
+    try:
+        raw = exc.read()
+    except Exception:
+        raw = b""
+    message = ""
+    if raw:
+        try:
+            payload = json.loads(raw.decode("utf-8", errors="replace"))
+            message = str(payload.get("message", "")) if isinstance(payload, dict) else ""
+            errors = payload.get("errors") if isinstance(payload, dict) else None
+            if errors:
+                message += f"; errors={errors}"
+        except (ValueError, AttributeError):
+            message = raw.decode("utf-8", errors="replace")[:1000]
+    detail = f"HTTP {exc.code} {method} {url}"
+    if message:
+        detail += f": {message}"
+    if request_id:
+        detail += f" [request_id={request_id}]"
+    if exc.code == 403:
+        detail += (
+            "; проверьте Fine-grained PAT: доступ к репозиторию AutoMindAI "
+            "и Repository permissions → Issues: Read and write"
+        )
+    elif exc.code == 404:
+        detail += "; проверьте доступ токена к выбранному репозиторию и номер Issue"
+    return detail
+
 def request(path, token, method="GET", data=None):
     body = None if data is None else json.dumps(data).encode("utf-8")
     req = urllib.request.Request(API + path, data=body, method=method)
@@ -235,11 +269,11 @@ def main():
                     try:
                         process_issue(issue, token, state)
                     except urllib.error.HTTPError as exc:
-                        print(f"Issue processing HTTP error: {exc.code}", flush=True)
+                        print(f"Issue processing HTTP error: {format_http_error(exc)}", flush=True)
                     except Exception as exc:
                         print(f"Issue processing error: {type(exc).__name__}: {exc}", flush=True)
             except urllib.error.HTTPError as exc:
-                print(f"GitHub HTTP error: {exc.code}", flush=True)
+                print(f"GitHub HTTP error: {format_http_error(exc)}", flush=True)
             except Exception as exc:
                 print(f"Worker error: {type(exc).__name__}: {exc}", flush=True)
             time.sleep(POLL_SECONDS)
