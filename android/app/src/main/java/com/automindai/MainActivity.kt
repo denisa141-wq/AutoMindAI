@@ -196,7 +196,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         diagnosticsToggle.setOnClickListener {
             val show = diagnostics.visibility != View.VISIBLE
             diagnostics.visibility = if (show) View.VISIBLE else View.GONE
-            diagnosticsToggle.text = if (show) "Диагностика устройства  ▴" else "Подробная диагностика ▾"
+            diagnosticsToggle.text = if (show) "Диагностика устройства  ▴" else "Диагностика устройства  ▾"
         }
         metrics.addView(diagnosticsToggle)
         metrics.addView(diagnostics)
