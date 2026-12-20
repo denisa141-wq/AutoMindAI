@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths:
       - "training_engine/**"
+      - "tools/learning/agent_lightning/**"
+      - "tests/test_synthetic_trajectory_factory.py"
       - "src/learning/training_orchestrator.*"
       - "tests/training_orchestrator_contract_tests.cpp"
       - ".github/workflows/training-engine.yml"
