@@ -1,6 +1,6 @@
 """DPO preference dataset builder and validator."""
 from pathlib import Path
-import json, os, uuid
+import hashlib, json, os, uuid
 from training_engine.data.privacy import redact_basic_pii
 
 class DPOBuilder:
@@ -31,7 +31,7 @@ class DPOBuilder:
     def __init__(self, output_dir: Path):
         self.output_dir = Path(output_dir).resolve(); self.output_dir.mkdir(parents=True, exist_ok=True)
 
-    def build(self, pairs: list[dict], name="dpo.jsonl") -> Path:
+    def build(self, pairs: list[dict], name="dpo.jsonl", classification="unverified", source="manual_dpo_builder") -> Path:
         if Path(name).name != name or not name.endswith(".jsonl"):
             raise ValueError("name must be a plain .jsonl filename")
         target = self.output_dir / name
@@ -47,6 +47,21 @@ class DPOBuilder:
                     row = {key: redact_basic_pii(value) for key, value in row.items()}
                     stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
                 stream.flush(); os.fsync(stream.fileno())
-            self.validate(temp); os.replace(temp, target); return target
+            count = self.validate(temp)
+            digest = hashlib.sha256(temp.read_bytes()).hexdigest()
+            os.replace(temp, target)
+            manifest = {"schema_version":1, "dataset_type":"dpo", "classification":classification,
+                        "source":source, "dataset_sha256":digest, "record_count":count}
+            sidecar = Path(str(target) + ".manifest.json")
+            if sidecar.is_symlink(): raise ValueError("refusing to replace a dataset manifest symlink")
+            sidecar_temp = sidecar.with_name(f".{sidecar.name}.{uuid.uuid4().hex}.tmp")
+            try:
+                with sidecar_temp.open("x", encoding="utf-8") as stream:
+                    json.dump(manifest, stream, ensure_ascii=False, indent=2, allow_nan=False)
+                    stream.flush(); os.fsync(stream.fileno())
+                os.replace(sidecar_temp, sidecar)
+            finally:
+                sidecar_temp.unlink(missing_ok=True)
+            return target
         finally:
             temp.unlink(missing_ok=True)
