@@ -3,6 +3,7 @@ name: Android instrumentation
 on:
   pull_request:
     paths:
+      - "android/**"
       - ".github/scripts/run_android_instrumentation.sh"
       - ".github/scripts/verify_android_instrumentation.py"
       - ".github/workflows/android-apk.yml"
@@ -10,6 +11,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "android/**"
       - ".github/scripts/run_android_instrumentation.sh"
       - ".github/scripts/verify_android_instrumentation.py"
       - ".github/workflows/android-instrumentation.yml"
