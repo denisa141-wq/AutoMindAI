@@ -56,6 +56,33 @@ def test_dpo_builder_round_trip_and_rejects_bad_pairs(tmp_path):
         DPOBuilder(tmp_path).build([{"prompt":"q", "chosen":"", "rejected":"no"}], "bad.jsonl")
 
 
+def test_dataset_builders_preserve_existing_data_when_manifest_is_symlink(tmp_path):
+    outside = tmp_path / "outside-manifest.json"
+    outside.write_text('{"do_not_overwrite": true}', encoding="utf-8")
+
+    sft_dir = tmp_path / "sft"
+    sft_dir.mkdir()
+    sft_target = sft_dir / "train.jsonl"
+    sft_target.write_text("previous-sft-data\\n", encoding="utf-8")
+    Path(str(sft_target) + ".manifest.json").symlink_to(outside)
+    with pytest.raises(ValueError, match="manifest symlink"):
+        DatasetBuilder(sft_dir).build_from_conversations([{
+            "consent": True, "user_input": "question", "assistant_output": "answer"
+        }])
+    assert sft_target.read_text(encoding="utf-8") == "previous-sft-data\\n"
+
+    dpo_dir = tmp_path / "dpo"
+    dpo_dir.mkdir()
+    dpo_target = dpo_dir / "dpo.jsonl"
+    dpo_target.write_text("previous-dpo-data\\n", encoding="utf-8")
+    Path(str(dpo_target) + ".manifest.json").symlink_to(outside)
+    with pytest.raises(ValueError, match="manifest symlink"):
+        DPOBuilder(dpo_dir).build([{
+            "prompt": "q", "chosen": "good", "rejected": "bad"
+        }])
+    assert dpo_target.read_text(encoding="utf-8") == "previous-dpo-data\\n"
+
+
 def test_dpo_builder_rejects_identical_preferences_in_build_and_validation(tmp_path):
     builder = DPOBuilder(tmp_path)
     with pytest.raises(ValueError, match="must differ"):
