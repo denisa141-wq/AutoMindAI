@@ -61,11 +61,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             onState = { state -> runOnUiThread { wsStatus.text = state } },
             onText = { text ->
                 runOnUiThread {
-                    output.text = "AutoMindAI (WebSocket)\\n\\n$text"
+                    output.text = "AutoMindAI (WebSocket)\n\n$text"
                     speak(text)
                 }
             },
-            onError = { error -> runOnUiThread { output.text = "Ошибка WebSocket:\\n$error" } }
+            onError = { error -> runOnUiThread { output.text = "Ошибка WebSocket:\n$error" } }
         )
 
         // Speech service binding can stall on cold Android emulator boots.
@@ -288,8 +288,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         profile: AndroidRuntimeProfile
     ) {
         hardwareSummary.text =
-            "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\\n" +
-            "Профиль: ${profile.tier} • Аватар: ${profile.avatarMode}\\n" +
+            "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
+            "Профиль: ${profile.tier} • Аватар: ${profile.avatarMode}\n" +
             "GPU inference: ${hardware.gpuComputeAvailable}"
         diagnostics.text = buildString {
             appendLine("Android API: ${Build.VERSION.SDK_INT}")
