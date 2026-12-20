@@ -75,6 +75,7 @@ add_library(automind_core
     src/core/config.cpp
     src/core/assistant_profile.cpp
     src/ai/conversation_engine.cpp
+    src/ai/conversation_mood_analyzer.cpp
     src/diagnostics/obd2.cpp
     src/diagnostics/isotp.cpp
     src/diagnostics/elm327.cpp
@@ -215,6 +216,15 @@ else()
     target_compile_options(muscle_deformation_integration_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME muscle_deformation_integration_tests COMMAND muscle_deformation_integration_tests)
+add_executable(conversation_mood_analyzer_tests tests/conversation_mood_analyzer_tests.cpp)
+target_link_libraries(conversation_mood_analyzer_tests PRIVATE automind_core)
+automindai_enable_warnings(conversation_mood_analyzer_tests)
+if(MSVC)
+    target_compile_options(conversation_mood_analyzer_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(conversation_mood_analyzer_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME conversation_mood_analyzer_tests COMMAND conversation_mood_analyzer_tests)
 endif()
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
