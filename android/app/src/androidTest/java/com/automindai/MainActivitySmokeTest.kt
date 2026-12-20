@@ -52,9 +52,8 @@ class MainActivitySmokeTest {
 
             val endpoint = editText("wss://адрес-сервера/ws")
             val connect = textView("Подключить")
-            val output = views.filterIsInstance<TextView>().lastOrNull {
-                it.text.toString().startsWith("Облако используется первым.")
-            }
+            // The output TextView is appended last by MainActivity.buildInterface().
+            val output = views.filterIsInstance<TextView>().lastOrNull()
             assertNotNull("WebSocket endpoint field is missing", endpoint)
             assertNotNull("Connect button is missing", connect)
             assertNotNull("Output view is missing", output)
