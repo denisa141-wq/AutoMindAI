@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="diagnostics_toggle" type="id" />
+    <item name="diagnostics_content" type="id" />
+    <item name="composer_input" type="id" />
+    <item name="speech_input" type="id" />
+    <item name="send_message" type="id" />
+    <item name="assistant_output" type="id" />
+    <item name="websocket_endpoint" type="id" />
+    <item name="websocket_connect" type="id" />
+    <item name="websocket_disconnect" type="id" />
+</resources>
