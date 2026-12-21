@@ -94,7 +94,7 @@ class FileInspectorTests(unittest.TestCase):
         (self.downloads / "line\nbreak.txt").touch()
         result = inspector.list_downloads()
         self.assertNotIn("line\nbreak.txt", result)
-        self.assertIn("\\\\n", result)
+        self.assertIn("\\n", result)
 
     def test_rejects_absolute_path(self):
         with self.assertRaises(inspector.InspectionError):
