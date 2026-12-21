@@ -102,4 +102,11 @@ class FileInspectorTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main()    def test_accepts_archive_size_up_to_20_gib(self):
+        inspector._validate_archive_size(inspector.MAX_ARCHIVE_BYTES)
+
+    def test_rejects_archive_over_20_gib(self):
+        with self.assertRaisesRegex(inspector.InspectionError, "20 GiB"):
+            inspector._validate_archive_size(inspector.MAX_ARCHIVE_BYTES + 1)
+
+
