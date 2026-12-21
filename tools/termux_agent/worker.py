@@ -107,11 +107,6 @@ def _read_utf8_chunk(stream, offset, limit):
         end = limit
         while end > 0 and (data[end] & 0xC0) == 0x80:
             end -= 1
-        if end > 0:
-            lead = data[end - 1]
-            width = 1 if lead < 0x80 else 2 if lead < 0xE0 else 3 if lead < 0xF0 else 4
-            if end - (end - 1) < width and end - 1 + width > limit:
-                end -= 1
         data = data[:end]
     else:
         data = data[:limit]
@@ -331,9 +326,7 @@ def process_issue(issue, token, state):
                         old_bytes = report_path.stat().st_size if report_path.exists() else 0
                         if used_bytes - old_bytes + len(report_bytes) > ARCHIVE_REPORT_TOTAL_BYTES:
                             code, output = 2, "Отчёт не сохранён: общий лимит локальных отчётов 500 MiB исчерпан. Старые отчёты автоматически не удаляются."
-                            entry.update({"phase": "result_ready", "code": int(code), "output": output})
-                            save_state(state)
-                            raise RuntimeError("archive report storage quota exceeded")
+                            raise RuntimeError(output)
                         temporary = report_path.with_suffix(".tmp")
                         with temporary.open("wb") as handle:
                             handle.write(report_bytes)
