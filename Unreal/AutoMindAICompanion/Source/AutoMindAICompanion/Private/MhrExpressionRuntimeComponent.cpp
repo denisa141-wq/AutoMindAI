@@ -103,8 +103,9 @@ void UMhrExpressionRuntimeComponent::TickComponent(
     if (GetWorld()->GetTimeSeconds() - LastAudio2FaceFrameSeconds > Timeout)
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AutoMindAI Audio2Face: frame stream timed out; releasing curves to neutral and returning control to host."));
+            TEXT("AutoMindAI Audio2Face: frame stream timed out; releasing curves to neutral and falling back to the host provider."));
         ClearExpression();
+        InputProvider = EMhrExpressionInput::CompanionMhr72;
     }
 }
 
@@ -145,6 +146,11 @@ void UMhrExpressionRuntimeComponent::EndPlay(const EEndPlayReason::Type EndPlayR
 
 void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame(const FString& Json)
 {
+    if (InputProvider != EMhrExpressionInput::CompanionMhr72)
+    {
+        return;
+    }
+
     TSharedPtr<FJsonObject> Root;
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Json);
     if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
@@ -232,7 +238,7 @@ void UMhrExpressionRuntimeComponent::ResolveTargetComponents()
 
 bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<float>& Coefficients)
 {
-    if (bAudio2FaceStreamActive)
+    if (InputProvider != EMhrExpressionInput::CompanionMhr72 || bAudio2FaceStreamActive)
     {
         return false;
     }

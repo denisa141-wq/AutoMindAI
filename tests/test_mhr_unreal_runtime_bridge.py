@@ -112,6 +112,35 @@ class MhrUnrealRuntimeBridgeTests(unittest.TestCase):
         self.assertIn("OutputMode != EMhrExpressionOutput::MetaHumanFaceCurves", submit)
         self.assertIn("!FaceCurveDriver || FaceCurveDriver->bApplyAsMorphTargets", submit)
 
+    def test_host_frames_are_ignored_when_audio2face_is_selected(self):
+        handler = self.bridge_cpp.split(
+            "void UMhrExpressionRuntimeComponent::HandleMhrExpressionFrame", 1
+        )[1].split(
+            "float UMhrExpressionRuntimeComponent::SafeWeight", 1
+        )[0]
+        self.assertIn(
+            "InputProvider != EMhrExpressionInput::CompanionMhr72", handler
+        )
+        submit = self.bridge_cpp.split(
+            "bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients", 1
+        )[1].split(
+            "bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame", 1
+        )[0]
+        self.assertIn(
+            "InputProvider != EMhrExpressionInput::CompanionMhr72", submit
+        )
+
+    def test_audio2face_timeout_switches_back_to_host_provider(self):
+        tick = self.bridge_cpp.split(
+            "void UMhrExpressionRuntimeComponent::TickComponent", 1
+        )[1].split(
+            "void UMhrExpressionRuntimeComponent::BeginPlay", 1
+        )[0]
+        self.assertIn("ClearExpression();", tick)
+        self.assertIn(
+            "InputProvider = EMhrExpressionInput::CompanionMhr72;", tick
+        )
+
     def test_manifest_registers_both_new_runtime_files(self):
         self.assertIn("Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp", self.manifest)
         self.assertIn("Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h", self.manifest)
