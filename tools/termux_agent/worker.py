@@ -23,7 +23,7 @@ TOKEN_FILE = CONFIG / "github_token"
 STATE_FILE = CONFIG / "seen_issues.json"
 LOCK_FILE = CONFIG / "worker.lock"
 POLL_SECONDS = 60
-ALLOWED = {"status", "sync", "inventory", "configure", "build", "test"}
+ALLOWED = {"status", "sync", "inventory", "configure", "build", "test", "files", "archive"}
 MARKER_PREFIX = "<!-- automindai-termux-worker:issue:"
 
 def format_http_error(exc):
@@ -85,7 +85,33 @@ def run(args, timeout=1800):
             output = output.decode("utf-8", errors="replace")
         return 124, (str(output) + "\nКоманда завершилась по тайм-ауту.")[-12000:]
 
-def execute(task):
+def execute(task, issue_body=""):
+    if task in {"files", "archive"}:
+        # Issue body is data only: strict JSON with a tiny allowlisted schema.
+        from tools.termux_agent import file_inspector
+        if len(issue_body.encode("utf-8")) > 4096:
+            return 2, "Параметры задачи превышают 4 KiB."
+        try:
+            options = json.loads(issue_body or "{}")
+        except json.JSONDecodeError:
+            return 2, 'Передайте параметры в JSON, например {"path":"Reports"}'
+        if not isinstance(options, dict) or set(options) - {"path", "preview"}:
+            return 2, 'Разрешены только JSON-поля "path" и "preview".'
+        relative = options.get("path", "")
+        preview = options.get("preview")
+        if not isinstance(relative, str) or (preview is not None and not isinstance(preview, str)):
+            return 2, '"path" и "preview" должны быть строками.'
+        try:
+            if task == "files":
+                if preview is not None:
+                    return 2, '"preview" доступен только для задачи archive.'
+                return 0, file_inspector.list_downloads(relative)
+            if not relative:
+                return 2, 'Для archive укажите "path" относительно Download.'
+            return 0, file_inspector.inspect_archive(relative, preview)
+        except Exception as exc:
+            return 2, f"{type(exc).__name__}: {exc}"
+
     if task == "status":
         return run(["git", "status", "--short", "--branch"])
     if task == "sync":
@@ -202,7 +228,7 @@ def process_issue(issue, token, state):
         else:
             print(f"Running issue #{number}: {task}", flush=True)
             try:
-                code, output = execute(task)
+                code, output = execute(task, issue.get("body") or "")
             except Exception as exc:
                 code, output = 1, f"{type(exc).__name__}: {exc}"
         entry.update({"phase": "result_ready", "code": int(code), "output": str(output)[-10000:]})
