@@ -26,6 +26,13 @@ class FileInspectorTests(unittest.TestCase):
         self.assertIn("note.txt", result)
         self.assertIn("FILE", result)
 
+    def test_listing_is_capped(self):
+        for index in range(inspector.MAX_LIST_ITEMS + 20):
+            (self.downloads / f"item-{index:04d}.txt").touch()
+        result = inspector.list_downloads()
+        self.assertIn("ограничение", result)
+        self.assertLessEqual(result.count("\\n") + 1, inspector.MAX_LIST_ITEMS + 1)
+
     def test_rejects_parent_traversal(self):
         with self.assertRaises(inspector.InspectionError):
             inspector._safe_path("../outside")
