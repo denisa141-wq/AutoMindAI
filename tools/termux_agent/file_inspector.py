@@ -2,8 +2,9 @@
 """Read-only, bounded inspection of Termux shared Downloads and archives."""
 from __future__ import annotations
 
-import os
 import heapq
+import json
+import stat
 import pathlib
 import tarfile
 import zipfile
@@ -13,6 +14,20 @@ MAX_LIST_ITEMS = 500
 MAX_ARCHIVE_ENTRIES = 5000
 MAX_ENTRY_BYTES = 16 * 1024 * 1024
 MAX_PREVIEW_BYTES = 32 * 1024
+MAX_OUTPUT_CHARS = 24 * 1024
+
+
+def _display_name(name: str) -> str:
+    """Quote untrusted names so control characters cannot forge output lines."""
+    rendered = json.dumps(name, ensure_ascii=True)
+    return rendered if len(rendered) <= 512 else rendered[:509] + "..."
+
+
+def _format_output(lines: list[str]) -> str:
+    output = "\n".join(lines)
+    if len(output) > MAX_OUTPUT_CHARS:
+        return output[:MAX_OUTPUT_CHARS] + "\n... output truncated by safety limit"
+    return output
 ARCHIVE_SUFFIXES = (".zip", ".tar", ".tar.gz", ".tgz")
 
 
@@ -58,8 +73,8 @@ def list_downloads(relative: str = "") -> str:
             kind, size = "FILE", str(item.stat().st_size)
         else:
             kind, size = "OTHER", "-"
-        rows.append(f"{kind}\t{size}\t{item.name}")
-    return "\n".join(rows) if rows else "(папка пуста)"
+        rows.append(f"{kind}\t{size}\t{_display_name(item.name)}")
+    return _format_output(rows) if rows else "(папка пуста)"
 
 
 def _zip_listing(path: pathlib.Path, preview: str | None) -> str:
@@ -70,18 +85,19 @@ def _zip_listing(path: pathlib.Path, preview: str | None) -> str:
                 lines.append("... достигнут лимит элементов архива")
                 break
             if info.is_dir():
-                lines.append(f"DIR\t{info.filename}")
+                lines.append(f"DIR\t{_display_name(info.filename)}")
                 continue
-            lines.append(f"FILE\t{info.file_size}\t{info.filename}")
+            lines.append(f"FILE\t{info.file_size}\t{_display_name(info.filename)}")
         if preview:
             info = archive.getinfo(preview)
-            if info.is_dir() or info.file_size > MAX_ENTRY_BYTES:
-                raise InspectionError("Файл отсутствует, является папкой или превышает лимит предпросмотра.")
+            mode = (info.external_attr >> 16) & 0xFFFF
+            if info.is_dir() or stat.S_ISLNK(mode) or (mode and not stat.S_ISREG(mode)) or info.file_size > MAX_ENTRY_BYTES:
+                raise InspectionError("Предпросмотр разрешён только для обычных файлов в пределах лимита.")
             with archive.open(info, "r") as stream:
                 data = stream.read(MAX_PREVIEW_BYTES)
             lines.append("\n--- PREVIEW (первые 32 KiB; декодирование UTF-8) ---")
             lines.append(data.decode("utf-8", errors="replace"))
-    return "\n".join(lines)
+    return _format_output(lines)
 
 
 def _tar_listing(path: pathlib.Path, preview: str | None) -> str:
@@ -92,12 +108,12 @@ def _tar_listing(path: pathlib.Path, preview: str | None) -> str:
                 lines.append("... достигнут лимит элементов архива")
                 break
             if member.issym() or member.islnk() or member.isdev():
-                lines.append(f"SKIPPED\t{member.name}\t(link/device)")
+                lines.append(f"SKIPPED\t{_display_name(member.name)}\t(link/device)")
                 continue
             if member.isdir():
-                lines.append(f"DIR\t{member.name}")
+                lines.append(f"DIR\t{_display_name(member.name)}")
             elif member.isfile():
-                lines.append(f"FILE\t{member.size}\t{member.name}")
+                lines.append(f"FILE\t{member.size}\t{_display_name(member.name)}")
         if preview:
             member = archive.getmember(preview)
             if not member.isfile() or member.size > MAX_ENTRY_BYTES:
