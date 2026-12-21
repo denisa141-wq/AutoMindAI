@@ -28,6 +28,7 @@ LOCK_FILE = CONFIG / "worker.lock"
 POLL_SECONDS = 10
 MAX_REPORT_OUTPUT_CHARS = 49_000  # GitHub comment-safe output cap.
 ARCHIVE_REPORT_MAX_BYTES = 250 * 1024 * 1024
+ARCHIVE_REPORT_TOTAL_BYTES = 500 * 1024 * 1024
 ARCHIVE_REPORT_CHUNK_BYTES = 40_000
 REPORT_DIR = CONFIG / "reports"
 ALLOWED = {"status", "sync", "inventory", "diagnose", "diffcheck", "configure", "build", "test", "files", "archive", "report"}
@@ -326,6 +327,13 @@ def process_issue(issue, token, state):
                         os.chmod(REPORT_DIR.parent, 0o700)
                         os.chmod(REPORT_DIR, 0o700)
                         report_path = REPORT_DIR / f"archive_issue_{number}.txt"
+                        used_bytes = sum(p.stat().st_size for p in REPORT_DIR.glob("archive_issue_*.txt") if p.is_file())
+                        old_bytes = report_path.stat().st_size if report_path.exists() else 0
+                        if used_bytes - old_bytes + len(report_bytes) > ARCHIVE_REPORT_TOTAL_BYTES:
+                            code, output = 2, "Отчёт не сохранён: общий лимит локальных отчётов 500 MiB исчерпан. Старые отчёты автоматически не удаляются."
+                            entry.update({"phase": "result_ready", "code": int(code), "output": output})
+                            save_state(state)
+                            raise RuntimeError("archive report storage quota exceeded")
                         temporary = report_path.with_suffix(".tmp")
                         with temporary.open("wb") as handle:
                             handle.write(report_bytes)
@@ -333,11 +341,13 @@ def process_issue(issue, token, state):
                             os.fsync(handle.fileno())
                         os.chmod(temporary, 0o600)
                         os.replace(temporary, report_path)
-                        first = report_bytes[:ARCHIVE_REPORT_CHUNK_BYTES].decode("utf-8", errors="replace")
+                        with report_path.open("rb") as handle:
+                            _, first_bytes, first_next_offset = _read_utf8_chunk(handle, 0, ARCHIVE_REPORT_CHUNK_BYTES)
+                        first = first_bytes.decode("utf-8")
                         output = (f"Отчёт сохранён локально: {report_path.name}\n"
                                   f"Размер: {len(report_bytes)} байт (лимит 250 MiB).\n"
                                   f"Следующая порция: Issue [termux-agent] report с JSON "
-                                  f'{{"id":{number},"offset":40000,"limit":40000}}. Offset — в байтах.\n\n{first}')
+                                  f'{{"id":{number},"offset":{first_next_offset},"limit":40000}}. Offset — в байтах.\n\n{first}')
             except Exception as exc:
                 code, output = 1, f"{type(exc).__name__}: {exc}"
         entry.update({"phase": "result_ready", "code": int(code), "output": str(output)[-MAX_REPORT_OUTPUT_CHARS:]})
