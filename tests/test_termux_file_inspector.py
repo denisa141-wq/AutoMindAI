@@ -54,5 +54,29 @@ class FileInspectorTests(unittest.TestCase):
             inspector._safe_path("link.txt")
 
 
+    def test_lists_large_zip_member_metadata_without_extracting(self):
+        archive = self.downloads / "large.zip"
+        with zipfile.ZipFile(archive, "w"):
+            pass
+        huge = zipfile.ZipInfo("large.bin")
+        huge.file_size = inspector.MAX_TOTAL_BYTES + 1
+        with mock.patch.object(zipfile.ZipFile, "infolist", return_value=[huge]):
+            result = inspector.inspect_archive("large.zip")
+        self.assertIn("large.bin", result)
+        self.assertIn(str(inspector.MAX_TOTAL_BYTES + 1), result)
+
+    def test_rejects_symlink_in_parent_directory(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (outside / "secret.zip").write_bytes(b"not an archive")
+        (self.downloads / "linked-dir").symlink_to(outside, target_is_directory=True)
+        with self.assertRaises(inspector.InspectionError):
+            inspector._safe_path("linked-dir/secret.zip")
+
+    def test_rejects_absolute_path(self):
+        with self.assertRaises(inspector.InspectionError):
+            inspector._safe_path("/etc/passwd")
+
+
 if __name__ == "__main__":
     unittest.main()
