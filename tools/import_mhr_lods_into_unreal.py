@@ -9,10 +9,13 @@ import unreal
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-FBX_DIR = (
+MHR_DIR = (
     REPO_ROOT / "Unreal" / "AutoMindAICompanion"
     / "Content" / "Characters" / "MHR"
 )
+# Official source FBXs are stored in Git LFS under SourceFBX/ (not directly
+# in the MHR content directory). Keep this path aligned with the repository layout.
+FBX_DIR = MHR_DIR / "SourceFBX"
 MANIFEST_PATH = REPO_ROOT / "assets" / "avatar_rig_manifest.json"
 DEST = "/Game/AutoMindAI/Characters/MHR"
 BASE_NAME = "SK_MHR_Body"
@@ -26,7 +29,9 @@ def require_file(path):
     if not path.is_file():
         raise RuntimeError(
             "Missing MHR source file: " + str(path)
-            + ". See Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md."
+            + ". Expected the seven Git-LFS FBXs under "
+            "Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/. "
+            "See Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md."
         )
 
 
@@ -182,6 +187,6 @@ report = {
         "This automated import report does not replace visual deformation acceptance."
     ],
 }
-report_path = REPO_ROOT / "Unreal" / "AutoMindAICompanion" / "Content" / "Characters" / "MHR" / f"ue5{report_minor}_mhr_import_report.json"
+report_path = MHR_DIR / f"ue5{report_minor}_mhr_import_report.json"
 report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 unreal.log(f"UE {report_version} MHR import validation passed: " + str(report_path))
