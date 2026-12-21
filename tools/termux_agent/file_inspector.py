@@ -63,7 +63,7 @@ def list_downloads(relative: str = "") -> str:
 
 
 def _zip_listing(path: pathlib.Path, preview: str | None) -> str:
-    lines, total = [], 0
+    lines = []
     with zipfile.ZipFile(path) as archive:
         for index, info in enumerate(archive.infolist()):
             if index >= MAX_ARCHIVE_ENTRIES:
@@ -72,9 +72,6 @@ def _zip_listing(path: pathlib.Path, preview: str | None) -> str:
             if info.is_dir():
                 lines.append(f"DIR\t{info.filename}")
                 continue
-            total += info.file_size
-            if info.file_size > MAX_ENTRY_BYTES or total > MAX_TOTAL_BYTES:
-                raise InspectionError("Превышен лимит потенциального объёма распаковки; содержимое не читается.")
             lines.append(f"FILE\t{info.file_size}\t{info.filename}")
         if preview:
             info = archive.getinfo(preview)
@@ -88,7 +85,7 @@ def _zip_listing(path: pathlib.Path, preview: str | None) -> str:
 
 
 def _tar_listing(path: pathlib.Path, preview: str | None) -> str:
-    lines, total = [], 0
+    lines = []
     with tarfile.open(path, mode="r:*") as archive:
         for index, member in enumerate(archive):
             if index >= MAX_ARCHIVE_ENTRIES:
@@ -100,9 +97,6 @@ def _tar_listing(path: pathlib.Path, preview: str | None) -> str:
             if member.isdir():
                 lines.append(f"DIR\t{member.name}")
             elif member.isfile():
-                total += member.size
-                if member.size > MAX_ENTRY_BYTES or total > MAX_TOTAL_BYTES:
-                    raise InspectionError("Превышен лимит потенциального объёма распаковки; содержимое не читается.")
                 lines.append(f"FILE\t{member.size}\t{member.name}")
         if preview:
             member = archive.getmember(preview)
