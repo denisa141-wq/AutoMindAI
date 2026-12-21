@@ -135,8 +135,8 @@ def execute(task, issue_body="", issue_number=None):
                     return 2, '"id" должен быть номером исходной задачи archive.'
                 if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
                     return 2, '"offset" должен быть неотрицательным числом байтов.'
-                if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= ARCHIVE_REPORT_CHUNK_BYTES:
-                    return 2, f'"limit" должен быть от 1 до {ARCHIVE_REPORT_CHUNK_BYTES} байт.'
+                if not isinstance(limit, int) or isinstance(limit, bool) or not 4 <= limit <= ARCHIVE_REPORT_CHUNK_BYTES:
+                    return 2, f'"limit" должен быть от 4 до {ARCHIVE_REPORT_CHUNK_BYTES} байт.'
                 report_path = REPORT_DIR / f"archive_issue_{report_id}.txt"
                 if not report_path.is_file():
                     return 2, "Локальный отчёт не найден на этом устройстве."
