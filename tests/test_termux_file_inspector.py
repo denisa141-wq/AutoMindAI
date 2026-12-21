@@ -31,7 +31,8 @@ class FileInspectorTests(unittest.TestCase):
             (self.downloads / f"item-{index:04d}.txt").touch()
         result = inspector.list_downloads()
         self.assertIn("ограничение", result)
-        self.assertLessEqual(result.count("\\n") + 1, inspector.MAX_LIST_ITEMS + 1)
+        self.assertLessEqual(result.count("\n") + 1, inspector.MAX_LIST_ITEMS + 1)
+        self.assertEqual(result.count("\n") + 1, inspector.MAX_LIST_ITEMS + 1)
 
     def test_rejects_parent_traversal(self):
         with self.assertRaises(inspector.InspectionError):
@@ -59,7 +60,6 @@ class FileInspectorTests(unittest.TestCase):
         (self.downloads / "link.txt").symlink_to(outside)
         with self.assertRaises(inspector.InspectionError):
             inspector._safe_path("link.txt")
-
 
     def test_lists_large_zip_member_metadata_without_extracting(self):
         archive = self.downloads / "large.zip"
