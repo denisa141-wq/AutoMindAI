@@ -121,6 +121,7 @@ android/settings.gradle.kts
 assets/a2f_arkit_to_mhr_v1.json
 assets/anatomical_auxiliary_bones_v1.json
 assets/anatomical_skeleton_206_inventory_v1.json
+assets/anatomy/stl_component_significance_summary.json
 assets/anatomy_external_gap_sources.v1.json
 assets/anatomy_gap_inventory.v1.json
 assets/anatomy_reference_sources_v1.json
@@ -264,6 +265,8 @@ docs/SHARED_UI_DESIGN_SYSTEM.md
 docs/SKULL_REFERENCE_IMPORT_PLAN_RU.md
 docs/SMART_PHYSICAL_VALIDATION.md
 docs/SPEECH_STUDIO_ESTUARY_INTEGRATION_AUDIT_RU.md
+docs/STL_COMPONENT_WINDING_AUDIT_2026-12-21.md
+docs/STL_COMPONENT_WINDING_SHA256_2026-12-21.txt
 docs/THIRD_PARTY_AVATAR_TECHNOLOGY_AUDIT.md
 docs/TRAINING_ENGINE_INTEGRATION_RU.md
 docs/UE5_MIGRATION_AUDIT_AND_18_STAGE_PLAN.md
@@ -659,6 +662,7 @@ tests/test_skull_mhr126_pose_audit.py
 tests/test_skull_mhr_contract.py
 tests/test_skull_pair_symmetry_diagnostic.py
 tests/test_stage_visible_human_skull_safety.py
+tests/test_stl_component_significance.py
 tests/test_synthetic_trajectory_factory.py
 tests/test_termux_agent_worker.py
 tests/test_unreal_companion_client_contract.py
@@ -703,6 +707,7 @@ tools/audit_mhr_rig_compatibility.py
 tools/audit_nrrd_stl_coordinate_provenance.py
 tools/audit_oral_geometry.py
 tools/audit_skull_pair_symmetry.py
+tools/audit_stl_component_significance.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
