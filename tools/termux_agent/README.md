@@ -6,12 +6,12 @@ This optional Android/Termux worker receives **named, allowlisted tasks** from G
 
 - `status` — Git working-tree status.
 - `sync` — fast-forward only from `origin/main`, and only when the working tree is clean.
-- `inventory` — report Termux tool versions and free storage.
+- `inventory` — report Termux tool versions and free storage.\n- `diagnose` — read-only repository/build diagnostics, recent commits, whitespace checks, and test discovery (`ctest -N`); does not execute tests.\n- `diffcheck` — check staged and unstaged diffs for whitespace errors without modifying files.
 - `diagnose` — read-only repository/build diagnostics, recent commits, whitespace checks, and test discovery (`ctest -N`); does not execute tests.
 - `diffcheck` — check staged and unstaged diffs for whitespace errors without modifying files.
 - `configure` — configure the CMake build in `build-termux`.
 - `build` — build with at most two parallel jobs.
-- `test` — run CTest.
+- `test` — run CTest.\n- `files` — list entries in shared `~/storage/downloads` (optional JSON body: `{"path":"subfolder"}`).\n- `archive` — list a ZIP, TAR, TAR.GZ or TGZ without extracting it (JSON body: `{"path":"backup.zip"}`). Optional bounded text preview: `{"path":"backup.zip","preview":"docs/readme.txt"}`.
 
 Only issues authored by `denisa141-wq` with titles beginning `[termux-agent] ` are considered. Only the exact allowlisted task name after that prefix is accepted. Issue bodies are never interpreted as commands.
 
@@ -76,9 +76,9 @@ chmod 700 ~/.termux/boot/start-automindai
 
 The boot add-on and Android battery policy affect whether background execution survives. This is not a guarantee against Android force-stop or aggressive vendor power management. Review Termux battery settings and test after reboot.
 
-## Tasks and result handling
+## Read-only Downloads and archive inspection\n\nTermux must have shared-storage access enabled (`termux-setup-storage`). The inspector reads only `~/storage/downloads`; paths must be relative, parent traversal and symlinks are rejected. It never extracts, modifies, deletes, or uploads files. For example, create an issue titled `[termux-agent] files` with body `{}` to list Downloads, or `[termux-agent] archive` with body `{"path":"large-backup.zip"}` to list archive entries. To preview one text member, add `"preview":"folder/readme.txt"`.\n\nSafety limits: at most 500 listed filesystem entries, 5,000 archive members, 16 MiB per archive member, 8 GiB archive file size, and 32 KiB of text preview. ZIP and TAR-family archives are inspected without extraction; no archive is uploaded to GitHub. Text is decoded as UTF-8 with replacement for invalid bytes. Encrypted ZIP members and unsupported formats may fail closed. These limits reduce risk but do not make untrusted archives risk-free.\n\n## Tasks and result handling
 
-Create an issue such as `[termux-agent] inventory`, `[termux-agent] status`, `[termux-agent] diagnose`, `[termux-agent] diffcheck`, or `[termux-agent] test`. The issue must be authored by the repository owner account. The worker polls every 60 seconds.
+Create an issue such as `[termux-agent] inventory`, `[termux-agent] status`, `[termux-agent] diagnose`, `[termux-agent] diffcheck`, or `[termux-agent] test`, `[termux-agent] diagnose`, `[termux-agent] diffcheck`, `[termux-agent] files`, or `[termux-agent] archive`. The issue must be authored by the repository owner account. The worker polls every 60 seconds.
 
 The worker takes an exclusive OS file lock, persists a task claim before execution, and writes state atomically. If the process is interrupted after claiming a task, it does **not** repeat a potentially destructive build or sync; it reports the interruption for manual review. A unique marker in its result comment prevents duplicate comments if the network fails after GitHub accepted a comment. An issue is closed only after the result comment is confirmed. Corrupt state causes a safe stop rather than silently resetting task history.
 
@@ -89,7 +89,7 @@ View logs with `tail -f ~/.config/automindai/worker.log`. To stop the worker, us
 - No shell execution, `eval`, or execution of issue-body text.
 - No package installation, privileged commands, tracked source edits, ECU operations, vehicle-interface access, or automatic PR merges.
 - `diagnose` and `diffcheck` are read-only; `diagnose` lists tests but does not execute them.
-- `sync` refuses a dirty working tree and only fast-forwards `origin/main`.
+- `diagnose` and `diffcheck` are read-only; `diagnose` lists tests but does not execute them.\n- `sync` refuses a dirty working tree and only fast-forwards `origin/main`.
 - Build parallelism is capped at two jobs.
 - Keep the token private; do not include it in logs, issue bodies, or repository files.
 
