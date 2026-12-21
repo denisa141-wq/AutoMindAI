@@ -4,7 +4,7 @@
 
 The Android app is a mobile client for AutoMindAI's hybrid runtime. It preserves the existing cloud/local chat path and Android Keystore-backed API-key storage, and adds an optional secure WebSocket chat path.
 
-- Native Android launcher activity, minimum API 26, compile/target API 36.
+- Native Android launcher activity, minimum API 26, compile API 37 / target API 36.
 - Cloud OpenAI-compatible chat over HTTPS.
 - Local OpenAI-compatible chat over HTTP only to exact loopback hosts `127.0.0.1` or `localhost`; cloud is attempted first and local is the fallback.
 - Cloud API key encrypted with AES-GCM using a non-exportable Android Keystore key.
