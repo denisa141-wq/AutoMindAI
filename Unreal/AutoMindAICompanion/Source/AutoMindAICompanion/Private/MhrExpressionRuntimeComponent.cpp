@@ -281,15 +281,6 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
     MorphWeights.Add(TEXT("mouthPucker"),
         (SafeWeight(Coefficients[40]) + SafeWeight(Coefficients[41])) * 0.5f);
 
-    if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
-    {
-        if (!AvatarFaceComponent)
-            Warnings.Add(TEXT("MhrNativeShapeKeys mode requires AvatarFaceAnimationComponent."));
-        else if (!AvatarFaceComponent->FaceMesh)
-            Warnings.Add(TEXT("MhrNativeShapeKeys mode requires an imported MHR FaceMesh."));
-        return Warnings;
-    }
-
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {
         if (!AvatarFaceComponent)
@@ -387,12 +378,6 @@ bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame(
     {
         return false;
     }
-    if (!FaceCurveDriver || FaceCurveDriver->bApplyAsMorphTargets ||
-        Audio2FaceToMetaHumanCurveNames.IsEmpty())
-    {
-        return false;
-    }
-
     TMap<FName, float> Curves;
     TSet<FName> UsedTargets;
     for (const TPair<FName, FName>& Mapping : Audio2FaceToMetaHumanCurveNames)
