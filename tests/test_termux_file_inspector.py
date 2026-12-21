@@ -1,0 +1,58 @@
+import pathlib
+import tempfile
+import unittest
+import zipfile
+from unittest import mock
+
+from tools.termux_agent import file_inspector as inspector
+
+
+class FileInspectorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.temp.name)
+        self.downloads = self.root / "downloads"
+        self.downloads.mkdir()
+        self.patch = mock.patch.object(inspector, "DOWNLOADS", self.downloads)
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        self.temp.cleanup()
+
+    def test_lists_downloads_without_opening_symlinks(self):
+        (self.downloads / "note.txt").write_text("hello")
+        result = inspector.list_downloads()
+        self.assertIn("note.txt", result)
+        self.assertIn("FILE", result)
+
+    def test_rejects_parent_traversal(self):
+        with self.assertRaises(inspector.InspectionError):
+            inspector._safe_path("../outside")
+
+    def test_lists_zip_without_extracting(self):
+        archive = self.downloads / "sample.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("docs/readme.txt", "safe content")
+        result = inspector.inspect_archive("sample.zip")
+        self.assertIn("docs/readme.txt", result)
+        self.assertFalse((self.downloads / "docs").exists())
+
+    def test_preview_is_bounded_and_text_only(self):
+        archive = self.downloads / "sample.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("readme.txt", "x" * 100000)
+        result = inspector.inspect_archive("sample.zip", "readme.txt")
+        self.assertIn("PREVIEW", result)
+        self.assertLess(len(result), 40000)
+
+    def test_rejects_symlink(self):
+        outside = self.root / "outside.txt"
+        outside.write_text("secret")
+        (self.downloads / "link.txt").symlink_to(outside)
+        with self.assertRaises(inspector.InspectionError):
+            inspector._safe_path("link.txt")
+
+
+if __name__ == "__main__":
+    unittest.main()
