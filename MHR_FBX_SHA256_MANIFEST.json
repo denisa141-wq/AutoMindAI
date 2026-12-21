@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "asset_set": "Meta MHR v1.0.1 native FBX LODs",
-  "status": "source_assets_verified_locally_not_yet_uploaded_to_git_lfs",
+  "status": "persisted_in_git_lfs_verified",
   "destination": "Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/",
   "assets": [
     {
@@ -41,5 +41,5 @@
     }
   ],
   "total_bytes": 47679104,
-  "validation_basis": "SHA-256 computed from the seven FBX files extracted from the user-provided assets.zip archive."
+  "validation_basis": "SHA-256 and byte sizes were verified against the official Meta MHR v1.0.1 assets.zip archive. All seven original FBX files are stored as Git LFS objects under the destination path; the main-branch LFS pointers were verified against these manifest entries after the persistence workflow completed. The accompanying upstream Apache-2.0 license is stored beside the FBXs."
 }
