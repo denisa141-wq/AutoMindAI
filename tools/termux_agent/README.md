@@ -7,6 +7,8 @@ This optional Android/Termux worker receives **named, allowlisted tasks** from G
 - `status` — Git working-tree status.
 - `sync` — fast-forward only from `origin/main`, and only when the working tree is clean.
 - `inventory` — report Termux tool versions and free storage.
+- `diagnose` — read-only repository/build diagnostics, recent commits, whitespace checks, and test discovery (`ctest -N`); does not execute tests.
+- `diffcheck` — check staged and unstaged diffs for whitespace errors without modifying files.
 - `configure` — configure the CMake build in `build-termux`.
 - `build` — build with at most two parallel jobs.
 - `test` — run CTest.
@@ -84,7 +86,7 @@ Safety limits: at most 500 listed filesystem entries, 5,000 archive members, 16 
 
 ## Tasks and result handling
 
-Create an issue such as `[termux-agent] inventory`, `[termux-agent] status`, or `[termux-agent] test`. The issue must be authored by the repository owner account. The worker polls every 60 seconds.
+Create an issue such as `[termux-agent] inventory`, `[termux-agent] status`, `[termux-agent] diagnose`, `[termux-agent] diffcheck`, `[termux-agent] test`, `[termux-agent] files`, or `[termux-agent] archive`. The issue must be authored by the repository owner account. The worker polls every 60 seconds.
 
 The worker takes an exclusive OS file lock, persists a task claim before execution, and writes state atomically. If the process is interrupted after claiming a task, it does **not** repeat a potentially destructive build or sync; it reports the interruption for manual review. A unique marker in its result comment prevents duplicate comments if the network fails after GitHub accepted a comment. An issue is closed only after the result comment is confirmed. Corrupt state causes a safe stop rather than silently resetting task history.
 
@@ -94,6 +96,8 @@ View logs with `tail -f ~/.config/automindai/worker.log`. To stop the worker, us
 
 - No shell execution, `eval`, or execution of issue-body text.
 - No package installation, privileged commands, tracked source edits, ECU operations, vehicle-interface access, or automatic PR merges.
+- `diagnose` and `diffcheck` are read-only; `diagnose` lists tests but does not execute them.
+- `files` and `archive` only read shared Downloads; they never extract, modify, delete, or upload files.
 - `sync` refuses a dirty working tree and only fast-forwards `origin/main`.
 - Build parallelism is capped at two jobs.
 - Keep the token private; do not include it in logs, issue bodies, or repository files.

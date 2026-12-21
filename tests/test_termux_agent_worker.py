@@ -56,6 +56,20 @@ class TermuxWorkerTests(unittest.TestCase):
     def test_issue_marker_is_stable(self):
         self.assertEqual(worker.issue_marker(123), "<!-- automindai-termux-worker:issue:123 -->")
 
+    def test_diagnose_uses_real_line_separators(self):
+        with mock.patch.object(worker, "run", return_value=(0, "ok")):
+            code, output = worker.execute("diagnose")
+        self.assertEqual(code, 0)
+        self.assertIn("$ git status", output)
+        self.assertIn("\n$ git log", output)
+        self.assertNotIn("\\\\n$ git log", output)
+
+    def test_diffcheck_uses_real_line_separators(self):
+        with mock.patch.object(worker, "run", return_value=(0, "")):
+            code, output = worker.execute("diffcheck")
+        self.assertEqual(code, 0)
+        self.assertIn("\n$ git diff --cached --check", output)
+
     def test_unknown_task_never_runs_a_command(self):
         with mock.patch.object(worker, "run") as run_command:
             code, output = worker.execute("arbitrary shell text")
