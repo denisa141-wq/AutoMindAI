@@ -92,14 +92,23 @@ def main():
         move_to_preview(tail_joint)
 
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    # Blender 5.x exposes the Eevee engine as BLENDER_EEVEE; the old
+    # BLENDER_EEVEE_NEXT identifier was removed and makes headless renders fail.
+    available_engines = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
+    if "BLENDER_EEVEE" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE"
+    elif "CYCLES" in available_engines:
+        scene.render.engine = "CYCLES"
+    else:
+        raise RuntimeError(f"No supported render engine found: {sorted(available_engines)}")
     # Keep the headless CI preview bounded: the imported MHR rig contains many
     # helper rods/joints and ten orthographic renders. Preview resolution and
     # EEVEE samples are intentionally lower than a final artist render.
     scene.render.resolution_x = 800
     scene.render.resolution_y = 1000
     scene.render.resolution_percentage = 70
-    scene.eevee.taa_render_samples = 8
+    if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = 8
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = False
