@@ -25,6 +25,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
+.github/workflows/persist-mhr-source-assets.yml
 .github/workflows/provisional-skull-attachment.yml
 .github/workflows/provisional-skull-blender-runtime.yml
 .github/workflows/purge-legacy-66bone-history.yml
@@ -53,6 +54,14 @@ Unreal/AutoMindAICompanion/Content/Anatomy/References/Ecorche/README.md
 Unreal/AutoMindAICompanion/Content/Anatomy/References/ExternalGaps/README.md
 Unreal/AutoMindAICompanion/Content/Anatomy/References/README.md
 Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/LICENSE.txt
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod0.fbx
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod1.fbx
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod2.fbx
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod3.fbx
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod4.fbx
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod5.fbx
+Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod6.fbx
 Unreal/AutoMindAICompanion/EYE_OPTICS_MATERIAL_PARAMETERS.md
 Unreal/AutoMindAICompanion/FaceCurveDriverComponent-README.md
 Unreal/AutoMindAICompanion/README.md
