@@ -65,7 +65,7 @@ jobs:
           emulator -avd automindai-ci-api35 -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -memory 4096 -cores 2 > "$diagnostics/emulator-startup.log" 2>&1 &
           emulator_pid=$!
           echo "$emulator_pid" > "$diagnostics/emulator.pid"
-          adb start-server
+          timeout 30 adb start-server
 
           if ! timeout 120 adb -s emulator-5554 wait-for-device; then
             echo "ERROR: emulator did not become visible to ADB within 120 seconds."
@@ -75,20 +75,21 @@ jobs:
           fi
 
           booted=0
-          # 120 x 5s = 10 minutes; leaves at least 5 minutes for startup,
-          # ADB calls, and failure diagnostics before the 15-minute step limit.
-          for attempt in $(seq 1 120); do
+          boot_deadline=$((SECONDS + 600))
+          # Use a wall-clock deadline, not an iteration count: ADB calls can
+          # each consume time while the emulator is still starting.
+          while [ "$SECONDS" -lt "$boot_deadline" ]; do
             if ! kill -0 "$emulator_pid" 2>/dev/null; then
               echo "ERROR: emulator process exited during boot."
               break
             fi
-            state="$(timeout 10 adb -s emulator-5554 get-state 2>/dev/null || true)"
-            boot_completed="$(timeout 15 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            state="$(timeout 5 adb -s emulator-5554 get-state 2>/dev/null || true)"
+            boot_completed="$(timeout 10 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$state" = "device" ] && [ "$boot_completed" = "1" ]; then
               booted=1
               break
             fi
-            sleep 5
+            sleep 2
           done
 
           if [ "$booted" -ne 1 ]; then
