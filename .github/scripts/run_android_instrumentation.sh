@@ -56,28 +56,10 @@ if [ "$adb_ready" -ne 1 ]; then
   exit 1
 fi
 
-# This is an isolated CI emulator, not a production device. Disable Android's
-# package-verifier path because it intermittently stalls installation of the
-# instrumentation APK with INSTALL_FAILED_VERIFICATION_FAILURE on hosted
-# Google APIs images. Keep application/runtime security settings untouched.
-adb -e shell settings put global package_verifier_enable 0
-verifier_status=$?
-adb -e shell settings put global verifier_verify_adb_installs 0
-adb_status=$?
-if [ "$verifier_status" -ne 0 ] || [ "$adb_status" -ne 0 ]; then
-  echo "ERROR: unable to disable package verification on the CI emulator."
-  exit 1
-fi
-
-verifier_enabled="$(adb -e shell settings get global package_verifier_enable 2>/dev/null | tr -d '\r')"
-adb_verifier_enabled="$(adb -e shell settings get global verifier_verify_adb_installs 2>/dev/null | tr -d '\r')"
-if [ "$verifier_enabled" != "0" ] || [ "$adb_verifier_enabled" != "0" ]; then
-  echo "ERROR: CI emulator package-verifier settings did not persist."
-  echo "package_verifier_enable=$verifier_enabled"
-  echo "verifier_verify_adb_installs=$adb_verifier_enabled"
-  exit 1
-fi
-echo "CI emulator package verification disabled for deterministic test-APK installation."
+# Do not mutate Android global package-verifier settings. On hosted Google
+# APIs images the settings service can still be restarting after sys.boot_completed,
+# and writes here have caused ADB Broken pipe failures before tests even start.
+# Gradle installs the test APK through the normal emulator package manager path.
 
 gradle --no-daemon :app:connectedDebugAndroidTest
 gradle_status=$?
