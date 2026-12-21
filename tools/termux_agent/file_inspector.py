@@ -80,7 +80,8 @@ def _zip_listing(path: pathlib.Path, preview: str | None) -> str:
             info = archive.getinfo(preview)
             if info.is_dir() or info.file_size > MAX_ENTRY_BYTES:
                 raise InspectionError("Файл отсутствует, является папкой или превышает лимит предпросмотра.")
-            data = archive.read(info, pwd=None)[:MAX_PREVIEW_BYTES]
+            with archive.open(info, "r") as stream:
+                data = stream.read(MAX_PREVIEW_BYTES)
             lines.append("\n--- PREVIEW (первые 32 KiB; декодирование UTF-8) ---")
             lines.append(data.decode("utf-8", errors="replace"))
     return "\n".join(lines)
