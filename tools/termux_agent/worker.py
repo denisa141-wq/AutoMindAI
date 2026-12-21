@@ -116,7 +116,7 @@ def execute(task):
         if not (ROOT / "build-termux" / "CTestTestfile.cmake").is_file():
             lines.append("NOTE: build-termux is not configured; test inventory is unavailable.")
         lines.append("READ-ONLY: no files modified; no tests executed.")
-        return (1 if failed else 0), "\\n".join(lines)
+        return (1 if failed else 0), "\n".join(lines)
     if task == "diffcheck":
         commands = (
             ["git", "diff", "--check"],
@@ -128,7 +128,7 @@ def execute(task):
             code, output = run(command, 60)
             lines.append(output or ("OK: no whitespace errors." if code == 0 else "FAILED"))
             failed = failed or code != 0
-        return (1 if failed else 0), "\\n".join(lines)
+        return (1 if failed else 0), "\n".join(lines)
     if task == "inventory":
         commands = (
             ["uname", "-a"], ["git", "--version"], ["cmake", "--version"],
