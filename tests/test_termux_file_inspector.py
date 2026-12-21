@@ -59,11 +59,11 @@ class FileInspectorTests(unittest.TestCase):
         with zipfile.ZipFile(archive, "w"):
             pass
         huge = zipfile.ZipInfo("large.bin")
-        huge.file_size = inspector.MAX_TOTAL_BYTES + 1
+        huge.file_size = inspector.MAX_ENTRY_BYTES + 1
         with mock.patch.object(zipfile.ZipFile, "infolist", return_value=[huge]):
             result = inspector.inspect_archive("large.zip")
         self.assertIn("large.bin", result)
-        self.assertIn(str(inspector.MAX_TOTAL_BYTES + 1), result)
+        self.assertIn(str(inspector.MAX_ENTRY_BYTES + 1), result)
 
     def test_rejects_symlink_in_parent_directory(self):
         outside = self.root / "outside"
