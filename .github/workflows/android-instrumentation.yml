@@ -55,32 +55,54 @@ jobs:
           yes | avdmanager create avd --force --name automindai-ci-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
 
       - name: Start Android emulator
+        # Keep the boot polling window well below the step timeout so diagnostics
+        # always run instead of GitHub killing the step at the same deadline.
         timeout-minutes: 15
         run: |
-          mkdir -p android/build/ci-instrumentation-diagnostics
-          emulator -avd automindai-ci-api35 -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -memory 4096 -cores 2 > android/build/ci-instrumentation-diagnostics/emulator-startup.log 2>&1 &
-          echo $! > android/build/ci-instrumentation-diagnostics/emulator.pid
+          set -Eeuo pipefail
+          diagnostics="android/build/ci-instrumentation-diagnostics"
+          mkdir -p "$diagnostics"
+          emulator -avd automindai-ci-api35 -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -memory 4096 -cores 2 > "$diagnostics/emulator-startup.log" 2>&1 &
+          emulator_pid=$!
+          echo "$emulator_pid" > "$diagnostics/emulator.pid"
           adb start-server
-          adb -s emulator-5554 wait-for-device
+
+          if ! timeout 120 adb -s emulator-5554 wait-for-device; then
+            echo "ERROR: emulator did not become visible to ADB within 120 seconds."
+            adb devices -l > "$diagnostics/adb-devices.txt" 2>&1 || true
+            tail -n 250 "$diagnostics/emulator-startup.log" || true
+            exit 1
+          fi
+
           booted=0
-          for attempt in $(seq 1 180); do
-            state="$(adb -s emulator-5554 get-state 2>/dev/null || true)"
-            boot_completed="$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+          # 120 x 5s = 10 minutes; leaves at least 5 minutes for startup,
+          # ADB calls, and failure diagnostics before the 15-minute step limit.
+          for attempt in $(seq 1 120); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo "ERROR: emulator process exited during boot."
+              break
+            fi
+            state="$(timeout 10 adb -s emulator-5554 get-state 2>/dev/null || true)"
+            boot_completed="$(timeout 15 adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$state" = "device" ] && [ "$boot_completed" = "1" ]; then
               booted=1
               break
             fi
             sleep 5
           done
+
           if [ "$booted" -ne 1 ]; then
-            adb devices -l > android/build/ci-instrumentation-diagnostics/adb-devices.txt 2>&1 || true
-            adb -s emulator-5554 logcat -d -v threadtime > android/build/ci-instrumentation-diagnostics/logcat-boot-failure.txt 2>&1 || true
-            cat android/build/ci-instrumentation-diagnostics/emulator-startup.log
+            echo "ERROR: Android emulator failed to complete boot within the bounded 10-minute window."
+            timeout 15 adb devices -l > "$diagnostics/adb-devices.txt" 2>&1 || true
+            timeout 30 adb -s emulator-5554 logcat -d -v threadtime > "$diagnostics/logcat-boot-failure.txt" 2>&1 || true
+            timeout 15 adb -s emulator-5554 shell getprop > "$diagnostics/getprop-boot-failure.txt" 2>&1 || true
+            tail -n 300 "$diagnostics/emulator-startup.log" || true
             exit 1
           fi
-          adb -s emulator-5554 shell settings put global verifier_verify_adb_installs 0
-          adb -s emulator-5554 shell settings put global package_verifier_enable 0
-          adb -s emulator-5554 shell getprop ro.build.version.sdk
+
+          timeout 20 adb -s emulator-5554 shell settings put global verifier_verify_adb_installs 0
+          timeout 20 adb -s emulator-5554 shell settings put global package_verifier_enable 0
+          timeout 20 adb -s emulator-5554 shell getprop ro.build.version.sdk
 
       - name: Run Android emulator instrumentation tests
         working-directory: android
@@ -91,16 +113,21 @@ jobs:
 
       - name: Capture emulator diagnostics
         if: failure()
+        timeout-minutes: 3
         run: |
-          mkdir -p android/build/ci-instrumentation-diagnostics
-          adb devices -l > android/build/ci-instrumentation-diagnostics/adb-devices-final.txt 2>&1 || true
-          adb -s emulator-5554 logcat -d -v threadtime > android/build/ci-instrumentation-diagnostics/logcat-final.txt 2>&1 || true
-          adb -s emulator-5554 shell getprop > android/build/ci-instrumentation-diagnostics/getprop-final.txt 2>&1 || true
+          set +e
+          diagnostics="android/build/ci-instrumentation-diagnostics"
+          mkdir -p "$diagnostics"
+          timeout 15 adb devices -l > "$diagnostics/adb-devices-final.txt" 2>&1
+          timeout 30 adb -s emulator-5554 logcat -d -v threadtime > "$diagnostics/logcat-final.txt" 2>&1
+          timeout 15 adb -s emulator-5554 shell getprop > "$diagnostics/getprop-final.txt" 2>&1
+          tail -n 300 "$diagnostics/emulator-startup.log" > "$diagnostics/emulator-startup-tail.txt" 2>&1
 
       - name: Stop Android emulator
         if: always()
+        timeout-minutes: 2
         run: |
-          adb -s emulator-5554 emu kill || true
+          timeout 15 adb -s emulator-5554 emu kill || true
 
       - name: Upload instrumentation reports
         if: always()
