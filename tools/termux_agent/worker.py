@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -18,12 +19,14 @@ OWNER = "denisa141-wq"
 REPO = "AutoMindAI"
 API = f"https://api.github.com/repos/{OWNER}/{REPO}"
 ROOT = pathlib.Path.home() / "work" / "AutoMindAI"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 CONFIG = pathlib.Path.home() / ".config" / "automindai"
 TOKEN_FILE = CONFIG / "github_token"
 STATE_FILE = CONFIG / "seen_issues.json"
 LOCK_FILE = CONFIG / "worker.lock"
 POLL_SECONDS = 60
-ALLOWED = {"status", "sync", "inventory", "configure", "build", "test", "files", "archive"}
+ALLOWED = {"status", "sync", "inventory", "diagnose", "diffcheck", "configure", "build", "test", "files", "archive"}
 MARKER_PREFIX = "<!-- automindai-termux-worker:issue:"
 
 def format_http_error(exc):
@@ -119,6 +122,42 @@ def execute(task, issue_body=""):
         if code or output.strip():
             return 2, "Отказ: рабочее дерево не чистое. Сначала сохраните локальные изменения.\n" + output
         return run(["git", "pull", "--ff-only", "origin", "main"], 600)
+    if task == "diagnose":
+        commands = (
+            ["git", "status", "--short", "--branch"],
+            ["git", "log", "-5", "--oneline", "--decorate"],
+            ["git", "diff", "--check"],
+            ["git", "diff", "--cached", "--check"],
+            ["cmake", "--version"],
+            ["ctest", "--test-dir", "build-termux", "-N"],
+        )
+        lines, failed = [], False
+        for command in commands:
+            lines.append("$ " + " ".join(command))
+            try:
+                code, output = run(command, 60)
+                lines.append(output or "(no output)")
+                if code != 0 and command[:3] != ["ctest", "--test-dir", "build-termux"]:
+                    failed = True
+            except OSError as exc:
+                lines.append(f"{type(exc).__name__}: {exc}")
+                failed = True
+        if not (ROOT / "build-termux" / "CTestTestfile.cmake").is_file():
+            lines.append("NOTE: build-termux is not configured; test inventory is unavailable.")
+        lines.append("READ-ONLY: no files modified; no tests executed.")
+        return (1 if failed else 0), "\n".join(lines)
+    if task == "diffcheck":
+        commands = (
+            ["git", "diff", "--check"],
+            ["git", "diff", "--cached", "--check"],
+        )
+        lines, failed = [], False
+        for command in commands:
+            lines.append("$ " + " ".join(command))
+            code, output = run(command, 60)
+            lines.append(output or ("OK: no whitespace errors." if code == 0 else "FAILED"))
+            failed = failed or code != 0
+        return (1 if failed else 0), "\n".join(lines)
     if task == "inventory":
         commands = (
             ["uname", "-a"], ["git", "--version"], ["cmake", "--version"],
