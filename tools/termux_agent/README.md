@@ -13,7 +13,7 @@ This optional Android/Termux worker receives **named, allowlisted tasks** from G
 - `build` — build with at most two parallel jobs.
 - `test` — run CTest.
 - `files` — list entries in shared `~/storage/downloads` (optional JSON body: `{"path":"subfolder"}`).
-- `archive` — list a ZIP, TAR, TAR.GZ or TGZ without extracting it (JSON body: `{"path":"backup.zip"}`). Optional bounded text preview: `{"path":"backup.zip","preview":"docs/readme.txt"}`.
+- `archive` — list a ZIP/ZIP64, TAR, TAR.GZ or TGZ without extracting it (JSON body: `{"path":"backup.zip"}`). Optional bounded text preview: `{"path":"backup.zip","preview":"docs/readme.txt"}`.
 
 Only issues authored by `denisa141-wq` with titles beginning `[termux-agent] ` are considered. Only the exact allowlisted task name after that prefix is accepted. Issue bodies are never interpreted as commands.
 
@@ -82,11 +82,11 @@ The boot add-on and Android battery policy affect whether background execution s
 
 Termux must have shared-storage access enabled (`termux-setup-storage`). The inspector reads only `~/storage/downloads`; paths must be relative, parent traversal and symlinks are rejected. It never extracts, modifies, deletes, or uploads files. For example, create an issue titled `[termux-agent] files` with body `{}` to list Downloads, or `[termux-agent] archive` with body `{"path":"large-backup.zip"}` to list archive entries. To preview one text member, add `"preview":"folder/readme.txt"`.
 
-Safety limits: at most 500 listed filesystem entries, 5,000 archive members, 16 MiB per archive member, 8 GiB archive file size, and 32 KiB of text preview. ZIP and TAR-family archives are inspected without extraction; no archive is uploaded to GitHub. Text is decoded as UTF-8 with replacement for invalid bytes. Encrypted ZIP members and unsupported formats may fail closed. These limits reduce risk but do not make untrusted archives risk-free.
+Safety limits: at most 500 listed filesystem entries, 5,000 archive members per inspection, 16 MiB per previewed member, 20 GiB archive file size, and 16 KiB of text preview. ZIP64 metadata is supported by Python zipfile; TAR/TAR.GZ members are scanned sequentially without extracting to disk. A TAR.GZ preview may require decompressing data up to the selected member, and only the first 5,000 members are searched. ZIP central-directory metadata is still loaded by the standard library, so archives with extremely large entry counts can require substantial memory. ZIP and TAR-family archives are inspected without extraction; no archive is uploaded to GitHub. Text is decoded as UTF-8 with replacement for invalid bytes. Encrypted ZIP members and unsupported formats may fail closed. These limits reduce risk but do not make untrusted archives risk-free.
 
 ## Tasks and result handling
 
-Create an issue such as `[termux-agent] inventory`, `[termux-agent] status`, `[termux-agent] diagnose`, `[termux-agent] diffcheck`, `[termux-agent] test`, `[termux-agent] files`, or `[termux-agent] archive`. The issue must be authored by the repository owner account. The worker polls every 60 seconds.
+Create an issue such as `[termux-agent] inventory`, `[termux-agent] status`, `[termux-agent] diagnose`, `[termux-agent] diffcheck`, `[termux-agent] test`, `[termux-agent] files`, or `[termux-agent] archive`. The issue must be authored by the repository owner account. The worker polls every 10 seconds (`POLL_SECONDS = 10` in `tools/termux_agent/worker.py`).
 
 The worker takes an exclusive OS file lock, persists a task claim before execution, and writes state atomically. If the process is interrupted after claiming a task, it does **not** repeat a potentially destructive build or sync; it reports the interruption for manual review. A unique marker in its result comment prevents duplicate comments if the network fails after GitHub accepted a comment. An issue is closed only after the result comment is confirmed. Corrupt state causes a safe stop rather than silently resetting task history.
 
