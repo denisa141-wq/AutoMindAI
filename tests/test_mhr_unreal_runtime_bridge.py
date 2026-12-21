@@ -92,6 +92,26 @@ class MhrUnrealRuntimeBridgeTests(unittest.TestCase):
         self.assertIn("AvailableCurveNames", self.bridge_cpp)
         self.assertIn("Available.Contains(*CurveName)", self.bridge_cpp)
 
+    def test_submit_expression_coefficients_has_no_validation_only_code(self):
+        submit = self.bridge_cpp.split(
+            "bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients", 1
+        )[1].split(
+            "bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame", 1
+        )[0]
+        self.assertNotIn("Warnings", submit)
+        self.assertNotIn("return Warnings", submit)
+
+    def test_audio2face_metahuman_target_guard_is_not_duplicated(self):
+        submit = self.bridge_cpp.split(
+            "bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame", 1
+        )[1].split("void UMhrExpressionRuntimeComponent::ClearExpression", 1)[0]
+        self.assertEqual(
+            submit.count("if (!FaceCurveDriver || FaceCurveDriver->bApplyAsMorphTargets ||"),
+            0,
+        )
+        self.assertIn("OutputMode != EMhrExpressionOutput::MetaHumanFaceCurves", submit)
+        self.assertIn("!FaceCurveDriver || FaceCurveDriver->bApplyAsMorphTargets", submit)
+
     def test_manifest_registers_both_new_runtime_files(self):
         self.assertIn("Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp", self.manifest)
         self.assertIn("Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/MhrExpressionRuntimeComponent.h", self.manifest)
