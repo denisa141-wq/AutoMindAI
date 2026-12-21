@@ -79,6 +79,6 @@ Example host event:
 
 ## MHR expression transport
 
-After the existing authenticated v1 WebSocket handshake, the host may send an `avatar.mhr.expression` envelope. Its `payload.coefficients` field must be an array of exactly 72 numeric values. The client validates the normal v1 protocol version, session ID, monotonic sequence and 64 KiB message bound before broadcasting the frame. The runtime component rejects malformed arrays and non-finite values, clamps finite coefficients to [0,1], and forwards the frame to the selected existing face output component.
+After the existing authenticated v1 WebSocket handshake, the host may send an `avatar.mhr.expression` envelope. Its `payload.coefficients` field must be an array of exactly 72 numeric values. The client validates the normal v1 protocol version, session ID, monotonic sequence and 64 KiB message bound before broadcasting the frame. The runtime component rejects malformed arrays and non-finite values, preserves the native signed coefficient range [-1,1], and forwards the frame to the selected existing face output component.
 
 To release the MHR layer, send `avatar.mhr.expression.cleared` with an empty payload. The component unsubscribes during EndPlay. Example payload shape (the outer protocol/session/sequence fields are still required): `{"type":"avatar.mhr.expression","payload":{"coefficients":[/* 72 numeric values */]}}`.
