@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -18,12 +19,14 @@ OWNER = "denisa141-wq"
 REPO = "AutoMindAI"
 API = f"https://api.github.com/repos/{OWNER}/{REPO}"
 ROOT = pathlib.Path.home() / "work" / "AutoMindAI"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 CONFIG = pathlib.Path.home() / ".config" / "automindai"
 TOKEN_FILE = CONFIG / "github_token"
 STATE_FILE = CONFIG / "seen_issues.json"
 LOCK_FILE = CONFIG / "worker.lock"
 POLL_SECONDS = 60
-ALLOWED = {"status", "sync", "inventory", "diagnose", "diffcheck", "configure", "build", "test"}
+ALLOWED = {"status", "sync", "inventory", "diagnose", "diffcheck", "configure", "build", "test", "files", "archive"}
 MARKER_PREFIX = "<!-- automindai-termux-worker:issue:"
 
 def format_http_error(exc):
@@ -85,7 +88,33 @@ def run(args, timeout=1800):
             output = output.decode("utf-8", errors="replace")
         return 124, (str(output) + "\nКоманда завершилась по тайм-ауту.")[-12000:]
 
-def execute(task):
+def execute(task, issue_body=""):
+    if task in {"files", "archive"}:
+        # Issue body is data only: strict JSON with a tiny allowlisted schema.
+        from tools.termux_agent import file_inspector
+        if len(issue_body.encode("utf-8")) > 4096:
+            return 2, "Параметры задачи превышают 4 KiB."
+        try:
+            options = json.loads(issue_body or "{}")
+        except json.JSONDecodeError:
+            return 2, 'Передайте параметры в JSON, например {"path":"Reports"}'
+        if not isinstance(options, dict) or set(options) - {"path", "preview"}:
+            return 2, 'Разрешены только JSON-поля "path" и "preview".'
+        relative = options.get("path", "")
+        preview = options.get("preview")
+        if not isinstance(relative, str) or (preview is not None and not isinstance(preview, str)):
+            return 2, '"path" и "preview" должны быть строками.'
+        try:
+            if task == "files":
+                if preview is not None:
+                    return 2, '"preview" доступен только для задачи archive.'
+                return 0, file_inspector.list_downloads(relative)
+            if not relative:
+                return 2, 'Для archive укажите "path" относительно Download.'
+            return 0, file_inspector.inspect_archive(relative, preview)
+        except Exception as exc:
+            return 2, f"{type(exc).__name__}: {exc}"
+
     if task == "status":
         return run(["git", "status", "--short", "--branch"])
     if task == "sync":
@@ -116,7 +145,7 @@ def execute(task):
         if not (ROOT / "build-termux" / "CTestTestfile.cmake").is_file():
             lines.append("NOTE: build-termux is not configured; test inventory is unavailable.")
         lines.append("READ-ONLY: no files modified; no tests executed.")
-        return (1 if failed else 0), "\n".join(lines)
+        return (1 if failed else 0), "\\n".join(lines)
     if task == "diffcheck":
         commands = (
             ["git", "diff", "--check"],
@@ -128,7 +157,7 @@ def execute(task):
             code, output = run(command, 60)
             lines.append(output or ("OK: no whitespace errors." if code == 0 else "FAILED"))
             failed = failed or code != 0
-        return (1 if failed else 0), "\n".join(lines)
+        return (1 if failed else 0), "\\n".join(lines)
     if task == "inventory":
         commands = (
             ["uname", "-a"], ["git", "--version"], ["cmake", "--version"],
@@ -238,7 +267,7 @@ def process_issue(issue, token, state):
         else:
             print(f"Running issue #{number}: {task}", flush=True)
             try:
-                code, output = execute(task)
+                code, output = execute(task, issue.get("body") or "")
             except Exception as exc:
                 code, output = 1, f"{type(exc).__name__}: {exc}"
         entry.update({"phase": "result_ready", "code": int(code), "output": str(output)[-10000:]})
