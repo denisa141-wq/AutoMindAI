@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import heapq
 import pathlib
 import tarfile
 import zipfile
