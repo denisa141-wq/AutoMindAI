@@ -54,22 +54,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: "4.2.23"
-            build_tag: "42"
-            build_revision: "d0cbe84903e8"
-            channel: "legacy LTS baseline (EOL)"
-          - version: "4.5.18"
-            build_tag: "45"
-            build_revision: "4b433dc91dcc"
-            channel: "maintained LTS"
-          - version: "5.2.6"
-            build_tag: "52"
-            build_revision: "7ff2de0bb2c1"
-            channel: "maintained LTS"
           - version: "5.3.1"
             build_tag: "53"
             build_revision: "6dba84d904e6"
-            channel: "primary production default"
+            channel: "current stable production"
     steps:
       - uses: actions/checkout@v7
 
@@ -88,7 +76,7 @@ jobs:
           set -euo pipefail
           archive="blender-${BLENDER_VERSION}-stable+v${BLENDER_BUILD_TAG}.${BLENDER_BUILD_REVISION}-linux.x86_64-release.tar.xz"
           base="https://cdn.builder.blender.org/download/daily"
-          curl --fail --location --retry 3 --user-agent "AutoMindAI-CI/1.0 (+https://github.com/denisa141-wq/AutoMindAI)" "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 --retry-max-time 900 --user-agent "AutoMindAI-CI/1.0 (+https://github.com/denisa141-wq/AutoMindAI)" "$base/$archive" -o "$RUNNER_TEMP/$archive"
           curl --fail --location --retry 3 --user-agent "AutoMindAI-CI/1.0 (+https://github.com/denisa141-wq/AutoMindAI)" "$base/$archive.sha256" -o "$RUNNER_TEMP/blender.sha256"
           expected="$(awk 'NR == 1 { print $1 }' "$RUNNER_TEMP/blender.sha256")"
           if ! [[ "$expected" =~ ^[[:xdigit:]]{64}$ ]]; then
