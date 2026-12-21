@@ -124,7 +124,7 @@ def _tar_listing(path: pathlib.Path, preview: str | None) -> str:
             data = stream.read(MAX_PREVIEW_BYTES)
             lines.append("\n--- PREVIEW (первые 32 KiB; декодирование UTF-8) ---")
             lines.append(data.decode("utf-8", errors="replace"))
-    return "\n".join(lines)
+    return _format_output(lines)
 
 
 def inspect_archive(relative: str, preview: str | None = None) -> str:
