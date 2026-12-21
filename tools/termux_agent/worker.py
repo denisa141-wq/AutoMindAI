@@ -9,6 +9,7 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -18,6 +19,8 @@ OWNER = "denisa141-wq"
 REPO = "AutoMindAI"
 API = f"https://api.github.com/repos/{OWNER}/{REPO}"
 ROOT = pathlib.Path.home() / "work" / "AutoMindAI"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 CONFIG = pathlib.Path.home() / ".config" / "automindai"
 TOKEN_FILE = CONFIG / "github_token"
 STATE_FILE = CONFIG / "seen_issues.json"
