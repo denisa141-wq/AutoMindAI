@@ -25,7 +25,7 @@ CONFIG = pathlib.Path.home() / ".config" / "automindai"
 TOKEN_FILE = CONFIG / "github_token"
 STATE_FILE = CONFIG / "seen_issues.json"
 LOCK_FILE = CONFIG / "worker.lock"
-POLL_SECONDS = 60
+POLL_SECONDS = 10
 ALLOWED = {"status", "sync", "inventory", "diagnose", "diffcheck", "configure", "build", "test", "files", "archive"}
 MARKER_PREFIX = "<!-- automindai-termux-worker:issue:"
 
