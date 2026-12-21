@@ -131,11 +131,11 @@ def execute(task, issue_body="", issue_number=None):
                 report_id = options.get("id")
                 offset = options.get("offset", 0)
                 limit = options.get("limit", ARCHIVE_REPORT_CHUNK_BYTES)
-                if not isinstance(report_id, int) or report_id < 1:
+                if not isinstance(report_id, int) or isinstance(report_id, bool) or report_id < 1:
                     return 2, '"id" должен быть номером исходной задачи archive.'
-                if not isinstance(offset, int) or offset < 0:
+                if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
                     return 2, '"offset" должен быть неотрицательным числом байтов.'
-                if not isinstance(limit, int) or not 1 <= limit <= ARCHIVE_REPORT_CHUNK_BYTES:
+                if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= ARCHIVE_REPORT_CHUNK_BYTES:
                     return 2, f'"limit" должен быть от 1 до {ARCHIVE_REPORT_CHUNK_BYTES} байт.'
                 report_path = REPORT_DIR / f"archive_issue_{report_id}.txt"
                 if not report_path.is_file():
@@ -156,7 +156,45 @@ def execute(task, issue_body="", issue_number=None):
                 return 0, file_inspector.list_downloads(relative)
             if not relative:
                 return 2, 'Для archive укажите "path" относительно Download.'
-            return 0, file_inspector.inspect_archive(relative, preview)
+            if issue_number is None:
+                return 2, "Не удалось определить номер Issue для локального отчёта."
+
+            REPORT_DIR.mkdir(parents=True, exist_ok=True)
+            os.chmod(CONFIG, 0o700)
+            os.chmod(REPORT_DIR, 0o700)
+            report_path = REPORT_DIR / f"archive_issue_{issue_number}.txt"
+            temporary = report_path.with_suffix(".tmp")
+            try:
+                with temporary.open("wb") as handle:
+                    file_inspector.inspect_archive_to_stream(relative, handle, preview)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                report_size = temporary.stat().st_size
+                if report_size > ARCHIVE_REPORT_MAX_BYTES:
+                    temporary.unlink(missing_ok=True)
+                    return 2, "Отчёт превышает локальный предел 250 MiB; сузьте каталог или запрос."
+                used_bytes = sum(
+                    item.stat().st_size for item in REPORT_DIR.glob("archive_issue_*.txt")
+                    if item.is_file() and item != report_path
+                )
+                if used_bytes + report_size > ARCHIVE_REPORT_TOTAL_BYTES:
+                    temporary.unlink(missing_ok=True)
+                    return 2, ("Отчёт не сохранён: общий лимит локальных отчётов 500 MiB "
+                               "исчерпан. Старые отчёты автоматически не удаляются.")
+                os.chmod(temporary, 0o600)
+                os.replace(temporary, report_path)
+            except Exception:
+                temporary.unlink(missing_ok=True)
+                raise
+
+            with report_path.open("rb") as handle:
+                _, first_bytes, first_next_offset = _read_utf8_chunk(handle, 0, ARCHIVE_REPORT_CHUNK_BYTES)
+            first = first_bytes.decode("utf-8")
+            output = (f"Отчёт сохранён локально: {report_path.name}\n"
+                      f"Размер: {report_size} байт (лимит 250 MiB).\n"
+                      f"Следующая порция: Issue [termux-agent] report с JSON "
+                      f'{{"id":{issue_number},"offset":{first_next_offset},"limit":40000}}. Offset — в байтах.\n\n{first}')
+            return 0, output
         except Exception as exc:
             return 2, f"{type(exc).__name__}: {exc}"
 
@@ -313,34 +351,6 @@ def process_issue(issue, token, state):
             print(f"Running issue #{number}: {task}", flush=True)
             try:
                 code, output = execute(task, issue.get("body") or "", number)
-                if task == "archive" and code == 0:
-                    report_bytes = output.encode("utf-8")
-                    if len(report_bytes) > ARCHIVE_REPORT_MAX_BYTES:
-                        code, output = 2, "Отчёт превышает локальный предел 250 MiB; сузьте каталог или запрос."
-                    else:
-                        REPORT_DIR.mkdir(parents=True, exist_ok=True)
-                        os.chmod(REPORT_DIR.parent, 0o700)
-                        os.chmod(REPORT_DIR, 0o700)
-                        report_path = REPORT_DIR / f"archive_issue_{number}.txt"
-                        used_bytes = sum(p.stat().st_size for p in REPORT_DIR.glob("archive_issue_*.txt") if p.is_file())
-                        old_bytes = report_path.stat().st_size if report_path.exists() else 0
-                        if used_bytes - old_bytes + len(report_bytes) > ARCHIVE_REPORT_TOTAL_BYTES:
-                            code, output = 2, "Отчёт не сохранён: общий лимит локальных отчётов 500 MiB исчерпан. Старые отчёты автоматически не удаляются."
-                            raise RuntimeError(output)
-                        temporary = report_path.with_suffix(".tmp")
-                        with temporary.open("wb") as handle:
-                            handle.write(report_bytes)
-                            handle.flush()
-                            os.fsync(handle.fileno())
-                        os.chmod(temporary, 0o600)
-                        os.replace(temporary, report_path)
-                        with report_path.open("rb") as handle:
-                            _, first_bytes, first_next_offset = _read_utf8_chunk(handle, 0, ARCHIVE_REPORT_CHUNK_BYTES)
-                        first = first_bytes.decode("utf-8")
-                        output = (f"Отчёт сохранён локально: {report_path.name}\n"
-                                  f"Размер: {len(report_bytes)} байт (лимит 250 MiB).\n"
-                                  f"Следующая порция: Issue [termux-agent] report с JSON "
-                                  f'{{"id":{number},"offset":{first_next_offset},"limit":40000}}. Offset — в байтах.\n\n{first}')
             except Exception as exc:
                 code, output = 1, f"{type(exc).__name__}: {exc}"
         entry.update({"phase": "result_ready", "code": int(code), "output": str(output)[-MAX_REPORT_OUTPUT_CHARS:]})
