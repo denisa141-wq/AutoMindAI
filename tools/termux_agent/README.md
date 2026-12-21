@@ -10,6 +10,8 @@ This optional Android/Termux worker receives **named, allowlisted tasks** from G
 - `configure` — configure the CMake build in `build-termux`.
 - `build` — build with at most two parallel jobs.
 - `test` — run CTest.
+- `files` — list entries in shared `~/storage/downloads` (optional JSON body: `{"path":"subfolder"}`).
+- `archive` — list a ZIP, TAR, TAR.GZ or TGZ without extracting it (JSON body: `{"path":"backup.zip"}`). Optional bounded text preview: `{"path":"backup.zip","preview":"docs/readme.txt"}`.
 
 Only issues authored by `denisa141-wq` with titles beginning `[termux-agent] ` are considered. Only the exact allowlisted task name after that prefix is accepted. Issue bodies are never interpreted as commands.
 
@@ -73,6 +75,12 @@ chmod 700 ~/.termux/boot/start-automindai
 ```
 
 The boot add-on and Android battery policy affect whether background execution survives. This is not a guarantee against Android force-stop or aggressive vendor power management. Review Termux battery settings and test after reboot.
+
+## Read-only Downloads and archive inspection
+
+Termux must have shared-storage access enabled (`termux-setup-storage`). The inspector reads only `~/storage/downloads`; paths must be relative, parent traversal and symlinks are rejected. It never extracts, modifies, deletes, or uploads files. For example, create an issue titled `[termux-agent] files` with body `{}` to list Downloads, or `[termux-agent] archive` with body `{"path":"large-backup.zip"}` to list archive entries. To preview one text member, add `"preview":"folder/readme.txt"`.
+
+Safety limits: at most 500 listed filesystem entries, 5,000 archive members, 16 MiB per archive member, 256 MiB total declared uncompressed data, 8 GiB archive file size, and 32 KiB of text preview. ZIP and TAR-family archives are inspected without extraction; no archive is uploaded to GitHub. Text is decoded as UTF-8 with replacement for invalid bytes. Encrypted ZIP members and unsupported formats may fail closed. These limits reduce risk but do not make untrusted archives risk-free.
 
 ## Tasks and result handling
 
