@@ -62,7 +62,17 @@ jobs:
           set -Eeuo pipefail
           diagnostics="android/build/ci-instrumentation-diagnostics"
           mkdir -p "$diagnostics"
-          emulator -avd automindai-ci-api35 -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -memory 4096 -cores 2 > "$diagnostics/emulator-startup.log" 2>&1 &
+          # setup-android adds platform-tools to PATH but does not guarantee
+          # that the separately installed emulator package is on PATH.
+          emulator_bin="$ANDROID_HOME/emulator/emulator"
+          if [ ! -x "$emulator_bin" ]; then
+            echo "ERROR: Android emulator binary is missing at $emulator_bin."
+            find "$ANDROID_HOME" -maxdepth 3 -type f -name emulator -print || true
+            exit 1
+          fi
+          "$emulator_bin" -version
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          "$emulator_bin" -avd automindai-ci-api35 -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -memory 4096 -cores 2 > "$diagnostics/emulator-startup.log" 2>&1 &
           emulator_pid=$!
           echo "$emulator_pid" > "$diagnostics/emulator.pid"
           timeout 30 adb start-server
