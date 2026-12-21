@@ -81,7 +81,7 @@ ProtectedOwnerAccountStore::owner_account_id() const {
     auto plain = protector_.unprotect(encrypted);
     if (!plain) return common::Result<std::optional<std::string>>::failure(plain.error());
     const std::string payload(plain.value().begin(), plain.value().end());
-    constexpr std::string_view prefix = "AUTOMINDAI_OWNER_1\\n";
+    constexpr std::string_view prefix = "AUTOMINDAI_OWNER_1\n";
     if (!payload.starts_with(prefix)) return common::Result<std::optional<std::string>>::failure(
         make_error(common::ErrorCode::Parse, "Owner record format is invalid"));
     const std::string_view id(payload.data() + prefix.size(), payload.size() - prefix.size());
@@ -123,7 +123,7 @@ common::Result<void> ProtectedOwnerAccountStore::initialize_owner(
                        "Owner record destination already exists or is a symbolic link"));
     ec.clear();
 
-    const std::string payload = "AUTOMINDAI_OWNER_1\\n" + principal.account_id();
+    const std::string payload = "AUTOMINDAI_OWNER_1\n" + principal.account_id();
     const auto* begin = reinterpret_cast<const std::uint8_t*>(payload.data());
     auto encrypted = protector_.protect(std::span<const std::uint8_t>(begin, payload.size()));
     if (!encrypted) return common::Result<void>::failure(encrypted.error());
