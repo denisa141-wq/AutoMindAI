@@ -92,6 +92,31 @@ def run(args, timeout=1800):
             output = output.decode("utf-8", errors="replace")
         return 124, (str(output) + "\nКоманда завершилась по тайм-ауту.")[-MAX_REPORT_OUTPUT_CHARS:]
 
+def _read_utf8_chunk(stream, offset, limit):
+    """Read at most limit bytes without splitting UTF-8 code points."""
+    stream.seek(offset)
+    data = stream.read(limit + 4)
+    if not data:
+        return offset, b"", offset
+    skipped = 0
+    while skipped < 3 and skipped < len(data) and (data[skipped] & 0xC0) == 0x80:
+        skipped += 1
+    data = data[skipped:]
+    if len(data) > limit:
+        end = limit
+        while end > 0 and (data[end] & 0xC0) == 0x80:
+            end -= 1
+        if end > 0:
+            lead = data[end - 1]
+            width = 1 if lead < 0x80 else 2 if lead < 0xE0 else 3 if lead < 0xF0 else 4
+            if end - (end - 1) < width and end - 1 + width > limit:
+                end -= 1
+        data = data[:end]
+    else:
+        data = data[:limit]
+    next_offset = offset + skipped + len(data)
+    return offset + skipped, data, next_offset
+
 def execute(task, issue_body="", issue_number=None):
     if task in {"files", "archive", "report"}:
         # Issue body is data only: strict JSON with a tiny allowlisted schema.
@@ -120,12 +145,11 @@ def execute(task, issue_body="", issue_number=None):
                 if not report_path.is_file():
                     return 2, "Локальный отчёт не найден на этом устройстве."
                 with report_path.open("rb") as stream:
-                    stream.seek(offset)
-                    chunk = stream.read(limit)
+                    start, chunk, next_offset = _read_utf8_chunk(stream, offset, limit)
                 total = report_path.stat().st_size
-                return 0, (f"Локальный отчёт #{report_id}; байтов {offset}–{offset + len(chunk)} из {total}.\n"
-                           f"Следующий offset: {offset + len(chunk)}\n\n" +
-                           chunk.decode("utf-8", errors="replace"))
+                return 0, (f"Локальный отчёт #{report_id}; байтов {start}–{next_offset} из {total}.\n"
+                           f"Следующий offset: {next_offset}\n\n" +
+                           chunk.decode("utf-8"))
             relative = options.get("path", "")
             preview = options.get("preview")
             if not isinstance(relative, str) or (preview is not None and not isinstance(preview, str)):
