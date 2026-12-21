@@ -127,6 +127,11 @@ def _tar_listing(path: pathlib.Path, preview: str | None) -> str:
     return _format_output(lines)
 
 
+def _validate_archive_size(size: int) -> None:
+    if size > MAX_ARCHIVE_BYTES:
+        raise InspectionError("Архив больше допустимых 20 GiB.")
+
+
 def inspect_archive(relative: str, preview: str | None = None) -> str:
     path = _safe_path(relative)
     if not path.is_file() or path.suffix.lower() not in (".zip", ".tar", ".gz", ".tgz"):
