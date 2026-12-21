@@ -26,6 +26,7 @@ TOKEN_FILE = CONFIG / "github_token"
 STATE_FILE = CONFIG / "seen_issues.json"
 LOCK_FILE = CONFIG / "worker.lock"
 POLL_SECONDS = 10
+MAX_REPORT_OUTPUT_CHARS = 49_000  # Keep the complete GitHub comment below 50,000 characters.
 ALLOWED = {"status", "sync", "inventory", "diagnose", "diffcheck", "configure", "build", "test", "files", "archive"}
 MARKER_PREFIX = "<!-- automindai-termux-worker:issue:"
 
@@ -81,12 +82,12 @@ def run(args, timeout=1800):
             args, cwd=ROOT, text=True, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, timeout=timeout, check=False
         )
-        return proc.returncode, (proc.stdout or "")[-12000:]
+        return proc.returncode, (proc.stdout or "")[-MAX_REPORT_OUTPUT_CHARS:]
     except subprocess.TimeoutExpired as exc:
         output = exc.stdout or ""
         if isinstance(output, bytes):
             output = output.decode("utf-8", errors="replace")
-        return 124, (str(output) + "\nКоманда завершилась по тайм-ауту.")[-12000:]
+        return 124, (str(output) + "\nКоманда завершилась по тайм-ауту.")[-MAX_REPORT_OUTPUT_CHARS:]
 
 def execute(task, issue_body=""):
     if task in {"files", "archive"}:
@@ -270,7 +271,7 @@ def process_issue(issue, token, state):
                 code, output = execute(task, issue.get("body") or "")
             except Exception as exc:
                 code, output = 1, f"{type(exc).__name__}: {exc}"
-        entry.update({"phase": "result_ready", "code": int(code), "output": str(output)[-10000:]})
+        entry.update({"phase": "result_ready", "code": int(code), "output": str(output)[-MAX_REPORT_OUTPUT_CHARS:]})
         save_state(state)
     elif entry.get("phase") == "claimed":
         entry.update({
@@ -287,7 +288,7 @@ def process_issue(issue, token, state):
             prefix = "SUCCESS" if code == 0 else "FAILED"
             marker = issue_marker(number)
             report = (f"{marker}\nTermux worker: {prefix} — {entry.get('task', 'unknown')}\n\n"
-                      f"```text\n{entry.get('output', '')[-10000:]}\n```")
+                      f"```text\n{entry.get('output', '')[-MAX_REPORT_OUTPUT_CHARS:]}\n```")
             comment = request(f"/issues/{number}/comments", token, "POST", {"body": report})
             existing_id = comment.get("id")
         entry.update({"phase": "commented", "comment_id": existing_id})
