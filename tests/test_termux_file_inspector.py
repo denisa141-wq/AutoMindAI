@@ -80,6 +80,22 @@ class FileInspectorTests(unittest.TestCase):
         with self.assertRaises(inspector.InspectionError):
             inspector._safe_path("linked-dir/secret.zip")
 
+    def test_zip_preview_rejects_symlink_members(self):
+        archive = self.downloads / "symlink.zip"
+        info = zipfile.ZipInfo("link.txt")
+        info.create_system = 3
+        info.external_attr = (0o120777 << 16)
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr(info, "outside.txt")
+        with self.assertRaises(inspector.InspectionError):
+            inspector.inspect_archive("symlink.zip", "link.txt")
+
+    def test_listing_escapes_control_characters_in_names(self):
+        (self.downloads / "line\\nbreak.txt").touch()
+        result = inspector.list_downloads()
+        self.assertNotIn("line\nbreak.txt", result)
+        self.assertIn("\\\\n", result)
+
     def test_rejects_absolute_path(self):
         with self.assertRaises(inspector.InspectionError):
             inspector._safe_path("/etc/passwd")
