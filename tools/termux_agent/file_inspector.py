@@ -66,7 +66,7 @@ class _BoundedWriter:
             return
         marker = TRUNCATION_MARKER
         payload_room = max(0, remaining - len(marker))
-        prefix = data[:payload_room]
+        prefix = data[:payload_room].decode("utf-8", errors="ignore").encode("utf-8")
         if prefix:
             self.stream.write(prefix)
             self.written += len(prefix)
@@ -206,11 +206,22 @@ def _tar_listing(path: pathlib.Path, preview: str | None, writer: _BoundedWriter
             block = listing.read(64 * 1024)
             if not block:
                 break
-            # The spool contains UTF-8 produced by _BoundedWriter. Decode each
-            # block independently only after preserving code-point boundaries.
-            writer.write_bytes(block)
+            # Keep up to four trailing bytes pending so a chunk boundary never
+            # splits a UTF-8 code point. The final bounded write trims only at
+            # a valid character boundary if the destination limit is reached.
+            pending = locals().get("pending", b"") + block
+            safe_end = max(0, len(pending) - 4)
+            while safe_end > 0 and (pending[safe_end] & 0xC0) == 0x80:
+                safe_end -= 1
+            if safe_end:
+                writer.write_bytes(pending[:safe_end])
+                pending = pending[safe_end:]
             if writer.truncated:
                 break
+        else:
+            pending = locals().get("pending", b"")
+        if not writer.truncated and pending:
+            writer.write_bytes(pending)
 
 
 def _validate_archive_size(size: int) -> None:
