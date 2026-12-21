@@ -81,7 +81,7 @@ ProtectedOwnerAccountStore::owner_account_id() const {
     auto plain = protector_.unprotect(encrypted);
     if (!plain) return common::Result<std::optional<std::string>>::failure(plain.error());
     const std::string payload(plain.value().begin(), plain.value().end());
-    constexpr std::string_view prefix = "AUTOMINDAI_OWNER_1\n";
+    constexpr std::string_view prefix = "AUTOMINDAI_OWNER_1\\n";
     if (!payload.starts_with(prefix)) return common::Result<std::optional<std::string>>::failure(
         make_error(common::ErrorCode::Parse, "Owner record format is invalid"));
     const std::string_view id(payload.data() + prefix.size(), payload.size() - prefix.size());
@@ -123,16 +123,16 @@ common::Result<void> ProtectedOwnerAccountStore::initialize_owner(
                        "Owner record destination already exists or is a symbolic link"));
     ec.clear();
 
-    const std::string payload = "AUTOMINDAI_OWNER_1\n" + principal.account_id();
+    const std::string payload = "AUTOMINDAI_OWNER_1\\n" + principal.account_id();
     const auto* begin = reinterpret_cast<const std::uint8_t*>(payload.data());
     auto encrypted = protector_.protect(std::span<const std::uint8_t>(begin, payload.size()));
     if (!encrypted) return common::Result<void>::failure(encrypted.error());
 
+#ifdef _WIN32
     auto temporary_result = detail::write_unique_temporary(
         parent, file_.filename().string() + ".owner", encrypted.value());
     if (!temporary_result) return common::Result<void>::failure(temporary_result.error());
     const auto temporary = temporary_result.value();
-#ifdef _WIN32
     if (!MoveFileExW(temporary.c_str(), file_.c_str(), MOVEFILE_WRITE_THROUGH)) {
         fs::remove(temporary, ec);
         return common::Result<void>::failure(
@@ -140,16 +140,39 @@ common::Result<void> ProtectedOwnerAccountStore::initialize_owner(
                        "Owner record already exists or could not be published atomically"));
     }
 #else
-    // link() is an atomic create-if-absent operation: it cannot replace an
-    // owner record created concurrently by another process.
-    fs::create_hard_link(temporary, file_, ec);
-    if (ec) {
-        fs::remove(temporary, ec);
+    // O_EXCL makes creation atomic across independent processes and refuses
+    // to replace an existing file or symbolic link. Writing directly avoids
+    // relying on hard-link support, which is not guaranteed by every Android
+    // app-private filesystem or storage backend.
+    const int fd = ::open(file_.c_str(), O_WRONLY | O_CREAT | O_EXCL
+#ifdef O_CLOEXEC
+                          | O_CLOEXEC
+#endif
+                          , S_IRUSR | S_IWUSR);
+    if (fd < 0)
         return common::Result<void>::failure(
-            make_error(common::ErrorCode::AlreadyExists,
-                       "Owner record already exists or could not be published atomically"));
+            make_error(errno == EEXIST ? common::ErrorCode::AlreadyExists : common::ErrorCode::Io,
+                       "Cannot exclusively create protected owner record"));
+
+    bool ok = true;
+    std::size_t offset = 0;
+    while (offset < encrypted.value().size()) {
+        const auto written = ::write(fd, encrypted.value().data() + offset,
+                                     encrypted.value().size() - offset);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) {
+            ok = false;
+            break;
+        }
+        offset += static_cast<std::size_t>(written);
     }
-    fs::remove(temporary, ec);
+    if (ok && ::fsync(fd) != 0) ok = false;
+    if (::close(fd) != 0) ok = false;
+    if (!ok) {
+        fs::remove(file_, ec);
+        return common::Result<void>::failure(
+            make_error(common::ErrorCode::Io, "Cannot persist protected owner record"));
+    }
 #endif
     return common::Result<void>::success();
 }
