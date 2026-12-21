@@ -11,7 +11,6 @@ DOWNLOADS = pathlib.Path.home() / "storage" / "downloads"
 MAX_LIST_ITEMS = 500
 MAX_ARCHIVE_ENTRIES = 5000
 MAX_ENTRY_BYTES = 16 * 1024 * 1024
-MAX_TOTAL_BYTES = 256 * 1024 * 1024
 MAX_PREVIEW_BYTES = 32 * 1024
 ARCHIVE_SUFFIXES = (".zip", ".tar", ".tar.gz", ".tgz")
 
