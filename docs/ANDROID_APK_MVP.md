@@ -8,7 +8,7 @@ The Android app is a mobile client for AutoMindAI's hybrid runtime. It preserves
 - Cloud OpenAI-compatible chat over HTTPS.
 - Local OpenAI-compatible chat over HTTP only to exact loopback hosts `127.0.0.1` or `localhost`; cloud is attempted first and local is the fallback.
 - Cloud API key encrypted with AES-GCM using a non-exportable Android Keystore key.
-- Optional WebSocket chat over `wss://` only.
+- Optional WebSocket chat over `wss://` only, implemented with OkHttp 5.5.1.
 - Russian speech input through the Android configured speech-recognition service.
 - Russian text-to-speech through Android TextToSpeech.
 - Device hardware profile and diagnostics remain available in the UI.
