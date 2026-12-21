@@ -109,6 +109,42 @@ def bone_influence_stats(obj, rig):
     }
 
 
+
+def bone_geometry_diagnostics(rig, short_bone_threshold=1e-4):
+    """Report rest-bone geometry in armature-local scene units; never edits the rig.
+
+    A short segment is a review flag only. Scene units are intentionally not
+    labelled as millimetres because FBX unit metadata/import scale must be
+    confirmed independently.
+    """
+    rows = []
+    for bone in rig.data.bones:
+        length = float(bone.length)
+        children = sorted(child.name for child in bone.children)
+        rows.append({
+            "name": bone.name,
+            "parent": bone.parent.name if bone.parent else None,
+            "children": children,
+            "length_armature_local_scene_units": length,
+            "head_local": [float(value) for value in bone.head_local],
+            "tail_local": [float(value) for value in bone.tail_local],
+            "connected_to_parent": bool(bone.use_connect),
+            "deform_enabled": bool(bone.use_deform),
+            "short_segment_review_flag": length < short_bone_threshold,
+        })
+    short_names = sorted(row["name"] for row in rows if row["short_segment_review_flag"])
+    return {
+        "coordinate_frame": "armature_local",
+        "length_unit": "Blender scene units; physical unit not asserted",
+        "short_bone_threshold_scene_units": short_bone_threshold,
+        "bone_count": len(rows),
+        "short_segment_count": len(short_names),
+        "short_segment_names": short_names,
+        "bones": rows,
+        "policy": "Short segments are review flags, not automatic defects; no rig edits are performed.",
+    }
+
+
 def main():
     import bpy
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -159,6 +195,7 @@ def main():
                 {"name": bone.name, "parent": bone.parent.name if bone.parent else None}
                 for bone in rig.data.bones
             ],
+            "bone_geometry_diagnostics": bone_geometry_diagnostics(rig),
             "root_bones": [bone.name for bone in rig.data.bones if bone.parent is None],
         } for rig in rigs]
         bone_sets = [set(rig["bones"]) for rig in rig_rows]
