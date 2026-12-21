@@ -96,6 +96,23 @@ class FileInspectorTests(unittest.TestCase):
         self.assertNotIn("line\nbreak.txt", result)
         self.assertIn("\\n", result)
 
+    def test_accepts_archive_size_up_to_20_gib(self):
+        inspector._validate_archive_size(inspector.MAX_ARCHIVE_BYTES)
+
+    def test_rejects_archive_over_20_gib(self):
+        with self.assertRaisesRegex(inspector.InspectionError, "20 GiB"):
+            inspector._validate_archive_size(inspector.MAX_ARCHIVE_BYTES + 1)
+
+    def test_preview_precedes_long_zip_listing(self):
+        archive = self.downloads / "many.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("README.md", "preview marker")
+            for index in range(600):
+                zf.writestr(f"folder/file-{index:04d}.txt", "x")
+        result = inspector.inspect_archive("many.zip", "README.md")
+        self.assertLess(result.index("PREVIEW"), result.index("folder/file-0000.txt"))
+        self.assertIn("preview marker", result)
+
     def test_rejects_absolute_path(self):
         with self.assertRaises(inspector.InspectionError):
             inspector._safe_path("/etc/passwd")
