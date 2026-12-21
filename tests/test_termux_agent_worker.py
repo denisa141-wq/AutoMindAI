@@ -102,5 +102,24 @@ class TermuxWorkerTests(unittest.TestCase):
         self.assertEqual(methods, ["PATCH"])
         self.assertEqual(state["42"]["phase"], "done")
 
+
+    def test_report_chunk_ends_on_utf8_boundary_and_offsets_are_exact(self):
+        payload = "Aя🙂Z".encode("utf-8")
+        stream = io.BytesIO(payload)
+        start, first, next_offset = worker._read_utf8_chunk(stream, 0, 4)
+        self.assertEqual((start, first.decode("utf-8"), next_offset), (0, "Aя", 3))
+
+        start, second, next_offset = worker._read_utf8_chunk(stream, next_offset, 4)
+        self.assertEqual((start, second.decode("utf-8"), next_offset), (3, "🙂", 7))
+
+        start, third, next_offset = worker._read_utf8_chunk(stream, next_offset, 4)
+        self.assertEqual((start, third.decode("utf-8"), next_offset), (7, "Z", len(payload)))
+
+    def test_report_chunk_offset_inside_multibyte_character_advances_safely(self):
+        payload = "Aя🙂Z".encode("utf-8")
+        stream = io.BytesIO(payload)
+        start, chunk, next_offset = worker._read_utf8_chunk(stream, 4, 4)
+        self.assertEqual((start, chunk.decode("utf-8"), next_offset), (7, "Z", len(payload)))
+
 if __name__ == "__main__":
     unittest.main()

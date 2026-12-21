@@ -113,6 +113,52 @@ class FileInspectorTests(unittest.TestCase):
         self.assertLess(result.index("PREVIEW"), result.index("folder/file-0000.txt"))
         self.assertIn("preview marker", result)
 
+    def test_streaming_zip_report_is_written_incrementally(self):
+        archive = self.downloads / "stream.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("a.txt", "alpha")
+            zf.writestr("b.txt", "beta")
+        output = tempfile.TemporaryFile(mode="w+b")
+        written = inspector.inspect_archive_to_stream("stream.zip", output)
+        output.seek(0)
+        result = output.read().decode("utf-8")
+        self.assertIn("a.txt", result)
+        self.assertIn("b.txt", result)
+        self.assertEqual(written, len(result.encode("utf-8")))
+
+    def test_streaming_output_limit_is_enforced_in_bytes(self):
+        archive = self.downloads / "bounded.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            for index in range(30):
+                zf.writestr(f"file-{index:03d}-" + ("я" * 100) + ".txt", "x")
+        output = tempfile.TemporaryFile(mode="w+b")
+        with mock.patch.object(inspector, "MAX_OUTPUT_BYTES", 512):
+            written = inspector.inspect_archive_to_stream("bounded.zip", output)
+        output.seek(0)
+        data = output.read()
+        self.assertLessEqual(written, 512)
+        self.assertLessEqual(len(data), 512)
+        self.assertTrue(data.decode("utf-8").endswith("output truncated by safety limit"))
+
+    def test_tar_preview_remains_before_streamed_listing(self):
+        import tarfile
+        archive = self.downloads / "preview.tar"
+        with tarfile.open(archive, "w") as tf:
+            payload = b"tar preview marker"
+            info = tarfile.TarInfo("README.txt")
+            info.size = len(payload)
+            import io
+            tf.addfile(info, io.BytesIO(payload))
+            extra = tarfile.TarInfo("later.txt")
+            extra.size = 1
+            tf.addfile(extra, io.BytesIO(b"x"))
+        output = tempfile.TemporaryFile(mode="w+b")
+        inspector.inspect_archive_to_stream("preview.tar", output, "README.txt")
+        output.seek(0)
+        result = output.read().decode("utf-8")
+        self.assertLess(result.index("PREVIEW"), result.index("README.txt", result.index("PREVIEW")))
+        self.assertIn("tar preview marker", result)
+
     def test_rejects_absolute_path(self):
         with self.assertRaises(inspector.InspectionError):
             inspector._safe_path("/etc/passwd")
