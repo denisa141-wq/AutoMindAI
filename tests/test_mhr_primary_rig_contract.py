@@ -181,3 +181,52 @@ def test_official_mhr_asset_license_is_required_and_carried_with_glb_artifact():
     assert 'license="$RUNNER_TEMP/mhr/assets/LICENSE.txt"' in workflow
     assert "MHR_ASSETS_LICENSE.txt" in workflow
     assert "missing its Apache-2.0 LICENSE file" in workflow
+
+
+def test_mhr_bone_geometry_diagnostics_flags_short_segments_without_editing():
+    from types import SimpleNamespace
+    from tools.blender_import_mhr_fbx import bone_geometry_diagnostics
+
+    parent = SimpleNamespace(name="root")
+    short = SimpleNamespace(
+        name="l_foot", parent=parent, children=[], length=0.00005,
+        head_local=(0.0, 0.0, 0.0), tail_local=(0.0, 0.0, 0.00005),
+        use_connect=True, use_deform=True,
+    )
+    normal = SimpleNamespace(
+        name="l_lowleg", parent=parent, children=[short], length=0.25,
+        head_local=(0.0, 0.0, 0.0), tail_local=(0.0, 0.0, 0.25),
+        use_connect=False, use_deform=True,
+    )
+    rig = SimpleNamespace(data=SimpleNamespace(bones=[parent, short, normal]))
+    # Include the root's required Bone-like attributes.
+    parent.parent = None
+    parent.children = [short, normal]
+    parent.length = 0.1
+    parent.head_local = (0.0, 0.0, 0.0)
+    parent.tail_local = (0.0, 0.0, 0.1)
+    parent.use_connect = False
+    parent.use_deform = False
+
+    result = bone_geometry_diagnostics(rig)
+    assert result["bone_count"] == 3
+    assert result["short_segment_names"] == ["l_foot"]
+    assert result["bones"][1]["parent"] == "root"
+    assert result["bones"][1]["short_segment_review_flag"] is True
+    assert result["bones"][2]["short_segment_review_flag"] is False
+    assert result["policy"].startswith("Short segments are review flags")
+    assert short.length == 0.00005  # diagnostic is read-only
+
+
+def test_mhr_bone_geometry_diagnostics_keeps_scene_units_unqualified():
+    from types import SimpleNamespace
+    from tools.blender_import_mhr_fbx import bone_geometry_diagnostics
+
+    bone = SimpleNamespace(
+        name="root", parent=None, children=[], length=0.0,
+        head_local=(0.0, 0.0, 0.0), tail_local=(0.0, 0.0, 0.0),
+        use_connect=False, use_deform=False,
+    )
+    result = bone_geometry_diagnostics(SimpleNamespace(data=SimpleNamespace(bones=[bone])))
+    assert result["length_unit"] == "Blender scene units; physical unit not asserted"
+    assert result["short_segment_names"] == ["root"]
