@@ -51,7 +51,7 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
           yes | avdmanager create avd --force --name automindai-ci-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
 
       - name: Start Android emulator
