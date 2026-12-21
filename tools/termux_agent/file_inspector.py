@@ -90,7 +90,8 @@ def _zip_listing(path: pathlib.Path, preview: str | None) -> str:
         if preview:
             info = archive.getinfo(preview)
             mode = (info.external_attr >> 16) & 0xFFFF
-            if info.is_dir() or stat.S_ISLNK(mode) or (mode and not stat.S_ISREG(mode)) or info.file_size > MAX_ENTRY_BYTES:
+            file_type = stat.S_IFMT(mode)
+            if info.is_dir() or file_type not in (0, stat.S_IFREG) or info.file_size > MAX_ENTRY_BYTES:
                 raise InspectionError("Предпросмотр разрешён только для обычных файлов в пределах лимита.")
             with archive.open(info, "r") as stream:
                 data = stream.read(MAX_PREVIEW_BYTES)
