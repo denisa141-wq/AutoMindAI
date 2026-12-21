@@ -56,6 +56,25 @@ class _BoundedWriter:
             self.written += len(marker)
         self.truncated = True
 
+    def write_bytes(self, data: bytes) -> None:
+        if self.truncated or not data:
+            return
+        remaining = self.limit - self.written
+        if len(data) <= remaining:
+            self.stream.write(data)
+            self.written += len(data)
+            return
+        marker = TRUNCATION_MARKER
+        payload_room = max(0, remaining - len(marker))
+        prefix = data[:payload_room]
+        if prefix:
+            self.stream.write(prefix)
+            self.written += len(prefix)
+        if self.limit - self.written >= len(marker):
+            self.stream.write(marker)
+            self.written += len(marker)
+        self.truncated = True
+
     def line(self, text: str) -> None:
         self.write(text + "\n")
 
@@ -189,7 +208,7 @@ def _tar_listing(path: pathlib.Path, preview: str | None, writer: _BoundedWriter
                 break
             # The spool contains UTF-8 produced by _BoundedWriter. Decode each
             # block independently only after preserving code-point boundaries.
-            writer.write(block.decode("utf-8", errors="ignore"))
+            writer.write_bytes(block)
             if writer.truncated:
                 break
 
