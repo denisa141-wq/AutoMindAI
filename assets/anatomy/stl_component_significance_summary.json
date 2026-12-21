@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "source_mesh_count": 128,
+  "units": "UNCONFIRMED",
+  "coordinate_frame": "UNCONFIRMED",
+  "source_meshes_modified": false,
+  "summary": {
+    "multiple_component_meshes": 3,
+    "winding_inconsistent_meshes": 1,
+    "non_watertight_meshes": 0,
+    "tiny_component_candidate_count": 10
+  },
+  "sha256_manifest": "docs/STL_COMPONENT_WINDING_SHA256_2026-12-21.txt",
+  "full_per_mesh_report": "Included in downloadable recovery ZIP; omitted from PR to keep the GitHub diff compact.",
+  "automatic_repair": "PROHIBITED"
+}
