@@ -86,7 +86,7 @@ Safety limits: at most 500 listed filesystem entries, 5,000 archive members, 16 
 
 ## Tasks and result handling
 
-Create an issue such as `[termux-agent] inventory`, `[termux-agent] status`, `[termux-agent] diagnose`, `[termux-agent] diffcheck`, `[termux-agent] test`, `[termux-agent] files`, or `[termux-agent] archive`. The issue must be authored by the repository owner account. The worker polls every 60 seconds.
+Create an issue such as `[termux-agent] inventory`, `[termux-agent] status`, `[termux-agent] diagnose`, `[termux-agent] diffcheck`, `[termux-agent] test`, `[termux-agent] files`, or `[termux-agent] archive`. The issue must be authored by the repository owner account. The worker polls every 10 seconds (`POLL_SECONDS = 10` in `tools/termux_agent/worker.py`).
 
 The worker takes an exclusive OS file lock, persists a task claim before execution, and writes state atomically. If the process is interrupted after claiming a task, it does **not** repeat a potentially destructive build or sync; it reports the interruption for manual review. A unique marker in its result comment prevents duplicate comments if the network fails after GitHub accepted a comment. An issue is closed only after the result comment is confirmed. Corrupt state causes a safe stop rather than silently resetting task history.
 
