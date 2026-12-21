@@ -26,8 +26,11 @@ TOKEN_FILE = CONFIG / "github_token"
 STATE_FILE = CONFIG / "seen_issues.json"
 LOCK_FILE = CONFIG / "worker.lock"
 POLL_SECONDS = 10
-MAX_REPORT_OUTPUT_CHARS = 49_000  # Keep the complete GitHub comment below 50,000 characters.
-ALLOWED = {"status", "sync", "inventory", "diagnose", "diffcheck", "configure", "build", "test", "files", "archive"}
+MAX_REPORT_OUTPUT_CHARS = 49_000  # GitHub comment-safe output cap.
+ARCHIVE_REPORT_MAX_BYTES = 250 * 1024 * 1024
+ARCHIVE_REPORT_CHUNK_BYTES = 40_000
+REPORT_DIR = CONFIG / "reports"
+ALLOWED = {"status", "sync", "inventory", "diagnose", "diffcheck", "configure", "build", "test", "files", "archive", "report"}
 MARKER_PREFIX = "<!-- automindai-termux-worker:issue:"
 
 def format_http_error(exc):
@@ -89,8 +92,8 @@ def run(args, timeout=1800):
             output = output.decode("utf-8", errors="replace")
         return 124, (str(output) + "\nКоманда завершилась по тайм-ауту.")[-MAX_REPORT_OUTPUT_CHARS:]
 
-def execute(task, issue_body=""):
-    if task in {"files", "archive"}:
+def execute(task, issue_body="", issue_number=None):
+    if task in {"files", "archive", "report"}:
         # Issue body is data only: strict JSON with a tiny allowlisted schema.
         from tools.termux_agent import file_inspector
         if len(issue_body.encode("utf-8")) > 4096:
@@ -99,13 +102,34 @@ def execute(task, issue_body=""):
             options = json.loads(issue_body or "{}")
         except json.JSONDecodeError:
             return 2, 'Передайте параметры в JSON, например {"path":"Reports"}'
-        if not isinstance(options, dict) or set(options) - {"path", "preview"}:
-            return 2, 'Разрешены только JSON-поля "path" и "preview".'
-        relative = options.get("path", "")
-        preview = options.get("preview")
-        if not isinstance(relative, str) or (preview is not None and not isinstance(preview, str)):
-            return 2, '"path" и "preview" должны быть строками.'
+        allowed_fields = {"path", "preview"} if task in {"files", "archive"} else {"id", "offset", "limit"}
+        if not isinstance(options, dict) or set(options) - allowed_fields:
+            return 2, "Недопустимые поля параметров задачи."
         try:
+            if task == "report":
+                report_id = options.get("id")
+                offset = options.get("offset", 0)
+                limit = options.get("limit", ARCHIVE_REPORT_CHUNK_BYTES)
+                if not isinstance(report_id, int) or report_id < 1:
+                    return 2, '"id" должен быть номером исходной задачи archive.'
+                if not isinstance(offset, int) or offset < 0:
+                    return 2, '"offset" должен быть неотрицательным числом байтов.'
+                if not isinstance(limit, int) or not 1 <= limit <= ARCHIVE_REPORT_CHUNK_BYTES:
+                    return 2, f'"limit" должен быть от 1 до {ARCHIVE_REPORT_CHUNK_BYTES} байт.'
+                report_path = REPORT_DIR / f"archive_issue_{report_id}.txt"
+                if not report_path.is_file():
+                    return 2, "Локальный отчёт не найден на этом устройстве."
+                with report_path.open("rb") as stream:
+                    stream.seek(offset)
+                    chunk = stream.read(limit)
+                total = report_path.stat().st_size
+                return 0, (f"Локальный отчёт #{report_id}; байтов {offset}–{offset + len(chunk)} из {total}.\n"
+                           f"Следующий offset: {offset + len(chunk)}\n\n" +
+                           chunk.decode("utf-8", errors="replace"))
+            relative = options.get("path", "")
+            preview = options.get("preview")
+            if not isinstance(relative, str) or (preview is not None and not isinstance(preview, str)):
+                return 2, '"path" и "preview" должны быть строками.'
             if task == "files":
                 if preview is not None:
                     return 2, '"preview" доступен только для задачи archive.'
@@ -268,7 +292,28 @@ def process_issue(issue, token, state):
         else:
             print(f"Running issue #{number}: {task}", flush=True)
             try:
-                code, output = execute(task, issue.get("body") or "")
+                code, output = execute(task, issue.get("body") or "", number)
+                if task == "archive" and code == 0:
+                    report_bytes = output.encode("utf-8")
+                    if len(report_bytes) > ARCHIVE_REPORT_MAX_BYTES:
+                        code, output = 2, "Отчёт превышает локальный предел 250 MiB; сузьте каталог или запрос."
+                    else:
+                        REPORT_DIR.mkdir(parents=True, exist_ok=True)
+                        os.chmod(REPORT_DIR.parent, 0o700)
+                        os.chmod(REPORT_DIR, 0o700)
+                        report_path = REPORT_DIR / f"archive_issue_{number}.txt"
+                        temporary = report_path.with_suffix(".tmp")
+                        with temporary.open("wb") as handle:
+                            handle.write(report_bytes)
+                            handle.flush()
+                            os.fsync(handle.fileno())
+                        os.chmod(temporary, 0o600)
+                        os.replace(temporary, report_path)
+                        first = report_bytes[:ARCHIVE_REPORT_CHUNK_BYTES].decode("utf-8", errors="replace")
+                        output = (f"Отчёт сохранён локально: {report_path.name}\n"
+                                  f"Размер: {len(report_bytes)} байт (лимит 250 MiB).\n"
+                                  f"Следующая порция: Issue [termux-agent] report с JSON "
+                                  f'{{"id":{number},"offset":40000,"limit":40000}}. Offset — в байтах.\n\n{first}')
             except Exception as exc:
                 code, output = 1, f"{type(exc).__name__}: {exc}"
         entry.update({"phase": "result_ready", "code": int(code), "output": str(output)[-MAX_REPORT_OUTPUT_CHARS:]})
