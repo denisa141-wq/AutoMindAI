@@ -2,7 +2,6 @@
 """Read-only, bounded inspection of Termux shared Downloads and archives."""
 from __future__ import annotations
 
-import heapq
 import json
 import stat
 import pathlib
@@ -61,7 +60,7 @@ def list_downloads(relative: str = "") -> str:
     if not directory.is_dir():
         raise InspectionError("Указанный путь не является папкой.")
     rows = []
-    for index, item in enumerate(heapq.nsmallest(MAX_LIST_ITEMS + 1, directory.iterdir(), key=lambda p: p.name.casefold())):
+    for index, item in enumerate(directory.iterdir()):
         if index >= MAX_LIST_ITEMS:
             rows.append(f"... ограничение: показаны первые {MAX_LIST_ITEMS} элементов")
             break
