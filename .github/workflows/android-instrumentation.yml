@@ -47,26 +47,60 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: platform-tools
+          packages: platform-tools,emulator
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "system-images;android-35;google_apis;x86_64"
+          yes | avdmanager create avd --force --name automindai-ci-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+
+      - name: Start Android emulator
+        timeout-minutes: 15
+        run: |
+          mkdir -p android/build/ci-instrumentation-diagnostics
+          emulator -avd automindai-ci-api35 -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -memory 4096 -cores 2 > android/build/ci-instrumentation-diagnostics/emulator-startup.log 2>&1 &
+          echo $! > android/build/ci-instrumentation-diagnostics/emulator.pid
+          adb start-server
+          adb -s emulator-5554 wait-for-device
+          booted=0
+          for attempt in $(seq 1 180); do
+            state="$(adb -s emulator-5554 get-state 2>/dev/null || true)"
+            boot_completed="$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$state" = "device" ] && [ "$boot_completed" = "1" ]; then
+              booted=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$booted" -ne 1 ]; then
+            adb devices -l > android/build/ci-instrumentation-diagnostics/adb-devices.txt 2>&1 || true
+            adb -s emulator-5554 logcat -d -v threadtime > android/build/ci-instrumentation-diagnostics/logcat-boot-failure.txt 2>&1 || true
+            cat android/build/ci-instrumentation-diagnostics/emulator-startup.log
+            exit 1
+          fi
+          adb -s emulator-5554 shell settings put global verifier_verify_adb_installs 0
+          adb -s emulator-5554 shell settings put global package_verifier_enable 0
+          adb -s emulator-5554 shell getprop ro.build.version.sdk
 
       - name: Run Android emulator instrumentation tests
-        uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 30
+        working-directory: android
+        timeout-minutes: 20
         env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none
-          disable-animations: true
-          working-directory: android
-          script: bash ../.github/scripts/run_android_instrumentation.sh
+          ANDROID_SERIAL: emulator-5554
+        run: bash ../.github/scripts/run_android_instrumentation.sh
+
+      - name: Capture emulator diagnostics
+        if: failure()
+        run: |
+          mkdir -p android/build/ci-instrumentation-diagnostics
+          adb devices -l > android/build/ci-instrumentation-diagnostics/adb-devices-final.txt 2>&1 || true
+          adb -s emulator-5554 logcat -d -v threadtime > android/build/ci-instrumentation-diagnostics/logcat-final.txt 2>&1 || true
+          adb -s emulator-5554 shell getprop > android/build/ci-instrumentation-diagnostics/getprop-final.txt 2>&1 || true
+
+      - name: Stop Android emulator
+        if: always()
+        run: |
+          adb -s emulator-5554 emu kill || true
 
       - name: Upload instrumentation reports
         if: always()
