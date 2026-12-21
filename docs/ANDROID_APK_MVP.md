@@ -54,7 +54,7 @@ Server response accepts JSON with the first non-empty field among `text`, `conte
 
 ## Build and tests
 
-From this directory, with JDK 17, Gradle 9.9.4, Android SDK Platform 36 and Build Tools 36.0.0:
+From this directory, with JDK 17, Gradle 9.9.4, Android SDK Platform 37.0 and Build Tools 37.0.0:
 
 ```bash
 gradle :app:testDebugUnitTest
