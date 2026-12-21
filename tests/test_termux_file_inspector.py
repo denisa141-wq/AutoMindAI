@@ -91,7 +91,7 @@ class FileInspectorTests(unittest.TestCase):
             inspector.inspect_archive("symlink.zip", "link.txt")
 
     def test_listing_escapes_control_characters_in_names(self):
-        (self.downloads / "line\\nbreak.txt").touch()
+        (self.downloads / "line\nbreak.txt").touch()
         result = inspector.list_downloads()
         self.assertNotIn("line\nbreak.txt", result)
         self.assertIn("\\\\n", result)
