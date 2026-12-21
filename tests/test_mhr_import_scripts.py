@@ -15,6 +15,12 @@ class MhrImportScriptContractTests(unittest.TestCase):
         source = (ROOT / "tools/import_mhr_lods_into_unreal.py").read_text(encoding="utf-8")
         ast.parse(source)
 
+    def test_unreal_import_uses_checked_in_source_fbx_directory(self):
+        source = (ROOT / "tools/import_mhr_lods_into_unreal.py").read_text(encoding="utf-8")
+        self.assertIn('FBX_DIR = MHR_DIR / "SourceFBX"', source)
+        self.assertIn('MHR_DIR / "SourceFBX/"', source)
+        self.assertIn('require_file(FBX_DIR / f"lod{lod_index}.fbx")', source)
+
     def test_unreal_import_uses_ue56_three_argument_api(self):
         source = (ROOT / "tools/import_mhr_lods_into_unreal.py").read_text(encoding="utf-8")
         self.assertIn(
