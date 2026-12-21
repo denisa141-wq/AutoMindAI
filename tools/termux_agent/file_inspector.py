@@ -202,6 +202,7 @@ def _tar_listing(path: pathlib.Path, preview: str | None, writer: _BoundedWriter
         if preview_data is not None:
             _write_preview(writer, preview_data)
         listing.seek(0)
+        pending = b""
         while True:
             block = listing.read(64 * 1024)
             if not block:
@@ -209,7 +210,7 @@ def _tar_listing(path: pathlib.Path, preview: str | None, writer: _BoundedWriter
             # Keep up to four trailing bytes pending so a chunk boundary never
             # splits a UTF-8 code point. The final bounded write trims only at
             # a valid character boundary if the destination limit is reached.
-            pending = locals().get("pending", b"") + block
+            pending += block
             safe_end = max(0, len(pending) - 4)
             while safe_end > 0 and (pending[safe_end] & 0xC0) == 0x80:
                 safe_end -= 1
@@ -218,8 +219,6 @@ def _tar_listing(path: pathlib.Path, preview: str | None, writer: _BoundedWriter
                 pending = pending[safe_end:]
             if writer.truncated:
                 break
-        else:
-            pending = locals().get("pending", b"")
         if not writer.truncated and pending:
             writer.write_bytes(pending)
 
