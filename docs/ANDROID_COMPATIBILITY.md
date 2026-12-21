@@ -25,7 +25,7 @@
 
 ## Build toolchain baseline
 
-The current CI migration uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, AGP built-in Kotlin (the AGP 9.5 default Kotlin Gradle Plugin is 2.2.10), JDK 17, compileSdk/targetSdk 36, and Android SDK Build Tools 36.0.0. The separate Kotlin Android plugin and the unsupported KGP 2.5.0 override are removed; the Java/Kotlin bytecode target remains 17. These build-tool updates do not change the app's minimum supported OS (API 26).
+The current CI migration uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, AGP built-in Kotlin (the AGP 9.5 default Kotlin Gradle Plugin is 2.2.10), JDK 17, compileSdk 37 / targetSdk 36, and Android SDK Build Tools 37.0.0. The minimum supported OS remains API 26. The separate Kotlin Android plugin and the unsupported KGP 2.5.0 override are removed; the Java/Kotlin bytecode target remains 17. These build-tool updates do not change the app's minimum supported Android version (API 26).
 
 ## Required validation matrix
 
