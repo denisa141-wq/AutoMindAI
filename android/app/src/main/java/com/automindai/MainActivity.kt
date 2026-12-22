@@ -19,6 +19,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.ai.FailoverChatClient
+import com.automindai.ai.EmbeddedLlamaRuntime
+import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.runtime.AndroidRuntimeMonitor
 import com.automindai.runtime.AndroidRuntimeWorkloadController
 import com.automindai.runtime.AndroidHardwareSnapshot
@@ -30,6 +32,7 @@ import org.json.JSONObject
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val runtimeWorkloads = AndroidRuntimeWorkloadController()
+    private lateinit var embeddedModelManager: EmbeddedLocalModelManager
     private val ttsExecutor = Executors.newSingleThreadExecutor()
     private lateinit var cloudUrl: EditText
     private lateinit var cloudModel: EditText
@@ -60,6 +63,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
+        embeddedModelManager = EmbeddedLocalModelManager(
+            java.io.File(filesDir, "models/automindai.gguf")
+        ) { EmbeddedLlamaRuntime() }
         buildInterface()
 
         socket = ChatSocketClient(
@@ -349,9 +355,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val result = runCatching {
                 if (key.isNotBlank()) settings.saveApiKey(key)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
-                FailoverChatClient(
-                    cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
-                ).reply(text)
+                runCatching {
+                    FailoverChatClient(
+                        cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
+                    ).reply(text)
+                }.getOrElse { networkError ->
+                    val localText = embeddedModelManager.generateOrNull(text)
+                    if (localText.isNullOrBlank()) throw networkError
+                    com.automindai.ai.ChatReply(localText, "Встроенная GGUF-модель")
+                }
             }
             runOnUiThread {
                 send.isEnabled = true
@@ -467,6 +479,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         profile: AndroidRuntimeProfile
     ) {
         runtimeWorkloads.updateProfile(profile)
+        embeddedModelManager.updateDeviceProfile(
+            profile, hardware.availableRamMb, hardware.logicalCpuCores
+        )
         val appliedProfile = runtimeWorkloads.currentProfile()
         hardwareSummary.text =
             "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
@@ -486,6 +501,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
             appendLine("Heavy background tasks: ${appliedProfile.allowBackgroundHeavyTasks}")
             appendLine("Runtime workload policy: applied")
+            appendLine("Embedded GGUF path: ${java.io.File(filesDir, "models/automindai.gguf").absolutePath}")
+            appendLine("Embedded GGUF: ${if (java.io.File(filesDir, "models/automindai.gguf").isFile) "available" else "model file missing"}")
         }
     }
 
@@ -510,6 +527,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW && ::embeddedModelManager.isInitialized) {
+            embeddedModelManager.unload()
+        }
         if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
     }
 
@@ -520,6 +540,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts?.shutdown()
         tts = null
         runtimeWorkloads.close()
+        if (::embeddedModelManager.isInitialized) embeddedModelManager.close()
         ttsExecutor.shutdownNow()
         super.onDestroy()
     }
