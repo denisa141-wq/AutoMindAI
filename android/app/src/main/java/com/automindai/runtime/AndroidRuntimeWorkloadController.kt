@@ -1,6 +1,6 @@
 package com.automindai.runtime
 
-import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -28,7 +28,7 @@ class AndroidRuntimeWorkloadController : AutoCloseable {
         )
     )
     private val executor = ThreadPoolExecutor(
-        1, 1, 30L, TimeUnit.SECONDS, LinkedBlockingQueue()
+        1, 1, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(16)
     ).apply { allowCoreThreadTimeOut(false) }
 
     fun updateProfile(next: AndroidRuntimeProfile) {
