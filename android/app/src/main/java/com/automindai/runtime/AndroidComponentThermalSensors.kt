@@ -43,12 +43,14 @@ object AndroidComponentThermalSensors {
                 accept(label, value)
             }
 
-        val hwmonRoots = sequenceOf(File("/sys/class/hwmon"))
-        hwmonRoots.flatMap { root ->
-            root.walkTopDown().maxDepth(5)
-                .filter { it.isDirectory && it.name.startsWith("hwmon") }
-                .take(64)
-        }.forEach { hwmon ->
+        // Enumerate only direct hwmonN entries. Recursive walkTopDown() can
+        // follow sysfs symlink trees and scan unrelated devices on vendor kernels.
+        // Bound both the number of controllers and files inspected per controller.
+        File("/sys/class/hwmon").listFiles()
+            ?.asSequence()
+            ?.filter { it.name.matches(Regex("hwmon[0-9]+")) }
+            ?.take(32)
+            ?.forEach { hwmon ->
             val deviceName = runCatching { File(hwmon, "name").readText().trim() }
                 .getOrNull().orEmpty()
             hwmon.listFiles()
