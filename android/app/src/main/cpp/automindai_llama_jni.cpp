@@ -6,6 +6,7 @@
 #include <mutex>
 #include <limits>
 #include <exception>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -165,9 +166,21 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
 
     } catch (const std::exception & e) {
         LOGE("nativeLoadModel failed: %s", e.what());
+        try {
+            std::lock_guard<std::mutex> lock(g_mutex);
+            unload_locked();
+        } catch (...) {
+            LOGE("nativeLoadModel cleanup failed");
+        }
         return JNI_FALSE;
     } catch (...) {
         LOGE("nativeLoadModel failed with an unknown native exception");
+        try {
+            std::lock_guard<std::mutex> lock(g_mutex);
+            unload_locked();
+        } catch (...) {
+            LOGE("nativeLoadModel cleanup failed");
+        }
         return JNI_FALSE;
     }
 }
@@ -203,35 +216,34 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     }
 
     llama_memory_clear(llama_get_memory(g_context), true);
-    llama_batch_ext * batch = llama_batch_ext_init(g_context);
+    std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch(
+        llama_batch_ext_init(g_context), &llama_batch_ext_free);
     if (!batch) return nullptr;
-    llama_sampler * sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    if (!sampler) {
-        llama_batch_ext_free(batch);
-        return nullptr;
-    }
+    std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(
+        llama_sampler_chain_init(llama_sampler_chain_default_params()), &llama_sampler_free);
+    if (!sampler) return nullptr;
     llama_sampler * greedy = llama_sampler_init_greedy();
-    if (!greedy) { llama_sampler_free(sampler); llama_batch_ext_free(batch); return nullptr; }
-    llama_sampler_chain_add(sampler, greedy);
+    if (!greedy) return nullptr;
+    llama_sampler_chain_add(sampler.get(), greedy);
 
     bool ok = true;
     for (int32_t i = 0; i < needed; ++i) {
-        const int32_t idx = llama_batch_ext_add_token(batch, 0, prompt_tokens[static_cast<size_t>(i)]);
+        const int32_t idx = llama_batch_ext_add_token(batch.get(), 0, prompt_tokens[static_cast<size_t>(i)]);
         const llama_pos pos = i;
-        if (idx < 0 || !llama_batch_ext_set_pos(batch, idx, &pos)) { ok = false; break; }
+        if (idx < 0 || !llama_batch_ext_set_pos(batch.get(), idx, &pos)) { ok = false; break; }
     }
-    if (ok) ok = llama_batch_ext_set_output_logits(batch, needed - 1, true);
+    if (ok) ok = llama_batch_ext_set_output_logits(batch.get(), needed - 1, true);
 
     std::string output;
     int32_t generated = 0;
     int32_t position = needed;
     while (ok && generated < max_tokens) {
-        if (llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+        if (llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
             LOGE("llama_process decode failed");
             ok = false;
             break;
         }
-        const llama_token token = llama_sampler_sample(sampler, g_context, -1);
+        const llama_token token = llama_sampler_sample(sampler.get(), g_context, -1);
         if (llama_vocab_is_eog(vocab, token)) break;
         if (!token_piece(vocab, token, output)) {
             LOGE("Failed to convert generated token to UTF-8 piece");
@@ -240,7 +252,7 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
         }
         ++generated;
         if (generated >= max_tokens) break;
-        llama_batch_ext_clear(batch);
+        llama_batch_ext_clear(batch.get());
         const int32_t idx = llama_batch_ext_add_token(batch, 0, token);
         const llama_pos pos = position++;
         if (idx < 0 || !llama_batch_ext_set_pos(batch, idx, &pos) ||
@@ -249,8 +261,6 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
         }
     }
 
-    llama_sampler_free(sampler);
-    llama_batch_ext_free(batch);
     if (!ok) return nullptr;
     return to_java(env, output);
 
