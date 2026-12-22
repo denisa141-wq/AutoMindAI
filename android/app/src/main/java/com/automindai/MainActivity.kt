@@ -19,7 +19,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.ai.FailoverChatClient
-import com.automindai.runtime.AndroidHardwareCollector
+import com.automindai.runtime.AndroidRuntimeMonitor
+import com.automindai.runtime.AndroidRuntimeWorkloadController
 import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.selectAndroidRuntimeProfile
@@ -28,8 +29,7 @@ import java.util.concurrent.Executors
 import org.json.JSONObject
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
-    private val executor = Executors.newSingleThreadExecutor()
-    private val startupExecutor = Executors.newSingleThreadExecutor()
+    private val runtimeWorkloads = AndroidRuntimeWorkloadController()
     private val ttsExecutor = Executors.newSingleThreadExecutor()
     private lateinit var cloudUrl: EditText
     private lateinit var cloudModel: EditText
@@ -42,6 +42,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var wsStatus: TextView
     private lateinit var output: TextView
     private lateinit var hardwareSummary: TextView
+    private lateinit var runtimeMonitor: AndroidRuntimeMonitor
     private lateinit var diagnostics: TextView
     private lateinit var emotionStatus: TextView
     private val moodAnalyzer = ConversationMoodAnalyzer()
@@ -94,15 +95,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
-        // Hardware/service queries may involve slow Binder calls. Collect them
-        // after the first frame so the main screen remains immediately usable.
-        startupExecutor.execute {
-            val hardware = runCatching { AndroidHardwareCollector.collect(this) }.getOrNull()
-            if (hardware != null) {
-                val profile = hardware.selectAndroidRuntimeProfile()
-                runOnUiThread {
-                    if (!isFinishing && !isDestroyed) updateHardwareInfo(hardware, profile)
-                }
+        // The monitor refreshes the hardware profile on power, battery and
+        // thermal events. It is started/stopped with the Activity lifecycle.
+        runtimeMonitor = AndroidRuntimeMonitor(this) { hardware ->
+            if (!isFinishing && !isDestroyed) {
+                updateHardwareInfo(hardware, hardware.selectAndroidRuntimeProfile())
             }
         }
     }
@@ -348,7 +345,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val key = apiKey.text.toString()
         val local = localUrl.text.toString().trim()
         val localName = localModel.text.toString().trim()
-        executor.execute {
+        val accepted = runtimeWorkloads.submitInteractive {
             val result = runCatching {
                 if (key.isNotBlank()) settings.saveApiKey(key)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
@@ -364,6 +361,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 )
                 result.getOrNull()?.let { speak(it.text) }
             }
+        }
+        if (!accepted) {
+            send.isEnabled = true
+            output.text = "Очередь задач занята. Повторите запрос позже."
         }
     }
 
@@ -465,6 +466,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         hardware: AndroidHardwareSnapshot,
         profile: AndroidRuntimeProfile
     ) {
+        runtimeWorkloads.updateProfile(profile)
+        val appliedProfile = runtimeWorkloads.currentProfile()
         hardwareSummary.text =
             "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
             "Профиль: ${profile.tier} • Аватар: ${profile.avatarMode}\n" +
@@ -479,9 +482,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Performance tier: ${profile.tier}")
             appendLine("Avatar mode: ${profile.avatarMode}")
             appendLine("Inference mode: ${profile.inferenceMode}")
-            appendLine("Parallel task limit: ${profile.maxParallelTasks}")
+            appendLine("Parallel task limit: ${appliedProfile.maxParallelTasks}")
             appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
-            appendLine("Heavy background tasks: ${profile.allowBackgroundHeavyTasks}")
+            appendLine("Heavy background tasks: ${appliedProfile.allowBackgroundHeavyTasks}")
+            appendLine("Runtime workload policy: applied")
         }
     }
 
@@ -494,13 +498,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (::runtimeMonitor.isInitialized) runtimeMonitor.start()
+    }
+
+    override fun onStop() {
+        if (::runtimeMonitor.isInitialized) runtimeMonitor.stop()
+        super.onStop()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
+    }
+
     override fun onDestroy() {
+        if (::runtimeMonitor.isInitialized) runtimeMonitor.close()
         if (::socket.isInitialized) socket.disconnect()
         ttsReady = false
         tts?.shutdown()
         tts = null
-        executor.shutdownNow()
-        startupExecutor.shutdownNow()
+        runtimeWorkloads.close()
         ttsExecutor.shutdownNow()
         super.onDestroy()
     }
