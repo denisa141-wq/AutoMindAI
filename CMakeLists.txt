@@ -71,6 +71,7 @@ add_library(automind_core
     src/anatomy/muscle_system.cpp
     src/anatomy/mhr_bone_name_binding.cpp
     src/anatomy/muscle_deformation_adapter.cpp
+    src/anatomy/muscle_tendon_system.cpp
     src/core/application.cpp
     src/core/config.cpp
     src/core/assistant_profile.cpp
@@ -216,6 +217,16 @@ else()
     target_compile_options(muscle_deformation_integration_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME muscle_deformation_integration_tests COMMAND muscle_deformation_integration_tests)
+
+add_executable(muscle_tendon_system_tests tests/muscle_tendon_system_tests.cpp)
+target_link_libraries(muscle_tendon_system_tests PRIVATE automind_core)
+automindai_enable_warnings(muscle_tendon_system_tests)
+if(MSVC)
+    target_compile_options(muscle_tendon_system_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(muscle_tendon_system_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME muscle_tendon_system_tests COMMAND muscle_tendon_system_tests)
 add_executable(conversation_mood_analyzer_tests tests/conversation_mood_analyzer_tests.cpp)
 target_link_libraries(conversation_mood_analyzer_tests PRIVATE automind_core)
 automindai_enable_warnings(conversation_mood_analyzer_tests)
