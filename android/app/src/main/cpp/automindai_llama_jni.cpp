@@ -142,6 +142,7 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeVersion(JNIEnv * env, jobject)
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
     JNIEnv * env, jobject, jstring model_path, jint threads, jint context_size) {
+    try {
     const std::string path = from_java(env, model_path);
     if (path.empty() || threads < 1 || threads > 8 ||
         context_size < 256 || context_size > 4096) return JNI_FALSE;
@@ -171,7 +172,15 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
         LOGE("Failed to create llama context");
         unload_locked();
         return JNI_FALSE;
+    
+    } catch (const std::exception & e) {
+        LOGE("nativeLoadModel failed: %s", e.what());
+        return JNI_FALSE;
+    } catch (...) {
+        LOGE("nativeLoadModel failed with an unknown native exception");
+        return JNI_FALSE;
     }
+}
     g_context_size = static_cast<uint32_t>(context_size);
     return JNI_TRUE;
 }
@@ -179,6 +188,7 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     JNIEnv * env, jobject, jstring prompt_value, jint max_tokens) {
+    try {
     const std::string prompt = from_java(env, prompt_value);
     if (prompt.empty() || prompt.size() > 32768 || max_tokens < 1 || max_tokens > 256) {
         return nullptr;
@@ -254,7 +264,15 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
             !llama_batch_ext_set_output_logits(batch, idx, true)) {
             ok = false;
         }
+    
+    } catch (const std::exception & e) {
+        LOGE("nativeGenerate failed: %s", e.what());
+        return nullptr;
+    } catch (...) {
+        LOGE("nativeGenerate failed with an unknown native exception");
+        return nullptr;
     }
+}
 
     llama_sampler_free(sampler);
     llama_batch_ext_free(batch);
