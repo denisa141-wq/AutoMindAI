@@ -51,13 +51,16 @@ fun AndroidHardwareSnapshot.toSharedHardwareSnapshot(): SharedHardwareSnapshot =
         batterySaverStateKnown = batterySaverStateKnown,
         onBattery = onBattery,
         powerStateKnown = powerStateKnown,
-        thermalState = when (thermalState) {
-            AndroidHardwareCollector.THERMAL_NORMAL -> SharedThermalState.NORMAL
-            AndroidHardwareCollector.THERMAL_WARM -> SharedThermalState.WARM
-            AndroidHardwareCollector.THERMAL_HOT -> SharedThermalState.HOT
-            AndroidHardwareCollector.THERMAL_CRITICAL -> SharedThermalState.CRITICAL
-            else -> SharedThermalState.UNKNOWN
-        }
+        thermalState = maxThermalState(
+            when (thermalState) {
+                AndroidHardwareCollector.THERMAL_NORMAL -> SharedThermalState.NORMAL
+                AndroidHardwareCollector.THERMAL_WARM -> SharedThermalState.WARM
+                AndroidHardwareCollector.THERMAL_HOT -> SharedThermalState.HOT
+                AndroidHardwareCollector.THERMAL_CRITICAL -> SharedThermalState.CRITICAL
+                else -> SharedThermalState.UNKNOWN
+            },
+            componentThermalState(gpuTemperatureCelsius, storageTemperatureCelsius)
+        )
     )
 
 /**
@@ -67,6 +70,37 @@ fun AndroidHardwareSnapshot.toSharedHardwareSnapshot(): SharedHardwareSnapshot =
  */
 fun AndroidHardwareSnapshot.selectAndroidRuntimeProfile(): AndroidRuntimeProfile =
     toSharedHardwareSnapshot().selectSharedRuntimeProfile()
+
+private fun maxThermalState(a: SharedThermalState, b: SharedThermalState): SharedThermalState {
+    fun rank(state: SharedThermalState) = when (state) {
+        SharedThermalState.UNKNOWN -> -1
+        SharedThermalState.NORMAL -> 0
+        SharedThermalState.WARM -> 1
+        SharedThermalState.HOT -> 2
+        SharedThermalState.CRITICAL -> 3
+    }
+    return if (rank(a) >= rank(b)) a else b
+}
+
+private fun componentThermalState(gpuC: Double?, storageC: Double?): SharedThermalState {
+    // Conservative thresholds: GPU junction/driver sensors and flash-controller
+    // sensors are vendor-specific; unknown or inaccessible sensors stay null.
+    val gpu = when {
+        gpuC == null -> SharedThermalState.UNKNOWN
+        gpuC >= 90.0 -> SharedThermalState.CRITICAL
+        gpuC >= 80.0 -> SharedThermalState.HOT
+        gpuC >= 70.0 -> SharedThermalState.WARM
+        else -> SharedThermalState.NORMAL
+    }
+    val storage = when {
+        storageC == null -> SharedThermalState.UNKNOWN
+        storageC >= 75.0 -> SharedThermalState.CRITICAL
+        storageC >= 65.0 -> SharedThermalState.HOT
+        storageC >= 55.0 -> SharedThermalState.WARM
+        else -> SharedThermalState.NORMAL
+    }
+    return maxThermalState(gpu, storage)
+}
 
 fun SharedHardwareSnapshot.selectSharedRuntimeProfile(): AndroidRuntimeProfile {
     val memoryKnown = totalRamMb > 0L
@@ -128,8 +162,18 @@ fun SharedHardwareSnapshot.selectSharedRuntimeProfile(): AndroidRuntimeProfile {
         profile = profile.copy(
             allowBackgroundHeavyTasks = false,
             reduceAnimationRate = true,
-            maxParallelTasks = if (tier == AndroidPerformanceTier.HIGH)
-                profile.maxParallelTasks.coerceAtMost(2) else profile.maxParallelTasks
+            maxParallelTasks = if (thermalState == SharedThermalState.HOT ||
+                thermalState == SharedThermalState.CRITICAL) 1
+                else profile.maxParallelTasks.coerceAtMost(2),
+            avatarMode = if (thermalState == SharedThermalState.HOT ||
+                thermalState == SharedThermalState.CRITICAL) AndroidAvatarMode.TWO_DIMENSIONAL
+                else profile.avatarMode,
+            inferenceMode = if (thermalState == SharedThermalState.HOT ||
+                thermalState == SharedThermalState.CRITICAL) AndroidInferenceMode.CLOUD_PREFERRED
+                else profile.inferenceMode,
+            maxLocalModelMemoryMb = if (thermalState == SharedThermalState.HOT ||
+                thermalState == SharedThermalState.CRITICAL) 0L
+                else profile.maxLocalModelMemoryMb
         )
     }
     return profile
