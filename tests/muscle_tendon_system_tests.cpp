@@ -1,4 +1,5 @@
 #include "anatomy/muscle_tendon_system.hpp"
+#include "anatomy/muscle_system.hpp"
 
 #include <cassert>
 #include <cmath>
@@ -41,7 +42,24 @@ int main() {
 
     assert(system.evaluate("pectoralis_chain_L", {1.0}, result, error));
     assert(std::abs(result.tendonStrain - 0.01) < 1e-12);
-    assert(result.softTissueDisplacementCm == 1.0); // verifies the displacement cap
+    assert(result.softTissueDisplacementCm == 1.0);
+
+    // Integration contract: reuse the existing MuscleSystem muscle and activation.
+    MuscleDefinition existingMuscle;
+    existingMuscle.id = "pectoralis_major_L";
+    existingMuscle.activation = 0.25;
+    assert(system.evaluateForMuscle("pectoralis_chain_L", existingMuscle, result, error));
+    assert(std::abs(result.muscleForceN - 25.0) < 1e-12);
+
+    MuscleDefinition wrongMuscle;
+    wrongMuscle.id = "biceps_brachii_L";
+    wrongMuscle.activation = 0.25;
+    assert(!system.evaluateForMuscle("pectoralis_chain_L", wrongMuscle, result, error));
+    assert(result.muscleForceN == 0.0);
+
+    existingMuscle.activation = std::numeric_limits<double>::quiet_NaN();
+    assert(!system.evaluateForMuscle("pectoralis_chain_L", existingMuscle, result, error));
+    assert(result.muscleForceN == 0.0);
 
     assert(!system.evaluate("missing", {0.5}, result, error));
     assert(!error.empty());
