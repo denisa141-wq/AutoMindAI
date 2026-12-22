@@ -83,7 +83,7 @@ class EmbeddedLocalModelManagerTest {
             }
             manager.updateDeviceProfile(profile(), 4096L, 8)
             assertNotNull(manager.generateOrNull("hello"))
-            manager.updateDeviceProfile(profile(), 3072L, 8)
+            manager.updateDeviceProfile(profile(), 2048L, 8)
             assertEquals(1, runtimes[0].closes)
             assertNotNull(manager.generateOrNull("again"))
             assertEquals(2, runtimes.size)
