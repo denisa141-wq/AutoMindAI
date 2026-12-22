@@ -73,42 +73,29 @@ jstring to_java(JNIEnv * env, const std::string & value) {
         uint32_t cp = 0xFFFD;
         size_t extra = 0;
         uint32_t minimum = 0;
-        if (lead < 0x80) {
-            cp = lead;
-        } else if ((lead & 0xE0) == 0xC0) {
-            cp = lead & 0x1F; extra = 1; minimum = 0x80;
-        } else if ((lead & 0xF0) == 0xE0) {
-            cp = lead & 0x0F; extra = 2; minimum = 0x800;
-        } else if ((lead & 0xF8) == 0xF0) {
-            cp = lead & 0x07; extra = 3; minimum = 0x10000;
-        } else {
-            // Invalid leading byte: replace only this byte.
-            utf16.push_back(static_cast<jchar>(0xFFFD));
-            continue;
-        }
+        if (lead < 0x80) cp = lead;
+        else if ((lead & 0xE0) == 0xC0) { cp = lead & 0x1F; extra = 1; minimum = 0x80; }
+        else if ((lead & 0xF0) == 0xE0) { cp = lead & 0x0F; extra = 2; minimum = 0x800; }
+        else if ((lead & 0xF8) == 0xF0) { cp = lead & 0x07; extra = 3; minimum = 0x10000; }
+        else { utf16.push_back(static_cast<jchar>(0xFFFD)); continue; }
 
         bool valid = i + extra <= value.size();
         size_t consumed = 0;
         while (valid && consumed < extra) {
             const uint8_t next = static_cast<uint8_t>(value[i + consumed]);
-            if ((next & 0xC0) != 0x80) {
-                valid = false;
-                break;
-            }
+            if ((next & 0xC0) != 0x80) { valid = false; break; }
             cp = (cp << 6) | (next & 0x3F);
             ++consumed;
         }
         if (valid) i += extra;
         if (!valid || (extra != 0 && cp < minimum) ||
             cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
-            // Do not swallow a non-continuation byte; it may start a valid code point.
             i = start + 1 + (valid ? extra : consumed);
             utf16.push_back(static_cast<jchar>(0xFFFD));
             continue;
         }
-        if (cp <= 0xFFFF) {
-            utf16.push_back(static_cast<jchar>(cp));
-        } else {
+        if (cp <= 0xFFFF) utf16.push_back(static_cast<jchar>(cp));
+        else {
             cp -= 0x10000;
             utf16.push_back(static_cast<jchar>(0xD800 + (cp >> 10)));
             utf16.push_back(static_cast<jchar>(0xDC00 + (cp & 0x3FF)));
@@ -172,7 +159,10 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
         LOGE("Failed to create llama context");
         unload_locked();
         return JNI_FALSE;
-    
+    }
+    g_context_size = static_cast<uint32_t>(context_size);
+    return JNI_TRUE;
+
     } catch (const std::exception & e) {
         LOGE("nativeLoadModel failed: %s", e.what());
         return JNI_FALSE;
@@ -180,9 +170,6 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
         LOGE("nativeLoadModel failed with an unknown native exception");
         return JNI_FALSE;
     }
-}
-    g_context_size = static_cast<uint32_t>(context_size);
-    return JNI_TRUE;
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -224,11 +211,7 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
         return nullptr;
     }
     llama_sampler * greedy = llama_sampler_init_greedy();
-    if (!greedy) {
-        llama_sampler_free(sampler);
-        llama_batch_ext_free(batch);
-        return nullptr;
-    }
+    if (!greedy) { llama_sampler_free(sampler); llama_batch_ext_free(batch); return nullptr; }
     llama_sampler_chain_add(sampler, greedy);
 
     bool ok = true;
@@ -264,7 +247,13 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
             !llama_batch_ext_set_output_logits(batch, idx, true)) {
             ok = false;
         }
-    
+    }
+
+    llama_sampler_free(sampler);
+    llama_batch_ext_free(batch);
+    if (!ok) return nullptr;
+    return to_java(env, output);
+
     } catch (const std::exception & e) {
         LOGE("nativeGenerate failed: %s", e.what());
         return nullptr;
@@ -274,20 +263,8 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     }
 }
 
-    llama_sampler_free(sampler);
-    llama_batch_ext_free(batch);
-    if (!ok) return nullptr;
-    return to_java(env, output);
-}
-
 extern "C" JNIEXPORT void JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeUnloadModel(JNIEnv *, jobject) {
-    try {
-        std::lock_guard<std::mutex> lock(g_mutex);
-        unload_locked();
-    } catch (const std::exception & e) {
-        LOGE("nativeUnloadModel failed: %s", e.what());
-    } catch (...) {
-        LOGE("nativeUnloadModel failed with an unknown native exception");
-    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    unload_locked();
 }
