@@ -8,16 +8,18 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import java.util.concurrent.Executor
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Lifecycle-bound Android hardware monitor.
  *
- * Re-collects capabilities after power/battery changes and thermal callbacks.
- * Collection runs off the main thread; consumers are notified on the main thread.
- * Compatible with API 26; thermal callbacks are enabled only on API 29+.
+ * Coalesces bursts of system events into a single pending collection. The
+ * worker queue is bounded, collection runs off-main, and snapshots are
+ * delivered on-main only while this monitor remains active.
  */
 class AndroidRuntimeMonitor(
     context: Context,
@@ -26,13 +28,19 @@ class AndroidRuntimeMonitor(
     private val appContext = context.applicationContext
     private val powerManager =
         appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
-    private val worker = Executors.newSingleThreadExecutor { runnable ->
+    private val worker = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(1)
+    ) { runnable ->
         Thread(runnable, "automindai-hardware-monitor").apply { isDaemon = true }
     }
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val mainExecutor = Executor { command -> mainHandler.post(command) }
     private val started = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
+    private val refreshPending = AtomicBoolean(false)
+    private val refreshScheduled = AtomicBoolean(false)
+    private val lifecycleLock = Any()
+    private var receiverRegistered = false
+    private var thermalListenerRegistered = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -53,50 +61,98 @@ class AndroidRuntimeMonitor(
         }
 
     fun start() {
-        if (closed.get() || !started.compareAndSet(false, true)) return
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_BATTERY_CHANGED)
-            addAction(Intent.ACTION_POWER_CONNECTED)
-            addAction(Intent.ACTION_POWER_DISCONNECTED)
-            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        }
-        if (Build.VERSION.SDK_INT >= 33) {
-            appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            appContext.registerReceiver(receiver, filter)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            thermalListener?.let { powerManager.addThermalStatusListener(mainExecutor, it) }
+        synchronized(lifecycleLock) {
+            if (closed.get() || !started.compareAndSet(false, true)) return
+            try {
+                val filter = IntentFilter().apply {
+                    addAction(Intent.ACTION_BATTERY_CHANGED)
+                    addAction(Intent.ACTION_POWER_CONNECTED)
+                    addAction(Intent.ACTION_POWER_DISCONNECTED)
+                    addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+                }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                    @Suppress("DEPRECATION")
+                    appContext.registerReceiver(receiver, filter)
+                }
+                receiverRegistered = true
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    thermalListener?.let {
+                        powerManager.addThermalStatusListener({ command -> mainHandler.post(command) }, it)
+                        thermalListenerRegistered = true
+                    }
+                }
+            } catch (failure: RuntimeException) {
+                unregisterListenersLocked()
+                started.set(false)
+                return
+            }
         }
         refresh()
     }
 
     fun refresh() {
         if (closed.get() || !started.get()) return
-        runCatching {
+        refreshPending.set(true)
+        scheduleRefresh()
+    }
+
+    private fun scheduleRefresh() {
+        if (!started.get() || closed.get()) return
+        if (!refreshScheduled.compareAndSet(false, true)) return
+        try {
             worker.execute {
-                val snapshot = runCatching {
-                    AndroidHardwareCollector.collect(appContext)
-                }.getOrNull() ?: return@execute
-                mainHandler.post {
-                    if (started.get() && !closed.get()) onSnapshot(snapshot)
+                try {
+                    while (refreshPending.getAndSet(false) && started.get() && !closed.get()) {
+                        val snapshot = runCatching {
+                            AndroidHardwareCollector.collect(appContext)
+                        }.getOrNull() ?: continue
+                        mainHandler.post {
+                            if (started.get() && !closed.get()) {
+                                runCatching { onSnapshot(snapshot) }
+                            }
+                        }
+                    }
+                } finally {
+                    refreshScheduled.set(false)
+                    // Close the race where an event arrives as the worker exits.
+                    if (refreshPending.get() && started.get() && !closed.get()) {
+                        scheduleRefresh()
+                    }
                 }
             }
+        } catch (_: RejectedExecutionException) {
+            refreshScheduled.set(false)
         }
     }
 
     fun stop() {
-        if (!started.compareAndSet(true, false)) return
-        runCatching { appContext.unregisterReceiver(receiver) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            thermalListener?.let { runCatching { powerManager.removeThermalStatusListener(it) } }
+        synchronized(lifecycleLock) {
+            if (!started.compareAndSet(true, false)) return
+            refreshPending.set(false)
+            unregisterListenersLocked()
+        }
+    }
+
+    private fun unregisterListenersLocked() {
+        if (receiverRegistered) {
+            runCatching { appContext.unregisterReceiver(receiver) }
+            receiverRegistered = false
+        }
+        if (thermalListenerRegistered) {
+            thermalListener?.let { listener ->
+                runCatching { powerManager.removeThermalStatusListener(listener) }
+            }
+            thermalListenerRegistered = false
         }
     }
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         stop()
+        refreshPending.set(false)
         worker.shutdownNow()
     }
 }
