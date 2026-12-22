@@ -43,11 +43,21 @@ void append_utf8(std::string & out, uint32_t cp) {
     }
 }
 
+struct JavaCharsGuard {
+    JNIEnv * env;
+    jstring value;
+    const jchar * chars;
+    ~JavaCharsGuard() {
+        if (chars) env->ReleaseStringChars(value, chars);
+    }
+};
+
 std::string from_java(JNIEnv * env, jstring value) {
     if (!value) return {};
     const jsize length = env->GetStringLength(value);
     const jchar * chars = env->GetStringChars(value, nullptr);
     if (!chars) return {};
+    JavaCharsGuard chars_guard{env, value, chars};
     std::string result;
     result.reserve(static_cast<size_t>(length) * 3);
     for (jsize i = 0; i < length; ++i) {
@@ -61,7 +71,6 @@ std::string from_java(JNIEnv * env, jstring value) {
         } else if (cp >= 0xDC00 && cp <= 0xDFFF) cp = 0xFFFD;
         append_utf8(result, cp);
     }
-    env->ReleaseStringChars(value, chars);
     return result;
 }
 
@@ -253,7 +262,7 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
         ++generated;
         if (generated >= max_tokens) break;
         llama_batch_ext_clear(batch.get());
-        const int32_t idx = llama_batch_ext_add_token(batch, 0, token);
+        const int32_t idx = llama_batch_ext_add_token(batch.get(), 0, token);
         const llama_pos pos = position++;
         if (idx < 0 || !llama_batch_ext_set_pos(batch, idx, &pos) ||
             !llama_batch_ext_set_output_logits(batch, idx, true)) {
@@ -275,6 +284,12 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeUnloadModel(JNIEnv *, jobject) {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    unload_locked();
+    try {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        unload_locked();
+    } catch (const std::exception & e) {
+        LOGE("nativeUnloadModel failed: %s", e.what());
+    } catch (...) {
+        LOGE("nativeUnloadModel failed with an unknown native exception");
+    }
 }
