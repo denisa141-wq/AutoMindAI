@@ -62,13 +62,22 @@ std::string from_java(JNIEnv * env, jstring value) {
     result.reserve(static_cast<size_t>(length) * 3);
     for (jsize i = 0; i < length; ++i) {
         uint32_t cp = chars[i];
-        if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < length) {
-            const uint32_t low = chars[i + 1];
-            if (low >= 0xDC00 && low <= 0xDFFF) {
-                cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
-                ++i;
-            } else cp = 0xFFFD;
-        } else if (cp >= 0xDC00 && cp <= 0xDFFF) cp = 0xFFFD;
+        if (cp >= 0xD800 && cp <= 0xDBFF) {
+            if (i + 1 < length) {
+                const uint32_t low = chars[i + 1];
+                if (low >= 0xDC00 && low <= 0xDFFF) {
+                    cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                    ++i;
+                } else {
+                    cp = 0xFFFD;
+                }
+            } else {
+                // A trailing high surrogate is malformed UTF-16 as well.
+                cp = 0xFFFD;
+            }
+        } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+            cp = 0xFFFD;
+        }
         append_utf8(result, cp);
     }
     return result;
