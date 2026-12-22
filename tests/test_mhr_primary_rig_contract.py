@@ -143,12 +143,14 @@ def test_facial_surface_preview_contract_requires_all_review_views():
     assert 'No head/jaw weighted surface vertices found for facial preview' in source
 
 
-def test_mhr_workflow_fails_when_facial_views_or_editable_glb_are_missing():
+def test_mhr_workflow_validates_required_outputs_without_cascading_upload_failures():
     workflow = (ROOT / ".github/workflows/mhr-real-fbx-audit.yml").read_text()
     assert "Verify facial review images and editable MHR GLB exist" in workflow
     assert 'required_views = ("front", "left", "right", "three_quarter", "rear")' in workflow
     assert 'export_report.get("exported_glb_bone_count") != 126' in workflow
-    assert "if-no-files-found: error" in workflow
+    # The validation step is authoritative; artifact upload must not hide its root failure.
+    assert workflow.count("if-no-files-found: warn") == 3
+    assert "if-no-files-found: error" not in workflow
 
 
 def test_official_mhr_face_expression_shape_key_catalog_is_complete():
