@@ -51,7 +51,7 @@ class EmbeddedLlamaRuntime : AutoCloseable {
             "Prompt exceeds the 32 KiB input limit."
         }
         require(maxTokens in 1..256) { "maxTokens must be between 1 and 256." }
-        return nativeGenerate(prompt, maxTokens)
+        nativeGenerate(prompt, maxTokens)
             ?: throw IllegalStateException("Local llama.cpp generation failed or exceeded the context window.")
     }
 
