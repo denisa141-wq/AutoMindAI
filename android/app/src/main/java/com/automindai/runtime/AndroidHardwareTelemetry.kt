@@ -13,6 +13,9 @@ fun AndroidHardwareSnapshot.toTelemetryJson(
     fun nullableInt(value: Int): String = if (value > 0) value.toString() else "null"
     fun nullableBoolean(known: Boolean, value: Boolean): String =
         if (known) value.toString() else "null"
+    fun nullableTemperature(value: Double?): String =
+        value?.takeIf { it.isFinite() && it in -20.0..150.0 }
+            ?.let { String.format(java.util.Locale.US, "%.1f", it) } ?: "null"
 
     val thermal = when (thermalState) {
         AndroidHardwareCollector.THERMAL_NORMAL -> "\"normal\""
