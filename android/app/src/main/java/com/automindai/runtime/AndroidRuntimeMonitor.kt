@@ -11,6 +11,9 @@ import android.os.PowerManager
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -34,6 +37,10 @@ class AndroidRuntimeMonitor(
         Thread(runnable, "automindai-hardware-monitor").apply { isDaemon = true }
     }
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val sensorPoller: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "automindai-thermal-poller").apply { isDaemon = true }
+    }
+    @Volatile private var sensorPollTask: ScheduledFuture<*>? = null
     private val started = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private val refreshPending = AtomicBoolean(false)
@@ -91,6 +98,11 @@ class AndroidRuntimeMonitor(
             }
         }
         refresh()
+        // Poll while foregrounded because GPU/storage sysfs sensors do not
+        // consistently emit Android broadcast or thermal callbacks.
+        sensorPollTask = sensorPoller.scheduleWithFixedDelay(
+            { refresh() }, 10L, 10L, TimeUnit.SECONDS
+        )
     }
 
     fun refresh() {
@@ -132,6 +144,8 @@ class AndroidRuntimeMonitor(
         synchronized(lifecycleLock) {
             if (!started.compareAndSet(true, false)) return
             refreshPending.set(false)
+            sensorPollTask?.cancel(false)
+            sensorPollTask = null
             unregisterListenersLocked()
         }
     }
@@ -154,5 +168,6 @@ class AndroidRuntimeMonitor(
         stop()
         refreshPending.set(false)
         worker.shutdownNow()
+        sensorPoller.shutdownNow()
     }
 }
