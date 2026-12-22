@@ -9,6 +9,10 @@ import java.io.File
 class EmbeddedLlamaRuntime : AutoCloseable {
     companion object {
         init { System.loadLibrary("automindai_native") }
+        // llama.cpp state is process-global in the JNI bridge; serialize all
+        // runtime instances and track which instance owns the loaded model.
+        private val processLock = Any()
+        private var activeRuntime: EmbeddedLlamaRuntime? = null
     }
 
     private external fun nativeVersion(): String
@@ -20,18 +24,19 @@ class EmbeddedLlamaRuntime : AutoCloseable {
     var isModelLoaded: Boolean = false
         private set
 
-    fun version(): String = nativeVersion()
+    fun version(): String = synchronized(processLock) { nativeVersion() }
 
-    @Synchronized
-    fun loadGguf(file: File, threads: Int = 2, contextSize: Int = 1024) {
+    fun loadGguf(file: File, threads: Int = 2, contextSize: Int = 1024) = synchronized(processLock) {
         require(file.isFile && file.canRead()) { "GGUF model file is not readable." }
         require(file.extension.equals("gguf", ignoreCase = true)) { "Expected a .gguf model." }
         require(threads in 1..8) { "Thread count must be between 1 and 8." }
         require(contextSize in 256..4096) { "Context size must be between 256 and 4096." }
         nativeUnloadModel()
-        isModelLoaded = false
+        activeRuntime?.isModelLoaded = false
+        activeRuntime = null
         isModelLoaded = nativeLoadModel(file.absolutePath, threads, contextSize)
         check(isModelLoaded) { "llama.cpp could not load this GGUF model." }
+        activeRuntime = this
     }
 
     /**
@@ -39,9 +44,8 @@ class EmbeddedLlamaRuntime : AutoCloseable {
      * synchronous; streaming/cancellation will be added through a callback API
      * after the JNI decode path has device-level regression coverage.
      */
-    @Synchronized
-    fun generate(prompt: String, maxTokens: Int = 128): String {
-        check(isModelLoaded) { "No local GGUF model is loaded." }
+    fun generate(prompt: String, maxTokens: Int = 128): String = synchronized(processLock) {
+        check(activeRuntime === this && isModelLoaded) { "This runtime instance does not own the loaded local model." }
         require(prompt.isNotBlank()) { "Prompt must not be blank." }
         require(prompt.toByteArray(Charsets.UTF_8).size <= 32_768) {
             "Prompt exceeds the 32 KiB input limit."
@@ -56,7 +60,6 @@ class EmbeddedLlamaRuntime : AutoCloseable {
      * conservative memory budget. This does not guarantee native allocations
      * will succeed.
      */
-    @Synchronized
     fun loadGgufForProfile(
         file: File,
         profile: com.automindai.runtime.AndroidRuntimeProfile,
@@ -72,9 +75,11 @@ class EmbeddedLlamaRuntime : AutoCloseable {
         return plan
     }
 
-    @Synchronized
-    override fun close() {
-        nativeUnloadModel()
+    override fun close() = synchronized(processLock) {
+        if (activeRuntime === this) {
+            nativeUnloadModel()
+            activeRuntime = null
+        }
         isModelLoaded = false
     }
 }
