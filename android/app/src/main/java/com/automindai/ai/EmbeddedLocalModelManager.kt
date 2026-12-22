@@ -65,20 +65,23 @@ class EmbeddedLocalModelManager(
         ) ?: return null
 
         return try {
-            var active = runtime
-            if (active == null || loadedPlan != plan) {
+            if (runtime == null || loadedPlan != plan) {
                 unloadLocked()
-                active = runtimeFactory()
-                runtime = active
-                loadedPlan = active.loadGgufForProfile(
+                val candidate = runtimeFactory()
+                runtime = candidate
+                loadedPlan = candidate.loadGgufForProfile(
                     modelFile, currentProfile, availableRamMb, logicalCpuCores
                 )
             }
-            active.generate(prompt, maxTokens)
+            val activeRuntime = runtime ?: return null
+            activeRuntime.generate(prompt, maxTokens)
         } catch (_: Exception) {
             unloadLocked()
             null
         } catch (_: LinkageError) {
+            unloadLocked()
+            null
+        } catch (_: OutOfMemoryError) {
             unloadLocked()
             null
         }
