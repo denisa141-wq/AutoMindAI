@@ -63,9 +63,16 @@ jobs:
             echo "ERROR: Android emulator QEMU binary is missing at $qemu_bin."
             exit 1
           fi
+          # QEMU ships private Android Emulator libraries beside the binary.
+          # Plain ldd without the emulator's runtime library paths reports these
+          # bundled libraries as missing even though the emulator launcher loads them.
+          emulator_lib="$ANDROID_HOME/emulator/lib64"
+          qt_lib="$emulator_lib/qt/lib"
+          export LD_LIBRARY_PATH="$emulator_lib:$qt_lib:$emulator_lib/gles_swiftshader:${LD_LIBRARY_PATH:-}"
+          "$ANDROID_HOME/emulator/emulator" -version
           ldd "$qemu_bin" | tee /tmp/automindai-qemu-ldd.txt
           if grep -q "not found" /tmp/automindai-qemu-ldd.txt; then
-            echo "ERROR: Android emulator QEMU has unresolved shared-library dependencies."
+            echo "ERROR: Android emulator QEMU still has unresolved shared-library dependencies after adding its bundled runtime paths."
             exit 1
           fi
 
