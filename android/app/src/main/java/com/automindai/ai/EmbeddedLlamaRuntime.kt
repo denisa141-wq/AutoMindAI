@@ -3,42 +3,63 @@ package com.automindai.ai
 import java.io.File
 
 /**
- * Embedded llama.cpp runtime. This API currently validates and loads a GGUF
- * model into a CPU context; token generation is deliberately not exposed until
- * the Android native decode path and device memory limits have regression tests.
+ * Embedded llama.cpp runtime. Supports CPU GGUF loading and bounded, synchronous
+ * token generation. Generation is serialized with load/unload by this instance.
  */
 class EmbeddedLlamaRuntime : AutoCloseable {
     companion object {
         init { System.loadLibrary("automindai_native") }
+        // llama.cpp state is process-global in the JNI bridge; serialize all
+        // runtime instances and track which instance owns the loaded model.
+        private val processLock = Any()
+        private var activeRuntime: EmbeddedLlamaRuntime? = null
     }
 
     private external fun nativeVersion(): String
     private external fun nativeLoadModel(path: String, threads: Int, contextSize: Int): Boolean
+    private external fun nativeGenerate(prompt: String, maxTokens: Int): String?
     private external fun nativeUnloadModel()
 
     @Volatile
     var isModelLoaded: Boolean = false
         private set
 
-    fun version(): String = nativeVersion()
+    fun version(): String = synchronized(processLock) { nativeVersion() }
 
-    @Synchronized
-    fun loadGguf(file: File, threads: Int = 2, contextSize: Int = 1024) {
+    fun loadGguf(file: File, threads: Int = 2, contextSize: Int = 1024) = synchronized(processLock) {
         require(file.isFile && file.canRead()) { "GGUF model file is not readable." }
         require(file.extension.equals("gguf", ignoreCase = true)) { "Expected a .gguf model." }
         require(threads in 1..8) { "Thread count must be between 1 and 8." }
         require(contextSize in 256..4096) { "Context size must be between 256 and 4096." }
         nativeUnloadModel()
+        activeRuntime?.isModelLoaded = false
+        activeRuntime = null
         isModelLoaded = nativeLoadModel(file.absolutePath, threads, contextSize)
         check(isModelLoaded) { "llama.cpp could not load this GGUF model." }
+        activeRuntime = this
+    }
+
+    /**
+     * Generates a complete response locally. This is intentionally bounded and
+     * synchronous; streaming/cancellation will be added through a callback API
+     * after the JNI decode path has device-level regression coverage.
+     */
+    fun generate(prompt: String, maxTokens: Int = 128): String = synchronized(processLock) {
+        check(activeRuntime === this && isModelLoaded) { "This runtime instance does not own the loaded local model." }
+        require(prompt.isNotBlank()) { "Prompt must not be blank." }
+        require(prompt.toByteArray(Charsets.UTF_8).size <= 32_768) {
+            "Prompt exceeds the 32 KiB input limit."
+        }
+        require(maxTokens in 1..256) { "maxTokens must be between 1 and 256." }
+        nativeGenerate(prompt, maxTokens)
+            ?: throw IllegalStateException("Local llama.cpp generation failed or exceeded the context window.")
     }
 
     /**
      * Load only when the current device profile admits the model within a
      * conservative memory budget. This does not guarantee native allocations
-     * will succeed and does not enable token generation by itself.
+     * will succeed.
      */
-    @Synchronized
     fun loadGgufForProfile(
         file: File,
         profile: com.automindai.runtime.AndroidRuntimeProfile,
@@ -54,9 +75,11 @@ class EmbeddedLlamaRuntime : AutoCloseable {
         return plan
     }
 
-    @Synchronized
-    override fun close() {
-        nativeUnloadModel()
+    override fun close() = synchronized(processLock) {
+        if (activeRuntime === this) {
+            nativeUnloadModel()
+            activeRuntime = null
+        }
         isModelLoaded = false
     }
 }
