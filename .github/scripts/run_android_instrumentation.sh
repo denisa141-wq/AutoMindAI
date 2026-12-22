@@ -56,10 +56,30 @@ if [ "$adb_ready" -ne 1 ]; then
   exit 1
 fi
 
-# Do not mutate Android global package-verifier settings. On hosted Google
-# APIs images the settings service can still be restarting after sys.boot_completed,
-# and writes here have caused ADB Broken pipe failures before tests even start.
-# Gradle installs the test APK through the normal emulator package manager path.
+# Disable ADB package verification in the disposable CI emulator. Google APIs
+# images can otherwise block the test APK install until integrity verification
+# times out (INSTALL_FAILED_VERIFICATION_FAILURE). The settings provider may
+# briefly restart after boot, so retry each write and verify the resulting value.
+set_emulator_setting() {
+  key="$1"
+  value="$2"
+  for attempt in $(seq 1 12); do
+    if timeout 10 adb -e shell settings put global "$key" "$value" >/dev/null 2>&1; then
+      actual="$(timeout 10 adb -e shell settings get global "$key" 2>/dev/null | tr -d '\r')"
+      if [ "$actual" = "$value" ]; then
+        echo "Configured emulator setting $key=$value"
+        return 0
+      fi
+    fi
+    sleep 2
+  done
+  echo "WARNING: unable to configure emulator setting $key=$value; continuing with bounded install retry."
+  return 1
+}
+
+set_emulator_setting verifier_verify_adb_installs 0 || true
+set_emulator_setting package_verifier_enable 0 || true
+
 
 gradle --no-daemon :app:connectedDebugAndroidTest
 gradle_status=$?
