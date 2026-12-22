@@ -93,37 +93,38 @@ jobs:
         run: |
           set -euo pipefail
           archive="blender-5.3.0-linux-x64.tar.xz"
-          checksum="blender-5.3.0.sha256"
+          expected_size="406944100"
+          expected_sha256="dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05"
           hosts=(
-            "https://download.blender.org/release/"
+            "https://ftp.nluug.nl/pub/graphics/blender/release/"
+            "https://mirror.clarkson.edu/blender/release/"
             "https://mirrors.ocf.berkeley.edu/blender/release/"
             "https://ftp.halifax.rwth-aachen.de/blender/release/"
+            "https://download.blender.org/release/"
           )
           mkdir -p "$RUNNER_TEMP/blender-download" "$RUNNER_TEMP/blender"
           verified=0
           for host in "${hosts[@]}"; do
             echo "Trying Blender release mirror: $host"
-            rm -f "$RUNNER_TEMP/blender-download/$archive" "$RUNNER_TEMP/blender-download/$checksum" "$RUNNER_TEMP/blender-download/blender.sha256"
+            rm -f "$RUNNER_TEMP/blender-download/$archive"
             if ! curl --fail --location --silent --show-error --connect-timeout 20 --max-time 900 --retry 2 --retry-all-errors --retry-delay 3 "$host/Blender5.3/$archive" -o "$RUNNER_TEMP/blender-download/$archive"; then
               echo "::warning::Blender archive download failed from $host"
               continue
             fi
-            if ! curl --fail --location --silent --show-error --connect-timeout 20 --max-time 120 --retry 2 --retry-all-errors --retry-delay 3 "$host/Blender5.3/$checksum" -o "$RUNNER_TEMP/blender-download/$checksum"; then
-              echo "::warning::Blender checksum download failed from $host"
+            actual_size="$(stat -c '%s' "$RUNNER_TEMP/blender-download/$archive")"
+            if [ "$actual_size" != "$expected_size" ]; then
+              echo "::warning::Unexpected Blender archive size from $host: $actual_size"
               continue
             fi
-            if ! grep -F "$archive" "$RUNNER_TEMP/blender-download/$checksum" > "$RUNNER_TEMP/blender-download/blender.sha256"; then
-              echo "::warning::Checksum entry for $archive missing at $host"
-              continue
-            fi
+            printf '%s  %s\n' "$expected_sha256" "$archive" > "$RUNNER_TEMP/blender-download/blender.sha256"
             if (cd "$RUNNER_TEMP/blender-download" && sha256sum --check blender.sha256); then
               verified=1
               break
             fi
-            echo "::warning::Blender archive checksum mismatch from $host"
+            echo "::warning::Blender archive SHA-256 mismatch from $host"
           done
           if [ "$verified" -ne 1 ]; then
-            echo "::error::Could not download and verify Blender 5.3.0 from any configured release mirror"
+            echo "::error::Could not download and verify the official Blender 5.3.0 archive from any configured mirror"
             exit 1
           fi
           tar -xf "$RUNNER_TEMP/blender-download/$archive" -C "$RUNNER_TEMP/blender" --strip-components=1
