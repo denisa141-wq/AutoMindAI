@@ -12,6 +12,10 @@ on:
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "tools/build_mhr_muscle_surface_calibration_workspace.py"
+      - "assets/mhr_126_surface_calibration_queue.json"
+      - "tests/test_mhr_muscle_surface_calibration_workspace.py"
+      - "docs/MHR126_MUSCLE_SURFACE_CALIBRATION_WORKSPACE_RU.md"
       - "tools/build_anatomical_auxiliary_armature.py"
       - "assets/anatomical_auxiliary_bones_v1.json"
       - "tests/test_anatomical_auxiliary_bones_contract.py"
@@ -51,6 +55,10 @@ on:
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "tools/build_mhr_muscle_surface_calibration_workspace.py"
+      - "assets/mhr_126_surface_calibration_queue.json"
+      - "tests/test_mhr_muscle_surface_calibration_workspace.py"
+      - "docs/MHR126_MUSCLE_SURFACE_CALIBRATION_WORKSPACE_RU.md"
       - "tools/build_anatomical_auxiliary_armature.py"
       - "assets/anatomical_auxiliary_bones_v1.json"
       - "tests/test_anatomical_auxiliary_bones_contract.py"
@@ -251,6 +259,14 @@ jobs:
             --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
             --registry assets/female_soft_tissue_anatomy_v1.json \
             --out "$RUNNER_TEMP/mhr-blender-report/female-soft-tissue-calibration"
+
+      - name: Build MHR muscle surface calibration workspace
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/build_mhr_muscle_surface_calibration_workspace.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --queue assets/mhr_126_surface_calibration_queue.json \
+            --out "$RUNNER_TEMP/mhr-blender-report/mhr-muscle-surface-calibration"
 
       - name: Install pytest for MHR regression tests
         run: python -m pip install --disable-pip-version-check pytest
