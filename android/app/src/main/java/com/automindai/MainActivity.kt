@@ -28,7 +28,7 @@ import java.util.concurrent.Executors
 import org.json.JSONObject
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
-    private val executor = Executors.newSingleThreadExecutor()
+    private val runtimeWorkloads = AndroidRuntimeWorkloadController()
     private val ttsExecutor = Executors.newSingleThreadExecutor()
     private lateinit var cloudUrl: EditText
     private lateinit var cloudModel: EditText
@@ -344,7 +344,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val key = apiKey.text.toString()
         val local = localUrl.text.toString().trim()
         val localName = localModel.text.toString().trim()
-        executor.execute {
+        val accepted = runtimeWorkloads.submitInteractive {
             val result = runCatching {
                 if (key.isNotBlank()) settings.saveApiKey(key)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
@@ -360,6 +360,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 )
                 result.getOrNull()?.let { speak(it.text) }
             }
+        }
+        if (!accepted) {
+            send.isEnabled = true
+            output.text = "Очередь задач занята. Повторите запрос позже."
         }
     }
 
@@ -461,6 +465,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         hardware: AndroidHardwareSnapshot,
         profile: AndroidRuntimeProfile
     ) {
+        runtimeWorkloads.updateProfile(profile)
         hardwareSummary.text =
             "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
             "Профиль: ${profile.tier} • Аватар: ${profile.avatarMode}\n" +
@@ -478,6 +483,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Parallel task limit: ${profile.maxParallelTasks}")
             appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
             appendLine("Heavy background tasks: ${profile.allowBackgroundHeavyTasks}")
+            appendLine("Runtime workload policy: applied")
         }
     }
 
@@ -511,7 +517,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         ttsReady = false
         tts?.shutdown()
         tts = null
-        executor.shutdownNow()
+        runtimeWorkloads.close()
         ttsExecutor.shutdownNow()
         super.onDestroy()
     }
