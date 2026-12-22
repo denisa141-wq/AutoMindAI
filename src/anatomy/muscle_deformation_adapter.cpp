@@ -36,8 +36,8 @@ bool evaluate_muscle_tendon_deformation(
     }
 
     // M10 has already applied muscle activation when calculating force and
-    // tissue displacement. M9 therefore receives activation=1 and applies only
-    // the existing skin weight; applying activation again would square it.
+    // tissue displacement. M9 therefore receives activation=1; reapplying it
+    // would square activation. The surface mask is independent of MHR Skin Weights.
     sample.activation = 1.0;
     sample.maxDisplacementCm = mechanics.softTissueDisplacementCm;
 
