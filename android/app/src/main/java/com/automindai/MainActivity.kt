@@ -40,6 +40,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val runtimeWorkloads = AndroidRuntimeWorkloadController()
     private lateinit var embeddedModelManager: EmbeddedLocalModelManager
     private val ttsExecutor = Executors.newSingleThreadExecutor()
+    // Lifecycle cleanup has its own serialized executor so bounded inference/profile
+    // queue saturation cannot discard unload/close operations. At most one trim unload is queued.
+    private val modelLifecycleExecutor = Executors.newSingleThreadExecutor()
+    private val modelUnloadScheduled = AtomicBoolean(false)
     // Serializes model operations off the UI thread. The queue is bounded so
     // telemetry bursts cannot accumulate an unbounded number of stale tasks.
     private val localModelExecutor = ThreadPoolExecutor(
@@ -561,6 +565,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun scheduleModelUnload() {
+        if (!modelUnloadScheduled.compareAndSet(false, true)) return
+        runCatching {
+            modelLifecycleExecutor.execute {
+                try {
+                    if (::embeddedModelManager.isInitialized) embeddedModelManager.unload()
+                } finally {
+                    modelUnloadScheduled.set(false)
+                }
+            }
+        }.onFailure { modelUnloadScheduled.set(false) }
+    }
+
     private fun field(parent: LinearLayout, label: String, value: String): EditText {
         parent.addView(TextView(this).apply { text = label; textSize = 13f })
         return EditText(this).also {
@@ -583,9 +600,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_RUNNING_LOW && ::embeddedModelManager.isInitialized) {
-            // Do not block Android's UI callback while an inference call owns
-            // the model lock; queue the unload on the background executor.
-            runCatching { localModelExecutor.execute { embeddedModelManager.unload() } }
+            // Dedicated lifecycle executor prevents bounded inference-queue
+            // saturation from silently dropping a memory-pressure unload.
+            scheduleModelUnload()
         }
         if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
     }
@@ -599,11 +616,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         runtimeWorkloads.close()
         pendingModelProfile.set(null)
         if (::embeddedModelManager.isInitialized) {
-            // Queue close behind any in-flight native generation. shutdown()
-            // drains accepted work; it does not interrupt JNI while model state
-            // is locked. The bounded queue has room for this lifecycle task.
-            runCatching { localModelExecutor.execute { embeddedModelManager.close() } }
+            // Manager synchronization waits for any in-flight generation. The
+            // dedicated executor guarantees close is accepted independently of
+            // inference queue saturation and never blocks the UI thread.
+            runCatching { modelLifecycleExecutor.execute { embeddedModelManager.close() } }
         }
+        modelLifecycleExecutor.shutdown()
         localModelExecutor.shutdown()
         ttsExecutor.shutdownNow()
         super.onDestroy()
