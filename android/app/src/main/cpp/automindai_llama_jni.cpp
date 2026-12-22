@@ -282,6 +282,12 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeUnloadModel(JNIEnv *, jobject) {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    unload_locked();
+    try {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        unload_locked();
+    } catch (const std::exception & e) {
+        LOGE("nativeUnloadModel failed: %s", e.what());
+    } catch (...) {
+        LOGE("nativeUnloadModel failed with an unknown native exception");
+    }
 }
