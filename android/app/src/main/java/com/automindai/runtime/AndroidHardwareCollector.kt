@@ -14,6 +14,30 @@ import android.os.PowerManager
  * Reports only values exposed by Android. Dedicated VRAM and a validated
  * inference compute backend are intentionally not guessed from GPU presence.
  */
+/** Pure fallback policy for nullable Android system services. */
+data class AndroidServiceTelemetry(
+    val totalRamMb: Long,
+    val availableRamMb: Long,
+    val graphicsApiAvailable: Boolean,
+    val batterySaverEnabled: Boolean,
+    val batterySaverStateKnown: Boolean
+)
+
+internal fun resolveAndroidServiceTelemetry(
+    activityManagerAvailable: Boolean,
+    powerManagerAvailable: Boolean,
+    totalRamMb: Long,
+    availableRamMb: Long,
+    glesVersion: Int?,
+    batterySaverEnabled: Boolean
+): AndroidServiceTelemetry = AndroidServiceTelemetry(
+    totalRamMb = if (activityManagerAvailable) totalRamMb.coerceAtLeast(0L) else 0L,
+    availableRamMb = if (activityManagerAvailable) availableRamMb.coerceAtLeast(0L) else 0L,
+    graphicsApiAvailable = activityManagerAvailable && (glesVersion ?: 0) >= 0x30000,
+    batterySaverEnabled = powerManagerAvailable && batterySaverEnabled,
+    batterySaverStateKnown = powerManagerAvailable
+)
+
 data class AndroidHardwareSnapshot(
     val logicalCpuCores: Int,
     val totalRamMb: Long,
@@ -80,10 +104,10 @@ object AndroidHardwareCollector {
 
         return AndroidHardwareSnapshot(
             logicalCpuCores = Runtime.getRuntime().availableProcessors(),
-            totalRamMb = memory.totalMem / (1024L * 1024L),
-            availableRamMb = memory.availMem / (1024L * 1024L),
+            totalRamMb = serviceTelemetry.totalRamMb,
+            availableRamMb = serviceTelemetry.availableRamMb,
             dedicatedGpuMemoryMb = 0L,
-            graphicsApiAvailable = graphicsApiAvailable,
+            graphicsApiAvailable = serviceTelemetry.graphicsApiAvailable,
             // A GPU's presence does not prove that an inference backend/model
             // is installed and initialized. Keep this false until verified.
             gpuComputeAvailable = false,
