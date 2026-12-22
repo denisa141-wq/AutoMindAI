@@ -20,7 +20,8 @@ namespace {
 
 } // namespace
 
-bool MuscleTendonSystem::addMuscle(const MuscleDefinition& definition, std::string& error) {
+bool MuscleTendonSystem::addMuscle(
+    const MuscleTendonForceProfile& definition, std::string& error) {
     error.clear();
     if (!validId(definition.id) || !finitePositive(definition.maximumForceN))
         return fail(error, "Muscle id and maximum force must be valid and positive");
@@ -40,7 +41,8 @@ bool MuscleTendonSystem::addTendon(const TendonDefinition& definition, std::stri
     return true;
 }
 
-bool MuscleTendonSystem::addSoftTissue(const SoftTissueDefinition& definition, std::string& error) {
+bool MuscleTendonSystem::addSoftTissue(
+    const SoftTissueDefinition& definition, std::string& error) {
     error.clear();
     if (!validId(definition.id) || !finitePositive(definition.stiffnessNPerCm) ||
         !std::isfinite(definition.maximumDisplacementCm) || definition.maximumDisplacementCm < 0.0)
@@ -50,7 +52,8 @@ bool MuscleTendonSystem::addSoftTissue(const SoftTissueDefinition& definition, s
     return true;
 }
 
-bool MuscleTendonSystem::addAttachment(const MuscleTendonAttachment& attachment, std::string& error) {
+bool MuscleTendonSystem::addAttachment(
+    const MuscleTendonAttachment& attachment, std::string& error) {
     error.clear();
     if (!validId(attachment.id) || !validId(attachment.muscleId) ||
         !validId(attachment.tendonId) || !validId(attachment.softTissueId))
@@ -94,6 +97,23 @@ bool MuscleTendonSystem::evaluate(
     result.softTissueDisplacementCm = displacement < tissue.maximumDisplacementCm
         ? displacement : tissue.maximumDisplacementCm;
     return true;
+}
+
+bool MuscleTendonSystem::evaluateForMuscle(
+    const std::string& attachmentId,
+    const MuscleDefinition& muscle,
+    MuscleTendonResult& result,
+    std::string& error) const {
+    result = {};
+    error.clear();
+    if (!validId(muscle.id))
+        return fail(error, "Existing MuscleSystem muscle id is invalid");
+    const auto link = attachments_.find(attachmentId);
+    if (link == attachments_.end())
+        return fail(error, "Unknown attachment id");
+    if (link->second.muscleId != muscle.id)
+        return fail(error, "Muscle id does not match the requested M10 attachment");
+    return evaluate(attachmentId, {muscle.activation}, result, error);
 }
 
 } // namespace automind::anatomy
