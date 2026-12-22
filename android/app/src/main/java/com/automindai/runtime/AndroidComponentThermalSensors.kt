@@ -43,10 +43,7 @@ object AndroidComponentThermalSensors {
                 accept(label, value)
             }
 
-        val hwmonRoots = sequenceOf(
-            File("/sys/class/hwmon"),
-            File("/sys/class/block")
-        )
+        val hwmonRoots = sequenceOf(File("/sys/class/hwmon"))
         hwmonRoots.flatMap { root ->
             root.walkTopDown().maxDepth(5)
                 .filter { it.isDirectory && it.name.startsWith("hwmon") }
