@@ -34,6 +34,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val runtimeWorkloads = AndroidRuntimeWorkloadController()
     private lateinit var embeddedModelManager: EmbeddedLocalModelManager
     private val ttsExecutor = Executors.newSingleThreadExecutor()
+    // Serializes profile changes, inference and unloads away from the UI thread.
+    private val localModelExecutor = Executors.newSingleThreadExecutor()
     private lateinit var cloudUrl: EditText
     private lateinit var cloudModel: EditText
     private lateinit var apiKey: EditText
@@ -360,7 +362,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
                     ).reply(text)
                 }.getOrElse { networkError ->
-                    val localText = embeddedModelManager.generateOrNull(text)
+                    val localText = localModelExecutor.submit<String?> {
+                        embeddedModelManager.generateOrNull(text)
+                    }.get()
                     if (localText.isNullOrBlank()) throw networkError
                     com.automindai.ai.ChatReply(localText, "Встроенная GGUF-модель")
                 }
@@ -479,9 +483,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         profile: AndroidRuntimeProfile
     ) {
         runtimeWorkloads.updateProfile(profile)
-        embeddedModelManager.updateDeviceProfile(
-            profile, hardware.availableRamMb, hardware.logicalCpuCores
-        )
+        runCatching {
+            localModelExecutor.execute {
+                embeddedModelManager.updateDeviceProfile(
+                    profile, hardware.availableRamMb, hardware.logicalCpuCores
+                )
+            }
+        }
         val appliedProfile = runtimeWorkloads.currentProfile()
         hardwareSummary.text =
             "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
@@ -530,7 +538,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (level >= TRIM_MEMORY_RUNNING_LOW && ::embeddedModelManager.isInitialized) {
             // Do not block Android's UI callback while an inference call owns
             // the model lock; queue the unload on the background executor.
-            runCatching { ttsExecutor.execute { embeddedModelManager.unload() } }
+            runCatching { localModelExecutor.execute { embeddedModelManager.unload() } }
         }
         if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
     }
@@ -542,7 +550,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts?.shutdown()
         tts = null
         runtimeWorkloads.close()
-        if (::embeddedModelManager.isInitialized) embeddedModelManager.close()
+        if (::embeddedModelManager.isInitialized) {
+            runCatching { localModelExecutor.execute { embeddedModelManager.close() } }
+        }
+        localModelExecutor.shutdown()
         ttsExecutor.shutdownNow()
         super.onDestroy()
     }
