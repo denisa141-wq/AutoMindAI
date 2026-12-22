@@ -347,6 +347,9 @@ jobs:
       - name: Test female soft-tissue calibration workspace safety
         run: python -m pytest -q tests/test_female_soft_tissue_calibration_workspace.py
 
+      - name: Test MHR muscle surface calibration workspace safety
+        run: python -m pytest -q tests/test_mhr_muscle_surface_calibration_workspace.py
+
       - name: Test semantic parent-chain resolver
         run: python -m pytest -q tests/test_mhr_parent_chain.py
 
@@ -387,6 +390,8 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr-muscle-surface-calibration/mhr_126_muscle_surface_calibration_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr-muscle-surface-calibration/mhr_126_muscle_surface_calibration_template.json
           if-no-files-found: warn
           compression-level: 0
           retention-days: 30
