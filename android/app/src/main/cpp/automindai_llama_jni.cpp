@@ -23,13 +23,71 @@ void unload_locked() {
     g_context_size = 0;
 }
 
+void append_utf8(std::string & out, uint32_t cp) {
+    if (cp <= 0x7F) out.push_back(static_cast<char>(cp));
+    else if (cp <= 0x7FF) {
+        out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else if (cp <= 0xFFFF) {
+        out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else {
+        out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    }
+}
+
 std::string from_java(JNIEnv * env, jstring value) {
     if (!value) return {};
-    const char * chars = env->GetStringUTFChars(value, nullptr);
+    const jsize length = env->GetStringLength(value);
+    const jchar * chars = env->GetStringChars(value, nullptr);
     if (!chars) return {};
-    std::string result(chars);
-    env->ReleaseStringUTFChars(value, chars);
+    std::string result;
+    result.reserve(static_cast<size_t>(length) * 3);
+    for (jsize i = 0; i < length; ++i) {
+        uint32_t cp = chars[i];
+        if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < length) {
+            const uint32_t low = chars[i + 1];
+            if (low >= 0xDC00 && low <= 0xDFFF) {
+                cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                ++i;
+            } else cp = 0xFFFD;
+        } else if (cp >= 0xDC00 && cp <= 0xDFFF) cp = 0xFFFD;
+        append_utf8(result, cp);
+    }
+    env->ReleaseStringChars(value, chars);
     return result;
+}
+
+jstring to_java(JNIEnv * env, const std::string & value) {
+    std::vector<jchar> utf16;
+    utf16.reserve(value.size());
+    for (size_t i = 0; i < value.size();) {
+        const uint8_t lead = static_cast<uint8_t>(value[i++]);
+        uint32_t cp = 0xFFFD;
+        size_t extra = 0;
+        if (lead < 0x80) { cp = lead; extra = 0; }
+        else if ((lead & 0xE0) == 0xC0) { cp = lead & 0x1F; extra = 1; }
+        else if ((lead & 0xF0) == 0xE0) { cp = lead & 0x0F; extra = 2; }
+        else if ((lead & 0xF8) == 0xF0) { cp = lead & 0x07; extra = 3; }
+        bool valid = i + extra <= value.size();
+        for (size_t j = 0; valid && j < extra; ++j) {
+            const uint8_t next = static_cast<uint8_t>(value[i++]);
+            if ((next & 0xC0) != 0x80) { valid = false; break; }
+            cp = (cp << 6) | (next & 0x3F);
+        }
+        if (!valid || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) cp = 0xFFFD;
+        if (cp <= 0xFFFF) utf16.push_back(static_cast<jchar>(cp));
+        else {
+            cp -= 0x10000;
+            utf16.push_back(static_cast<jchar>(0xD800 + (cp >> 10)));
+            utf16.push_back(static_cast<jchar>(0xDC00 + (cp & 0x3FF)));
+        }
+    }
+    return env->NewString(utf16.data(), static_cast<jsize>(utf16.size()));
 }
 
 bool token_piece(const llama_vocab * vocab, llama_token token, std::string & out) {
@@ -167,7 +225,7 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     llama_sampler_free(sampler);
     llama_batch_ext_free(batch);
     if (!ok) return nullptr;
-    return env->NewStringUTF(output.c_str());
+    return to_java(env, output);
 }
 
 extern "C" JNIEXPORT void JNICALL
