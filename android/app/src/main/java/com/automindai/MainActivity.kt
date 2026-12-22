@@ -528,7 +528,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_RUNNING_LOW && ::embeddedModelManager.isInitialized) {
-            embeddedModelManager.unload()
+            // Do not block Android's UI callback while an inference call owns
+            // the model lock; queue the unload on the background executor.
+            runCatching { ttsExecutor.execute { embeddedModelManager.unload() } }
         }
         if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
     }
