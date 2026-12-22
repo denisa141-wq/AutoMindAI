@@ -76,6 +76,22 @@ jobs:
             exit 1
           fi
 
+      - name: Enable KVM access for Android emulator
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "ERROR: this runner does not expose /dev/kvm; x86_64 Android emulator cannot use hardware acceleration."
+            exit 1
+          fi
+          # GitHub-hosted runner is disposable. Grant the current job user access
+          # to the KVM device instead of weakening permissions on a persistent host.
+          sudo chmod 666 /dev/kvm
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "ERROR: /dev/kvm remains inaccessible after adjusting device permissions."
+            ls -l /dev/kvm || true
+            exit 1
+          fi
+          ls -l /dev/kvm
+
       - name: Start Android emulator
         # Keep the boot polling window well below the step timeout so diagnostics
         # always run instead of GitHub killing the step at the same deadline.
