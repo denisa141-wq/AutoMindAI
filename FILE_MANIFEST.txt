@@ -818,3 +818,5 @@ training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
 FILE_MANIFEST.txt
+
+docs/runtime/OPTIONAL_COMPONENT_THERMAL_SENSORS.md
