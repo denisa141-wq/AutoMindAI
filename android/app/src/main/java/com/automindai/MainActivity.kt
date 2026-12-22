@@ -532,6 +532,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      */
     private fun scheduleModelProfileUpdate(update: PendingModelProfile) {
         pendingModelProfile.set(update)
+        schedulePendingModelProfileUpdate()
+    }
+
+    private fun schedulePendingModelProfileUpdate() {
         if (!profileUpdateScheduled.compareAndSet(false, true)) return
         try {
             localModelExecutor.execute {
@@ -547,7 +551,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     // Close the race where a new snapshot arrives after the
                     // drain observes null but before the scheduled flag resets.
                     if (pendingModelProfile.get() != null) {
-                        pendingModelProfile.get()?.let(::scheduleModelProfileUpdate)
+                        schedulePendingModelProfileUpdate()
                     }
                 }
             }
