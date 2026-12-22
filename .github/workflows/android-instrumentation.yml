@@ -54,6 +54,21 @@ jobs:
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
           yes | avdmanager create avd --force --name automindai-ci-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
 
+      - name: Install Android emulator host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y libpulse0
+          qemu_bin="$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64"
+          if [ ! -x "$qemu_bin" ]; then
+            echo "ERROR: Android emulator QEMU binary is missing at $qemu_bin."
+            exit 1
+          fi
+          ldd "$qemu_bin" | tee /tmp/automindai-qemu-ldd.txt
+          if grep -q "not found" /tmp/automindai-qemu-ldd.txt; then
+            echo "ERROR: Android emulator QEMU has unresolved shared-library dependencies."
+            exit 1
+          fi
+
       - name: Start Android emulator
         # Keep the boot polling window well below the step timeout so diagnostics
         # always run instead of GitHub killing the step at the same deadline.
