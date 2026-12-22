@@ -42,13 +42,13 @@ class AndroidRuntimeProfileAdapterTest {
     }
 
     @Test
-    fun balancedDeviceUses3dPresentationButDoesNotClaimLocalGpuInference() {
+    fun balancedDeviceAllowsGuardedCpuHybridWithoutClaimingGpuInference() {
         val profile = snapshot().selectAndroidRuntimeProfile()
         assertEquals(AndroidPerformanceTier.BALANCED, profile.tier)
         assertEquals(AndroidAvatarMode.THREE_DIMENSIONAL, profile.avatarMode)
-        assertEquals(AndroidInferenceMode.CLOUD_PREFERRED, profile.inferenceMode)
+        assertEquals(AndroidInferenceMode.HYBRID, profile.inferenceMode)
         assertEquals(2, profile.maxParallelTasks)
-        assertEquals(512L, profile.maxLocalModelMemoryMb)
+        assertEquals(1365L, profile.maxLocalModelMemoryMb)
         assertFalse(profile.allowBackgroundHeavyTasks)
         assertFalse(profile.reduceAnimationRate)
     }

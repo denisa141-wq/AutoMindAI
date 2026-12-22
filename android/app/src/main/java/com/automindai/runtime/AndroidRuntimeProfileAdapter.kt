@@ -104,14 +104,25 @@ fun SharedHardwareSnapshot.selectSharedRuntimeProfile(): AndroidRuntimeProfile {
             tier, AndroidAvatarMode.TWO_DIMENSIONAL,
             AndroidInferenceMode.CLOUD_PREFERRED, 1, 0L, false, true
         )
-        AndroidPerformanceTier.BALANCED -> AndroidRuntimeProfile(
-            tier,
-            if (graphicsAdapterAvailable) AndroidAvatarMode.THREE_DIMENSIONAL
-            else AndroidAvatarMode.TWO_DIMENSIONAL,
-            if (gpuComputeAvailable) AndroidInferenceMode.HYBRID
-            else AndroidInferenceMode.CLOUD_PREFERRED,
-            2, 512L, false, false
-        )
+        AndroidPerformanceTier.BALANCED -> {
+            // CPU inference is a supported hybrid fallback; GPU compute is not
+            // inferred from graphics capability and remains independently gated.
+            val localCpuEligible = logicalCpuCores >= 4 &&
+                availableRamMb >= 2048L &&
+                !thermallyConstrained &&
+                !batterySaverEnabled
+            AndroidRuntimeProfile(
+                tier,
+                if (graphicsAdapterAvailable) AndroidAvatarMode.THREE_DIMENSIONAL
+                else AndroidAvatarMode.TWO_DIMENSIONAL,
+                if (localCpuEligible) AndroidInferenceMode.HYBRID
+                else AndroidInferenceMode.CLOUD_PREFERRED,
+                2,
+                if (localCpuEligible) minOf(1536L, availableRamMb / 3L) else 0L,
+                false,
+                false
+            )
+        }
         AndroidPerformanceTier.HIGH -> AndroidRuntimeProfile(
             tier,
             if (graphicsAdapterAvailable) AndroidAvatarMode.THREE_DIMENSIONAL

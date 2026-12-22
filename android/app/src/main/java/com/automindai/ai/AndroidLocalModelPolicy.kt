@@ -32,10 +32,13 @@ object AndroidLocalModelPolicy {
         if (availableRamMb < MIN_AVAILABLE_RAM_MB) return null
         if (profile.maxLocalModelMemoryMb <= 0L) return null
 
-        val budgetMb = minOf(profile.maxLocalModelMemoryMb, availableRamMb / 3L)
+        val budgetMb = minOf(profile.maxLocalModelMemoryMb, availableRamMb / 3L, 4096L)
         if (budgetMb <= 0L) return null
         val budgetBytes = budgetMb * 1024L * 1024L
-        if (modelFile.length() > budgetBytes) return null
+        // Reserve at least one third of the inference budget for runtime
+        // overhead, KV cache, allocator fragmentation and non-mapped tensors.
+        val modelFileLimitBytes = budgetBytes * 2L / 3L
+        if (modelFile.length() > modelFileLimitBytes) return null
 
         val threads = minOf(
             logicalCpuCores.coerceAtLeast(1),
@@ -50,7 +53,7 @@ object AndroidLocalModelPolicy {
         return AndroidLocalModelLoadPlan(
             threads = threads.coerceAtLeast(1),
             contextSize = contextSize,
-            maxModelFileBytes = budgetBytes,
+            maxModelFileBytes = modelFileLimitBytes,
             memoryBudgetMb = budgetMb
         )
     }

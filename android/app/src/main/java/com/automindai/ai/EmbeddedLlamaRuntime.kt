@@ -6,7 +6,7 @@ import java.io.File
  * Embedded llama.cpp runtime. Supports CPU GGUF loading and bounded, synchronous
  * token generation. Generation is serialized with load/unload by this instance.
  */
-class EmbeddedLlamaRuntime : AutoCloseable {
+class EmbeddedLlamaRuntime : LocalInferenceRuntime {
     companion object {
         init { System.loadLibrary("automindai_native") }
         // llama.cpp state is process-global in the JNI bridge; serialize all
@@ -44,7 +44,7 @@ class EmbeddedLlamaRuntime : AutoCloseable {
      * synchronous; streaming/cancellation will be added through a callback API
      * after the JNI decode path has device-level regression coverage.
      */
-    fun generate(prompt: String, maxTokens: Int = 128): String = synchronized(processLock) {
+    override fun generate(prompt: String, maxTokens: Int): String = synchronized(processLock) {
         check(activeRuntime === this && isModelLoaded) { "This runtime instance does not own the loaded local model." }
         require(prompt.isNotBlank()) { "Prompt must not be blank." }
         require(prompt.toByteArray(Charsets.UTF_8).size <= 32_768) {
@@ -60,7 +60,7 @@ class EmbeddedLlamaRuntime : AutoCloseable {
      * conservative memory budget. This does not guarantee native allocations
      * will succeed.
      */
-    fun loadGgufForProfile(
+    override fun loadGgufForProfile(
         file: File,
         profile: com.automindai.runtime.AndroidRuntimeProfile,
         availableRamMb: Long,
