@@ -1,11 +1,13 @@
 #pragma once
 
+#include "anatomy/muscle_system.hpp"
+
 #include <string>
 #include <unordered_map>
 
 namespace automind::anatomy {
 
-struct MuscleDefinition final {
+struct MuscleTendonForceProfile final {
     std::string id;
     double maximumForceN{};
 };
@@ -41,11 +43,11 @@ struct MuscleTendonResult final {
     double softTissueDisplacementCm{};
 };
 
-// Deterministic engineering prototype; parameters require calibration against real anatomy.
-// Instances are not thread-safe: configure them before sharing read-only evaluation.
+// Deterministic engineering prototype; parameters require anatomical calibration.
+// Configure before sharing for read-only evaluation; concurrent mutation is unsupported.
 class MuscleTendonSystem final {
 public:
-    [[nodiscard]] bool addMuscle(const MuscleDefinition& definition, std::string& error);
+    [[nodiscard]] bool addMuscle(const MuscleTendonForceProfile& definition, std::string& error);
     [[nodiscard]] bool addTendon(const TendonDefinition& definition, std::string& error);
     [[nodiscard]] bool addSoftTissue(const SoftTissueDefinition& definition, std::string& error);
     [[nodiscard]] bool addAttachment(const MuscleTendonAttachment& attachment, std::string& error);
@@ -55,8 +57,16 @@ public:
         MuscleTendonResult& result,
         std::string& error) const;
 
+    // Bridge the existing MuscleSystem activation into M10. The muscle id must
+    // match the muscle configured on the requested attachment.
+    [[nodiscard]] bool evaluateForMuscle(
+        const std::string& attachmentId,
+        const MuscleDefinition& muscle,
+        MuscleTendonResult& result,
+        std::string& error) const;
+
 private:
-    std::unordered_map<std::string, MuscleDefinition> muscles_;
+    std::unordered_map<std::string, MuscleTendonForceProfile> muscles_;
     std::unordered_map<std::string, TendonDefinition> tendons_;
     std::unordered_map<std::string, SoftTissueDefinition> softTissues_;
     std::unordered_map<std::string, MuscleTendonAttachment> attachments_;
