@@ -1,5 +1,4 @@
 #include "anatomy/deformation_kernel.hpp"
-#include "anatomy/surface_deformation_kernel.hpp"
 
 #include <cmath>
 
@@ -32,7 +31,7 @@ bool DeformationKernel::evaluate(
         return false;
     }
     if (!std::isfinite(sample.skinWeight) || sample.skinWeight < 0.0 || sample.skinWeight > 1.0) {
-        error = "skin weight must be within [0, 1]";
+        error = "surface influence weight must be within [0, 1]";
         return false;
     }
     if (!std::isfinite(sample.maxDisplacementCm) || sample.maxDisplacementCm < 0.0) {
