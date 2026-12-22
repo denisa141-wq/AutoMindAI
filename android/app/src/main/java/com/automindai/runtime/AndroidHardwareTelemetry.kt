@@ -50,6 +50,10 @@ fun AndroidHardwareSnapshot.toTelemetryJson(
         append(nullableBoolean(powerStateKnown, onBattery))
         append(",\"thermal_state\":")
         append(thermal)
+        append(",\"gpu_temperature_celsius\":")
+        append(nullableTemperature(gpuTemperatureCelsius))
+        append(",\"storage_temperature_celsius\":")
+        append(nullableTemperature(storageTemperatureCelsius))
         append("}}")
     }
 }
