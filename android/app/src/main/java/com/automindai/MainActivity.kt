@@ -27,15 +27,31 @@ import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.selectAndroidRuntimeProfile
 import java.util.Locale
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONObject
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val runtimeWorkloads = AndroidRuntimeWorkloadController()
     private lateinit var embeddedModelManager: EmbeddedLocalModelManager
     private val ttsExecutor = Executors.newSingleThreadExecutor()
-    // Serializes profile changes, inference and unloads away from the UI thread.
-    private val localModelExecutor = Executors.newSingleThreadExecutor()
+    // Serializes model operations off the UI thread. The queue is bounded so
+    // telemetry bursts cannot accumulate an unbounded number of stale tasks.
+    private val localModelExecutor = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(4)
+    )
+    private data class PendingModelProfile(
+        val profile: AndroidRuntimeProfile,
+        val availableRamMb: Long,
+        val logicalCpuCores: Int
+    )
+    private val pendingModelProfile = AtomicReference<PendingModelProfile?>(null)
+    private val profileUpdateScheduled = AtomicBoolean(false)
     private lateinit var cloudUrl: EditText
     private lateinit var cloudModel: EditText
     private lateinit var apiKey: EditText
@@ -483,13 +499,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         profile: AndroidRuntimeProfile
     ) {
         runtimeWorkloads.updateProfile(profile)
-        runCatching {
-            localModelExecutor.execute {
-                embeddedModelManager.updateDeviceProfile(
-                    profile, hardware.availableRamMb, hardware.logicalCpuCores
-                )
-            }
-        }
+        scheduleModelProfileUpdate(
+            PendingModelProfile(profile, hardware.availableRamMb, hardware.logicalCpuCores)
+        )
         val appliedProfile = runtimeWorkloads.currentProfile()
         hardwareSummary.text =
             "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
@@ -511,6 +523,37 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Runtime workload policy: applied")
             appendLine("Embedded GGUF path: ${java.io.File(filesDir, "models/automindai.gguf").absolutePath}")
             appendLine("Embedded GGUF: ${if (java.io.File(filesDir, "models/automindai.gguf").isFile) "available" else "model file missing"}")
+        }
+    }
+
+    /**
+     * Keep only the newest hardware snapshot. Repeated battery/thermal callbacks
+     * replace stale pending telemetry instead of filling the model task queue.
+     */
+    private fun scheduleModelProfileUpdate(update: PendingModelProfile) {
+        pendingModelProfile.set(update)
+        if (!profileUpdateScheduled.compareAndSet(false, true)) return
+        try {
+            localModelExecutor.execute {
+                try {
+                    while (true) {
+                        val latest = pendingModelProfile.getAndSet(null) ?: break
+                        embeddedModelManager.updateDeviceProfile(
+                            latest.profile, latest.availableRamMb, latest.logicalCpuCores
+                        )
+                    }
+                } finally {
+                    profileUpdateScheduled.set(false)
+                    // Close the race where a new snapshot arrives after the
+                    // drain observes null but before the scheduled flag resets.
+                    if (pendingModelProfile.get() != null) {
+                        pendingModelProfile.get()?.let(::scheduleModelProfileUpdate)
+                    }
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            profileUpdateScheduled.set(false)
+            // Keep the latest snapshot; a subsequent monitor callback retries.
         }
     }
 
@@ -550,7 +593,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts?.shutdown()
         tts = null
         runtimeWorkloads.close()
+        pendingModelProfile.set(null)
         if (::embeddedModelManager.isInitialized) {
+            // Queue close behind any in-flight native generation. shutdown()
+            // drains accepted work; it does not interrupt JNI while model state
+            // is locked. The bounded queue has room for this lifecycle task.
             runCatching { localModelExecutor.execute { embeddedModelManager.close() } }
         }
         localModelExecutor.shutdown()
