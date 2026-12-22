@@ -33,6 +33,27 @@ class EmbeddedLlamaRuntime : AutoCloseable {
         check(isModelLoaded) { "llama.cpp could not load this GGUF model." }
     }
 
+    /**
+     * Load only when the current device profile admits the model within a
+     * conservative memory budget. This does not guarantee native allocations
+     * will succeed and does not enable token generation by itself.
+     */
+    @Synchronized
+    fun loadGgufForProfile(
+        file: File,
+        profile: com.automindai.runtime.AndroidRuntimeProfile,
+        availableRamMb: Long,
+        logicalCpuCores: Int
+    ): AndroidLocalModelLoadPlan {
+        val plan = AndroidLocalModelPolicy.createPlan(
+            profile, availableRamMb, logicalCpuCores, file
+        ) ?: throw IllegalStateException(
+            "Local model loading is disabled by the current Android resource profile."
+        )
+        loadGguf(file, plan.threads, plan.contextSize)
+        return plan
+    }
+
     @Synchronized
     override fun close() {
         nativeUnloadModel()
