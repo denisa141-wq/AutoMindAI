@@ -91,18 +91,20 @@ class AndroidRuntimeMonitor(
                         thermalListenerRegistered = true
                     }
                 }
+                // Poll only while started; scheduling under the lifecycle lock
+                // prevents stop() from racing with a late poll-task assignment.
+                sensorPollTask = sensorPoller.scheduleWithFixedDelay(
+                    { refresh() }, 10L, 10L, TimeUnit.SECONDS
+                )
             } catch (failure: RuntimeException) {
+                sensorPollTask?.cancel(false)
+                sensorPollTask = null
                 unregisterListenersLocked()
                 started.set(false)
                 return
             }
         }
         refresh()
-        // Poll while foregrounded because GPU/storage sysfs sensors do not
-        // consistently emit Android broadcast or thermal callbacks.
-        sensorPollTask = sensorPoller.scheduleWithFixedDelay(
-            { refresh() }, 10L, 10L, TimeUnit.SECONDS
-        )
     }
 
     fun refresh() {
