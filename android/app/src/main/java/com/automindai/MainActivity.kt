@@ -20,6 +20,7 @@ import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.ai.FailoverChatClient
 import com.automindai.runtime.AndroidRuntimeMonitor
+import com.automindai.runtime.AndroidRuntimeWorkloadController
 import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.selectAndroidRuntimeProfile
@@ -466,6 +467,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         profile: AndroidRuntimeProfile
     ) {
         runtimeWorkloads.updateProfile(profile)
+        val appliedProfile = runtimeWorkloads.currentProfile()
         hardwareSummary.text =
             "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
             "Профиль: ${profile.tier} • Аватар: ${profile.avatarMode}\n" +
@@ -480,9 +482,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Performance tier: ${profile.tier}")
             appendLine("Avatar mode: ${profile.avatarMode}")
             appendLine("Inference mode: ${profile.inferenceMode}")
-            appendLine("Parallel task limit: ${profile.maxParallelTasks}")
+            appendLine("Parallel task limit: ${appliedProfile.maxParallelTasks}")
             appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
-            appendLine("Heavy background tasks: ${profile.allowBackgroundHeavyTasks}")
+            appendLine("Heavy background tasks: ${appliedProfile.allowBackgroundHeavyTasks}")
             appendLine("Runtime workload policy: applied")
         }
     }
