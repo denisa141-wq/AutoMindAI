@@ -39,13 +39,16 @@ class EmbeddedLocalModelManager(
         if (closed) return
         val normalizedRam = nextAvailableRamMb.coerceAtLeast(0L)
         val normalizedCores = nextLogicalCpuCores.coerceAtLeast(0)
-        val changed = profile != nextProfile ||
-            availableRamMb != normalizedRam ||
-            logicalCpuCores != normalizedCores
+        val nextPlan = AndroidLocalModelPolicy.createPlan(
+            nextProfile, normalizedRam, normalizedCores, modelFile
+        )
+        val policyChanged = profile?.inferenceMode != nextProfile.inferenceMode
         profile = nextProfile
         availableRamMb = normalizedRam
         logicalCpuCores = normalizedCores
-        if (changed) unloadLocked()
+        // Ignore small telemetry fluctuations. Unload only when admission is
+        // revoked or the effective load plan (context/threads/budget) changes.
+        if (policyChanged || (loadedPlan != null && loadedPlan != nextPlan)) unloadLocked()
     }
 
     /**
@@ -66,11 +69,10 @@ class EmbeddedLocalModelManager(
             if (active == null || loadedPlan != plan) {
                 unloadLocked()
                 active = runtimeFactory()
-                active.loadGgufForProfile(
+                runtime = active
+                loadedPlan = active.loadGgufForProfile(
                     modelFile, currentProfile, availableRamMb, logicalCpuCores
                 )
-                runtime = active
-                loadedPlan = plan
             }
             active.generate(prompt, maxTokens)
         } catch (_: Exception) {
