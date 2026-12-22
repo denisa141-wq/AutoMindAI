@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <mutex>
+#include <limits>
+#include <exception>
 #include <string>
 #include <vector>
 
@@ -66,27 +68,53 @@ jstring to_java(JNIEnv * env, const std::string & value) {
     std::vector<jchar> utf16;
     utf16.reserve(value.size());
     for (size_t i = 0; i < value.size();) {
+        const size_t start = i;
         const uint8_t lead = static_cast<uint8_t>(value[i++]);
         uint32_t cp = 0xFFFD;
         size_t extra = 0;
-        if (lead < 0x80) { cp = lead; extra = 0; }
-        else if ((lead & 0xE0) == 0xC0) { cp = lead & 0x1F; extra = 1; }
-        else if ((lead & 0xF0) == 0xE0) { cp = lead & 0x0F; extra = 2; }
-        else if ((lead & 0xF8) == 0xF0) { cp = lead & 0x07; extra = 3; }
-        bool valid = i + extra <= value.size();
-        for (size_t j = 0; valid && j < extra; ++j) {
-            const uint8_t next = static_cast<uint8_t>(value[i++]);
-            if ((next & 0xC0) != 0x80) { valid = false; break; }
-            cp = (cp << 6) | (next & 0x3F);
+        uint32_t minimum = 0;
+        if (lead < 0x80) {
+            cp = lead;
+        } else if ((lead & 0xE0) == 0xC0) {
+            cp = lead & 0x1F; extra = 1; minimum = 0x80;
+        } else if ((lead & 0xF0) == 0xE0) {
+            cp = lead & 0x0F; extra = 2; minimum = 0x800;
+        } else if ((lead & 0xF8) == 0xF0) {
+            cp = lead & 0x07; extra = 3; minimum = 0x10000;
+        } else {
+            // Invalid leading byte: replace only this byte.
+            utf16.push_back(static_cast<jchar>(0xFFFD));
+            continue;
         }
-        if (!valid || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) cp = 0xFFFD;
-        if (cp <= 0xFFFF) utf16.push_back(static_cast<jchar>(cp));
-        else {
+
+        bool valid = i + extra <= value.size();
+        size_t consumed = 0;
+        while (valid && consumed < extra) {
+            const uint8_t next = static_cast<uint8_t>(value[i + consumed]);
+            if ((next & 0xC0) != 0x80) {
+                valid = false;
+                break;
+            }
+            cp = (cp << 6) | (next & 0x3F);
+            ++consumed;
+        }
+        if (valid) i += extra;
+        if (!valid || (extra != 0 && cp < minimum) ||
+            cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
+            // Do not swallow a non-continuation byte; it may start a valid code point.
+            i = start + 1 + (valid ? extra : consumed);
+            utf16.push_back(static_cast<jchar>(0xFFFD));
+            continue;
+        }
+        if (cp <= 0xFFFF) {
+            utf16.push_back(static_cast<jchar>(cp));
+        } else {
             cp -= 0x10000;
             utf16.push_back(static_cast<jchar>(0xD800 + (cp >> 10)));
             utf16.push_back(static_cast<jchar>(0xDC00 + (cp & 0x3FF)));
         }
     }
+    if (utf16.size() > static_cast<size_t>(std::numeric_limits<jsize>::max())) return nullptr;
     return env->NewString(utf16.data(), static_cast<jsize>(utf16.size()));
 }
 
@@ -185,7 +213,13 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
         llama_batch_ext_free(batch);
         return nullptr;
     }
-    llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
+    llama_sampler * greedy = llama_sampler_init_greedy();
+    if (!greedy) {
+        llama_sampler_free(sampler);
+        llama_batch_ext_free(batch);
+        return nullptr;
+    }
+    llama_sampler_chain_add(sampler, greedy);
 
     bool ok = true;
     for (int32_t i = 0; i < needed; ++i) {
