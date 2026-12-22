@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <mutex>
+#include <limits>
+#include <exception>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -40,25 +43,43 @@ void append_utf8(std::string & out, uint32_t cp) {
     }
 }
 
+struct JavaCharsGuard {
+    JNIEnv * env;
+    jstring value;
+    const jchar * chars;
+    ~JavaCharsGuard() {
+        if (chars) env->ReleaseStringChars(value, chars);
+    }
+};
+
 std::string from_java(JNIEnv * env, jstring value) {
     if (!value) return {};
     const jsize length = env->GetStringLength(value);
     const jchar * chars = env->GetStringChars(value, nullptr);
     if (!chars) return {};
+    JavaCharsGuard chars_guard{env, value, chars};
     std::string result;
     result.reserve(static_cast<size_t>(length) * 3);
     for (jsize i = 0; i < length; ++i) {
         uint32_t cp = chars[i];
-        if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < length) {
-            const uint32_t low = chars[i + 1];
-            if (low >= 0xDC00 && low <= 0xDFFF) {
-                cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
-                ++i;
-            } else cp = 0xFFFD;
-        } else if (cp >= 0xDC00 && cp <= 0xDFFF) cp = 0xFFFD;
+        if (cp >= 0xD800 && cp <= 0xDBFF) {
+            if (i + 1 < length) {
+                const uint32_t low = chars[i + 1];
+                if (low >= 0xDC00 && low <= 0xDFFF) {
+                    cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                    ++i;
+                } else {
+                    cp = 0xFFFD;
+                }
+            } else {
+                // A trailing high surrogate is malformed UTF-16 as well.
+                cp = 0xFFFD;
+            }
+        } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+            cp = 0xFFFD;
+        }
         append_utf8(result, cp);
     }
-    env->ReleaseStringChars(value, chars);
     return result;
 }
 
@@ -66,20 +87,32 @@ jstring to_java(JNIEnv * env, const std::string & value) {
     std::vector<jchar> utf16;
     utf16.reserve(value.size());
     for (size_t i = 0; i < value.size();) {
+        const size_t start = i;
         const uint8_t lead = static_cast<uint8_t>(value[i++]);
         uint32_t cp = 0xFFFD;
         size_t extra = 0;
-        if (lead < 0x80) { cp = lead; extra = 0; }
-        else if ((lead & 0xE0) == 0xC0) { cp = lead & 0x1F; extra = 1; }
-        else if ((lead & 0xF0) == 0xE0) { cp = lead & 0x0F; extra = 2; }
-        else if ((lead & 0xF8) == 0xF0) { cp = lead & 0x07; extra = 3; }
+        uint32_t minimum = 0;
+        if (lead < 0x80) cp = lead;
+        else if ((lead & 0xE0) == 0xC0) { cp = lead & 0x1F; extra = 1; minimum = 0x80; }
+        else if ((lead & 0xF0) == 0xE0) { cp = lead & 0x0F; extra = 2; minimum = 0x800; }
+        else if ((lead & 0xF8) == 0xF0) { cp = lead & 0x07; extra = 3; minimum = 0x10000; }
+        else { utf16.push_back(static_cast<jchar>(0xFFFD)); continue; }
+
         bool valid = i + extra <= value.size();
-        for (size_t j = 0; valid && j < extra; ++j) {
-            const uint8_t next = static_cast<uint8_t>(value[i++]);
+        size_t consumed = 0;
+        while (valid && consumed < extra) {
+            const uint8_t next = static_cast<uint8_t>(value[i + consumed]);
             if ((next & 0xC0) != 0x80) { valid = false; break; }
             cp = (cp << 6) | (next & 0x3F);
+            ++consumed;
         }
-        if (!valid || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) cp = 0xFFFD;
+        if (valid) i += extra;
+        if (!valid || (extra != 0 && cp < minimum) ||
+            cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
+            i = start + 1 + (valid ? extra : consumed);
+            utf16.push_back(static_cast<jchar>(0xFFFD));
+            continue;
+        }
         if (cp <= 0xFFFF) utf16.push_back(static_cast<jchar>(cp));
         else {
             cp -= 0x10000;
@@ -87,6 +120,10 @@ jstring to_java(JNIEnv * env, const std::string & value) {
             utf16.push_back(static_cast<jchar>(0xDC00 + (cp & 0x3FF)));
         }
     }
+    if (utf16.size() > static_cast<size_t>(std::numeric_limits<jsize>::max())) return nullptr;
+    // JNI requires a valid pointer even for implementations that do not
+    // tolerate a null vector::data() when the requested length is zero.
+    if (utf16.empty()) return env->NewStringUTF("");
     return env->NewString(utf16.data(), static_cast<jsize>(utf16.size()));
 }
 
@@ -97,7 +134,11 @@ bool token_piece(const llama_vocab * vocab, llama_token token, std::string & out
         out.append(small, static_cast<size_t>(n));
         return true;
     }
-    std::vector<char> large(static_cast<size_t>(-n));
+    if (n == std::numeric_limits<int32_t>::min()) return false;
+    const size_t required = static_cast<size_t>(-n);
+    // A single token piece should be small; reject corrupt or hostile sizes.
+    if (required == 0 || required > 1024 * 1024) return false;
+    std::vector<char> large(required);
     n = llama_token_to_piece(vocab, token, large.data(),
                              static_cast<int32_t>(large.size()), 0, true);
     if (n < 0) return false;
@@ -114,6 +155,7 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeVersion(JNIEnv * env, jobject)
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
     JNIEnv * env, jobject, jstring model_path, jint threads, jint context_size) {
+    try {
     const std::string path = from_java(env, model_path);
     if (path.empty() || threads < 1 || threads > 8 ||
         context_size < 256 || context_size > 4096) return JNI_FALSE;
@@ -146,11 +188,32 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
     }
     g_context_size = static_cast<uint32_t>(context_size);
     return JNI_TRUE;
+
+    } catch (const std::exception & e) {
+        LOGE("nativeLoadModel failed: %s", e.what());
+        try {
+            std::lock_guard<std::mutex> lock(g_mutex);
+            unload_locked();
+        } catch (...) {
+            LOGE("nativeLoadModel cleanup failed");
+        }
+        return JNI_FALSE;
+    } catch (...) {
+        LOGE("nativeLoadModel failed with an unknown native exception");
+        try {
+            std::lock_guard<std::mutex> lock(g_mutex);
+            unload_locked();
+        } catch (...) {
+            LOGE("nativeLoadModel cleanup failed");
+        }
+        return JNI_FALSE;
+    }
 }
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     JNIEnv * env, jobject, jstring prompt_value, jint max_tokens) {
+    try {
     const std::string prompt = from_java(env, prompt_value);
     if (prompt.empty() || prompt.size() > 32768 || max_tokens < 1 || max_tokens > 256) {
         return nullptr;
@@ -161,8 +224,13 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
 
     const llama_vocab * vocab = llama_model_get_vocab(g_model);
     const int32_t prompt_bytes = static_cast<int32_t>(prompt.size());
-    const int32_t needed = -llama_tokenize(vocab, prompt.c_str(), prompt_bytes,
-                                             nullptr, 0, true, true);
+    const int32_t tokenize_result = llama_tokenize(
+        vocab, prompt.c_str(), prompt_bytes, nullptr, 0, true, true);
+    if (tokenize_result == std::numeric_limits<int32_t>::min()) {
+        LOGE("Prompt tokenization returned an invalid required-size value");
+        return nullptr;
+    }
+    const int32_t needed = -tokenize_result;
     if (needed <= 0 || static_cast<uint32_t>(needed) + static_cast<uint32_t>(max_tokens) >
                            g_context_size) {
         LOGE("Prompt and generation budget exceed context window");
@@ -178,33 +246,34 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     }
 
     llama_memory_clear(llama_get_memory(g_context), true);
-    llama_batch_ext * batch = llama_batch_ext_init(g_context);
+    std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch(
+        llama_batch_ext_init(g_context), &llama_batch_ext_free);
     if (!batch) return nullptr;
-    llama_sampler * sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    if (!sampler) {
-        llama_batch_ext_free(batch);
-        return nullptr;
-    }
-    llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
+    std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(
+        llama_sampler_chain_init(llama_sampler_chain_default_params()), &llama_sampler_free);
+    if (!sampler) return nullptr;
+    llama_sampler * greedy = llama_sampler_init_greedy();
+    if (!greedy) return nullptr;
+    llama_sampler_chain_add(sampler.get(), greedy);
 
     bool ok = true;
     for (int32_t i = 0; i < needed; ++i) {
-        const int32_t idx = llama_batch_ext_add_token(batch, 0, prompt_tokens[static_cast<size_t>(i)]);
+        const int32_t idx = llama_batch_ext_add_token(batch.get(), 0, prompt_tokens[static_cast<size_t>(i)]);
         const llama_pos pos = i;
-        if (idx < 0 || !llama_batch_ext_set_pos(batch, idx, &pos)) { ok = false; break; }
+        if (idx < 0 || !llama_batch_ext_set_pos(batch.get(), idx, &pos)) { ok = false; break; }
     }
-    if (ok) ok = llama_batch_ext_set_output_logits(batch, needed - 1, true);
+    if (ok) ok = llama_batch_ext_set_output_logits(batch.get(), needed - 1, true);
 
     std::string output;
     int32_t generated = 0;
     int32_t position = needed;
     while (ok && generated < max_tokens) {
-        if (llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+        if (llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
             LOGE("llama_process decode failed");
             ok = false;
             break;
         }
-        const llama_token token = llama_sampler_sample(sampler, g_context, -1);
+        const llama_token token = llama_sampler_sample(sampler.get(), g_context, -1);
         if (llama_vocab_is_eog(vocab, token)) break;
         if (!token_piece(vocab, token, output)) {
             LOGE("Failed to convert generated token to UTF-8 piece");
@@ -213,23 +282,35 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
         }
         ++generated;
         if (generated >= max_tokens) break;
-        llama_batch_ext_clear(batch);
-        const int32_t idx = llama_batch_ext_add_token(batch, 0, token);
+        llama_batch_ext_clear(batch.get());
+        const int32_t idx = llama_batch_ext_add_token(batch.get(), 0, token);
         const llama_pos pos = position++;
-        if (idx < 0 || !llama_batch_ext_set_pos(batch, idx, &pos) ||
-            !llama_batch_ext_set_output_logits(batch, idx, true)) {
+        if (idx < 0 || !llama_batch_ext_set_pos(batch.get(), idx, &pos) ||
+            !llama_batch_ext_set_output_logits(batch.get(), idx, true)) {
             ok = false;
         }
     }
 
-    llama_sampler_free(sampler);
-    llama_batch_ext_free(batch);
     if (!ok) return nullptr;
     return to_java(env, output);
+
+    } catch (const std::exception & e) {
+        LOGE("nativeGenerate failed: %s", e.what());
+        return nullptr;
+    } catch (...) {
+        LOGE("nativeGenerate failed with an unknown native exception");
+        return nullptr;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeUnloadModel(JNIEnv *, jobject) {
-    std::lock_guard<std::mutex> lock(g_mutex);
-    unload_locked();
+    try {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        unload_locked();
+    } catch (const std::exception & e) {
+        LOGE("nativeUnloadModel failed: %s", e.what());
+    } catch (...) {
+        LOGE("nativeUnloadModel failed with an unknown native exception");
+    }
 }
