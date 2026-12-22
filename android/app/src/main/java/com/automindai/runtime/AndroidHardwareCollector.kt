@@ -25,7 +25,9 @@ data class AndroidHardwareSnapshot(
     val batterySaverStateKnown: Boolean,
     val powerStateKnown: Boolean,
     val onBattery: Boolean,
-    val thermalState: Int
+    val thermalState: Int,
+    val gpuTemperatureCelsius: Double? = null,
+    val storageTemperatureCelsius: Double? = null
 )
 
 object AndroidHardwareCollector {
@@ -74,6 +76,8 @@ object AndroidHardwareCollector {
             THERMAL_UNKNOWN
         }
 
+        val componentTemperatures = AndroidComponentThermalSensors.read()
+
         return AndroidHardwareSnapshot(
             logicalCpuCores = Runtime.getRuntime().availableProcessors(),
             totalRamMb = memory.totalMem / (1024L * 1024L),
@@ -87,7 +91,9 @@ object AndroidHardwareCollector {
             batterySaverStateKnown = true,
             powerStateKnown = powerStateKnown,
             onBattery = onBattery,
-            thermalState = thermal
+            thermalState = thermal,
+            gpuTemperatureCelsius = componentTemperatures.gpuCelsius,
+            storageTemperatureCelsius = componentTemperatures.storageCelsius
         )
     }
 }
