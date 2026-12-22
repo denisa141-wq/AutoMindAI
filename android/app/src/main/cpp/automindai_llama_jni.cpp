@@ -264,8 +264,8 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
         llama_batch_ext_clear(batch.get());
         const int32_t idx = llama_batch_ext_add_token(batch.get(), 0, token);
         const llama_pos pos = position++;
-        if (idx < 0 || !llama_batch_ext_set_pos(batch, idx, &pos) ||
-            !llama_batch_ext_set_output_logits(batch, idx, true)) {
+        if (idx < 0 || !llama_batch_ext_set_pos(batch.get(), idx, &pos) ||
+            !llama_batch_ext_set_output_logits(batch.get(), idx, true)) {
             ok = false;
         }
     }
