@@ -15,7 +15,9 @@ class AndroidRuntimeProfileAdapterTest {
         batterySaverKnown: Boolean = true,
         powerKnown: Boolean = true,
         onBattery: Boolean = false,
-        thermal: Int = AndroidHardwareCollector.THERMAL_NORMAL
+        thermal: Int = AndroidHardwareCollector.THERMAL_NORMAL,
+        gpuTemp: Double? = null,
+        storageTemp: Double? = null
     ) = AndroidHardwareSnapshot(
         logicalCpuCores = cores,
         totalRamMb = totalRam,
@@ -27,7 +29,9 @@ class AndroidRuntimeProfileAdapterTest {
         batterySaverStateKnown = batterySaverKnown,
         powerStateKnown = powerKnown,
         onBattery = onBattery,
-        thermalState = thermal
+        thermalState = thermal,
+        gpuTemperatureCelsius = gpuTemp,
+        storageTemperatureCelsius = storageTemp
     )
 
     @Test
@@ -83,6 +87,32 @@ class AndroidRuntimeProfileAdapterTest {
             .selectAndroidRuntimeProfile()
         assertTrue(hot.reduceAnimationRate)
         assertFalse(hot.allowBackgroundHeavyTasks)
+    }
+
+    @Test
+    fun hotGpuDisablesHeavyGpuWorkAndReducesAvatarRendering() {
+        val profile = snapshot(gpuTemp = 84.0).selectAndroidRuntimeProfile()
+        assertEquals(AndroidAvatarMode.TWO_DIMENSIONAL, profile.avatarMode)
+        assertEquals(AndroidInferenceMode.CLOUD_PREFERRED, profile.inferenceMode)
+        assertEquals(1, profile.maxParallelTasks)
+        assertEquals(0L, profile.maxLocalModelMemoryMb)
+        assertFalse(profile.allowBackgroundHeavyTasks)
+        assertTrue(profile.reduceAnimationRate)
+    }
+
+    @Test
+    fun hotStorageStopsHeavyBackgroundWork() {
+        val profile = snapshot(storageTemp = 68.0).selectAndroidRuntimeProfile()
+        assertEquals(1, profile.maxParallelTasks)
+        assertFalse(profile.allowBackgroundHeavyTasks)
+        assertTrue(profile.reduceAnimationRate)
+    }
+
+    @Test
+    fun unknownComponentTemperaturesDoNotInventThermalPressure() {
+        val profile = snapshot().selectAndroidRuntimeProfile()
+        assertEquals(AndroidAvatarMode.THREE_DIMENSIONAL, profile.avatarMode)
+        assertFalse(profile.reduceAnimationRate)
     }
 
     @Test

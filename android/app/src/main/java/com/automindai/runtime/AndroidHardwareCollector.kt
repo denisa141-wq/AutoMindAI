@@ -14,6 +14,31 @@ import android.os.PowerManager
  * Reports only values exposed by Android. Dedicated VRAM and a validated
  * inference compute backend are intentionally not guessed from GPU presence.
  */
+
+/** Pure fallback policy for nullable Android system services. */
+data class AndroidServiceTelemetry(
+    val totalRamMb: Long,
+    val availableRamMb: Long,
+    val graphicsApiAvailable: Boolean,
+    val batterySaverEnabled: Boolean,
+    val batterySaverStateKnown: Boolean
+)
+
+internal fun resolveAndroidServiceTelemetry(
+    activityManagerAvailable: Boolean,
+    powerManagerAvailable: Boolean,
+    totalRamMb: Long,
+    availableRamMb: Long,
+    glesVersion: Int?,
+    batterySaverEnabled: Boolean
+): AndroidServiceTelemetry = AndroidServiceTelemetry(
+    totalRamMb = if (activityManagerAvailable) totalRamMb.coerceAtLeast(0L) else 0L,
+    availableRamMb = if (activityManagerAvailable) availableRamMb.coerceAtLeast(0L) else 0L,
+    graphicsApiAvailable = activityManagerAvailable && (glesVersion ?: 0) >= 0x30000,
+    batterySaverEnabled = powerManagerAvailable && batterySaverEnabled,
+    batterySaverStateKnown = powerManagerAvailable
+)
+
 data class AndroidHardwareSnapshot(
     val logicalCpuCores: Int,
     val totalRamMb: Long,
@@ -25,7 +50,9 @@ data class AndroidHardwareSnapshot(
     val batterySaverStateKnown: Boolean,
     val powerStateKnown: Boolean,
     val onBattery: Boolean,
-    val thermalState: Int
+    val thermalState: Int,
+    val gpuTemperatureCelsius: Double? = null,
+    val storageTemperatureCelsius: Double? = null
 )
 
 object AndroidHardwareCollector {
@@ -39,12 +66,27 @@ object AndroidHardwareCollector {
     fun collect(context: Context): AndroidHardwareSnapshot {
         val appContext = context.applicationContext
         val activityManager =
-            appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val memory = ActivityManager.MemoryInfo()
-        activityManager.getMemoryInfo(memory)
-
+            appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val powerManager =
-            appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+            appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+
+        val memory = ActivityManager.MemoryInfo()
+        if (activityManager != null) {
+            activityManager.getMemoryInfo(memory)
+        }
+
+        // A missing service or missing device metadata is represented as
+        // unknown/conservative telemetry; it must never crash collection.
+        val glesVersion = activityManager?.deviceConfigurationInfo?.reqGlEsVersion
+        val serviceTelemetry = resolveAndroidServiceTelemetry(
+            activityManagerAvailable = activityManager != null,
+            powerManagerAvailable = powerManager != null,
+            totalRamMb = memory.totalMem / (1024L * 1024L),
+            availableRamMb = memory.availMem / (1024L * 1024L),
+            glesVersion = glesVersion,
+            batterySaverEnabled = powerManager?.isPowerSaveMode ?: false
+        )
+
         val batteryIntent = appContext.registerReceiver(
             null,
             IntentFilter(Intent.ACTION_BATTERY_CHANGED)
@@ -53,13 +95,8 @@ object AndroidHardwareCollector {
         val powerStateKnown = batteryIntent != null && plugged >= 0
         val onBattery = powerStateKnown && plugged == 0
 
-        // Android's device configuration reports the maximum supported GLES.
-        // Quick 3D rendering is enabled only when GLES 3.0+ is advertised.
-        val graphicsApiAvailable =
-            activityManager.deviceConfigurationInfo.reqGlEsVersion >= 0x30000
-
         // Thermal APIs were added after Android 8. Guard all references by SDK.
-        val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && powerManager != null) {
             when (powerManager.currentThermalStatus) {
                 PowerManager.THERMAL_STATUS_NONE,
                 PowerManager.THERMAL_STATUS_LIGHT -> THERMAL_NORMAL
@@ -74,20 +111,24 @@ object AndroidHardwareCollector {
             THERMAL_UNKNOWN
         }
 
+        val componentTemperatures = AndroidComponentThermalSensors.read()
+
         return AndroidHardwareSnapshot(
             logicalCpuCores = Runtime.getRuntime().availableProcessors(),
-            totalRamMb = memory.totalMem / (1024L * 1024L),
-            availableRamMb = memory.availMem / (1024L * 1024L),
+            totalRamMb = serviceTelemetry.totalRamMb,
+            availableRamMb = serviceTelemetry.availableRamMb,
             dedicatedGpuMemoryMb = 0L,
-            graphicsApiAvailable = graphicsApiAvailable,
+            graphicsApiAvailable = serviceTelemetry.graphicsApiAvailable,
             // A GPU's presence does not prove that an inference backend/model
             // is installed and initialized. Keep this false until verified.
             gpuComputeAvailable = false,
-            batterySaverEnabled = powerManager.isPowerSaveMode,
-            batterySaverStateKnown = true,
+            batterySaverEnabled = serviceTelemetry.batterySaverEnabled,
+            batterySaverStateKnown = serviceTelemetry.batterySaverStateKnown,
             powerStateKnown = powerStateKnown,
             onBattery = onBattery,
-            thermalState = thermal
+            thermalState = thermal,
+            gpuTemperatureCelsius = componentTemperatures.gpuCelsius,
+            storageTemperatureCelsius = componentTemperatures.storageCelsius
         )
     }
 }

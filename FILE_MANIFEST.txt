@@ -109,8 +109,10 @@ android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt
 android/app/src/main/java/com/automindai/ai/EncryptedAiSettings.kt
 android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
 android/app/src/main/java/com/automindai/ai/GgufModelPolicy.kt
+android/app/src/main/java/com/automindai/runtime/AndroidComponentThermalSensors.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareCollector.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
+android/app/src/main/java/com/automindai/runtime/AndroidRuntimeMonitor.kt
 android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
 android/app/src/main/java/com/automindai/security/AndroidFileIntegrityStore.kt
 android/app/src/main/java/com/automindai/security/AndroidKeystoreManifestAuthenticator.kt
@@ -122,6 +124,8 @@ android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
 android/app/src/test/java/com/automindai/ai/GgufModelPolicyTest.kt
+android/app/src/test/java/com/automindai/runtime/AndroidComponentThermalSensorsTest.kt
+android/app/src/test/java/com/automindai/runtime/AndroidHardwareCollectorTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTest.kt
 android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
@@ -308,6 +312,7 @@ docs/anatomy/TMJ_REAL_GEOMETRY_EXACT_WELD_RU.md
 docs/anatomy/TMJ_UNIFIED_WORKBENCH_RU.md
 docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
+docs/runtime/OPTIONAL_COMPONENT_THERMAL_SENSORS.md
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
 experimental/python-memory-adapter/README_RU.md
 experimental/python-memory-adapter/automindai_memory.py
