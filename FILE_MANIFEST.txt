@@ -111,6 +111,7 @@ android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
 android/app/src/main/java/com/automindai/ai/GgufModelPolicy.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareCollector.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
+android/app/src/main/java/com/automindai/runtime/AndroidRuntimeMonitor.kt
 android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
 android/app/src/main/java/com/automindai/security/AndroidFileIntegrityStore.kt
 android/app/src/main/java/com/automindai/security/AndroidKeystoreManifestAuthenticator.kt
