@@ -55,7 +55,7 @@ class AndroidLocalModelPolicyTest {
     fun rejectsModelLargerThanBudget() {
         val model = File.createTempFile("automindai-policy", ".gguf")
         try {
-            model.writeBytes(ByteArray(1024 * 1024))
+            model.writeBytes(ByteArray(1024 * 1024 + 1))
             assertNull(AndroidLocalModelPolicy.createPlan(profile(budgetMb = 1), 2048, 8, model))
         } finally {
             model.delete()
