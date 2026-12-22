@@ -107,6 +107,7 @@ android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
 android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/ai/AndroidLocalModelPolicy.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt
+android/app/src/main/java/com/automindai/ai/EmbeddedLocalModelManager.kt
 android/app/src/main/java/com/automindai/ai/EncryptedAiSettings.kt
 android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
 android/app/src/main/java/com/automindai/ai/GgufModelPolicy.kt
@@ -124,6 +125,7 @@ android/app/src/main/res/xml/network_security_config.xml
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
 android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
+android/app/src/test/java/com/automindai/ai/EmbeddedLocalModelManagerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
 android/app/src/test/java/com/automindai/ai/GgufModelPolicyTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
