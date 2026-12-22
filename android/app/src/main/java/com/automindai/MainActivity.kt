@@ -19,7 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.ai.FailoverChatClient
-import com.automindai.runtime.AndroidHardwareCollector
+import com.automindai.runtime.AndroidRuntimeMonitor
 import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.selectAndroidRuntimeProfile
@@ -29,7 +29,6 @@ import org.json.JSONObject
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val executor = Executors.newSingleThreadExecutor()
-    private val startupExecutor = Executors.newSingleThreadExecutor()
     private val ttsExecutor = Executors.newSingleThreadExecutor()
     private lateinit var cloudUrl: EditText
     private lateinit var cloudModel: EditText
@@ -42,6 +41,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var wsStatus: TextView
     private lateinit var output: TextView
     private lateinit var hardwareSummary: TextView
+    private lateinit var runtimeMonitor: AndroidRuntimeMonitor
     private lateinit var diagnostics: TextView
     private lateinit var emotionStatus: TextView
     private val moodAnalyzer = ConversationMoodAnalyzer()
@@ -94,15 +94,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
-        // Hardware/service queries may involve slow Binder calls. Collect them
-        // after the first frame so the main screen remains immediately usable.
-        startupExecutor.execute {
-            val hardware = runCatching { AndroidHardwareCollector.collect(this) }.getOrNull()
-            if (hardware != null) {
-                val profile = hardware.selectAndroidRuntimeProfile()
-                runOnUiThread {
-                    if (!isFinishing && !isDestroyed) updateHardwareInfo(hardware, profile)
-                }
+        // The monitor refreshes the hardware profile on power, battery and
+        // thermal events. It is started/stopped with the Activity lifecycle.
+        runtimeMonitor = AndroidRuntimeMonitor(this) { hardware ->
+            if (!isFinishing && !isDestroyed) {
+                updateHardwareInfo(hardware, hardware.selectAndroidRuntimeProfile())
             }
         }
     }
@@ -494,13 +490,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (::runtimeMonitor.isInitialized) runtimeMonitor.start()
+    }
+
+    override fun onStop() {
+        if (::runtimeMonitor.isInitialized) runtimeMonitor.stop()
+        super.onStop()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
+    }
+
     override fun onDestroy() {
+        if (::runtimeMonitor.isInitialized) runtimeMonitor.close()
         if (::socket.isInitialized) socket.disconnect()
         ttsReady = false
         tts?.shutdown()
         tts = null
         executor.shutdownNow()
-        startupExecutor.shutdownNow()
         ttsExecutor.shutdownNow()
         super.onDestroy()
     }
