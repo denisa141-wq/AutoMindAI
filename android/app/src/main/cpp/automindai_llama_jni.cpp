@@ -121,6 +121,9 @@ jstring to_java(JNIEnv * env, const std::string & value) {
         }
     }
     if (utf16.size() > static_cast<size_t>(std::numeric_limits<jsize>::max())) return nullptr;
+    // JNI requires a valid pointer even for implementations that do not
+    // tolerate a null vector::data() when the requested length is zero.
+    if (utf16.empty()) return env->NewStringUTF("");
     return env->NewString(utf16.data(), static_cast<jsize>(utf16.size()));
 }
 
