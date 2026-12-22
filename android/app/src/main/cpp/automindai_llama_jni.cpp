@@ -131,7 +131,11 @@ bool token_piece(const llama_vocab * vocab, llama_token token, std::string & out
         out.append(small, static_cast<size_t>(n));
         return true;
     }
-    std::vector<char> large(static_cast<size_t>(-n));
+    if (n == std::numeric_limits<int32_t>::min()) return false;
+    const size_t required = static_cast<size_t>(-n);
+    // A single token piece should be small; reject corrupt or hostile sizes.
+    if (required == 0 || required > 1024 * 1024) return false;
+    std::vector<char> large(required);
     n = llama_token_to_piece(vocab, token, large.data(),
                              static_cast<int32_t>(large.size()), 0, true);
     if (n < 0) return false;
@@ -217,8 +221,13 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
 
     const llama_vocab * vocab = llama_model_get_vocab(g_model);
     const int32_t prompt_bytes = static_cast<int32_t>(prompt.size());
-    const int32_t needed = -llama_tokenize(vocab, prompt.c_str(), prompt_bytes,
-                                             nullptr, 0, true, true);
+    const int32_t tokenize_result = llama_tokenize(
+        vocab, prompt.c_str(), prompt_bytes, nullptr, 0, true, true);
+    if (tokenize_result == std::numeric_limits<int32_t>::min()) {
+        LOGE("Prompt tokenization returned an invalid required-size value");
+        return nullptr;
+    }
+    const int32_t needed = -tokenize_result;
     if (needed <= 0 || static_cast<uint32_t>(needed) + static_cast<uint32_t>(max_tokens) >
                            g_context_size) {
         LOGE("Prompt and generation budget exceed context window");
