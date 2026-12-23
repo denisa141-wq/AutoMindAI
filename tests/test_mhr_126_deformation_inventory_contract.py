@@ -31,3 +31,9 @@ def test_blender_workflow_runs_and_uploads_full_inventory():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     assert "tools/audit_mhr_126_deformation_inventory.py" in workflow
     assert "mhr_126_deformation_inventory.json" in workflow
+
+
+def test_blender_inventory_command_is_single_line_and_shell_safe():
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    command = 'blender --background --python-exit-code 1 --python tools/audit_mhr_126_deformation_inventory.py -- --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" --out "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json"'
+    assert command in workflow
