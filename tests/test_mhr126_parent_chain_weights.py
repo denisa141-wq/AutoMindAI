@@ -48,6 +48,14 @@ def test_rejects_hierarchy_cycle():
         MODULE.analyze(data)
 
 
+def test_rejects_cycle_in_non_deform_helper_chain():
+    data = inventory()
+    data["bones"]["helper_000"]["parent"] = "helper_001"
+    data["bones"]["helper_001"]["parent"] = "helper_000"
+    with pytest.raises(ValueError, match="Cycle detected"):
+        MODULE.analyze(data)
+
+
 def test_rejects_noncanonical_inventory():
     data = inventory()
     data["bones"].pop("helper_120")
