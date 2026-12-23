@@ -8,17 +8,21 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import java.util.concurrent.Executor
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Lifecycle-bound Android hardware monitor.
  *
- * Coalesces bursts of power/thermal events so stale snapshots cannot build an
- * unbounded executor queue. Collection runs off the UI thread; callbacks run
- * on the main thread. Compatible with API 26; thermal callbacks require API 29+.
+ * Coalesces bursts of system events into a single pending collection. The
+ * worker queue is bounded, collection runs off-main, and snapshots are
+ * delivered on-main only while this monitor remains active.
  */
 class AndroidRuntimeMonitor(
     context: Context,
@@ -27,16 +31,21 @@ class AndroidRuntimeMonitor(
     private val appContext = context.applicationContext
     private val powerManager =
         appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
-    private val worker = Executors.newSingleThreadExecutor { runnable ->
+    private val worker = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(1)
+    ) { runnable ->
         Thread(runnable, "automindai-hardware-monitor").apply { isDaemon = true }
     }
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val mainExecutor = Executor { command -> mainHandler.post(command) }
-    private val lifecycleLock = Any()
+    private val sensorPoller: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "automindai-thermal-poller").apply { isDaemon = true }
+    }
+    @Volatile private var sensorPollTask: ScheduledFuture<*>? = null
     private val started = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private val refreshPending = AtomicBoolean(false)
     private val refreshScheduled = AtomicBoolean(false)
+    private val lifecycleLock = Any()
     private var receiverRegistered = false
     private var thermalListenerRegistered = false
 
@@ -60,14 +69,14 @@ class AndroidRuntimeMonitor(
 
     fun start() {
         synchronized(lifecycleLock) {
-            if (closed.get() || started.get()) return
-            val filter = IntentFilter().apply {
-                addAction(Intent.ACTION_BATTERY_CHANGED)
-                addAction(Intent.ACTION_POWER_CONNECTED)
-                addAction(Intent.ACTION_POWER_DISCONNECTED)
-                addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-            }
+            if (closed.get() || !started.compareAndSet(false, true)) return
             try {
+                val filter = IntentFilter().apply {
+                    addAction(Intent.ACTION_BATTERY_CHANGED)
+                    addAction(Intent.ACTION_POWER_CONNECTED)
+                    addAction(Intent.ACTION_POWER_DISCONNECTED)
+                    addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+                }
                 if (Build.VERSION.SDK_INT >= 33) {
                     appContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
                 } else {
@@ -75,20 +84,25 @@ class AndroidRuntimeMonitor(
                     appContext.registerReceiver(receiver, filter)
                 }
                 receiverRegistered = true
-            } catch (_: RuntimeException) {
-                // Leave the monitor stopped; callers can retry on a later start.
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    thermalListener?.let {
+                        powerManager?.addThermalStatusListener({ command -> mainHandler.post(command) }, it)
+                        thermalListenerRegistered = true
+                    }
+                }
+                // Poll only while started; scheduling under the lifecycle lock
+                // prevents stop() from racing with a late poll-task assignment.
+                sensorPollTask = sensorPoller.scheduleWithFixedDelay(
+                    { refresh() }, 10L, 10L, TimeUnit.SECONDS
+                )
+            } catch (failure: RuntimeException) {
+                sensorPollTask?.cancel(false)
+                sensorPollTask = null
+                unregisterListenersLocked()
+                started.set(false)
                 return
             }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                thermalListener?.let { listener ->
-                    thermalListenerRegistered = runCatching {
-                        powerManager?.addThermalStatusListener(mainExecutor, listener)
-                        true
-                    }.getOrDefault(false)
-                }
-            }
-            started.set(true)
         }
         refresh()
     }
@@ -100,11 +114,12 @@ class AndroidRuntimeMonitor(
     }
 
     private fun scheduleRefresh() {
+        if (!started.get() || closed.get()) return
         if (!refreshScheduled.compareAndSet(false, true)) return
         try {
             worker.execute {
                 try {
-                    while (started.get() && !closed.get() && refreshPending.getAndSet(false)) {
+                    while (refreshPending.getAndSet(false) && started.get() && !closed.get()) {
                         val snapshot = runCatching {
                             AndroidHardwareCollector.collect(appContext)
                         }.getOrNull() ?: continue
@@ -116,7 +131,7 @@ class AndroidRuntimeMonitor(
                     }
                 } finally {
                     refreshScheduled.set(false)
-                    // An event may arrive between the final drain check and reset.
+                    // Close the race where an event arrives as the worker exits.
                     if (refreshPending.get() && started.get() && !closed.get()) {
                         scheduleRefresh()
                     }
@@ -131,22 +146,30 @@ class AndroidRuntimeMonitor(
         synchronized(lifecycleLock) {
             if (!started.compareAndSet(true, false)) return
             refreshPending.set(false)
-            if (receiverRegistered) {
-                runCatching { appContext.unregisterReceiver(receiver) }
-                receiverRegistered = false
+            sensorPollTask?.cancel(false)
+            sensorPollTask = null
+            unregisterListenersLocked()
+        }
+    }
+
+    private fun unregisterListenersLocked() {
+        if (receiverRegistered) {
+            runCatching { appContext.unregisterReceiver(receiver) }
+            receiverRegistered = false
+        }
+        if (thermalListenerRegistered) {
+            thermalListener?.let { listener ->
+                runCatching { powerManager?.removeThermalStatusListener(listener) }
             }
-            if (thermalListenerRegistered) {
-                thermalListener?.let { listener ->
-                    runCatching { powerManager?.removeThermalStatusListener(listener) }
-                }
-                thermalListenerRegistered = false
-            }
+            thermalListenerRegistered = false
         }
     }
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         stop()
+        refreshPending.set(false)
         worker.shutdownNow()
+        sensorPoller.shutdownNow()
     }
 }
