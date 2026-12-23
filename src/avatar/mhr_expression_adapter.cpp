@@ -57,4 +57,17 @@ MhrExpressionAdapter::MorphWeights MhrExpressionAdapter::map(
     return result;
 }
 
+MhrExpressionAdapter::GazeWeights MhrExpressionAdapter::map_gaze(
+    const Coefficients& c) const {
+    // Official MHR coefficient order from mhr_face_expression_catalog_v1.json:
+    // 14 eyesLookDown_L, 15 eyesLookDown_R, 16 eyesLookLeft_L,
+    // 17 eyesLookLeft_R, 18 eyesLookRight_L, 19 eyesLookRight_R,
+    // 20 eyesLookUp_L, 21 eyesLookUp_R.
+    GazeWeights result{};
+    for (std::size_t i = 0; i < result.size(); ++i) {
+        result[i] = safe_signed_weight(c[14 + i]);
+    }
+    return result;
+}
+
 } // namespace automind::avatar
