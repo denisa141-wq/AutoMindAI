@@ -2,7 +2,9 @@ package com.automindai.ai
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 
 data class ChatReply(val text: String, val backend: String)
@@ -27,7 +29,7 @@ class FailoverChatClient(
                     "Облако"
                 )
             } catch (error: Exception) {
-                errors += "Облако: ${error.message ?: "ошибка запроса"}"
+                errors += "Облако: ${describeBackendError(error, local = false)}"
             }
         } else {
             errors += "Облако: не заданы URL, модель или API-ключ"
@@ -40,12 +42,28 @@ class FailoverChatClient(
                     "Локальный сервер"
                 )
             } catch (error: Exception) {
-                errors += "Локальный ИИ: ${error.message ?: "ошибка запроса"}"
+                errors += "Локальный ИИ: ${describeBackendError(error, local = true)}"
             }
         } else {
             errors += "Локальный ИИ: не заданы URL или модель"
         }
         throw IllegalStateException(errors.joinToString("\n"))
+    }
+
+    private fun describeBackendError(error: Exception, local: Boolean): String {
+        val causes = generateSequence(error as Throwable?) { it.cause }.toList()
+        if (local && causes.any { it is ConnectException }) {
+            return "сервер не запущен или недоступен. Запустите OpenAI-совместимый " +
+                "llama-server/Ollama на этом телефоне и проверьте адрес и порт 11434."
+        }
+        if (causes.any { it is SocketTimeoutException }) {
+            return if (local) {
+                "локальный сервер не ответил вовремя. Проверьте загрузку модели и ресурсы телефона."
+            } else {
+                "облачный сервер не ответил вовремя."
+            }
+        }
+        return error.message ?: "ошибка запроса"
     }
 
     private fun request(
