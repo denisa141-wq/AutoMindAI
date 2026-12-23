@@ -1,0 +1,38 @@
+name: OpenSim Cross-Model Muscle Registry
+
+on:
+  pull_request:
+    paths:
+      - "tools/import_opensim_muscle_paths.py"
+      - "tools/validate_opensim_muscle_registry.py"
+      - ".github/workflows/opensim-muscle-registry.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/import_opensim_muscle_paths.py"
+      - "tools/validate_opensim_muscle_registry.py"
+      - ".github/workflows/opensim-muscle-registry.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  registry-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile importer and registry validator
+        run: python -m py_compile tools/import_opensim_muscle_paths.py tools/validate_opensim_muscle_registry.py
+      - name: Run importer unit tests
+        run: python -m unittest -v tests.test_opensim_muscle_path_import
+      - name: Build registry from official source models
+        run: python tools/validate_opensim_muscle_registry.py --out build/opensim/opensim_muscle_registry.json
+      - name: Upload registry
+        uses: actions/upload-artifact@v4
+        with:
+          name: opensim-cross-model-muscle-registry
+          path: build/opensim/opensim_muscle_registry.json
+          if-no-files-found: error
