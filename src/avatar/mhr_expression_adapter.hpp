@@ -6,6 +6,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "avatar/eye_gaze_controller.hpp"
+
 namespace automind::avatar {
 
 enum class MhrExpressionStatus {
@@ -40,6 +42,8 @@ public:
     [[nodiscard]] MhrExpressionReport validate(std::size_t coefficient_count) const;
     [[nodiscard]] MorphWeights map(const Coefficients& coefficients) const;
     [[nodiscard]] GazeWeights map_gaze(const Coefficients& coefficients) const;
+    // Positive yaw is screen-right; positive pitch is up.
+    [[nodiscard]] EyeTarget map_eye_target(const Coefficients& coefficients) const;
     [[nodiscard]] static const std::vector<std::string_view>& unsupported_targets();
 };
 
