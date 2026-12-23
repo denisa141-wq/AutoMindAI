@@ -249,5 +249,34 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("TongueCurl = FMath::Max", source)
 
 
+    def test_glb_fatigue_does_not_drive_eye_blink(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
+        morph_writer = source.split("void UAvatarFaceAnimationComponent::ApplySmoothedMorphs", 1)[1]
+        self.assertNotIn('Add(TEXT("eyeBlinkLeft"), CurrentInput.Fatigue)', morph_writer)
+        self.assertNotIn('Add(TEXT("eyeBlinkRight"), CurrentInput.Fatigue)', morph_writer)
+        self.assertIn("UpdateAutomaticBlink(DeltaTime)", source)
+
+    def test_glb_speech_uses_shared_scheduled_playback_start(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
+        started = source.split('if (Type == TEXT("speech.started"))', 1)[1].split('if (!bSpeechActive', 1)[0]
+        self.assertIn('TEXT("playback_start_unix_ms")', started)
+        self.assertIn("FDateTime::UtcNow()", started)
+        self.assertIn("StartDeltaMs / 1000.0", started)
+        self.assertIn("StartDeltaMs >= -1000.0 && StartDeltaMs <= 5000.0", started)
+
+    def test_glb_speech_accepts_russian_articulation_groups(self):
+        source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
+        groups = ("RU_DENTAL", "RU_PALATAL", "RU_SIBILANT",
+                  "RU_POSTALVEOLAR", "RU_VELAR", "RU_TRILL", "RU_LATERAL")
+        for group in groups:
+            with self.subTest(group=group):
+                self.assertIn(f'TEXT("{group}")', source)
+        speech = source.split("void UAvatarFaceAnimationComponent::EvaluateSpeechVisemes", 1)[1]
+        self.assertIn("TongueUp = FMath::Max", speech)
+        self.assertIn("TongueDown = FMath::Max", speech)
+        self.assertIn("TongueCurl = FMath::Max", speech)
+
+
+
 if __name__ == "__main__":
     unittest.main()
