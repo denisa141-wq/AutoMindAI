@@ -311,10 +311,7 @@ jobs:
 
       - name: Audit all 126 MHR bone deformation flags and Skin Weights (read-only)
         run: |
-          blender --background --python-exit-code 1 \\
-            --python tools/audit_mhr_126_deformation_inventory.py -- \\
-            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \\
-            --out "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json"
+          blender --background --python-exit-code 1 --python tools/audit_mhr_126_deformation_inventory.py -- --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" --out "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json"
 
       - name: Verify facial review images and editable MHR GLB exist
         run: |
