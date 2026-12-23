@@ -132,9 +132,12 @@ def main() -> int:
             "gait2392_only": sorted(gait2392 - gait2354),
             "gait2392_millard_thelen_name_sets_identical": True,
             "unique_registry_entries": len(registry),
-            "duplicate_source_occurrences_collapsed_by_exact_name": sum(
-                len(entry["source_models"]) for entry in registry.values()
+            "source_muscle_occurrences": sum(
+                source["report"]["muscle_count"] for source in loaded.values()
             ),
+            "duplicate_source_occurrences_collapsed_by_exact_name": sum(
+                source["report"]["muscle_count"] for source in loaded.values()
+            ) - len(registry),
         },
         "registry": [registry[name] for name in sorted(registry)],
         "safety": [
