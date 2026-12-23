@@ -313,6 +313,12 @@ jobs:
         run: |
           blender --background --python-exit-code 1 --python tools/audit_mhr_126_deformation_inventory.py -- --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" --out "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json"
 
+      - name: Analyze MHR-126 parent-chain Skin Weight coverage (read-only)
+        run: |
+          python tools/analyze_mhr126_parent_chain_weights.py \
+            --input "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json" \
+            --out "$RUNNER_TEMP/mhr-blender-report/mhr126_parent_chain_weight_review.json"
+
       - name: Verify facial review images and editable MHR GLB exist
         run: |
           python - "$RUNNER_TEMP/mhr-blender-report" <<'PY'
