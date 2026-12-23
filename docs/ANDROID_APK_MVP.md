@@ -43,6 +43,7 @@ Server response accepts JSON with the first non-empty field among `text`, `conte
 - Speech recognition uses Android's configured `RecognizerIntent` provider with locale `ru-RU`. The provider may use on-device or network processing according to Android/device configuration; this is not Faster-Whisper.
 - Speech output uses the Android system `TextToSpeech` engine. It is not Qwen3-TTS and voice quality depends on installed Android language packs.
 - Microphone permission is requested at runtime. The app does not capture audio in the background.
+- `AndroidSpeechPresentationContract` encodes `speech.started`, `speech.visemes` and `speech.ended` using the existing Qt-to-Unreal protocol envelope and the same viseme/batch bounds. It is a validated serialization adapter only: Android does not yet have an authenticated Unreal companion transport, provider phoneme alignment, or an Android 3D avatar, so this codec does not claim end-to-end mobile lip-sync.
 
 ## Security
 
@@ -67,6 +68,7 @@ The debug artifact is generated at `app/build/outputs/apk/debug/app-debug.apk`. 
 ## Release blockers
 
 - The server-side WebSocket adapter and exact message schema need integration verification.
+- Android speech presentation events are not yet connected to an authenticated Unreal companion session; exact TTS phoneme timing is unavailable from the current system TextToSpeech path.
 - API-26 installation and real physical-device testing are still required.
 - Microphone permission, speech provider availability, Russian TTS voice availability and audio quality require device testing.
 - Reconnect/offline queue, pairing, credential rotation and production server integration remain future work.
