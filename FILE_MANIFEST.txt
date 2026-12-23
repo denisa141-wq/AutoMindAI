@@ -27,6 +27,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/open-anatomy-skull-audit.yml
 .github/workflows/opensim-gait2354-audit.yml
 .github/workflows/opensim-gait2392-audit.yml
+.github/workflows/opensim-mhr-anatomy-review.yml
 .github/workflows/opensim-muscle-registry.yml
 .github/workflows/persist-mhr-source-assets.yml
 .github/workflows/provisional-skull-attachment.yml
@@ -681,6 +682,7 @@ tests/test_mhr_unreal_runtime_bridge.py
 tests/test_muscle_attachment_registry.py
 tests/test_open_anatomy_manifest.py
 tests/test_open_anatomy_skull_import.py
+tests/test_opensim_mhr_anatomy_review_queue.py
 tests/test_opensim_muscle_path_import.py
 tests/test_provisional_attachment_runtime_contract.py
 tests/test_provisional_user_skull_attachment.py
@@ -750,6 +752,7 @@ tools/build_anatomical_auxiliary_armature.py
 tools/build_balsam_avatar.py
 tools/build_female_soft_tissue_calibration_workspace.py
 tools/build_mhr_muscle_surface_calibration_workspace.py
+tools/build_opensim_mhr_anatomy_review_queue.py
 tools/build_skull_mhr_calibration_scene.py
 tools/calibrate_mhr_175cm_disposable.py
 tools/canora_worker.py
@@ -841,7 +844,4 @@ training_engine/trainers/qwen_loader.py
 training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-.github/workflows/opensim-mhr-anatomy-review.yml
-tools/build_opensim_mhr_anatomy_review_queue.py
-tests/test_opensim_mhr_anatomy_review_queue.py
 FILE_MANIFEST.txt
