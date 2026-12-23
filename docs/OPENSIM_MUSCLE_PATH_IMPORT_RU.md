@@ -55,3 +55,19 @@ GitHub Actions `OpenSim Gait2392 Reference Audit` выполняет компи�
 Анатомические псевдонимы, группы мышц и MHR bone mapping намеренно остаются незаполненными: совпадение имён OpenSim не является доказательством анатомической эквивалентности или attachment location. Точки остаются в исходных OpenSim parent frames и метрах. Реестр — reference-only, не включает dynamic evaluation, coordinate conversion или runtime deformation.
 
 GitHub Actions `OpenSim Cross-Model Muscle Registry` повторно скачивает официальные источники, запускает unit tests импортёра и публикует JSON artifact с SHA-256 каждого файла.
+
+
+## Очередь анатомической проверки OpenSim → MHR-126
+
+Инструмент `tools/build_opensim_mhr_anatomy_review_queue.py` сопоставляет единый OpenSim registry с существующими каталогами `muscle_attachment_registry_v1.json`, `mhr_126_muscle_bindings.json` и каноническим `mhr_126_bone_catalog_ru.json`.
+
+Инструмент:
+- проверяет наличие ровно 126 уникальных канонических MHR bone names;
+- проверяет, что все кости существующих coarse segment proxies присутствуют в каноническом каталоге;
+- извлекает сторону только из явного суффикса имени `_l/_r/_left/_right`;
+- выполняет только точное лексическое сравнение имён после нормализации разделителей;
+- формирует индивидуальную очередь ручной проверки для каждой мышцы.
+
+Совпадение имени не назначает анатомическую группу, origin, insertion или MHR joint. Все такие поля остаются пустыми до проверки по источнику и поверхности. Coarse proxies не повышаются до анатомических привязок. Не выполняются coordinate conversion, surface projection, генерация геометрии или runtime deformation. MHR skeleton, bind pose, mesh и native Skin Weights неизменны.
+
+CI публикует JSON review queue как artifact. Этот этап — подготовка проверяемой очереди, а не утверждение о завершённой анатомической классификации.
