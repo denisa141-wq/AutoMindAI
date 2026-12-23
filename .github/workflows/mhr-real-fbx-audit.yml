@@ -18,6 +18,13 @@ on:
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_female_soft_tissue_calibration_workspace.py"
+      - "tools/build_mhr_muscle_surface_calibration_workspace.py"
+      - "assets/mhr_126_surface_calibration_queue.json"
+      - "tests/test_mhr_muscle_surface_calibration_workspace.py"
+      - "docs/MHR126_MUSCLE_SURFACE_CALIBRATION_WORKSPACE_RU.md"
+      - "tools/analyze_mhr126_parent_chain_weights.py"
+      - "tests/test_mhr126_parent_chain_weights.py"
+      - "docs/MHR126_PARENT_CHAIN_WEIGHT_REVIEW_RU.md"
       - "tools/build_anatomical_auxiliary_armature.py"
       - "assets/anatomical_auxiliary_bones_v1.json"
       - "tests/test_anatomical_auxiliary_bones_contract.py"
@@ -261,6 +268,14 @@ jobs:
             --registry assets/female_soft_tissue_anatomy_v1.json \
             --out "$RUNNER_TEMP/mhr-blender-report/female-soft-tissue-calibration"
 
+      - name: Build MHR muscle surface calibration workspace
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/build_mhr_muscle_surface_calibration_workspace.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --queue assets/mhr_126_surface_calibration_queue.json \
+            --out "$RUNNER_TEMP/mhr-blender-report/mhr-muscle-surface-calibration"
+
       - name: Install pytest for MHR regression tests
         run: python -m pip install --disable-pip-version-check pytest
 
@@ -300,6 +315,12 @@ jobs:
             --python tools/audit_mhr_126_deformation_inventory.py -- \
             --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
             --out "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json"
+
+      - name: Analyze MHR-126 parent-chain Skin Weight coverage (read-only)
+        run: |
+          python tools/analyze_mhr126_parent_chain_weights.py \
+            --input "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json" \
+            --out "$RUNNER_TEMP/mhr-blender-report/mhr126_parent_chain_weight_review.json"
 
       - name: Verify facial review images and editable MHR GLB exist
         run: |
@@ -354,6 +375,12 @@ jobs:
       - name: Test female soft-tissue calibration workspace safety
         run: python -m pytest -q tests/test_female_soft_tissue_calibration_workspace.py
 
+      - name: Test MHR muscle surface calibration workspace safety
+        run: python -m pytest -q tests/test_mhr_muscle_surface_calibration_workspace.py
+
+      - name: Test MHR parent-chain weight review
+        run: python -m pytest -q tests/test_mhr126_parent_chain_weights.py
+
       - name: Test semantic parent-chain resolver
         run: python -m pytest -q tests/test_mhr_parent_chain.py
 
@@ -402,6 +429,9 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr-muscle-surface-calibration/mhr_126_muscle_surface_calibration_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr-muscle-surface-calibration/mhr_126_muscle_surface_calibration_template.json
+            ${{ runner.temp }}/mhr-blender-report/mhr126_parent_chain_weight_review.json
           if-no-files-found: warn
           compression-level: 0
           retention-days: 30
