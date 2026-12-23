@@ -17,7 +17,9 @@ class AndroidHardwareTelemetryTest {
             batterySaverStateKnown = true,
             powerStateKnown = true,
             onBattery = false,
-            thermalState = AndroidHardwareCollector.THERMAL_NORMAL
+            thermalState = AndroidHardwareCollector.THERMAL_NORMAL,
+            gpuTemperatureCelsius = 74.2,
+            storageTemperatureCelsius = null
         )
 
         val json = snapshot.toTelemetryJson(collectedAtEpochMs = 1234L)
@@ -29,6 +31,8 @@ class AndroidHardwareTelemetryTest {
         assertTrue(json.contains("\"dedicated_gpu_memory_mb\":null"))
         assertTrue(json.contains("\"gpu_compute_available\":false"))
         assertTrue(json.contains("\"thermal_state\":\"normal\""))
+        assertTrue(json.contains("\"gpu_temperature_celsius\":74.2"))
+        assertTrue(json.contains("\"storage_temperature_celsius\":null"))
     }
 
     @Test
