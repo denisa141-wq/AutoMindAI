@@ -460,6 +460,22 @@ void UFaceCurveDriverComponent::ClearExternalFaceCurves()
     ExternalFaceCurves.Reset();
 }
 
+void UFaceCurveDriverComponent::SetExternalMhrGaze(float Horizontal, float Vertical)
+{
+    ExternalMhrGazeHorizontal = FMath::IsFinite(Horizontal)
+        ? FMath::Clamp(Horizontal, -1.0f, 1.0f) : 0.0f;
+    ExternalMhrGazeVertical = FMath::IsFinite(Vertical)
+        ? FMath::Clamp(Vertical, -1.0f, 1.0f) : 0.0f;
+    bExternalMhrGazeActive = true;
+}
+
+void UFaceCurveDriverComponent::ClearExternalMhrGaze()
+{
+    ExternalMhrGazeHorizontal = 0.0f;
+    ExternalMhrGazeVertical = 0.0f;
+    bExternalMhrGazeActive = false;
+}
+
 TArray<FString> UFaceCurveDriverComponent::GetConfigurationWarnings() const
 {
     TArray<FString> Warnings;
@@ -631,10 +647,14 @@ void UFaceCurveDriverComponent::EvaluateGaze(float DeltaTime)
         Current = FMath::FInterpTo(Current, Target, Dt, Speed);
     };
 
-    Smooth(GazeParameters.LeftYawDegrees, TargetGazeParameters.LeftYawDegrees);
-    Smooth(GazeParameters.LeftPitchDegrees, TargetGazeParameters.LeftPitchDegrees);
-    Smooth(GazeParameters.RightYawDegrees, TargetGazeParameters.RightYawDegrees);
-    Smooth(GazeParameters.RightPitchDegrees, TargetGazeParameters.RightPitchDegrees);
+    // MHR gaze is an additive normalized layer. The host gaze protocol remains
+    // the base target; this component remains the sole smoothed gaze output.
+    const float MhrYawDegrees = bExternalMhrGazeActive ? ExternalMhrGazeHorizontal * 25.0f : 0.0f;
+    const float MhrPitchDegrees = bExternalMhrGazeActive ? ExternalMhrGazeVertical * 15.0f : 0.0f;
+    Smooth(GazeParameters.LeftYawDegrees, TargetGazeParameters.LeftYawDegrees + MhrYawDegrees);
+    Smooth(GazeParameters.LeftPitchDegrees, TargetGazeParameters.LeftPitchDegrees + MhrPitchDegrees);
+    Smooth(GazeParameters.RightYawDegrees, TargetGazeParameters.RightYawDegrees + MhrYawDegrees);
+    Smooth(GazeParameters.RightPitchDegrees, TargetGazeParameters.RightPitchDegrees + MhrPitchDegrees);
     Smooth(GazeParameters.BlinkLeft, TargetGazeParameters.BlinkLeft);
     Smooth(GazeParameters.BlinkRight, TargetGazeParameters.BlinkRight);
     Smooth(GazeParameters.AmbientLuminance, TargetGazeParameters.AmbientLuminance);
