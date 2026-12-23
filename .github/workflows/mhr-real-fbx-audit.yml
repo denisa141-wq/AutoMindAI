@@ -116,7 +116,6 @@ jobs:
             "https://ftp.nluug.nl/pub/graphics/blender/release/"
             "https://mirror.clarkson.edu/blender/release/"
             "https://mirrors.ocf.berkeley.edu/blender/release/"
-            "https://ftp.halifax.rwth-aachen.de/blender/release/"
             "https://download.blender.org/release/"
           )
           mkdir -p "$RUNNER_TEMP/blender-download" "$RUNNER_TEMP/blender"
@@ -124,7 +123,7 @@ jobs:
           for host in "${hosts[@]}"; do
             echo "Trying Blender release mirror: $host"
             rm -f "$RUNNER_TEMP/blender-download/$archive"
-            if ! curl --fail --location --silent --show-error --connect-timeout 20 --max-time 900 --retry 2 --retry-all-errors --retry-delay 3 "$host/Blender5.3/$archive" -o "$RUNNER_TEMP/blender-download/$archive"; then
+            if ! curl --fail --location --silent --show-error --connect-timeout 10 --max-time 180 --speed-time 30 --speed-limit 102400 --retry 0 "$host/Blender5.3/$archive" -o "$RUNNER_TEMP/blender-download/$archive"; then
               echo "::warning::Blender archive download failed from $host"
               continue
             fi
