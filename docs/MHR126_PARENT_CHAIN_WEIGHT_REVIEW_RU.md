@@ -1,12 +1,63 @@
-# MHR-126 parent-chain Skin Weight coverage
+# MHR-126: проверка parent-chain и Skin Weights
 
-This diagnostic consumes the canonical read-only Blender inventory for official MHR LOD0. It distinguishes a deform-enabled bone with no direct positive influence but weighted descendants from a zero-influence bone whose descendant chain also has no weighted bones.
+Источник: read-only Blender inventory официального Meta MHR v1.0.1 LOD0, armature `body_world`, mesh `body_mesh`. Проверка выполнена по 126 deform-enabled костям.
 
-Observed in the current inventory: 26 deform-enabled bones have no direct body_mesh influence. Eleven have weighted descendants in the same armature hierarchy; fifteen do not. Examples include foot, arm and leg parent segments on the first category. Tongue, eye and null/helper chains appear in the second category. These are structural observations only, not anatomical conclusions.
+## Итог
 
-The tool validates the 126-bone count, parent references and hierarchy acyclicity. It never writes to the FBX, armature, bind pose, mesh, vertex groups or Skin Weights. It does not create missing weights. A zero-weight parent can still be an important transform in the chain, and a chain with no weighted descendants may belong to another mesh/LOD or an export/control contract.
+- 126 костей; 100 имеют прямое положительное влияние на вершины.
+- 26 deform-enabled костей не имеют прямого влияния.
+- 11 из этих 26 имеют взвешенных потомков в той же иерархии.
+- 15 не имеют взвешенных потомков.
+- Все 73 639 вершин имеют положительные веса; отрицательных и нечисловых весов нет.
+- Сумма весов на вершину находится в диапазоне 0.999999953–1.000000048.
+- Иерархия проходит проверку ссылок родителей и циклов.
 
-Run:
-```bash
-python tools/analyze_mhr126_parent_chain_weights.py --input mhr_126_deformation_inventory.json --out mhr126_parent_chain_weight_review.json
-```
+## 11 костей с взвешенными потомками
+
+| Кость | Родитель | Число потомков | Взвешенные потомки (сокращённо) |
+|---|---|---:|---|
+| `c_neck` | `c_spine3` | 16 | `c_head`, `c_jaw`, `c_neck_twist1_proc` |
+| `l_foot` | `l_lowleg` | 4 | `l_ball`, `l_subtalar`, `l_talocrural`, `l_transversetarsal` |
+| `r_foot` | `r_lowleg` | 4 | `r_ball`, `r_subtalar`, `r_talocrural`, `r_transversetarsal` |
+| `l_lowarm` | `l_uparm` | 28 | запястье, кисть, пальцы и twist-потомки |
+| `r_lowarm` | `r_uparm` | 28 | запястье, кисть, пальцы и twist-потомки |
+| `l_thumb0` | `l_wrist` | 4 | `l_thumb1`, `l_thumb2`, `l_thumb3`, `l_thumb_null` |
+| `r_thumb0` | `r_wrist` | 4 | `r_thumb1`, `r_thumb2`, `r_thumb3`, `r_thumb_null` |
+| `l_uparm` | `l_clavicle` | 34 | плечо/предплечье, кисть, пальцы и twist-потомки |
+| `r_uparm` | `r_clavicle` | 34 | плечо/предплечье, кисть, пальцы и twist-потомки |
+| `l_upleg` | `root` | 15 | `l_lowleg`, суставы стопы и twist-потомки |
+| `r_upleg` | `root` | 15 | `r_lowleg`, суставы стопы и twist-потомки |
+
+Эти кости участвуют в родительской трансформационной цепи для взвешенных потомков. Отсутствие собственной группы весов не является основанием удалять их или добавлять им веса.
+
+## 15 костей без взвешенных потомков
+
+| Кость | Родитель | Потомков |
+|---|---|---:|
+| `c_head_null` | `c_head` | 0 |
+| `c_jaw_null` | `c_jaw` | 0 |
+| `c_neck_twist0_proc` | `c_neck` | 0 |
+| `c_teeth` | `c_jaw` | 0 |
+| `c_tongue0` | `c_jaw` | 4 |
+| `c_tongue1` | `c_tongue0` | 3 |
+| `c_tongue2` | `c_tongue1` | 2 |
+| `c_tongue3` | `c_tongue2` | 1 |
+| `c_tongue4` | `c_tongue3` | 0 |
+| `l_eye` | `c_head` | 1 |
+| `l_eye_null` | `l_eye` | 0 |
+| `r_eye` | `c_head` | 1 |
+| `r_eye_null` | `r_eye` | 0 |
+| `l_upleg_twist0_proc` | `l_upleg` | 0 |
+| `r_upleg_twist0_proc` | `r_upleg` | 0 |
+
+Важно: класс «без взвешенных потомков» не означает «без потомков». Например, цепочка языка содержит дочерние кости, но ни одна из них не имеет прямого положительного влияния в проверенном body_mesh. Глаза и null/helper-кости также могут обслуживать отдельные контролы, объекты или экспортные соглашения. Это требует отдельной проверки владения объектами и runtime-контрактов.
+
+## Решение по безопасности
+
+1. Не удалять ни одну из 26 костей на основании этого отчёта.
+2. Не генерировать веса для языка, глаз, стоп, twist- или helper-костей.
+3. Не менять FBX, bind pose, иерархию, vertex groups или Skin Weights.
+4. Следующим отдельным этапом проверить объекты/меши и runtime-потребителей глаз, зубов и языка, затем проверить анимацию в Unreal Engine 5.6 на временной копии.
+5. Считать UE 5.6 интеграцию неподтверждённой до успешной нативной сборки и импорта.
+
+Структурный parent-chain анализ не устанавливает анатомическую функцию, корректность деформации, наличие отдельных мешей или совместимость с Unreal Engine.
