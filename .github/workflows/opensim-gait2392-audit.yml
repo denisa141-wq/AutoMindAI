@@ -1,0 +1,40 @@
+name: OpenSim Gait2392 Reference Audit
+
+on:
+  pull_request:
+    paths:
+      - "tools/import_opensim_muscle_paths.py"
+      - "tools/validate_opensim_gait2392.py"
+      - "tests/test_opensim_muscle_path_import.py"
+      - ".github/workflows/opensim-gait2392-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/import_opensim_muscle_paths.py"
+      - "tools/validate_opensim_gait2392.py"
+      - "tests/test_opensim_muscle_path_import.py"
+      - ".github/workflows/opensim-gait2392-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gait2392-reference-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile importer and validator
+        run: python -m py_compile tools/import_opensim_muscle_paths.py tools/validate_opensim_gait2392.py
+      - name: Run importer unit tests
+        run: python -m unittest -v tests.test_opensim_muscle_path_import
+      - name: Download and validate official Gait2392 variants
+        run: python tools/validate_opensim_gait2392.py --out build/opensim/gait2392_reference_inventory.json
+      - name: Upload reference inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: opensim-gait2392-reference-inventory
+          path: build/opensim/gait2392_reference_inventory.json
+          if-no-files-found: error
