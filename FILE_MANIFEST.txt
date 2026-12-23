@@ -260,6 +260,7 @@ docs/METAHUMAN_COMPANION_INTEGRATION.md
 docs/MHR126_MUSCLE_BINDING_LOADER_RU.md
 docs/MHR126_MUSCLE_BINDING_RU.md
 docs/MHR126_MUSCLE_SURFACE_CALIBRATION_WORKSPACE_RU.md
+docs/MHR126_PARENT_CHAIN_WEIGHT_REVIEW_RU.md
 docs/MHR126_EYES_TEETH_TONGUE_AUDIT_RU.md
 docs/MHR126_SEMANTIC_WEIGHT_REVIEW_RU.md
 docs/MHR_126_DEFORMATION_INVENTORY_RU.md
@@ -668,6 +669,7 @@ tests/test_glb_node_hierarchy_audit.py
 tests/test_glb_transform_roundtrip.py
 tests/test_legacy_66bone_history_audit.py
 tests/test_legacy_history_purge_workflow.py
+tests/test_mhr126_parent_chain_weights.py
 tests/test_mhr126_semantic_weight_review.py
 tests/test_mhr_126_deformation_inventory_contract.py
 tests/test_mhr_bone_name_catalog_contract.py
@@ -723,6 +725,7 @@ tests/windows_device_inventory_test.cpp
 tests/windows_hardware_inventory_test.cpp
 third_party/LibreHardwareMonitor/README.md
 third_party/open_anatomy/ATTRIBUTION.md
+tools/analyze_mhr126_parent_chain_weights.py
 tools/anatomy/audit_tmj_coordinate_frame.py
 tools/anatomy/landmark_registration.py
 tools/anatomy/skull_pair_guard.py
