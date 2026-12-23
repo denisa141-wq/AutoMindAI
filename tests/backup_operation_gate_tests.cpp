@@ -6,6 +6,14 @@
 
 using automind::backup::BackupOperationGate;
 
+namespace {
+void verify_recursive_acquisition(BackupOperationGate& gate) {
+    auto nested = gate.try_acquire();
+    assert(nested.has_value());
+    assert(nested->owns_lock());
+}
+} // namespace
+
 int main() {
     BackupOperationGate gate;
     auto first = gate.acquire();
@@ -20,11 +28,7 @@ int main() {
     assert(other_thread_was_blocked.load());
 
     // Recursive acquisition supports nested manager calls such as restore -> verify.
-    auto nested = gate.try_acquire();
-    assert(nested.has_value());
-    assert(nested->owns_lock());
-
-    nested.reset();
+    verify_recursive_acquisition(gate);
     first.unlock();
 
     auto after_release = gate.try_acquire();

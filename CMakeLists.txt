@@ -1,4 +1,9 @@
 cmake_minimum_required(VERSION 3.20)
+# CMake 3.29+ changed how duplicate library dependencies are de-duplicated.
+# Use the modern behavior when available while retaining the 3.20 baseline.
+if(POLICY CMP0156)
+    cmake_policy(SET CMP0156 NEW)
+endif()
 project(AutoMindAI VERSION 0.28.0 LANGUAGES CXX)
 
 include(CTest)

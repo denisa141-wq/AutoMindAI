@@ -13,7 +13,8 @@ class FakeTransport final:public IHttpTransport{
 public:
  HttpResponse post(const HttpRequest& r)override{request=r;++calls;return response;}
  HttpResponse post_cancellable(const HttpRequest& r,std::stop_token token)override{
-  if(token.stop_requested())return {0,{},"cancelled"};return post(r);
+  if (token.stop_requested()) return {0, {}, "cancelled"};
+  return post(r);
  }
  HttpRequest request; HttpResponse response{200,R"({"content":[{"type":"thinking","thinking":"hidden"},{"type":"text","text":"Hello "},{"type":"text","text":"Claude"}]})"};int calls{0};
 };
