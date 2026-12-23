@@ -15,7 +15,7 @@ namespace automind::anatomy {
     std::string& error);
 
 // Combined M10 -> M9 evaluation. M10 computes activation-dependent mechanics;
-// M9 applies the resulting displacement through the existing skin weight.
+// M9 applies a caller-supplied muscle-surface influence mask, not MHR Skin Weights.
 struct MuscleTendonDeformationResult final {
     MuscleTendonResult mechanics{};
     DeformationResult deformation{};

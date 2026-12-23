@@ -41,7 +41,7 @@ int main() {
     // M10 calculates 50 N and caps tissue displacement at 1 cm.
     assert(std::abs(combined.mechanics.muscleForceN - 50.0) < 1e-12);
     assert(std::abs(combined.mechanics.softTissueDisplacementCm - 1.0) < 1e-12);
-    // M9 applies skin weight once (0.8 cm), not activation a second time (0.4 cm).
+    // M9 applies the caller-supplied surface influence once, not skeletal Skin Weights.
     assert(std::abs(combined.deformation.displacementMagnitudeCm - 0.8) < 1e-12);
     assert(std::abs(combined.deformation.positionCm.y - 2.8) < 1e-12);
 

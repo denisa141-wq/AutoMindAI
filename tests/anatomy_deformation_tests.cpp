@@ -4,10 +4,13 @@
 #include <cmath>
 #include <limits>
 #include <string>
+#include <vector>
 
 using automind::anatomy::DeformationKernel;
 using automind::anatomy::DeformationResult;
 using automind::anatomy::DeformationSample;
+using automind::anatomy::SurfaceDeformationKernel;
+using automind::anatomy::SurfaceVertexSample;
 
 int main() {
     std::string error;
@@ -18,13 +21,13 @@ int main() {
     assert(DeformationKernel::evaluate(sample, result, error));
     assert(result.positionCm.x == 1.0 && result.positionCm.y == 2.0 && result.positionCm.z == 3.0);
 
-    // 2. Full activation and full weight reach, but never exceed, the cap.
+    // 2. Full activation and full surface influence reach, but never exceed, the cap.
     sample.activation = 1.0;
     assert(DeformationKernel::evaluate(sample, result, error));
     assert(std::abs(result.displacementMagnitudeCm - 2.0) < 1e-12);
     assert(std::abs(result.positionCm.y - 4.0) < 1e-12);
 
-    // 3. Partial skin weight scales displacement linearly.
+    // 3. Partial muscle-surface influence scales displacement linearly.
     sample.skinWeight = 0.25;
     assert(DeformationKernel::evaluate(sample, result, error));
     assert(std::abs(result.displacementMagnitudeCm - 0.5) < 1e-12);
@@ -40,7 +43,7 @@ int main() {
     assert(!DeformationKernel::evaluate(sample, result, error));
     assert(!error.empty());
 
-    // 6. Reject negative skin weights.
+    // 6. Reject negative surface influence weights.
     sample.activation = 1.0;
     sample.skinWeight = -0.1;
     assert(!DeformationKernel::evaluate(sample, result, error));
@@ -59,5 +62,29 @@ int main() {
     sample.maxDisplacementCm = 0.0;
     assert(DeformationKernel::evaluate(sample, result, error));
     assert(result.displacementMagnitudeCm == 0.0);
+
+    // 10. Batch evaluation applies distinct calibrated surface masks per vertex.
+    const std::vector<SurfaceVertexSample> batch{
+        {{0.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, 1.0, 0.0, 2.0},
+        {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, 1.0, 0.5, 2.0},
+        {{2.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, 1.0, 1.0, 2.0}
+    };
+    std::vector<DeformationResult> batchResults;
+    assert(SurfaceDeformationKernel::evaluateBatch(batch, batchResults, error));
+    assert(batchResults.size() == 3);
+    assert(batchResults[0].displacementMagnitudeCm == 0.0);
+    assert(std::abs(batchResults[1].displacementMagnitudeCm - 1.0) < 1e-12);
+    assert(std::abs(batchResults[2].displacementMagnitudeCm - 2.0) < 1e-12);
+
+    // 11. Batch failure is atomic and identifies the failing vertex.
+    auto invalidBatch = batch;
+    invalidBatch[1].surfaceInfluenceWeight = 1.5;
+    assert(!SurfaceDeformationKernel::evaluateBatch(invalidBatch, batchResults, error));
+    assert(batchResults.empty());
+    assert(error.find("surface vertex 1") != std::string::npos);
+
+    // 12. Empty batch is a valid no-op.
+    assert(SurfaceDeformationKernel::evaluateBatch({}, batchResults, error));
+    assert(batchResults.empty());
     return 0;
 }
