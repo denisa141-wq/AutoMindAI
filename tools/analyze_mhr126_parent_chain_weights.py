@@ -85,7 +85,7 @@ def main() -> int:
     args = parser.parse_args()
     report = analyze(json.loads(args.input.read_text(encoding="utf-8")))
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"PASS: {report['zero_influence_deform_bones']} zero-influence deform bones; "
           f"{report['zero_direct_weight_with_weighted_descendants']} have weighted descendants")
     return 0
