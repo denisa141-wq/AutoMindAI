@@ -19,11 +19,27 @@ def analyze(source: dict) -> dict:
 
     children = {name: [] for name in bones}
     for name, bone in bones.items():
+        if not isinstance(bone, dict):
+            raise ValueError(f"Invalid bone record for {name!r}")
         parent = bone.get("parent")
         if parent is not None:
-            if parent not in bones:
+            if not isinstance(parent, str) or parent not in bones:
                 raise ValueError(f"Unknown parent {parent!r} for {name!r}")
             children[parent].append(name)
+
+    # Validate every component, including weighted and non-deform helper chains.
+    state: dict[str, int] = {}  # 0/unseen, 1/on current path, 2/validated
+    for start in bones:
+        path: list[str] = []
+        current: str | None = start
+        while current is not None and state.get(current, 0) == 0:
+            state[current] = 1
+            path.append(current)
+            current = bones[current].get("parent")
+        if current is not None and state.get(current) == 1:
+            raise ValueError(f"Cycle detected in hierarchy at {current!r}")
+        for name in path:
+            state[name] = 2
 
     weighted = {
         name for name, bone in bones.items()
@@ -31,13 +47,10 @@ def analyze(source: dict) -> dict:
     }
 
     def get_descendants(start: str) -> list[str]:
-        found, active, visited = [], [start], {start}
+        found, active = [], [start]
         while active:
             current = active.pop()
             for child in children[current]:
-                if child in visited:
-                    raise ValueError(f"Cycle detected in hierarchy at {child!r}")
-                visited.add(child)
                 found.append(child)
                 active.append(child)
         return found
