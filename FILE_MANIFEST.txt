@@ -102,6 +102,7 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/AutoMi
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/CompanionSampleGameMode.cpp
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/CompanionSampleGameMode.h
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
+android/BUILDING.md
 android/app/build.gradle.kts
 android/app/src/androidTest/java/com/automindai/MainActivitySmokeTest.kt
 android/app/src/main/AndroidManifest.xml
