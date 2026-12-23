@@ -50,6 +50,18 @@ class AndroidSpeechPresentationContractTest {
         assertThrows(IllegalArgumentException::class.java) {
             AndroidSpeechPresentationContract.speechEnded("session", 0, "turn")
         }
+        val maximumSequence = AndroidSpeechPresentationContract.speechEnded(
+            "session", AndroidSpeechPresentationContract.MAX_SEQUENCE, "turn"
+        )
+        assertEquals(
+            AndroidSpeechPresentationContract.MAX_SEQUENCE,
+            maximumSequence.getLong("sequence")
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            AndroidSpeechPresentationContract.speechEnded(
+                "session", AndroidSpeechPresentationContract.MAX_SEQUENCE + 1, "turn"
+            )
+        }
         assertThrows(IllegalArgumentException::class.java) {
             AndroidSpeechPresentationContract.speechEnded("session", 1, " ")
         }
