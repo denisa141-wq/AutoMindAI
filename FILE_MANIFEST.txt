@@ -266,6 +266,7 @@ docs/MHR_LEGACY_ANATOMY_STAGING.md
 docs/MHR_MORPH_TARGET_INVENTORY.md
 docs/MHR_NATIVE_ASSET_VALIDATION_2026-12-21.md
 docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md
+docs/MHR_SHORT_BONE_WEIGHT_AUDIT_RU.md
 docs/MHR_SKELETON_TRANSFER_STAGE9.md
 docs/MHR_SURFACE_CALIBRATION_INVENTORY_RU.md
 docs/MUSCLE_ATTACHMENT_REGISTRY_STAGE1_RU.md
@@ -669,6 +670,7 @@ tests/test_mhr_muscle_surface_calibration_workspace.py
 tests/test_mhr_parent_chain.py
 tests/test_mhr_primary_rig_contract.py
 tests/test_mhr_rig_compatibility.py
+tests/test_mhr_short_bone_weights_contract.py
 tests/test_mhr_skeleton_transfer_contract.py
 tests/test_mhr_surface_calibration_queue.py
 tests/test_mhr_unreal_runtime_bridge.py
@@ -729,6 +731,7 @@ tools/audit_mhr_bind_pose.py
 tools/audit_mhr_fbx_glb_correspondence.py
 tools/audit_mhr_morph_targets.py
 tools/audit_mhr_rig_compatibility.py
+tools/audit_mhr_short_bone_weights.py
 tools/audit_nrrd_stl_coordinate_provenance.py
 tools/audit_oral_geometry.py
 tools/audit_skull_pair_symmetry.py

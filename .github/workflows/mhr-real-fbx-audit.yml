@@ -9,6 +9,9 @@ on:
       - "tools/blender_import_mhr_fbx.py"
       - "tools/audit_mhr_rig_compatibility.py"
       - "tools/render_mhr_skeleton_preview.py"
+      - "tools/audit_mhr_short_bone_weights.py"
+      - "tests/test_mhr_short_bone_weights_contract.py"
+      - "docs/MHR_SHORT_BONE_WEIGHT_AUDIT_RU.md"
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_female_soft_tissue_calibration_workspace.py"
@@ -294,6 +297,13 @@ jobs:
             --assets "$RUNNER_TEMP/mhr/assets" \
             --out "$RUNNER_TEMP/mhr-blender-report"
 
+      - name: Audit short MHR bone weights and disposable deformation (read-only)
+        run: |
+          blender --background --python-exit-code 1 \
+            --python tools/audit_mhr_short_bone_weights.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --out "$RUNNER_TEMP/mhr-blender-report/mhr_short_bone_weight_deformation_audit.json"
+
       - name: Verify facial review images and editable MHR GLB exist
         run: |
           python - "$RUNNER_TEMP/mhr-blender-report" <<'PY'
@@ -356,6 +366,9 @@ jobs:
       - name: Test canonical MHR rig and skin influence audit contract
         run: python -m pytest -q tests/test_mhr_primary_rig_contract.py
 
+      - name: Test MHR short-bone weight audit safety contract
+        run: python -m pytest -q tests/test_mhr_short_bone_weights_contract.py
+
       - name: Upload MHR FBX and native rig compatibility reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -383,6 +396,7 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_three_quarter.png
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_face_rear.png
             ${{ runner.temp }}/mhr-blender-report/mhr_skeleton_preview_report.json
+            ${{ runner.temp }}/mhr-blender-report/mhr_short_bone_weight_deformation_audit.json
             ${{ runner.temp }}/mhr-blender-report/mhr_primary_126_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_morph_skin_audit.json
             ${{ runner.temp }}/mhr-blender-report/mhr_fbx_glb_correspondence.json
