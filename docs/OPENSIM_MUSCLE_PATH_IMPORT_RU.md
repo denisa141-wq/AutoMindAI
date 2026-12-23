@@ -31,3 +31,16 @@ GitHub Actions `OpenSim Gait2354 Reference Audit` запускает unit tests,
 ## Безопасность
 
 Импортёр не меняет MHR-126, Bind Pose, mesh или исходные Skin Weights. Он не создаёт attachment coordinates для MHR. Ошибка размерности, NaN/Inf, отсутствие поддерживаемых muscle path components или повторяющиеся имена приводят к отказу импорта.
+
+
+## Проверка Gait2392
+
+`tools/validate_opensim_gait2392.py` загружает обе официальные parameterization модели Gait2392:
+- `gait2392_millard2012muscle.osim` — Millard2012EquilibriumMuscle;
+- `gait2392_thelen2003muscle.osim` — Thelen2003Muscle.
+
+Для каждой версии проверяется 92 уникальных muscle components и структура GeometryPath: 288 PathPoint, 26 ConditionalPathPoint, 8 MovingPathPoint. Варианты сохраняются раздельно: это разные модели параметров мышечной механики, а не 184 независимые мышцы.
+
+GitHub Actions `OpenSim Gait2392 Reference Audit` выполняет компиляцию Python-файлов, unit tests и скачивание/проверку обеих официальных моделей. JSON inventory публикуется как CI artifact.
+
+Результат остаётся `REFERENCE_PATH_INVENTORY_ONLY`. Он не включает OpenSim dynamic evaluation, PathWrap solver, преобразование координат, MHR mapping или runtime deformation.
