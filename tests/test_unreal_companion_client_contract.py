@@ -154,9 +154,16 @@ def main() -> int:
     # Multiple speech.visemes messages for one turn must accumulate without
     # resetting the queue; offsets stay relative to the single speech.started.
     speech_started = function_body(face, 'if (Type == TEXT("speech.started"))')
-    require("SpeechStartTime = GetWorld()->GetTimeSeconds();" in speech_started and
-            "QueuedVisemes.Reset();" in speech_started,
-            "A new speech turn must establish one shared time origin and clear old events.")
+    require('TEXT("playback_start_unix_ms")' in speech_started and
+            "FDateTime::UtcNow()" in speech_started and
+            "StartDeltaMs >= -1000.0 && StartDeltaMs <= 5000.0" in speech_started and
+            "SpeechStartTime = bHasScheduledStart" in speech_started and
+            "WorldNow + StartDeltaMs / 1000.0" in speech_started and
+            "static_cast<float>(WorldNow)" in speech_started and
+            "QueuedVisemes.Reset();" in speech_started and
+            "ExpectedSpeechBatchCount = 0;" in speech_started and
+            "LastSpeechBatchIndex = -1;" in speech_started,
+            "A new speech turn must establish one bounded shared playback time origin and clear old events.")
     require("BatchIndex != LastSpeechBatchIndex + 1" in face and
             "ExpectedSpeechBatchCount" in face,
             "Unreal must validate ordered, same-turn viseme batches.")
