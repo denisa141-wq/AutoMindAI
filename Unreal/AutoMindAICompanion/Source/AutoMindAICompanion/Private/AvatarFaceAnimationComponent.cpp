@@ -156,7 +156,21 @@ void UAvatarFaceAnimationComponent::ApplySpeechEventJson(const FString& Json)
     if (Type == TEXT("speech.started"))
     {
         ActiveSpeechTurnId = TurnId;
-        SpeechStartTime = GetWorld()->GetTimeSeconds();
+        const double WorldNow = GetWorld()->GetTimeSeconds();
+        double PlaybackStartUnixMs = 0.0;
+        const bool bHasScheduledStart = (*Payload)->TryGetNumberField(
+            TEXT("playback_start_unix_ms"), PlaybackStartUnixMs);
+        const FDateTime UtcNow = FDateTime::UtcNow();
+        const int64 UnixEpochTicks = FDateTime(1970, 1, 1).GetTicks();
+        const double UtcNowUnixMs =
+            static_cast<double>(UtcNow.GetTicks() - UnixEpochTicks) / 10000.0;
+        const double StartDeltaMs = PlaybackStartUnixMs - UtcNowUnixMs;
+        // Match the host's scheduled audio start; fall back safely for older clients
+        // or clock values outside the accepted synchronization window.
+        SpeechStartTime = bHasScheduledStart && FMath::IsFinite(PlaybackStartUnixMs) &&
+            StartDeltaMs >= -1000.0 && StartDeltaMs <= 5000.0
+            ? static_cast<float>(WorldNow + StartDeltaMs / 1000.0)
+            : static_cast<float>(WorldNow);
         QueuedVisemes.Reset();
         ExpectedSpeechBatchCount = 0;
         LastSpeechBatchIndex = -1;
@@ -210,7 +224,9 @@ void UAvatarFaceAnimationComponent::ApplySpeechEventJson(const FString& Json)
     static const TSet<FString> AllowedVisemes = {
         TEXT("sil"), TEXT("PP"), TEXT("FF"), TEXT("TH"), TEXT("DD"),
         TEXT("kk"), TEXT("CH"), TEXT("SS"), TEXT("nn"), TEXT("RR"),
-        TEXT("aa"), TEXT("E"), TEXT("ih"), TEXT("oh"), TEXT("ou")
+        TEXT("aa"), TEXT("E"), TEXT("ih"), TEXT("oh"), TEXT("ou"),
+        TEXT("RU_DENTAL"), TEXT("RU_PALATAL"), TEXT("RU_SIBILANT"),
+        TEXT("RU_POSTALVEOLAR"), TEXT("RU_VELAR"), TEXT("RU_TRILL"), TEXT("RU_LATERAL")
     };
 
     for (const TSharedPtr<FJsonValue>& Value : *Events)
@@ -441,6 +457,16 @@ void UAvatarFaceAnimationComponent::EvaluateSpeechVisemes()
         else if (V == TEXT("ih")) { Jaw = FMath::Max(Jaw, 0.25f * W); Smile = FMath::Max(Smile, 0.14f * W); }
         else if (V == TEXT("oh")) { Jaw = FMath::Max(Jaw, 0.46f * W); Funnel = FMath::Max(Funnel, 0.78f * W); }
         else if (V == TEXT("ou")) { Jaw = FMath::Max(Jaw, 0.25f * W); Pucker = FMath::Max(Pucker, 0.86f * W); }
+        // Russian articulation groups use the available generic tongue morphs.
+        // They are intentionally approximate; the MetaHuman path has dedicated
+        // tongue-control curves for these seven groups.
+        else if (V == TEXT("RU_DENTAL")) { Jaw = FMath::Max(Jaw, 0.16f * W); TongueUp = FMath::Max(TongueUp, 0.62f * W); }
+        else if (V == TEXT("RU_PALATAL")) { Jaw = FMath::Max(Jaw, 0.18f * W); TongueUp = FMath::Max(TongueUp, 0.48f * W); TongueOut = FMath::Max(TongueOut, 0.12f * W); }
+        else if (V == TEXT("RU_SIBILANT")) { Jaw = FMath::Max(Jaw, 0.12f * W); TongueCurl = FMath::Max(TongueCurl, 0.12f * W); }
+        else if (V == TEXT("RU_POSTALVEOLAR")) { Jaw = FMath::Max(Jaw, 0.20f * W); Pucker = FMath::Max(Pucker, 0.16f * W); Funnel = FMath::Max(Funnel, 0.12f * W); TongueUp = FMath::Max(TongueUp, 0.22f * W); }
+        else if (V == TEXT("RU_VELAR")) { Jaw = FMath::Max(Jaw, 0.24f * W); TongueDown = FMath::Max(TongueDown, 0.12f * W); }
+        else if (V == TEXT("RU_TRILL")) { Jaw = FMath::Max(Jaw, 0.20f * W); TongueCurl = FMath::Max(TongueCurl, 0.50f * W); }
+        else if (V == TEXT("RU_LATERAL")) { Jaw = FMath::Max(Jaw, 0.16f * W); TongueOut = FMath::Max(TongueOut, 0.12f * W); TongueCurl = FMath::Max(TongueCurl, 0.15f * W); }
     }
     TargetInput.JawOpen = Jaw;
     TargetInput.MouthPucker = Pucker;
@@ -526,8 +552,8 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Add(TEXT("jawOpen"), CurrentInput.Surprise);
     Add(TEXT("browInnerUpLeft"), FMath::Max(CurrentInput.Surprise, FMath::Max(CurrentInput.Empathy, CurrentInput.Interest)));
     Add(TEXT("browInnerUpRight"), FMath::Max3(CurrentInput.Surprise, CurrentInput.Empathy, CurrentInput.Interest));
-    Add(TEXT("eyeBlinkLeft"), CurrentInput.Fatigue);
-    Add(TEXT("eyeBlinkRight"), CurrentInput.Fatigue);
+    // Fatigue must not drive the blink morph as a sustained value.
+    // Blinking is owned exclusively by the automatic/manual blink controller.
     Add(TEXT("browDownLeft"), CurrentInput.Motivation);
     Add(TEXT("browDownRight"), CurrentInput.Motivation);
     Add(TEXT("mouthPucker"), CurrentInput.Curiosity);
