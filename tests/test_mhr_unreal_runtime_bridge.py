@@ -92,6 +92,31 @@ class MhrUnrealRuntimeBridgeTests(unittest.TestCase):
         self.assertIn("AvailableCurveNames", self.bridge_cpp)
         self.assertIn("Available.Contains(*CurveName)", self.bridge_cpp)
 
+    def test_mhr_semantic_mode_routes_gaze_through_existing_face_writer(self):
+        submit = self.bridge_cpp.split(
+            "bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients", 1
+        )[1].split(
+            "bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame", 1
+        )[0]
+        self.assertIn("AvatarFaceComponent->SetGaze(Horizontal, Vertical)", submit)
+        self.assertIn("SafeSignedWeight(Coefficients[16])", submit)
+        self.assertIn("SafeSignedWeight(Coefficients[17])", submit)
+        self.assertIn("SafeSignedWeight(Coefficients[18])", submit)
+        self.assertIn("SafeSignedWeight(Coefficients[19])", submit)
+        self.assertIn("SafeSignedWeight(Coefficients[14])", submit)
+        self.assertIn("SafeSignedWeight(Coefficients[15])", submit)
+        self.assertIn("SafeSignedWeight(Coefficients[20])", submit)
+        self.assertIn("SafeSignedWeight(Coefficients[21])", submit)
+        self.assertIn("AvatarFaceComponent->SetExternalMorphWeights(MorphWeights)", submit)
+
+    def test_mhr_semantic_clear_resets_gaze_on_existing_face_writer(self):
+        clear = self.bridge_cpp.split(
+            "void UMhrExpressionRuntimeComponent::ClearExpression", 1
+        )[1].split(
+            "TArray<FString> UMhrExpressionRuntimeComponent::GetMetaHumanCurveInventoryWarnings", 1
+        )[0]
+        self.assertIn("AvatarFaceComponent->SetGaze(0.0f, 0.0f)", clear)
+
     def test_submit_expression_coefficients_has_no_validation_only_code(self):
         submit = self.bridge_cpp.split(
             "bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients", 1

@@ -301,6 +301,19 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
                 TEXT("AutoMindAI MHR: AvatarFaceAnimationComponent has no FaceMesh assigned."));
             return false;
         }
+        // Route MHR gaze through the existing AvatarFaceAnimationComponent
+        // writer. Positive horizontal is screen-right, matching SetGaze().
+        // MHR order: 14/15 down L/R, 16/17 left L/R, 18/19 right L/R,
+        // 20/21 up L/R. Average both eyes to avoid asymmetric drift.
+        const float Horizontal = FMath::Clamp(
+            ((SafeSignedWeight(Coefficients[16]) + SafeSignedWeight(Coefficients[17])) -
+             (SafeSignedWeight(Coefficients[18]) + SafeSignedWeight(Coefficients[19]))) * 0.5f,
+            -1.0f, 1.0f);
+        const float Vertical = FMath::Clamp(
+            ((SafeSignedWeight(Coefficients[20]) + SafeSignedWeight(Coefficients[21])) -
+             (SafeSignedWeight(Coefficients[14]) + SafeSignedWeight(Coefficients[15]))) * 0.5f,
+            -1.0f, 1.0f);
+        AvatarFaceComponent->SetGaze(Horizontal, Vertical);
         AvatarFaceComponent->SetExternalMorphWeights(MorphWeights);
         return true;
     }
@@ -426,7 +439,11 @@ void UMhrExpressionRuntimeComponent::ClearExpression()
     ResolveTargetComponents();
     if (OutputMode == EMhrExpressionOutput::AvatarMorphTargets)
     {
-        if (AvatarFaceComponent) AvatarFaceComponent->ClearExternalMorphWeights();
+        if (AvatarFaceComponent)
+        {
+            AvatarFaceComponent->ClearExternalMorphWeights();
+            AvatarFaceComponent->SetGaze(0.0f, 0.0f);
+        }
         return;
     }
     if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
