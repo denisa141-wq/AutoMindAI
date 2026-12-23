@@ -2,32 +2,32 @@
 
 ## Назначение
 
-`tools/import_opensim_muscle_paths.py` извлекает из OpenSim XML перечень мышечно-сухожильных компонентов, типы точек пути, их исходные parent frames, исходные координаты и ссылки на PathWrap. Это слой источников и инвентаризации, а не физическая привязка к MHR.
+`tools/import_opensim_muscle_paths.py` извлекает мышечно-сухожильные компоненты, типы точек пути, исходные parent frames, координаты, динамические свойства MovingPathPoint/ConditionalPathPoint и ссылки на PathWrap. Координаты не преобразуются, автоматической привязки к MHR нет.
 
-Пример источника: OpenSim Gait2354/Gait2392. Официальное описание Gait2392 указывает 92 musculotendon actuators, представляющих 76 мышц; Gait2354 — упрощённый вариант с 54 actuators. Это модели преимущественно нижних конечностей и туловища, не полный анатомический каталог всего тела.
+## Проверка на официальной модели
 
-## Запуск
+`tools/validate_opensim_gait2354.py` загружает официальный `gait2354_simbody.osim` из opensim-org/opensim-models и проверяет:
+- 54 уникальных мышечных компонента;
+- 150 PathPoint, 12 ConditionalPathPoint, 4 MovingPathPoint;
+- единицы длины meters;
+- отсутствие преобразования координат и включения runtime deformation.
 
-```bash
-python tools/import_opensim_muscle_paths.py --model gait2354_simbody.osim --out build/opensim_muscle_paths.json
-python -m unittest tests.test_opensim_muscle_path_import -v
-```
+GitHub Actions `OpenSim Gait2354 Reference Audit` запускает unit tests, py_compile и эту проверку на реальном файле. Отчёт сохраняется как artifact.
 
-## Границы интеграции
+## Ограничения
 
-- Координаты остаются в исходных OpenSim parent frames и единицах.
-- Никакого автоматического сопоставления OpenSim body names с MHR bone names нет.
-- MovingPathPoint и ConditionalPathPoint экспортируются как типизированные точки; их кинематика требует вычисления в OpenSim.
-- PathWrap ссылки сохраняются, но их динамическая геометрия не пересчитывается этим импортёром.
-- Выходной JSON помечен `REFERENCE_PATH_INVENTORY_ONLY`; он не принимается M9/M10 и не включает runtime deformation.
-- Для переноса на MHR требуется отдельная регистрация систем координат, анатомическая проверка каждой структуры и surface projection на disposable LOD0 duplicate.
+- MovingPathPoint и ConditionalPathPoint сохраняют скалярные свойства и socket-ссылки, но не вычисляются.
+- PathWrap refs сохраняются, но геометрия обёртывания не вычисляется.
+- Выход имеет статус `REFERENCE_PATH_INVENTORY_ONLY`; он не принимается M9/M10 и не включает runtime deformation.
+- Для переноса на MHR нужны отдельная регистрация систем координат, анатомическая проверка каждой структуры и surface projection на disposable LOD0 duplicate.
+- Gait2354 — модель преимущественно нижних конечностей и туловища, не полный каталог мышц человека.
 
 ## Источники и лицензии
 
-- OpenSim Gait2392/Gait2354 documentation: https://opensimconfluence.atlassian.net/wiki/spaces/OpenSim/pages/53086215/Gait+2392+and+2354+Models
-- Official model repository: https://github.com/opensim-org/opensim-models
-- Условия распространения проверять по credits/license внутри конкретного .osim и репозитория. Наличие модели в OpenSim не означает автоматического разрешения включать её данные в коммерческий пакет без атрибуции.
+- Официальная модель: https://github.com/opensim-org/opensim-models/tree/master/Models/Gait2354_Simbody
+- Документация Gait2392/Gait2354: https://opensimconfluence.atlassian.net/wiki/spaces/OpenSim/pages/53086215/Gait+2392+and+2354+Models
+- В credits модели указана Creative Commons Attribution 3.0; сохранять авторство и публикации при использовании данных. Перед включением в релиз повторно проверять credits конкретного исходного файла.
 
 ## Безопасность
 
-Импортёр не меняет MHR-126, Bind Pose, mesh или Skin Weights. Он не создаёт attachment coordinates для MHR. Ошибка размерности, NaN/Inf, отсутствие поддерживаемых muscle path components или повторяющиеся имена приводят к отказу импорта.
+Импортёр не меняет MHR-126, Bind Pose, mesh или исходные Skin Weights. Он не создаёт attachment coordinates для MHR. Ошибка размерности, NaN/Inf, отсутствие поддерживаемых muscle path components или повторяющиеся имена приводят к отказу импорта.
