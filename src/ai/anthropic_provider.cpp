@@ -65,12 +65,20 @@ private:
                 unsigned cp = 0;
                 for (int i=0;i<4;++i) {
                     const char h=s_[p_++]; int d=h>='0'&&h<='9'?h-'0':h>='a'&&h<='f'?h-'a'+10:h>='A'&&h<='F'?h-'A'+10:-1;
-                    if (d<0) return false; cp=(cp<<4)|static_cast<unsigned>(d);
+                    if (d < 0) return false;
+                    cp = (cp << 4) | static_cast<unsigned>(d);
                 }
                 if (cp>=0xd800 && cp<=0xdbff) {
                     if (p_+6>s_.size() || s_[p_]!='\\' || s_[p_+1]!='u') return false;
                     p_+=2; unsigned low=0;
-                    for(int i=0;i<4;++i) { const char h=s_[p_++]; int d=h>='0'&&h<='9'?h-'0':h>='a'&&h<='f'?h-'a'+10:h>='A'&&h<='F'?h-'A'+10:-1; if(d<0)return false; low=(low<<4)|static_cast<unsigned>(d); }
+                    for (int i = 0; i < 4; ++i) {
+                        const char h = s_[p_++];
+                        const int d = h >= '0' && h <= '9' ? h - '0' :
+                            h >= 'a' && h <= 'f' ? h - 'a' + 10 :
+                            h >= 'A' && h <= 'F' ? h - 'A' + 10 : -1;
+                        if (d < 0) return false;
+                        low = (low << 4) | static_cast<unsigned>(d);
+                    }
                     if(low<0xdc00 || low>0xdfff) return false;
                     cp=0x10000+((cp-0xd800)<<10)+(low-0xdc00);
                 } else if (cp>=0xdc00 && cp<=0xdfff) return false;
@@ -82,7 +90,9 @@ private:
         return false;
     }
     bool value(Json& out, unsigned depth) {
-        if (depth>64) return false; ws(); if(p_>=s_.size()) return false;
+        if (depth > 64) return false;
+        ws();
+        if (p_ >= s_.size()) return false;
         if(s_[p_]=='"') { std::string v; if(!string(v))return false; out.value=std::move(v); return true; }
         if(s_[p_]=='{') {
             ++p_; Json::Object o; ws(); if(take('}')){out.value=std::move(o);return true;}
@@ -109,7 +119,10 @@ private:
 
 const Json* field(const Json& j, const std::string& key) {
     const auto* o=std::get_if<Json::Object>(&j.value); if(!o)return nullptr;
-    for(const auto& item:*o) if(item.first==key)return &item.second; return nullptr;
+    for (const auto& item : *o) {
+        if (item.first == key) return &item.second;
+    }
+    return nullptr;
 }
 std::string escape(const std::string& s) {
     std::ostringstream o;
