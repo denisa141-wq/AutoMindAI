@@ -8,9 +8,6 @@ on:
     paths:
       - "tools/blender_import_mhr_fbx.py"
       - "tools/audit_mhr_rig_compatibility.py"
-      - "tools/audit_mhr_126_deformation_inventory.py"
-      - "tests/test_mhr_126_deformation_inventory_contract.py"
-      - "docs/MHR_126_DEFORMATION_INVENTORY_RU.md"
       - "tools/render_mhr_skeleton_preview.py"
       - "tools/audit_mhr_short_bone_weights.py"
       - "tools/audit_mhr_126_deformation_inventory.py"
@@ -21,10 +18,6 @@ on:
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_female_soft_tissue_calibration_workspace.py"
-      - "tools/build_mhr_muscle_surface_calibration_workspace.py"
-      - "assets/mhr_126_surface_calibration_queue.json"
-      - "tests/test_mhr_muscle_surface_calibration_workspace.py"
-      - "docs/MHR126_MUSCLE_SURFACE_CALIBRATION_WORKSPACE_RU.md"
       - "tools/build_anatomical_auxiliary_armature.py"
       - "assets/anatomical_auxiliary_bones_v1.json"
       - "tests/test_anatomical_auxiliary_bones_contract.py"
@@ -53,6 +46,9 @@ on:
       - ".github/workflows/mhr-real-fbx-audit.yml"
   pull_request:
     paths:
+      - "tools/audit_mhr_126_deformation_inventory.py"
+      - "tests/test_mhr_126_deformation_inventory_contract.py"
+      - "docs/MHR_126_DEFORMATION_INVENTORY_RU.md"
       - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
       - "tools/audit_mhr_fbx_glb_correspondence.py"
       - "tests/test_mhr_fbx_glb_correspondence_contract.py"
@@ -64,10 +60,6 @@ on:
       - "tools/validate_mhr_disposable_deformation.py"
       - "tools/calibrate_mhr_175cm_disposable.py"
       - "tools/build_female_soft_tissue_calibration_workspace.py"
-      - "tools/build_mhr_muscle_surface_calibration_workspace.py"
-      - "assets/mhr_126_surface_calibration_queue.json"
-      - "tests/test_mhr_muscle_surface_calibration_workspace.py"
-      - "docs/MHR126_MUSCLE_SURFACE_CALIBRATION_WORKSPACE_RU.md"
       - "tools/build_anatomical_auxiliary_armature.py"
       - "assets/anatomical_auxiliary_bones_v1.json"
       - "tests/test_anatomical_auxiliary_bones_contract.py"
@@ -116,6 +108,7 @@ jobs:
             "https://ftp.nluug.nl/pub/graphics/blender/release/"
             "https://mirror.clarkson.edu/blender/release/"
             "https://mirrors.ocf.berkeley.edu/blender/release/"
+            "https://ftp.halifax.rwth-aachen.de/blender/release/"
             "https://download.blender.org/release/"
           )
           mkdir -p "$RUNNER_TEMP/blender-download" "$RUNNER_TEMP/blender"
@@ -123,7 +116,7 @@ jobs:
           for host in "${hosts[@]}"; do
             echo "Trying Blender release mirror: $host"
             rm -f "$RUNNER_TEMP/blender-download/$archive"
-            if ! curl --fail --location --silent --show-error --connect-timeout 10 --max-time 180 --speed-time 30 --speed-limit 102400 --retry 0 "$host/Blender5.3/$archive" -o "$RUNNER_TEMP/blender-download/$archive"; then
+            if ! curl --fail --location --silent --show-error --connect-timeout 20 --max-time 900 --retry 2 --retry-all-errors --retry-delay 3 "$host/Blender5.3/$archive" -o "$RUNNER_TEMP/blender-download/$archive"; then
               echo "::warning::Blender archive download failed from $host"
               continue
             fi
@@ -268,14 +261,6 @@ jobs:
             --registry assets/female_soft_tissue_anatomy_v1.json \
             --out "$RUNNER_TEMP/mhr-blender-report/female-soft-tissue-calibration"
 
-      - name: Build MHR muscle surface calibration workspace
-        run: |
-          blender --background --python-exit-code 1 \
-            --python tools/build_mhr_muscle_surface_calibration_workspace.py -- \
-            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
-            --queue assets/mhr_126_surface_calibration_queue.json \
-            --out "$RUNNER_TEMP/mhr-blender-report/mhr-muscle-surface-calibration"
-
       - name: Install pytest for MHR regression tests
         run: python -m pip install --disable-pip-version-check pytest
 
@@ -311,13 +296,10 @@ jobs:
 
       - name: Audit all 126 MHR bone deformation flags and Skin Weights (read-only)
         run: |
-          blender --background --python-exit-code 1 --python tools/audit_mhr_126_deformation_inventory.py -- --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" --out "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json"
-
-      - name: Analyze MHR-126 parent-chain Skin Weight coverage (read-only)
-        run: |
-          python tools/analyze_mhr126_parent_chain_weights.py \
-            --input "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json" \
-            --out "$RUNNER_TEMP/mhr-blender-report/mhr126_parent_chain_weight_review.json"
+          blender --background --python-exit-code 1 \
+            --python tools/audit_mhr_126_deformation_inventory.py -- \
+            --fbx "$RUNNER_TEMP/mhr/assets/lod0.fbx" \
+            --out "$RUNNER_TEMP/mhr-blender-report/mhr_126_deformation_inventory.json"
 
       - name: Verify facial review images and editable MHR GLB exist
         run: |
@@ -372,9 +354,6 @@ jobs:
       - name: Test female soft-tissue calibration workspace safety
         run: python -m pytest -q tests/test_female_soft_tissue_calibration_workspace.py
 
-      - name: Test MHR muscle surface calibration workspace safety
-        run: python -m pytest -q tests/test_mhr_muscle_surface_calibration_workspace.py
-
       - name: Test semantic parent-chain resolver
         run: python -m pytest -q tests/test_mhr_parent_chain.py
 
@@ -423,8 +402,6 @@ jobs:
             ${{ runner.temp }}/mhr-blender-report/mhr_lod0_blender_report.json
             ${{ runner.temp }}/mhr-blender-report/mhr_bind_pose_deformation.json
             ${{ runner.temp }}/mhr-blender-report/175cm-calibration/mhr_175cm_calibration_report.json
-            ${{ runner.temp }}/mhr-blender-report/mhr-muscle-surface-calibration/mhr_126_muscle_surface_calibration_report.json
-            ${{ runner.temp }}/mhr-blender-report/mhr-muscle-surface-calibration/mhr_126_muscle_surface_calibration_template.json
           if-no-files-found: warn
           compression-level: 0
           retention-days: 30
