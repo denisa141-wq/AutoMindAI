@@ -30,7 +30,11 @@ LOD0 импортируется как:
 - 20–21: `eyesLookUp_L/R`.
 Они соответствуют shape keys `shape_59` … `shape_66` по правилу `shape_(45 + coefficient_index)`.
 
-Код `AvatarFaceAnimationComponent` содержит ARKit-подобные `eyeLook*` выходы, а `MhrExpressionRuntimeComponent` содержит индексы MHR для направлений взгляда в таблице Audio2Face → MHR. Однако общий C++ адаптер `src/avatar/mhr_expression_adapter.cpp` возвращает только 14 каналов и не включает eye-look coefficients. Поэтому путь взгляда зависит от выбранного runtime provider/output mode; нельзя считать все пути эквивалентными.
+Код `src/avatar/mhr_expression_adapter.cpp` содержит два отдельных пути: `map()` выдаёт 14 семантических мимических каналов, а `map_gaze()` читает восемь коэффициентов взгляда 14–21; `map_eye_target()` переводит их в yaw/pitch и blink для обоих глаз. Это отдельный C++ результат `EyeTarget`, а не доказательство вращения костей в Unreal.
+
+`MhrExpressionRuntimeComponent.cpp` содержит Audio2Face → MHR индексы 14–21. В режиме `MhrNativeShapeKeys` он передаёт все 72 подписанных коэффициента в существующий `AvatarFaceAnimationComponent`, поэтому официальные shape keys `shape_59`…`shape_66` доступны через этот путь. В режиме `AvatarMorphTargets`/`MetaHumanFaceCurves` таблица `MhrBindings` не содержит gaze coefficients: там передаются 14 мимических каналов и усреднённый `mouthPucker`. Следовательно, нельзя считать gaze одинаково подключённым во всех режимах.
+
+После интеграции PR #467 и #468 MHR gaze подключён к существующим runtime-выходам без отдельного конкурирующего writer: в `AvatarMorphTargets` коэффициенты 14–21 маршрутизируются через `AvatarFaceAnimationComponent::SetGaze`; в `MetaHumanFaceCurves` используется отдельный внешний MHR gaze layer `FaceCurveDriverComponent`, аддитивно объединяемый с host gaze и передаваемый через сглаженный `FCompanionGazeParameters` в AnimBP-facing output. Режим `MhrNativeShapeKeys` сохраняет native shape keys единственным writer. Это подтверждает source-level маршрутизацию, но не прямое вращение `l_eye/r_eye` костей и не визуальную работу конкретного MetaHuman AnimBP/eye-control rig. `EyeOpticsMaterialComponent` по-прежнему ищет SkeletalMeshComponent с именем `Eyes`, но такой объект отсутствует в проверенном LOD0; отдельная глазная геометрия и материальная реакция зрачка остаются неподтверждёнными.
 
 `EyeOpticsMaterialComponent` ищет отдельный компонент/меш с именем `Eyes`. Такой объект отсутствует в проверенном LOD0. Следовательно, автоматическое обнаружение EyeMesh на одном только этом импорте не подтверждено. Материальная реакция зрачка и физическое вращение глаз не считаются проверенными.
 
@@ -94,3 +98,26 @@ CI workflow загружает именно официальный архив Me
 Следовательно, текущий официальный MHR v1.0.1 FBX-набор, используемый этим workflow, не предоставляет отдельные глазные, зубные и язычные меши как отдельные Blender objects в LOD0. Это не доказывает отсутствие таких ресурсов в других лицензированных MetaHuman/UE content packages; их нельзя подменять догадками. Следующая проверка должна искать их в отдельном MetaHuman Creator/Fab/UE content package, который пользователь имеет право использовать, и фиксировать исходный путь, лицензию, object names, mesh counts, материалы и skeleton/attachment bindings до импорта.
 
 **Ограничение доступа:** в текущем GitHub workflow нет шага, который скачивает отдельный MetaHuman Creator/Fab character package или извлекает eye/teeth/tongue meshes из него. Поэтому такие дополнительные ресурсы пока не получены и не проверены.
+
+## 8. Уточнение runtime-проверки на commit `761d0f012c64ce2583832aafcdf185d7c4c89fb6`
+
+Повторная сверка исходников после интеграции обновила статус глазного runtime-маршрута:
+
+- `MhrExpressionAdapter::map_gaze()` и `map_eye_target()` реализованы; C++ unit tests проверяют порядок коэффициентов 14–21, знаки yaw/pitch, ограничения углов и нейтрализацию NaN/Inf.
+- `UMhrExpressionRuntimeComponent` содержит Audio2Face mappings для gaze coefficients 14–21. Полный native-shape-key режим передаёт все 72 signed coefficients; семантические AvatarMorphTargets/MetaHumanFaceCurves маршруты не включают gaze в `MhrBindings`.
+- В Unreal-компоненте нет вызова `map_eye_target()` и применения `EyeTarget` к native eye bones или Control Rig. Наличие проверенного C++ mapper не равно завершённой интеграции в UE.
+- MHR LOD0 morph audit подтвердил ненулевые vertex deltas у `shape_59`…`shape_66` (глазные направления взгляда), но этот статический аудит не подтверждает корректный runtime preview или отдельные глазные меши.
+- В официальном LOD0 по-прежнему один `body_mesh` (73 639 source vertices), отдельные Eyes/Teeth/Tongue mesh objects не найдены. `c_teeth` и пять `c_tongue0`…`c_tongue4` присутствуют в скелете, но их прямые веса в `body_mesh` отсутствуют.
+
+**Обновлённый статус после PR #467/#468:** MHR gaze mapper и source-level маршруты для `MhrNativeShapeKeys`, `AvatarMorphTargets` и `MetaHumanFaceCurves` подтверждены. Визуальная проверка конкретного MetaHuman AnimBP/eye-control wiring в UE 5.6 не выполнялась. Отдельная eye geometry, teeth/tongue geometry и их деформация остаются неподтверждёнными. Никакие кости, bind pose, меши или Skin Weights не изменялись.
+
+## 9. Дополнительные количественные результаты артефакта Blender 5.3.0
+
+- MHR LOD0: 126 костей, один `body_mesh`, 73 639 вершин, 100 vertex groups; импорт `PASS_IMPORT`.
+- Экспортированный GLB: 126 joints, 75 666 вершин, 117 morph targets; соответствие source FBX → GLB: 0 unmatched vertices, 0 weight-mismatch vertices, maximum weight delta `1.1920928955078125e-07`.
+- Skin Weights: 0 unweighted vertices, 0 non-normalized vertices, 0 out-of-range joint indices, максимум 7 влияний на вершину; bind-pose max vertex drift `2.77e-07`.
+- 26 deform bones не имеют прямых весов: 11 имеют weighted descendants, 15 не имеют weighted descendants. Это требует review источника/назначения костей, а не автоматической генерации весов.
+- Short-bone audit: `l_foot` и `r_foot` имеют длину около `0.0001` world units и не имеют vertex groups; обе стороны требуют проверки назначения в source rig. Wrist twist bones имеют по 2328 influenced vertices и проходят disposable-copy deformation probe. Весь аудит read-only, SHA-256 исходника до/после совпадает.
+- Мышечная calibration workspace содержит 26 coarse bindings и 52 скрытых locator-а; размещённых и проверенных attachment points — 0. Production deformation выключена. Это шаблон для ручной анатомической калибровки, не готовая мышечная система.
+
+Эти результаты не разрешают менять исходные веса, исправлять короткие кости автоматически или включать production deformation без ручной проверки анатомических landmark-ов и тестов на disposable copies.
