@@ -491,16 +491,25 @@ void UAvatarFaceAnimationComponent::ApplySmoothedMorphs(float DeltaTime)
     Add(TEXT("eyeBlinkLeft"), CurrentInput.BlinkLeft);
     Add(TEXT("eyeBlinkRight"), CurrentInput.BlinkRight);
 
-    const float H = CurrentInput.GazeHorizontal;
-    const float V = CurrentInput.GazeVertical;
-    Add(TEXT("eyeLookOutLeft"), FMath::Max(0.f, -H));
-    Add(TEXT("eyeLookInLeft"), FMath::Max(0.f, H));
-    Add(TEXT("eyeLookOutRight"), FMath::Max(0.f, H));
-    Add(TEXT("eyeLookInRight"), FMath::Max(0.f, -H));
-    Add(TEXT("eyeLookUpLeft"), FMath::Max(0.f, V));
-    Add(TEXT("eyeLookUpRight"), FMath::Max(0.f, V));
-    Add(TEXT("eyeLookDownLeft"), FMath::Max(0.f, -V));
-    Add(TEXT("eyeLookDownRight"), FMath::Max(0.f, -V));
+    // Positive horizontal gaze means screen-right: the left eye abducts
+    // (looks out) and the right eye adducts (looks in). Native MHR frames
+    // already drive shape_59..shape_66, so do not also write semantic gaze
+    // morphs while that layer is active or being released.
+    const bool bNativeMhrOwnsGaze =
+        ExternalMhrExpressionCoefficients.Num() == 72 || bMhrExpressionLayerNeedsRelease;
+    if (!bNativeMhrOwnsGaze)
+    {
+        const float H = CurrentInput.GazeHorizontal;
+        const float V = CurrentInput.GazeVertical;
+        Add(TEXT("eyeLookOutLeft"), FMath::Max(0.f, H));
+        Add(TEXT("eyeLookInLeft"), FMath::Max(0.f, -H));
+        Add(TEXT("eyeLookOutRight"), FMath::Max(0.f, -H));
+        Add(TEXT("eyeLookInRight"), FMath::Max(0.f, H));
+        Add(TEXT("eyeLookUpLeft"), FMath::Max(0.f, V));
+        Add(TEXT("eyeLookUpRight"), FMath::Max(0.f, V));
+        Add(TEXT("eyeLookDownLeft"), FMath::Max(0.f, -V));
+        Add(TEXT("eyeLookDownRight"), FMath::Max(0.f, -V));
+    }
 
     Add(TEXT("jawOpen"), CurrentInput.JawOpen);
     Add(TEXT("mouthPucker"), CurrentInput.MouthPucker);
