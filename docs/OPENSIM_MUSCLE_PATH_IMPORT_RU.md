@@ -44,3 +44,14 @@ GitHub Actions `OpenSim Gait2354 Reference Audit` запускает unit tests,
 GitHub Actions `OpenSim Gait2392 Reference Audit` выполняет компиляцию Python-файлов, unit tests и скачивание/проверку обеих официальных моделей. JSON inventory публикуется как CI artifact.
 
 Результат остаётся `REFERENCE_PATH_INVENTORY_ONLY`. Он не включает OpenSim dynamic evaluation, PathWrap solver, преобразование координат, MHR mapping или runtime deformation.
+
+
+## Единый реестр Gait2354 + Gait2392
+
+`tools/validate_opensim_muscle_registry.py` загружает три официальных файла: Gait2354, Gait2392 Millard2012 и Gait2392 Thelen2003. Реестр строится по точному имени OpenSim muscle component. Повторные записи одного имени схлопываются в одну запись с сохранением раздельных исходных моделей и механических вариантов.
+
+Проверка требует совпадения наборов имён Gait2392 Millard2012 и Thelen2003. Межмодельное пересечение Gait2354/Gait2392 вычисляется из фактических имён файлов, а не задаётся вручную. Список имён, встречающихся только в одной модели, сохраняется в JSON.
+
+Анатомические псевдонимы, группы мышц и MHR bone mapping намеренно остаются незаполненными: совпадение имён OpenSim не является доказательством анатомической эквивалентности или attachment location. Точки остаются в исходных OpenSim parent frames и метрах. Реестр — reference-only, не включает dynamic evaluation, coordinate conversion или runtime deformation.
+
+GitHub Actions `OpenSim Cross-Model Muscle Registry` повторно скачивает официальные источники, запускает unit tests импортёра и публикует JSON artifact с SHA-256 каждого файла.
