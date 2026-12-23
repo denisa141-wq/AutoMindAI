@@ -27,15 +27,33 @@ import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.selectAndroidRuntimeProfile
 import java.util.Locale
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONObject
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val runtimeWorkloads = AndroidRuntimeWorkloadController()
     private lateinit var embeddedModelManager: EmbeddedLocalModelManager
     private val ttsExecutor = Executors.newSingleThreadExecutor()
-    // Serializes profile changes, inference and unloads away from the UI thread.
-    private val localModelExecutor = Executors.newSingleThreadExecutor()
+    // Serializes inference/profile work with a hard queue bound.
+    private val localModelExecutor = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(4)
+    )
+    // Lifecycle unload/close must not be rejected by inference queue saturation.
+    private val modelLifecycleExecutor = Executors.newSingleThreadExecutor()
+    private val modelUnloadScheduled = AtomicBoolean(false)
+    private data class PendingModelProfile(
+        val profile: AndroidRuntimeProfile,
+        val availableRamMb: Long,
+        val logicalCpuCores: Int
+    )
+    private val pendingModelProfile = AtomicReference<PendingModelProfile?>(null)
+    private val profileUpdateScheduled = AtomicBoolean(false)
     private lateinit var cloudUrl: EditText
     private lateinit var cloudModel: EditText
     private lateinit var apiKey: EditText
@@ -483,13 +501,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         profile: AndroidRuntimeProfile
     ) {
         runtimeWorkloads.updateProfile(profile)
-        runCatching {
-            localModelExecutor.execute {
-                embeddedModelManager.updateDeviceProfile(
-                    profile, hardware.availableRamMb, hardware.logicalCpuCores
-                )
-            }
-        }
+        scheduleModelProfileUpdate(
+            PendingModelProfile(profile, hardware.availableRamMb, hardware.logicalCpuCores)
+        )
         val appliedProfile = runtimeWorkloads.currentProfile()
         hardwareSummary.text =
             "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
@@ -511,6 +525,49 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Runtime workload policy: applied")
             appendLine("Embedded GGUF path: ${java.io.File(filesDir, "models/automindai.gguf").absolutePath}")
             appendLine("Embedded GGUF: ${if (java.io.File(filesDir, "models/automindai.gguf").isFile) "available" else "model file missing"}")
+        }
+    }
+
+    /** Keep only the newest hardware profile instead of queueing stale telemetry. */
+    private fun scheduleModelProfileUpdate(update: PendingModelProfile) {
+        pendingModelProfile.set(update)
+        schedulePendingModelProfileUpdate()
+    }
+
+    private fun schedulePendingModelProfileUpdate() {
+        if (!profileUpdateScheduled.compareAndSet(false, true)) return
+        try {
+            localModelExecutor.execute {
+                try {
+                    while (true) {
+                        val latest = pendingModelProfile.getAndSet(null) ?: break
+                        embeddedModelManager.updateDeviceProfile(
+                            latest.profile, latest.availableRamMb, latest.logicalCpuCores
+                        )
+                    }
+                } finally {
+                    profileUpdateScheduled.set(false)
+                    if (pendingModelProfile.get() != null) schedulePendingModelProfileUpdate()
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            profileUpdateScheduled.set(false)
+            // Keep the newest profile; the next monitor event retries it.
+        }
+    }
+
+    private fun scheduleModelUnload() {
+        if (!modelUnloadScheduled.compareAndSet(false, true)) return
+        try {
+            modelLifecycleExecutor.execute {
+                try {
+                    if (::embeddedModelManager.isInitialized) embeddedModelManager.unload()
+                } finally {
+                    modelUnloadScheduled.set(false)
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            modelUnloadScheduled.set(false)
         }
     }
 
@@ -536,9 +593,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_RUNNING_LOW && ::embeddedModelManager.isInitialized) {
-            // Do not block Android's UI callback while an inference call owns
-            // the model lock; queue the unload on the background executor.
-            runCatching { localModelExecutor.execute { embeddedModelManager.unload() } }
+            scheduleModelUnload()
         }
         if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
     }
@@ -550,9 +605,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts?.shutdown()
         tts = null
         runtimeWorkloads.close()
+        pendingModelProfile.set(null)
         if (::embeddedModelManager.isInitialized) {
-            runCatching { localModelExecutor.execute { embeddedModelManager.close() } }
+            runCatching { modelLifecycleExecutor.execute { embeddedModelManager.close() } }
         }
+        modelLifecycleExecutor.shutdown()
         localModelExecutor.shutdown()
         ttsExecutor.shutdownNow()
         super.onDestroy()
