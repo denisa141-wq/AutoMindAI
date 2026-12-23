@@ -254,7 +254,8 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         morph_writer = source.split("void UAvatarFaceAnimationComponent::ApplySmoothedMorphs", 1)[1]
         self.assertNotIn('Add(TEXT("eyeBlinkLeft"), CurrentInput.Fatigue)', morph_writer)
         self.assertNotIn('Add(TEXT("eyeBlinkRight"), CurrentInput.Fatigue)', morph_writer)
-        self.assertIn("UpdateAutomaticBlink(DeltaTime)", source)
+        tick = source.split("void UAvatarFaceAnimationComponent::TickComponent", 1)[1].split("void UAvatarFaceAnimationComponent::EvaluateSpeechVisemes", 1)[0]
+        self.assertIn("UpdateAutomaticBlink(DeltaTime)", tick)
 
     def test_glb_speech_uses_shared_scheduled_playback_start(self):
         source = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
