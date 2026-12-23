@@ -46,6 +46,9 @@ on:
       - ".github/workflows/mhr-real-fbx-audit.yml"
   pull_request:
     paths:
+      - "tools/audit_mhr_126_deformation_inventory.py"
+      - "tests/test_mhr_126_deformation_inventory_contract.py"
+      - "docs/MHR_126_DEFORMATION_INVENTORY_RU.md"
       - "docs/DIGITAL_HUMAN_READY_SOLUTION_AUDIT_RU.md"
       - "tools/audit_mhr_fbx_glb_correspondence.py"
       - "tests/test_mhr_fbx_glb_correspondence_contract.py"
