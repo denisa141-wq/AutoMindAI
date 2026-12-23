@@ -325,6 +325,18 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
         return false;
     }
 
+    // MetaHuman gaze is exposed through FaceCurveDriver's existing AnimBP-facing
+    // gaze parameters; no guessed Control Rig curve names or second writer.
+    const float Horizontal = FMath::Clamp(
+        ((SafeSignedWeight(Coefficients[16]) + SafeSignedWeight(Coefficients[17])) -
+         (SafeSignedWeight(Coefficients[18]) + SafeSignedWeight(Coefficients[19]))) * 0.5f,
+        -1.0f, 1.0f);
+    const float Vertical = FMath::Clamp(
+        ((SafeSignedWeight(Coefficients[20]) + SafeSignedWeight(Coefficients[21])) -
+         (SafeSignedWeight(Coefficients[14]) + SafeSignedWeight(Coefficients[15]))) * 0.5f,
+        -1.0f, 1.0f);
+    FaceCurveDriver->SetExternalMhrGaze(Horizontal, Vertical);
+
     TMap<FName, float> FaceCurves;
     FaceCurves.Reserve(MorphWeights.Num());
     for (const TPair<FName, float>& Morph : MorphWeights)
@@ -337,13 +349,15 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
         FaceCurves.Add(*CurveName, Morph.Value);
     }
 
-    if (FaceCurves.IsEmpty())
+    if (!FaceCurves.IsEmpty())
+    {
+        FaceCurveDriver->SetExternalFaceCurves(FaceCurves);
+    }
+    else
     {
         UE_LOG(LogTemp, Warning,
-            TEXT("AutoMindAI MHR: no MetaHuman curve names are configured for the reviewed expression channels."));
-        return false;
+            TEXT("AutoMindAI MHR: no MetaHuman facial curve names are configured; gaze remains active through the AnimBP gaze interface."));
     }
-    FaceCurveDriver->SetExternalFaceCurves(FaceCurves);
     return true;
 }
 
@@ -455,6 +469,7 @@ void UMhrExpressionRuntimeComponent::ClearExpression()
     if (FaceCurveDriver)
     {
         FaceCurveDriver->ClearExternalFaceCurves();
+        FaceCurveDriver->ClearExternalMhrGaze();
     }
 }
 

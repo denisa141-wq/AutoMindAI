@@ -109,6 +109,28 @@ class MhrUnrealRuntimeBridgeTests(unittest.TestCase):
         self.assertIn("SafeSignedWeight(Coefficients[21])", submit)
         self.assertIn("AvatarFaceComponent->SetExternalMorphWeights(MorphWeights)", submit)
 
+    def test_metahuman_mode_routes_mhr_gaze_through_existing_anim_bp_interface(self):
+        submit = self.bridge_cpp.split(
+            "bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients", 1
+        )[1].split(
+            "bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame", 1
+        )[0]
+        self.assertIn("FaceCurveDriver->SetExternalMhrGaze(Horizontal, Vertical)", submit)
+        for index in (14, 15, 16, 17, 18, 19, 20, 21):
+            self.assertIn(f"SafeSignedWeight(Coefficients[{index}])", submit)
+        self.assertIn("FaceCurveDriver->SetExternalFaceCurves(FaceCurves)", submit)
+        self.assertIn("FaceCurveDriver->ClearExternalMhrGaze()", self.bridge_cpp)
+
+    def test_metahuman_external_gaze_is_additive_bounded_and_smoothed(self):
+        self.assertIn("SetExternalMhrGaze(float Horizontal, float Vertical)", self.face_h)
+        self.assertIn("ClearExternalMhrGaze()", self.face_h)
+        self.assertIn("FMath::Clamp(Horizontal, -1.0f, 1.0f)", self.face_cpp)
+        self.assertIn("FMath::Clamp(Vertical, -1.0f, 1.0f)", self.face_cpp)
+        self.assertIn("ExternalMhrGazeHorizontal * 25.0f", self.face_cpp)
+        self.assertIn("ExternalMhrGazeVertical * 15.0f", self.face_cpp)
+        self.assertIn("Smooth(GazeParameters.LeftYawDegrees", self.face_cpp)
+        self.assertIn("Smooth(GazeParameters.RightPitchDegrees", self.face_cpp)
+
     def test_mhr_semantic_clear_resets_gaze_on_existing_face_writer(self):
         clear = self.bridge_cpp.split(
             "void UMhrExpressionRuntimeComponent::ClearExpression", 1
