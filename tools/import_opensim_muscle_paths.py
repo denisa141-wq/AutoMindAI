@@ -42,6 +42,15 @@ def parse_vec3(raw: str | None, context: str) -> list[float] | None:
     return values
 
 
+def element_properties(node: ET.Element) -> dict[str, str]:
+    """Preserve direct scalar/socket properties needed to evaluate dynamic path points."""
+    result = {}
+    for child in list(node):
+        if len(child) == 0 and child.text and child.text.strip():
+            result[local(child.tag)] = child.text.strip()
+    return result
+
+
 def extract(model_path: Path) -> dict:
     raw = model_path.read_bytes()
     root = ET.fromstring(raw)
@@ -63,14 +72,19 @@ def extract(model_path: Path) -> dict:
             if point_type not in POINT_TYPES:
                 continue
             name = point.attrib.get("name") or f"point_{len(points)}"
+            props = element_properties(point)
             points.append({
                 "name": name,
                 "point_type": point_type,
                 "parent_frame": descendant_text(point, {"socket_parent_frame", "body"}),
                 "location_source_units": parse_vec3(
-                    descendant_text(point, {"location"}), f"{node.attrib['name']}/{name}"
+                    props.get("location"), f"{node.attrib['name']}/{name}"
                 ),
-                "coordinate_status": "SOURCE_FRAME_UNTRANSFORMED",
+                "dynamic_definition": props if point_type != "PathPoint" else {},
+                "coordinate_status": (
+                    "SOURCE_FRAME_UNTRANSFORMED" if point_type == "PathPoint"
+                    else "DYNAMIC_DEFINITION_PRESERVED_NOT_EVALUATED"
+                ),
             })
         wraps = []
         for wrap in geometry.iter():
@@ -92,14 +106,19 @@ def extract(model_path: Path) -> dict:
     names = [item["id"] for item in muscles]
     if len(names) != len(set(names)):
         raise ValueError("Duplicate muscle component names in source model")
+    point_counts = {}
+    for muscle in muscles:
+        for point in muscle["path_points"]:
+            point_counts[point["point_type"]] = point_counts.get(point["point_type"], 0) + 1
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "source": {
             "project": "OpenSim",
             "model_name": model.attrib.get("name", "unknown"),
             "source_file": model_path.name,
             "source_sha256": hashlib.sha256(raw).hexdigest(),
             "source_length_units": units,
+            "opensim_document_version": root.attrib.get("Version", "unspecified"),
             "source_reference": "https://github.com/opensim-org/opensim-models",
             "license_note": "Verify the exact source model credits/license before redistribution.",
         },
@@ -111,11 +130,13 @@ def extract(model_path: Path) -> dict:
         },
         "status": "REFERENCE_PATH_INVENTORY_ONLY",
         "muscle_count": len(muscles),
+        "path_point_type_counts": point_counts,
         "muscles": sorted(muscles, key=lambda item: item["id"]),
         "safety": [
             "OpenSim points remain in their original parent frames and units.",
+            "Moving/conditional point scalar properties and coordinate sockets are preserved, but not evaluated.",
             "No automatic name-to-bone mapping or coordinate projection is performed.",
-            "Moving/conditional path behavior requires OpenSim evaluation; static locations are not a full motion solution.",
+            "PathWrap references are preserved; wrap geometry is not evaluated.",
             "This inventory is not a calibrated attachment set and cannot enable M9/M10 runtime deformation.",
         ],
     }

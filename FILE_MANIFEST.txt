@@ -25,6 +25,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
+.github/workflows/opensim-gait2354-audit.yml
 .github/workflows/persist-mhr-source-assets.yml
 .github/workflows/provisional-skull-attachment.yml
 .github/workflows/provisional-skull-blender-runtime.yml
@@ -799,6 +800,7 @@ tools/validate_avatar_proportions.py
 tools/validate_balsam_avatar.py
 tools/validate_glb_transform_roundtrip.py
 tools/validate_mhr_disposable_deformation.py
+tools/validate_opensim_gait2354.py
 tools/validate_skull_mhr_calibration_report.py
 tools/validate_voice_pipeline.py
 tools/verify_bonehub_skull_source_match.py
