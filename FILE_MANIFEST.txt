@@ -24,6 +24,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/external-anatomy-gap-import.yml
 .github/workflows/legacy-66bone-history-audit.yml
 .github/workflows/mhr-real-fbx-audit.yml
+.github/workflows/opensim-gait2354-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
 .github/workflows/persist-mhr-source-assets.yml
 .github/workflows/provisional-skull-attachment.yml
@@ -771,6 +772,7 @@ tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
 tools/import_opensim_muscle_paths.py
+tools/validate_opensim_gait2354.py
 tools/learning/agent_lightning/synthetic_trajectory_factory.py
 tools/learning/agent_lightning/trajectory_export.py
 tools/learning/avatar_realism/realism_profile.json
