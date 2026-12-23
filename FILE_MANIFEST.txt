@@ -44,6 +44,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 MHR_FBX_SHA256_MANIFEST.json
 README.md
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
@@ -260,6 +261,7 @@ docs/METAHUMAN_COMPANION_INTEGRATION.md
 docs/MHR126_MUSCLE_BINDING_LOADER_RU.md
 docs/MHR126_MUSCLE_BINDING_RU.md
 docs/MHR126_MUSCLE_SURFACE_CALIBRATION_WORKSPACE_RU.md
+docs/MHR_126_DEFORMATION_INVENTORY_RU.md
 docs/MHR_126_TO_HUMAN_206_ANATOMY_AUDIT_RU.md
 docs/MHR_ADDITIONAL_BONES_LOCATION_DIMENSIONS_RU.md
 docs/MHR_ANATOMICAL_LANDMARK_CALIBRATION.md
@@ -665,6 +667,7 @@ tests/test_glb_node_hierarchy_audit.py
 tests/test_glb_transform_roundtrip.py
 tests/test_legacy_66bone_history_audit.py
 tests/test_legacy_history_purge_workflow.py
+tests/test_mhr_126_deformation_inventory_contract.py
 tests/test_mhr_bone_name_catalog_contract.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_fbx_glb_correspondence_contract.py
@@ -734,6 +737,7 @@ tools/audit_existing_avatar_glb.py
 tools/audit_existing_avatar_scene.py
 tools/audit_glb_node_hierarchy.py
 tools/audit_legacy_66bone_history.py
+tools/audit_mhr_126_deformation_inventory.py
 tools/audit_mhr_bind_pose.py
 tools/audit_mhr_fbx_glb_correspondence.py
 tools/audit_mhr_morph_targets.py
@@ -844,4 +848,3 @@ training_engine/trainers/qwen_loader.py
 training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
