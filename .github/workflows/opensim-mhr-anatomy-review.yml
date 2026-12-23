@@ -1,0 +1,46 @@
+name: OpenSim to MHR Anatomy Review Queue
+
+on:
+  pull_request:
+    paths:
+      - "tools/build_opensim_mhr_anatomy_review_queue.py"
+      - "tests/test_opensim_mhr_anatomy_review_queue.py"
+      - ".github/workflows/opensim-mhr-anatomy-review.yml"
+      - "assets/mhr_126_bone_catalog_ru.json"
+      - "assets/mhr_126_muscle_bindings.json"
+      - "assets/muscle_attachment_registry_v1.json"
+  push:
+    branches: [main]
+    paths:
+      - "tools/build_opensim_mhr_anatomy_review_queue.py"
+      - "tests/test_opensim_mhr_anatomy_review_queue.py"
+      - ".github/workflows/opensim-mhr-anatomy-review.yml"
+      - "assets/mhr_126_bone_catalog_ru.json"
+      - "assets/mhr_126_muscle_bindings.json"
+      - "assets/muscle_attachment_registry_v1.json"
+
+permissions:
+  contents: read
+
+jobs:
+  anatomy-review-queue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile tools/build_opensim_mhr_anatomy_review_queue.py
+      - name: Unit tests
+        run: python -m unittest -v tests.test_opensim_mhr_anatomy_review_queue
+      - name: Build source registry
+        run: python tools/validate_opensim_muscle_registry.py --out build/opensim/opensim_muscle_registry.json
+      - name: Build MHR review queue
+        run: python tools/build_opensim_mhr_anatomy_review_queue.py --registry build/opensim/opensim_muscle_registry.json --out build/opensim/opensim_mhr_anatomy_review_queue.json
+      - name: Upload review queue
+        uses: actions/upload-artifact@v4
+        with:
+          name: opensim-mhr-anatomy-review-queue
+          path: build/opensim/opensim_mhr_anatomy_review_queue.json
+          if-no-files-found: error
