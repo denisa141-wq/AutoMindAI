@@ -59,6 +59,26 @@ int main() {
         assert(std::abs(gaze[i] - expected[i]) < 0.0001F);
     }
 
+
+    const auto eye_target = adapter.map_eye_target(coefficients);
+    assert(std::abs(eye_target.left_yaw_degrees - 10.0F) < 0.0001F);
+    assert(std::abs(eye_target.right_yaw_degrees - 5.0F) < 0.0001F);
+    assert(std::abs(eye_target.left_pitch_degrees + 9.0F) < 0.0001F);
+    assert(std::abs(eye_target.right_pitch_degrees - 3.0F) < 0.0001F);
+    assert(std::abs(eye_target.blink_left - 0.8F) < 0.0001F);
+    assert(eye_target.blink_right == 0.0F);
+
+    MhrExpressionAdapter::Coefficients directional{};
+    directional[16] = 0.75F;
+    directional[18] = 0.25F;
+    directional[14] = 0.5F;
+    directional[20] = 0.5F;
+    directional[17] = std::numeric_limits<float>::infinity();
+    const auto directional_target = adapter.map_eye_target(directional);
+    assert(std::abs(directional_target.left_yaw_degrees + 12.5F) < 0.0001F);
+    assert(std::abs(directional_target.left_pitch_degrees) < 0.0001F);
+    assert(directional_target.right_yaw_degrees == 0.0F);
+
     coefficients[14] = std::numeric_limits<float>::quiet_NaN();
     coefficients[15] = 1.7F;
     const auto sanitized_gaze = adapter.map_gaze(coefficients);
