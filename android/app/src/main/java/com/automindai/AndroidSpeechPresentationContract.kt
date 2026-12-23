@@ -18,6 +18,8 @@ internal object AndroidSpeechPresentationContract {
     const val MAX_BATCH_COUNT = 8
     const val MAX_OFFSET_MS = 30_000
     const val MAX_EVENT_DURATION_MS = 2_000
+    // JSON numbers are interoperable with the desktop C++ decoder only up to 2^53 - 1.
+    const val MAX_SEQUENCE = 9_007_199_254_740_991L
 
     private val supportedVisemes = setOf(
         "sil", "PP", "FF", "TH", "DD", "kk", "CH", "SS",
@@ -111,7 +113,7 @@ internal object AndroidSpeechPresentationContract {
         require(sessionId.isNotBlank() && sessionId.length <= MAX_SESSION_ID_CHARS) {
             "session_id must contain 1..128 characters"
         }
-        require(sequence > 0) { "sequence must be positive" }
+        require(sequence in 1..MAX_SEQUENCE) { "sequence outside the interoperable JSON integer range" }
         return JSONObject()
             .put("protocol", PROTOCOL_VERSION)
             .put("type", type)
