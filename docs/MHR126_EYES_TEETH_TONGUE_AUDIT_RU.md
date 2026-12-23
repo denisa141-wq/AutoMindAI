@@ -62,7 +62,7 @@ LOD0 импортируется как:
 | Подсистема | Статус аудита | Что подтверждено | Что не подтверждено |
 |---|---|---|---|
 | Глазные кости | PASS структурно | `l_eye/r_eye` и helper-кости присутствуют | skinning к отдельной eye geometry |
-| Взгляд через MHR expressions | PARTIAL | MHR coefficients 14–21 и shape_59–66 документированы | единый маршрут для всех runtime providers |
+| Взгляд через MHR expressions | PASS source-level | коэффициенты 14–21 маршрутизируются в `MhrNativeShapeKeys`, `AvatarMorphTargets` и `MetaHumanFaceCurves` без конкурирующего writer | визуальная проверка конкретного MetaHuman AnimBP/eye-control в UE 5.6 |
 | EyeOptics | REVIEW_REQUIRED | компонент ищет mesh `Eyes` | такой mesh не найден в LOD0; material slots не проверены |
 | Зубы | REVIEW_REQUIRED | `c_teeth` присутствует | отдельная геометрия, веса, attachment и анимация |
 | Язык | REVIEW_REQUIRED | пять native joints и speech intent curves присутствуют | tongue mesh, skin weights и рабочая деформация |
