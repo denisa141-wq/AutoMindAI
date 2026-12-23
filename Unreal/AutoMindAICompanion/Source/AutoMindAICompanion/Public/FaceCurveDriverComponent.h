@@ -121,6 +121,13 @@ public:
     UFUNCTION(BlueprintCallable, Category="AutoMindAI|Face|External")
     void ClearExternalFaceCurves();
 
+    /** Supplies a normalized MHR gaze layer; it is composed with host gaze and smoothed by this component. */
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Gaze|External")
+    void SetExternalMhrGaze(float Horizontal, float Vertical);
+
+    UFUNCTION(BlueprintCallable, Category="AutoMindAI|Gaze|External")
+    void ClearExternalMhrGaze();
+
     /** Read smoothed, bounded eye controls from the AnimBP. Missing gaze returns to neutral. */
     UFUNCTION(BlueprintPure, Category="AutoMindAI|Gaze")
     FCompanionGazeParameters GetGazeParameters() const { return GazeParameters; }
@@ -185,6 +192,9 @@ private:
     FCompanionBodyPoseParameters BodyPoseParameters;
     FCompanionGazeParameters TargetGazeParameters;
     FCompanionGazeParameters GazeParameters;
+    float ExternalMhrGazeHorizontal = 0.0f;
+    float ExternalMhrGazeVertical = 0.0f;
+    bool bExternalMhrGazeActive = false;
     float TargetGazeYaw = 0.0f;
     float TargetGazePitch = 0.0f;
     float TargetGazeConfidence = 0.0f;
