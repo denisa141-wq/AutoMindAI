@@ -273,6 +273,7 @@ docs/MUSCLE_ATTACHMENT_REGISTRY_STAGE1_RU.md
 docs/NVIDIA_ACE_UE56_EVALUATION_RU.md
 docs/OBD2_FOUNDATION.md
 docs/ONNXRUNTIME_GENAI.md
+docs/OPENSIM_MUSCLE_PATH_IMPORT_RU.md
 docs/OPEN_ANATOMY_INTEGRATION_PREFLIGHT.md
 docs/ORAL_GEOMETRY_EXPORT_AUDIT_RU.md
 docs/PHOTOREALISTIC_AVATAR_PRODUCTION_PIPELINE.md
@@ -677,6 +678,7 @@ tests/test_mhr_unreal_runtime_bridge.py
 tests/test_muscle_attachment_registry.py
 tests/test_open_anatomy_manifest.py
 tests/test_open_anatomy_skull_import.py
+tests/test_opensim_muscle_path_import.py
 tests/test_provisional_attachment_runtime_contract.py
 tests/test_provisional_user_skull_attachment.py
 tests/test_qwen3_tts_worker_contract.py
@@ -768,6 +770,7 @@ tools/import_ecorche_reference.py
 tools/import_mhr_lods_into_unreal.py
 tools/import_mhr_native_rig.py
 tools/import_open_anatomy_skull.py
+tools/import_opensim_muscle_paths.py
 tools/learning/agent_lightning/synthetic_trajectory_factory.py
 tools/learning/agent_lightning/trajectory_export.py
 tools/learning/avatar_realism/realism_profile.json
