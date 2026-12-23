@@ -24,6 +24,14 @@ int main() {
     coefficients[3] = -1.5F;  // Lower bound is enforced.
     coefficients[12] = 0.8F;
     coefficients[13] = -0.35F;
+    coefficients[14] = -0.1F;
+    coefficients[15] = 0.2F;
+    coefficients[16] = -0.3F;
+    coefficients[17] = 0.4F;
+    coefficients[18] = -0.5F;
+    coefficients[19] = 0.6F;
+    coefficients[20] = -0.7F;
+    coefficients[21] = 0.8F;
     coefficients[22] = -0.25F;
     coefficients[24] = std::numeric_limits<float>::quiet_NaN();
     coefficients[32] = -0.65F;
@@ -42,6 +50,20 @@ int main() {
     assert(mapped.at("jawOpen") == 0.0F); // Non-finite input is neutralized.
     assert(std::abs(mapped.at("mouthSmileLeft") + 0.65F) < 0.0001F);
     assert(std::abs(mapped.at("mouthPucker") - 0.2F) < 0.0001F);
+
+    const auto gaze = adapter.map_gaze(coefficients);
+    const MhrExpressionAdapter::GazeWeights expected{
+        -0.1F, 0.2F, -0.3F, 0.4F, -0.5F, 0.6F, -0.7F, 0.8F
+    };
+    for (std::size_t i = 0; i < gaze.size(); ++i) {
+        assert(std::abs(gaze[i] - expected[i]) < 0.0001F);
+    }
+
+    coefficients[14] = std::numeric_limits<float>::quiet_NaN();
+    coefficients[15] = 1.7F;
+    const auto sanitized_gaze = adapter.map_gaze(coefficients);
+    assert(sanitized_gaze[0] == 0.0F);
+    assert(sanitized_gaze[1] == 1.0F);
 
     for (const auto target : adapter.unsupported_targets()) {
         assert(!mapped.contains(std::string(target)));
