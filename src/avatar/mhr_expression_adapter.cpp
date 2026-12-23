@@ -70,4 +70,24 @@ MhrExpressionAdapter::GazeWeights MhrExpressionAdapter::map_gaze(
     return result;
 }
 
+
+EyeTarget MhrExpressionAdapter::map_eye_target(const Coefficients& c) const {
+    const auto gaze = map_gaze(c);
+    EyeTarget target;
+    const auto axis = [](float positive, float negative) noexcept {
+        return std::clamp(positive - negative, -1.0F, 1.0F);
+    };
+    constexpr float kMaxYawDegrees = 25.0F;
+    constexpr float kMaxPitchDegrees = 15.0F;
+    // MHR order: down_L, down_R, left_L, left_R, right_L, right_R, up_L, up_R.
+    target.left_yaw_degrees = axis(gaze[4], gaze[2]) * kMaxYawDegrees;
+    target.right_yaw_degrees = axis(gaze[5], gaze[3]) * kMaxYawDegrees;
+    target.left_pitch_degrees = axis(gaze[6], gaze[0]) * kMaxPitchDegrees;
+    target.right_pitch_degrees = axis(gaze[7], gaze[1]) * kMaxPitchDegrees;
+    // Blink is unipolar: negative signed values cannot open the eyelid.
+    target.blink_left = std::clamp(std::isfinite(c[12]) ? c[12] : 0.0F, 0.0F, 1.0F);
+    target.blink_right = std::clamp(std::isfinite(c[13]) ? c[13] : 0.0F, 0.0F, 1.0F);
+    return target;
+}
+
 } // namespace automind::avatar
