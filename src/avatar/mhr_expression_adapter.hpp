@@ -6,6 +6,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "avatar/eye_gaze_controller.hpp"
+
 namespace automind::avatar {
 
 enum class MhrExpressionStatus {
@@ -31,8 +33,17 @@ public:
     using Coefficients = std::array<float, kCoefficientCount>;
     using MorphWeights = std::unordered_map<std::string, float>;
 
+    // MHR gaze coefficients 14..21, in this exact order:
+    // down_L, down_R, left_L, left_R, right_L, right_R, up_L, up_R.
+    // These are kept separate from MorphWeights because native MHR values are
+    // signed [-1,1] and must not be mixed with the semantic [0,1] morph writer.
+    using GazeWeights = std::array<float, 8>;
+
     [[nodiscard]] MhrExpressionReport validate(std::size_t coefficient_count) const;
     [[nodiscard]] MorphWeights map(const Coefficients& coefficients) const;
+    [[nodiscard]] GazeWeights map_gaze(const Coefficients& coefficients) const;
+    // Positive yaw is screen-right; positive pitch is up.
+    [[nodiscard]] EyeTarget map_eye_target(const Coefficients& coefficients) const;
     [[nodiscard]] static const std::vector<std::string_view>& unsupported_targets();
 };
 
