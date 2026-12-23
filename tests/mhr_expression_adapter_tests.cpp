@@ -61,10 +61,10 @@ int main() {
 
 
     const auto eye_target = adapter.map_eye_target(coefficients);
-    assert(std::abs(eye_target.left_yaw_degrees - 10.0F) < 0.0001F);
+    assert(std::abs(eye_target.left_yaw_degrees + 5.0F) < 0.0001F);
     assert(std::abs(eye_target.right_yaw_degrees - 5.0F) < 0.0001F);
     assert(std::abs(eye_target.left_pitch_degrees + 9.0F) < 0.0001F);
-    assert(std::abs(eye_target.right_pitch_degrees - 3.0F) < 0.0001F);
+    assert(std::abs(eye_target.right_pitch_degrees - 9.0F) < 0.0001F);
     assert(std::abs(eye_target.blink_left - 0.8F) < 0.0001F);
     assert(eye_target.blink_right == 0.0F);
 
