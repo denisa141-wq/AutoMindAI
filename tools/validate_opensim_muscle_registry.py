@@ -6,7 +6,6 @@ import hashlib
 import json
 import tempfile
 import urllib.request
-from collections import Counter
 from pathlib import Path
 from import_opensim_muscle_paths import extract
 
