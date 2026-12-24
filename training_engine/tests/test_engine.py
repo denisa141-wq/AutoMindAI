@@ -236,18 +236,38 @@ def test_dpo_trainer_rejects_invalid_parameters_before_ml_imports(tmp_path):
 
 
 
-def test_checkpoint_register_is_candidate_and_requires_approval(tmp_path):
+def test_checkpoint_register_is_candidate_and_requires_signed_owner_approval(tmp_path):
+    from training_engine.approval import approval_message, generate_keys, sign
+
     source = tmp_path / "adapter"
     source.mkdir()
     (source / "adapter_config.json").write_text('{"r":16}', encoding="utf-8")
-    manager = CheckpointManager(tmp_path / "registry")
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    password = b"test-only-password"
+    generate_keys(private_key, public_key, password)
+
+    manager = CheckpointManager(tmp_path / "registry", approval_public_key=public_key)
     version = manager.register(source, {"loss": 0.4}, "Qwen/Qwen2.5-0.5B-Instruct")
     assert manager.list_versions() == [version]
     assert manager.active_path() is None
+
     with pytest.raises(PermissionError):
-        manager.activate(version, "not-approved", "creator-approval")
-    active = manager.activate(version, "creator-approval", "creator-approval")
+        manager.activate(version, "not-a-valid-signature")
+
+    activation_signature = sign(private_key, password, approval_message("activate", version))
+    active = manager.activate(version, activation_signature)
     assert active.endswith(version)
+
+    with pytest.raises(PermissionError):
+        manager.rollback(version, activation_signature)
+
+    rollback_signature = sign(private_key, password, approval_message("rollback", version))
+    assert manager.rollback(version, rollback_signature).endswith(version)
+
+    unconfigured = CheckpointManager(tmp_path / "unconfigured-registry")
+    with pytest.raises(PermissionError, match="public key is not configured"):
+        unconfigured.activate(version, activation_signature)
 
 
 def test_checkpoint_detects_tampering_and_symlinks(tmp_path):
