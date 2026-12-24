@@ -18,7 +18,7 @@ HEADER = (
 
 
 def tracked_paths() -> list[str]:
-    """Use the Git index so generated runner files cannot make the manifest drift."""
+    """Use Git's index order so the manifest is deterministic across runners."""
     try:
         output = subprocess.check_output(
             ["git", "-C", str(ROOT), "ls-files", "-z"],
@@ -26,11 +26,11 @@ def tracked_paths() -> list[str]:
         )
     except (OSError, subprocess.CalledProcessError):
         # Keep the maintenance command usable in exported source archives.
-        return [
+        return sorted(
             path.relative_to(ROOT).as_posix()
             for path in ROOT.rglob("*")
             if path.is_file()
-        ]
+        )
 
     return [
         item.decode("utf-8")
@@ -43,17 +43,12 @@ def expected_content() -> str:
     paths = []
     for name in tracked_paths():
         relative = Path(name)
-        if name == "FILE_MANIFEST.txt" or relative.suffix.lower() == ".zip":
+        if relative.suffix.lower() == ".zip":
             continue
         if relative.parts and relative.parts[0] in EXCLUDED_TOP_LEVEL:
             continue
         paths.append(relative.as_posix())
-
-    # Keep the manifest in the same case-insensitive path order used by the
-    # repository inventory, including on case-sensitive Linux runners.
-    paths.append("FILE_MANIFEST.txt")
-    ordered_paths = sorted(set(paths), key=lambda name: (name.casefold(), name))
-    return HEADER + "".join(f"{name}\n" for name in ordered_paths)
+    return HEADER + "".join(f"{name}\n" for name in paths)
 
 
 def manifest_paths(content: str) -> set[str]:
@@ -75,9 +70,9 @@ def main() -> int:
             print("FILE_MANIFEST.txt is stale. Run: python tools/update_file_manifest.py")
             actual_paths = manifest_paths(actual)
             expected_paths = manifest_paths(expected)
-            for path in sorted(expected_paths - actual_paths, key=lambda name: (name.casefold(), name)):
+            for path in sorted(expected_paths - actual_paths):
                 print(f"MISSING: {path}")
-            for path in sorted(actual_paths - expected_paths, key=lambda name: (name.casefold(), name)):
+            for path in sorted(actual_paths - expected_paths):
                 print(f"UNEXPECTED: {path}")
             return 1
         print("FILE_MANIFEST.txt is current.")
