@@ -365,10 +365,14 @@ bool ChatController::eventFilter(QObject* watched, QEvent* event) {
     if (event) {
         switch (event->type()) {
         case QEvent::MouseButtonPress:
+        case QEvent::MouseMove:
+        case QEvent::HoverMove:
         case QEvent::KeyPress:
         case QEvent::Wheel:
         case QEvent::TouchBegin:
+        case QEvent::TouchUpdate:
         case QEvent::TabletPress:
+        case QEvent::TabletMove:
         case QEvent::InputMethod: {
             const QDateTime now = QDateTime::currentDateTimeUtc();
             const bool wasIdle = !lastUserInteraction_.isValid() ||

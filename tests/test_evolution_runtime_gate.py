@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from tools.evolution.runtime_gate import (
@@ -172,3 +174,16 @@ def test_read_rejects_symlinked_state_directory_and_oversized_file(tmp_path):
     status.write_text(" " * 4097, encoding="utf-8")
     with pytest.raises(RuntimeGateUnavailable, match="size limit"):
         assert_idle(real_state, now=110)
+
+
+def test_desktop_runtime_gate_tracks_pointer_touch_and_persistent_cpu_samples():
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "src/gui/chat_controller.cpp").read_text(encoding="utf-8")
+    header = (root / "src/gui/chat_controller.hpp").read_text(encoding="utf-8")
+
+    for event in ("MouseMove", "HoverMove", "TouchUpdate", "TabletMove"):
+        assert f"case QEvent::{event}:" in source
+    assert "if (wasIdle) publishRuntimeHeartbeat(false, false);" in source
+    assert "PlatformHardwareMonitor hardwareMonitor_;" in header
+    assert "collect_hardware_snapshot()" not in source
+    assert source.count("hardwareMonitor_.sample()") >= 3
