@@ -4,101 +4,191 @@ import android.app.DownloadManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.database.Cursor
 import android.net.Uri
+import android.os.Environment
 import android.os.ParcelFileDescriptor
+import android.os.StatFs
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /**
- * Explicit, Wi-Fi-only provisioning of the official Qwen2.5 1.5B Instruct GGUF.
- * DownloadManager owns retries and survives Activity/process recreation.
+ * Pinned, Wi-Fi-only provisioning of the official Qwen2.5 1.5B Instruct GGUF.
+ * DownloadManager persists the transfer; installation is staged and verified
+ * before the previous model is replaced.
  */
 object QwenModelDownload {
     const val PREFS = "qwen_model_download"
     const val KEY_ID = "download_id"
     const val KEY_STATE = "state"
+    const val KEY_ERROR = "error"
+    const val STATE_IDLE = "idle"
     const val STATE_QUEUED = "queued"
     const val STATE_READY = "ready"
     const val STATE_FAILED = "failed"
+    const val STATE_CANCELLED = "cancelled"
     const val MODEL_FILE = "automindai.gguf"
+    const val EXPECTED_BYTES = 1_117_320_736L
+    const val EXPECTED_SHA256 = "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+    private const val MIN_FREE_BYTES = EXPECTED_BYTES + 128L * 1024L * 1024L
     private const val URL =
-        "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true"
+        "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/dd26da440ef0330c47919d1ecae0966d24022222/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true"
+
+    data class Snapshot(
+        val state: String,
+        val downloadedBytes: Long = 0L,
+        val totalBytes: Long = EXPECTED_BYTES,
+        val reason: Int = 0
+    ) {
+        val percent: Int
+            get() = if (totalBytes <= 0L) 0 else
+                ((downloadedBytes.coerceAtLeast(0L) * 100L) / totalBytes).toInt().coerceIn(0, 100)
+    }
 
     fun isInstalled(context: Context): Boolean =
-        File(context.filesDir, "models/$MODEL_FILE").let { it.isFile && it.length() > 700_000_000L }
+        File(context.filesDir, "models/$MODEL_FILE").let {
+            it.isFile && it.length() == EXPECTED_BYTES
+        }
+
+    fun snapshot(context: Context): Snapshot {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (isInstalled(context)) return Snapshot(STATE_READY, EXPECTED_BYTES, EXPECTED_BYTES)
+        val id = prefs.getLong(KEY_ID, -1L)
+        if (id < 0L) return Snapshot(prefs.getString(KEY_STATE, STATE_IDLE) ?: STATE_IDLE)
+        val manager = context.getSystemService(DownloadManager::class.java)
+            ?: return Snapshot(STATE_FAILED)
+        return try {
+            manager.query(DownloadManager.Query().setFilterById(id)).use { cursor ->
+                if (!cursor.moveToFirst()) {
+                    val saved = prefs.getString(KEY_STATE, STATE_IDLE) ?: STATE_IDLE
+                    Snapshot(if (saved == STATE_QUEUED) STATE_FAILED else saved)
+                } else {
+                    val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    val reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                    when (status) {
+                        DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING ->
+                            Snapshot(STATE_QUEUED, downloaded, total.takeIf { it > 0L } ?: EXPECTED_BYTES)
+                        DownloadManager.STATUS_PAUSED ->
+                            Snapshot(STATE_QUEUED, downloaded, total.takeIf { it > 0L } ?: EXPECTED_BYTES, reason)
+                        DownloadManager.STATUS_SUCCESSFUL ->
+                            Snapshot(prefs.getString(KEY_STATE, STATE_QUEUED) ?: STATE_QUEUED,
+                                downloaded, total.takeIf { it > 0L } ?: EXPECTED_BYTES)
+                        DownloadManager.STATUS_FAILED -> {
+                            prefs.edit().putString(KEY_STATE, STATE_FAILED).putString(KEY_ERROR, "DownloadManager error $reason").apply()
+                            Snapshot(STATE_FAILED, downloaded, total, reason)
+                        }
+                        else -> Snapshot(prefs.getString(KEY_STATE, STATE_IDLE) ?: STATE_IDLE, downloaded, total, reason)
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            Snapshot(prefs.getString(KEY_STATE, STATE_FAILED) ?: STATE_FAILED)
+        }
+    }
 
     fun enqueue(context: Context): Long {
         check(!isInstalled(context)) { "Локальная модель уже установлена." }
+        val current = snapshot(context)
+        check(current.state != STATE_QUEUED) { "Загрузка модели уже выполняется." }
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val oldId = prefs.getLong(KEY_ID, -1L)
         val manager = context.getSystemService(DownloadManager::class.java)
             ?: error("Android DownloadManager недоступен.")
+        if (oldId >= 0L) runCatching { manager.remove(oldId) }
         val request = DownloadManager.Request(Uri.parse(URL)).apply {
             setTitle("AutoMindAI — локальная модель Qwen")
-            setDescription("Загрузка модели Qwen2.5 1.5B Instruct (примерно 1,12 ГБ)")
+            setDescription("Загрузка модели Qwen2.5 1.5B Instruct (1,12 ГБ)")
             setMimeType("application/octet-stream")
             setAllowedOverMetered(false)
             setAllowedOverRoaming(false)
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setDestinationInExternalFilesDir(
-                context, android.os.Environment.DIRECTORY_DOWNLOADS, "automindai-qwen2.5-1.5b-q4_k_m.gguf"
+                context, Environment.DIRECTORY_DOWNLOADS, "automindai-qwen2.5-1.5b-q4_k_m.gguf"
             )
         }
         val id = manager.enqueue(request)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putLong(KEY_ID, id).putString(KEY_STATE, STATE_QUEUED).apply()
+        prefs.edit().putLong(KEY_ID, id).putString(KEY_STATE, STATE_QUEUED)
+            .remove(KEY_ERROR).commit()
         return id
+    }
+
+    fun cancel(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val id = prefs.getLong(KEY_ID, -1L)
+        if (id < 0L) return false
+        val manager = context.getSystemService(DownloadManager::class.java) ?: return false
+        val removed = manager.remove(id) > 0
+        if (removed) {
+            prefs.edit().putString(KEY_STATE, STATE_CANCELLED).remove(KEY_ERROR).commit()
+        }
+        return removed
     }
 
     internal fun complete(context: Context, id: Long) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getLong(KEY_ID, -1L) != id) return
         val manager = context.getSystemService(DownloadManager::class.java) ?: return
-        val query = DownloadManager.Query().setFilterById(id)
-        manager.query(query).use { cursor ->
-            if (!cursor.moveToFirst()) return
-            val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-            if (status != DownloadManager.STATUS_SUCCESSFUL) {
-                prefs.edit().putString(KEY_STATE, STATE_FAILED).apply()
-                return
+        val successful = try {
+            manager.query(DownloadManager.Query().setFilterById(id)).use { cursor ->
+                cursor.moveToFirst() && cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) ==
+                    DownloadManager.STATUS_SUCCESSFUL
             }
+        } catch (_: Exception) { false }
+        if (!successful) {
+            prefs.edit().putString(KEY_STATE, STATE_FAILED).putString(KEY_ERROR, "Download did not complete").commit()
+            return
         }
 
         val modelsDir = File(context.filesDir, "models")
-        if (!modelsDir.exists() && !modelsDir.mkdirs()) {
-            prefs.edit().putString(KEY_STATE, STATE_FAILED).apply()
-            return
-        }
-        val target = File(modelsDir, MODEL_FILE)
         val temp = File(modelsDir, "$MODEL_FILE.part")
+        val target = File(modelsDir, MODEL_FILE)
+        val backup = File(modelsDir, "$MODEL_FILE.previous")
         try {
+            val stat = StatFs(context.filesDir.absolutePath)
+            require(stat.availableBytes >= MIN_FREE_BYTES) { "Недостаточно свободного места для установки модели." }
+            if (!modelsDir.exists()) require(modelsDir.mkdirs()) { "Cannot create model directory." }
+            temp.delete()
+            val digest = MessageDigest.getInstance("SHA-256")
             ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(id)).use { input ->
-                FileOutputStream(temp).use { output -> input.copyTo(output) }
-            }
-            require(temp.length() in 700_000_000L..2_000_000_000L) {
-                "Downloaded model size is outside the expected range."
-            }
-            temp.inputStream().use { input ->
-                val magic = ByteArray(4)
-                require(input.read(magic) == 4 && magic.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))) {
-                    "Downloaded file is not a GGUF model."
+                FileOutputStream(temp).use { output ->
+                    val buffer = ByteArray(1024 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                        output.write(buffer, 0, count)
+                    }
+                    output.fd.sync()
                 }
             }
-            if (target.exists() && !target.delete()) error("Cannot replace previous model.")
-            check(temp.renameTo(target)) { "Cannot atomically install the model." }
-            prefs.edit().putString(KEY_STATE, STATE_READY).apply()
-        } catch (_: Exception) {
+            require(temp.length() == EXPECTED_BYTES) { "Downloaded model size mismatch." }
+            val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
+            require(actualHash == EXPECTED_SHA256) { "Downloaded model SHA-256 mismatch." }
+
+            backup.delete()
+            if (target.exists()) require(target.renameTo(backup)) { "Cannot preserve previous model." }
+            try {
+                check(temp.renameTo(target)) { "Cannot atomically install the model." }
+                backup.delete()
+            } catch (error: Exception) {
+                if (backup.exists()) backup.renameTo(target)
+                throw error
+            }
+            prefs.edit().putString(KEY_STATE, STATE_READY).remove(KEY_ERROR).commit()
+        } catch (error: Exception) {
             temp.delete()
-            prefs.edit().putString(KEY_STATE, STATE_FAILED).apply()
+            prefs.edit().putString(KEY_STATE, STATE_FAILED)
+                .putString(KEY_ERROR, error.message ?: "Model installation failed").commit()
         }
     }
 }
 
-/** Receives only this app's DownloadManager completion and installs into private storage. */
+/** Receives DownloadManager completion and installs away from the main thread. */
 class QwenModelDownloadReceiver : BroadcastReceiver() {
     companion object {
-        // A single worker prevents concurrent copies and keeps the receiver's
-        // main thread free while a multi-gigabyte model is moved into private storage.
         private val installer = Executors.newSingleThreadExecutor()
     }
 
@@ -106,7 +196,6 @@ class QwenModelDownloadReceiver : BroadcastReceiver() {
         if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
         val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
         if (id < 0L) return
-
         val pending = goAsync()
         try {
             installer.execute {
