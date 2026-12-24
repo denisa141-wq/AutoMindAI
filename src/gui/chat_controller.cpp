@@ -369,9 +369,14 @@ bool ChatController::eventFilter(QObject* watched, QEvent* event) {
         case QEvent::Wheel:
         case QEvent::TouchBegin:
         case QEvent::TabletPress:
-        case QEvent::InputMethod:
-            lastUserInteraction_ = QDateTime::currentDateTimeUtc();
+        case QEvent::InputMethod: {
+            const QDateTime now = QDateTime::currentDateTimeUtc();
+            const bool wasIdle = !lastUserInteraction_.isValid() ||
+                lastUserInteraction_.secsTo(now) >= 60;
+            lastUserInteraction_ = now;
+            if (wasIdle) publishRuntimeHeartbeat(false, false);
             break;
+        }
         default:
             break;
         }
