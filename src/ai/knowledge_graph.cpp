@@ -182,13 +182,21 @@ GraphResult KnowledgeGraph::sync_nodes(const LocalKnowledgeStore& store) {
     for (const auto& record : records) {
         if (!record.id.empty() && !contains(nodes, record.id)) nodes.push_back(record.id);
     }
+
     std::lock_guard lock(mutex_);
+    // Prepare all potentially-throwing copies before changing the live graph.
+    auto candidate_relations = relations_;
+    candidate_relations.erase(
+        std::remove_if(candidate_relations.begin(), candidate_relations.end(),
+            [&nodes](const auto& edge) {
+                return !contains(nodes, edge.from_id) || !contains(nodes, edge.to_id);
+            }),
+        candidate_relations.end());
+
     auto previous_nodes = std::move(nodes_);
-    auto previous_relations = relations_;
+    auto previous_relations = std::move(relations_);
     nodes_ = std::move(nodes);
-    relations_.erase(std::remove_if(relations_.begin(), relations_.end(), [this](const auto& edge) {
-        return !contains(nodes_, edge.from_id) || !contains(nodes_, edge.to_id);
-    }), relations_.end());
+    relations_ = std::move(candidate_relations);
     auto result = save_locked();
     if (!result.success) {
         nodes_ = std::move(previous_nodes);
