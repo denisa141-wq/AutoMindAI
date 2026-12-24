@@ -41,7 +41,7 @@ llama-server -m "$HOME/models/model.gguf" --host 127.0.0.1 --port 11434 -c 1024
 
 Keep that Termux process running while using the APK. In the app, use URL `http://127.0.0.1:11434/v1` and set the model field to the model name accepted by the server. A connection-refused error means nothing is listening on that address/port; it is not evidence of a bad model or API key. The app now translates this failure into an actionable message.
 
-The alternative embedded llama.cpp path is separate from the HTTP server: it requires a readable GGUF file at the app-private path `files/models/automindai.gguf`. The current MVP does not bundle model weights or provide a model-download flow. A successful APK build therefore does not imply that local inference is configured.
+The embedded llama.cpp path is separate from the HTTP server. The app now provides an explicit first-run Qwen2.5-1.5B-Instruct Q4_K_M download flow: after the user confirms, Android DownloadManager downloads the model over unmetered Wi-Fi and the app validates and installs it at `files/models/automindai.gguf`. The model weights are not bundled in the APK. A successful APK build or completed download does not by itself prove that inference will run on a particular phone; runtime admission depends on available device resources, and physical-device inference still requires validation.
 
 ### Optional WebSocket
 
