@@ -1,10 +1,25 @@
 """Ed25519 owner approvals. The private key must never be on the machine that runs the AI."""
 import base64
+import json
 from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
+
+def approval_message(action: str, version: str) -> bytes:
+    """Create a domain-separated, version-bound owner approval payload."""
+    if action not in {"activate", "rollback"}:
+        raise ValueError("unsupported approval action")
+    if not isinstance(version, str) or not version:
+        raise ValueError("checkpoint version is required")
+    payload = json.dumps(
+        {"action": action, "version": version},
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return b"AutoMindAI owner approval v1\n" + payload
 
 
 def generate_keys(private_path: Path, public_path: Path, password: bytes) -> None:
@@ -33,7 +48,7 @@ def sign(private_path: Path, password: bytes, message: bytes) -> str:
 def verify_signature(public_path, message: bytes, signature: str) -> bool:
     """Fail closed: any missing, malformed, or unsupported key means not approved."""
     try:
-        if not public_path:
+        if not public_path or Path(public_path).is_symlink():
             return False
         key = serialization.load_pem_public_key(Path(public_path).read_bytes())
         if not isinstance(key, Ed25519PublicKey):
