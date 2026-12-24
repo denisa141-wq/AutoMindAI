@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ai/local_knowledge_store.hpp"
+#include "ai/memory_repository.hpp"
 #include "ai/interaction_mode_router.hpp"
 #include "ai/model_provider.hpp"
 #include "ai/persistent_vector_index.hpp"
@@ -42,6 +43,13 @@ public:
         std::shared_ptr<LocalKnowledgeStore> knowledge_store = {},
         std::shared_ptr<class KnowledgeRetrievalPipeline> retrieval_pipeline = {});
 
+    // Structured repository binding is additive; the legacy LocalKnowledgeStore
+    // constructor remains source-compatible and is used as the offline fallback.
+    ConversationEngine(std::shared_ptr<IModelProvider> provider,
+        ConversationSettings settings, MemoryRepositoryBinding memory_repository,
+        std::shared_ptr<LocalKnowledgeStore> knowledge_store = {},
+        std::shared_ptr<class KnowledgeRetrievalPipeline> retrieval_pipeline = {});
+
     ConversationResult send(std::string user_text);
     ConversationResult send(std::string user_text, std::stop_token cancellation);
     void reset();
@@ -56,6 +64,7 @@ public:
 
     // Persisting a personal fact requires an explicit consent argument.
     StoreResult remember(KnowledgeRecord record, bool user_consented);
+    MemoryRepositoryResult remember(MemoryRecord record, bool user_consented);
     StoreResult forget(const std::string& id);
     StoreResult add_knowledge(KnowledgeRecord record);
     VectorIndexResult rebuild_semantic_knowledge_index();
@@ -67,6 +76,7 @@ private:
     std::shared_ptr<IModelProvider> provider_;
     ConversationSettings settings_;
     std::shared_ptr<LocalKnowledgeStore> memory_store_;
+    std::shared_ptr<IMemoryRepository> memory_repository_;
     std::shared_ptr<LocalKnowledgeStore> knowledge_store_;
     std::shared_ptr<class KnowledgeRetrievalPipeline> retrieval_pipeline_;
     mutable std::mutex mutex_;

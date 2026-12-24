@@ -967,6 +967,11 @@ if(BUILD_TESTING)
     automindai_enable_warnings(ai_core_tests)
     add_test(NAME ai_core_tests COMMAND ai_core_tests)
 
+    add_executable(ai_memory_integration_tests tests/ai_memory_integration_tests.cpp)
+    target_link_libraries(ai_memory_integration_tests PRIVATE automind_core)
+    automindai_enable_warnings(ai_memory_integration_tests)
+    add_test(NAME ai_memory_integration_tests COMMAND ai_memory_integration_tests)
+
     add_executable(core_tests tests/core_tests.cpp)
     target_link_libraries(core_tests PRIVATE automind_core)
     target_compile_definitions(core_tests PRIVATE
