@@ -2,7 +2,7 @@
 import base64
 from pathlib import Path
 
-from cryptography.exceptions import InvalidSignature
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
@@ -10,6 +10,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 def generate_keys(private_path: Path, public_path: Path, password: bytes) -> None:
     if not password:
         raise ValueError("a password for the private key is required")
+    if Path(private_path).resolve() == Path(public_path).resolve():
+        raise ValueError("private and public key paths must be different")
     if Path(private_path).exists() or Path(public_path).exists():
         raise FileExistsError("refusing to overwrite an existing key")
     key = Ed25519PrivateKey.generate()
@@ -29,7 +31,7 @@ def sign(private_path: Path, password: bytes, message: bytes) -> str:
 
 
 def verify_signature(public_path, message: bytes, signature: str) -> bool:
-    """Fail closed: any missing or malformed input means not approved."""
+    """Fail closed: any missing, malformed, or unsupported key means not approved."""
     try:
         if not public_path:
             return False
@@ -38,5 +40,5 @@ def verify_signature(public_path, message: bytes, signature: str) -> bool:
             return False
         key.verify(base64.b64decode(signature, validate=True), message)
         return True
-    except (InvalidSignature, OSError, ValueError, TypeError):
+    except (InvalidSignature, OSError, ValueError, TypeError, UnsupportedAlgorithm):
         return False
