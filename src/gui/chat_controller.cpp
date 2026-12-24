@@ -514,7 +514,7 @@ bool ChatController::setCloudFallbackEnabled(bool enabled) {
     hybridProvider_->set_settings(providerSettings);
     emit providerSettingsChanged();
     setStatus(enabled
-        ? QStringLiteral("Локальная модель остаётся основной. При её сбое запрос может быть отправлен в облако.")
+        ? QStringLiteral("Локальная модель остаётся основной. При её сбое или серьёзной/критической нагрузке запрос может быть направлен в облако.")
         : QStringLiteral("Облачный резерв выключен. Контекст диалога остаётся на устройстве."));
     return true;
 }
@@ -728,10 +728,24 @@ void ChatController::sendMessage(const QString& message) {
     }
     taskScheduler_.update_policy(taskPolicy);
 
+    const bool routeToCloudForPressure = cloudFallbackEnabled_ && cloudProviderAvailable_ &&
+        (resourceDecision.pressure == automind::runtime::ResourcePressure::Severe ||
+         resourceDecision.pressure == automind::runtime::ResourcePressure::Critical);
+    if (hybridProvider_) {
+        automind::ai::HybridProviderSettings providerSettings;
+        providerSettings.primary = routeToCloudForPressure
+            ? automind::ai::HybridPrimary::Cloud
+            : automind::ai::HybridPrimary::Local;
+        providerSettings.allow_cloud_fallback = cloudFallbackEnabled_ &&
+            !routeToCloudForPressure;
+        providerSettings.allow_local_fallback = !routeToCloudForPressure;
+        hybridProvider_->set_settings(providerSettings);
+    }
+
     automind::runtime::AiTaskRequest taskRequest;
     taskRequest.task_class = automind::runtime::AiTaskClass::ForegroundInference;
-    taskRequest.requires_memory_budget = localModelIsOnnx_;
-    taskRequest.estimated_memory_mb = localModelMemoryEstimateMb_;
+    taskRequest.requires_memory_budget = localModelIsOnnx_ && !routeToCloudForPressure;
+    taskRequest.estimated_memory_mb = routeToCloudForPressure ? 0U : localModelMemoryEstimateMb_;
 
     activeTurnId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     if (!turnCoordinator_.begin(activeTurnId_.toStdString())) {
@@ -803,6 +817,13 @@ void ChatController::sendMessage(const QString& message) {
         }, Qt::QueuedConnection);
     });
     connect(thread_, &QThread::finished, this, [this, turnId]() {
+        if (hybridProvider_) {
+            automind::ai::HybridProviderSettings providerSettings;
+            providerSettings.primary = automind::ai::HybridPrimary::Local;
+            providerSettings.allow_cloud_fallback = cloudFallbackEnabled_;
+            providerSettings.allow_local_fallback = true;
+            hybridProvider_->set_settings(providerSettings);
+        }
         thread_.clear();
         if (activeTurnId_ == turnId) {
             activeTurnId_.clear();
