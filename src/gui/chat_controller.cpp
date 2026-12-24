@@ -731,10 +731,10 @@ void ChatController::sendMessage(const QString& message) {
     const bool localMemoryBudgetAvailable = !localModelIsOnnx_ ||
         (taskPolicy.memory_budget_known && localModelMemoryEstimateMb_ > 0U &&
          localModelMemoryEstimateMb_ <= taskPolicy.available_task_memory_mb);
-    const bool routeToCloudForResourceLimits = cloudFallbackEnabled_ && cloudProviderAvailable_ &&
-        (resourceDecision.pressure == automind::runtime::ResourcePressure::Severe ||
-         resourceDecision.pressure == automind::runtime::ResourcePressure::Critical ||
-         !localMemoryBudgetAvailable);
+    const bool routeToCloudForResourceLimits =
+        automind::runtime::should_use_cloud_for_resource_limits(
+            resourceDecision.pressure, cloudFallbackEnabled_, cloudProviderAvailable_,
+            localMemoryBudgetAvailable);
     automind::runtime::AiTaskRequest taskRequest;
     taskRequest.task_class = automind::runtime::AiTaskClass::ForegroundInference;
     taskRequest.requires_memory_budget = localModelIsOnnx_ && !routeToCloudForResourceLimits;

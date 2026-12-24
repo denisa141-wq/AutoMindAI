@@ -22,6 +22,16 @@ HardwareSnapshot healthy_hardware() {
 } // namespace
 
 int main() {
+    assert(should_use_cloud_for_resource_limits(
+        ResourcePressure::Normal, true, true, false));
+    assert(!should_use_cloud_for_resource_limits(
+        ResourcePressure::Normal, true, true, true));
+    assert(should_use_cloud_for_resource_limits(
+        ResourcePressure::Severe, true, true, true));
+    assert(!should_use_cloud_for_resource_limits(
+        ResourcePressure::Severe, false, true, false));
+    assert(!should_use_cloud_for_resource_limits(
+        ResourcePressure::Critical, true, false, false));
     ResourceGovernor governor;
     auto hardware = healthy_hardware();
 

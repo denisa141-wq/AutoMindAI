@@ -24,6 +24,12 @@ struct ResourceGovernorConfig {
     double critical_cpu_usage_percent{97.0};
 };
 
+[[nodiscard]] bool should_use_cloud_for_resource_limits(
+    ResourcePressure pressure,
+    bool cloud_fallback_enabled,
+    bool cloud_provider_available,
+    bool local_memory_budget_available) noexcept;
+
 struct ResourceGovernorDecision {
     RuntimeProfile profile{};
     ResourcePressure pressure{ResourcePressure::Normal};

@@ -12,6 +12,14 @@ int severity(ResourcePressure pressure) noexcept {
 
 } // namespace
 
+bool should_use_cloud_for_resource_limits(
+    ResourcePressure pressure, bool cloud_fallback_enabled,
+    bool cloud_provider_available, bool local_memory_budget_available) noexcept {
+    if (!cloud_fallback_enabled || !cloud_provider_available) return false;
+    return pressure == ResourcePressure::Severe ||
+        pressure == ResourcePressure::Critical || !local_memory_budget_available;
+}
+
 ResourceGovernor::ResourceGovernor(ResourceGovernorConfig config)
     : config_(config) {
     config_.samples_to_degrade = std::clamp(config_.samples_to_degrade, 1U, 1000U);
