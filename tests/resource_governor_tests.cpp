@@ -22,6 +22,12 @@ HardwareSnapshot healthy_hardware() {
 } // namespace
 
 int main() {
+    assert(should_allow_local_for_resource_limits(ResourcePressure::Normal, true));
+    assert(should_allow_local_for_resource_limits(ResourcePressure::Moderate, true));
+    assert(!should_allow_local_for_resource_limits(ResourcePressure::Severe, true));
+    assert(!should_allow_local_for_resource_limits(ResourcePressure::Critical, true));
+    assert(!should_allow_local_for_resource_limits(ResourcePressure::Normal, false));
+
     assert(should_use_cloud_for_resource_limits(
         ResourcePressure::Normal, true, true, false));
     assert(!should_use_cloud_for_resource_limits(
