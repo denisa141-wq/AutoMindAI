@@ -82,3 +82,49 @@ def test_failed_migration_rolls_back_and_closes_cursor():
     repo,c=repo_conn(); c.cur.fail=True
     with pytest.raises(RuntimeError): repo.migrate()
     assert c.cur.closed and c.rolled_back and c.closed
+
+
+def test_migration_creates_outbox_and_version_two():
+    repo,c=repo_conn(); repo.migrate()
+    sql=' '.join(s for s,_ in c.cur.statements)
+    assert 'automindai_memory_index_outbox' in sql
+    assert 'VALUES(1),(2)' in sql
+    assert c.cur.closed and c.committed and c.closed
+
+def test_postgres_upsert_enqueues_index_event_in_same_transaction():
+    repo,c=repo_conn(); record=MemoryRecord.create('remember me',now=10)
+    repo.upsert(record)
+    sql=' '.join(s for s,_ in c.cur.statements)
+    assert 'INSERT INTO automindai_memories' in sql
+    assert "INSERT INTO automindai_memory_index_outbox(memory_id,operation) VALUES(%s,'upsert')" in sql
+    assert c.committed and c.cur.closed and c.closed
+
+def test_postgres_delete_enqueues_tombstone_even_when_record_missing():
+    repo,c=repo_conn(); c.cur.rowcount=0
+    assert repo.delete('mem-1') is False
+    assert len(c.cur.statements)==2
+    assert "operation) VALUES(%s,'delete')" in c.cur.statements[1][0]
+    assert c.committed and c.cur.closed
+
+def test_postgres_prune_enqueues_tombstones_for_expired_rows():
+    repo,c=repo_conn(); c.cur.rows=[('mem-expired',)]
+    assert repo.prune_expired(now=100)==1
+    assert 'RETURNING memory_id' in c.cur.statements[0][0]
+    assert "operation) VALUES(%s,'delete')" in c.cur.statements[1][0]
+    assert c.committed and c.cur.closed
+
+def test_postgres_outbox_claim_uses_skip_locked_lease_and_per_id_order():
+    repo,c=repo_conn(); c.cur.one=(7,'mem-7','upsert',2)
+    event=repo.claim_next_index_event()
+    sql,params=c.cur.statements[0]
+    assert 'FOR UPDATE SKIP LOCKED' in sql and 'locked_until' in sql
+    assert 'prior.memory_id=candidate_event.memory_id' in sql and 'prior.processed_at IS NULL' in sql
+    assert event=={'event_id':7,'memory_id':'mem-7','operation':'upsert','attempts':2}
+    assert params==(60.0,) and c.committed and c.cur.closed
+
+def test_postgres_delete_rejects_invalid_memory_ids_before_connecting():
+    calls=[]
+    repo=PostgresMemoryRepository(lambda: calls.append(True))
+    for value in ("","contains space","тест","x"*65,None):
+        with pytest.raises(ValueError): repo.delete(value)
+    assert calls==[]

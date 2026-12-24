@@ -25,3 +25,11 @@
 
 ## Ограничения
 Это контрактный Python adapter в experimental каталоге. Он не означает, что PostgreSQL/Qdrant уже стали production хранилищем C++ runtime. Для следующего этапа необходимы реальный интеграционный тест с сервисами, транзакционная координация PostgreSQL/Qdrant и миграция данных с проверкой отката.
+
+
+## Этап outbox / retry worker
+- Атомарные события upsert/delete и tombstones при TTL cleanup.
+- Lease-based claim с per-memory ordering, SKIP LOCKED и повторной доставкой.
+- Идемпотентный worker с capped exponential backoff; exception messages не сохраняются.
+- Проверки после доработки: 33 pytest PASS, compileall и py_compile PASS.
+- Реальные PostgreSQL/Qdrant и C++ runtime integration ещё не запускались.

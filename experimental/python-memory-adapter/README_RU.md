@@ -23,10 +23,14 @@
 Сохранены ранее внесённые проверки SQL LIKE escaping, закрытия курсоров в `finally`, транзакционного rollback, валидации NaN/Infinity, типов и TTL. Qdrant adapter дополнительно ограничивает протокол, redirects, размеры тел, JSON, point IDs и payload metadata.
 
 ## Проверки
-- pytest для PostgreSQL/SQLite и Qdrant контрактов: 21 тест PASS.
+- pytest: 33 теста PASS (SQLite/PostgreSQL contract, Qdrant contract, outbox и retry worker).
 - Python compileall/py_compile: PASS.
 - PostgreSQL server/psycopg integration: NOT RUN.
 - Qdrant server integration and real embedding model: NOT RUN.
 - C++/Qt/Unreal integration: NOT RUN.
 
 SQLite остаётся offline/test адаптером. PostgreSQL и Qdrant пока не являются production хранилищами основного C++ runtime.
+
+
+## Согласованность PostgreSQL и Qdrant
+Каждый upsert, delete и prune_expired создаёт событие в outbox в той же транзакции, что и изменение основной таблицы. Отдельный PostgresQdrantMemorySync обрабатывает события с at-least-once семантикой, lease, SKIP LOCKED и exponential backoff. События одного memory_id сохраняют порядок; ошибки Qdrant не отменяют каноническую запись. Диагностика хранит только безопасный класс ошибки, без текста исключения.
