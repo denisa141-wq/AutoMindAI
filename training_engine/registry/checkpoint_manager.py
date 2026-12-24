@@ -7,6 +7,8 @@ from filelock import FileLock
 from training_engine.approval import approval_message, verify_signature
 
 _VERSION = re.compile(r"^v\d{8}_\d{6}_[a-f0-9]{8}$")
+_MAX_INDEX_BYTES = 4 * 1024 * 1024
+_MAX_MANIFEST_BYTES = 1024 * 1024
 
 
 class CheckpointManager:
