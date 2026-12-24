@@ -32,7 +32,11 @@ def tracked_paths() -> list[str]:
             if path.is_file()
         )
 
-    return [item.decode("utf-8") for item in output.split(b"\0") if item]
+    # Canonical UTF-8 byte ordering avoids differences between merge checkouts.
+    return sorted(
+        (item.decode("utf-8") for item in output.split(b"\\0") if item),
+        key=lambda value: value.encode("utf-8"),
+    )
 
 
 def expected_content() -> str:
