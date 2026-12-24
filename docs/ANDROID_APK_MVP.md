@@ -6,7 +6,7 @@ The Android app is a mobile client for AutoMindAI's hybrid runtime. It preserves
 
 - Native Android launcher activity, minimum API 26, compile API 37 / target API 36.
 - Cloud OpenAI-compatible chat over HTTPS.
-- Local OpenAI-compatible chat over HTTP only to exact loopback hosts `127.0.0.1` or `localhost`; cloud is attempted first and local is the fallback.
+- Embedded on-device GGUF inference first, then local OpenAI-compatible chat over HTTP to exact loopback hosts `127.0.0.1` or `localhost`, and cloud HTTPS only as the final fallback.
 - Cloud API key encrypted with AES-GCM using a non-exportable Android Keystore key.
 - Optional WebSocket chat over `wss://` only, implemented with OkHttp 5.5.1.
 - Russian speech input through the Android configured speech-recognition service.
@@ -20,8 +20,14 @@ This APK is not a port of the full C++ orchestrator or Unreal Engine avatar. It 
 
 ### Cloud/local HTTP
 
-The existing failover client sends OpenAI-compatible `/chat/completions` requests. The cloud endpoint must use HTTPS. The local endpoint must use HTTP and an exact loopback host; arbitrary LAN and public HTTP endpoints are rejected. The cloud backend is tried first, then the local backend.
+The embedded GGUF runtime is tried first when a model is installed and admitted by the device resource policy. The HTTP failover client then tries the local OpenAI-compatible endpoint before cloud. It sends `/chat/completions` requests. The cloud endpoint must use HTTPS. The local endpoint must use HTTP and an exact loopback host; arbitrary LAN and public HTTP endpoints are rejected.
 
+
+### On-device Qwen model provisioning
+
+The app can install the local model into private app storage using Android DownloadManager. The user explicitly confirms the first download; it is restricted to unmetered Wi-Fi and Android shows the download notification. The selected file is the official Qwen2.5-1.5B-Instruct GGUF Q4_K_M from the Qwen Hugging Face repository (Apache-2.0; approximately 1.12 GB). Source: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
+
+After download, the receiver copies the file into `files/models/automindai.gguf`, checks its expected size range and GGUF magic header, then atomically renames it into place. The embedded llama.cpp runtime loads it lazily when the device admission policy allows. Downloading a model does not guarantee that every phone has enough free RAM to run it; when local inference is not admitted, the configured local server/cloud fallback remains available. The model is stored in app-private storage and is removed when app data is cleared or the app is uninstalled.
 
 ### Local server setup and connection errors
 

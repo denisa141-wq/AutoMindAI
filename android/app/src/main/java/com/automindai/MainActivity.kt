@@ -2,6 +2,7 @@ package com.automindai
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -21,6 +22,7 @@ import com.automindai.ai.EncryptedAiSettings
 import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
+import com.automindai.ai.QwenModelDownload
 import com.automindai.runtime.AndroidRuntimeMonitor
 import com.automindai.runtime.AndroidRuntimeWorkloadController
 import com.automindai.runtime.AndroidHardwareSnapshot
@@ -332,6 +334,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         apiKey.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         localUrl = field(settingsContent, "Local OpenAI-compatible server", "http://127.0.0.1:11434/v1")
         localModel = field(settingsContent, "Local model", "qwen2.5:1.5b")
+        label(settingsContent, "Встроенная локальная модель Qwen2.5 1.5B", 14f, white, true)
+        val localModelStatus = TextView(this).apply {
+            text = if (QwenModelDownload.isInstalled(this@MainActivity)) "Локальная модель установлена" else "Локальная модель не установлена"
+            setTextColor(muted)
+            textSize = 12f
+        }
+        settingsContent.addView(localModelStatus)
+        action(settingsContent, "Установить локальную модель (около 1,12 ГБ)") {
+            if (QwenModelDownload.isInstalled(this)) {
+                localModelStatus.text = "Локальная модель уже установлена"
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle("Загрузить локальную модель?")
+                    .setMessage("Qwen2.5 1.5B Instruct Q4_K_M занимает около 1,12 ГБ. Загрузка выполняется только по Wi-Fi, продолжается в фоне и отображается в уведомлениях Android.")
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Загрузить") { _, _ ->
+                        runCatching { QwenModelDownload.enqueue(this) }
+                            .onSuccess { localModelStatus.text = "Загрузка начата. Статус — в уведомлениях Android." }
+                            .onFailure { localModelStatus.text = "Не удалось начать загрузку модели." }
+                    }
+                    .show()
+            }
+        }
         label(settingsContent, "WebSocket-сервер", 16f, white, true)
         wsEndpoint = field(settingsContent, "Защищённый адрес сервера", "")
         wsEndpoint.id = R.id.websocket_endpoint
