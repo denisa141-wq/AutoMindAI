@@ -33,3 +33,7 @@
 - Идемпотентный worker с capped exponential backoff; exception messages не сохраняются.
 - Проверки после доработки: 33 pytest PASS, compileall и py_compile PASS.
 - Реальные PostgreSQL/Qdrant и C++ runtime integration ещё не запускались.
+
+
+## Реальная сервисная проверка в CI
+Workflow поднимает PostgreSQL 16 и Qdrant 1.12.5; integration test проверяет schema migration, запись в PostgreSQL, доставку outbox, появление vector point, удаление и отсутствие результата поиска. В локальной среде без серверов тест помечен SKIPPED, а не PASS.

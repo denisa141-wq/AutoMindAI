@@ -361,6 +361,7 @@ experimental/python-memory-adapter/postgres_memory_repository.py
 experimental/python-memory-adapter/postgres_qdrant_sync.py
 experimental/python-memory-adapter/qdrant_memory_index.py
 experimental/python-memory-adapter/tests/test_adapter_audit.py
+experimental/python-memory-adapter/tests/test_postgres_qdrant_integration.py
 experimental/python-memory-adapter/tests/test_postgres_qdrant_sync.py
 experimental/python-memory-adapter/tests/test_qdrant_memory_index.py
 modules/README.md
