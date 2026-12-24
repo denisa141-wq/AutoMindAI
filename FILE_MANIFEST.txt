@@ -44,6 +44,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 LICENSE
 MHR_FBX_SHA256_MANIFEST.json
 README.md
@@ -202,6 +203,7 @@ docs/ANATOMY_GAP_ANALYSIS_RU.md
 docs/ANATOMY_REFERENCE_SOURCE_AUDIT_RU.md
 docs/ANATOMY_SOURCE_COMPARISON_RU.md
 docs/ANDROID_APK_MVP.md
+docs/ANDROID_AUDIO_PROTOCOL_V1.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_EMBEDDED_LLAMA_CPP.md
 docs/ANDROID_FILE_INTEGRITY.md
@@ -655,6 +657,7 @@ tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
 tests/test_android_qml_theme_parity.py
 tests/test_audio2face_ue_bridge_contract.py
+tests/test_audio_session_protocol.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
@@ -748,6 +751,7 @@ tools/anatomy/tmj_workbench/run_tmj_workbench.py
 tools/anatomy/validate_skull_landmark_registry.py
 tools/attach_user_skull_stl_mhr126.py
 tools/attach_visible_human_skull_to_mhr126.py
+tools/audio_session_protocol.py
 tools/audit_anatomy_v2_archive.py
 tools/audit_existing_avatar_glb.py
 tools/audit_existing_avatar_scene.py
@@ -865,4 +869,3 @@ training_engine/trainers/qwen_loader.py
 training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
