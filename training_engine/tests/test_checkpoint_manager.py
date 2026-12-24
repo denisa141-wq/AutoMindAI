@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -97,6 +98,27 @@ def test_active_pointer_symlink_is_rejected(tmp_path: Path):
     pointer.symlink_to(outside)
 
     with pytest.raises(RuntimeError, match="symlink"):
+        manager.active_path()
+
+
+def test_active_pointer_non_regular_file_is_rejected_without_blocking(tmp_path: Path):
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("FIFO creation is unavailable on this platform")
+
+    manager, root, _, _, _ = _manager_with_candidate(tmp_path)
+    pointer = root / "active.json"
+    os.mkfifo(pointer)
+
+    with pytest.raises(RuntimeError, match="regular file"):
+        manager.active_path()
+
+
+def test_active_pointer_oversized_file_is_rejected(tmp_path: Path):
+    manager, root, _, _, _ = _manager_with_candidate(tmp_path)
+    pointer = root / "active.json"
+    pointer.write_bytes(b" " * (64 * 1024 + 1))
+
+    with pytest.raises(RuntimeError, match="too large"):
         manager.active_path()
 
 
