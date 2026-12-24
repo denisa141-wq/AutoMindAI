@@ -272,7 +272,7 @@ MemoryRepositoryReadResult PostgresMemoryRepository::get(const std::string& memo
 }
 
 MemoryRepositoryResult PostgresMemoryRepository::erase(const std::string& memory_id) {
-    if (!valid_token(memory_id, 64, true))
+    if (!valid_memory_id(memory_id))
         return failure("Invalid memory id");
     try {
         auto connection = impl_->connect();
