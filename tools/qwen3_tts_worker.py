@@ -16,6 +16,34 @@ from typing import Any
 MAX_TEXT_BYTES = 16_384
 MAX_INSTRUCTION_BYTES = 2_048
 MAX_AUDIO_SECONDS = 120
+MAX_PROTOCOL_LINE_BYTES = 65_536
+
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON field: {key}")
+        result[key] = value
+    return result
+
+
+def _decode_request(line: bytes) -> dict[str, Any]:
+    if len(line) > MAX_PROTOCOL_LINE_BYTES:
+        raise ValueError("Request line exceeds the 65536-byte protocol limit.")
+    decoded = line.decode("utf-8", errors="strict")
+    request = json.loads(decoded, object_pairs_hook=_reject_duplicate_json_keys)
+    if not isinstance(request, dict):
+        raise ValueError("Request must be a JSON object.")
+    if request.get("command") == "shutdown":
+        if set(request) != {"command"}:
+            raise ValueError("Shutdown command cannot contain extra fields.")
+        return request
+    allowed = {"text", "instruction", "language", "output"}
+    unknown = set(request) - allowed
+    if unknown:
+        raise ValueError("Unsupported request fields: " + ", ".join(sorted(unknown)))
+    return request
 
 
 def _reply(payload: dict[str, Any]) -> None:
@@ -165,6 +193,11 @@ def _handle(model, request: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("This AutoMindAI worker currently accepts language=Russian only")
     if not isinstance(output, str) or not output.strip():
         raise ValueError("output must be a non-empty local WAV path")
+    output_path = Path(output)
+    if not output_path.is_absolute():
+        raise ValueError("output must be an absolute temporary WAV path")
+    if output_path.is_symlink() or not output_path.is_file():
+        raise ValueError("output must refer to an existing regular temporary file")
 
     wavs, sample_rate = model.generate_voice_design(
         text=text,
@@ -173,7 +206,6 @@ def _handle(model, request: dict[str, Any]) -> dict[str, Any]:
     )
     if not wavs:
         raise RuntimeError("Qwen3-TTS returned no audio.")
-    output_path = Path(output)
     _write_wav(output_path, wavs[0], int(sample_rate))
     phoneme_timings = _run_russian_forced_alignment(output_path, text)
     return {"ok": True, "sample_rate": int(sample_rate), "channels": 1,
@@ -194,17 +226,22 @@ def main() -> int:
         return 2
 
     _reply({"ready": True})
-    for line in sys.stdin:
-        if len(line.encode("utf-8")) > MAX_TEXT_BYTES + MAX_INSTRUCTION_BYTES + 8192:
-            _reply({"ok": False, "error": "Request line exceeds the maximum size."})
+    while True:
+        line = sys.stdin.buffer.readline(MAX_PROTOCOL_LINE_BYTES + 1)
+        if not line:
+            break
+        if len(line) > MAX_PROTOCOL_LINE_BYTES:
+            while line and not line.endswith(b"\n"):
+                line = sys.stdin.buffer.readline(MAX_PROTOCOL_LINE_BYTES + 1)
+            _reply({"ok": False, "error": "Request line exceeds the 65536-byte protocol limit."})
             continue
         try:
-            request = json.loads(line)
-            if not isinstance(request, dict):
-                raise ValueError("Request must be a JSON object.")
+            request = _decode_request(line)
             if request.get("command") == "shutdown":
                 break
             _reply(_handle(model, request))
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError) as exc:
+            _reply({"ok": False, "error": f"Invalid synthesis request: {exc}"})
         except Exception as exc:
             _reply({"ok": False, "error": f"Synthesis failed: {exc}"})
     return 0

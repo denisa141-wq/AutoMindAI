@@ -105,5 +105,95 @@ class Qwen3TtsWorkerContractTests(unittest.TestCase):
                 Path("missing.wav"), "проверка"), [])
 
 
+    def test_rejects_duplicate_json_fields(self):
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON field"):
+            QWEN._decode_request(b'{"text":"a","text":"b"}')
+
+    def test_rejects_shutdown_with_extra_fields(self):
+        with self.assertRaisesRegex(ValueError, "Shutdown command cannot contain extra fields"):
+            QWEN._decode_request(b'{"command":"shutdown","text":"ignored"}')
+
+    def test_rejects_unknown_request_fields_before_synthesis(self):
+        class NeverCalledModel:
+            def generate_voice_design(self, **kwargs):
+                raise AssertionError("model must not be called")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "out.wav"
+            output.touch()
+            request = {"text": "проверка", "output": str(output), "unexpected": True}
+            with self.assertRaisesRegex(ValueError, "Unsupported request fields"):
+                QWEN._decode_request(__import__("json").dumps(request).encode("utf-8"))
+
+    def test_requires_existing_absolute_non_symlink_output_file(self):
+        class NeverCalledModel:
+            def generate_voice_design(self, **kwargs):
+                raise AssertionError("model must not be called")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            relative = Path("relative-output.wav")
+            with self.assertRaisesRegex(ValueError, "absolute temporary WAV path"):
+                QWEN._handle(NeverCalledModel(), {"text": "тест", "output": str(relative)})
+            missing = Path(temporary) / "missing.wav"
+            with self.assertRaisesRegex(ValueError, "existing regular temporary file"):
+                QWEN._handle(NeverCalledModel(), {"text": "тест", "output": str(missing.resolve())})
+
+    def test_rejects_oversized_protocol_line(self):
+        with self.assertRaisesRegex(ValueError, "65536-byte protocol limit"):
+            QWEN._decode_request(b" " * (QWEN.MAX_PROTOCOL_LINE_BYTES + 1))
+
+
+    def test_rejects_invalid_utf8_protocol(self):
+        with self.assertRaises(UnicodeDecodeError):
+            QWEN._decode_request(b'{"text":"\xff"}')
+
+    def test_rejects_symlink_output(self):
+        class NeverCalledModel:
+            def generate_voice_design(self, **kwargs):
+                raise AssertionError("model must not be called")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "target.wav"
+            target.touch()
+            link = Path(temporary) / "link.wav"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlink creation is not supported on this platform")
+            with self.assertRaisesRegex(ValueError, "existing regular temporary file"):
+                QWEN._handle(NeverCalledModel(), {"text": "тест", "output": str(link.resolve().parent / link.name)})
+
+
+    def test_handle_calls_voice_design_and_returns_alignment_metadata(self):
+        class FakeModel:
+            def __init__(self):
+                self.kwargs = None
+
+            def generate_voice_design(self, **kwargs):
+                self.kwargs = kwargs
+                return ([object()], 24_000)
+
+        model = FakeModel()
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "speech.wav"
+            output.touch()
+            with patch.object(QWEN, "_write_wav") as write_wav, patch.object(
+                QWEN, "_run_russian_forced_alignment", return_value=[
+                    {"phoneme": "p", "offset_ms": 0, "duration_ms": 40}
+                ]
+            ):
+                result = QWEN._handle(model, {
+                    "text": "проверка", "instruction": "спокойный голос",
+                    "language": "Russian", "output": str(output)
+                })
+            self.assertEqual(model.kwargs, {
+                "text": "проверка", "language": "Russian", "instruct": "спокойный голос"
+            })
+            write_wav.assert_called_once()
+            self.assertEqual(result["sample_rate"], 24_000)
+            self.assertEqual(result["alignment_source"], "montreal-forced-aligner")
+            self.assertEqual(len(result["phoneme_timings"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

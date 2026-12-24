@@ -112,6 +112,8 @@ android/app/src/main/java/com/automindai/AndroidSpeechPresentationContract.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
 android/app/src/main/java/com/automindai/MainActivity.kt
+android/app/src/main/java/com/automindai/SpeechText.java
+android/app/src/main/java/com/automindai/VoiceOutput.java
 android/app/src/main/java/com/automindai/ai/AndroidLocalModelPolicy.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLocalModelManager.kt
@@ -119,6 +121,9 @@ android/app/src/main/java/com/automindai/ai/EncryptedAiSettings.kt
 android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
 android/app/src/main/java/com/automindai/ai/GgufModelPolicy.kt
 android/app/src/main/java/com/automindai/ai/QwenModelDownload.kt
+android/app/src/main/java/com/automindai/ecu/EcuBinaryInspector.java
+android/app/src/main/java/com/automindai/ecu/EcuBinaryInspectorActivity.kt
+android/app/src/main/java/com/automindai/ecu/EcuTableView.java
 android/app/src/main/java/com/automindai/runtime/AndroidComponentThermalSensors.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareCollector.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
@@ -134,12 +139,14 @@ android/app/src/main/res/xml/network_security_config.xml
 android/app/src/test/java/com/automindai/AndroidSpeechPresentationContractTest.kt
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
+android/app/src/test/java/com/automindai/SpeechTextTest.java
 android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
 android/app/src/test/java/com/automindai/ai/EmbeddedLocalModelManagerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
 android/app/src/test/java/com/automindai/ai/GgufModelPolicyTest.kt
 android/app/src/test/java/com/automindai/ai/QwenChatPromptTest.kt
 android/app/src/test/java/com/automindai/ai/QwenModelDownloadTest.kt
+android/app/src/test/java/com/automindai/ecu/EcuBinaryInspectorTest.java
 android/app/src/test/java/com/automindai/runtime/AndroidComponentThermalSensorsTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareCollectorTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
@@ -208,6 +215,7 @@ docs/ANDROID_EMBEDDED_LLAMA_CPP.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
 docs/ANDROID_RUNTIME_PROFILE.md
+docs/ANDROID_TTS_HARDENING.md
 docs/ARA_3D_GEN_EXPORT_VALIDATION_RU.md
 docs/ARA_3D_GEN_STAGING_EVALUATION_RU.md
 docs/ARCHITECTURE.md
@@ -248,6 +256,7 @@ docs/DISTRIBUTED_INTELLIGENCE_ARCHITECTURE.md
 docs/DISTRIBUTED_SYNC_PROTOCOL.md
 docs/DISTRIBUTED_SYNC_SECURITY.md
 docs/ECORCHE_ANATOMY_INTEGRATION_RU.md
+docs/ECU_BINARY_INSPECTOR.md
 docs/EXTERNAL_ANATOMY_GEOMETRY_ATTACHMENTS_RU.md
 docs/EXTERNAL_ANATOMY_SOURCES_AND_IMPORT_POLICY_RU.md
 docs/FACIAL_FEATURE_DEVELOPMENT_STAGE1.md
@@ -298,6 +307,8 @@ docs/ORAL_GEOMETRY_EXPORT_AUDIT_RU.md
 docs/PHOTOREALISTIC_AVATAR_PRODUCTION_PIPELINE.md
 docs/PLATFORM_COMPATIBILITY_STATUS.md
 docs/PLATFORM_FEATURE_PARITY.md
+docs/QA-RESULTS-2026-12-24.md
+docs/README-INTEGRATION-RU.md
 docs/READY_MADE_SOLUTIONS_INTEGRATION_RU.md
 docs/RESOURCE_GOVERNOR.md
 docs/SAM3D_MHR_INFERENCE.md
@@ -346,6 +357,17 @@ experimental/python-memory-adapter/migrations/001_create_memory_schema.sql
 experimental/python-memory-adapter/postgres_memory_repository.py
 experimental/python-memory-adapter/tests/test_adapter_audit.py
 modules/README.md
+qa/android-tts/verification/SpeechTextSelfTest.java
+qa/android-tts/verification/VoiceOutputSelfTest.java
+qa/android-tts/verification/run.sh
+qa/android-tts/verification/stubs/android/os/Handler.java
+qa/android-tts/verification/stubs/android/os/Looper.java
+qa/android-tts/verification/stubs/android/speech/tts/TextToSpeech.java
+qa/android-tts/verification/stubs/android/speech/tts/UtteranceProgressListener.java
+qa/android-tts/verification/stubs/android/speech/tts/Voice.java
+qa/ecu-inspector/verification/EcuBinaryInspectorSelfTest.java
+qa/ecu-inspector/verification/README.md
+qa/ecu-inspector/verification/run.sh
 qml/AutoMindTheme.qml
 qml/Avatar3D.qml
 qml/Main.qml
@@ -657,6 +679,7 @@ tests/test_anatomy_v2_archive_audit.py
 tests/test_android_qml_theme_parity.py
 tests/test_audio2face_ue_bridge_contract.py
 tests/test_audio_session_protocol.py
+tests/test_audio_whisper_integration.py
 tests/test_audit_mhr_morph_targets.py
 tests/test_audit_oral_geometry.py
 tests/test_avatar_anatomy_reference_stage1.py
