@@ -48,7 +48,20 @@ def expected_content() -> str:
         if relative.parts and relative.parts[0] in EXCLUDED_TOP_LEVEL:
             continue
         paths.append(relative.as_posix())
-    return HEADER + "".join(f"{name}\n" for name in sorted(set(paths))) + "FILE_MANIFEST.txt\n"
+
+    # Keep the manifest in the same case-insensitive path order used by the
+    # repository inventory, including on case-sensitive Linux runners.
+    paths.append("FILE_MANIFEST.txt")
+    ordered_paths = sorted(set(paths), key=lambda name: (name.casefold(), name))
+    return HEADER + "".join(f"{name}\n" for name in ordered_paths)
+
+
+def manifest_paths(content: str) -> set[str]:
+    """Read only entries after the exact header separator."""
+    _header, separator, body = content.partition("\n\n")
+    if not separator:
+        return set()
+    return {line for line in body.splitlines() if line}
 
 
 def main() -> int:
@@ -60,17 +73,17 @@ def main() -> int:
         actual = MANIFEST.read_text(encoding="utf-8") if MANIFEST.exists() else ""
         if actual != expected:
             print("FILE_MANIFEST.txt is stale. Run: python tools/update_file_manifest.py")
-            actual_paths = set(actual.splitlines()[4:])
-            expected_paths = set(expected.splitlines()[4:])
-            for path in sorted(expected_paths - actual_paths):
+            actual_paths = manifest_paths(actual)
+            expected_paths = manifest_paths(expected)
+            for path in sorted(expected_paths - actual_paths, key=lambda name: (name.casefold(), name)):
                 print(f"MISSING: {path}")
-            for path in sorted(actual_paths - expected_paths):
+            for path in sorted(actual_paths - expected_paths, key=lambda name: (name.casefold(), name)):
                 print(f"UNEXPECTED: {path}")
             return 1
         print("FILE_MANIFEST.txt is current.")
         return 0
     MANIFEST.write_text(expected, encoding="utf-8", newline="\n")
-    print(f"Updated FILE_MANIFEST.txt with {len(expected.splitlines()) - len(HEADER.splitlines())} paths.")
+    print(f"Updated FILE_MANIFEST.txt with {len(manifest_paths(expected))} paths.")
     return 0
 
 
