@@ -30,7 +30,7 @@ class AndroidRuntimeMonitor(
 ) : AutoCloseable {
     private val appContext = context.applicationContext
     private val powerManager =
-        appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+        appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
     private val worker = ThreadPoolExecutor(
         1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(1)
     ) { runnable ->
@@ -86,8 +86,12 @@ class AndroidRuntimeMonitor(
                 receiverRegistered = true
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    thermalListener?.let {
-                        powerManager.addThermalStatusListener({ command -> mainHandler.post(command) }, it)
+                    val manager = powerManager
+                    val listener = thermalListener
+                    if (manager != null && listener != null) {
+                        manager.addThermalStatusListener(
+                            { command -> mainHandler.post(command) }, listener
+                        )
                         thermalListenerRegistered = true
                     }
                 }
