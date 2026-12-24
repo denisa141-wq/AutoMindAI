@@ -7,6 +7,7 @@
 #include <limits>
 #include <exception>
 #include <memory>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -159,6 +160,19 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
     const std::string path = from_java(env, model_path);
     if (path.empty() || threads < 1 || threads > 8 ||
         context_size < 256 || context_size > 4096) return JNI_FALSE;
+
+    // Defense in depth: JNI must reject arbitrary files even if a future
+    // Kotlin caller bypasses the normal GGUF policy checks.
+    {
+        std::ifstream model_file(path, std::ios::binary);
+        char magic[4] = {};
+        if (!model_file.read(magic, sizeof(magic)) ||
+            magic[0] != 'G' || magic[1] != 'G' ||
+            magic[2] != 'U' || magic[3] != 'F') {
+            LOGE("Rejected model with an invalid GGUF header");
+            return JNI_FALSE;
+        }
+    }
 
     std::lock_guard<std::mutex> lock(g_mutex);
     unload_locked();
