@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <thread>
 #include <vector>
+#include <utility>
 
 using namespace automind::ai;
 
@@ -35,6 +36,7 @@ int main() {
     remote_config.ssl_root_cert.clear();
     try {
         PostgresMemoryRepository remote_repository(std::move(remote_config));
+        (void)remote_repository;
     } catch (const std::invalid_argument&) {
         remote_without_ca_rejected = true;
     }
