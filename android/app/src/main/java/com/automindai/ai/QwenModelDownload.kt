@@ -107,7 +107,7 @@ object QwenModelDownload {
             setTitle("AutoMindAI — локальная модель Qwen")
             setDescription("Загрузка модели Qwen2.5 1.5B Instruct (1,12 ГБ)")
             setMimeType("application/octet-stream")
-            setAllowedOverMetered(false)
+            setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI)
             setAllowedOverRoaming(false)
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setDestinationInExternalFilesDir(
@@ -152,6 +152,9 @@ object QwenModelDownload {
         val target = File(modelsDir, MODEL_FILE)
         val backup = File(modelsDir, "$MODEL_FILE.previous")
         try {
+            if (!target.exists() && backup.exists()) {
+                require(backup.renameTo(target)) { "Cannot restore the previous model after an interrupted install." }
+            }
             val stat = StatFs(context.filesDir.absolutePath)
             require(stat.availableBytes >= MIN_FREE_BYTES) { "Недостаточно свободного места для установки модели." }
             if (!modelsDir.exists()) require(modelsDir.mkdirs()) { "Cannot create model directory." }
@@ -197,6 +200,9 @@ class QwenModelDownloadReceiver : BroadcastReceiver() {
         if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
         val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
         if (id < 0L) return
+        val expectedId = context.getSharedPreferences(QwenModelDownload.PREFS, Context.MODE_PRIVATE)
+            .getLong(QwenModelDownload.KEY_ID, -1L)
+        if (id != expectedId) return
         val component = ComponentName(context, QwenModelInstallJobService::class.java)
         val extras = android.os.PersistableBundle().apply { putLong(QwenModelInstallJobService.EXTRA_DOWNLOAD_ID, id) }
         val job = JobInfo.Builder(QwenModelInstallJobService.JOB_ID, component)
@@ -204,8 +210,14 @@ class QwenModelDownloadReceiver : BroadcastReceiver() {
             .setPersisted(false)
             .setExtras(extras)
             .build()
-        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
-        scheduler.schedule(job)
+        val scheduler = context.getSystemService(JobScheduler::class.java)
+        val result = scheduler?.schedule(job) ?: JobScheduler.RESULT_FAILURE
+        if (result != JobScheduler.RESULT_SUCCESS) {
+            context.getSharedPreferences(QwenModelDownload.PREFS, Context.MODE_PRIVATE).edit()
+                .putString(QwenModelDownload.KEY_STATE, QwenModelDownload.STATE_FAILED)
+                .putString(QwenModelDownload.KEY_ERROR, "Android could not schedule model installation ($result)")
+                .commit()
+        }
     }
 }
 
