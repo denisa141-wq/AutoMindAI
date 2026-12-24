@@ -169,14 +169,37 @@ class CheckpointManager:
     def active_path(self):
         with self.lock:
             active_file = self.root / "active.json"
-            if active_file.is_symlink():
-                raise RuntimeError("active checkpoint pointer must not be a symlink")
-            if not active_file.exists():
-                return None
             try:
-                active = json.loads(active_file.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError) as exc:
-                raise RuntimeError("active checkpoint metadata is corrupt") from exc
+                pointer_info = active_file.lstat()
+            except FileNotFoundError:
+                return None
+            except OSError as exc:
+                raise RuntimeError("active checkpoint metadata cannot be inspected") from exc
+            if stat.S_ISLNK(pointer_info.st_mode):
+                raise RuntimeError("active checkpoint pointer must not be a symlink")
+            if not stat.S_ISREG(pointer_info.st_mode):
+                raise RuntimeError("active checkpoint pointer must be a regular file")
+            max_pointer_bytes = 64 * 1024
+            if pointer_info.st_size > max_pointer_bytes:
+                raise RuntimeError("active checkpoint metadata is too large")
+            # Open without following symlinks and without blocking on a FIFO
+            # if the path is swapped between lstat() and open().
+            open_flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+            open_flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            try:
+                pointer_fd = os.open(active_file, open_flags)
+                with os.fdopen(pointer_fd, "rb") as pointer_stream:
+                    opened_info = os.fstat(pointer_stream.fileno())
+                    if not stat.S_ISREG(opened_info.st_mode):
+                        raise RuntimeError("active checkpoint pointer must be a regular file")
+                    if opened_info.st_size > max_pointer_bytes:
+                        raise RuntimeError("active checkpoint metadata is too large")
+                    raw_pointer = pointer_stream.read(max_pointer_bytes + 1)
+                if len(raw_pointer) > max_pointer_bytes:
+                    raise RuntimeError("active checkpoint metadata is too large")
+                active = json.loads(raw_pointer.decode("utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise RuntimeError("active checkpoint metadata is corrupt or unsafe") from exc
             if not isinstance(active, dict):
                 raise RuntimeError("active checkpoint metadata is invalid")
             schema_version = active.get("schema_version")
