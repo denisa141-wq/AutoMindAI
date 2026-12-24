@@ -11,6 +11,10 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class AndroidLocalModelPolicyTest {
+    private fun writeValidGguf(file: File, payloadBytes: Int = 1024) {
+        file.writeBytes(byteArrayOf(0x47, 0x47, 0x55, 0x46) + ByteArray(payloadBytes))
+    }
+
     private fun profile(
         mode: AndroidInferenceMode = AndroidInferenceMode.HYBRID,
         budgetMb: Long = 1024L
@@ -28,7 +32,7 @@ class AndroidLocalModelPolicyTest {
     fun rejectsCloudPreferredAndLowMemoryProfiles() {
         val model = File.createTempFile("automindai-policy", ".gguf")
         try {
-            model.writeBytes(ByteArray(1024))
+            writeValidGguf(model)
             assertNull(AndroidLocalModelPolicy.createPlan(profile(AndroidInferenceMode.CLOUD_PREFERRED), 4096, 8, model))
             assertNull(AndroidLocalModelPolicy.createPlan(profile(), 1024, 8, model))
         } finally {
@@ -40,7 +44,7 @@ class AndroidLocalModelPolicyTest {
     fun capsThreadsAndContextForConstrainedMemory() {
         val model = File.createTempFile("automindai-policy", ".gguf")
         try {
-            model.writeBytes(ByteArray(1024))
+            writeValidGguf(model)
             val plan = AndroidLocalModelPolicy.createPlan(profile(budgetMb = 512), 2048, 8, model)
             assertNotNull(plan)
             assertEquals(2, plan!!.threads)
@@ -55,10 +59,35 @@ class AndroidLocalModelPolicyTest {
     fun rejectsModelLargerThanBudget() {
         val model = File.createTempFile("automindai-policy", ".gguf")
         try {
-            model.writeBytes(ByteArray(1024 * 1024 + 1))
+            writeValidGguf(model, 1024 * 1024 + 1)
             assertNull(AndroidLocalModelPolicy.createPlan(profile(budgetMb = 1), 2048, 8, model))
         } finally {
             model.delete()
         }
     }
+    @Test
+    fun rejectsFilesWithoutGgufMagic() {
+        val model = File.createTempFile("automindai-invalid", ".gguf")
+        try {
+            model.writeBytes("not-a-model".toByteArray())
+            assertEquals(false, GgufModelPolicy.hasValidHeader(model))
+            assertEquals(false, GgufModelPolicy.validate(model, 4096).accepted)
+        } finally {
+            model.delete()
+        }
+    }
+
+    @Test
+    fun acceptsGgufMagicAndRejectsTruncatedHeader() {
+        val model = File.createTempFile("automindai-header", ".gguf")
+        try {
+            model.writeBytes(byteArrayOf(0x47, 0x47, 0x55, 0x46))
+            assertEquals(true, GgufModelPolicy.hasValidHeader(model))
+            model.writeBytes(byteArrayOf(0x47, 0x47, 0x55))
+            assertEquals(false, GgufModelPolicy.hasValidHeader(model))
+        } finally {
+            model.delete()
+        }
+    }
+
 }

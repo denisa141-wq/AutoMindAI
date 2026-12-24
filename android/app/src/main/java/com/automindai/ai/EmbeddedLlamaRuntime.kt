@@ -62,6 +62,10 @@ class EmbeddedLlamaRuntime : LocalInferenceRuntime {
     fun loadGguf(file: File, threads: Int = 2, contextSize: Int = 1024) = synchronized(processLock) {
         require(file.isFile && file.canRead()) { "GGUF model file is not readable." }
         require(file.extension.equals("gguf", ignoreCase = true)) { "Expected a .gguf model." }
+        require(file.length() in 4L..GgufModelPolicy.MAX_MODEL_FILE_BYTES) {
+            "GGUF model size must be between 4 bytes and 2.5 GB."
+        }
+        require(GgufModelPolicy.hasValidHeader(file)) { "Invalid GGUF container header." }
         require(threads in 1..8) { "Thread count must be between 1 and 8." }
         require(contextSize in 256..4096) { "Context size must be between 256 and 4096." }
         nativeUnloadModel()
