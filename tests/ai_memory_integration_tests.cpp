@@ -161,10 +161,29 @@ void structured_repository_requires_consent_and_drives_context() {
 
     CHECK(engine.remember(record, true).success);
     CHECK(repository->records.size() == 1);
+
+    // Defend the model context even if a repository implementation returns
+    // stale or malformed rows instead of filtering them itself.
+    auto expired = record;
+    expired.memory_id = "expired-1";
+    expired.content = "preference expired marker";
+    expired.created_at = 1.0;
+    expired.expires_at = 2.0;
+    repository->records[expired.memory_id] = expired;
+    auto unapproved = record;
+    unapproved.memory_id = "unapproved-1";
+    unapproved.content = "preference unapproved marker";
+    unapproved.user_approved = false;
+    repository->records[unapproved.memory_id] = unapproved;
+
     CHECK(engine.send("Give a short answer").success);
     CHECK(contains(provider->last_messages, "User prefers preference summaries in Russian"));
+    CHECK(!contains(provider->last_messages, "preference expired marker"));
+    CHECK(!contains(provider->last_messages, "preference unapproved marker"));
 
     CHECK(engine.forget("structured-1").success);
+    repository->records.erase("expired-1");
+    repository->records.erase("unapproved-1");
     CHECK(repository->records.empty());
 }
 
