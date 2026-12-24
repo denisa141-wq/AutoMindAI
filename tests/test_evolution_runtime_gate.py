@@ -138,6 +138,21 @@ def test_read_rejects_non_integer_schema_versions(tmp_path, schema_version):
         assert_idle(state, now=110)
 
 
+def test_read_rejects_duplicate_heartbeat_keys(tmp_path):
+    state = tmp_path / "state"
+    state.mkdir()
+    status = state / "runtime-status.json"
+    status.write_text(
+        '{"schema_version":2,"observed_at":100,"app_active":true,'
+        '"user_interacting":false,"diagnostics_active":false,'
+        '"resource_pressure":"none","background_allowed":false,'
+        '"background_allowed":true}',
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeGateUnavailable, match="cannot be read safely"):
+        assert_idle(state, now=110)
+
+
 def test_read_rejects_unrepresentably_large_integer_timestamp(tmp_path):
     state = tmp_path / "state"
     state.mkdir()
