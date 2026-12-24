@@ -908,6 +908,7 @@ training_engine/requirements-ml.txt
 training_engine/requirements.txt
 training_engine/tests/__init__.py
 training_engine/tests/test_approval.py
+training_engine/tests/test_checkpoint_manager.py
 training_engine/tests/test_engine.py
 training_engine/tests/test_evaluator.py
 training_engine/tests/test_preflight.py
