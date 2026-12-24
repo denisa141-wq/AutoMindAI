@@ -44,3 +44,6 @@ Workflow поднимает PostgreSQL 16 и Qdrant 1.12.5; integration test п�
 
 ## Согласие на сохранение
 SQLite и PostgreSQL adapters теперь отклоняют upsert личной памяти без user_approved=True. Регрессионный тест подтверждает, что отказ происходит до открытия соединения PostgreSQL и до записи в SQLite.
+
+
+Параллельная обработка проверена на двух реальных PostgreSQL соединениях: событие delete не может обогнать незавершённый upsert того же memory_id; независимая запись может обрабатываться вторым worker.

@@ -48,3 +48,25 @@ def test_postgres_outbox_drives_real_qdrant_upsert_and_delete():
             with urllib.request.urlopen(request,timeout=5): pass
         except Exception:
             pass
+
+
+def test_postgres_outbox_preserves_per_memory_order_under_parallel_claims():
+    import psycopg
+    repository_a=PostgresMemoryRepository(lambda: psycopg.connect(DSN))
+    repository_b=PostgresMemoryRepository(lambda: psycopg.connect(DSN))
+    repository_a.migrate()
+    first=MemoryRecord.create("ordered first",category="ci",source="test",importance=.5,user_approved=True)
+    second=MemoryRecord.create("independent second",category="ci",source="test",importance=.5,user_approved=True)
+    repository_a.upsert(first)
+    repository_a.delete(first.memory_id)
+    repository_a.upsert(second)
+    claim_a=repository_a.claim_next_index_event()
+    claim_b=repository_b.claim_next_index_event()
+    assert claim_a["memory_id"]==first.memory_id and claim_a["operation"]=="upsert"
+    assert claim_b["memory_id"]==second.memory_id and claim_b["operation"]=="upsert"
+    repository_b.complete_index_event(claim_b["event_id"])
+    assert repository_b.claim_next_index_event() is None
+    repository_a.complete_index_event(claim_a["event_id"])
+    final_a=repository_b.claim_next_index_event()
+    assert final_a["memory_id"]==first.memory_id and final_a["operation"]=="delete"
+    repository_b.complete_index_event(final_a["event_id"])

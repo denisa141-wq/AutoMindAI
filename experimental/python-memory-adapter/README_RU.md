@@ -43,3 +43,6 @@ Qdrant collection initialization tolerates a concurrent create (HTTP 409) by re-
 
 
 Для защиты личных данных SQLite и PostgreSQL repositories отклоняют запись MemoryRecord без user_approved=True. В C++ ConversationEngine уже действует аналогичное требование явного согласия.
+
+
+Дополнительный PostgreSQL integration test использует два независимых соединения и проверяет, что второй worker не обгоняет незавершённое событие для того же memory_id, но может обработать независимую запись.
