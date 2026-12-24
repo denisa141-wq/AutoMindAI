@@ -43,6 +43,32 @@ int main() {
     if (!check(remote_without_ca_rejected, "require trusted CA for remote database connections"))
         return 1;
 
+    bool malformed_loopback_rejected = false;
+    auto malformed_loopback = config;
+    malformed_loopback.host = "127.attacker.example";
+    malformed_loopback.ssl_root_cert.clear();
+    try {
+        PostgresMemoryRepository rejected(std::move(malformed_loopback));
+        (void)rejected;
+    } catch (const std::invalid_argument&) {
+        malformed_loopback_rejected = true;
+    }
+    if (!check(malformed_loopback_rejected, "reject malformed 127-prefixed remote hostname"))
+        return 1;
+
+    bool valid_loopback_accepted = true;
+    try {
+        auto valid_loopback = config;
+        valid_loopback.host = "127.0.0.1";
+        valid_loopback.ssl_root_cert.clear();
+        PostgresMemoryRepository accepted(std::move(valid_loopback));
+        (void)accepted;
+    } catch (...) {
+        valid_loopback_accepted = false;
+    }
+    if (!check(valid_loopback_accepted, "allow valid 127.0.0.1 loopback without TLS"))
+        return 1;
+
     PostgresMemoryRepository repository(config);
 
     const auto migrated = repository.migrate();
