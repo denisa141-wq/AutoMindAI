@@ -19,6 +19,7 @@ bool valid_utf8_within_codepoints(const std::string& value, std::size_t maximum)
     std::size_t count = 0;
     for (std::size_t i = 0; i < value.size();) {
         const auto first = static_cast<unsigned char>(value[i]);
+        if (first == 0U) return false;
         std::uint32_t codepoint = 0;
         std::size_t length = 0;
         if (first <= 0x7fU) { codepoint = first; length = 1; }
