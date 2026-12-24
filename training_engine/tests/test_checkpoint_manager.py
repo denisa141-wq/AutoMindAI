@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from training_engine import approval
+from training_engine.registry.checkpoint_manager import CheckpointManager
+
+
+def _manager_with_candidate(tmp_path: Path):
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    password = b"checkpoint-test-password"
+    approval.generate_keys(private_key, public_key, password)
+
+    source = tmp_path / "adapter"
+    source.mkdir()
+    (source / "adapter.bin").write_bytes(b"candidate adapter bytes")
+    root = tmp_path / "registry"
+    manager = CheckpointManager(root, public_key)
+    version = manager.register(source, {"holdout_loss": 0.25}, "base-model")
+    return manager, root, private_key, password, version
+
+
+def test_active_pointer_is_verified_against_owner_signature_and_manifest(tmp_path: Path):
+    manager, root, private_key, password, version = _manager_with_candidate(tmp_path)
+    signature = approval.sign(private_key, password, manager.approval_request(version))
+    active_path = manager.activate(version, signature)
+    assert manager.active_path() == active_path
+
+    source = tmp_path / "second-adapter"
+    source.mkdir()
+    (source / "adapter.bin").write_bytes(b"different candidate bytes")
+    second_version = manager.register(source, {"holdout_loss": 0.2}, "base-model")
+    second_path = root / second_version
+    second_manifest = second_path / "manifest.sha256.json"
+    second_digest = hashlib.sha256(second_manifest.read_bytes()).hexdigest()
+
+    active_file = root / "active.json"
+    active = json.loads(active_file.read_text(encoding="utf-8"))
+    active["version"] = second_version
+    active["path"] = str(second_path)
+    active["manifest_sha256"] = second_digest
+    # Keep the first candidate's signature: swapping the target must not activate it.
+    active_file.write_text(json.dumps(active), encoding="utf-8")
+
+    with pytest.raises(PermissionError, match="signature"):
+        manager.active_path()
+
+
+def test_active_pointer_tampering_and_missing_public_key_fail_closed(tmp_path: Path):
+    manager, root, private_key, password, version = _manager_with_candidate(tmp_path)
+    signature = approval.sign(private_key, password, manager.approval_request(version))
+    manager.activate(version, signature)
+
+    active_file = root / "active.json"
+    active = json.loads(active_file.read_text(encoding="utf-8"))
+    active["signature"] = "not-a-valid-signature"
+    active_file.write_text(json.dumps(active), encoding="utf-8")
+    with pytest.raises(PermissionError, match="signature"):
+        manager.active_path()
+
+    # Even a valid-looking pointer cannot be trusted without the configured owner key.
+    active["signature"] = signature
+    active_file.write_text(json.dumps(active), encoding="utf-8")
+    untrusted_manager = CheckpointManager(root)
+    with pytest.raises(PermissionError, match="public key"):
+        untrusted_manager.active_path()
+
+
+def test_legacy_unsigned_active_pointer_is_rejected(tmp_path: Path):
+    manager, root, _, _, version = _manager_with_candidate(tmp_path)
+    path = root / version
+    (root / "active.json").write_text(
+        json.dumps({"version": version, "path": str(path)}),
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match="schema"):
+        manager.active_path()
