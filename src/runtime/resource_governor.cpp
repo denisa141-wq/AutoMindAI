@@ -1,6 +1,7 @@
 #include "runtime/resource_governor.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace automind::runtime {
 namespace {
@@ -21,17 +22,39 @@ ResourceGovernor::ResourceGovernor(ResourceGovernorConfig config)
     if (config_.critical_available_gpu_memory_mb > config_.low_available_gpu_memory_mb) {
         config_.critical_available_gpu_memory_mb = config_.low_available_gpu_memory_mb;
     }
+    if (!std::isfinite(config_.high_cpu_usage_percent)) {
+        config_.high_cpu_usage_percent = 85.0;
+    }
+    if (!std::isfinite(config_.critical_cpu_usage_percent)) {
+        config_.critical_cpu_usage_percent = 97.0;
+    }
+    config_.high_cpu_usage_percent = std::clamp(
+        config_.high_cpu_usage_percent, 1.0, 100.0);
+    config_.critical_cpu_usage_percent = std::clamp(
+        config_.critical_cpu_usage_percent,
+        config_.high_cpu_usage_percent, 100.0);
 }
 
 ResourcePressure ResourceGovernor::observe_pressure(
     const HardwareSnapshot& hardware) const noexcept {
-    if (hardware.thermal_state == ThermalState::Critical ||
+    const bool cpu_metric_invalid = hardware.cpu_usage_known &&
+        (!std::isfinite(hardware.cpu_usage_percent) ||
+         hardware.cpu_usage_percent < 0.0 ||
+         hardware.cpu_usage_percent > 100.0);
+    const bool cpu_critical = hardware.cpu_usage_known &&
+        !cpu_metric_invalid &&
+        hardware.cpu_usage_percent >= config_.critical_cpu_usage_percent;
+
+    if (hardware.thermal_state == ThermalState::Critical || cpu_critical ||
         (hardware.available_ram_mb > 0U &&
          hardware.available_ram_mb < config_.critical_available_ram_mb)) {
         return ResourcePressure::Critical;
     }
 
-    if (hardware.thermal_state == ThermalState::Hot ||
+    if (cpu_metric_invalid ||
+        (hardware.cpu_usage_known &&
+         hardware.cpu_usage_percent >= config_.high_cpu_usage_percent) ||
+        hardware.thermal_state == ThermalState::Hot ||
         (hardware.available_ram_mb > 0U &&
          hardware.available_ram_mb < config_.low_available_ram_mb) ||
         (hardware.gpu_compute_available &&
