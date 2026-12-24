@@ -138,6 +138,7 @@ android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
 android/app/src/test/java/com/automindai/ai/EmbeddedLocalModelManagerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
 android/app/src/test/java/com/automindai/ai/GgufModelPolicyTest.kt
+android/app/src/test/java/com/automindai/ai/QwenChatPromptTest.kt
 android/app/src/test/java/com/automindai/ai/QwenModelDownloadTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidComponentThermalSensorsTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareCollectorTest.kt
@@ -865,4 +866,3 @@ training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
 FILE_MANIFEST.txt
-android/app/src/test/java/com/automindai/ai/QwenChatPromptTest.kt
