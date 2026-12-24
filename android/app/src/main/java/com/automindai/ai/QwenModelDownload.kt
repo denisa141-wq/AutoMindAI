@@ -205,7 +205,7 @@ class QwenModelDownloadReceiver : BroadcastReceiver() {
             .setExtras(extras)
             .build()
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
-        scheduler.schedule(job, extras)
+        scheduler.schedule(job)
     }
 }
 
