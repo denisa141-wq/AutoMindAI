@@ -23,6 +23,12 @@ This APK is not a port of the full C++ orchestrator or Unreal Engine avatar. It 
 The existing failover client sends OpenAI-compatible `/chat/completions` requests. The cloud endpoint must use HTTPS. The local endpoint must use HTTP and an exact loopback host; arbitrary LAN and public HTTP endpoints are rejected. The cloud backend is tried first, then the local backend.
 
 
+### On-device Qwen model provisioning
+
+The app can install the local model into private app storage using Android DownloadManager. The user explicitly confirms the first download; it is restricted to unmetered Wi-Fi and Android shows the download notification. The selected file is the official Qwen2.5-1.5B-Instruct GGUF Q4_K_M from the Qwen Hugging Face repository (Apache-2.0; approximately 1.12 GB). Source: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
+
+After download, the receiver copies the file into `files/models/automindai.gguf`, checks its expected size range and GGUF magic header, then atomically renames it into place. The embedded llama.cpp runtime loads it lazily when the device admission policy allows. Downloading a model does not guarantee that every phone has enough free RAM to run it; when local inference is not admitted, the configured local server/cloud fallback remains available. The model is stored in app-private storage and is removed when app data is cleared or the app is uninstalled.
+
 ### Local server setup and connection errors
 
 The default local URL `http://127.0.0.1:11434/v1` is only an endpoint setting; the APK does not start a local HTTP server automatically. The server must already be running on the same Android device and expose the OpenAI-compatible `POST /v1/chat/completions` route. The configured model name must be accepted by that server.
