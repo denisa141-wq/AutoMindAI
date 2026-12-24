@@ -27,7 +27,7 @@ class GgufModelPolicyTest {
     @Test fun rejectsLowAvailableMemory() {
         val file = File.createTempFile("model", ".gguf")
         try {
-            file.writeBytes(ByteArray(128))
+            writeValidHeader(file)
             assertFalse(GgufModelPolicy.validate(file, 1024L).accepted)
         } finally { file.delete() }
     }
