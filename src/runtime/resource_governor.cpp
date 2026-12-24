@@ -20,6 +20,13 @@ bool should_use_cloud_for_resource_limits(
         pressure == ResourcePressure::Critical || !local_memory_budget_available;
 }
 
+bool should_allow_local_for_resource_limits(
+    ResourcePressure pressure, bool local_memory_budget_available) noexcept {
+    return local_memory_budget_available &&
+        pressure != ResourcePressure::Severe &&
+        pressure != ResourcePressure::Critical;
+}
+
 ResourceGovernor::ResourceGovernor(ResourceGovernorConfig config)
     : config_(config) {
     config_.samples_to_degrade = std::clamp(config_.samples_to_degrade, 1U, 1000U);
