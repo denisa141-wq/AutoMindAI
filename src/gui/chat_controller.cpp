@@ -735,6 +735,29 @@ void ChatController::sendMessage(const QString& message) {
         automind::runtime::should_use_cloud_for_resource_limits(
             resourceDecision.pressure, cloudFallbackEnabled_, cloudProviderAvailable_,
             localMemoryBudgetAvailable);
+    const bool localInferenceAllowed =
+        automind::runtime::should_allow_local_for_resource_limits(
+            resourceDecision.pressure, localMemoryBudgetAvailable);
+    if (!routeToCloudForResourceLimits && !localInferenceAllowed) {
+        const bool severePressure =
+            resourceDecision.pressure == automind::runtime::ResourcePressure::Severe ||
+            resourceDecision.pressure == automind::runtime::ResourcePressure::Critical;
+        const QString explanation = severePressure
+            ? QStringLiteral("Локальный вывод приостановлен из-за высокой нагрузки на систему.")
+            : QStringLiteral("Локальный вывод приостановлен: недостаточно подтверждённой памяти для модели.");
+        const QString nextStep = cloudProviderAvailable_ && !cloudFallbackEnabled_
+            ? QStringLiteral("Облачный резерв выключен; запрос не будет передан в облако.")
+            : QStringLiteral("Освободи ресурсы и повтори запрос.");
+        QVariantMap errorItem;
+        errorItem.insert(QStringLiteral("role"), QStringLiteral("Ошибка"));
+        errorItem.insert(QStringLiteral("content"), explanation + QStringLiteral(" ") + nextStep);
+        messages_.append(errorItem);
+        while (messages_.size() > kMaxHistoryMessages) messages_.removeAt(0);
+        emit messagesChanged();
+        (void)saveHistory();
+        setStatus(explanation + QStringLiteral(" ") + nextStep);
+        return;
+    }
     automind::runtime::AiTaskRequest taskRequest;
     taskRequest.task_class = automind::runtime::AiTaskClass::ForegroundInference;
     taskRequest.requires_memory_budget = localModelIsOnnx_ && !routeToCloudForResourceLimits;
