@@ -316,6 +316,7 @@ docs/README-INTEGRATION-RU.md
 docs/READY_MADE_SOLUTIONS_INTEGRATION_RU.md
 docs/RESOURCE_GOVERNOR.md
 docs/SAM3D_MHR_INFERENCE.md
+docs/SELF_EVOLUTION_ENGINE_RU.md
 docs/SEMANTIC_MEMORY.md
 docs/SHARED_UI_DESIGN_SYSTEM.md
 docs/SKULL_REFERENCE_IMPORT_PLAN_RU.md
@@ -713,6 +714,7 @@ tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
+tests/test_evolution_runtime_gate.py
 tests/test_external_anatomy_geometry_attachments.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
@@ -831,6 +833,7 @@ tools/ci/run_anatomy_stl_import_audit.py
 tools/cleanup_repo.sh
 tools/compose_blender_prototype_panels.py
 tools/create_avatar_preview_gif.py
+tools/evolution/runtime_gate.py
 tools/export_mhr_primary_rig.py
 tools/extract_anatomy_supplement.py
 tools/extract_glb_morph_metadata.py

@@ -13,6 +13,12 @@ HardwareSnapshot healthy_hardware() {
     hardware.total_ram_mb = 16384U;
     hardware.available_ram_mb = 8192U;
     hardware.graphics_adapter_available = true;
+    hardware.gpu_compute_available = true;
+    hardware.dedicated_gpu_memory_mb = 4096U;
+    hardware.available_dedicated_gpu_memory_mb = 2048U;
+    hardware.cpu_usage_known = true;
+    hardware.cpu_usage_percent = 10.0;
+    hardware.thermal_state = ThermalState::Normal;
     hardware.power_state_known = true;
     hardware.on_battery = false;
     hardware.battery_saver_state_known = true;
@@ -24,6 +30,29 @@ HardwareSnapshot healthy_hardware() {
 int main() {
     ResourceGovernor governor;
     auto hardware = healthy_hardware();
+
+    const auto idle_profile = select_runtime_profile(hardware);
+    assert(idle_profile.tier == PerformanceTier::High);
+    assert(idle_profile.allow_background_heavy_tasks);
+
+    auto unsafe_background = hardware;
+    unsafe_background.cpu_usage_known = false;
+    assert(!select_runtime_profile(unsafe_background).allow_background_heavy_tasks);
+    unsafe_background = hardware;
+    unsafe_background.cpu_usage_percent = 35.0;
+    assert(!select_runtime_profile(unsafe_background).allow_background_heavy_tasks);
+    unsafe_background = hardware;
+    unsafe_background.available_ram_mb = 3072U;
+    assert(!select_runtime_profile(unsafe_background).allow_background_heavy_tasks);
+    unsafe_background = hardware;
+    unsafe_background.available_dedicated_gpu_memory_mb = 512U;
+    assert(!select_runtime_profile(unsafe_background).allow_background_heavy_tasks);
+    unsafe_background = hardware;
+    unsafe_background.thermal_state = ThermalState::Unknown;
+    assert(!select_runtime_profile(unsafe_background).allow_background_heavy_tasks);
+    unsafe_background = hardware;
+    unsafe_background.power_state_known = false;
+    assert(!select_runtime_profile(unsafe_background).allow_background_heavy_tasks);
 
     auto decision = governor.update(hardware);
     assert(decision.pressure == ResourcePressure::Normal);
