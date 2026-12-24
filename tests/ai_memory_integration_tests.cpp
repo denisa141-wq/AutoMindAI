@@ -209,13 +209,13 @@ void structured_repository_accepts_russian_text_up_to_8000_characters() {
     record.source = "conversation";
     record.created_at = 100.0;
     record.user_approved = true;
-    for (int i = 0; i < 8000; ++i) record.content += "\\xD1\\x8F";
+    for (int i = 0; i < 8000; ++i) record.content += "\xD1\x8F";
     CHECK(validate_memory_record(record).empty());
-    record.content += "\\xD1\\x8F";
+    record.content += "\xD1\x8F";
     CHECK(!validate_memory_record(record).empty());
-    record.content = std::string("\\xC0\\xAF", 2);
+    record.content = std::string("\xC0\xAF", 2);
     CHECK(!validate_memory_record(record).empty());
-    record.content = std::string("valid\\0invalid", 13);
+    record.content = std::string("valid\0invalid", 13);
     CHECK(!validate_memory_record(record).empty());
 }
 
