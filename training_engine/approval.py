@@ -1,6 +1,7 @@
 """Ed25519 owner approvals. The private key must never be on the machine that runs the AI."""
 import base64
 import json
+import re
 from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
@@ -8,14 +9,16 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
 
-def approval_message(action: str, version: str) -> bytes:
-    """Create a domain-separated, version-bound owner approval payload."""
+def approval_message(action: str, version: str, manifest_sha256: str) -> bytes:
+    """Create a domain-separated approval bound to an action, version, and exact manifest."""
     if action not in {"activate", "rollback"}:
         raise ValueError("unsupported approval action")
     if not isinstance(version, str) or not version:
         raise ValueError("checkpoint version is required")
+    if not isinstance(manifest_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", manifest_sha256):
+        raise ValueError("a valid SHA-256 manifest digest is required")
     payload = json.dumps(
-        {"action": action, "version": version},
+        {"action": action, "version": version, "manifest_sha256": manifest_sha256},
         sort_keys=True,
         separators=(",", ":"),
     ).encode("utf-8")
