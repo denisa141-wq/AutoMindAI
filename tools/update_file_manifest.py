@@ -43,14 +43,15 @@ def expected_content() -> str:
     paths = []
     for name in tracked_paths():
         relative = Path(name)
-        if name == "FILE_MANIFEST.txt" or relative.suffix.lower() == ".zip":
+        if relative.suffix.lower() == ".zip":
             continue
         if relative.parts and relative.parts[0] in EXCLUDED_TOP_LEVEL:
             continue
         paths.append(relative.as_posix())
 
-    # Keep the self-describing manifest entry last, independent of Git index order.
-    return HEADER + "".join(f"{name}\n" for name in paths) + "FILE_MANIFEST.txt\n"
+    # Keep FILE_MANIFEST.txt in the same canonical byte-sorted position
+    # as every other tracked file; the manifest is part of its own inventory.
+    return HEADER + "".join(f"{name}\n" for name in paths)
 
 
 def manifest_paths(content: str) -> set[str]:
