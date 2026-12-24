@@ -5,6 +5,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace automind::ai {
 
@@ -51,6 +52,8 @@ public:
 };
 
 struct MemoryRepositoryBinding {
+    explicit MemoryRepositoryBinding(std::shared_ptr<IMemoryRepository> value)
+        : repository(std::move(value)) {}
     std::shared_ptr<IMemoryRepository> repository;
 };
 
