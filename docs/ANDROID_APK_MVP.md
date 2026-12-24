@@ -27,7 +27,7 @@ The embedded GGUF runtime is tried first when a model is installed and admitted 
 
 The app can install the local model into private app storage using Android DownloadManager. The user explicitly confirms the first download; it is restricted to unmetered Wi-Fi and Android shows the download notification. The selected file is the official Qwen2.5-1.5B-Instruct GGUF Q4_K_M from the Qwen Hugging Face repository (Apache-2.0; approximately 1.12 GB). Source: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF
 
-After download, the receiver copies the file into `files/models/automindai.gguf`, checks its expected size range and GGUF magic header, then atomically renames it into place. The embedded llama.cpp runtime loads it lazily when the device admission policy allows. Downloading a model does not guarantee that every phone has enough free RAM to run it; when local inference is not admitted, the configured local server/cloud fallback remains available. The model is stored in app-private storage and is removed when app data is cleared or the app is uninstalled.
+After download, a JobScheduler task copies the file into `files/models/automindai.gguf`, verifies the exact byte count and pinned SHA-256, then atomically replaces the installed file while preserving the previous version until the new file is in place. The embedded llama.cpp runtime loads it lazily when the device admission policy allows. Downloading a model does not guarantee that every phone has enough free RAM to run it; when local inference is not admitted, the configured local server/cloud fallback remains available. The model is stored in app-private storage and is removed when app data is cleared or the app is uninstalled.
 
 ### Local server setup and connection errors
 
