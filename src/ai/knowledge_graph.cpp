@@ -141,13 +141,37 @@ GraphResult KnowledgeGraph::save_locked() const {
         if (!out) return {false, "Failed flushing graph file"};
     }
     std::filesystem::rename(temporary, file_path_, ec);
-    if (ec) {
-        std::error_code remove_error;
-        std::filesystem::remove(file_path_, remove_error);
-        ec.clear();
-        std::filesystem::rename(temporary, file_path_, ec);
+    if (ec && std::filesystem::exists(file_path_)) {
+        // Preserve the existing graph until the replacement file is installed.
+        auto backup = file_path_;
+        backup += ".bak";
+        std::error_code backup_error;
+        if (std::filesystem::exists(backup, backup_error)) {
+            if (!backup_error) backup_error = std::make_error_code(std::errc::file_exists);
+        } else if (!backup_error) {
+            std::filesystem::rename(file_path_, backup, backup_error);
+        }
+        if (!backup_error) {
+            ec.clear();
+            std::filesystem::rename(temporary, file_path_, ec);
+            if (ec) {
+                std::error_code restore_error;
+                std::filesystem::rename(backup, file_path_, restore_error);
+                if (restore_error)
+                    ec = std::make_error_code(std::errc::state_not_recoverable);
+            } else {
+                std::error_code cleanup_error;
+                std::filesystem::remove(backup, cleanup_error);
+            }
+        } else {
+            ec = backup_error;
+        }
     }
-    if (ec) return {false, "Unable to replace graph file: " + ec.message()};
+    if (ec) {
+        std::error_code cleanup_error;
+        std::filesystem::remove(temporary, cleanup_error);
+        return {false, "Unable to replace graph file: " + ec.message()};
+    }
     return {true, {}};
 }
 
@@ -158,12 +182,27 @@ GraphResult KnowledgeGraph::sync_nodes(const LocalKnowledgeStore& store) {
     for (const auto& record : records) {
         if (!record.id.empty() && !contains(nodes, record.id)) nodes.push_back(record.id);
     }
-    std::lock_guard<std::mutex> lock(mutex_);
+
+    std::lock_guard lock(mutex_);
+    // Prepare all potentially-throwing copies before changing the live graph.
+    auto candidate_relations = relations_;
+    candidate_relations.erase(
+        std::remove_if(candidate_relations.begin(), candidate_relations.end(),
+            [&nodes](const auto& edge) {
+                return !contains(nodes, edge.from_id) || !contains(nodes, edge.to_id);
+            }),
+        candidate_relations.end());
+
+    auto previous_nodes = std::move(nodes_);
+    auto previous_relations = std::move(relations_);
     nodes_ = std::move(nodes);
-    relations_.erase(std::remove_if(relations_.begin(), relations_.end(), [this](const auto& edge) {
-        return !contains(nodes_, edge.from_id) || !contains(nodes_, edge.to_id);
-    }), relations_.end());
-    return save_locked();
+    relations_ = std::move(candidate_relations);
+    auto result = save_locked();
+    if (!result.success) {
+        nodes_ = std::move(previous_nodes);
+        relations_ = std::move(previous_relations);
+    }
+    return result;
 }
 
 bool KnowledgeGraph::valid_relation(const KnowledgeRelation& relation, std::string& error) {
@@ -191,29 +230,35 @@ bool KnowledgeGraph::valid_relation(const KnowledgeRelation& relation, std::stri
 GraphResult KnowledgeGraph::add_relation(KnowledgeRelation relation) {
     std::string error;
     if (!valid_relation(relation, error)) return {false, std::move(error)};
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard lock(mutex_);
     if (!contains(nodes_, relation.from_id) || !contains(nodes_, relation.to_id))
         return {false, "Both relation endpoints must exist in the graph"};
+    const auto previous_relations = relations_;
     const auto found = std::find_if(relations_.begin(), relations_.end(), [&relation](const auto& item) {
         return item.from_id == relation.from_id && item.to_id == relation.to_id &&
                item.kind == relation.kind;
     });
     if (found == relations_.end()) relations_.push_back(std::move(relation));
     else *found = std::move(relation);
-    return save_locked();
+    auto result = save_locked();
+    if (!result.success) relations_ = previous_relations;
+    return result;
 }
 
 GraphResult KnowledgeGraph::remove_relation(const std::string& from_id,
                                              const std::string& to_id,
                                              KnowledgeRelationKind kind) {
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard lock(mutex_);
+    const auto previous_relations = relations_;
     const auto old_size = relations_.size();
     relations_.erase(std::remove_if(relations_.begin(), relations_.end(),
         [&from_id, &to_id, kind](const auto& item) {
             return item.from_id == from_id && item.to_id == to_id && item.kind == kind;
         }), relations_.end());
     if (old_size == relations_.size()) return {false, "Relation not found"};
-    return save_locked();
+    auto result = save_locked();
+    if (!result.success) relations_ = previous_relations;
+    return result;
 }
 
 std::vector<KnowledgeRelation> KnowledgeGraph::outgoing(const std::string& record_id) const {

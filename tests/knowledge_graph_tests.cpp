@@ -2,7 +2,9 @@
 
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -91,6 +93,51 @@ void test_sync_removes_orphaned_nodes(const std::filesystem::path& dir) {
     require(graph.node_count() == 1 && graph.relation_count() == 0,
             "Orphaned graph node or relation was not removed");
 }
+
+void test_failed_mutations_restore_in_memory_state(const std::filesystem::path& dir) {
+    using namespace automind::ai;
+    LocalKnowledgeStore store(dir / "rollback_knowledge.bin");
+    require(store.load().success, "Rollback store load failed");
+    add_record(store, "a");
+    add_record(store, "b");
+
+    const auto blocked_parent = dir / "blocked_graph_parent";
+    const auto graph_path = blocked_parent / "graph.bin";
+    KnowledgeGraph graph(graph_path);
+    require(graph.load().success, "Rollback graph initial load failed");
+    require(graph.sync_nodes(store).success, "Rollback graph initial sync failed");
+    require(graph.add_relation({"a", "b", KnowledgeRelationKind::RelatedTo, 0.9, "original"}).success,
+            "Rollback graph initial relation failed");
+
+    std::error_code ec;
+    std::filesystem::remove_all(blocked_parent, ec);
+    require(!ec, "Unable to remove graph parent before failure injection");
+    {
+        std::ofstream blocker(dir / "blocked_graph_parent", std::ios::binary);
+        require(static_cast<bool>(blocker), "Unable to create graph parent blocker");
+        blocker << "not a directory";
+    }
+
+    const auto update = graph.add_relation(
+        {"a", "b", KnowledgeRelationKind::RelatedTo, 0.2, "must roll back"});
+    require(!update.success, "Graph relation update unexpectedly succeeded with blocked parent");
+    auto relations = graph.outgoing("a");
+    require(relations.size() == 1 && std::abs(relations.front().confidence - 0.9) < 1e-12 &&
+            relations.front().note == "original",
+            "Failed relation update changed in-memory graph state");
+
+    const auto removal = graph.remove_relation("a", "b", KnowledgeRelationKind::RelatedTo);
+    require(!removal.success, "Graph relation removal unexpectedly succeeded with blocked parent");
+    require(graph.relation_count() == 1,
+            "Failed relation removal changed in-memory graph state");
+
+    require(store.erase("b").success, "Unable to remove record for failed graph sync test");
+    const auto sync = graph.sync_nodes(store);
+    require(!sync.success, "Graph synchronization unexpectedly succeeded with blocked parent");
+    require(graph.node_count() == 2 && graph.relation_count() == 1,
+            "Failed graph synchronization changed in-memory graph state");
+}
+
 } // namespace
 
 int main() {
@@ -98,6 +145,7 @@ int main() {
         const auto dir = test_dir();
         test_sync_and_relations(dir);
         test_sync_removes_orphaned_nodes(dir);
+        test_failed_mutations_restore_in_memory_state(dir);
         std::error_code ec;
         std::filesystem::remove_all(dir, ec);
         std::cout << "knowledge_graph_tests: all tests passed\n";
