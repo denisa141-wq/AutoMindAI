@@ -352,8 +352,8 @@ docs/anatomy/skull-component-inventory.json
 docs/ci/qt-build.yml
 docs/runtime/OPTIONAL_COMPONENT_THERMAL_SENSORS.md
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
-experimental/python-memory-adapter/README_RU.md
 experimental/python-memory-adapter/QDRANT_ADAPTER_AUDIT_RU.md
+experimental/python-memory-adapter/README_RU.md
 experimental/python-memory-adapter/automindai_memory.py
 experimental/python-memory-adapter/migrations/001_create_memory_schema.sql
 experimental/python-memory-adapter/postgres_memory_repository.py
