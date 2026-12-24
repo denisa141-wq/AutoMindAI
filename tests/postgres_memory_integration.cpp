@@ -43,6 +43,58 @@ int main() {
     if (!check(remote_without_ca_rejected, "require trusted CA for remote database connections"))
         return 1;
 
+    bool malformed_loopback_rejected = false;
+    auto malformed_loopback = config;
+    malformed_loopback.host = "127.attacker.example";
+    malformed_loopback.ssl_root_cert.clear();
+    try {
+        PostgresMemoryRepository rejected(std::move(malformed_loopback));
+        (void)rejected;
+    } catch (const std::invalid_argument&) {
+        malformed_loopback_rejected = true;
+    }
+    if (!check(malformed_loopback_rejected, "reject malformed 127-prefixed remote hostname"))
+        return 1;
+
+    bool ambiguous_ipv4_rejected = false;
+    auto ambiguous_ipv4 = config;
+    ambiguous_ipv4.host = "0127.0.0.1";
+    ambiguous_ipv4.ssl_root_cert.clear();
+    try {
+        PostgresMemoryRepository rejected(std::move(ambiguous_ipv4));
+        (void)rejected;
+    } catch (const std::invalid_argument&) {
+        ambiguous_ipv4_rejected = true;
+    }
+    if (!check(ambiguous_ipv4_rejected, "reject ambiguous leading-zero IPv4 octets"))
+        return 1;
+
+    bool default_local_host_accepted = true;
+    try {
+        auto default_local = config;
+        default_local.host.clear();
+        default_local.ssl_root_cert.clear();
+        PostgresMemoryRepository accepted(std::move(default_local));
+        (void)accepted;
+    } catch (...) {
+        default_local_host_accepted = false;
+    }
+    if (!check(default_local_host_accepted, "preserve libpq default local host behavior"))
+        return 1;
+
+    bool valid_loopback_accepted = true;
+    try {
+        auto valid_loopback = config;
+        valid_loopback.host = "127.0.0.1";
+        valid_loopback.ssl_root_cert.clear();
+        PostgresMemoryRepository accepted(std::move(valid_loopback));
+        (void)accepted;
+    } catch (...) {
+        valid_loopback_accepted = false;
+    }
+    if (!check(valid_loopback_accepted, "allow valid 127.0.0.1 loopback without TLS"))
+        return 1;
+
     PostgresMemoryRepository repository(config);
 
     const auto migrated = repository.migrate();

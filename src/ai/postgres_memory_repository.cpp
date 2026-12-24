@@ -28,8 +28,31 @@ MemoryRepositoryResult success() { return {true, {}}; }
 bool loopback_host(std::string host) {
     std::transform(host.begin(), host.end(), host.begin(),
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return host.empty() || host == "localhost" || host == "::1" ||
-        host == "[::1]" || host.rfind("127.", 0) == 0;
+    // An empty host preserves libpq's default local socket/loopback behavior.
+    if (host.empty() || host == "localhost" || host == "::1" || host == "[::1]") return true;
+
+    // Accept only a syntactically valid IPv4 address in 127.0.0.0/8.
+    // Prefix matching (for example, "127.attacker.example") is unsafe because
+    // it could incorrectly disable TLS for a remotely resolved hostname.
+    std::size_t offset = 0;
+    unsigned int octets[4]{};
+    for (std::size_t part = 0; part < 4; ++part) {
+        if (offset >= host.size()) return false;
+        const std::size_t start = offset;
+        unsigned int value = 0;
+        while (offset < host.size() && host[offset] >= '0' && host[offset] <= '9') {
+            value = value * 10U + static_cast<unsigned int>(host[offset] - '0');
+            if (value > 255U) return false;
+            ++offset;
+        }
+        if (offset == start || (offset - start > 1 && host[start] == '0')) return false;
+        octets[part] = value;
+        if (part < 3) {
+            if (offset >= host.size() || host[offset] != '.') return false;
+            ++offset;
+        }
+    }
+    return offset == host.size() && octets[0] == 127U;
 }
 
 bool valid_memory_id(const std::string& value) {
