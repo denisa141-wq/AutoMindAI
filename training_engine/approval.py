@@ -46,6 +46,7 @@ def generate_keys(private_path: Path, public_path: Path, password: bytes) -> Non
         serialization.PublicFormat.SubjectPublicKeyInfo,
     )
     created_private = False
+    created_public = False
     try:
         private_fd = os.open(private_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         created_private = True
@@ -54,6 +55,7 @@ def generate_keys(private_path: Path, public_path: Path, password: bytes) -> Non
             stream.flush()
             os.fsync(stream.fileno())
         public_fd = os.open(public_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        created_public = True
         with os.fdopen(public_fd, "wb") as stream:
             stream.write(public_bytes)
             stream.flush()
@@ -61,6 +63,8 @@ def generate_keys(private_path: Path, public_path: Path, password: bytes) -> Non
     except Exception:
         if created_private:
             private_path.unlink(missing_ok=True)
+        if created_public:
+            public_path.unlink(missing_ok=True)
         raise
 
 
