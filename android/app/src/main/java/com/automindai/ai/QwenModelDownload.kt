@@ -4,6 +4,11 @@ import android.app.DownloadManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.ComponentName
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
 import android.net.Uri
 import android.os.Environment
 import android.os.ParcelFileDescriptor
@@ -165,7 +170,7 @@ object QwenModelDownload {
                 }
             }
             require(temp.length() == EXPECTED_BYTES) { "Downloaded model size mismatch." }
-            val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
+            val actualHash = digest.digest().joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
             require(actualHash == EXPECTED_SHA256) { "Downloaded model SHA-256 mismatch." }
 
             backup.delete()
@@ -186,27 +191,40 @@ object QwenModelDownload {
     }
 }
 
-/** Receives DownloadManager completion and installs away from the main thread. */
+/** Schedules durable background installation after DownloadManager completes. */
 class QwenModelDownloadReceiver : BroadcastReceiver() {
-    companion object {
-        private val installer = Executors.newSingleThreadExecutor()
-    }
-
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
         val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
         if (id < 0L) return
-        val pending = goAsync()
-        try {
-            installer.execute {
-                try {
-                    QwenModelDownload.complete(context.applicationContext, id)
-                } finally {
-                    pending.finish()
-                }
-            }
-        } catch (_: Exception) {
-            pending.finish()
-        }
+        val component = ComponentName(context, QwenModelInstallJobService::class.java)
+        val job = JobInfo.Builder(QwenModelInstallJobService.JOB_ID, component)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_NONE)
+            .setPersisted(false)
+            .build()
+        val extras = android.os.PersistableBundle().apply { putLong(QwenModelInstallJobService.EXTRA_DOWNLOAD_ID, id) }
+        val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+        scheduler.schedule(job, extras)
     }
+}
+
+/** JobScheduler keeps installation alive across Activity and app-process recreation. */
+class QwenModelInstallJobService : JobService() {
+    companion object {
+        const val JOB_ID = 7301
+        const val EXTRA_DOWNLOAD_ID = "download_id"
+        private val installer = Executors.newSingleThreadExecutor()
+    }
+
+    override fun onStartJob(params: JobParameters): Boolean {
+        val id = params.extras.getLong(EXTRA_DOWNLOAD_ID, -1L)
+        if (id < 0L) return false
+        installer.execute {
+            QwenModelDownload.complete(applicationContext, id)
+            jobFinished(params, false)
+        }
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean = true
 }
