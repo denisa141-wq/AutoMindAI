@@ -865,3 +865,4 @@ training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
 FILE_MANIFEST.txt
+android/app/src/test/java/com/automindai/ai/QwenChatPromptTest.kt
