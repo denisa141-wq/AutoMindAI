@@ -202,6 +202,21 @@ void structured_repository_rejects_invalid_expiry_and_unapproved_records() {
     CHECK(!validate_memory_record(record).empty());
 }
 
+void structured_repository_accepts_russian_text_up_to_8000_characters() {
+    MemoryRecord record;
+    record.memory_id = "utf8-memory";
+    record.category = "general";
+    record.source = "conversation";
+    record.created_at = 100.0;
+    record.user_approved = true;
+    for (int i = 0; i < 8000; ++i) record.content += "\\xD1\\x8F";
+    CHECK(validate_memory_record(record).empty());
+    record.content += "\\xD1\\x8F";
+    CHECK(!validate_memory_record(record).empty());
+    record.content = std::string("\\xC0\\xAF", 2);
+    CHECK(!validate_memory_record(record).empty());
+}
+
 void memory_can_be_disabled_for_model_context() {
     const auto root = std::filesystem::temp_directory_path() / "automindai-013-disabled";
     std::error_code ec;
@@ -226,6 +241,7 @@ int main() {
     memory_can_be_disabled_for_model_context();
     structured_repository_requires_consent_and_drives_context();
     structured_repository_rejects_invalid_expiry_and_unapproved_records();
+    structured_repository_accepts_russian_text_up_to_8000_characters();
     if (failures != 0) {
         std::cerr << failures << " integration checks failed\n";
         return 1;
