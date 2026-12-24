@@ -199,6 +199,7 @@ def test_desktop_runtime_gate_tracks_pointer_touch_and_persistent_cpu_samples():
     for event in ("MouseMove", "HoverMove", "TouchUpdate", "TabletMove"):
         assert f"case QEvent::{event}:" in source
     assert "if (wasIdle) publishRuntimeHeartbeat(false, false);" in source
+    assert "if (state == Qt::ApplicationActive)" in source
     assert "PlatformHardwareMonitor hardwareMonitor_;" in header
     assert "collect_hardware_snapshot()" not in source
     assert source.count("hardwareMonitor_.sample()") >= 3

@@ -136,7 +136,14 @@ ChatController::ChatController(QString configPath, QObject* parent)
                 [this]() { publishRuntimeHeartbeat(); });
         if (auto* guiApp = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
             connect(guiApp, &QGuiApplication::applicationStateChanged, this,
-                    [this](Qt::ApplicationState) { publishRuntimeHeartbeat(false, false); });
+                    [this](Qt::ApplicationState state) {
+                        if (state == Qt::ApplicationActive) {
+                            // Window activation is user activity even when the
+                            // click happened outside the application event filter.
+                            lastUserInteraction_ = QDateTime::currentDateTimeUtc();
+                        }
+                        publishRuntimeHeartbeat(false, false);
+                    });
         }
         runtimeHeartbeatTimer_.start();
         publishRuntimeHeartbeat();
