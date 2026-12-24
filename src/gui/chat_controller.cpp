@@ -514,7 +514,7 @@ bool ChatController::setCloudFallbackEnabled(bool enabled) {
     hybridProvider_->set_settings(providerSettings);
     emit providerSettingsChanged();
     setStatus(enabled
-        ? QStringLiteral("Локальная модель остаётся основной. При её сбое или серьёзной/критической нагрузке запрос может быть направлен в облако.")
+        ? QStringLiteral("Локальная модель остаётся основной. При её сбое, серьёзной/критической нагрузке или нехватке подтверждённой памяти запрос может быть направлен в облако.")
         : QStringLiteral("Облачный резерв выключен. Контекст диалога остаётся на устройстве."));
     return true;
 }
