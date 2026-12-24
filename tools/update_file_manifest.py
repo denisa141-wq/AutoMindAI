@@ -60,8 +60,8 @@ def main() -> int:
         actual = MANIFEST.read_text(encoding="utf-8") if MANIFEST.exists() else ""
         if actual != expected:
             print("FILE_MANIFEST.txt is stale. Run: python tools/update_file_manifest.py")
-            actual_paths = set(actual.splitlines()[5:])
-            expected_paths = set(expected.splitlines()[5:])
+            actual_paths = set(actual.splitlines()[4:])
+            expected_paths = set(expected.splitlines()[4:])
             for path in sorted(expected_paths - actual_paths):
                 print(f"MISSING: {path}")
             for path in sorted(actual_paths - expected_paths):
