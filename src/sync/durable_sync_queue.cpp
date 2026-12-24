@@ -1,56 +1,254 @@
 #include "sync/durable_sync_queue.hpp"
+#include "security/secure_file_io.hpp"
+
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <limits>
+#include <sstream>
 #include <system_error>
 #include <unordered_set>
+#include <vector>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 namespace automind::sync {
+namespace fs = std::filesystem;
 namespace {
-constexpr char kMagic[]="AUTOMINDAI_SYNC_QUEUE_V1";
-constexpr std::uint64_t kMaxBytes=64ULL*1024ULL*1024ULL, kMaxEvents=100000ULL;
-constexpr std::uint64_t kMaxString=kMaxPayloadBytes+4096ULL;
-bool w64(std::ostream& o,std::uint64_t v){for(unsigned i=0;i<8;++i)o.put(static_cast<char>((v>>(i*8U))&255U));return bool(o);}
-bool r64(std::istream& i,std::uint64_t& v){v=0;for(unsigned n=0;n<8;++n){int b=i.get();if(b==std::char_traits<char>::eof())return false;v|=std::uint64_t(static_cast<unsigned char>(b))<<(n*8U);}return true;}
-bool ws(std::ostream& o,const std::string& s){if(s.size()>kMaxString)return false;if(!w64(o,s.size()))return false;o.write(s.data(),static_cast<std::streamsize>(s.size()));return bool(o);}
-bool rs(std::istream& i,std::string& s){std::uint64_t n=0;if(!r64(i,n)||n>kMaxString)return false;s.assign(static_cast<std::size_t>(n),'\0');if(n){i.read(s.data(),static_cast<std::streamsize>(n));if(!i)return false;}return true;}
-bool we(std::ostream& o,const SyncEvent& e){return w64(o,e.schema_version)&&ws(o,e.event_id)&&ws(o,e.device_id)&&w64(o,e.device_sequence)&&ws(o,e.event_type)&&ws(o,e.created_at_utc)&&ws(o,e.content_hash)&&ws(o,e.scope)&&ws(o,e.consent_ref)&&ws(o,e.sender_key_id)&&ws(o,e.sender_signature)&&ws(o,e.payload_json);}
-bool re(std::istream& i,SyncEvent& e){std::uint64_t v=0;if(!r64(i,v)||v>std::numeric_limits<std::uint32_t>::max())return false;e.schema_version=static_cast<std::uint32_t>(v);return rs(i,e.event_id)&&rs(i,e.device_id)&&r64(i,e.device_sequence)&&rs(i,e.event_type)&&rs(i,e.created_at_utc)&&rs(i,e.content_hash)&&rs(i,e.scope)&&rs(i,e.consent_ref)&&rs(i,e.sender_key_id)&&rs(i,e.sender_signature)&&rs(i,e.payload_json);}
+constexpr char kMagic[] = "AUTOMINDAI_SYNC_QUEUE_V1";
+constexpr std::uint64_t kMaxBytes = 64ULL * 1024ULL * 1024ULL;
+constexpr std::uint64_t kMaxEvents = 100000ULL;
+constexpr std::uint64_t kMaxString = kMaxPayloadBytes + 4096ULL;
+
+bool w64(std::ostream& out, std::uint64_t value) {
+    for (unsigned i = 0; i < 8; ++i)
+        out.put(static_cast<char>((value >> (i * 8U)) & 255U));
+    return static_cast<bool>(out);
 }
-DurableSyncQueue::DurableSyncQueue(std::filesystem::path p,std::string d,std::shared_ptr<const SyncEventSecurityVerifier> v):file_path_(std::move(p)),device_id_(std::move(d)),verifier_(std::move(v)){}
-SyncQueueResult DurableSyncQueue::load(){
- std::lock_guard lock(mutex_);
- if(file_path_.empty()||device_id_.empty()||!verifier_)return{false,"Queue path, device identity and trusted verifier are required"};
- std::error_code ec;if(!std::filesystem::exists(file_path_,ec)){if(ec)return{false,"Cannot inspect sync queue: "+ec.message()};last_sequence_=0;pending_.clear();return{true,{}};}
- auto size=std::filesystem::file_size(file_path_,ec);if(ec||size>kMaxBytes)return{false,ec?"Cannot inspect sync queue size":"Sync queue exceeds 64 MiB"};
- std::ifstream in(file_path_,std::ios::binary);if(!in)return{false,"Cannot open sync queue"};
- std::string magic(sizeof(kMagic)-1,'\0');in.read(magic.data(),static_cast<std::streamsize>(magic.size()));if(!in||magic!=kMagic)return{false,"Invalid sync queue header"};
- std::string device;std::uint64_t seq=0,count=0;if(!rs(in,device)||device!=device_id_||!r64(in,seq)||!r64(in,count)||count>kMaxEvents)return{false,"Invalid sync queue metadata"};
- std::vector<SyncEvent> loaded;loaded.reserve(static_cast<std::size_t>(count));std::unordered_set<std::string> ids;std::uint64_t previous=0;
- for(std::uint64_t n=0;n<count;++n){SyncEvent e;if(!re(in,e)||e.device_id!=device_id_||e.device_sequence<=previous||e.device_sequence>seq||validate_event(e,verifier_.get()).status!=EventStatus::Accepted||!ids.insert(e.event_id).second)return{false,"Corrupt, untrusted or out-of-order sync queue event"};previous=e.device_sequence;loaded.push_back(std::move(e));}
- if(in.peek()!=std::char_traits<char>::eof())return{false,"Unexpected trailing bytes in sync queue"};last_sequence_=seq;pending_=std::move(loaded);return{true,{}};
+bool r64(std::istream& in, std::uint64_t& value) {
+    value = 0;
+    for (unsigned i = 0; i < 8; ++i) {
+        const int byte = in.get();
+        if (byte == std::char_traits<char>::eof()) return false;
+        value |= std::uint64_t(static_cast<unsigned char>(byte)) << (i * 8U);
+    }
+    return true;
 }
-SyncQueueResult DurableSyncQueue::enqueue(SyncEvent e){
- std::lock_guard lock(mutex_);if(!verifier_)return{false,"No trusted sync verifier is configured"};if(e.device_id!=device_id_)return{false,"Event belongs to a different device"};
- if(last_sequence_==std::numeric_limits<std::uint64_t>::max()||e.device_sequence!=last_sequence_+1U)return{false,"Event sequence is not the next local sequence"};
- if(validate_event(e,verifier_.get()).status!=EventStatus::Accepted)return{false,"Event failed sync security validation"};
- if(std::any_of(pending_.begin(),pending_.end(),[&](const SyncEvent& x){return x.event_id==e.event_id;}))return{false,"Event identifier already exists in pending queue"};
- pending_.push_back(std::move(e));++last_sequence_;auto result=save_locked();if(!result.success){--last_sequence_;pending_.pop_back();}return result;
+bool ws(std::ostream& out, const std::string& value) {
+    if (value.size() > kMaxString || !w64(out, value.size())) return false;
+    out.write(value.data(), static_cast<std::streamsize>(value.size()));
+    return static_cast<bool>(out);
 }
-SyncQueueResult DurableSyncQueue::acknowledge(const std::vector<std::string>& ids){
- std::lock_guard lock(mutex_);if(ids.empty())return{true,{}};std::unordered_set<std::string> requested;
- for(const auto& id:ids)if(id.empty()||!requested.insert(id).second)return{false,"Acknowledgement contains empty or duplicate event id"};
- for(const auto& id:requested)if(std::none_of(pending_.begin(),pending_.end(),[&](const SyncEvent& e){return e.event_id==id;}))return{false,"Acknowledgement references an event not pending locally"};
- auto previous=pending_;pending_.erase(std::remove_if(pending_.begin(),pending_.end(),[&](const SyncEvent& e){return requested.contains(e.event_id);}),pending_.end());
- auto result=save_locked();if(!result.success)pending_=std::move(previous);return result;
+bool rs(std::istream& in, std::string& value) {
+    std::uint64_t size = 0;
+    if (!r64(in, size) || size > kMaxString) return false;
+    value.assign(static_cast<std::size_t>(size), '\0');
+    if (size != 0) {
+        in.read(value.data(), static_cast<std::streamsize>(size));
+        if (!in) return false;
+    }
+    return true;
 }
-std::vector<SyncEvent> DurableSyncQueue::pending(std::size_t limit)const{std::lock_guard lock(mutex_);auto n=std::min(limit,pending_.size());return{pending_.begin(),pending_.begin()+static_cast<std::ptrdiff_t>(n)};}
-std::uint64_t DurableSyncQueue::last_sequence()const{std::lock_guard lock(mutex_);return last_sequence_;}
-std::size_t DurableSyncQueue::pending_count()const{std::lock_guard lock(mutex_);return pending_.size();}
-SyncQueueResult DurableSyncQueue::save_locked()const{
- if(file_path_.empty()||device_id_.empty())return{false,"Queue path and device identity are required"};std::error_code ec;auto parent=file_path_.parent_path();if(!parent.empty()){std::filesystem::create_directories(parent,ec);if(ec)return{false,"Cannot create sync queue directory: "+ec.message()};}
- auto tmp=file_path_;tmp+=".tmp";{std::ofstream out(tmp,std::ios::binary|std::ios::trunc);if(!out)return{false,"Cannot create temporary sync queue"};out.write(kMagic,static_cast<std::streamsize>(sizeof(kMagic)-1));if(!ws(out,device_id_)||!w64(out,last_sequence_)||!w64(out,pending_.size())){out.close();std::filesystem::remove(tmp,ec);return{false,"Cannot write sync queue metadata"};}for(const auto& e:pending_)if(!we(out,e)){out.close();std::filesystem::remove(tmp,ec);return{false,"Cannot write sync queue event"};}out.flush();if(!out){out.close();std::filesystem::remove(tmp,ec);return{false,"Failed while flushing sync queue"};}}
- auto bytes=std::filesystem::file_size(tmp,ec);if(ec||bytes>kMaxBytes){std::filesystem::remove(tmp,ec);return{false,"Sync queue would exceed 64 MiB"};}
- std::filesystem::rename(tmp,file_path_,ec);if(ec&&std::filesystem::exists(file_path_)){auto bak=file_path_;bak+=".bak";std::error_code ignored;std::filesystem::remove(bak,ignored);ec.clear();std::filesystem::rename(file_path_,bak,ec);if(!ec){std::filesystem::rename(tmp,file_path_,ec);if(ec){std::error_code restore;std::filesystem::rename(bak,file_path_,restore);}else std::filesystem::remove(bak,ignored);}}
- if(ec){std::error_code ignored;std::filesystem::remove(tmp,ignored);return{false,"Cannot atomically replace sync queue"};}return{true,{}};
+bool we(std::ostream& out, const SyncEvent& event) {
+    return w64(out, event.schema_version) && ws(out, event.event_id) &&
+        ws(out, event.device_id) && w64(out, event.device_sequence) &&
+        ws(out, event.event_type) && ws(out, event.created_at_utc) &&
+        ws(out, event.content_hash) && ws(out, event.scope) &&
+        ws(out, event.consent_ref) && ws(out, event.sender_key_id) &&
+        ws(out, event.sender_signature) && ws(out, event.payload_json);
+}
+bool re(std::istream& in, SyncEvent& event) {
+    std::uint64_t version = 0;
+    if (!r64(in, version) || version > std::numeric_limits<std::uint32_t>::max())
+        return false;
+    event.schema_version = static_cast<std::uint32_t>(version);
+    return rs(in, event.event_id) && rs(in, event.device_id) &&
+        r64(in, event.device_sequence) && rs(in, event.event_type) &&
+        rs(in, event.created_at_utc) && rs(in, event.content_hash) &&
+        rs(in, event.scope) && rs(in, event.consent_ref) &&
+        rs(in, event.sender_key_id) && rs(in, event.sender_signature) &&
+        rs(in, event.payload_json);
+}
+
+bool safe_directory(const fs::path& directory) {
+    std::error_code ec;
+    const auto status = fs::symlink_status(directory, ec);
+    return !ec && !fs::is_symlink(status) && fs::is_directory(status);
+}
+bool safe_existing_queue_file(const fs::path& path, bool& missing) {
+    std::error_code ec;
+    const auto status = fs::symlink_status(path, ec);
+    missing = status.type() == fs::file_type::not_found ||
+              ec == std::errc::no_such_file_or_directory;
+    return missing || (!ec && !fs::is_symlink(status) && fs::is_regular_file(status));
+}
+} // namespace
+
+DurableSyncQueue::DurableSyncQueue(fs::path path, std::string device,
+    std::shared_ptr<const SyncEventSecurityVerifier> verifier)
+    : file_path_(std::move(path)), device_id_(std::move(device)),
+      verifier_(std::move(verifier)) {}
+
+SyncQueueResult DurableSyncQueue::load() {
+    std::lock_guard lock(mutex_);
+    if (file_path_.empty() || device_id_.empty() || !verifier_)
+        return {false, "Queue path, device identity and trusted verifier are required"};
+
+    const auto parent = file_path_.parent_path().empty() ? fs::current_path()
+                                                         : file_path_.parent_path();
+    if (!safe_directory(parent))
+        return {false, "Sync queue directory is missing or unsafe"};
+    bool missing = false;
+    if (!safe_existing_queue_file(file_path_, missing))
+        return {false, "Sync queue path is not a regular non-symlink file"};
+    if (missing) {
+        last_sequence_ = 0;
+        pending_.clear();
+        return {true, {}};
+    }
+
+    std::error_code ec;
+    const auto size = fs::file_size(file_path_, ec);
+    if (ec || size > kMaxBytes)
+        return {false, ec ? "Cannot inspect sync queue size" : "Sync queue exceeds 64 MiB"};
+
+    std::ifstream in(file_path_, std::ios::binary);
+    if (!in) return {false, "Cannot open sync queue"};
+    std::string magic(sizeof(kMagic) - 1, '\0');
+    in.read(magic.data(), static_cast<std::streamsize>(magic.size()));
+    if (!in || magic != kMagic) return {false, "Invalid sync queue header"};
+
+    std::string device;
+    std::uint64_t sequence = 0, count = 0;
+    if (!rs(in, device) || device != device_id_ || !r64(in, sequence) ||
+        !r64(in, count) || count > kMaxEvents)
+        return {false, "Invalid sync queue metadata"};
+
+    std::vector<SyncEvent> loaded;
+    loaded.reserve(static_cast<std::size_t>(count));
+    std::unordered_set<std::string> ids;
+    std::uint64_t previous = 0;
+    for (std::uint64_t index = 0; index < count; ++index) {
+        SyncEvent event;
+        if (!re(in, event) || event.device_id != device_id_ ||
+            event.device_sequence <= previous || event.device_sequence > sequence ||
+            validate_event(event, verifier_.get()).status != EventStatus::Accepted ||
+            !ids.insert(event.event_id).second)
+            return {false, "Corrupt, untrusted or out-of-order sync queue event"};
+        previous = event.device_sequence;
+        loaded.push_back(std::move(event));
+    }
+    if (in.peek() != std::char_traits<char>::eof())
+        return {false, "Unexpected trailing bytes in sync queue"};
+    last_sequence_ = sequence;
+    pending_ = std::move(loaded);
+    return {true, {}};
+}
+
+SyncQueueResult DurableSyncQueue::enqueue(SyncEvent event) {
+    std::lock_guard lock(mutex_);
+    if (!verifier_) return {false, "No trusted sync verifier is configured"};
+    if (event.device_id != device_id_) return {false, "Event belongs to a different device"};
+    if (last_sequence_ == std::numeric_limits<std::uint64_t>::max() ||
+        event.device_sequence != last_sequence_ + 1U)
+        return {false, "Event sequence is not the next local sequence"};
+    if (validate_event(event, verifier_.get()).status != EventStatus::Accepted)
+        return {false, "Event failed sync security validation"};
+    if (std::any_of(pending_.begin(), pending_.end(), [&](const SyncEvent& queued) {
+            return queued.event_id == event.event_id;
+        }))
+        return {false, "Event identifier already exists in pending queue"};
+
+    pending_.push_back(std::move(event));
+    ++last_sequence_;
+    auto result = save_locked();
+    if (!result.success) {
+        --last_sequence_;
+        pending_.pop_back();
+    }
+    return result;
+}
+
+SyncQueueResult DurableSyncQueue::acknowledge(const std::vector<std::string>& ids) {
+    std::lock_guard lock(mutex_);
+    if (ids.empty()) return {true, {}};
+    std::unordered_set<std::string> requested;
+    for (const auto& id : ids)
+        if (id.empty() || !requested.insert(id).second)
+            return {false, "Acknowledgement contains empty or duplicate event id"};
+    for (const auto& id : requested)
+        if (std::none_of(pending_.begin(), pending_.end(), [&](const SyncEvent& event) {
+                return event.event_id == id;
+            }))
+            return {false, "Acknowledgement references an event not pending locally"};
+
+    auto previous = pending_;
+    pending_.erase(std::remove_if(pending_.begin(), pending_.end(),
+        [&](const SyncEvent& event) { return requested.contains(event.event_id); }), pending_.end());
+    auto result = save_locked();
+    if (!result.success) pending_ = std::move(previous);
+    return result;
+}
+
+std::vector<SyncEvent> DurableSyncQueue::pending(std::size_t limit) const {
+    std::lock_guard lock(mutex_);
+    const auto count = std::min(limit, pending_.size());
+    return {pending_.begin(), pending_.begin() + static_cast<std::ptrdiff_t>(count)};
+}
+std::uint64_t DurableSyncQueue::last_sequence() const {
+    std::lock_guard lock(mutex_);
+    return last_sequence_;
+}
+std::size_t DurableSyncQueue::pending_count() const {
+    std::lock_guard lock(mutex_);
+    return pending_.size();
+}
+
+SyncQueueResult DurableSyncQueue::save_locked() const {
+    if (file_path_.empty() || device_id_.empty())
+        return {false, "Queue path and device identity are required"};
+    std::error_code ec;
+    const auto parent = file_path_.parent_path().empty() ? fs::current_path()
+                                                         : file_path_.parent_path();
+    fs::create_directories(parent, ec);
+    if (ec || !safe_directory(parent))
+        return {false, "Cannot create or validate a safe sync queue directory"};
+    bool missing = false;
+    if (!safe_existing_queue_file(file_path_, missing))
+        return {false, "Refusing to replace a non-regular or symlink sync queue"};
+
+    std::ostringstream stream(std::ios::binary | std::ios::out);
+    stream.write(kMagic, static_cast<std::streamsize>(sizeof(kMagic) - 1));
+    if (!ws(stream, device_id_) || !w64(stream, last_sequence_) ||
+        !w64(stream, pending_.size()))
+        return {false, "Cannot serialize sync queue metadata"};
+    for (const auto& event : pending_)
+        if (!we(stream, event)) return {false, "Cannot serialize sync queue event"};
+    const std::string serialized = stream.str();
+    if (!stream || serialized.size() > kMaxBytes)
+        return {false, "Sync queue would exceed 64 MiB"};
+    const std::vector<std::uint8_t> bytes(serialized.begin(), serialized.end());
+
+    auto temporary_result = security::detail::write_unique_temporary(
+        parent, file_path_.filename().string(), bytes);
+    if (!temporary_result)
+        return {false, "Cannot safely create temporary sync queue"};
+    const auto temporary = temporary_result.value();
+#ifdef _WIN32
+    if (!MoveFileExW(temporary.c_str(), file_path_.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        fs::remove(temporary, ec);
+        return {false, "Cannot atomically publish sync queue"};
+    }
+#else
+    fs::rename(temporary, file_path_, ec);
+    if (ec) {
+        fs::remove(temporary, ec);
+        return {false, "Cannot atomically publish sync queue"};
+    }
+#endif
+    return {true, {}};
 }
 } // namespace automind::sync
