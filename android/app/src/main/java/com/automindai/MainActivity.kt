@@ -348,11 +348,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         localUrl = field(settingsContent, "Local OpenAI-compatible server", "http://127.0.0.1:11434/v1")
         localModel = field(settingsContent, "Local model", "qwen2.5:1.5b")
         label(settingsContent, "Встроенная локальная модель Qwen2.5 1.5B", 14f, white, true)
-        qwenStatusView = TextView(this).apply {
+        val qwenStatus = TextView(this).apply {
             setTextColor(muted)
             textSize = 12f
         }
-        settingsContent.addView(qwenStatusView)
+        qwenStatusView = qwenStatus
+        settingsContent.addView(qwenStatus)
         qwenDownloadButton = action(settingsContent, "Установить локальную модель (около 1,12 ГБ)") {
             when (QwenModelDownload.snapshot(this).state) {
                 QwenModelDownload.STATE_QUEUED -> {
@@ -635,7 +636,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         statusView.text = stateText
         qwenDownloadButton?.apply {
-            isEnabled = snapshot.state != QwenModelDownload.STATE_QUEUED || snapshot.totalBytes > 0L
+            isEnabled = snapshot.state != QwenModelDownload.STATE_READY
             text = when (snapshot.state) {
                 QwenModelDownload.STATE_READY -> "Модель установлена"
                 QwenModelDownload.STATE_QUEUED -> "Отменить загрузку"
