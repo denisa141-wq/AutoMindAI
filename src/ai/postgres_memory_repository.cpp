@@ -148,12 +148,13 @@ public:
             config.connect_timeout_seconds < 1 || config.connect_timeout_seconds > 30 ||
             config.database.empty() || config.user.empty() || config.application_name.empty())
             throw std::invalid_argument("Invalid PostgreSQL repository configuration");
+        if (!loopback_host(config.host) && config.ssl_root_cert.empty())
+            throw std::invalid_argument("Remote PostgreSQL connections require a trusted ssl_root_cert");
     }
 
     ConnectionPtr connect() const {
         const bool local = loopback_host(config.host);
-        const std::string sslmode = local ? "disable" :
-            (config.ssl_root_cert.empty() ? "require" : "verify-full");
+        const std::string sslmode = local ? "disable" : "verify-full";
         std::vector<std::string> keys{"host", "port", "dbname", "user", "password",
             "connect_timeout", "application_name", "sslmode"};
         std::vector<std::string> values{config.host, std::to_string(config.port),
@@ -243,7 +244,7 @@ MemoryRepositoryResult PostgresMemoryRepository::upsert(MemoryRecord record) {
 }
 
 MemoryRepositoryReadResult PostgresMemoryRepository::get(const std::string& memory_id) const {
-    if (memory_id.empty() || memory_id.size() > 64)
+    if (!valid_token(memory_id, 64, true))
         return {false, "Invalid memory id", std::nullopt};
     try {
         auto connection = impl_->connect();
@@ -260,7 +261,7 @@ MemoryRepositoryReadResult PostgresMemoryRepository::get(const std::string& memo
 }
 
 MemoryRepositoryResult PostgresMemoryRepository::erase(const std::string& memory_id) {
-    if (memory_id.empty() || memory_id.size() > 64)
+    if (!valid_token(memory_id, 64, true))
         return failure("Invalid memory id");
     try {
         auto connection = impl_->connect();
@@ -279,6 +280,7 @@ MemoryRepositoryResult PostgresMemoryRepository::erase(const std::string& memory
 MemoryRepositorySearchResult PostgresMemoryRepository::search_text(
     const std::string& query, std::size_t limit) const {
     if (query.empty() || limit == 0) return {true, {}, {}};
+    if (query.size() > 4096) return {false, "Memory search query exceeds 4096 bytes", {}};
     limit = std::min<std::size_t>(limit, 100);
     std::string escaped;
     escaped.reserve(query.size());

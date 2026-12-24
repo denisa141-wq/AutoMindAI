@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <stdexcept>
 #include <thread>
 #include <vector>
 
@@ -28,6 +29,18 @@ int main() {
     config.user = env("PGUSER", "postgres");
     config.password = env("PGPASSWORD");
     config.ssl_root_cert = env("PGSSLROOTCERT");
+    bool remote_without_ca_rejected = false;
+    auto remote_config = config;
+    remote_config.host = "db.example.invalid";
+    remote_config.ssl_root_cert.clear();
+    try {
+        PostgresMemoryRepository remote_repository(std::move(remote_config));
+    } catch (const std::invalid_argument&) {
+        remote_without_ca_rejected = true;
+    }
+    if (!check(remote_without_ca_rejected, "require trusted CA for remote database connections"))
+        return 1;
+
     PostgresMemoryRepository repository(config);
 
     const auto migrated = repository.migrate();
