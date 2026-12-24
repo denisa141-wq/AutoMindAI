@@ -18,7 +18,7 @@ HEADER = (
 
 
 def tracked_paths() -> list[str]:
-    """Use Git's index order so the manifest is deterministic across runners."""
+    """Use Git's tracked-file traversal order for a stable manifest on CI."""
     try:
         output = subprocess.check_output(
             ["git", "-C", str(ROOT), "ls-files", "-z"],
@@ -32,23 +32,21 @@ def tracked_paths() -> list[str]:
             if path.is_file()
         )
 
-    return [
-        item.decode("utf-8")
-        for item in output.split(b"\0")
-        if item
-    ]
+    return [item.decode("utf-8") for item in output.split(b"\0") if item]
 
 
 def expected_content() -> str:
     paths = []
     for name in tracked_paths():
         relative = Path(name)
-        if relative.suffix.lower() == ".zip":
+        if name == "FILE_MANIFEST.txt" or relative.suffix.lower() == ".zip":
             continue
         if relative.parts and relative.parts[0] in EXCLUDED_TOP_LEVEL:
             continue
         paths.append(relative.as_posix())
-    return HEADER + "".join(f"{name}\n" for name in paths)
+
+    # The manifest is self-describing and deliberately listed last.
+    return HEADER + "".join(f"{name}\n" for name in paths) + "FILE_MANIFEST.txt\n"
 
 
 def manifest_paths(content: str) -> set[str]:
@@ -74,6 +72,8 @@ def main() -> int:
                 print(f"MISSING: {path}")
             for path in sorted(actual_paths - expected_paths):
                 print(f"UNEXPECTED: {path}")
+            if actual_paths == expected_paths:
+                print("Manifest entries are identical; ordering or header formatting differs.")
             return 1
         print("FILE_MANIFEST.txt is current.")
         return 0
