@@ -36,7 +36,14 @@ class CheckpointManager:
 
     def _load(self) -> list[dict]:
         try:
+            info = self.index.lstat()
+            if stat.S_ISLNK(info.st_mode):
+                raise RuntimeError("registry index must not be a symlink")
+            if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_INDEX_BYTES:
+                raise RuntimeError("registry index file type or size is invalid")
             data = json.loads(self.index.read_text(encoding="utf-8"))
+        except RuntimeError:
+            raise
         except (OSError, json.JSONDecodeError) as exc:
             raise RuntimeError("registry index is corrupt") from exc
         if not isinstance(data, list):
@@ -74,7 +81,10 @@ class CheckpointManager:
     def _verify(cls, directory: Path) -> bool:
         try:
             manifest_path = directory / "manifest.sha256.json"
-            if manifest_path.is_symlink():
+            manifest_info = manifest_path.lstat()
+            if (stat.S_ISLNK(manifest_info.st_mode) or
+                    not stat.S_ISREG(manifest_info.st_mode) or
+                    manifest_info.st_size > _MAX_MANIFEST_BYTES):
                 return False
             expected = json.loads(manifest_path.read_text(encoding="utf-8"))
             return isinstance(expected, dict) and bool(expected) and cls._manifest(directory) == expected
