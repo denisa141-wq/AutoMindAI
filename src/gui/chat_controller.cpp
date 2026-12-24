@@ -728,9 +728,16 @@ void ChatController::sendMessage(const QString& message) {
     }
     taskScheduler_.update_policy(taskPolicy);
 
-    const bool localMemoryBudgetAvailable = !localModelIsOnnx_ ||
-        (taskPolicy.memory_budget_known && localModelMemoryEstimateMb_ > 0U &&
-         localModelMemoryEstimateMb_ <= taskPolicy.available_task_memory_mb);
+    const bool systemMemoryKnown = hardware.total_ram_mb > 0U &&
+        hardware.available_ram_mb > 0U &&
+        hardware.available_ram_mb <= hardware.total_ram_mb;
+    const bool localMemoryBudgetAvailable = systemMemoryKnown &&
+        resourceDecision.profile.max_local_model_memory_mb > 0U &&
+        (!localModelIsOnnx_ ||
+         (taskPolicy.memory_budget_known && localModelMemoryEstimateMb_ > 0U &&
+          localModelMemoryEstimateMb_ <= taskPolicy.available_task_memory_mb &&
+          (localModelUsesGpu_ ||
+           localModelMemoryEstimateMb_ <= resourceDecision.profile.max_local_model_memory_mb)));
     const bool routeToCloudForResourceLimits =
         automind::runtime::should_use_cloud_for_resource_limits(
             resourceDecision.pressure, cloudFallbackEnabled_, cloudProviderAvailable_,
