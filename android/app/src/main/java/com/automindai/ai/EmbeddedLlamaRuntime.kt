@@ -11,14 +11,14 @@ import java.io.File
  * enabling llama.cpp special-token parsing, so text cannot forge message boundaries.
  */
 internal object QwenChatPrompt {
-    private val reservedToken = Regex("<\\\\|[^<>\\\\r\\\\n]{1,80}\\\\|>")
+    private val reservedToken = Regex("<\\\\|[^<>\\\\r\\\n]{1,80}\\\\|>")
 
     fun format(userText: String): String {
         require(userText.isNotBlank()) { "Prompt must not be blank." }
         val safeText = reservedToken.replace(userText) { match -> match.value.replace("<|", "< |") }
-        return "<|im_start|>system\\nТы — AutoMindAI, русскоязычный технический ассистент. Отвечай точно, по существу и не выдумывай результаты проверок.<|im_end|>\\n" +
-            "<|im_start|>user\\n$safeText<|im_end|>\\n" +
-            "<|im_start|>assistant\\n"
+        return "<|im_start|>system\nТы — AutoMindAI, русскоязычный технический ассистент. Отвечай точно, по существу и не выдумывай результаты проверок.<|im_end|>\n" +
+            "<|im_start|>user\n$safeText<|im_end|>\n" +
+            "<|im_start|>assistant\n"
     }
 }
 
