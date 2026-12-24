@@ -118,6 +118,7 @@ android/app/src/main/java/com/automindai/ai/EmbeddedLocalModelManager.kt
 android/app/src/main/java/com/automindai/ai/EncryptedAiSettings.kt
 android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
 android/app/src/main/java/com/automindai/ai/GgufModelPolicy.kt
+android/app/src/main/java/com/automindai/ai/QwenModelDownload.kt
 android/app/src/main/java/com/automindai/runtime/AndroidComponentThermalSensors.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareCollector.kt
 android/app/src/main/java/com/automindai/runtime/AndroidHardwareTelemetry.kt
