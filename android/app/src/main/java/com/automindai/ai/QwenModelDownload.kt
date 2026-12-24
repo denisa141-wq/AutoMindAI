@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileOutputStream
 
@@ -70,7 +71,7 @@ object QwenModelDownload {
         val target = File(modelsDir, MODEL_FILE)
         val temp = File(modelsDir, "$MODEL_FILE.part")
         try {
-            manager.openDownloadedFile(id).use { input ->
+            ParcelFileDescriptor.AutoCloseInputStream(manager.openDownloadedFile(id)).use { input ->
                 FileOutputStream(temp).use { output -> input.copyTo(output) }
             }
             require(temp.length() in 700_000_000L..2_000_000_000L) {
