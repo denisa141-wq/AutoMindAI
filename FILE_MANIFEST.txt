@@ -31,7 +31,6 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/opensim-mhr-anatomy-review.yml
 .github/workflows/opensim-muscle-registry.yml
 .github/workflows/persist-mhr-source-assets.yml
-.github/workflows/postgres-cpp-integration.yml
 .github/workflows/provisional-skull-attachment.yml
 .github/workflows/provisional-skull-blender-runtime.yml
 .github/workflows/purge-legacy-66bone-history.yml
