@@ -1,6 +1,7 @@
 """Ed25519 owner approvals. The private key must never be on the machine that runs the AI."""
 import base64
 import json
+import os
 import re
 from pathlib import Path
 
@@ -32,13 +33,35 @@ def generate_keys(private_path: Path, public_path: Path, password: bytes) -> Non
         raise ValueError("private and public key paths must be different")
     if Path(private_path).exists() or Path(public_path).exists():
         raise FileExistsError("refusing to overwrite an existing key")
+    private_path = Path(private_path)
+    public_path = Path(public_path)
     key = Ed25519PrivateKey.generate()
-    Path(private_path).touch(mode=0o600)
-    Path(private_path).write_bytes(key.private_bytes(
-        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-        serialization.BestAvailableEncryption(password)))
-    Path(public_path).write_bytes(key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
+    private_bytes = key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.BestAvailableEncryption(password),
+    )
+    public_bytes = key.public_key().public_bytes(
+        serialization.Encoding.PEM,
+        serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    created_private = False
+    try:
+        private_fd = os.open(private_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        created_private = True
+        with os.fdopen(private_fd, "wb") as stream:
+            stream.write(private_bytes)
+            stream.flush()
+            os.fsync(stream.fileno())
+        public_fd = os.open(public_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        with os.fdopen(public_fd, "wb") as stream:
+            stream.write(public_bytes)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except Exception:
+        if created_private:
+            private_path.unlink(missing_ok=True)
+        raise
 
 
 def sign(private_path: Path, password: bytes, message: bytes) -> str:
