@@ -6,6 +6,8 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -70,6 +72,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var runtimeMonitor: AndroidRuntimeMonitor
     private lateinit var diagnostics: TextView
     private lateinit var emotionStatus: TextView
+    private var qwenStatusView: TextView? = null
+    private var qwenDownloadButton: Button? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val qwenStatusRefresh = object : Runnable {
+        override fun run() {
+            if (!isFinishing && !isDestroyed) {
+                refreshQwenDownloadStatus()
+                mainHandler.postDelayed(this, 1000L)
+            }
+        }
+    }
     private val moodAnalyzer = ConversationMoodAnalyzer()
     private lateinit var settings: EncryptedAiSettings
     private lateinit var socket: ChatSocketClient
@@ -335,28 +348,42 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         localUrl = field(settingsContent, "Local OpenAI-compatible server", "http://127.0.0.1:11434/v1")
         localModel = field(settingsContent, "Local model", "qwen2.5:1.5b")
         label(settingsContent, "Встроенная локальная модель Qwen2.5 1.5B", 14f, white, true)
-        val localModelStatus = TextView(this).apply {
-            text = if (QwenModelDownload.isInstalled(this@MainActivity)) "Локальная модель установлена" else "Локальная модель не установлена"
+        val qwenStatus = TextView(this).apply {
             setTextColor(muted)
             textSize = 12f
         }
-        settingsContent.addView(localModelStatus)
-        action(settingsContent, "Установить локальную модель (около 1,12 ГБ)") {
-            if (QwenModelDownload.isInstalled(this)) {
-                localModelStatus.text = "Локальная модель уже установлена"
-            } else {
-                AlertDialog.Builder(this)
-                    .setTitle("Загрузить локальную модель?")
-                    .setMessage("Qwen2.5 1.5B Instruct Q4_K_M занимает около 1,12 ГБ. Загрузка выполняется только по Wi-Fi, продолжается в фоне и отображается в уведомлениях Android.")
-                    .setNegativeButton("Отмена", null)
-                    .setPositiveButton("Загрузить") { _, _ ->
-                        runCatching { QwenModelDownload.enqueue(this) }
-                            .onSuccess { localModelStatus.text = "Загрузка начата. Статус — в уведомлениях Android." }
-                            .onFailure { localModelStatus.text = "Не удалось начать загрузку модели." }
+        qwenStatusView = qwenStatus
+        settingsContent.addView(qwenStatus)
+        qwenDownloadButton = action(settingsContent, "Установить локальную модель (около 1,12 ГБ)") {
+            when (QwenModelDownload.snapshot(this).state) {
+                QwenModelDownload.STATE_QUEUED -> {
+                    AlertDialog.Builder(this)
+                        .setTitle("Отменить загрузку?")
+                        .setMessage("Текущая загрузка модели будет остановлена.")
+                        .setNegativeButton("Продолжить", null)
+                        .setPositiveButton("Отменить загрузку") { _, _ ->
+                            QwenModelDownload.cancel(this)
+                            refreshQwenDownloadStatus()
+                        }.show()
+                }
+                else -> {
+                    if (QwenModelDownload.isInstalled(this)) {
+                        refreshQwenDownloadStatus()
+                    } else {
+                        AlertDialog.Builder(this)
+                            .setTitle("Загрузить локальную модель?")
+                            .setMessage("Qwen2.5 1.5B Instruct Q4_K_M: 1 117 320 736 байт. Загрузка только по Wi-Fi. Перед установкой проверяются точный размер и SHA-256.")
+                            .setNegativeButton("Отмена", null)
+                            .setPositiveButton("Загрузить") { _, _ ->
+                                runCatching { QwenModelDownload.enqueue(this) }
+                                    .onFailure { output.text = "Ошибка загрузки модели: ${it.message ?: "неизвестная ошибка"}" }
+                                refreshQwenDownloadStatus()
+                            }.show()
                     }
-                    .show()
+                }
             }
         }
+        refreshQwenDownloadStatus()
         label(settingsContent, "WebSocket-сервер", 16f, white, true)
         wsEndpoint = field(settingsContent, "Защищённый адрес сервера", "")
         wsEndpoint.id = R.id.websocket_endpoint
@@ -597,6 +624,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun refreshQwenDownloadStatus() {
+        val statusView = qwenStatusView ?: return
+        val snapshot = QwenModelDownload.snapshot(this)
+        val stateText = when (snapshot.state) {
+            QwenModelDownload.STATE_READY -> "Файл модели установлен и прошёл SHA-256 проверку. Запуск inference на этом устройстве ещё не подтверждён."
+            QwenModelDownload.STATE_QUEUED -> "Загрузка модели: ${snapshot.percent}% (${snapshot.downloadedBytes / (1024 * 1024)} / ${snapshot.totalBytes / (1024 * 1024)} МБ)."
+            QwenModelDownload.STATE_FAILED -> "Ошибка загрузки/установки модели. Причина: ${getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE).getString(QwenModelDownload.KEY_ERROR, "неизвестна") ?: "неизвестна"}"
+            QwenModelDownload.STATE_CANCELLED -> "Загрузка отменена. Можно запустить повторно."
+            else -> "Локальная модель не установлена."
+        }
+        statusView.text = stateText
+        qwenDownloadButton?.apply {
+            isEnabled = snapshot.state != QwenModelDownload.STATE_READY
+            text = when (snapshot.state) {
+                QwenModelDownload.STATE_READY -> "Модель установлена"
+                QwenModelDownload.STATE_QUEUED -> "Отменить загрузку"
+                QwenModelDownload.STATE_FAILED, QwenModelDownload.STATE_CANCELLED -> "Повторить загрузку"
+                else -> "Установить локальную модель (около 1,12 ГБ)"
+            }
+            if (snapshot.state == QwenModelDownload.STATE_READY) isEnabled = false
+        }
+    }
+
     private fun field(parent: LinearLayout, label: String, value: String): EditText {
         parent.addView(TextView(this).apply { text = label; textSize = 13f })
         return EditText(this).also {
@@ -609,9 +659,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onStart() {
         super.onStart()
         if (::runtimeMonitor.isInitialized) runtimeMonitor.start()
+        mainHandler.removeCallbacks(qwenStatusRefresh)
+        mainHandler.post(qwenStatusRefresh)
     }
 
     override fun onStop() {
+        mainHandler.removeCallbacks(qwenStatusRefresh)
         if (::runtimeMonitor.isInitialized) runtimeMonitor.stop()
         super.onStop()
     }
