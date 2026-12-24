@@ -80,3 +80,20 @@ def test_legacy_unsigned_active_pointer_is_rejected(tmp_path: Path):
     )
     with pytest.raises(RuntimeError, match="schema"):
         manager.active_path()
+
+
+def test_rollback_requires_rollback_specific_owner_signature(tmp_path: Path):
+    manager, _, private_key, password, version = _manager_with_candidate(tmp_path)
+    activation_signature = approval.sign(
+        private_key, password, manager.approval_request(version, "activate")
+    )
+    with pytest.raises(PermissionError, match="rollback"):
+        manager.rollback(version, activation_signature)
+
+    rollback_signature = approval.sign(
+        private_key, password, manager.approval_request(version, "rollback")
+    )
+    active_path = manager.rollback(version, rollback_signature)
+    assert manager.active_path() == active_path
+
+
