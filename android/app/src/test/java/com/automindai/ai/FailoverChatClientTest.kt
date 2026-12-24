@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets
 
 class FailoverChatClientTest {
     @Test
-    fun fallsBackToLoopbackServerWhenCloudEndpointIsRejected() {
+    fun prefersLoopbackServerBeforeCloudEndpoint() {
         val responseBody = """{"choices":[{"message":{"content":"локальный ответ"}}]}"""
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
             server.soTimeout = 5_000
