@@ -1,6 +1,7 @@
 #include "runtime/resource_governor.hpp"
 
 #include <cassert>
+#include <limits>
 
 using namespace automind::runtime;
 
@@ -78,6 +79,32 @@ int main() {
     hardware.available_dedicated_gpu_memory_mb = 300U;
     decision = fast_governor.update(hardware);
     assert(decision.pressure == ResourcePressure::Severe);
+
+    // CPU saturation is a first-class resource pressure and is debounced
+    // using the same degradation/recovery hysteresis as RAM/GPU pressure.
+    fast_governor.reset();
+    hardware = healthy_hardware();
+    hardware.cpu_usage_known = true;
+    hardware.cpu_usage_percent = 90.0;
+    decision = fast_governor.update(hardware);
+    assert(decision.pressure == ResourcePressure::Severe);
+    assert(!decision.profile.allow_background_heavy_tasks);
+    assert(decision.profile.max_parallel_tasks == 1U);
+
+    hardware.cpu_usage_percent = 98.0;
+    decision = fast_governor.update(hardware);
+    assert(decision.pressure == ResourcePressure::Critical);
+
+    hardware.cpu_usage_percent = 10.0;
+    decision = fast_governor.update(hardware);
+    assert(decision.pressure == ResourcePressure::Normal);
+
+    // A platform adapter claiming an invalid CPU measurement must fail
+    // conservatively rather than interpreting it as an idle processor.
+    hardware.cpu_usage_percent = std::numeric_limits<double>::quiet_NaN();
+    decision = fast_governor.update(hardware);
+    assert(decision.pressure == ResourcePressure::Severe);
+    assert(!decision.profile.allow_background_heavy_tasks);
 
     // Unknown telemetry must not be interpreted as a zero-memory emergency.
     HardwareSnapshot unknown;
