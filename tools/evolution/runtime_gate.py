@@ -44,6 +44,15 @@ def _reject_json_constant(value: str):
     raise ValueError(f"non-standard JSON constant: {value}")
 
 
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def _is_finite_number(value: object) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
@@ -82,7 +91,7 @@ def read_status(state: Path, *, now: float | None = None,
             raw = stream.read(MAX_STATUS_BYTES + 1)
         if len(raw) > MAX_STATUS_BYTES:
             raise RuntimeGateUnavailable("runtime heartbeat exceeds the size limit")
-        payload = json.loads(raw.decode("utf-8"), parse_constant=_reject_json_constant)
+        payload = json.loads(raw.decode("utf-8"), parse_constant=_reject_json_constant, object_pairs_hook=_reject_duplicate_keys)
     except RuntimeGateUnavailable:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
