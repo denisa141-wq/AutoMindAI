@@ -65,6 +65,7 @@ add_library(automind_core
     src/security/owner_account_store.cpp
     src/security/account_session_coordinator.cpp
     src/sync/sync_event.cpp
+    src/sync/durable_sync_queue.cpp
     src/voice/voice_engine.cpp
     src/voice/voice_activity_detector.cpp
     src/voice/viseme_timeline.cpp
@@ -251,6 +252,16 @@ else()
     target_compile_options(conversation_mood_analyzer_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME conversation_mood_analyzer_tests COMMAND conversation_mood_analyzer_tests)
+
+add_executable(durable_sync_queue_tests tests/durable_sync_queue_tests.cpp)
+target_link_libraries(durable_sync_queue_tests PRIVATE automind_core)
+automindai_enable_warnings(durable_sync_queue_tests)
+if(MSVC)
+    target_compile_options(durable_sync_queue_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(durable_sync_queue_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME durable_sync_queue_tests COMMAND durable_sync_queue_tests)
 endif()
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"

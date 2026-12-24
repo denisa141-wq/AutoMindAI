@@ -236,32 +236,69 @@ def test_dpo_trainer_rejects_invalid_parameters_before_ml_imports(tmp_path):
 
 
 
-def test_checkpoint_register_is_candidate_and_requires_approval(tmp_path):
+def test_checkpoint_register_is_candidate_and_requires_signed_owner_approval(tmp_path):
+    from training_engine.approval import approval_message, generate_keys, sign
+
     source = tmp_path / "adapter"
     source.mkdir()
     (source / "adapter_config.json").write_text('{"r":16}', encoding="utf-8")
-    manager = CheckpointManager(tmp_path / "registry")
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    password = b"test-only-password"
+    generate_keys(private_key, public_key, password)
+
+    manager = CheckpointManager(tmp_path / "registry", approval_public_key=public_key)
     version = manager.register(source, {"loss": 0.4}, "Qwen/Qwen2.5-0.5B-Instruct")
     assert manager.list_versions() == [version]
     assert manager.active_path() is None
+
     with pytest.raises(PermissionError):
-        manager.activate(version, "not-approved", "creator-approval")
-    active = manager.activate(version, "creator-approval", "creator-approval")
+        manager.activate(version, "not-a-valid-signature")
+
+    activation_signature = sign(private_key, password, manager.approval_request(version, "activate"))
+    active = manager.activate(version, activation_signature)
     assert active.endswith(version)
+
+    with pytest.raises(PermissionError):
+        manager.rollback(version, activation_signature)
+
+    rollback_signature = sign(private_key, password, manager.approval_request(version, "rollback"))
+    assert manager.rollback(version, rollback_signature).endswith(version)
+
+    unconfigured = CheckpointManager(tmp_path / "unconfigured-registry")
+    with pytest.raises(PermissionError, match="public key is not configured"):
+        unconfigured.activate(version, activation_signature)
+
+    tampered_version = manager.register(source, {"loss": 0.3}, "Qwen/Qwen2.5-0.5B-Instruct")
+    tampered_signature = sign(
+        private_key, password, manager.approval_request(tampered_version, "activate")
+    )
+    candidate = tmp_path / "registry" / tampered_version
+    (candidate / "adapter_config.json").write_text('{"r":32}', encoding="utf-8")
+    (candidate / "manifest.sha256.json").write_text(
+        json.dumps(manager._manifest(candidate), sort_keys=True), encoding="utf-8"
+    )
+    with pytest.raises(PermissionError, match="exact checkpoint"):
+        manager.activate(tampered_version, tampered_signature)
 
 
 def test_checkpoint_detects_tampering_and_symlinks(tmp_path):
+    from training_engine.approval import generate_keys
+
     source = tmp_path / "adapter"
     source.mkdir()
     artifact = source / "weights.safetensors"
     artifact.write_bytes(b"synthetic test artifact")
-    manager = CheckpointManager(tmp_path / "registry")
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    generate_keys(private_key, public_key, b"test-only-password")
+    manager = CheckpointManager(tmp_path / "registry", approval_public_key=public_key)
     version = manager.register(source, {"metric": 1.0}, "local-test-model")
     candidate = tmp_path / "registry" / version
     artifact_copy = candidate / "weights.safetensors"
     artifact_copy.write_bytes(b"modified")
     with pytest.raises(RuntimeError, match="integrity"):
-        manager.activate(version, "approval", "approval")
+        manager.activate(version, "invalid-signature")
 
     linked = tmp_path / "adapter-linked"
     linked.mkdir()
@@ -273,9 +310,14 @@ def test_checkpoint_detects_tampering_and_symlinks(tmp_path):
 
 
 def test_registry_rejects_path_traversal(tmp_path):
-    manager = CheckpointManager(tmp_path / "registry")
+    from training_engine.approval import generate_keys
+
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    generate_keys(private_key, public_key, b"test-only-password")
+    manager = CheckpointManager(tmp_path / "registry", approval_public_key=public_key)
     with pytest.raises(ValueError, match="invalid checkpoint"):
-        manager.activate("../outside", "approval", "approval")
+        manager.activate("../outside", "invalid-signature")
 
 
 def test_gateway_health_and_capture_default_off(monkeypatch, tmp_path):
@@ -305,6 +347,73 @@ def test_gateway_rejects_dataset_outside_root(monkeypatch, tmp_path):
             "mode": "sft", "dataset_path": str(outside), "use_qlora": False
         })
         assert response.status_code == 400
+
+
+
+
+def test_gateway_owner_signature_routes_use_configured_public_key(monkeypatch, tmp_path):
+    import base64
+    from fastapi.testclient import TestClient
+    from training_engine.approval import generate_keys, sign
+    import training_engine.gateway.app as gateway
+
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    password = b"test-only-password"
+    generate_keys(private_key, public_key, password)
+
+    adapter = tmp_path / "adapter"
+    adapter.mkdir()
+    (adapter / "adapter_config.json").write_text('{"r":16}', encoding="utf-8")
+    registry = tmp_path / "registry"
+    version = CheckpointManager(registry).register(
+        adapter, {"loss": 0.4}, "local-test-model"
+    )
+
+    monkeypatch.setattr(gateway, "REGISTRY", registry)
+    monkeypatch.setenv("AUTOMINDAI_OWNER_APPROVAL_PUBLIC_KEY", str(public_key))
+    monkeypatch.delenv("AUTOMINDAI_API_KEY", raising=False)
+
+    with TestClient(gateway.app, client=("127.0.0.1", 12345)) as client:
+        request = client.get(f"/registry/{version}/approval-request?action=activate")
+        assert request.status_code == 200
+        payload = base64.b64decode(request.json()["payload"], validate=True)
+        signature = sign(private_key, password, payload)
+
+        activated = client.post("/registry/activate", json={
+            "version": version, "signature": signature
+        })
+        assert activated.status_code == 200
+        assert activated.json()["version"] == version
+
+        wrong_action = client.post("/registry/rollback", json={
+            "version": version, "signature": signature
+        })
+        assert wrong_action.status_code == 403
+
+        rollback_request = client.get(f"/registry/{version}/approval-request?action=rollback")
+        rollback_payload = base64.b64decode(rollback_request.json()["payload"], validate=True)
+        rollback_signature = sign(private_key, password, rollback_payload)
+        rolled_back = client.post("/registry/rollback", json={
+            "version": version, "signature": rollback_signature
+        })
+        assert rolled_back.status_code == 200
+
+
+def test_gateway_disables_activation_without_owner_public_key(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.setattr(gateway, "REGISTRY", tmp_path / "registry")
+    monkeypatch.delenv("AUTOMINDAI_OWNER_APPROVAL_PUBLIC_KEY", raising=False)
+    monkeypatch.delenv("AUTOMINDAI_API_KEY", raising=False)
+    with TestClient(gateway.app, client=("127.0.0.1", 12345)) as client:
+        response = client.post("/registry/activate", json={
+            "version": "v20261224_000000_deadbeef", "signature": "not-a-signature"
+        })
+        assert response.status_code == 503
+        assert "public key is not configured" in response.json()["detail"]
+
 
 def test_dataset_validator_rejects_sensitive_text(tmp_path):
     path = tmp_path / "sensitive.jsonl"
