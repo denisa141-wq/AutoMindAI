@@ -6,6 +6,39 @@ import java.io.File
  * Embedded llama.cpp runtime. Supports CPU GGUF loading and bounded, synchronous
  * token generation. Generation is serialized with load/unload by this instance.
  */
+/**
+ * Qwen2.5 Instruct uses ChatML. Escape user-supplied token spellings before
+ * enabling llama.cpp special-token parsing, so text cannot forge message boundaries.
+ */
+internal object QwenChatPrompt {
+    fun format(userText: String): String {
+        require(userText.isNotBlank()) { "Prompt must not be blank." }
+        val safeText = escapeSpecialTokenSpellings(userText)
+        return "<|im_start|>system\nТы — AutoMindAI, русскоязычный технический ассистент. Отвечай точно, по существу и не выдумывай результаты проверок.<|im_end|>\n" +
+            "<|im_start|>user\n$safeText<|im_end|>\n" +
+            "<|im_start|>assistant\n"
+    }
+
+    private fun escapeSpecialTokenSpellings(text: String): String {
+        val result = StringBuilder(text.length)
+        var index = 0
+        while (index < text.length) {
+            if (text.startsWith("<|", index)) {
+                val end = text.indexOf("|>", index + 2)
+                if (end > index && end - index <= 82 &&
+                    !text.substring(index, end).any { it == '\r' || it == '\n' }) {
+                    result.append("< |")
+                    index += 2
+                    continue
+                }
+            }
+            result.append(text[index])
+            index++
+        }
+        return result.toString()
+    }
+}
+
 class EmbeddedLlamaRuntime : LocalInferenceRuntime {
     companion object {
         init { System.loadLibrary("automindai_native") }
@@ -51,7 +84,7 @@ class EmbeddedLlamaRuntime : LocalInferenceRuntime {
             "Prompt exceeds the 32 KiB input limit."
         }
         require(maxTokens in 1..256) { "maxTokens must be between 1 and 256." }
-        nativeGenerate(prompt, maxTokens)
+        nativeGenerate(QwenChatPrompt.format(prompt), maxTokens)
             ?: throw IllegalStateException("Local llama.cpp generation failed or exceeded the context window.")
     }
 
