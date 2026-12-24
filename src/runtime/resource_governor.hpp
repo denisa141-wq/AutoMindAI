@@ -30,6 +30,9 @@ struct ResourceGovernorConfig {
     bool cloud_provider_available,
     bool local_memory_budget_available) noexcept;
 
+[[nodiscard]] bool should_allow_local_for_resource_limits(
+    ResourcePressure pressure, bool local_memory_budget_available) noexcept;
+
 struct ResourceGovernorDecision {
     RuntimeProfile profile{};
     ResourcePressure pressure{ResourcePressure::Normal};
