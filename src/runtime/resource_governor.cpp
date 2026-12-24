@@ -141,7 +141,8 @@ ResourceGovernorDecision ResourceGovernor::update(const HardwareSnapshot& hardwa
     }
 
     ResourceGovernorDecision decision;
-    decision.profile = apply_pressure(select_runtime_profile(hardware), pressure_);
+    decision.profile = apply_pressure(
+        select_runtime_profile(hardware, config_.high_cpu_usage_percent), pressure_);
     decision.pressure = pressure_;
     decision.changed = previous != pressure_;
     decision.pressure_samples = pressure_samples_;

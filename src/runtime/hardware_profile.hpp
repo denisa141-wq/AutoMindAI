@@ -67,6 +67,9 @@ struct RuntimeProfile {
 
 // Deterministic policy only: it does not probe hardware or change OS settings.
 // The caller may re-evaluate it when power, memory or thermal state changes.
-[[nodiscard]] RuntimeProfile select_runtime_profile(const HardwareSnapshot& hardware);
+// cpu_saturation_threshold_percent must match the active ResourceGovernor policy.
+[[nodiscard]] RuntimeProfile select_runtime_profile(
+    const HardwareSnapshot& hardware,
+    double cpu_saturation_threshold_percent = 85.0);
 
 } // namespace automind::runtime

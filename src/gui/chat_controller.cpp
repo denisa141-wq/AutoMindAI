@@ -57,6 +57,10 @@ constexpr int kMaxMessageCharacters = 1024 * 1024;
 
 ChatController::ChatController(QString configPath, QObject* parent)
     : QObject(parent), configPath_(std::move(configPath)) {
+    // Keep CPU counter history across the controller lifetime. The first
+    // sample only seeds the counters; later samples can calculate utilization.
+    (void)hardwareMonitor_.sample();
+
     const QString appDataDirectory =
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     historyPath_ = appDataDirectory.isEmpty()
@@ -185,7 +189,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
             QStringLiteral("ai.genai_execution_provider"),
             QStringLiteral("auto")).toString().trimmed().toLower();
         if (executionProvider.isEmpty() || executionProvider == QStringLiteral("auto")) {
-            const auto hardware = automind::runtime::collect_hardware_snapshot();
+            const auto hardware = hardwareMonitor_.sample();
             const auto recommendation = automind::runtime::recommend_inference_device(
                 hardware, modelInspection.size_bytes);
             if (recommendation.device == automind::runtime::InferenceDevice::InsufficientMemory) {
@@ -702,7 +706,7 @@ void ChatController::sendMessage(const QString& message) {
     emit messagesChanged();
     if (!saveHistory()) setStatus(QStringLiteral("Не удалось сохранить историю чата на диск."));
 
-    const auto hardware = automind::runtime::collect_hardware_snapshot();
+    const auto hardware = hardwareMonitor_.sample();
     const auto resourceDecision = resourceGovernor_.update(hardware);
     automind::runtime::AiTaskPolicy taskPolicy;
     taskPolicy.max_parallel_tasks = resourceDecision.profile.max_parallel_tasks;

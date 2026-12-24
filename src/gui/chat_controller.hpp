@@ -9,6 +9,7 @@
 #include "ai/conversation_turn_coordinator.hpp"
 #include "ai/memory_reconciler.hpp"
 #include "runtime/resource_governor.hpp"
+#include "runtime/platform_hardware.hpp"
 #include "runtime/resource_task_scheduler.hpp"
 
 #include <stop_token>
@@ -76,6 +77,7 @@ private:
 
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
     std::shared_ptr<automind::ai::HybridModelProvider> hybridProvider_;
+    automind::runtime::PlatformHardwareMonitor hardwareMonitor_;
     automind::runtime::ResourceGovernor resourceGovernor_;
     automind::runtime::ResourceTaskScheduler taskScheduler_;
     bool localModelIsOnnx_{false};

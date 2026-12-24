@@ -39,6 +39,11 @@ int main() {
     assert(high_cpu_profile.max_parallel_tasks <= 2U);
     assert(!high_cpu_profile.allow_background_heavy_tasks);
 
+    const auto custom_cpu_threshold = select_runtime_profile(high_cpu, 95.0);
+    assert(custom_cpu_threshold.tier == PerformanceTier::High);
+    assert(custom_cpu_threshold.max_parallel_tasks == 6U);
+    assert(custom_cpu_threshold.allow_background_heavy_tasks);
+
     HardwareSnapshot exhausted_memory = capable;
     exhausted_memory.available_ram_mb = 0U;
     const auto memory_limited = select_runtime_profile(exhausted_memory);
