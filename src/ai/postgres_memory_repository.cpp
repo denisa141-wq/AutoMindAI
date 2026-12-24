@@ -28,7 +28,8 @@ MemoryRepositoryResult success() { return {true, {}}; }
 bool loopback_host(std::string host) {
     std::transform(host.begin(), host.end(), host.begin(),
         [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (host == "localhost" || host == "::1" || host == "[::1]") return true;
+    // An empty host preserves libpq's default local socket/loopback behavior.
+    if (host.empty() || host == "localhost" || host == "::1" || host == "[::1]") return true;
 
     // Accept only a syntactically valid IPv4 address in 127.0.0.0/8.
     // Prefix matching (for example, "127.attacker.example") is unsafe because

@@ -69,6 +69,19 @@ int main() {
     if (!check(ambiguous_ipv4_rejected, "reject ambiguous leading-zero IPv4 octets"))
         return 1;
 
+    bool default_local_host_accepted = true;
+    try {
+        auto default_local = config;
+        default_local.host.clear();
+        default_local.ssl_root_cert.clear();
+        PostgresMemoryRepository accepted(std::move(default_local));
+        (void)accepted;
+    } catch (...) {
+        default_local_host_accepted = false;
+    }
+    if (!check(default_local_host_accepted, "preserve libpq default local host behavior"))
+        return 1;
+
     bool valid_loopback_accepted = true;
     try {
         auto valid_loopback = config;
