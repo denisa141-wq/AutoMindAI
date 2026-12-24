@@ -365,7 +365,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         applyConversationMood(text)
         send.isEnabled = false
-        output.text = "Подключение к облачному ИИ…"
+        output.text = "Поиск локального ИИ…"
         val cloud = cloudUrl.text.toString().trim()
         val model = cloudModel.text.toString().trim()
         val key = apiKey.text.toString()
@@ -375,23 +375,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val result = runCatching {
                 if (key.isNotBlank()) settings.saveApiKey(key)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
-                runCatching {
+                // Prefer on-device inference, then the local HTTP server,
+                // and only then use the cloud as a fallback.
+                val embeddedText = localModelExecutor.submit<String?> {
+                    embeddedModelManager.generateOrNull(text)
+                }.get()
+                if (!embeddedText.isNullOrBlank()) {
+                    com.automindai.ai.ChatReply(embeddedText, "Локальная модель")
+                } else {
                     FailoverChatClient(
                         cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
                     ).reply(text)
-                }.getOrElse { networkError ->
-                    val localText = localModelExecutor.submit<String?> {
-                        embeddedModelManager.generateOrNull(text)
-                    }.get()
-                    if (localText.isNullOrBlank()) throw networkError
-                    com.automindai.ai.ChatReply(localText, "Встроенная GGUF-модель")
                 }
             }
             runOnUiThread {
                 send.isEnabled = true
                 output.text = result.fold(
                     { "Backend: ${it.backend}\n\n${it.text}" },
-                    { "Оба backend недоступны:\n${it.message ?: "Неизвестная ошибка"}" }
+                    { "Ассистент временно недоступен. Проверьте подключение в разделе диагностики." }
                 )
                 result.getOrNull()?.let { speak(it.text) }
             }

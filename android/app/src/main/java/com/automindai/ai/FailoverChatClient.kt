@@ -22,19 +22,8 @@ class FailoverChatClient(
             .put(JSONObject().put("role", "user").put("content", userText))
         val errors = mutableListOf<String>()
 
-        if (cloudBaseUrl.isNotBlank() && cloudModel.isNotBlank() && cloudApiKey.isNotBlank()) {
-            try {
-                return ChatReply(
-                    request(cloudBaseUrl, cloudModel, cloudApiKey, messages, local = false),
-                    "Облако"
-                )
-            } catch (error: Exception) {
-                errors += "Облако: ${describeBackendError(error, local = false)}"
-            }
-        } else {
-            errors += "Облако: не заданы URL, модель или API-ключ"
-        }
-
+        // Local-first policy: keep prompts on-device whenever a local server is
+        // available. Cloud is only a fallback when local inference is unavailable.
         if (localBaseUrl.isNotBlank() && localModel.isNotBlank()) {
             try {
                 return ChatReply(
@@ -46,6 +35,19 @@ class FailoverChatClient(
             }
         } else {
             errors += "Локальный ИИ: не заданы URL или модель"
+        }
+
+        if (cloudBaseUrl.isNotBlank() && cloudModel.isNotBlank() && cloudApiKey.isNotBlank()) {
+            try {
+                return ChatReply(
+                    request(cloudBaseUrl, cloudModel, cloudApiKey, messages, local = false),
+                    "Облако"
+                )
+            } catch (error: Exception) {
+                errors += "Облако: ${describeBackendError(error, local = false)}"
+            }
+        } else {
+            errors += "Облако: не заданы URL, модель или API-ключ"
         }
         throw IllegalStateException(errors.joinToString("\n"))
     }
