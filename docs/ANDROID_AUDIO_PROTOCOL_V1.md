@@ -1,13 +1,15 @@
 # AutoMindAI Android Audio Protocol v1
 
-Status: protocol/assembler implemented; network gateway integration pending.
+Status: bounded PCM16LE assembler and protocol contract tests implemented. The
+network gateway integration is a separate pending task.
 
 ## Transport
 
-Use the already configured authenticated `wss://` Android endpoint. Do not expose
+Use the authenticated `wss://` Android endpoint. Do not expose
 `src/companion/CompanionServer`: it is a separate loopback-only desktop/Unreal
-companion channel. The external WebSocket backend is not present in this source
-snapshot and must authenticate the client before dispatching audio controls.
+companion channel. The external WebSocket backend must authenticate the client
+and bind the `session_id` to that authenticated principal before dispatching
+any audio control or binary frame.
 
 Each audio request is one JSON control stream plus binary WebSocket frames:
 
@@ -37,9 +39,10 @@ binary payload.
 ```
 
 `audio.end.last_sequence` is the final zero-based sequence. Empty streams are
-rejected. Cancel discards buffered audio.
+rejected. Cancel discards buffered audio and validates the active session and
+request identifiers.
 
-## Bounds and downstream contract
+## Bounds and validation
 
 - Mono, 16,000 Hz, signed PCM16 little-endian.
 - Binary chunk: 1..262,144 bytes; even byte count required.
@@ -47,6 +50,8 @@ rejected. Cancel discards buffered audio.
 - JSON control frame: at most 8 KiB.
 - Session and request IDs: 1..64 ASCII characters from letters, digits, `.`, `_`, `:`, `-`.
 - Chunks must be strictly contiguous, starting at sequence zero.
+- Duplicate JSON keys, unknown/missing control fields, boolean values in integer
+  fields, invalid identifiers and mismatched cancel/end frames are rejected.
 - The assembler emits a temporary PCM16 mono 16 kHz WAV, matching
   `tools/whisper_stt_worker.py` input validation.
 

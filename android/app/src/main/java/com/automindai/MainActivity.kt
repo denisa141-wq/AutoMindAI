@@ -29,6 +29,7 @@ import com.automindai.runtime.AndroidRuntimeMonitor
 import com.automindai.runtime.AndroidRuntimeWorkloadController
 import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
+import com.automindai.ecu.EcuBinaryInspectorActivity
 import com.automindai.runtime.selectAndroidRuntimeProfile
 import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
@@ -86,6 +87,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val moodAnalyzer = ConversationMoodAnalyzer()
     private lateinit var settings: EncryptedAiSettings
     private lateinit var socket: ChatSocketClient
+    private val voiceOutput = VoiceOutput()
     @Volatile private var tts: TextToSpeech? = null
     @Volatile private var ttsInitStatus: Int? = null
     @Volatile private var ttsReady = false
@@ -254,7 +256,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(elevated); setStroke(1, blue); cornerRadius = 20f
                 }
-                setOnClickListener { output.text = "Раздел: $item\nМодуль будет открыт после подключения соответствующей рабочей панели." }
+                setOnClickListener {
+                    if (item == "ECU / Flash / EEPROM") {
+                        startActivity(Intent(this@MainActivity, EcuBinaryInspectorActivity::class.java))
+                    } else {
+                        output.text = "Раздел: $item\nМодуль будет открыт после подключения соответствующей рабочей панели."
+                    }
+                }
             }
             navRow.addView(button, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -538,14 +546,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (!ttsReady) return
         val language = engine.setLanguage(Locale("ru", "RU"))
         if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
+            ttsReady = false
             output.text = "Русский голосовой пакет TTS недоступен. Установите русский голос в настройках Android."
+            return
         }
+        voiceOutput.prepare(engine)
     }
 
     private fun speak(text: String) {
-        val engine = tts
-        if (ttsReady && engine != null && text.isNotBlank()) {
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "automindai_reply")
+        if (ttsReady && tts != null && text.isNotBlank()) {
+            voiceOutput.speak(text)
         }
     }
 
@@ -681,6 +691,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (::runtimeMonitor.isInitialized) runtimeMonitor.close()
         if (::socket.isInitialized) socket.disconnect()
         ttsReady = false
+        voiceOutput.close()
         tts?.shutdown()
         tts = null
         runtimeWorkloads.close()

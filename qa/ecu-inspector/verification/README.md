@@ -1,0 +1,1 @@
+Run `./verification/run.sh` from the extracted overlay root. This compiles the read-only core with `javac -Xlint:all -Werror` and runs the standalone regression harness. It does not compile the Android Activity or render the Android UI; those require the Android SDK/Gradle toolchain.

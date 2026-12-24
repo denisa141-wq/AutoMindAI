@@ -228,14 +228,17 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
             while (true) {
                 const qsizetype newline = stdout_buffer_.indexOf('\n');
                 if (newline >= 0) {
+                    if (newline > 65'536) return {};
                     const QByteArray line = stdout_buffer_.left(newline).trimmed();
                     stdout_buffer_.remove(0, newline + 1);
                     return line;
                 }
                 if (!process_ || !process_->waitForReadyRead(timeoutMs)) {
                     if (process_) stdout_buffer_.append(process_->readAllStandardOutput());
+                    if (stdout_buffer_.size() > 65'536) return {};
                     const qsizetype finalNewline = stdout_buffer_.indexOf('\n');
                     if (finalNewline >= 0) {
+                        if (finalNewline > 65'536) return {};
                         const QByteArray line = stdout_buffer_.left(finalNewline).trimmed();
                         stdout_buffer_.remove(0, finalNewline + 1);
                         return line;
@@ -243,6 +246,8 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
                     return {};
                 }
                 stdout_buffer_.append(process_->readAllStandardOutput());
+                if (stdout_buffer_.size() > 65'536 && stdout_buffer_.indexOf('\n') < 0)
+                    return {};
             }
         };
 
@@ -279,8 +284,32 @@ SynthesisResult Qwen3TtsVoiceEngine::synthesize(const VoiceRequest& request) {
             }
         }
 
-        if (process_->write(json) != json.size()) {
-            result = {false, {}, "Could not send request to the Qwen3-TTS worker."};
+        qint64 written = 0;
+        while (written < json.size()) {
+            const qint64 accepted = process_->write(json.constData() + written, json.size() - written);
+            if (accepted <= 0) {
+                result = {false, {}, "Could not send the complete request to the Qwen3-TTS worker."};
+                process_->kill();
+                process_->waitForFinished(2'000);
+                delete process_;
+                process_ = nullptr;
+                stdout_buffer_.clear();
+                return;
+            }
+            written += accepted;
+            if (written < json.size() && process_->bytesToWrite() > 0 &&
+                !process_->waitForBytesWritten(15'000)) {
+                result = {false, {}, "Timed out while writing the Qwen3-TTS request."};
+                process_->kill();
+                process_->waitForFinished(2'000);
+                delete process_;
+                process_ = nullptr;
+                stdout_buffer_.clear();
+                return;
+            }
+        }
+        if (process_->bytesToWrite() > 0 && !process_->waitForBytesWritten(15'000)) {
+            result = {false, {}, "Timed out flushing the Qwen3-TTS request."};
             process_->kill();
             process_->waitForFinished(2'000);
             delete process_;
