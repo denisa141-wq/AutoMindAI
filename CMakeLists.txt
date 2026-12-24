@@ -101,6 +101,7 @@ file(GLOB AUTOMINDAI_AI_MODULE_SOURCES
 
 list(REMOVE_ITEM AUTOMINDAI_AI_MODULE_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/conversation_engine.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ai/postgres_memory_repository.cpp"
 )
 
 target_sources(automind_core PRIVATE
