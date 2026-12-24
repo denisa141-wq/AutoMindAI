@@ -18,6 +18,8 @@ on:
       - "tests/test_mhr_fbx_glb_correspondence_contract.py"
       - "tools/audit_mhr_fbx_glb_correspondence.py"
       - "tools/validate_avatar_glb.py"
+      - "tools/avatar/**"
+      - "tests/test_avatar_rig_gate.py"
       - "tools/audit_oral_geometry.py"
       - "tools/validate_avatar_production_readiness.py"
       - "tools/validate_avatar_proportions.py"
@@ -68,6 +70,8 @@ on:
       - "tests/test_bind_balsam_avatar_morphs.py"
       - "FILE_MANIFEST.txt"
       - "tools/validate_avatar_glb.py"
+      - "tools/avatar/**"
+      - "tests/test_avatar_rig_gate.py"
       - "assets/avatar_rig_manifest.json"
       - "assets/avatar_identity_profile.json"
       - "qml/Avatar3D.qml"
@@ -97,7 +101,8 @@ jobs:
             tests/test_audio2face_ue_bridge_contract.py \
             tests/test_mhr_fbx_glb_correspondence_contract.py \
             tests/test_audit_mhr_morph_targets.py \
-            tests/test_mhr_lod0_skin_weights.py
+            tests/test_mhr_lod0_skin_weights.py \
+            tests/test_avatar_rig_gate.py
 
       - name: Validate tracked source manifest
         run: python tools/update_file_manifest.py --check

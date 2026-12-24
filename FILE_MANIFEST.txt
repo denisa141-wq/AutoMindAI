@@ -698,6 +698,7 @@ tests/test_avatar_production_readiness.py
 tests/test_avatar_proportion_landmarks_stage2.py
 tests/test_avatar_proportion_measurement_stage3.py
 tests/test_avatar_realism_profile.py
+tests/test_avatar_rig_gate.py
 tests/test_avatar_runtime_morph_contract.py
 tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
@@ -799,6 +800,10 @@ tools/audit_nrrd_stl_coordinate_provenance.py
 tools/audit_oral_geometry.py
 tools/audit_skull_pair_symmetry.py
 tools/audit_stl_component_significance.py
+tools/avatar/README_RU.md
+tools/avatar/__init__.py
+tools/avatar/export_rig_blender.py
+tools/avatar/validate_rig.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
