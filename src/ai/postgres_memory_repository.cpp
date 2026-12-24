@@ -32,6 +32,17 @@ bool loopback_host(std::string host) {
         host == "[::1]" || host.rfind("127.", 0) == 0;
 }
 
+bool valid_memory_id(const std::string& value) {
+    if (value.empty() || value.size() > 64) return false;
+    for (const unsigned char ch : value) {
+        const bool lower = ch >= 'a' && ch <= 'z';
+        const bool upper = ch >= 'A' && ch <= 'Z';
+        const bool digit = ch >= '0' && ch <= '9';
+        if (!lower && !upper && !digit && ch != '_' && ch != '-') return false;
+    }
+    return true;
+}
+
 std::string sql_error(PGresult* result) {
     const char* state = result ? PQresultErrorField(result, PG_DIAG_SQLSTATE) : nullptr;
     return state ? std::string("PostgreSQL operation failed (SQLSTATE ") + state + ")" :
@@ -244,7 +255,7 @@ MemoryRepositoryResult PostgresMemoryRepository::upsert(MemoryRecord record) {
 }
 
 MemoryRepositoryReadResult PostgresMemoryRepository::get(const std::string& memory_id) const {
-    if (!valid_token(memory_id, 64, true))
+    if (!valid_memory_id(memory_id))
         return {false, "Invalid memory id", std::nullopt};
     try {
         auto connection = impl_->connect();
@@ -280,7 +291,8 @@ MemoryRepositoryResult PostgresMemoryRepository::erase(const std::string& memory
 MemoryRepositorySearchResult PostgresMemoryRepository::search_text(
     const std::string& query, std::size_t limit) const {
     if (query.empty() || limit == 0) return {true, {}, {}};
-    if (query.size() > 4096) return {false, "Memory search query exceeds 4096 bytes", {}};
+    if (query.size() > 4096 || query.find('\\0') != std::string::npos)
+        return {false, "Memory search query is invalid or exceeds 4096 bytes", {}};
     limit = std::min<std::size_t>(limit, 100);
     std::string escaped;
     escaped.reserve(query.size());
