@@ -37,3 +37,6 @@ SQLite остаётся offline/test адаптером. PostgreSQL и Qdrant п
 
 
 GitHub Actions запускает disposable PostgreSQL 16 и Qdrant 1.12.5 и выполняет end-to-end проверку миграции, transactional outbox, upsert/search/delete через реальный Qdrant REST API. Локально этот тест пропускается, если переменные AUTOMINDAI_TEST_POSTGRES_DSN и AUTOMINDAI_TEST_QDRANT_URL не заданы.
+
+
+Qdrant collection initialization tolerates a concurrent create (HTTP 409) by re-reading and validating the winner's schema; it does not overwrite or delete the collection.

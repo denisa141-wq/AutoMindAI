@@ -106,7 +106,7 @@ class QdrantMemoryIndex:
         except urllib.error.HTTPError as exc:
             status = exc.code
             raw = exc.read(_MAX_BODY + 1)
-            if status == 404:
+            if status in (404, 409):
                 return status, None
             raise QdrantError(f"Qdrant HTTP error {status}") from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
@@ -131,9 +131,14 @@ class QdrantMemoryIndex:
             status, response = self._request("PUT", path, {
                 "vectors": {"size": self._dimensions, "distance": "Cosine"}
             })
-            if status not in (200, 201):
+            if status in (200, 201):
+                return
+            if status == 409:
+                # Another worker may have created the collection after our GET.
+                # Re-read and validate its schema instead of failing startup.
+                status, response = self._request("GET", path)
+            else:
                 raise QdrantError("Qdrant collection creation failed")
-            return
         if status != 200 or not isinstance(response, dict):
             raise QdrantError("Qdrant collection inspection failed")
         result = response.get("result")

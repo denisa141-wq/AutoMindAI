@@ -107,3 +107,13 @@ def test_redirect_is_not_followed(monkeypatch):
 def test_response_size_is_bounded(monkeypatch):
     index = make_index(); opener = Opener([Response(b" " * (2 * 1024 * 1024 + 1))]); monkeypatch.setattr(index, "_opener", opener)
     with pytest.raises(QdrantError): index.search_embedding([1, 0, 0])
+
+
+def test_collection_creation_race_rechecks_and_validates_existing_schema(monkeypatch):
+    index = make_index()
+    conflict = urllib.error.HTTPError("http://127.0.0.1", 409, "conflict", {}, BytesIO(b""))
+    existing = {"result": {"config": {"params": {"vectors": {"size": 3, "distance": "Cosine"}}}}}
+    opener = Opener([Response(b"", 404), conflict, Response(json.dumps(existing).encode())])
+    monkeypatch.setattr(index, "_opener", opener)
+    index.ensure_collection()
+    assert [request.get_method() for request, _ in opener.requests] == ["GET", "PUT", "GET"]
