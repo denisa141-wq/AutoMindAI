@@ -128,3 +128,13 @@ def test_postgres_delete_rejects_invalid_memory_ids_before_connecting():
     for value in ("","contains space","тест","x"*65,None):
         with pytest.raises(ValueError): repo.delete(value)
     assert calls==[]
+
+
+def test_repositories_reject_unapproved_memory_writes():
+    db=SQLiteMemoryRepository()
+    with pytest.raises(MemoryValidationError): db.upsert(MemoryRecord.create('no consent',now=10))
+    db.close()
+    calls=[]
+    repo=PostgresMemoryRepository(lambda: calls.append(True))
+    with pytest.raises(ValueError): repo.upsert(MemoryRecord.create('no consent',now=10))
+    assert calls==[]
