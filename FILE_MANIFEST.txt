@@ -2,7 +2,6 @@ AutoMindAI current mainline source manifest (maintenance branch snapshot)
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
-
 .gitattributes
 .github/dependabot.yml
 .github/scripts/run_android_instrumentation.sh
@@ -45,6 +44,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 LICENSE
 MHR_FBX_SHA256_MANIFEST.json
 README.md
@@ -877,6 +877,7 @@ tools/whisper_stt_worker.py
 training_engine/Dockerfile
 training_engine/README.md
 training_engine/__init__.py
+training_engine/approval.py
 training_engine/continuous_learning.py
 training_engine/data/__init__.py
 training_engine/data/builder.py
@@ -897,6 +898,7 @@ training_engine/registry/checkpoint_manager.py
 training_engine/requirements-ml.txt
 training_engine/requirements.txt
 training_engine/tests/__init__.py
+training_engine/tests/test_approval.py
 training_engine/tests/test_engine.py
 training_engine/tests/test_evaluator.py
 training_engine/tests/test_preflight.py
@@ -906,4 +908,3 @@ training_engine/trainers/qwen_loader.py
 training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt
