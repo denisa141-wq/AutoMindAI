@@ -41,7 +41,7 @@ export AUTOMINDAI_API_KEY="YOUR_API_KEY"
 ./automindai_gui
 ```
 
-Cloud fallback is disabled by default. It can only be enabled when the cloud API key is available and the user explicitly enables the setting. Enabling fallback permits conversation context to be sent to the configured cloud endpoint if the local provider fails.
+Cloud fallback is disabled by default. It can only be enabled when the selected cloud provider's API key is available and the user explicitly enables the setting. When enabled, conversation context may be sent to the configured cloud endpoint if the local provider fails, the ResourceGovernor reports Severe/Critical pressure, or a local ONNX model lacks a verified memory budget. A pressured cloud-first turn does not retry the local model.
 
 ### Anthropic Claude as an additional provider
 

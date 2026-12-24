@@ -23,7 +23,7 @@ Only HTTP loopback endpoints are accepted for keyless local inference. Non-loopb
 
 ## Optional cloud fallback
 
-Cloud fallback is disabled by default. To make it available, set `AUTOMINDAI_API_KEY` in the process environment, restart AutoMindAI, then enable **Настройки → Разрешить облачный резерв**.
+Cloud fallback is disabled by default. To make it available, set `AUTOMINDAI_API_KEY` for the OpenAI-compatible provider or `ANTHROPIC_API_KEY` for Anthropic in the process environment, restart AutoMindAI, then enable **Настройки → Разрешить облачный резерв**. When enabled, the conversation may be sent to the selected provider after local failure, Severe/Critical resource pressure, or an insufficient verified memory budget for local ONNX inference.
 
 When enabled, local inference remains primary. If the local provider fails, the current request and conversation context may be sent to the configured cloud provider. Turning the switch off restores local-only behavior. API keys are not stored in the INI file.
 
