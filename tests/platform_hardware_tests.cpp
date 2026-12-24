@@ -32,6 +32,13 @@ int main() {
     assert(cpu_limited.reduce_animation_rate);
     assert(!cpu_limited.allow_background_heavy_tasks);
 
+    HardwareSnapshot high_cpu = capable;
+    high_cpu.cpu_usage_known = true;
+    high_cpu.cpu_usage_percent = 86.0;
+    const auto high_cpu_profile = select_runtime_profile(high_cpu);
+    assert(high_cpu_profile.max_parallel_tasks <= 2U);
+    assert(!high_cpu_profile.allow_background_heavy_tasks);
+
     HardwareSnapshot exhausted_memory = capable;
     exhausted_memory.available_ram_mb = 0U;
     const auto memory_limited = select_runtime_profile(exhausted_memory);
