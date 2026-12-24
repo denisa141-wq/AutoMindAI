@@ -1,10 +1,10 @@
 """Loopback-only FastAPI gateway for isolated SFT/DPO training."""
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-import hashlib, hmac, importlib.util, ipaddress, json, logging, math, os, re, shutil, stat, time, uuid
+import base64, hashlib, hmac, importlib.util, ipaddress, json, logging, math, os, re, shutil, stat, time, uuid
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 from starlette.responses import JSONResponse
 from filelock import FileLock, Timeout
 
@@ -127,7 +127,7 @@ class TrainRequest(BaseModel):
 class ApprovalRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     version: str = Field(min_length=1, max_length=64)
-    approval_id: str = Field(min_length=1, max_length=256)
+    signature: str = Field(min_length=1, max_length=256, validation_alias=AliasChoices("signature", "approval_id"))
 
 def _atomic_json(path: Path, payload: dict):
     temp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
@@ -375,23 +375,49 @@ def get_job(job_id: str):
 def versions():
     return {"versions":CheckpointManager(REGISTRY).list_versions()}
 
-def _activation_approval():
-    return os.environ.get("AUTOMINDAI_MODEL_ACTIVATION_APPROVAL", "")
+def _checkpoint_manager():
+    configured_key = os.environ.get("AUTOMINDAI_OWNER_APPROVAL_PUBLIC_KEY", "").strip()
+    if not configured_key:
+        raise HTTPException(503, "owner approval public key is not configured; model activation is disabled")
+    return CheckpointManager(REGISTRY, approval_public_key=Path(configured_key).expanduser())
+
+
+@app.get("/registry/{version}/approval-request")
+def get_approval_request(version: str, action: str = Query(default="activate")):
+    """Return the exact candidate-bound payload for an owner to sign offline."""
+    try:
+        payload = CheckpointManager(REGISTRY).approval_request(version, action)
+        return {
+            "version": version,
+            "action": action,
+            "encoding": "base64",
+            "payload": base64.b64encode(payload).decode("ascii"),
+        }
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
 
 @app.post("/registry/activate")
 def activate(req: ApprovalRequest):
     try:
-        path = CheckpointManager(REGISTRY).activate(req.version, req.approval_id, _activation_approval())
+        path = _checkpoint_manager().activate(req.version, req.signature)
         return {"active":path, "version":req.version}
+    except HTTPException:
+        raise
     except PermissionError as exc: raise HTTPException(403, str(exc)) from exc
     except ValueError as exc: raise HTTPException(404, str(exc)) from exc
     except RuntimeError as exc: raise HTTPException(409, str(exc)) from exc
 
+
 @app.post("/registry/rollback")
 def rollback(req: ApprovalRequest):
     try:
-        path = CheckpointManager(REGISTRY).rollback(req.version, req.approval_id, _activation_approval())
+        path = _checkpoint_manager().rollback(req.version, req.signature)
         return {"active":path, "version":req.version}
+    except HTTPException:
+        raise
     except PermissionError as exc: raise HTTPException(403, str(exc)) from exc
     except ValueError as exc: raise HTTPException(404, str(exc)) from exc
     except RuntimeError as exc: raise HTTPException(409, str(exc)) from exc
