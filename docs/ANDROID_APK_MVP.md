@@ -22,6 +22,21 @@ This APK is not a port of the full C++ orchestrator or Unreal Engine avatar. It 
 
 The existing failover client sends OpenAI-compatible `/chat/completions` requests. The cloud endpoint must use HTTPS. The local endpoint must use HTTP and an exact loopback host; arbitrary LAN and public HTTP endpoints are rejected. The cloud backend is tried first, then the local backend.
 
+
+### Local server setup and connection errors
+
+The default local URL `http://127.0.0.1:11434/v1` is only an endpoint setting; the APK does not start a local HTTP server automatically. The server must already be running on the same Android device and expose the OpenAI-compatible `POST /v1/chat/completions` route. The configured model name must be accepted by that server.
+
+For a llama.cpp server built for Termux/Android, start it in Termux with the actual GGUF path, for example:
+
+```bash
+llama-server -m "$HOME/models/model.gguf" --host 127.0.0.1 --port 11434 -c 1024
+```
+
+Keep that Termux process running while using the APK. In the app, use URL `http://127.0.0.1:11434/v1` and set the model field to the model name accepted by the server. A connection-refused error means nothing is listening on that address/port; it is not evidence of a bad model or API key. The app now translates this failure into an actionable message.
+
+The alternative embedded llama.cpp path is separate from the HTTP server: it requires a readable GGUF file at the app-private path `files/models/automindai.gguf`. The current MVP does not bundle model weights or provide a model-download flow. A successful APK build therefore does not imply that local inference is configured.
+
 ### Optional WebSocket
 
 The WebSocket client validates the original URI before OkHttp normalizes `wss://` to an HTTPS URL internally. Non-TLS schemes, malformed hosts, user-info and fragments are rejected.

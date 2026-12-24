@@ -56,6 +56,24 @@ class FailoverChatClientTest {
     }
 
     @Test
+    fun reportsActionableMessageWhenLocalServerIsNotRunning() {
+        val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use {
+            it.localPort
+        }
+        val error = org.junit.Assert.assertThrows(IllegalStateException::class.java) {
+            FailoverChatClient(
+                cloudBaseUrl = "",
+                cloudModel = "",
+                cloudApiKey = "",
+                localBaseUrl = "http://127.0.0.1:$port/v1",
+                localModel = "qwen-local"
+            ).reply("test")
+        }
+        assertTrue(error.message.orEmpty().contains("сервер не запущен или недоступен"))
+        assertTrue(error.message.orEmpty().contains("11434"))
+    }
+
+    @Test
     fun rejectsNonLoopbackCleartextLocalEndpoint() {
         val error = org.junit.Assert.assertThrows(IllegalStateException::class.java) {
             FailoverChatClient(
