@@ -303,6 +303,7 @@ docs/MHR_SURFACE_CALIBRATION_INVENTORY_RU.md
 docs/MUSCLE_ATTACHMENT_REGISTRY_STAGE1_RU.md
 docs/NVIDIA_ACE_UE56_EVALUATION_RU.md
 docs/OBD2_FOUNDATION.md
+docs/OFFLINE_KNOWLEDGE_REPLICATION.md
 docs/ONNXRUNTIME_GENAI.md
 docs/OPENSIM_MUSCLE_PATH_IMPORT_RU.md
 docs/OPEN_ANATOMY_INTEGRATION_PREFLIGHT.md
@@ -575,6 +576,8 @@ src/security/avatar_profile_repository.hpp
 src/security/owner_account_store.cpp
 src/security/owner_account_store.hpp
 src/security/secure_file_io.hpp
+src/sync/durable_sync_queue.cpp
+src/sync/durable_sync_queue.hpp
 src/sync/sync_event.cpp
 src/sync/sync_event.hpp
 src/voice/canora_voice_engine.cpp
@@ -635,6 +638,7 @@ tests/data_governance_tests.cpp
 tests/diagnostics_agent_tests.cpp
 tests/diagnostics_protocol_tests.cpp
 tests/document_processor_tests.cpp
+tests/durable_sync_queue_tests.cpp
 tests/elm327_client_tests.cpp
 tests/expect_cli_failure.cmake
 tests/eye_gaze_controller_tests.cpp

@@ -65,6 +65,7 @@ add_library(automind_core
     src/security/owner_account_store.cpp
     src/security/account_session_coordinator.cpp
     src/sync/sync_event.cpp
+    src/sync/durable_sync_queue.cpp
     src/voice/voice_engine.cpp
     src/voice/voice_activity_detector.cpp
     src/voice/viseme_timeline.cpp
