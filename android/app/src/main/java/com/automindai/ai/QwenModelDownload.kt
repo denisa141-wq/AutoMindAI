@@ -198,11 +198,12 @@ class QwenModelDownloadReceiver : BroadcastReceiver() {
         val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
         if (id < 0L) return
         val component = ComponentName(context, QwenModelInstallJobService::class.java)
+        val extras = android.os.PersistableBundle().apply { putLong(QwenModelInstallJobService.EXTRA_DOWNLOAD_ID, id) }
         val job = JobInfo.Builder(QwenModelInstallJobService.JOB_ID, component)
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_NONE)
             .setPersisted(false)
+            .setExtras(extras)
             .build()
-        val extras = android.os.PersistableBundle().apply { putLong(QwenModelInstallJobService.EXTRA_DOWNLOAD_ID, id) }
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
         scheduler.schedule(job, extras)
     }
