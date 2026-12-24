@@ -44,7 +44,7 @@ class AndroidLocalModelPolicyTest {
     fun capsThreadsAndContextForConstrainedMemory() {
         val model = File.createTempFile("automindai-policy", ".gguf")
         try {
-            model.writeBytes(ByteArray(1024))
+            writeValidGguf(model)
             val plan = AndroidLocalModelPolicy.createPlan(profile(budgetMb = 512), 2048, 8, model)
             assertNotNull(plan)
             assertEquals(2, plan!!.threads)
