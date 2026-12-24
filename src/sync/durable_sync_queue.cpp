@@ -98,8 +98,16 @@ SyncQueueResult DurableSyncQueue::load() {
 
     const auto parent = file_path_.parent_path().empty() ? fs::current_path()
                                                          : file_path_.parent_path();
-    if (!safe_directory(parent))
-        return {false, "Sync queue directory is missing or unsafe"};
+    std::error_code parent_error;
+    const auto parent_status = fs::symlink_status(parent, parent_error);
+    if (parent_error == std::errc::no_such_file_or_directory ||
+        (!parent_error && parent_status.type() == fs::file_type::not_found)) {
+        last_sequence_ = 0;
+        pending_.clear();
+        return {true, {}};
+    }
+    if (parent_error || fs::is_symlink(parent_status) || !fs::is_directory(parent_status))
+        return {false, "Sync queue directory is unsafe"};
     bool missing = false;
     if (!safe_existing_queue_file(file_path_, missing))
         return {false, "Sync queue path is not a regular non-symlink file"};
