@@ -765,7 +765,8 @@ void ChatController::sendMessage(const QString& message) {
     auto* scheduler = &taskScheduler_;
     thread_ = QThread::create([guard, engine, scheduler, taskRequest, trimmed, turnId, cancellation]() {
         std::string admissionError;
-        auto lease = scheduler->acquire(taskRequest, std::chrono::seconds(30), &admissionError);
+        auto lease = scheduler->acquire(taskRequest, std::chrono::seconds(30),
+            &admissionError, cancellation->get_token());
         automind::ai::ConversationResult result;
         if (cancellation->stop_requested()) {
             result = {false, {}, "Conversation turn cancelled"};

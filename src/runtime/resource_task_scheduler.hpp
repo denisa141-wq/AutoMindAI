@@ -8,6 +8,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <stop_token>
 
 namespace automind::runtime {
 
@@ -55,7 +56,8 @@ public:
     [[nodiscard]] std::optional<Lease> acquire(
         const AiTaskRequest& request,
         std::chrono::milliseconds timeout,
-        std::string* error = nullptr);
+        std::string* error = nullptr,
+        std::stop_token stop = {});
     [[nodiscard]] std::uint32_t active_tasks() const noexcept;
     [[nodiscard]] std::size_t waiting_tasks() const noexcept;
     [[nodiscard]] std::uint64_t reserved_memory_mb() const noexcept;
@@ -67,7 +69,7 @@ private:
 
     const std::size_t max_waiting_tasks_;
     mutable std::mutex mutex_;
-    std::condition_variable changed_;
+    std::condition_variable_any changed_;
     AiTaskPolicy policy_{};
     struct Waiter { std::uint64_t ticket; AiTaskRequest request; };
     std::deque<Waiter> waiters_;

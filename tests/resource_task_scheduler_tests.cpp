@@ -4,6 +4,8 @@
 #include <cassert>
 #include <chrono>
 #include <string>
+#include <stop_token>
+#include <optional>
 #include <thread>
 #include <utility>
 
@@ -93,6 +95,36 @@ int main() {
     // Restore valid telemetry for the lease ownership check.
     policy.memory_budget_known = true;
     scheduler.update_policy(policy);
+
+    // Cancellation must wake a task waiting for an occupied scheduler slot.
+    ResourceTaskScheduler cancel_scheduler;
+    AiTaskPolicy cancel_policy;
+    cancel_policy.max_parallel_tasks = 1U;
+    cancel_policy.memory_budget_known = true;
+    cancel_policy.available_task_memory_mb = 2048U;
+    cancel_scheduler.update_policy(cancel_policy);
+    auto occupied_slot = cancel_scheduler.acquire(
+        AiTaskRequest{AiTaskClass::ForegroundInference, 0U, false}, 100ms);
+    assert(occupied_slot.has_value());
+    std::stop_source cancellation;
+    std::optional<ResourceTaskScheduler::Lease> cancelled_lease;
+    std::string cancellation_error;
+    std::thread cancelled_waiter([&] {
+        cancelled_lease = cancel_scheduler.acquire(
+            AiTaskRequest{AiTaskClass::ForegroundInference, 0U, false},
+            5s, &cancellation_error, cancellation.get_token());
+    });
+    for (int attempt = 0; attempt < 1000 && cancel_scheduler.waiting_tasks() == 0U; ++attempt) {
+        std::this_thread::sleep_for(1ms);
+    }
+    assert(cancel_scheduler.waiting_tasks() == 1U);
+    cancellation.request_stop();
+    cancelled_waiter.join();
+    assert(!cancelled_lease.has_value());
+    assert(cancellation_error.find("cancelled") != std::string::npos);
+    assert(cancel_scheduler.waiting_tasks() == 0U);
+    occupied_slot.reset();
+    assert(cancel_scheduler.active_tasks() == 0U);
 
     // Lease ownership is move-only and releases exactly once.
     auto lease = scheduler.acquire(background, 100ms);
