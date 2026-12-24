@@ -20,6 +20,8 @@ struct ResourceGovernorConfig {
     std::uint64_t critical_available_ram_mb{512U};
     std::uint64_t low_available_gpu_memory_mb{768U};
     std::uint64_t critical_available_gpu_memory_mb{384U};
+    double high_cpu_usage_percent{85.0};
+    double critical_cpu_usage_percent{97.0};
 };
 
 struct ResourceGovernorDecision {
