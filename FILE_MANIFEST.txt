@@ -138,6 +138,7 @@ android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
 android/app/src/test/java/com/automindai/ai/EmbeddedLocalModelManagerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
 android/app/src/test/java/com/automindai/ai/GgufModelPolicyTest.kt
+android/app/src/test/java/com/automindai/ai/QwenModelDownloadTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidComponentThermalSensorsTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareCollectorTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
