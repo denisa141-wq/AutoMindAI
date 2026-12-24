@@ -73,6 +73,8 @@ class SQLiteMemoryRepository:
         self._db.commit()
     def upsert(self, record):
         validate_record(record)
+        if not record.user_approved:
+            raise MemoryValidationError("Explicit user approval is required to persist a personal memory")
         self._db.execute("""INSERT INTO memories VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(memory_id) DO UPDATE SET
             content=excluded.content,category=excluded.category,source=excluded.source,importance=excluded.importance,
             created_at=excluded.created_at,expires_at=excluded.expires_at,tags_json=excluded.tags_json,user_approved=excluded.user_approved""",
