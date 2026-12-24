@@ -419,6 +419,8 @@ src/ai/memory_candidate_extractor.cpp
 src/ai/memory_candidate_extractor.hpp
 src/ai/memory_reconciler.cpp
 src/ai/memory_reconciler.hpp
+src/ai/memory_repository.cpp
+src/ai/memory_repository.hpp
 src/ai/model_provider.hpp
 src/ai/onnxruntime_genai_provider.cpp
 src/ai/onnxruntime_genai_provider.hpp
