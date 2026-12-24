@@ -728,13 +728,17 @@ void ChatController::sendMessage(const QString& message) {
     }
     taskScheduler_.update_policy(taskPolicy);
 
-    const bool routeToCloudForPressure = cloudFallbackEnabled_ && cloudProviderAvailable_ &&
+    const bool localMemoryBudgetAvailable = !localModelIsOnnx_ ||
+        (taskPolicy.memory_budget_known && localModelMemoryEstimateMb_ > 0U &&
+         localModelMemoryEstimateMb_ <= taskPolicy.available_task_memory_mb);
+    const bool routeToCloudForResourceLimits = cloudFallbackEnabled_ && cloudProviderAvailable_ &&
         (resourceDecision.pressure == automind::runtime::ResourcePressure::Severe ||
-         resourceDecision.pressure == automind::runtime::ResourcePressure::Critical);
+         resourceDecision.pressure == automind::runtime::ResourcePressure::Critical ||
+         !localMemoryBudgetAvailable);
     automind::runtime::AiTaskRequest taskRequest;
     taskRequest.task_class = automind::runtime::AiTaskClass::ForegroundInference;
-    taskRequest.requires_memory_budget = localModelIsOnnx_ && !routeToCloudForPressure;
-    taskRequest.estimated_memory_mb = routeToCloudForPressure ? 0U : localModelMemoryEstimateMb_;
+    taskRequest.requires_memory_budget = localModelIsOnnx_ && !routeToCloudForResourceLimits;
+    taskRequest.estimated_memory_mb = routeToCloudForResourceLimits ? 0U : localModelMemoryEstimateMb_;
 
     activeTurnId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     if (!turnCoordinator_.begin(activeTurnId_.toStdString())) {
@@ -747,12 +751,12 @@ void ChatController::sendMessage(const QString& message) {
 
     if (hybridProvider_) {
         automind::ai::HybridProviderSettings providerSettings;
-        providerSettings.primary = routeToCloudForPressure
+        providerSettings.primary = routeToCloudForResourceLimits
             ? automind::ai::HybridPrimary::Cloud
             : automind::ai::HybridPrimary::Local;
         providerSettings.allow_cloud_fallback = cloudFallbackEnabled_ &&
-            !routeToCloudForPressure;
-        providerSettings.allow_local_fallback = !routeToCloudForPressure;
+            !routeToCloudForResourceLimits;
+        providerSettings.allow_local_fallback = !routeToCloudForResourceLimits;
         hybridProvider_->set_settings(providerSettings);
     }
 
