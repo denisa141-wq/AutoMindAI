@@ -5,6 +5,7 @@
 - llama.cpp is pinned to commit `cd2112da81ab533ee19315bb1dc94c128f368a44`.
 - Android native build targets `arm64-v8a` and `x86_64`; arm64-v8a is the production-device ABI and x86_64 is used by the CI emulator.
 - GPU offload is explicitly disabled (`n_gpu_layers = 0`); the selected backend is CPU.
+- Kotlin and JNI both verify the GGUF `GGUF` magic header before native model loading; Kotlin also rejects files outside the configured 4-byte to 2.5-GB size range. This is container validation, not a proof that model tensors are valid.
 - JNI initializes the llama.cpp backend once, loads a GGUF model, creates a bounded context, tokenizes the prompt, decodes tokens and returns bounded generated text.
 - Kotlin serializes load/generate/unload operations and uses a process-wide ownership lock because the JNI bridge holds one process-global model/context.
 - The Qwen2.5 Instruct request is formatted as ChatML. User-supplied spellings of special tokens are escaped before llama.cpp special-token parsing to prevent message-boundary injection.
