@@ -65,7 +65,8 @@ GenerationResult HybridModelProvider::generate(
     // Only local-to-cloud failover sends user context off-device. It requires
     // an explicit opt-in and is never inferred from a transport failure.
     const bool cloud_fallback = !cloud_first && settings.allow_cloud_fallback;
-    const bool local_fallback = cloud_first && static_cast<bool>(local_provider_);
+    const bool local_fallback = cloud_first && settings.allow_local_fallback &&
+        static_cast<bool>(local_provider_);
     if (!secondary || (!cloud_fallback && !local_fallback)) {
         return result;
     }

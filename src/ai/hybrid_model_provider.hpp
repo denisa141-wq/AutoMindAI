@@ -15,6 +15,8 @@ enum class HybridPrimary { Local, Cloud };
 struct HybridProviderSettings {
     HybridPrimary primary{HybridPrimary::Local};
     bool allow_cloud_fallback{false};
+    // Cloud-first operation must not retry a local model under resource pressure.
+    bool allow_local_fallback{true};
 };
 
 class HybridModelProvider final : public IModelProvider {
