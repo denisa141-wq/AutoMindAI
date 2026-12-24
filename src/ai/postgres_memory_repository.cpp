@@ -44,7 +44,7 @@ bool loopback_host(std::string host) {
             if (value > 255U) return false;
             ++offset;
         }
-        if (offset == start) return false;
+        if (offset == start || (offset - start > 1 && host[start] == '0')) return false;
         octets[part] = value;
         if (part < 3) {
             if (offset >= host.size() || host[offset] != '.') return false;

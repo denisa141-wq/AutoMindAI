@@ -56,6 +56,19 @@ int main() {
     if (!check(malformed_loopback_rejected, "reject malformed 127-prefixed remote hostname"))
         return 1;
 
+    bool ambiguous_ipv4_rejected = false;
+    auto ambiguous_ipv4 = config;
+    ambiguous_ipv4.host = "0127.0.0.1";
+    ambiguous_ipv4.ssl_root_cert.clear();
+    try {
+        PostgresMemoryRepository rejected(std::move(ambiguous_ipv4));
+        (void)rejected;
+    } catch (const std::invalid_argument&) {
+        ambiguous_ipv4_rejected = true;
+    }
+    if (!check(ambiguous_ipv4_rejected, "reject ambiguous leading-zero IPv4 octets"))
+        return 1;
+
     bool valid_loopback_accepted = true;
     try {
         auto valid_loopback = config;
