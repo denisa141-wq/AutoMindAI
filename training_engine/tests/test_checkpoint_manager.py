@@ -122,6 +122,28 @@ def test_active_pointer_oversized_file_is_rejected(tmp_path: Path):
         manager.active_path()
 
 
+def test_registry_index_symlink_is_rejected_after_manager_initialization(tmp_path: Path):
+    manager, root, _, _, _ = _manager_with_candidate(tmp_path)
+    outside = tmp_path / "outside-index.json"
+    outside.write_text("[]", encoding="utf-8")
+    manager.index.unlink()
+    manager.index.symlink_to(outside)
+
+    with pytest.raises(RuntimeError, match="symlink"):
+        manager.list_versions()
+
+
+def test_oversized_manifest_fails_integrity_validation(tmp_path: Path):
+    manager, root, private_key, password, version = _manager_with_candidate(tmp_path)
+    signature = approval.sign(private_key, password, manager.approval_request(version))
+    manager.activate(version, signature)
+
+    manifest_path = root / version / "manifest.sha256.json"
+    manifest_path.write_text(" " * (1024 * 1024 + 1), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="integrity"):
+        manager.active_path()
+
+
 def test_legacy_unsigned_active_pointer_is_rejected(tmp_path: Path):
     manager, root, _, _, version = _manager_with_candidate(tmp_path)
     path = root / version
