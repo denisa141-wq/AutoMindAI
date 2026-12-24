@@ -17,6 +17,20 @@ Conversation capture is disabled unless `AUTOMINDAI_ENABLE_CONVERSATION_CAPTURE=
 
 Every run requires a separate, independently maintained `datasets/eval.jsonl` holdout file. The gateway compares base-model and candidate loss on that holdout and refuses candidate registration when the configured regression threshold is exceeded. Completed runs that pass the holdout gate are registered as **candidates**. They do not become active automatically. Activation/rollback requires an Ed25519 signature from the owner. Generate the encrypted private key on a trusted offline owner machine with `generate_keys(...)`; keep that private key off the training host and deploy only the public key. Configure the training host with `AUTOMINDAI_OWNER_APPROVAL_PUBLIC_KEY=/secure/path/owner-public.pem`. If this variable is missing, activation and rollback are disabled. The authenticated endpoint `GET /registry/{version}/approval-request?action=activate|rollback` returns the exact candidate-bound payload in base64. Sign the decoded payload offline with the owner private key, then send the resulting base64 signature in `POST /registry/activate` or `POST /registry/rollback` as `{"version":"...","signature":"..."}`. The signature is bound to the action, candidate version and SHA-256 manifest digest; modifying candidate contents invalidates it. The legacy JSON field name `approval_id` is accepted as an alias, but its value must now be a valid Ed25519 signature. The service never changes production prompts, memory, avatar assets, skeleton or skin weights.
 
+Create the key pair only on a trusted offline owner machine (the password prompt is not echoed):
+
+```bash
+python -c 'from getpass import getpass; from pathlib import Path; from training_engine.approval import generate_keys; generate_keys(Path("owner-private.pem"), Path("owner-public.pem"), getpass("Private-key password: ").encode())'
+```
+
+Copy only `owner-public.pem` to the training host. To sign a returned approval payload offline, pass its base64 value to:
+
+```bash
+python -c 'import base64; from getpass import getpass; from pathlib import Path; from training_engine.approval import sign; print(sign(Path("owner-private.pem"), getpass("Private-key password: ").encode(), base64.b64decode(input("Approval payload (base64): "), validate=True)))'
+```
+
+The private key must not be copied to the gateway host, committed to Git, or included in a backup uploaded to the training service.
+
 This service is not proof of a production training run. Install ML dependencies, provide a permitted local/model-cache source, and execute a separately approved run to validate real training hardware.
 
 
