@@ -291,7 +291,7 @@ MemoryRepositoryResult PostgresMemoryRepository::erase(const std::string& memory
 MemoryRepositorySearchResult PostgresMemoryRepository::search_text(
     const std::string& query, std::size_t limit) const {
     if (query.empty() || limit == 0) return {true, {}, {}};
-    if (query.size() > 4096 || query.find('\\0') != std::string::npos)
+    if (query.size() > 4096 || query.find('\0') != std::string::npos)
         return {false, "Memory search query is invalid or exceeds 4096 bytes", {}};
     limit = std::min<std::size_t>(limit, 100);
     std::string escaped;
