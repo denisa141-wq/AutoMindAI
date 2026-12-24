@@ -11,6 +11,40 @@ _MAX_INDEX_BYTES = 4 * 1024 * 1024
 _MAX_MANIFEST_BYTES = 1024 * 1024
 
 
+def _read_regular_file(path: Path, max_bytes: int, label: str) -> bytes:
+    descriptor = None
+    no_follow = getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | no_follow
+    flags |= getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
+    try:
+        before = path.lstat()
+        if stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode):
+            raise RuntimeError(f"{label} must be a regular non-symlink file")
+        if before.st_size > max_bytes:
+            raise RuntimeError(f"{label} exceeds the size limit")
+        descriptor = os.open(path, flags)
+        opened = os.fstat(descriptor)
+        if not stat.S_ISREG(opened.st_mode) or opened.st_size > max_bytes:
+            raise RuntimeError(f"{label} changed to an unsafe file")
+        if not no_follow:
+            after = path.lstat()
+            if (stat.S_ISLNK(after.st_mode) or
+                    (after.st_dev, after.st_ino) != (opened.st_dev, opened.st_ino)):
+                raise RuntimeError(f"{label} changed during secure open")
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            data = stream.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise RuntimeError(f"{label} exceeds the size limit")
+        return data
+    except RuntimeError:
+        raise
+    except OSError as exc:
+        raise RuntimeError(f"{label} cannot be read safely") from exc
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
 class CheckpointManager:
     def __init__(self, root: Path, approval_public_key: Path | None = None):
         self.root = Path(root).resolve()
@@ -38,15 +72,11 @@ class CheckpointManager:
 
     def _load(self) -> list[dict]:
         try:
-            info = self.index.lstat()
-            if stat.S_ISLNK(info.st_mode):
-                raise RuntimeError("registry index must not be a symlink")
-            if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_INDEX_BYTES:
-                raise RuntimeError("registry index file type or size is invalid")
-            data = json.loads(self.index.read_text(encoding="utf-8"))
+            raw = _read_regular_file(self.index, _MAX_INDEX_BYTES, "registry index")
+            data = json.loads(raw.decode("utf-8"))
         except RuntimeError:
             raise
-        except (OSError, json.JSONDecodeError) as exc:
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise RuntimeError("registry index is corrupt") from exc
         if not isinstance(data, list):
             raise RuntimeError("registry index must be a list")
@@ -83,12 +113,9 @@ class CheckpointManager:
     def _verify(cls, directory: Path) -> bool:
         try:
             manifest_path = directory / "manifest.sha256.json"
-            manifest_info = manifest_path.lstat()
-            if (stat.S_ISLNK(manifest_info.st_mode) or
-                    not stat.S_ISREG(manifest_info.st_mode) or
-                    manifest_info.st_size > _MAX_MANIFEST_BYTES):
-                return False
-            expected = json.loads(manifest_path.read_text(encoding="utf-8"))
+            raw_manifest = _read_regular_file(
+                manifest_path, _MAX_MANIFEST_BYTES, "checkpoint manifest")
+            expected = json.loads(raw_manifest.decode("utf-8"))
             return isinstance(expected, dict) and bool(expected) and cls._manifest(directory) == expected
         except (OSError, ValueError, json.JSONDecodeError):
             return False
@@ -150,7 +177,8 @@ class CheckpointManager:
         """Return the exact payload the owner must sign for this candidate snapshot."""
         with self.lock:
             path = self._validated(version)
-            manifest_digest = hashlib.sha256((path / "manifest.sha256.json").read_bytes()).hexdigest()
+            manifest_digest = hashlib.sha256(_read_regular_file(
+                path / "manifest.sha256.json", _MAX_MANIFEST_BYTES, "checkpoint manifest")).hexdigest()
             return approval_message(action, version, manifest_digest)
 
     def _set_active(self, version: str, signature: str, action: str) -> str:
@@ -194,23 +222,11 @@ class CheckpointManager:
             max_pointer_bytes = 64 * 1024
             if pointer_info.st_size > max_pointer_bytes:
                 raise RuntimeError("active checkpoint metadata is too large")
-            # Open without following symlinks and without blocking on a FIFO
-            # if the path is swapped between lstat() and open().
-            open_flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-            open_flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
             try:
-                pointer_fd = os.open(active_file, open_flags)
-                with os.fdopen(pointer_fd, "rb") as pointer_stream:
-                    opened_info = os.fstat(pointer_stream.fileno())
-                    if not stat.S_ISREG(opened_info.st_mode):
-                        raise RuntimeError("active checkpoint pointer must be a regular file")
-                    if opened_info.st_size > max_pointer_bytes:
-                        raise RuntimeError("active checkpoint metadata is too large")
-                    raw_pointer = pointer_stream.read(max_pointer_bytes + 1)
-                if len(raw_pointer) > max_pointer_bytes:
-                    raise RuntimeError("active checkpoint metadata is too large")
+                raw_pointer = _read_regular_file(
+                    active_file, max_pointer_bytes, "active checkpoint metadata")
                 active = json.loads(raw_pointer.decode("utf-8"))
-            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                 raise RuntimeError("active checkpoint metadata is corrupt or unsafe") from exc
             if not isinstance(active, dict):
                 raise RuntimeError("active checkpoint metadata is invalid")
@@ -226,9 +242,9 @@ class CheckpointManager:
             path = self._validated(version)
             if active.get("path") != str(path):
                 raise RuntimeError("active checkpoint path invalid")
-            manifest_digest = hashlib.sha256(
-                (path / "manifest.sha256.json").read_bytes()
-            ).hexdigest()
+            manifest_digest = hashlib.sha256(_read_regular_file(
+                path / "manifest.sha256.json", _MAX_MANIFEST_BYTES, "checkpoint manifest"
+            )).hexdigest()
             if active.get("manifest_sha256") != manifest_digest:
                 raise RuntimeError("active checkpoint manifest digest changed")
             signature = active.get("signature")
