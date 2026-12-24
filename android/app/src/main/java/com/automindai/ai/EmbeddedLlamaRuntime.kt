@@ -26,7 +26,7 @@ internal object QwenChatPrompt {
             if (text.startsWith("<|", index)) {
                 val end = text.indexOf("|>", index + 2)
                 if (end > index && end - index <= 82 &&
-                    !text.substring(index, end).any { it == '\\r' || it == '\\n' }) {
+                    !text.substring(index, end).any { it == '\r' || it == '\n' }) {
                     result.append("< |")
                     index += 2
                     continue
