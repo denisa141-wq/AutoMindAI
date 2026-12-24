@@ -117,7 +117,7 @@ class CheckpointManager:
                 manifest_path, _MAX_MANIFEST_BYTES, "checkpoint manifest")
             expected = json.loads(raw_manifest.decode("utf-8"))
             return isinstance(expected, dict) and bool(expected) and cls._manifest(directory) == expected
-        except (OSError, ValueError, json.JSONDecodeError):
+        except (OSError, RuntimeError, ValueError, json.JSONDecodeError):
             return False
 
     def register(self, adapter_path: Path, metrics: dict, base_model: str) -> str:
@@ -186,7 +186,9 @@ class CheckpointManager:
             raise PermissionError("owner public key is not configured; activation is disabled")
         with self.lock:
             path = self._validated(version)
-            manifest_digest = hashlib.sha256((path / "manifest.sha256.json").read_bytes()).hexdigest()
+            manifest_digest = hashlib.sha256(_read_regular_file(
+                path / "manifest.sha256.json", _MAX_MANIFEST_BYTES, "checkpoint manifest"
+            )).hexdigest()
             message = approval_message(action, version, manifest_digest)
             if not verify_signature(self.approval_public_key, message, signature):
                 raise PermissionError(f"valid owner signature for this exact checkpoint is required for {action}")
