@@ -1,0 +1,52 @@
+name: C++ PostgreSQL memory integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpp-postgres-memory-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  postgres-memory:
+    name: PostgreSQL 16 / libpq C++ integration
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: automindai
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: automindai-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d automindai"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: automindai
+      PGUSER: postgres
+      PGPASSWORD: automindai-ci-only
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build dependencies and libpq headers
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev libpq-dev
+      - name: Validate source manifest
+        run: python tools/update_file_manifest.py --check
+      - name: Configure C++ PostgreSQL adapter
+        run: cmake -S . -B build-postgres -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_ENABLE_POSTGRES=ON -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+      - name: Build
+        run: cmake --build build-postgres --parallel 2
+      - name: Run PostgreSQL 16 integration
+        run: ctest --test-dir build-postgres -R postgres_memory_integration --output-on-failure

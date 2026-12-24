@@ -31,6 +31,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/opensim-mhr-anatomy-review.yml
 .github/workflows/opensim-muscle-registry.yml
 .github/workflows/persist-mhr-source-assets.yml
+.github/workflows/postgres-cpp-integration.yml
 .github/workflows/provisional-skull-attachment.yml
 .github/workflows/provisional-skull-blender-runtime.yml
 .github/workflows/purge-legacy-66bone-history.yml
@@ -45,6 +46,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
 CMakeLists.txt
+FILE_MANIFEST.txt
 LICENSE
 MHR_FBX_SHA256_MANIFEST.json
 README.md
@@ -249,6 +251,7 @@ docs/BLENDER_COMPATIBILITY.md
 docs/BUILD_RU.md
 docs/CANORA_SETUP_RU.md
 docs/CHANGELOG.md
+docs/CPP_POSTGRES_MEMORY_ADAPTER.md
 docs/DESKTOP_UI.md
 docs/DIGITAL_HUMAN_ANATOMY_AND_DEFORMATION_SPEC_RU.md
 docs/DIGITAL_HUMAN_INTEGRATION_RU.md
@@ -429,6 +432,8 @@ src/ai/openai_compatible_provider.cpp
 src/ai/openai_compatible_provider.hpp
 src/ai/persistent_vector_index.cpp
 src/ai/persistent_vector_index.hpp
+src/ai/postgres_memory_repository.cpp
+src/ai/postgres_memory_repository.hpp
 src/ai/qt_http_transport.cc
 src/ai/qt_http_transport.hpp
 src/ai/rag_context_builder.cpp
@@ -672,6 +677,7 @@ tests/platform_hardware_tests.cpp
 tests/plugins/bad_plugin.cpp
 tests/plugins/test_plugin.cpp
 tests/plugins/throwing_destroy_plugin.cpp
+tests/postgres_memory_integration.cpp
 tests/profile_controller_qt_test.cpp
 tests/qwen3_tts_voice_engine_qt_test.cpp
 tests/rag_context_builder_tests.cpp
@@ -901,4 +907,3 @@ training_engine/trainers/qwen_loader.py
 training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-FILE_MANIFEST.txt

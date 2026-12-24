@@ -117,6 +117,15 @@ else()
     target_link_libraries(automind_core PRIVATE OpenSSL::Crypto)
 endif()
 
+# The libpq adapter is opt-in so portable and Android builds do not require libpq.
+option(AUTOMINDAI_ENABLE_POSTGRES "Build the C++ PostgreSQL memory repository" OFF)
+if(AUTOMINDAI_ENABLE_POSTGRES)
+    find_package(PostgreSQL 14 REQUIRED)
+    target_sources(automind_core PRIVATE src/ai/postgres_memory_repository.cpp)
+    target_link_libraries(automind_core PUBLIC PostgreSQL::PostgreSQL)
+    target_compile_definitions(automind_core PUBLIC AUTOMINDAI_HAS_POSTGRES=1)
+endif()
+
 # DirectML is opt-in: portable builds and CI do not require a local GPU SDK.
 # Point AUTOMINDAI_ONNXRUNTIME_ROOT at an official ONNX Runtime package that
 # includes the DirectML execution provider import library and headers.
@@ -971,6 +980,13 @@ if(BUILD_TESTING)
     target_link_libraries(ai_memory_integration_tests PRIVATE automind_core)
     automindai_enable_warnings(ai_memory_integration_tests)
     add_test(NAME ai_memory_integration_tests COMMAND ai_memory_integration_tests)
+
+    if(AUTOMINDAI_ENABLE_POSTGRES)
+        add_executable(postgres_memory_integration tests/postgres_memory_integration.cpp)
+        target_link_libraries(postgres_memory_integration PRIVATE automind_core)
+        automindai_enable_warnings(postgres_memory_integration)
+        add_test(NAME postgres_memory_integration COMMAND postgres_memory_integration)
+    endif()
 
     add_executable(core_tests tests/core_tests.cpp)
     target_link_libraries(core_tests PRIVATE automind_core)
