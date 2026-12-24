@@ -43,7 +43,7 @@ class GgufModelPolicyTest {
     @Test fun acceptsSmallReadableGgufForPreflightOnly() {
         val file = File.createTempFile("model", ".gguf")
         try {
-            file.writeBytes(ByteArray(128))
+            writeValidHeader(file)
             assertTrue(GgufModelPolicy.validate(file, 4096L).accepted)
         } finally { file.delete() }
     }
