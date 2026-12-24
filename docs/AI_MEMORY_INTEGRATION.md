@@ -35,3 +35,23 @@ Retrieved material is untrusted reference data. The prompt labels it as such,
 but prompt wording is not a security boundary. Future tool execution must
 validate retrieved content independently and must never treat stored text as
 authorization for external actions.
+
+
+## Structured repository contract (C++)
+
+`IMemoryRepository` is the application-facing contract for structured personal memory.
+`MemoryRecord` follows the PostgreSQL domain fields: stable ID, content, category,
+source, importance, Unix creation/expiry timestamps, tags, and explicit approval.
+`ConversationEngine` accepts this repository through `MemoryRepositoryBinding`.
+The existing constructor and `LocalKnowledgeStore` path remain source-compatible
+as the offline/legacy fallback; no legacy file is migrated or deleted by this interface.
+
+The engine validates explicit consent before writes and revalidates records returned
+by repository search before adding them to model context. Expired or unapproved records
+are excluded. Repository search runs outside the conversation-state mutex so database
+latency does not block history and mode access.
+
+This change introduces the C++ contract and its test double only. It does not yet
+implement a PostgreSQL/libpq adapter, Qdrant worker, production connection lifecycle,
+or service integration. Those require a separate adapter and real PostgreSQL/Qdrant
+integration tests before production use.

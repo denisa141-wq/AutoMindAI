@@ -1,8 +1,11 @@
 #include "ai/conversation_engine.hpp"
+#include "ai/memory_repository.hpp"
 
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <optional>
+#include <unordered_map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,6 +21,47 @@ void check(bool value, const char* expression, int line) {
     }
 }
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
+
+
+class FakeMemoryRepository final : public IMemoryRepository {
+public:
+    MemoryRepositoryResult upsert(MemoryRecord record) override {
+        const auto error = validate_memory_record(record);
+        if (!error.empty()) return {false, error};
+        records[record.memory_id] = std::move(record);
+        return {true, {}};
+    }
+    MemoryRepositoryReadResult get(const std::string& id) const override {
+        const auto it = records.find(id);
+        return {true, {}, it == records.end() ? std::optional<MemoryRecord>{}
+                                              : std::optional<MemoryRecord>{it->second}};
+    }
+    MemoryRepositoryResult erase(const std::string& id) override {
+        records.erase(id);
+        return {true, {}};
+    }
+    MemoryRepositorySearchResult search_text(const std::string& query,
+                                              std::size_t limit) const override {
+        std::vector<MemoryRecord> found;
+        for (const auto& [id, record] : records) {
+            (void)id;
+            if (query.empty() || record.content.find("preference") != std::string::npos ||
+                record.content.find(query) != std::string::npos) {
+                found.push_back(record);
+                if (found.size() >= limit) break;
+            }
+        }
+        return {true, {}, std::move(found)};
+    }
+    MemoryRepositoryResult prune_expired(double now) override {
+        for (auto it = records.begin(); it != records.end();) {
+            if (it->second.expires_at && *it->second.expires_at <= now) it = records.erase(it);
+            else ++it;
+        }
+        return {true, {}};
+    }
+    std::unordered_map<std::string, MemoryRecord> records;
+};
 
 class FakeProvider final : public IModelProvider {
 public:
@@ -95,6 +139,50 @@ void consent_is_required_and_memory_can_be_deleted() {
     std::filesystem::remove_all(root, ec);
 }
 
+
+void structured_repository_requires_consent_and_drives_context() {
+    auto repository = std::make_shared<FakeMemoryRepository>();
+    auto provider = std::make_shared<FakeProvider>();
+    ConversationSettings settings;
+    settings.system_prompt = "Structured memory test";
+    ConversationEngine engine(provider, settings,
+        MemoryRepositoryBinding{repository});
+
+    MemoryRecord record;
+    record.memory_id = "structured-1";
+    record.content = "User prefers preference summaries in Russian";
+    record.category = "preference";
+    record.source = "conversation";
+    record.importance = 0.9;
+    record.created_at = 1764979200.0;
+    record.tags = {"language", "response_style"};
+    CHECK(!engine.remember(record, false).success);
+    CHECK(repository->records.empty());
+
+    CHECK(engine.remember(record, true).success);
+    CHECK(repository->records.size() == 1);
+    CHECK(engine.send("Give a short answer").success);
+    CHECK(contains(provider->last_messages, "User prefers preference summaries in Russian"));
+
+    CHECK(engine.forget("structured-1").success);
+    CHECK(repository->records.empty());
+}
+
+void structured_repository_rejects_invalid_expiry_and_unapproved_records() {
+    MemoryRecord record;
+    record.memory_id = "invalid-expiry";
+    record.content = "Some personal fact";
+    record.category = "general";
+    record.source = "conversation";
+    record.created_at = 100.0;
+    record.expires_at = 100.0;
+    record.user_approved = true;
+    CHECK(!validate_memory_record(record).empty());
+    record.expires_at = 200.0;
+    record.user_approved = false;
+    CHECK(!validate_memory_record(record).empty());
+}
+
 void memory_can_be_disabled_for_model_context() {
     const auto root = std::filesystem::temp_directory_path() / "automindai-013-disabled";
     std::error_code ec;
@@ -117,6 +205,8 @@ int main() {
     integration_retrieves_memory_and_knowledge();
     consent_is_required_and_memory_can_be_deleted();
     memory_can_be_disabled_for_model_context();
+    structured_repository_requires_consent_and_drives_context();
+    structured_repository_rejects_invalid_expiry_and_unapproved_records();
     if (failures != 0) {
         std::cerr << failures << " integration checks failed\n";
         return 1;
