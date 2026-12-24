@@ -49,7 +49,7 @@ class FailoverChatClient(
         } else {
             errors += "Облако: не заданы URL, модель или API-ключ"
         }
-        throw IllegalStateException(errors.joinToString("\\n"))
+        throw IllegalStateException(errors.joinToString("\n"))
     }
 
     private fun describeBackendError(error: Exception, local: Boolean): String {
