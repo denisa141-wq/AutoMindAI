@@ -60,15 +60,15 @@ def test_postgres_limit_is_bounded():
     assert c.cur.statements[0][1][2] == 100
 
 def test_sqlite_search_hides_expired_records():
-    db=SQLiteMemoryRepository(); db.upsert(MemoryRecord.create('expired needle',ttl_seconds=1,now=10))
+    db=SQLiteMemoryRepository(); db.upsert(MemoryRecord.create('expired needle',ttl_seconds=1,now=10,user_approved=True))
     assert db.search_text('needle') == []
     db.close()
 
 def test_sqlite_upsert_get_delete_and_prune():
-    db=SQLiteMemoryRepository(); rec=MemoryRecord.create('hello',now=10)
+    db=SQLiteMemoryRepository(); rec=MemoryRecord.create('hello',now=10,user_approved=True)
     db.upsert(rec); assert db.get(rec.memory_id)==rec
     assert db.delete(rec.memory_id) is True and db.delete(rec.memory_id) is False
-    exp=MemoryRecord.create('old',ttl_seconds=1,now=10); db.upsert(exp)
+    exp=MemoryRecord.create('old',ttl_seconds=1,now=10,user_approved=True); db.upsert(exp)
     assert db.prune_expired(now=11)==1
     db.close()
 
@@ -92,7 +92,7 @@ def test_migration_creates_outbox_and_version_two():
     assert c.cur.closed and c.committed and c.closed
 
 def test_postgres_upsert_enqueues_index_event_in_same_transaction():
-    repo,c=repo_conn(); record=MemoryRecord.create('remember me',now=10)
+    repo,c=repo_conn(); record=MemoryRecord.create('remember me',now=10,user_approved=True)
     repo.upsert(record)
     sql=' '.join(s for s,_ in c.cur.statements)
     assert 'INSERT INTO automindai_memories' in sql

@@ -34,7 +34,7 @@ def test_postgres_outbox_drives_real_qdrant_upsert_and_delete():
     index=QdrantMemoryIndex(QDRANT,collection,3,lambda text:[0.1,0.2,0.3],provider_id="ci-embedding-v1")
     index.ensure_collection()
     sync=PostgresQdrantMemorySync(repository,index)
-    record=MemoryRecord.create("integration test memory",category="ci",source="test",importance=.7)
+    record=MemoryRecord.create("integration test memory",category="ci",source="test",importance=.7,user_approved=True)
     try:
         repository.upsert(record)
         assert sync.run_once() is True

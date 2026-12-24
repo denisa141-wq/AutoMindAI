@@ -40,3 +40,6 @@ GitHub Actions запускает disposable PostgreSQL 16 и Qdrant 1.12.5 и �
 
 
 Qdrant collection initialization tolerates a concurrent create (HTTP 409) by re-reading and validating the winner's schema; it does not overwrite or delete the collection.
+
+
+Для защиты личных данных SQLite и PostgreSQL repositories отклоняют запись MemoryRecord без user_approved=True. В C++ ConversationEngine уже действует аналогичное требование явного согласия.

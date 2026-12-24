@@ -67,6 +67,8 @@ class PostgresMemoryRepository:
 
     def upsert(self, record):
         validate_record(record)
+        if not record.user_approved:
+            raise ValueError("Explicit user approval is required to persist a personal memory")
         def op(conn):
             cur = conn.cursor()
             try:
