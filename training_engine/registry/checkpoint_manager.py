@@ -180,10 +180,10 @@ class CheckpointManager:
             if not isinstance(active, dict):
                 raise RuntimeError("active checkpoint metadata is invalid")
             schema_version = active.get("schema_version")
-            if isinstance(schema_version, bool) or schema_version != 1:
+            if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version != 1:
                 raise RuntimeError("active checkpoint metadata schema is invalid")
             action = active.get("action")
-            if action not in {"activate", "rollback"}:
+            if not isinstance(action, str) or action not in {"activate", "rollback"}:
                 raise RuntimeError("active checkpoint approval action is invalid")
             if self.approval_public_key is None:
                 raise PermissionError("owner public key is not configured; active checkpoint cannot be trusted")
