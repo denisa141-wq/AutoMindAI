@@ -134,14 +134,22 @@ class CheckpointManager:
             raise RuntimeError("checkpoint integrity verification failed")
         return path
 
+    def approval_request(self, version: str, action: str = "activate") -> bytes:
+        """Return the exact payload the owner must sign for this candidate snapshot."""
+        with self.lock:
+            path = self._validated(version)
+            manifest_digest = hashlib.sha256((path / "manifest.sha256.json").read_bytes()).hexdigest()
+            return approval_message(action, version, manifest_digest)
+
     def _set_active(self, version: str, signature: str, action: str) -> str:
         if self.approval_public_key is None:
             raise PermissionError("owner public key is not configured; activation is disabled")
-        message = approval_message(action, version)
         with self.lock:
-            if not verify_signature(self.approval_public_key, message, signature):
-                raise PermissionError(f"valid owner signature is required for checkpoint {action}")
             path = self._validated(version)
+            manifest_digest = hashlib.sha256((path / "manifest.sha256.json").read_bytes()).hexdigest()
+            message = approval_message(action, version, manifest_digest)
+            if not verify_signature(self.approval_public_key, message, signature):
+                raise PermissionError(f"valid owner signature for this exact checkpoint is required for {action}")
             self._atomic(self.root / "active.json", {"version": version, "path": str(path)})
             return str(path)
 
