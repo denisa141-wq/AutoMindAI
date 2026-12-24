@@ -71,6 +71,35 @@ def test_active_pointer_tampering_and_missing_public_key_fail_closed(tmp_path: P
         untrusted_manager.active_path()
 
 
+def test_manifest_tampering_after_activation_invalidates_active_pointer(tmp_path: Path):
+    manager, root, private_key, password, version = _manager_with_candidate(tmp_path)
+    signature = approval.sign(private_key, password, manager.approval_request(version))
+    manager.activate(version, signature)
+
+    manifest_path = root / version / "manifest.sha256.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["adapter.bin"] = "0" * 64
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="integrity"):
+        manager.active_path()
+
+
+def test_active_pointer_symlink_is_rejected(tmp_path: Path):
+    manager, root, private_key, password, version = _manager_with_candidate(tmp_path)
+    signature = approval.sign(private_key, password, manager.approval_request(version))
+    manager.activate(version, signature)
+
+    pointer = root / "active.json"
+    outside = tmp_path / "outside-active.json"
+    outside.write_bytes(pointer.read_bytes())
+    pointer.unlink()
+    pointer.symlink_to(outside)
+
+    with pytest.raises(RuntimeError, match="symlink"):
+        manager.active_path()
+
+
 def test_legacy_unsigned_active_pointer_is_rejected(tmp_path: Path):
     manager, root, _, _, version = _manager_with_candidate(tmp_path)
     path = root / version
