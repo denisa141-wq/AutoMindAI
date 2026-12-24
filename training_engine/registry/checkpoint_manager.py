@@ -150,7 +150,14 @@ class CheckpointManager:
             message = approval_message(action, version, manifest_digest)
             if not verify_signature(self.approval_public_key, message, signature):
                 raise PermissionError(f"valid owner signature for this exact checkpoint is required for {action}")
-            self._atomic(self.root / "active.json", {"version": version, "path": str(path)})
+            self._atomic(self.root / "active.json", {
+                "schema_version": 1,
+                "action": action,
+                "version": version,
+                "path": str(path),
+                "manifest_sha256": manifest_digest,
+                "signature": signature,
+            })
             return str(path)
 
     def activate(self, version: str, signature: str) -> str:
@@ -170,10 +177,31 @@ class CheckpointManager:
                 active = json.loads(active_file.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError) as exc:
                 raise RuntimeError("active checkpoint metadata is corrupt") from exc
-            version = active.get("version") if isinstance(active, dict) else None
+            if not isinstance(active, dict):
+                raise RuntimeError("active checkpoint metadata is invalid")
+            schema_version = active.get("schema_version")
+            if isinstance(schema_version, bool) or schema_version != 1:
+                raise RuntimeError("active checkpoint metadata schema is invalid")
+            action = active.get("action")
+            if action not in {"activate", "rollback"}:
+                raise RuntimeError("active checkpoint approval action is invalid")
+            if self.approval_public_key is None:
+                raise PermissionError("owner public key is not configured; active checkpoint cannot be trusted")
+            version = active.get("version")
             path = self._validated(version)
             if active.get("path") != str(path):
                 raise RuntimeError("active checkpoint path invalid")
+            manifest_digest = hashlib.sha256(
+                (path / "manifest.sha256.json").read_bytes()
+            ).hexdigest()
+            if active.get("manifest_sha256") != manifest_digest:
+                raise RuntimeError("active checkpoint manifest digest changed")
+            signature = active.get("signature")
+            message = approval_message(action, version, manifest_digest)
+            if not isinstance(signature, str) or not verify_signature(
+                self.approval_public_key, message, signature
+            ):
+                raise PermissionError("active checkpoint owner signature is invalid")
             return str(path)
 
     def list_versions(self):
