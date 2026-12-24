@@ -1,0 +1,35 @@
+name: Memory adapter contract tests
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+    paths:
+      - "experimental/python-memory-adapter/**"
+      - ".github/workflows/memory-adapters.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "experimental/python-memory-adapter/**"
+      - ".github/workflows/memory-adapters.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  memory-adapters:
+    name: PostgreSQL + Qdrant adapter contracts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install test dependency
+        run: python -m pip install pytest
+      - name: Run adapter contract and regression tests
+        working-directory: experimental/python-memory-adapter
+        run: python -m pytest -q
+      - name: Compile Python sources
+        working-directory: experimental/python-memory-adapter
+        run: python -m compileall -q .

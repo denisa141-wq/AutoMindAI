@@ -23,6 +23,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ecorche-anatomy-reference.yml
 .github/workflows/external-anatomy-gap-import.yml
 .github/workflows/legacy-66bone-history-audit.yml
+.github/workflows/memory-adapters.yml
 .github/workflows/mhr-real-fbx-audit.yml
 .github/workflows/open-anatomy-skull-audit.yml
 .github/workflows/opensim-gait2354-audit.yml
@@ -352,10 +353,13 @@ docs/ci/qt-build.yml
 docs/runtime/OPTIONAL_COMPONENT_THERMAL_SENSORS.md
 experimental/python-memory-adapter/AUDIT_FIXES_RU.md
 experimental/python-memory-adapter/README_RU.md
+experimental/python-memory-adapter/QDRANT_ADAPTER_AUDIT_RU.md
 experimental/python-memory-adapter/automindai_memory.py
 experimental/python-memory-adapter/migrations/001_create_memory_schema.sql
 experimental/python-memory-adapter/postgres_memory_repository.py
+experimental/python-memory-adapter/qdrant_memory_index.py
 experimental/python-memory-adapter/tests/test_adapter_audit.py
+experimental/python-memory-adapter/tests/test_qdrant_memory_index.py
 modules/README.md
 qa/android-tts/verification/SpeechTextSelfTest.java
 qa/android-tts/verification/VoiceOutputSelfTest.java
