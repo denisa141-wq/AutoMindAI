@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.Executors
 
 /**
  * Explicit, Wi-Fi-only provisioning of the official Qwen2.5 1.5B Instruct GGUF.
@@ -95,9 +96,28 @@ object QwenModelDownload {
 
 /** Receives only this app's DownloadManager completion and installs into private storage. */
 class QwenModelDownloadReceiver : BroadcastReceiver() {
+    companion object {
+        // A single worker prevents concurrent copies and keeps the receiver's
+        // main thread free while a multi-gigabyte model is moved into private storage.
+        private val installer = Executors.newSingleThreadExecutor()
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
         val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-        if (id >= 0L) QwenModelDownload.complete(context.applicationContext, id)
+        if (id < 0L) return
+
+        val pending = goAsync()
+        try {
+            installer.execute {
+                try {
+                    QwenModelDownload.complete(context.applicationContext, id)
+                } finally {
+                    pending.finish()
+                }
+            }
+        } catch (_: Exception) {
+            pending.finish()
+        }
     }
 }
