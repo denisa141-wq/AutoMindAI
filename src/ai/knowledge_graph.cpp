@@ -146,9 +146,11 @@ GraphResult KnowledgeGraph::save_locked() const {
         auto backup = file_path_;
         backup += ".bak";
         std::error_code backup_error;
-        std::filesystem::remove(backup, backup_error);
-        backup_error.clear();
-        std::filesystem::rename(file_path_, backup, backup_error);
+        if (std::filesystem::exists(backup, backup_error)) {
+            if (!backup_error) backup_error = std::make_error_code(std::errc::file_exists);
+        } else if (!backup_error) {
+            std::filesystem::rename(file_path_, backup, backup_error);
+        }
         if (!backup_error) {
             ec.clear();
             std::filesystem::rename(temporary, file_path_, ec);
