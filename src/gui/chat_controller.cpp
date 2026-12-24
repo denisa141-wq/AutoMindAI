@@ -731,17 +731,6 @@ void ChatController::sendMessage(const QString& message) {
     const bool routeToCloudForPressure = cloudFallbackEnabled_ && cloudProviderAvailable_ &&
         (resourceDecision.pressure == automind::runtime::ResourcePressure::Severe ||
          resourceDecision.pressure == automind::runtime::ResourcePressure::Critical);
-    if (hybridProvider_) {
-        automind::ai::HybridProviderSettings providerSettings;
-        providerSettings.primary = routeToCloudForPressure
-            ? automind::ai::HybridPrimary::Cloud
-            : automind::ai::HybridPrimary::Local;
-        providerSettings.allow_cloud_fallback = cloudFallbackEnabled_ &&
-            !routeToCloudForPressure;
-        providerSettings.allow_local_fallback = !routeToCloudForPressure;
-        hybridProvider_->set_settings(providerSettings);
-    }
-
     automind::runtime::AiTaskRequest taskRequest;
     taskRequest.task_class = automind::runtime::AiTaskClass::ForegroundInference;
     taskRequest.requires_memory_budget = localModelIsOnnx_ && !routeToCloudForPressure;
@@ -755,6 +744,17 @@ void ChatController::sendMessage(const QString& message) {
     }
     activeCancellation_ = std::make_shared<std::stop_source>();
     const auto cancellation = activeCancellation_;
+
+    if (hybridProvider_) {
+        automind::ai::HybridProviderSettings providerSettings;
+        providerSettings.primary = routeToCloudForPressure
+            ? automind::ai::HybridPrimary::Cloud
+            : automind::ai::HybridPrimary::Local;
+        providerSettings.allow_cloud_fallback = cloudFallbackEnabled_ &&
+            !routeToCloudForPressure;
+        providerSettings.allow_local_fallback = !routeToCloudForPressure;
+        hybridProvider_->set_settings(providerSettings);
+    }
 
     setBusy(true);
     setStatus(QStringLiteral("Ожидание ресурса AI-планировщика…"));
