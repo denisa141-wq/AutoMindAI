@@ -3,19 +3,23 @@
 ## Current implementation
 
 - llama.cpp is pinned to commit `cd2112da81ab533ee19315bb1dc94c128f368a44`.
-- Android native build targets `arm64-v8a` only.
-- GPU offload is explicitly disabled (`n_gpu_layers = 0`); CPU is the only selected backend.
-- JNI currently initializes the backend, loads a GGUF file and creates a bounded context.
-- Kotlin exposes model load/unload lifecycle and a conservative GGUF preflight policy.
+- Android native build targets `arm64-v8a` and `x86_64`; arm64-v8a is the production-device ABI and x86_64 is used by the CI emulator.
+- GPU offload is explicitly disabled (`n_gpu_layers = 0`); the selected backend is CPU.
+- JNI initializes the llama.cpp backend once, loads a GGUF model, creates a bounded context, tokenizes the prompt, decodes tokens and returns bounded generated text.
+- Kotlin serializes load/generate/unload operations and uses a process-wide ownership lock because the JNI bridge holds one process-global model/context.
+- The Qwen2.5 Instruct request is formatted as ChatML. User-supplied spellings of special tokens are escaped before llama.cpp special-token parsing to prevent message-boundary injection.
+- Generation is synchronous and bounded to 256 output tokens; it is not token-streaming and has no mid-generation cancellation callback.
+- `EmbeddedLocalModelManager` applies a conservative memory admission policy and catches native load/generation failures so the configured fallback can continue.
 
 ## Not yet implemented / not yet validated
 
-- Tokenization, prompt formatting, decode loop and text generation are not exposed yet.
-- GGUF document-picker/import UI and persistent model management are not yet wired into MainActivity.
-- No Qwen model weights are bundled in the APK.
-- No device-side native build or physical-device memory/performance test has been completed.
+- Streaming token delivery and cancellation during native decoding are not implemented.
+- The ChatML prompt formatter is specific to the installed Qwen2.5 Instruct GGUF; switching model families requires a model-specific template or the model's GGUF chat template.
+- CI verifies compilation and contract/unit tests, not inference quality or memory behavior on a physical Android device.
+- No physical-device native inference, latency, thermal-throttling or peak-RAM test has been completed.
 - GPU/NPU inference is not claimed.
 - The preflight RAM/file-size checks are admission heuristics, not a proof that a model fits.
+- Unreal Engine 5.6 Editor Runtime is outside this Android validation.
 
 ## Build requirements
 
