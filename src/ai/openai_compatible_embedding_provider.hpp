@@ -18,6 +18,8 @@ public:
 
     std::string id() const override;
     std::vector<float> embed(const std::string& text) override;
+    std::vector<float> embed_cancellable(
+        const std::string& text, std::stop_token cancellation) override;
 
 private:
     std::shared_ptr<IHttpTransport> transport_;
