@@ -6,6 +6,12 @@
 #include <cstring>
 #include <fstream>
 #include <system_error>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <utility>
 #include <unordered_set>
 
