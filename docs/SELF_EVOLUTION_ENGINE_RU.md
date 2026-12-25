@@ -21,3 +21,6 @@ The existing desktop heartbeat and BackgroundJobService provide resource-aware p
 The exact-diff builder records old/new Git file modes, blob sizes and SHA-256 digests, binary classification, text final-newline state, and the SHA-256 of a complete `git diff --binary --full-index` patch. Its final digest binds the canonical metadata and patch bytes; dirty worktrees, unsupported Git objects, invalid commits, and oversized diffs are rejected. The offline approval payload therefore does not depend on a text-only unified diff.
 
 The model-request adapter prefers `CheckpointManager.approval_request(version, action)`. Compatibility with older `approval_message` or one-argument `approval_request` methods is restricted to activation; rollback requires the current action-specific API. The adapter only emits a payload for offline signing and does not sign, activate, or roll back a checkpoint.
+
+
+The cooperative daemon loop waits for a fresh idle heartbeat before each trusted step, supplies a live pause probe to the step runner, and returns to the wait state when user interaction or resource pressure resumes. Step runners must poll the probe at safe points and persist their checkpoint before pausing. The daemon does not spawn arbitrary commands, force-kill handlers, or bypass the owner-signature gate.
