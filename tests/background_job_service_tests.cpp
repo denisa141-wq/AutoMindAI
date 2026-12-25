@@ -213,6 +213,57 @@ int main() {
         assert(scheduler.active_tasks() == 0U);
     }
 
+    {
+        BackgroundJobStore store(root / "runtime-gate.state");
+        std::string error;
+        assert(store.load(&error));
+        ResourceTaskScheduler scheduler;
+        BackgroundJobService service(store, scheduler);
+        assert(!service.enabled());
+
+        BackgroundWorkContext context;
+        context.enabled = true;
+        context.resource_pressure = ResourcePressure::Normal;
+        context.heavy_tasks_allowed = true;
+        auto decision = service.apply_runtime_context(context);
+        assert(decision.may_run);
+        assert(service.enabled());
+
+        context.foreground_busy = true;
+        decision = service.apply_runtime_context(context);
+        assert(!decision.may_run);
+        assert(decision.reason == BackgroundPauseReason::ForegroundBusy);
+        assert(!service.enabled());
+
+        context.foreground_busy = false;
+        context.vehicle_diagnostics_active = true;
+        decision = service.apply_runtime_context(context);
+        assert(!decision.may_run);
+        assert(decision.reason == BackgroundPauseReason::VehicleDiagnosticsActive);
+
+        context.vehicle_diagnostics_active = false;
+        context.resource_pressure = ResourcePressure::Severe;
+        decision = service.apply_runtime_context(context);
+        assert(!decision.may_run);
+        assert(decision.reason == BackgroundPauseReason::ResourcePressure);
+
+        context.resource_pressure = ResourcePressure::Normal;
+        context.heavy_task = true;
+        context.heavy_tasks_allowed = false;
+        decision = service.apply_runtime_context(context);
+        assert(!decision.may_run);
+        assert(decision.reason == BackgroundPauseReason::HeavyTaskNotAllowed);
+
+        context.heavy_tasks_allowed = true;
+        decision = service.apply_runtime_context(context);
+        assert(decision.may_run && service.enabled());
+        service.pause();
+        assert(!service.enabled());
+        service.resume();
+        assert(service.enabled());
+        service.stop();
+    }
+
     std::filesystem::remove_all(root, ec);
     assert(!ec);
     return 0;
