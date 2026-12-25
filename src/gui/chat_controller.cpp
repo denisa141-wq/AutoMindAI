@@ -66,8 +66,7 @@ constexpr const char* kKnowledgeIndexStepId = "rebuild-semantic-knowledge-index"
 constexpr const char* kKnowledgeEvidencePrefix = "local-knowledge-snapshot-sha256:";
 
 std::optional<std::string> knowledge_snapshot_sha256(
-    const automind::ai::LocalKnowledgeStore& store) {
-    const auto records = store.records();
+    const std::vector<automind::ai::KnowledgeRecord>& records) {
     if (records.size() > 100000U) return std::nullopt;
     QCryptographicHash digest(QCryptographicHash::Sha256);
     std::size_t totalBytes = 0U;
@@ -440,13 +439,13 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         return;
     }
 
-    const auto sourceDigest = knowledge_snapshot_sha256(*knowledgeStore_);
+    const auto records = knowledgeStore_->records();
+    const auto sourceDigest = knowledge_snapshot_sha256(records);
     if (!sourceDigest) {
         setStatus(status_ + QStringLiteral(
             " Self-Evolution: не удалось безопасно построить снимок локальной базы знаний."));
         return;
     }
-    const auto records = knowledgeStore_->records();
     const auto knowledgeCount = static_cast<std::size_t>(std::count_if(
         records.begin(), records.end(), [](const auto& record) {
             return record.kind == automind::ai::RecordKind::Knowledge;
@@ -584,8 +583,10 @@ void ChatController::initializeSelfEvolutionMaintenance() {
                     "Knowledge maintenance handler rejected an unsupported APSDS step");
             }
             const auto expectedDigest = knowledge_evidence_digest(goal);
+            const auto currentRecords = knowledgeStore_
+                ? knowledgeStore_->records() : std::vector<automind::ai::KnowledgeRecord>{};
             const auto currentDigest = knowledgeStore_
-                ? knowledge_snapshot_sha256(*knowledgeStore_) : std::nullopt;
+                ? knowledge_snapshot_sha256(currentRecords) : std::nullopt;
             if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
                 std::string rejectError;
                 if (!apsdsPlanner_ || !apsdsPlanner_->reject_goal(goal.proposal.id, rejectError))
@@ -625,7 +626,8 @@ void ChatController::initializeSelfEvolutionMaintenance() {
                 return false;
             }
             const auto expectedDigest = knowledge_evidence_digest(goal);
-            const auto currentDigest = knowledge_snapshot_sha256(*knowledgeStore_);
+            const auto currentRecords = knowledgeStore_->records();
+            const auto currentDigest = knowledge_snapshot_sha256(currentRecords);
             if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
                 std::string rejectError;
                 if (!apsdsPlanner_ || !apsdsPlanner_->reject_goal(goal.proposal.id, rejectError))
@@ -634,7 +636,6 @@ void ChatController::initializeSelfEvolutionMaintenance() {
                     verificationError = "Local knowledge changed during maintenance; stale goal rejected";
                 return false;
             }
-            const auto currentRecords = knowledgeStore_->records();
             std::unordered_set<std::string> recordIds;
             std::vector<std::string> expectedVectorIds;
             expectedVectorIds.reserve(currentRecords.size());
