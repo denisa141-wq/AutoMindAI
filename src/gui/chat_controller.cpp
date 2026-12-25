@@ -453,7 +453,37 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         }));
     const auto vectorCount = vectorIndex_->size();
     const auto graphCount = knowledgeGraph_->node_count();
-    if (vectorCount == knowledgeCount && graphCount == records.size()) return;
+    std::vector<std::string> expectedVectorIds;
+    expectedVectorIds.reserve(knowledgeCount);
+    std::vector<std::string> actualVectorIds = vectorIndex_->record_ids();
+    std::vector<std::string> missingGraphIds;
+    for (const auto& record : records) {
+        if (record.kind == automind::ai::RecordKind::Knowledge)
+            expectedVectorIds.push_back(record.id);
+        if (!knowledgeGraph_->contains_node(record.id))
+            missingGraphIds.push_back(record.id);
+    }
+    std::sort(expectedVectorIds.begin(), expectedVectorIds.end());
+    std::sort(actualVectorIds.begin(), actualVectorIds.end());
+    std::sort(missingGraphIds.begin(), missingGraphIds.end());
+    const bool vectorDrift = actualVectorIds != expectedVectorIds;
+    const bool graphDrift = graphCount != records.size() || !missingGraphIds.empty();
+    if (!vectorDrift && !graphDrift) return;
+
+    // Bind the goal identity to the actual drift, not only entry counts.
+    // Equal-sized but stale indexes must produce a fresh, executable goal.
+    QCryptographicHash driftHash(QCryptographicHash::Sha256);
+    for (const auto& id : actualVectorIds) {
+        driftHash.addData(id.data(), static_cast<qsizetype>(id.size()));
+        driftHash.addData("\\n", 1);
+    }
+    driftHash.addData(std::to_string(graphCount).data(),
+                      static_cast<qsizetype>(std::to_string(graphCount).size()));
+    for (const auto& id : missingGraphIds) {
+        driftHash.addData(id.data(), static_cast<qsizetype>(id.size()));
+        driftHash.addData("\\n", 1);
+    }
+    const auto driftDigest = driftHash.result().toHex().toStdString();
 
     Policy policy{{"internal-maintenance"}, 2U, 4U};
     const auto journal = std::filesystem::path(runtimeStateDirectory_.toStdString()) /
@@ -469,8 +499,8 @@ void ChatController::initializeSelfEvolutionMaintenance() {
 
     Proposal proposal;
     proposal.id = "knowledge-index-reconcile-" + sourceDigest->substr(0U, 16U) + "-" +
-        std::to_string(knowledgeCount) + "-" + std::to_string(vectorCount) + "-" +
-        std::to_string(graphCount);
+        driftDigest.substr(0U, 16U) + "-" + std::to_string(knowledgeCount) + "-" +
+        std::to_string(vectorCount) + "-" + std::to_string(graphCount);
     proposal.title = "Reconcile local semantic knowledge index";
     proposal.domain = "internal-maintenance";
     proposal.priority = 30;
@@ -481,7 +511,8 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         "local_store_sha256=" + *sourceDigest + ";records=" +
             std::to_string(records.size()) + ";knowledge_records=" +
             std::to_string(knowledgeCount) + ";vector_entries=" +
-            std::to_string(vectorCount) + ";graph_nodes=" + std::to_string(graphCount)
+            std::to_string(vectorCount) + ";graph_nodes=" + std::to_string(graphCount) +
+            ";index_drift_sha256=" + driftDigest
     });
     proposal.steps.push_back({
         kKnowledgeIndexStepId,
