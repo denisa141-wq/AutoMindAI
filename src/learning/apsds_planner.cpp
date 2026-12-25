@@ -84,6 +84,91 @@ bool valid_goal(const Goal& goal, const Policy& policy) {
     return true;
 }
 
+bool read_regular_journal(const std::filesystem::path& path, std::string& contents,
+                          std::string& error) {
+#ifdef _WIN32
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+                              nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        error = "Cannot securely open APSDS journal";
+        return false;
+    }
+    BY_HANDLE_FILE_INFORMATION info{};
+    if (!GetFileInformationByHandle(file, &info) ||
+        (info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) != 0U) {
+        CloseHandle(file);
+        error = "APSDS journal must be a regular non-reparse file";
+        return false;
+    }
+    const std::uint64_t size = (static_cast<std::uint64_t>(info.nFileSizeHigh) << 32U) |
+                               static_cast<std::uint64_t>(info.nFileSizeLow);
+    if (size > kMaxJournalBytes) {
+        CloseHandle(file);
+        error = "APSDS journal exceeds the size limit";
+        return false;
+    }
+    contents.clear();
+    contents.reserve(static_cast<std::size_t>(size));
+    char buffer[8192];
+    for (;;) {
+        DWORD read = 0;
+        if (!ReadFile(file, buffer, sizeof(buffer), &read, nullptr)) {
+            CloseHandle(file);
+            error = "Cannot read APSDS journal";
+            return false;
+        }
+        if (read == 0U) break;
+        if (contents.size() + read > kMaxJournalBytes) {
+            CloseHandle(file);
+            error = "APSDS journal exceeds the size limit";
+            return false;
+        }
+        contents.append(buffer, read);
+    }
+    CloseHandle(file);
+    return true;
+#else
+    const int descriptor = ::open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK
+#ifdef O_CLOEXEC
+                                  | O_CLOEXEC
+#endif
+    );
+    if (descriptor < 0) {
+        error = "Cannot securely open APSDS journal";
+        return false;
+    }
+    struct stat info{};
+    if (::fstat(descriptor, &info) != 0 || !S_ISREG(info.st_mode) ||
+        info.st_size < 0 || static_cast<std::uintmax_t>(info.st_size) > kMaxJournalBytes) {
+        (void)::close(descriptor);
+        error = "APSDS journal must be a bounded regular non-symlink file";
+        return false;
+    }
+    contents.clear();
+    contents.reserve(static_cast<std::size_t>(info.st_size));
+    char buffer[8192];
+    for (;;) {
+        const auto count = ::read(descriptor, buffer, sizeof(buffer));
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0) {
+            (void)::close(descriptor);
+            error = "Cannot read APSDS journal";
+            return false;
+        }
+        if (count == 0) break;
+        if (contents.size() + static_cast<std::size_t>(count) > kMaxJournalBytes) {
+            (void)::close(descriptor);
+            error = "APSDS journal exceeds the size limit";
+            return false;
+        }
+        contents.append(buffer, static_cast<std::size_t>(count));
+    }
+    (void)::close(descriptor);
+    return true;
+#endif
+}
+
 bool read_bool(std::istream& in, bool& value) {
     int raw = -1;
     if (!(in >> raw) || (raw != 0 && raw != 1)) return false;
@@ -231,11 +316,9 @@ bool PlanningEngine::restore(std::string& error) {
         error = "APSDS journal is unreadable or exceeds the size limit";
         return false;
     }
-    std::ifstream in(journal_, std::ios::binary);
-    if (!in) {
-        error = "Cannot read APSDS journal";
-        return false;
-    }
+    std::string journal_contents;
+    if (!read_regular_journal(journal_, journal_contents, error)) return false;
+    std::istringstream in(journal_contents);
     std::string magic;
     std::size_t count = 0;
     if (!(in >> magic >> count) || magic != "APSDS_STATE_V1" ||
