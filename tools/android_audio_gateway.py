@@ -156,7 +156,7 @@ async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
         await websocket.close(code=1008, reason="authentication or voice service unavailable")
         return
     try:
-        principal = await verifier.verify(token)
+        principal = await asyncio.wait_for(verifier.verify(token), timeout=5.0)
     except Exception:
         principal = None
     if (not isinstance(principal, AudioPrincipal) or
@@ -183,6 +183,8 @@ async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
             message = await asyncio.wait_for(websocket.receive(), timeout=timeout)
             if message["type"] == "websocket.disconnect":
                 break
+            if not principal.active():
+                raise AudioProtocolError("Authentication expired during audio session")
             if message.get("text") is not None:
                 raw = message["text"]
                 control = decode_control(raw)
