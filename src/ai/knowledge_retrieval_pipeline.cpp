@@ -9,6 +9,7 @@ namespace automind::ai {
 namespace {
 constexpr std::size_t kMaxEmbeddingInputBytes = 64U * 1024U;
 constexpr std::size_t kMaxEmbeddingDimensions = 65536U;
+constexpr std::size_t kMaxRebuildVectorBytes = 256U * 1024U * 1024U;
 
 std::size_t utf8_safe_prefix(const std::string& value, std::size_t limit) {
     auto end = std::min(limit, value.size());
@@ -94,6 +95,7 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(
     std::lock_guard lock(mutex_);
     const auto records = store.records();
     std::vector<VectorEntry> replacement;
+    std::size_t replacementVectorBytes = 0U;
     const auto provider_id = embedding_provider_->id();
     for (const auto& record : records) {
         if (cancellation.stop_requested())
@@ -122,6 +124,11 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(
         if (!replacement.empty() &&
             replacement.front().embedding.size() != embedding.size())
             return {false, "Embedding dimensions changed while rebuilding the index"};
+        if (embedding.size() >
+            (kMaxRebuildVectorBytes - replacementVectorBytes) / sizeof(float)) {
+            return {false, "Index rebuild exceeds the 256 MiB replacement-vector budget"};
+        }
+        replacementVectorBytes += embedding.size() * sizeof(float);
         replacement.push_back({record.id, provider_id, std::move(embedding)});
     }
     if (cancellation.stop_requested())
