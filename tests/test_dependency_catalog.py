@@ -49,6 +49,21 @@ class DependencyCatalogTests(unittest.TestCase):
         catalog["packages"].append(copy.deepcopy(catalog["packages"][0]))
         self.assertTrue(any("duplicate package id" in error for error in validate_catalog(catalog)))
 
+    def test_malformed_url_fails_closed_without_exception(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["packages"][0]["source"] = "https://[invalid-ipv6/"
+        self.assertTrue(validate_catalog(catalog))
+
+    def test_rejects_credentials_in_source_url(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["packages"][0]["source"] = "https://user:pass@www.qt.io/download"
+        self.assertTrue(any("credentials" in error for error in validate_catalog(catalog)))
+
+    def test_rejects_non_string_platform_entries(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["packages"][0]["platforms"] = [{"platform": "windows"}]
+        self.assertTrue(any("unsupported platform" in error for error in validate_catalog(catalog)))
+
 
 if __name__ == "__main__":
     unittest.main()
