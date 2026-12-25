@@ -4,6 +4,7 @@
 #include "ai/semantic_memory.hpp"
 
 #include <memory>
+#include <stop_token>
 #include <string>
 #include <vector>
 
