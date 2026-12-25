@@ -11,38 +11,111 @@ _MAX_INDEX_BYTES = 4 * 1024 * 1024
 _MAX_MANIFEST_BYTES = 1024 * 1024
 
 
-def _read_regular_file(path: Path, max_bytes: int, label: str) -> bytes:
+def _check_trusted_metadata(info, label: str, *, directory: bool = False) -> None:
+    if stat.S_ISLNK(info.st_mode):
+        raise RuntimeError(f"{label} must not be a symlink")
+    expected_type = stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode)
+    if not expected_type:
+        kind = "directory" if directory else "regular file"
+        raise RuntimeError(f"{label} must be a {kind}")
+    get_effective_uid = getattr(os, "geteuid", None)
+    if get_effective_uid is not None and info.st_uid != get_effective_uid():
+        raise RuntimeError(f"{label} has an unexpected owner")
+    if info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise RuntimeError(f"{label} is writable by another user")
+
+
+def _open_regular_file(path: Path, label: str) -> int:
     descriptor = None
+    parent_descriptor = None
     no_follow = getattr(os, "O_NOFOLLOW", 0)
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | no_follow
     flags |= getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
     try:
-        before = path.lstat()
-        if stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode):
-            raise RuntimeError(f"{label} must be a regular non-symlink file")
-        if before.st_size > max_bytes:
-            raise RuntimeError(f"{label} exceeds the size limit")
-        descriptor = os.open(path, flags)
-        opened = os.fstat(descriptor)
-        if not stat.S_ISREG(opened.st_mode) or opened.st_size > max_bytes:
-            raise RuntimeError(f"{label} changed to an unsafe file")
-        if not no_follow:
-            after = path.lstat()
-            if (stat.S_ISLNK(after.st_mode) or
-                    (after.st_dev, after.st_ino) != (opened.st_dev, opened.st_ino)):
+        absolute = Path(os.path.abspath(os.fspath(path)))
+        if (
+            os.open in os.supports_dir_fd
+            and hasattr(os, "O_DIRECTORY")
+            and no_follow
+        ):
+            # Pin every parent component. Checking only path.parent.lstat()
+            # leaves ancestor symlinks and directory swaps between lstat/open.
+            directory_flags = (
+                os.O_RDONLY | os.O_DIRECTORY | no_follow
+                | getattr(os, "O_CLOEXEC", 0)
+            )
+            parent_descriptor = os.open(
+                absolute.anchor or os.sep, directory_flags
+            )
+            for component in absolute.parts[1:-1]:
+                next_descriptor = os.open(
+                    component, directory_flags, dir_fd=parent_descriptor
+                )
+                if not stat.S_ISDIR(os.fstat(next_descriptor).st_mode):
+                    os.close(next_descriptor)
+                    raise RuntimeError(f"{label} parent is not a directory")
+                os.close(parent_descriptor)
+                parent_descriptor = next_descriptor
+            _check_trusted_metadata(
+                os.fstat(parent_descriptor), f"{label} parent", directory=True
+            )
+            descriptor = os.open(
+                absolute.name, flags, dir_fd=parent_descriptor
+            )
+        else:
+            # Conservative compatibility path for platforms without dir_fd
+            # and O_NOFOLLOW. The opened inode is checked against lstat below.
+            parent_info = absolute.parent.lstat()
+            _check_trusted_metadata(parent_info, f"{label} parent", directory=True)
+            before = absolute.lstat()
+            _check_trusted_metadata(before, label)
+            descriptor = os.open(absolute, flags)
+            opened = os.fstat(descriptor)
+            if (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
                 raise RuntimeError(f"{label} changed during secure open")
+
+        opened = os.fstat(descriptor)
+        _check_trusted_metadata(opened, label)
+        if not stat.S_ISREG(opened.st_mode):
+            raise RuntimeError(f"{label} must be a regular file")
+        result = descriptor
+        descriptor = None
+        return result
+    except RuntimeError:
+        raise
+    except OSError as exc:
+        raise RuntimeError(f"{label} contains a symlink or unsafe path component") from exc
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+        if parent_descriptor is not None:
+            os.close(parent_descriptor)
+
+
+def _read_regular_file(path: Path, max_bytes: int, label: str) -> bytes:
+    descriptor = _open_regular_file(path, label)
+    try:
+        if os.fstat(descriptor).st_size > max_bytes:
+            raise RuntimeError(f"{label} exceeds the size limit")
         with os.fdopen(descriptor, "rb", closefd=False) as stream:
             data = stream.read(max_bytes + 1)
         if len(data) > max_bytes:
             raise RuntimeError(f"{label} exceeds the size limit")
         return data
-    except RuntimeError:
-        raise
-    except OSError as exc:
-        raise RuntimeError(f"{label} cannot be read safely") from exc
     finally:
-        if descriptor is not None:
-            os.close(descriptor)
+        os.close(descriptor)
+
+
+def _hash_regular_file(path: Path, label: str) -> str:
+    descriptor = _open_regular_file(path, label)
+    try:
+        digest = hashlib.sha256()
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+    finally:
+        os.close(descriptor)
 
 
 class CheckpointManager:
@@ -94,17 +167,22 @@ class CheckpointManager:
 
     @staticmethod
     def _manifest(directory: Path) -> dict:
+        try:
+            _check_trusted_metadata(directory.lstat(), "candidate root", directory=True)
+        except RuntimeError as exc:
+            raise ValueError(str(exc)) from exc
         files = {}
         for item in sorted(directory.rglob("*")):
             info = item.lstat()
             if stat.S_ISLNK(info.st_mode) or not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
                 raise ValueError("candidate contains a symlink or special file")
+            try:
+                _check_trusted_metadata(info, "candidate directory" if stat.S_ISDIR(info.st_mode) else "candidate file",
+                                        directory=stat.S_ISDIR(info.st_mode))
+            except RuntimeError as exc:
+                raise ValueError(str(exc)) from exc
             if stat.S_ISREG(info.st_mode) and item != directory / "manifest.sha256.json":
-                digest = hashlib.sha256()
-                with item.open("rb") as stream:
-                    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-                        digest.update(chunk)
-                files[item.relative_to(directory).as_posix()] = digest.hexdigest()
+                files[item.relative_to(directory).as_posix()] = _hash_regular_file(item, "candidate payload")
         if not files:
             raise ValueError("candidate contains no regular files")
         return files

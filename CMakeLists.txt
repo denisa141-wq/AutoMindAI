@@ -47,6 +47,8 @@ add_library(automind_core
     src/runtime/resource_governor.cpp
     src/runtime/resource_task_scheduler.cpp
     src/learning/learning_control.cpp
+    src/learning/apsds_planner.cpp
+    src/learning/apsds_job_bridge.cpp
     src/learning/background_job_store.cpp
     src/learning/background_job_scheduler.cpp
     src/learning/background_job_service.cpp
@@ -292,6 +294,26 @@ else()
     target_compile_options(platform_hardware_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME platform_hardware_tests COMMAND platform_hardware_tests)
+
+add_executable(apsds_planner_tests tests/apsds_planner_tests.cpp)
+target_link_libraries(apsds_planner_tests PRIVATE automind_core)
+automindai_enable_warnings(apsds_planner_tests)
+if(MSVC)
+    target_compile_options(apsds_planner_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(apsds_planner_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME apsds_planner_tests COMMAND apsds_planner_tests)
+
+add_executable(apsds_job_bridge_tests tests/apsds_job_bridge_tests.cpp)
+target_link_libraries(apsds_job_bridge_tests PRIVATE automind_core)
+automindai_enable_warnings(apsds_job_bridge_tests)
+if(MSVC)
+    target_compile_options(apsds_job_bridge_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(apsds_job_bridge_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME apsds_job_bridge_tests COMMAND apsds_job_bridge_tests)
 endif()
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
@@ -950,7 +972,7 @@ if(BUILD_TESTING AND AUTOMINDAI_BUILD_QT_TRAINING_TESTS AND
     add_test(NAME training_orchestrator_contract_tests COMMAND training_orchestrator_contract_tests)
 endif()
 
-if(BUILD_TESTING AND Qt6Network_FOUND)
+if(BUILD_TESTING AND Qt6Network_FOUND AND TARGET Qt6::Gui)
     add_executable(chat_controller_qt_test
         tests/chat_controller_qt_test.cpp
         src/gui/chat_controller.cpp
@@ -962,7 +984,7 @@ if(BUILD_TESTING AND Qt6Network_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
     )
     target_link_libraries(chat_controller_qt_test PRIVATE
-        Qt6::Core Qt6::Network automind_qt_transport
+        Qt6::Core Qt6::Gui Qt6::Network automind_qt_transport
     )
     automindai_enable_warnings(chat_controller_qt_test)
     add_test(NAME chat_controller_qt_test COMMAND chat_controller_qt_test)

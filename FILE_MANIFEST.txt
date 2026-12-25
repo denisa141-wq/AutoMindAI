@@ -316,6 +316,7 @@ docs/README-INTEGRATION-RU.md
 docs/READY_MADE_SOLUTIONS_INTEGRATION_RU.md
 docs/RESOURCE_GOVERNOR.md
 docs/SAM3D_MHR_INFERENCE.md
+docs/SELF_EVOLUTION_ENGINE_RU.md
 docs/SEMANTIC_MEMORY.md
 docs/SHARED_UI_DESIGN_SYSTEM.md
 docs/SKULL_REFERENCE_IMPORT_PLAN_RU.md
@@ -520,6 +521,10 @@ src/gui/tray_controller.cpp
 src/gui/tray_controller.hpp
 src/gui/voice_playback_controller.cpp
 src/gui/voice_playback_controller.hpp
+src/learning/apsds_job_bridge.cpp
+src/learning/apsds_job_bridge.hpp
+src/learning/apsds_planner.cpp
+src/learning/apsds_planner.hpp
 src/learning/background_job_scheduler.cpp
 src/learning/background_job_scheduler.hpp
 src/learning/background_job_service.cpp
@@ -604,6 +609,8 @@ tests/anatomy/test_tmj_coordinate_frame_audit.py
 tests/anatomy/test_tmj_workbench_runner.py
 tests/anatomy_deformation_tests.cpp
 tests/anthropic_provider_tests.cpp
+tests/apsds_job_bridge_tests.cpp
+tests/apsds_planner_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
@@ -713,6 +720,11 @@ tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
+tests/test_evolution_daemon.py
+tests/test_evolution_exact_diff.py
+tests/test_evolution_model_request.py
+tests/test_evolution_owner_approval.py
+tests/test_evolution_runtime_gate.py
 tests/test_external_anatomy_geometry_attachments.py
 tests/test_extract_glb_morph_metadata.py
 tests/test_eye_optics_material_contract.py
@@ -831,6 +843,11 @@ tools/ci/run_anatomy_stl_import_audit.py
 tools/cleanup_repo.sh
 tools/compose_blender_prototype_panels.py
 tools/create_avatar_preview_gif.py
+tools/evolution/daemon.py
+tools/evolution/exact_diff.py
+tools/evolution/model_request.py
+tools/evolution/owner_approval.py
+tools/evolution/runtime_gate.py
 tools/export_mhr_primary_rig.py
 tools/extract_anatomy_supplement.py
 tools/extract_glb_morph_metadata.py

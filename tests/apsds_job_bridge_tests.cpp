@@ -1,0 +1,156 @@
+#include "learning/apsds_job_bridge.hpp"
+
+#include <cassert>
+#include <chrono>
+#include <filesystem>
+#include <algorithm>
+#include <string>
+#include <utility>
+
+using namespace automind::learning;
+using namespace automind::learning::apsds;
+using namespace automind::runtime;
+using namespace std::chrono_literals;
+
+namespace {
+Proposal make_proposal(std::string id, Risk risk = Risk::InternalReversible) {
+    Proposal value;
+    value.id = std::move(id);
+    value.title = "Reconcile a local knowledge index";
+    value.domain = "internal-maintenance";
+    value.priority = 50;
+    value.resource_units = 1U;
+    value.risk = risk;
+    value.evidence.push_back({"contract-test", "Index consistency check is reproducible"});
+    value.steps.push_back({"inspect", "Inspect index metadata"});
+    value.steps.push_back({"rebuild", "Rebuild the local index"});
+    return value;
+}
+}
+
+int main() {
+    const auto root = std::filesystem::temp_directory_path() /
+        "automindai-apsds-job-bridge-tests";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    std::filesystem::create_directories(root);
+
+    // Windows does not permit deleting files while the store/planner objects
+    // still hold their file handles. Keep all file-owning objects in this scope.
+    {
+    BackgroundJobStore store(root / "jobs.state");
+    std::string error;
+    assert(store.load(&error));
+
+    ResourceTaskScheduler scheduler;
+    AiTaskPolicy resource_policy;
+    resource_policy.max_parallel_tasks = 1U;
+    resource_policy.allow_background_heavy_tasks = true;
+    resource_policy.memory_budget_known = true;
+    resource_policy.available_task_memory_mb = 1024U;
+    scheduler.update_policy(resource_policy);
+
+    BackgroundJobService service(store, scheduler);
+    Policy policy{{"internal-maintenance"}, 4U, 8U};
+    PlanningEngine planner(policy, root / "goals.state");
+    assert(planner.restore(error));
+    assert(planner.submit(make_proposal("index-goal"), error));
+
+    unsigned int executions = 0U;
+    unsigned int qa_attempts = 0U;
+    JobBridge bridge(planner, store, service, 128U,
+        [&](const Goal& goal, const Step& step,
+            LearningJobExecution& execution, std::stop_token token) {
+            assert(!token.stop_requested());
+            assert(goal.proposal.id == "index-goal" || goal.proposal.id == "qa-fail");
+            ++executions;
+            assert(execution.checkpoint(50U, "step=" + step.id));
+            return BackgroundJobOutcome::completed();
+        },
+        [&](const Goal& goal, const Step& step, const LearningJob&,
+            std::stop_token token, std::string& verification_error) {
+            assert(!token.stop_requested());
+            assert(goal.proposal.id == "index-goal" ||
+                   goal.proposal.id == "external-goal" ||
+                   goal.proposal.id == "qa-fail");
+            if (goal.proposal.id == "qa-fail") {
+                ++qa_attempts;
+                if (qa_attempts == 1U) {
+                    verification_error = "Independent QA rejected APSDS step";
+                    return false;
+                }
+            }
+            return !step.id.empty();
+        });
+    assert(bridge.register_handler(&error));
+    const auto first_queued = bridge.enqueue_ready_steps(&error);
+    assert(first_queued && *first_queued == 1U);
+    const auto duplicate_queued = bridge.enqueue_ready_steps(&error);
+    assert(duplicate_queued && *duplicate_queued == 0U);
+
+    service.set_enabled(true);
+    assert(service.run_one(100ms, &error));
+    auto goals = planner.goals();
+    assert(goals.size() == 1U);
+    assert(goals.front().proposal.steps.front().completed);
+    assert(!goals.front().proposal.steps.back().completed);
+    assert(executions == 1U);
+
+    // The bridge automatically queued the next step after durable planner commit.
+    assert(service.run_one(100ms, &error));
+    goals = planner.goals();
+    assert(goals.front().status == GoalStatus::Completed);
+    assert(executions == 2U);
+    assert(scheduler.active_tasks() == 0U);
+    assert(scheduler.reserved_memory_mb() == 0U);
+
+    // Protected goals never become runnable jobs, even if a caller asks to enqueue.
+    assert(planner.submit(make_proposal("external-goal", Risk::External), error));
+    const auto protected_queued = bridge.enqueue_ready_steps(&error);
+    assert(protected_queued && *protected_queued == 0U);
+
+    // Every non-reversible risk class remains blocked, not just External.
+    assert(planner.submit(make_proposal("irreversible-goal", Risk::Irreversible), error));
+    assert(planner.submit(make_proposal("safety-critical-goal", Risk::SafetyCritical), error));
+    const auto all_protected_queued = bridge.enqueue_ready_steps(&error);
+    assert(all_protected_queued && *all_protected_queued == 0U);
+
+    // Independent QA must succeed before the planner journal records completion.
+    assert(planner.submit(make_proposal("qa-fail"), error));
+    const auto qa_queued = bridge.enqueue_ready_steps(&error);
+    assert(qa_queued && *qa_queued == 1U);
+    assert(service.run_one(100ms, &error));
+    const auto qa_job = store.all().back();
+    assert(qa_job.state == LearningJobState::Failed);
+    assert(qa_job.last_error == "Independent QA rejected APSDS step");
+    goals = planner.goals();
+    const auto qa_goal = std::find_if(goals.begin(), goals.end(), [](const Goal& goal) {
+        return goal.proposal.id == "qa-fail";
+    });
+    assert(qa_goal != goals.end());
+    assert(!qa_goal->proposal.steps.front().completed);
+
+    // A failed verification can be retried through the durable Failed -> Queued transition.
+    const auto retry_queued = bridge.enqueue_ready_steps(&error);
+    assert(retry_queued && *retry_queued == 1U);
+    assert(service.run_one(100ms, &error));
+    goals = planner.goals();
+    const auto retried_goal = std::find_if(goals.begin(), goals.end(), [](const Goal& goal) {
+        return goal.proposal.id == "qa-fail";
+    });
+    assert(retried_goal != goals.end());
+    assert(retried_goal->proposal.steps.front().completed);
+    assert(!retried_goal->proposal.steps.back().completed);
+    assert(qa_attempts == 2U);
+
+    for (const auto& job : store.all()) {
+        assert(job.workspace_relative.rfind("apsds/", 0U) == 0U);
+        assert(job.workspace_relative.size() <= 512U);
+    }
+
+    service.stop();
+    }
+    std::filesystem::remove_all(root, ec);
+    assert(!ec);
+    return 0;
+}

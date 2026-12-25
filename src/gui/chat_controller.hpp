@@ -4,6 +4,8 @@
 #include <QPointer>
 #include <QString>
 #include <QVariantList>
+#include <QDateTime>
+#include <QTimer>
 
 #include "ai/local_knowledge_store.hpp"
 #include "ai/conversation_turn_coordinator.hpp"
@@ -18,6 +20,7 @@
 #include <vector>
 
 class QThread;
+class QEvent;
 
 namespace automind::ai { class ConversationEngine; class HybridModelProvider; }
 
@@ -74,6 +77,8 @@ private:
     bool loadHistory();
     bool saveHistory() const;
     void restoreEngineHistory();
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    void publishRuntimeHeartbeat(bool shuttingDown = false, bool refreshResources = true);
 
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
     std::shared_ptr<automind::ai::HybridModelProvider> hybridProvider_;
@@ -95,6 +100,10 @@ private:
     QString status_;
     QString historyPath_;
     QString configPath_;
+    QString runtimeStateDirectory_;
+    QDateTime lastUserInteraction_;
+    QTimer runtimeHeartbeatTimer_;
+    QString runtimeResourcePressure_{QStringLiteral("unknown")};
     QString userSettingsPath_;
     bool cloudFallbackEnabled_{false};
     bool cloudProviderAvailable_{false};
