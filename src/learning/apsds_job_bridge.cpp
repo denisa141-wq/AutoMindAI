@@ -1,51 +1,34 @@
 #include "learning/apsds_job_bridge.hpp"
 
 #include <algorithm>
-#include <string_view>
+#include <iomanip>
+#include <sstream>
 #include <utility>
 #include <vector>
 
 namespace automind::learning::apsds {
 namespace {
-constexpr char kHex[] = "0123456789abcdef";
-
-bool protected_risk(Risk risk) {
-    return risk != Risk::InternalReversible;
-}
-
-std::string encode_hex(const std::string& value) {
-    std::string encoded;
-    encoded.reserve(value.size() * 2U);
-    for (const unsigned char ch : value) {
-        encoded.push_back(kHex[ch >> 4U]);
-        encoded.push_back(kHex[ch & 0x0fU]);
+std::uint64_t stable_workspace_hash(const std::string& goal_id,
+                                   const std::string& step_id) noexcept {
+    // This is an opaque deterministic key, not an authorization credential.
+    // execute() checks uniqueness against the full planner state and fails closed
+    // on a collision before dispatching any handler.
+    constexpr std::uint64_t offset = 14695981039346656037ULL;
+    constexpr std::uint64_t prime = 1099511628211ULL;
+    std::uint64_t hash = offset;
+    const auto feed = [&](const unsigned char byte, std::uint64_t& value) {
+        value ^= byte;
+        value *= prime;
+    };
+    for (unsigned shift = 0; shift < 64U; shift += 8U) {
+        feed(static_cast<unsigned char>((goal_id.size() >> shift) & 0xffU), hash);
     }
-    return encoded;
-}
-
-int hex_value(char ch) {
-    if (ch >= '0' && ch <= '9') return ch - '0';
-    if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
-    return -1;
-}
-
-std::optional<std::string> decode_hex(const std::string& value) {
-    if (value.empty() || (value.size() % 2U) != 0U || value.size() > 2048U) {
-        return std::nullopt;
+    for (const unsigned char ch : goal_id) feed(ch, hash);
+    for (unsigned shift = 0; shift < 64U; shift += 8U) {
+        feed(static_cast<unsigned char>((step_id.size() >> shift) & 0xffU), hash);
     }
-    std::string decoded;
-    decoded.reserve(value.size() / 2U);
-    for (std::size_t i = 0; i < value.size(); i += 2U) {
-        const int high = hex_value(value[i]);
-        const int low = hex_value(value[i + 1U]);
-        if (high < 0 || low < 0) return std::nullopt;
-        decoded.push_back(static_cast<char>((high << 4) | low));
-    }
-    if (decoded.empty() || std::any_of(decoded.begin(), decoded.end(),
-        [](unsigned char ch) { return ch < 0x20U || ch == 0x7fU; })) {
-        return std::nullopt;
-    }
-    return decoded;
+    for (const unsigned char ch : step_id) feed(ch, hash);
+    return hash;
 }
 } // namespace
 
@@ -78,20 +61,10 @@ bool JobBridge::register_handler(std::string* error) {
 
 std::string JobBridge::workspace_for(const std::string& goal_id,
                                      const std::string& step_id) {
-    return "apsds/" + encode_hex(goal_id) + "/" + encode_hex(step_id);
-}
-
-std::optional<std::pair<std::string, std::string>> JobBridge::decode_workspace(
-    const std::string& workspace) {
-    constexpr std::string_view prefix = "apsds/";
-    if (workspace.rfind(prefix.data(), 0U) != 0U) return std::nullopt;
-    const auto separator = workspace.find('/', prefix.size());
-    if (separator == std::string::npos ||
-        workspace.find('/', separator + 1U) != std::string::npos) return std::nullopt;
-    auto goal = decode_hex(workspace.substr(prefix.size(), separator - prefix.size()));
-    auto step = decode_hex(workspace.substr(separator + 1U));
-    if (!goal || !step) return std::nullopt;
-    return std::pair<std::string, std::string>{std::move(*goal), std::move(*step)};
+    std::ostringstream encoded;
+    encoded << "apsds/" << std::hex << std::setw(16) << std::setfill('0')
+            << stable_workspace_hash(goal_id, step_id);
+    return encoded.str();
 }
 
 std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
@@ -130,19 +103,24 @@ std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
 BackgroundJobOutcome JobBridge::execute(
     const LearningJob& job, LearningJobExecution& execution,
     std::stop_token stop_token) {
-    const auto decoded = decode_workspace(job.workspace_relative);
-    if (!decoded) return BackgroundJobOutcome::failed("APSDS job workspace is malformed");
-
     const auto goals = planner_.goals();
-    const auto goal = std::find_if(goals.begin(), goals.end(), [&](const Goal& item) {
-        return item.proposal.id == decoded->first;
-    });
-    if (goal == goals.end()) return BackgroundJobOutcome::failed("APSDS goal no longer exists");
-
-    const auto step = std::find_if(goal->proposal.steps.begin(), goal->proposal.steps.end(),
-        [&](const Step& item) { return item.id == decoded->second; });
-    if (step == goal->proposal.steps.end()) {
-        return BackgroundJobOutcome::failed("APSDS step no longer exists");
+    const Goal* goal = nullptr;
+    const Step* step = nullptr;
+    for (const auto& candidate : goals) {
+        for (const auto& candidate_step : candidate.proposal.steps) {
+            if (workspace_for(candidate.proposal.id, candidate_step.id) ==
+                job.workspace_relative) {
+                if (goal != nullptr) {
+                    return BackgroundJobOutcome::failed(
+                        "APSDS workspace key collision; manual review required");
+                }
+                goal = &candidate;
+                step = &candidate_step;
+            }
+        }
+    }
+    if (goal == nullptr || step == nullptr) {
+        return BackgroundJobOutcome::failed("APSDS job workspace does not map to a planner step");
     }
     // A previous run may have persisted planner completion but failed before
     // the durable job-state transition. Replaying that job is idempotent.
