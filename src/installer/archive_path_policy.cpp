@@ -1,9 +1,5 @@
 #include "installer/archive_path_policy.hpp"
 
-#include <algorithm>
-#include <cctype>
-
-
 namespace automind::installer {
 namespace {
 
@@ -48,7 +44,11 @@ bool is_safe_archive_entry(std::string_view entry) noexcept {
         return false; // drive prefixes and NTFS alternate data streams
     }
     for (const unsigned char ch : entry) {
-        if (ch < 0x20U || ch == 0x7fU) return false;
+        if (ch < 0x20U || ch == 0x7fU ||
+            ch == '<' || ch == '>' || ch == '"' || ch == '|' ||
+            ch == '?' || ch == '*') {
+            return false;
+        }
     }
 
     std::size_t start = 0;
