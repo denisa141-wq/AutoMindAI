@@ -170,3 +170,14 @@ def test_private_key_signing_rejects_symlink_and_oversized_files(tmp_path: Path)
     oversized.write_bytes(b"x" * (64 * 1024 + 1))
     with pytest.raises(ValueError, match="size limit"):
         approval.sign(oversized, b"test-only-password", b"message")
+
+
+def test_private_key_signing_requires_owner_only_permissions_on_posix(tmp_path: Path):
+    if os.name != "posix":
+        pytest.skip("POSIX private-key mode checks are unavailable")
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    approval.generate_keys(private_key, public_key, b"test-only-password")
+    private_key.chmod(0o644)
+    with pytest.raises(ValueError, match="permissions"):
+        approval.sign(private_key, b"test-only-password", b"message")
