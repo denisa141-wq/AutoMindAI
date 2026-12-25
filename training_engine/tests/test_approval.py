@@ -98,3 +98,26 @@ def test_source_change_approval_rejects_noncanonical_paths_and_invalid_shas():
             "denisa141-wq/AutoMindAI", "a", "b" * 40,
             "c" * 64, ["src/main.cpp"]
         )
+
+
+def test_source_change_approval_normalizes_file_order_and_rejects_bad_action():
+    args = {
+        "repository": "denisa141-wq/AutoMindAI",
+        "base_sha": "a" * 40,
+        "head_sha": "b" * 40,
+        "diff_sha256": "c" * 64,
+        "action": "apply",
+    }
+    left = approval.source_change_approval_message(
+        **args, files=["src/a.cpp", "src/b.cpp"]
+    )
+    right = approval.source_change_approval_message(
+        **args, files=["src/b.cpp", "src/a.cpp"]
+    )
+    assert left == right
+
+    import pytest
+    with pytest.raises(ValueError, match="action"):
+        approval.source_change_approval_message(
+            **{**args, "action": []}, files=["src/a.cpp"]
+        )
