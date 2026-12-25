@@ -63,7 +63,8 @@ int main() {
             return BackgroundJobOutcome::completed();
         },
         [](const Goal& goal, const Step& step, const LearningJob&,
-           std::string& verification_error) {
+           std::stop_token token, std::string& verification_error) {
+            assert(!token.stop_requested());
             if (goal.proposal.id == "qa-fail") {
                 verification_error = "Independent QA rejected APSDS step";
                 return false;
