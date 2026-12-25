@@ -45,20 +45,56 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_missing_verifier_fails_closed_before_accept(self):
         socket = FakeSocket({"authorization": "Bearer " + "a" * 32}, [])
-        await GATEWAY.handle_audio_socket(socket, None, FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+        await GATEWAY.handle_audio_socket(socket, None, FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
         self.assertFalse(socket.accepted)
         self.assertEqual(socket.closed[0], 1008)
 
+
+    async def test_connection_capacity_rejects_excess_socket_without_queueing(self):
+        class HoldingSocket:
+            def __init__(self):
+                self.headers = {"authorization": "Bearer " + "a" * 32}
+                self.accepted = False
+                self.closed = None
+                self.accepted_event = asyncio.Event()
+                self.done = asyncio.Event()
+            async def accept(self):
+                self.accepted = True
+                self.accepted_event.set()
+            async def receive(self):
+                await self.done.wait()
+                return {"type": "websocket.disconnect"}
+            async def close(self, code=1000, reason=None):
+                self.closed = (code, reason)
+                self.done.set()
+
+        limiter = GATEWAY.ConnectionLimiter(1)
+        first = HoldingSocket()
+        first_task = asyncio.create_task(GATEWAY.handle_audio_socket(
+            first, FakeVerifier(self.principal()), FakeTranscriber(),
+            Path(tempfile.gettempdir()), limiter))
+        await asyncio.wait_for(first.accepted_event.wait(), timeout=1.0)
+
+        excess = FakeSocket({"authorization": "Bearer " + "a" * 32}, [])
+        await asyncio.wait_for(GATEWAY.handle_audio_socket(
+            excess, FakeVerifier(self.principal()), FakeTranscriber(),
+            Path(tempfile.gettempdir()), limiter), timeout=1.0)
+        self.assertFalse(excess.accepted)
+        self.assertEqual(excess.closed[0], 1013)
+
+        first.done.set()
+        await asyncio.wait_for(first_task, timeout=1.0)
+
     async def test_bad_token_fails_closed(self):
         socket = FakeSocket({"authorization": "Bearer " + "b" * 32}, [])
-        await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+        await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
         self.assertFalse(socket.accepted)
         self.assertEqual(socket.closed[0], 1008)
 
     async def test_session_must_match_authenticated_claim(self):
         start = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.start","session_id":"attacker-session","request_id":"r1","encoding":"pcm_s16le","sample_rate_hz":16000,"channels":1})
         socket = FakeSocket({"authorization":"Bearer " + "a"*32}, [{"type":"websocket.receive","text":start}])
-        await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+        await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
         self.assertEqual(socket.closed[0], 1008)
         self.assertEqual(socket.sent, [])
 
@@ -72,7 +108,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                 {"type":"websocket.receive","bytes":b"\0\0"*800},
                 {"type":"websocket.receive","text":end},
             ])
-            await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), transcriber, Path(temp), asyncio.Semaphore(2))
+            await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), transcriber, Path(temp), GATEWAY.ConnectionLimiter(2))
             self.assertTrue(transcriber.seen[2])
             self.assertFalse(transcriber.seen[0].exists())
             self.assertEqual(socket.sent[-1]["type"], "audio.transcript")
@@ -93,7 +129,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                 {"type":"websocket.receive","bytes":b"\\0\\0"*800},
                 {"type":"websocket.receive","text":end},
             ])
-            await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), transcriber, Path(temp), asyncio.Semaphore(2))
+            await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), transcriber, Path(temp), GATEWAY.ConnectionLimiter(2))
             self.assertEqual(socket.closed[0], 1011)
             self.assertFalse(transcriber.path.exists())
             self.assertEqual(list(Path(temp).iterdir()), [])
@@ -101,21 +137,21 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
     async def test_expired_principal_is_rejected(self):
         expired = GATEWAY.AudioPrincipal("12345678-1234-4234-8234-123456789abc", "session-1", 1)
         socket = FakeSocket({"authorization": "Bearer " + "a" * 32}, [])
-        await GATEWAY.handle_audio_socket(socket, FakeVerifier(expired), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+        await GATEWAY.handle_audio_socket(socket, FakeVerifier(expired), FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
         self.assertFalse(socket.accepted)
         self.assertEqual(socket.closed[0], 1008)
 
     async def test_invalid_authenticated_session_claim_is_rejected(self):
         invalid = GATEWAY.AudioPrincipal("12345678-1234-4234-8234-123456789abc", "bad/session", 4_000_000_000)
         socket = FakeSocket({"authorization": "Bearer " + "a" * 32}, [])
-        await GATEWAY.handle_audio_socket(socket, FakeVerifier(invalid), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+        await GATEWAY.handle_audio_socket(socket, FakeVerifier(invalid), FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
         self.assertFalse(socket.accepted)
         self.assertEqual(socket.closed[0], 1008)
 
     async def test_non_finite_expiry_is_rejected(self):
         invalid = GATEWAY.AudioPrincipal("12345678-1234-4234-8234-123456789abc", "session-1", float("inf"))
         socket = FakeSocket({"authorization": "Bearer " + "a" * 32}, [])
-        await GATEWAY.handle_audio_socket(socket, FakeVerifier(invalid), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+        await GATEWAY.handle_audio_socket(socket, FakeVerifier(invalid), FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
         self.assertFalse(socket.accepted)
         self.assertEqual(socket.closed[0], 1008)
 
@@ -130,7 +166,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             {"type":"websocket.receive","bytes":b"\\0\\0"*800},
         ])
         with patch.object(GATEWAY.time, "time", side_effect=[50, 50, 100]):
-            await GATEWAY.handle_audio_socket(socket, ExpiringVerifier(), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+            await GATEWAY.handle_audio_socket(socket, ExpiringVerifier(), FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
         self.assertEqual(socket.closed[0], 1008)
 
     async def test_revoked_session_is_rejected_before_transcript_delivery(self):
@@ -149,7 +185,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
                 {"type":"websocket.receive","bytes":b"\\0\\0"*800},
                 {"type":"websocket.receive","text":end},
             ])
-            await GATEWAY.handle_audio_socket(socket, verifier, FakeTranscriber(), Path(temp), asyncio.Semaphore(2))
+            await GATEWAY.handle_audio_socket(socket, verifier, FakeTranscriber(), Path(temp), GATEWAY.ConnectionLimiter(2))
             self.assertEqual(socket.closed[0], 1008)
             self.assertEqual(socket.sent[0]["type"], "audio.accepted")
             self.assertEqual(list(Path(temp).iterdir()), [])
@@ -157,7 +193,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
     async def test_invalid_authorization_header_is_rejected(self):
         for header in ("", "Basic abc", "Bearer short", "Bearer " + "x"*9000, "Bearer " + "a"*32 + " "):
             socket = FakeSocket({"authorization": header}, [])
-            await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+            await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
             self.assertFalse(socket.accepted)
 
  
