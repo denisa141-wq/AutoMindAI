@@ -22,6 +22,22 @@ HardwareSnapshot healthy_hardware() {
 } // namespace
 
 int main() {
+    assert(should_allow_local_for_resource_limits(ResourcePressure::Normal, true));
+    assert(should_allow_local_for_resource_limits(ResourcePressure::Moderate, true));
+    assert(!should_allow_local_for_resource_limits(ResourcePressure::Severe, true));
+    assert(!should_allow_local_for_resource_limits(ResourcePressure::Critical, true));
+    assert(!should_allow_local_for_resource_limits(ResourcePressure::Normal, false));
+
+    assert(should_use_cloud_for_resource_limits(
+        ResourcePressure::Normal, true, true, false));
+    assert(!should_use_cloud_for_resource_limits(
+        ResourcePressure::Normal, true, true, true));
+    assert(should_use_cloud_for_resource_limits(
+        ResourcePressure::Severe, true, true, true));
+    assert(!should_use_cloud_for_resource_limits(
+        ResourcePressure::Severe, false, true, false));
+    assert(!should_use_cloud_for_resource_limits(
+        ResourcePressure::Critical, true, false, false));
     ResourceGovernor governor;
     auto hardware = healthy_hardware();
 
@@ -62,6 +78,34 @@ int main() {
 
     governor.reset();
     assert(governor.current_pressure() == ResourcePressure::Normal);
+
+    // The profile selector must honor the same configurable CPU threshold
+    // as the governor; otherwise policy state and effective profile diverge.
+    ResourceGovernorConfig custom_threshold_config;
+    custom_threshold_config.samples_to_degrade = 1U;
+    custom_threshold_config.samples_to_recover = 1U;
+    custom_threshold_config.high_cpu_usage_percent = 95.0;
+    custom_threshold_config.critical_cpu_usage_percent = 99.0;
+    ResourceGovernor custom_threshold_governor(custom_threshold_config);
+    auto custom_threshold_hardware = healthy_hardware();
+    custom_threshold_hardware.gpu_compute_available = true;
+    custom_threshold_hardware.dedicated_gpu_memory_mb = 4096U;
+    custom_threshold_hardware.cpu_usage_known = true;
+    custom_threshold_hardware.cpu_usage_percent = 90.0;
+    auto custom_threshold_decision = custom_threshold_governor.update(custom_threshold_hardware);
+    assert(custom_threshold_decision.pressure == ResourcePressure::Normal);
+    assert(custom_threshold_decision.profile.tier == PerformanceTier::High);
+    assert(custom_threshold_decision.profile.max_parallel_tasks == 4U);
+    assert(custom_threshold_decision.profile.allow_background_heavy_tasks);
+
+    custom_threshold_hardware.cpu_usage_percent = 96.0;
+    custom_threshold_decision = custom_threshold_governor.update(custom_threshold_hardware);
+    assert(custom_threshold_decision.pressure == ResourcePressure::Severe);
+    assert(!custom_threshold_decision.profile.allow_background_heavy_tasks);
+
+    custom_threshold_hardware.cpu_usage_percent = 99.0;
+    custom_threshold_decision = custom_threshold_governor.update(custom_threshold_hardware);
+    assert(custom_threshold_decision.pressure == ResourcePressure::Critical);
 
     ResourceGovernorConfig fast_config;
     fast_config.samples_to_degrade = 1U;

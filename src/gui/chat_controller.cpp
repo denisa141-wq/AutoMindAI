@@ -57,6 +57,10 @@ constexpr int kMaxMessageCharacters = 1024 * 1024;
 
 ChatController::ChatController(QString configPath, QObject* parent)
     : QObject(parent), configPath_(std::move(configPath)) {
+    // Keep CPU counter history across the controller lifetime. The first
+    // sample only seeds the counters; later samples can calculate utilization.
+    (void)hardwareMonitor_.sample();
+
     const QString appDataDirectory =
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     historyPath_ = appDataDirectory.isEmpty()
@@ -185,7 +189,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
             QStringLiteral("ai.genai_execution_provider"),
             QStringLiteral("auto")).toString().trimmed().toLower();
         if (executionProvider.isEmpty() || executionProvider == QStringLiteral("auto")) {
-            const auto hardware = automind::runtime::collect_hardware_snapshot();
+            const auto hardware = hardwareMonitor_.sample();
             const auto recommendation = automind::runtime::recommend_inference_device(
                 hardware, modelInspection.size_bytes);
             if (recommendation.device == automind::runtime::InferenceDevice::InsufficientMemory) {
@@ -510,7 +514,7 @@ bool ChatController::setCloudFallbackEnabled(bool enabled) {
     hybridProvider_->set_settings(providerSettings);
     emit providerSettingsChanged();
     setStatus(enabled
-        ? QStringLiteral("Локальная модель остаётся основной. При её сбое запрос может быть отправлен в облако.")
+        ? QStringLiteral("Локальная модель остаётся основной. При её сбое, серьёзной/критической нагрузке или нехватке подтверждённой памяти запрос может быть направлен в облако.")
         : QStringLiteral("Облачный резерв выключен. Контекст диалога остаётся на устройстве."));
     return true;
 }
@@ -702,7 +706,7 @@ void ChatController::sendMessage(const QString& message) {
     emit messagesChanged();
     if (!saveHistory()) setStatus(QStringLiteral("Не удалось сохранить историю чата на диск."));
 
-    const auto hardware = automind::runtime::collect_hardware_snapshot();
+    const auto hardware = hardwareMonitor_.sample();
     const auto resourceDecision = resourceGovernor_.update(hardware);
     automind::runtime::AiTaskPolicy taskPolicy;
     taskPolicy.max_parallel_tasks = resourceDecision.profile.max_parallel_tasks;
@@ -724,10 +728,47 @@ void ChatController::sendMessage(const QString& message) {
     }
     taskScheduler_.update_policy(taskPolicy);
 
+    const bool systemMemoryKnown = hardware.total_ram_mb > 0U &&
+        hardware.available_ram_mb > 0U &&
+        hardware.available_ram_mb <= hardware.total_ram_mb;
+    const bool localMemoryBudgetAvailable = systemMemoryKnown &&
+        resourceDecision.profile.max_local_model_memory_mb > 0U &&
+        (!localModelIsOnnx_ ||
+         (taskPolicy.memory_budget_known && localModelMemoryEstimateMb_ > 0U &&
+          localModelMemoryEstimateMb_ <= taskPolicy.available_task_memory_mb &&
+          (localModelUsesGpu_ ||
+           localModelMemoryEstimateMb_ <= resourceDecision.profile.max_local_model_memory_mb)));
+    const bool routeToCloudForResourceLimits =
+        automind::runtime::should_use_cloud_for_resource_limits(
+            resourceDecision.pressure, cloudFallbackEnabled_, cloudProviderAvailable_,
+            localMemoryBudgetAvailable);
+    const bool localInferenceAllowed =
+        automind::runtime::should_allow_local_for_resource_limits(
+            resourceDecision.pressure, localMemoryBudgetAvailable);
+    if (!routeToCloudForResourceLimits && !localInferenceAllowed) {
+        const bool severePressure =
+            resourceDecision.pressure == automind::runtime::ResourcePressure::Severe ||
+            resourceDecision.pressure == automind::runtime::ResourcePressure::Critical;
+        const QString explanation = severePressure
+            ? QStringLiteral("Локальный вывод приостановлен из-за высокой нагрузки на систему.")
+            : QStringLiteral("Локальный вывод приостановлен: недостаточно подтверждённой памяти для модели.");
+        const QString nextStep = cloudProviderAvailable_ && !cloudFallbackEnabled_
+            ? QStringLiteral("Облачный резерв выключен; запрос не будет передан в облако.")
+            : QStringLiteral("Освободи ресурсы и повтори запрос.");
+        QVariantMap errorItem;
+        errorItem.insert(QStringLiteral("role"), QStringLiteral("Ошибка"));
+        errorItem.insert(QStringLiteral("content"), explanation + QStringLiteral(" ") + nextStep);
+        messages_.append(errorItem);
+        while (messages_.size() > kMaxHistoryMessages) messages_.removeAt(0);
+        emit messagesChanged();
+        (void)saveHistory();
+        setStatus(explanation + QStringLiteral(" ") + nextStep);
+        return;
+    }
     automind::runtime::AiTaskRequest taskRequest;
     taskRequest.task_class = automind::runtime::AiTaskClass::ForegroundInference;
-    taskRequest.requires_memory_budget = localModelIsOnnx_;
-    taskRequest.estimated_memory_mb = localModelMemoryEstimateMb_;
+    taskRequest.requires_memory_budget = localModelIsOnnx_ && !routeToCloudForResourceLimits;
+    taskRequest.estimated_memory_mb = routeToCloudForResourceLimits ? 0U : localModelMemoryEstimateMb_;
 
     activeTurnId_ = QUuid::createUuid().toString(QUuid::WithoutBraces);
     if (!turnCoordinator_.begin(activeTurnId_.toStdString())) {
@@ -738,6 +779,17 @@ void ChatController::sendMessage(const QString& message) {
     activeCancellation_ = std::make_shared<std::stop_source>();
     const auto cancellation = activeCancellation_;
 
+    if (hybridProvider_) {
+        automind::ai::HybridProviderSettings providerSettings;
+        providerSettings.primary = routeToCloudForResourceLimits
+            ? automind::ai::HybridPrimary::Cloud
+            : automind::ai::HybridPrimary::Local;
+        providerSettings.allow_cloud_fallback = cloudFallbackEnabled_ &&
+            !routeToCloudForResourceLimits;
+        providerSettings.allow_local_fallback = !routeToCloudForResourceLimits;
+        hybridProvider_->set_settings(providerSettings);
+    }
+
     setBusy(true);
     setStatus(QStringLiteral("Ожидание ресурса AI-планировщика…"));
 
@@ -747,7 +799,8 @@ void ChatController::sendMessage(const QString& message) {
     auto* scheduler = &taskScheduler_;
     thread_ = QThread::create([guard, engine, scheduler, taskRequest, trimmed, turnId, cancellation]() {
         std::string admissionError;
-        auto lease = scheduler->acquire(taskRequest, std::chrono::seconds(30), &admissionError);
+        auto lease = scheduler->acquire(taskRequest, std::chrono::seconds(30),
+            &admissionError, cancellation->get_token());
         automind::ai::ConversationResult result;
         if (cancellation->stop_requested()) {
             result = {false, {}, "Conversation turn cancelled"};
@@ -799,6 +852,13 @@ void ChatController::sendMessage(const QString& message) {
         }, Qt::QueuedConnection);
     });
     connect(thread_, &QThread::finished, this, [this, turnId]() {
+        if (hybridProvider_) {
+            automind::ai::HybridProviderSettings providerSettings;
+            providerSettings.primary = automind::ai::HybridPrimary::Local;
+            providerSettings.allow_cloud_fallback = cloudFallbackEnabled_;
+            providerSettings.allow_local_fallback = true;
+            hybridProvider_->set_settings(providerSettings);
+        }
         thread_.clear();
         if (activeTurnId_ == turnId) {
             activeTurnId_.clear();

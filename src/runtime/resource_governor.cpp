@@ -12,6 +12,21 @@ int severity(ResourcePressure pressure) noexcept {
 
 } // namespace
 
+bool should_use_cloud_for_resource_limits(
+    ResourcePressure pressure, bool cloud_fallback_enabled,
+    bool cloud_provider_available, bool local_memory_budget_available) noexcept {
+    if (!cloud_fallback_enabled || !cloud_provider_available) return false;
+    return pressure == ResourcePressure::Severe ||
+        pressure == ResourcePressure::Critical || !local_memory_budget_available;
+}
+
+bool should_allow_local_for_resource_limits(
+    ResourcePressure pressure, bool local_memory_budget_available) noexcept {
+    return local_memory_budget_available &&
+        pressure != ResourcePressure::Severe &&
+        pressure != ResourcePressure::Critical;
+}
+
 ResourceGovernor::ResourceGovernor(ResourceGovernorConfig config)
     : config_(config) {
     config_.samples_to_degrade = std::clamp(config_.samples_to_degrade, 1U, 1000U);
@@ -141,7 +156,8 @@ ResourceGovernorDecision ResourceGovernor::update(const HardwareSnapshot& hardwa
     }
 
     ResourceGovernorDecision decision;
-    decision.profile = apply_pressure(select_runtime_profile(hardware), pressure_);
+    decision.profile = apply_pressure(
+        select_runtime_profile(hardware, config_.high_cpu_usage_percent), pressure_);
     decision.pressure = pressure_;
     decision.changed = previous != pressure_;
     decision.pressure_samples = pressure_samples_;

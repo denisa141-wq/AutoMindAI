@@ -81,8 +81,12 @@ bool ResourceTaskScheduler::can_start_locked(
 
 std::optional<ResourceTaskScheduler::Lease> ResourceTaskScheduler::acquire(
     const AiTaskRequest& request, std::chrono::milliseconds timeout,
-    std::string* error) {
+    std::string* error, std::stop_token stop) {
     std::unique_lock lock(mutex_);
+    if (stop.stop_requested()) {
+        if (error) *error = "AI task admission cancelled";
+        return std::nullopt;
+    }
     const bool needs_memory_budget =
         request.requires_memory_budget ||
         request.task_class == AiTaskClass::BackgroundHeavy;
@@ -99,16 +103,18 @@ std::optional<ResourceTaskScheduler::Lease> ResourceTaskScheduler::acquire(
 
     const std::uint64_t ticket = next_ticket_++;
     waiters_.push_back({ticket, request});
-    const bool ready = changed_.wait_for(lock, timeout, [&] {
+    const bool ready = changed_.wait_for(lock, stop, timeout, [&] {
         return can_start_locked(request, ticket);
     });
-    if (!ready) {
+    if (!ready || stop.stop_requested()) {
         const auto it = std::find_if(waiters_.begin(), waiters_.end(),
             [ticket](const Waiter& waiter) { return waiter.ticket == ticket; });
         if (it != waiters_.end()) waiters_.erase(it);
         lock.unlock();
         changed_.notify_all();
-        if (error) *error = "Timed out waiting for an available AI resource slot";
+        if (error) *error = stop.stop_requested()
+            ? "AI task admission cancelled"
+            : "Timed out waiting for an available AI resource slot";
         return std::nullopt;
     }
 
