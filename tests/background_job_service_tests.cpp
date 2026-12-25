@@ -291,6 +291,10 @@ int main() {
         ResourceTaskScheduler scheduler;
         BackgroundJobService service(store, scheduler);
         assert(!service.enabled());
+        service.set_enabled(true);
+        assert(!service.enabled());
+        service.resume();
+        assert(!service.enabled());
 
         BackgroundWorkContext context;
         context.enabled = true;
@@ -310,6 +314,8 @@ int main() {
         decision = service.apply_runtime_context(context);
         assert(!decision.may_run);
         assert(decision.reason == BackgroundPauseReason::ForegroundBusy);
+        assert(!service.enabled());
+        service.resume();
         assert(!service.enabled());
 
         context.foreground_busy = false;
