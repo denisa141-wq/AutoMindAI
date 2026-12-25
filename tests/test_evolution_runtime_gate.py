@@ -236,7 +236,7 @@ def test_unsupported_platform_file_open_fails_closed(tmp_path, monkeypatch):
         assert_idle(state, now=110)
 
 
-def test_read_fallback_without_no_follow_flag(tmp_path, monkeypatch):
+def test_read_fails_closed_without_no_follow_flag(tmp_path, monkeypatch):
     state = tmp_path / "state"
     publish_status(
         state,
@@ -247,6 +247,7 @@ def test_read_fallback_without_no_follow_flag(tmp_path, monkeypatch):
         background_allowed=True,
         observed_at=100,
     )
-    # Simulate platforms such as Windows where os.O_NOFOLLOW is not exposed.
+    # Platforms without O_NOFOLLOW cannot safely pin every path component.
     monkeypatch.delattr("os.O_NOFOLLOW", raising=False)
-    assert_idle(state, now=110)
+    with pytest.raises(RuntimeGateUnavailable, match="descriptor-relative"):
+        assert_idle(state, now=110)
