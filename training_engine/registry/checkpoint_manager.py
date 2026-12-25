@@ -84,7 +84,7 @@ def _open_regular_file(path: Path, label: str) -> int:
     except RuntimeError:
         raise
     except OSError as exc:
-        raise RuntimeError(f"{label} cannot be opened safely") from exc
+        raise RuntimeError(f"{label} contains a symlink or unsafe path component") from exc
     finally:
         if descriptor is not None:
             os.close(descriptor)
