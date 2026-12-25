@@ -7,7 +7,6 @@
 #include <fstream>
 #include <sstream>
 #include <span>
-#include <cstdint>
 #include <iomanip>
 #include <limits>
 #include <system_error>
@@ -18,8 +17,6 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-#else
-#include <sys/stat.h>
 #endif
 
 namespace automind::learning::apsds {
@@ -45,13 +42,6 @@ bool valid_text(const std::string& value, std::size_t limit) {
 
 bool protected_risk(Risk risk) {
     return risk != Risk::InternalReversible;
-}
-
-bool regular_non_symlink(const std::filesystem::path& path) {
-    std::error_code ec;
-    const auto status = std::filesystem::symlink_status(path, ec);
-    return !ec && !std::filesystem::is_symlink(status) &&
-        std::filesystem::is_regular_file(status);
 }
 
 bool valid_goal(const Goal& goal, const Policy& policy) {
@@ -82,7 +72,6 @@ bool valid_goal(const Goal& goal, const Policy& policy) {
             !valid_text(step.description, kMaxStepDescriptionLength) ||
             step.approved || !step_ids.insert(step.id).second ||
             (step.completed && incomplete_seen) ||
-            (step.completed && step.requires_approval && !step.approved) ||
             (protected_risk(p.risk) && !step.requires_approval)) return false;
         if (!step.completed) {
             incomplete_seen = true;
@@ -140,23 +129,23 @@ bool PlanningEngine::persist_locked(const std::vector<Goal>& goals,
     }
 
     std::ostringstream out;
-    out << "APSDS_STATE_V1 " << goals.size() << '\\n';
+    out << "APSDS_STATE_V1 " << goals.size() << '\n';
     for (const auto& goal : goals) {
         const auto& p = goal.proposal;
         out << "G " << std::quoted(p.id) << ' ' << std::quoted(p.title) << ' '
             << std::quoted(p.domain) << ' ' << p.priority << ' '
             << p.resource_units << ' ' << static_cast<int>(p.risk) << ' '
             << static_cast<int>(goal.status) << ' ' << p.evidence.size() << ' '
-            << p.steps.size() << '\\n';
+            << p.steps.size() << '\n';
         for (const auto& evidence : p.evidence) {
             out << "E " << std::quoted(evidence.source) << ' '
-                << std::quoted(evidence.observation) << '\\n';
+                << std::quoted(evidence.observation) << '\n';
         }
         for (const auto& step : p.steps) {
             out << "S " << std::quoted(step.id) << ' '
                 << std::quoted(step.description) << ' '
                 << step.requires_approval << ' ' << step.approved << ' '
-                << step.completed << '\\n';
+                << step.completed << '\n';
         }
     }
     const std::string serialized = out.str();
@@ -165,8 +154,28 @@ bool PlanningEngine::persist_locked(const std::vector<Goal>& goals,
         return false;
     }
 
+    if (journal_.filename().empty() || journal_.filename() == "." ||
+        journal_.filename() == "..") {
+        error = "APSDS journal filename is invalid";
+        return false;
+    }
     auto directory = journal_.parent_path();
-    if (directory.empty()) directory = std::filesystem::current_path();
+    if (directory.empty()) directory = std::filesystem::current_path(ec);
+    if (ec) {
+        error = "Cannot resolve APSDS journal directory: " + ec.message();
+        return false;
+    }
+    std::filesystem::create_directories(directory, ec);
+    if (ec) {
+        error = "Cannot create APSDS journal directory: " + ec.message();
+        return false;
+    }
+    const auto directory_status = std::filesystem::symlink_status(directory, ec);
+    if (ec || std::filesystem::is_symlink(directory_status) ||
+        !std::filesystem::is_directory(directory_status)) {
+        error = "APSDS journal directory must be a real directory";
+        return false;
+    }
     const auto stem = journal_.filename().string() + ".apsds";
     const auto bytes = std::span<const std::uint8_t>(
         reinterpret_cast<const std::uint8_t*>(serialized.data()), serialized.size());
@@ -196,6 +205,10 @@ bool PlanningEngine::persist_locked(const std::vector<Goal>& goals,
 
 bool PlanningEngine::restore(std::string& error) {
     std::lock_guard lock(mutex_);
+    if (journal_.empty()) {
+        error = "APSDS journal path is empty";
+        return false;
+    }
     std::error_code ec;
     const auto journal_status = std::filesystem::symlink_status(journal_, ec);
     if (ec == std::errc::no_such_file_or_directory ||
