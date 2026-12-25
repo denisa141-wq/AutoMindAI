@@ -22,6 +22,8 @@ def verify_exact_diff_approval(
     """Recompute the current branch diff before verifying its exact owner signature."""
     try:
         root = Path(repo).resolve(strict=True)
+        if _repository_slug(root) != repository:
+            return False
         if _git(root, "rev-parse", "HEAD").decode("ascii").strip() != head_sha:
             return False
         _git(root, "merge-base", "--is-ancestor", base_sha, head_sha)
@@ -37,7 +39,7 @@ def verify_exact_diff_approval(
             signature,
             action,
         )
-    except (DiffError, OSError, UnicodeError, ValueError):
+    except (DiffError, OSError, UnicodeError, TypeError, ValueError):
         return False
 
 
