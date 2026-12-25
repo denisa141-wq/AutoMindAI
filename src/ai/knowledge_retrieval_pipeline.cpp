@@ -133,7 +133,7 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(
     }
     if (cancellation.stop_requested())
         return {false, "Index rebuild cancelled before committing the replacement"};
-    return vector_index_->replace_all(std::move(replacement));
+    return vector_index_->replace_all(std::move(replacement), cancellation);
 }
 
 GraphResult KnowledgeRetrievalPipeline::sync_graph(
