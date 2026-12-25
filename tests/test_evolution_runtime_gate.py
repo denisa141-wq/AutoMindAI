@@ -211,3 +211,26 @@ def test_wait_until_idle_rejects_invalid_polling_intervals(tmp_path, interval):
     with pytest.raises(ValueError, match="finite positive"):
         wait_until_idle(tmp_path / "state", stop_check=lambda _: None,
                         sleep_seconds=interval)
+
+
+def test_read_rejects_symlinked_parent_component(tmp_path):
+    real_parent = tmp_path / "real-parent"
+    state = real_parent / "state"
+    publish_status(state, app_active=True, user_interacting=False,
+                   diagnostics_active=False, resource_pressure="none",
+                   background_allowed=True, observed_at=100)
+    linked_parent = tmp_path / "linked-parent"
+    linked_parent.symlink_to(real_parent, target_is_directory=True)
+    with pytest.raises(RuntimeGateUnavailable):
+        assert_idle(linked_parent / "state", now=110)
+
+
+def test_unsupported_platform_file_open_fails_closed(tmp_path, monkeypatch):
+    state = tmp_path / "state"
+    publish_status(state, app_active=True, user_interacting=False,
+                   diagnostics_active=False, resource_pressure="none",
+                   background_allowed=True, observed_at=100)
+    import os
+    monkeypatch.setattr(os, "supports_dir_fd", set())
+    with pytest.raises(RuntimeGateUnavailable, match="descriptor-relative"):
+        assert_idle(state, now=110)
