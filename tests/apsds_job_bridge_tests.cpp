@@ -88,7 +88,11 @@ int main() {
     const auto duplicate_queued = bridge.enqueue_ready_steps(&error);
     assert(duplicate_queued && *duplicate_queued == 0U);
 
-    service.set_enabled(true);
+    BackgroundWorkContext runtime_context;
+    runtime_context.runtime_context_validated = true;
+    runtime_context.enabled = true;
+    runtime_context.heavy_tasks_allowed = true;
+    assert(service.apply_runtime_context(runtime_context).may_run);
     assert(service.run_one(100ms, &error));
     auto goals = planner.goals();
     assert(goals.size() == 1U);
