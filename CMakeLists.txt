@@ -39,6 +39,7 @@ if(WIN32)
 endif()
 
 add_library(automind_core
+    src/installer/dependency_policy.cpp
     src/runtime/hardware_profile.cpp
     src/runtime/avatar_quality_policy.cpp
     src/runtime/hardware_upgrade_advisor.cpp
@@ -284,6 +285,16 @@ else()
     target_compile_options(resource_governor_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME resource_governor_tests COMMAND resource_governor_tests)
+
+add_executable(dependency_policy_tests tests/dependency_policy_tests.cpp)
+target_link_libraries(dependency_policy_tests PRIVATE automind_core)
+automindai_enable_warnings(dependency_policy_tests)
+if(MSVC)
+    target_compile_options(dependency_policy_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(dependency_policy_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME dependency_policy_tests COMMAND dependency_policy_tests)
 
 add_executable(platform_hardware_tests tests/platform_hardware_tests.cpp)
 target_link_libraries(platform_hardware_tests PRIVATE automind_core)
