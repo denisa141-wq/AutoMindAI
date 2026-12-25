@@ -148,6 +148,7 @@ int main() {
     assert(qa_attempts == 2U);
 
     for (const auto& job : store.all()) {
+        assert(job.kind == LearningJobKind::CodeAnalysis);
         assert(job.workspace_relative.rfind("apsds/", 0U) == 0U);
         assert(job.workspace_relative.size() <= 512U);
     }
