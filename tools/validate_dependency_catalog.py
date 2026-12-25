@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Validate the static AutoMindAI dependency catalog without installing anything."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "assets" / "dependency_catalog.v1.json"
+PLATFORMS = {"windows", "linux", "macos", "android", "ios"}
+INSTALL_SCOPES = {"application_managed", "application_venv", "user_managed", "embedded"}
+VERSION_POLICIES = {"latest_stable_compatible"}
+
+
+def validate_catalog(data: object) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["catalog root must be an object"]
+
+    if data.get("schema_version") != 1:
+        errors.append("schema_version must equal 1")
+    if data.get("version_policy") not in VERSION_POLICIES:
+        errors.append("version_policy must be latest_stable_compatible")
+
+    security = data.get("security_policy")
+    if not isinstance(security, dict):
+        errors.append("security_policy must be an object")
+        security = {}
+    required_security = {
+        "require_https": True,
+        "require_sha256": True,
+        "allow_unlisted_hosts": False,
+        "allow_arbitrary_install_scripts": False,
+        "allow_downgrade": False,
+        "create_desktop_shortcuts": False,
+        "enable_third_party_startup": False,
+    }
+    for key, expected in required_security.items():
+        if security.get(key) is not expected:
+            errors.append(f"security_policy.{key} must be {expected}")
+
+    packages = data.get("packages")
+    if not isinstance(packages, list) or not packages:
+        return errors + ["packages must be a non-empty array"]
+
+    seen_ids: set[str] = set()
+    for index, package in enumerate(packages):
+        prefix = f"packages[{index}]"
+        if not isinstance(package, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        package_id = package.get("id")
+        if not isinstance(package_id, str) or not package_id.strip():
+            errors.append(f"{prefix}.id must be a non-empty string")
+        elif package_id in seen_ids:
+            errors.append(f"duplicate package id: {package_id}")
+        else:
+            seen_ids.add(package_id)
+
+        source = package.get("source")
+        hosts = package.get("allowed_hosts")
+        if not isinstance(source, str):
+            errors.append(f"{prefix}.source must be a URL")
+        else:
+            parsed = urlparse(source)
+            if parsed.scheme != "https" or not parsed.hostname:
+                errors.append(f"{prefix}.source must use HTTPS")
+            elif not isinstance(hosts, list) or parsed.hostname not in hosts:
+                errors.append(f"{prefix}.source host must be explicitly allowlisted")
+
+        if not isinstance(hosts, list) or not hosts or any(
+            not isinstance(host, str) or not host.strip() for host in hosts
+        ):
+            errors.append(f"{prefix}.allowed_hosts must be a non-empty string array")
+
+        platforms = package.get("platforms")
+        if not isinstance(platforms, list) or not platforms:
+            errors.append(f"{prefix}.platforms must be a non-empty array")
+        elif any(platform not in PLATFORMS for platform in platforms):
+            errors.append(f"{prefix}.platforms contains an unsupported platform")
+
+        if package.get("install_scope") not in INSTALL_SCOPES:
+            errors.append(f"{prefix}.install_scope is unsupported")
+        if package.get("version_resolution") not in VERSION_POLICIES:
+            errors.append(f"{prefix}.version_resolution is unsupported")
+        if package.get("artifact_integrity") != "sha256_required":
+            errors.append(f"{prefix}.artifact_integrity must require SHA-256")
+        if package.get("startup") is not False:
+            errors.append(f"{prefix}.startup must be false")
+        if package.get("desktop_shortcut") is not False:
+            errors.append(f"{prefix}.desktop_shortcut must be false")
+        if not isinstance(package.get("required"), bool):
+            errors.append(f"{prefix}.required must be boolean")
+        if not isinstance(package.get("default_enabled"), bool):
+            errors.append(f"{prefix}.default_enabled must be boolean")
+
+    return errors
+
+
+def main() -> int:
+    try:
+        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"dependency catalog unreadable: {exc}", file=sys.stderr)
+        return 2
+
+    errors = validate_catalog(data)
+    if errors:
+        for error in errors:
+            print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    print(f"Dependency catalog valid: {len(data['packages'])} packages")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
