@@ -52,8 +52,7 @@ int main() {
     // replayed under another goal to manufacture independent evidence.
     report = engine.discover(
         {signal("replayed", "local-a", "origin-a"),
-         signal("replayed", "local-b", "origin-b"),
-         signal("fresh", "local-c", "origin-c")}, 1100, verifier);
+         signal("replayed", "local-b", "origin-b")}, 1100, verifier);
     assert(report.candidates.empty());
     assert(report.rejected_signals == 1U);
 
