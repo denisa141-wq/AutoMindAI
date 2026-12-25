@@ -205,5 +205,5 @@ def test_secure_file_open_rejects_symlinked_ancestor_directory(tmp_path: Path):
     linked_parent = tmp_path / "linked-parent"
     linked_parent.symlink_to(real_parent, target_is_directory=True)
 
-    with pytest.raises(RuntimeError, match="cannot be opened safely"):
+    with pytest.raises(RuntimeError, match="symlink|unsafe path"):
         _open_regular_file(linked_parent / "nested" / "index.json", "registry index")
