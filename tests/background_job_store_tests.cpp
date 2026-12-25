@@ -77,7 +77,7 @@ int main() {
     const auto outside_state = root / "outside-state.dat";
     {
         std::ofstream out(outside_state, std::ios::binary | std::ios::trunc);
-        out << "AUTOMINDAI_LEARNING_JOBS\\t1\\n";
+        out << "AUTOMINDAI_LEARNING_JOBS\t1\n";
     }
     const auto linked_state = link_root / "linked-state.dat";
     fs::create_symlink(outside_state, linked_state, ec);
