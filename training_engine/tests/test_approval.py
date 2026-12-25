@@ -181,3 +181,28 @@ def test_private_key_signing_requires_owner_only_permissions_on_posix(tmp_path: 
     private_key.chmod(0o644)
     with pytest.raises(ValueError, match="permissions"):
         approval.sign(private_key, b"test-only-password", b"message")
+
+
+def test_key_open_rejects_regular_file_replacement_race(monkeypatch, tmp_path: Path):
+    if os.name != "posix":
+        pytest.skip("inode identity checks require POSIX file metadata")
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    approval.generate_keys(private_key, public_key, b"test-only-password")
+
+    original_open = os.open
+    replaced = False
+
+    def replace_before_open(path, flags, *args, **kwargs):
+        nonlocal replaced
+        if Path(path) == private_key and not replaced:
+            replaced = True
+            backup = tmp_path / "original-private.pem"
+            os.replace(private_key, backup)
+            private_key.write_bytes(backup.read_bytes())
+            private_key.chmod(0o600)
+        return original_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(approval.os, "open", replace_before_open)
+    with pytest.raises(ValueError, match="changed during secure open"):
+        approval.sign(private_key, b"test-only-password", b"message")

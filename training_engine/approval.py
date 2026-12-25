@@ -36,10 +36,19 @@ def _read_regular_key(path: Path, label: str, *, private: bool = False) -> bytes
         opened = os.fstat(descriptor)
         if not stat.S_ISREG(opened.st_mode) or opened.st_size > _MAX_KEY_BYTES:
             raise ValueError(f"{label} changed to an unsafe or oversized file")
-        if not no_follow:
-            after = path.lstat()
-            if stat.S_ISLNK(after.st_mode) or (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
-                raise ValueError(f"{label} changed during secure open")
+        # O_NOFOLLOW prevents a final-component symlink, but it does not prevent
+        # replacement with another regular file between lstat() and open().
+        # Pin the opened descriptor to the exact inode inspected above.
+        if (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
+            raise ValueError(f"{label} changed during secure open")
+        if private and os.name == "posix":
+            if hasattr(os, "geteuid") and opened.st_uid != os.geteuid():
+                raise ValueError("private key must be owned by the current user")
+            if stat.S_IMODE(opened.st_mode) & 0o077:
+                raise ValueError("private key permissions must be 0600 or stricter")
+        after = path.lstat()
+        if stat.S_ISLNK(after.st_mode) or (after.st_dev, after.st_ino) != (opened.st_dev, opened.st_ino):
+            raise ValueError(f"{label} changed during secure open")
         with os.fdopen(descriptor, "rb", closefd=False) as stream:
             data = stream.read(_MAX_KEY_BYTES + 1)
         if len(data) > _MAX_KEY_BYTES:
