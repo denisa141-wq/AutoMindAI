@@ -3,6 +3,8 @@
 #include "learning/background_job_scheduler.hpp"
 #include "learning/learning_control.hpp"
 
+class ChatController;
+
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
