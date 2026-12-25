@@ -36,6 +36,8 @@ int main() {
     // Windows also reserves COM/LPT names ending in superscript 1, 2 or 3.
     assert(!is_safe_archive_entry("COM\xC2\xB9"));
     assert(!is_safe_archive_entry("com\xC2\xB2.txt"));
+    assert(!is_safe_archive_entry("COM\xC2\xB3.txt"));
+    assert(!is_safe_archive_entry("folder/LPT\xC2\xB9.log"));
     assert(!is_safe_archive_entry("folder/LPT\xC2\xB3.log"));
     assert(!is_safe_archive_entry(std::string("COM\xB9", 4)));
     assert(!is_safe_archive_entry(std::string("LPT\xB2.txt", 8)));
