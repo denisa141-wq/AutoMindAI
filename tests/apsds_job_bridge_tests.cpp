@@ -54,6 +54,7 @@ int main() {
     assert(planner.submit(make_proposal("index-goal"), error));
 
     unsigned int executions = 0U;
+    unsigned int qa_attempts = 0U;
     JobBridge bridge(planner, store, service, 128U,
         [&](const Goal& goal, const Step& step,
             LearningJobExecution& execution, std::stop_token token) {
@@ -66,8 +67,11 @@ int main() {
            std::stop_token token, std::string& verification_error) {
             assert(!token.stop_requested());
             if (goal.proposal.id == "qa-fail") {
-                verification_error = "Independent QA rejected APSDS step";
-                return false;
+                ++qa_attempts;
+                if (qa_attempts == 1U) {
+                    verification_error = "Independent QA rejected APSDS step";
+                    return false;
+                }
             }
             return !step.id.empty();
         });
@@ -112,6 +116,19 @@ int main() {
     });
     assert(qa_goal != goals.end());
     assert(!qa_goal->proposal.steps.front().completed);
+
+    // A failed verification can be retried through the durable Failed -> Queued transition.
+    const auto retry_queued = bridge.enqueue_ready_steps(&error);
+    assert(retry_queued && *retry_queued == 1U);
+    assert(service.run_one(100ms, &error));
+    goals = planner.goals();
+    const auto retried_goal = std::find_if(goals.begin(), goals.end(), [](const Goal& goal) {
+        return goal.proposal.id == "qa-fail";
+    });
+    assert(retried_goal != goals.end());
+    assert(retried_goal->proposal.steps.front().completed);
+    assert(!retried_goal->proposal.steps.back().completed);
+    assert(qa_attempts == 2U);
 
     for (const auto& job : store.all()) {
         assert(job.workspace_relative.rfind("apsds/", 0U) == 0U);
