@@ -234,6 +234,10 @@ bool PlanningEngine::persist_locked(const std::vector<Goal>& goals,
         error = "APSDS journal path is empty";
         return false;
     }
+    if (!journal_.is_absolute()) {
+        error = "APSDS journal path must be absolute";
+        return false;
+    }
     std::error_code ec;
     const auto existing = std::filesystem::symlink_status(journal_, ec);
     if (ec && ec != std::errc::no_such_file_or_directory) {
@@ -317,8 +321,8 @@ bool PlanningEngine::persist_locked(const std::vector<Goal>& goals,
 
 bool PlanningEngine::restore(std::string& error) {
     std::lock_guard lock(mutex_);
-    if (journal_.empty()) {
-        error = "APSDS journal path is empty";
+    if (journal_.empty() || !journal_.is_absolute()) {
+        error = "APSDS journal path must be non-empty and absolute";
         return false;
     }
     std::error_code ec;
@@ -331,6 +335,18 @@ bool PlanningEngine::restore(std::string& error) {
     }
     if (ec) {
         error = "Cannot inspect APSDS journal: " + ec.message();
+        return false;
+    }
+    const auto directory = journal_.parent_path();
+    const auto directory_status = std::filesystem::symlink_status(directory, ec);
+    if (ec || std::filesystem::is_symlink(directory_status) ||
+        !std::filesystem::is_directory(directory_status)) {
+        error = "APSDS journal directory must be a real directory";
+        return false;
+    }
+    const auto restricted = automind::security::detail::restrict_private_directory(directory);
+    if (!restricted) {
+        error = "Cannot restrict APSDS journal directory permissions";
         return false;
     }
     if (std::filesystem::is_symlink(journal_status) ||
