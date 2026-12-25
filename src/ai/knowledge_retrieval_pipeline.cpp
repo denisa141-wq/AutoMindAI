@@ -69,7 +69,8 @@ VectorIndexResult KnowledgeRetrievalPipeline::index_record(const KnowledgeRecord
 
     std::vector<float> embedding;
     try {
-        embedding = embedding_provider_->embed(embedding_text(record));
+        embedding = embedding_provider_->embed_cancellable(
+                embedding_text(record), cancellation);
     } catch (const std::exception& error) {
         return {false, std::string("Embedding provider failed: ") + error.what()};
     } catch (...) {
