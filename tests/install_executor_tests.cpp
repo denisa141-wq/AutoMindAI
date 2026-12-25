@@ -54,7 +54,7 @@ int main() {
         ops.verify = []() -> bool { throw std::runtime_error("verify failed"); };
         ops.rollback = [&] { calls.push_back(7); return false; };
         assert(executor.execute(tx, ops) == InstallResult::RollbackFailed);
-        assert(tx.stage() == TransactionStage::RolledBack);
+        assert(tx.stage() == TransactionStage::Failed);
     }
     {
         InstallTransaction tx;
