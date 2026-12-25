@@ -21,7 +21,7 @@ public:
     using StepHandler = std::function<BackgroundJobOutcome(
         const Goal&, const Step&, LearningJobExecution&, std::stop_token)>;
     using StepVerifier = std::function<bool(
-        const Goal&, const Step&, const LearningJob&, std::string&)>;
+        const Goal&, const Step&, const LearningJob&, std::stop_token, std::string&)>;
 
     JobBridge(PlanningEngine& planner,
               BackgroundJobStore& store,
