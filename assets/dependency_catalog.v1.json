@@ -12,7 +12,8 @@
     "allow_downgrade": false,
     "create_desktop_shortcuts": false,
     "enable_third_party_startup": false,
-    "elevation": "only_when_required_and_user_visible"
+    "elevation": "only_when_required_and_user_visible",
+    "create_automindai_desktop_shortcut": false
   },
   "packages": [
     {
