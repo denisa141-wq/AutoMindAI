@@ -4,7 +4,6 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
-from urllib.error import URLError
 
 from tools.dependency_artifact_downloader import download_verified_artifact
 from tools.dependency_release_resolver import ResolutionError
@@ -16,7 +15,7 @@ class FakeResponse:
         self.body = body
         self.offset = 0
         self.url = url
-        self.headers = headers or {"Content-Length": str(len(body))}
+        self.headers = headers if headers is not None else {"Content-Length": str(len(body))}
         self.status = status
         self.closed = False
 
@@ -70,7 +69,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
-                    self.URL, "0" * 64, self.HOSTS, 1024, temp,
+                    self.URL, "0" * 64, self.HOSTS, 1024, temp, expected_size=len(self.BODY),
                     opener=FakeOpener(FakeResponse(self.BODY)),
                 )
             self.assertEqual(list(Path(temp).iterdir()), [])
@@ -90,7 +89,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
                     self.URL, hashlib.sha256(self.BODY).hexdigest(), self.HOSTS,
-                    1024, temp, expected_size=len(self.BODY) - 1, opener=FakeOpener(FakeResponse(self.BODY, headers={})),
+                    1024, temp, expected_size=len(self.BODY) - 1, opener=FakeOpener(FakeResponse(self.BODY, headers={"X-Test": "no-length"})),
                 )
             self.assertEqual(list(Path(temp).iterdir()), [])
 
@@ -118,7 +117,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
-                    self.URL, "not-a-digest", self.HOSTS, 1024, temp,
+                    self.URL, "not-a-digest", self.HOSTS, 1024, temp, expected_size=len(self.BODY),
                     opener=FakeOpener(error=AssertionError("network must not be used")),
                 )
 
@@ -154,7 +153,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
                     self.URL, hashlib.sha256(self.BODY).hexdigest(), self.HOSTS,
-                    1024, link, opener=FakeOpener(FakeResponse(self.BODY)),
+                    1024, link, expected_size=len(self.BODY), opener=FakeOpener(FakeResponse(self.BODY)),
                 )
 
 
