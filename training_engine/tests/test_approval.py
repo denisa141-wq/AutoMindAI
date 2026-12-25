@@ -1,4 +1,7 @@
+import os
 from pathlib import Path
+
+import pytest
 
 from cryptography.exceptions import UnsupportedAlgorithm
 
@@ -121,3 +124,41 @@ def test_source_change_approval_normalizes_file_order_and_rejects_bad_action():
         approval.source_change_approval_message(
             **{**args, "action": []}, files=["src/a.cpp"]
         )
+
+
+def test_key_verification_rejects_symlink_special_and_oversized_files(tmp_path: Path):
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    approval.generate_keys(private_key, public_key, b"test-only-password")
+
+    linked_key = tmp_path / "linked-public.pem"
+    linked_key.symlink_to(public_key)
+    assert not approval.verify_signature(linked_key, b"message", "c2lnbmF0dXJl")
+
+    oversized = tmp_path / "oversized-public.pem"
+    oversized.write_bytes(b"x" * (64 * 1024 + 1))
+    assert not approval.verify_signature(oversized, b"message", "c2lnbmF0dXJl")
+
+    if hasattr(os, "mkfifo"):
+        fifo = tmp_path / "public-key.fifo"
+        os.mkfifo(fifo)
+        # Verification must reject a FIFO without blocking on its open/read.
+        assert not approval.verify_signature(fifo, b"message", "c2lnbmF0dXJl")
+        with pytest.raises(ValueError, match="regular"):
+            approval.sign(fifo, b"test-only-password", b"message")
+
+
+def test_private_key_signing_rejects_symlink_and_oversized_files(tmp_path: Path):
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    approval.generate_keys(private_key, public_key, b"test-only-password")
+
+    linked_key = tmp_path / "linked-private.pem"
+    linked_key.symlink_to(private_key)
+    with pytest.raises(ValueError, match="regular non-symlink"):
+        approval.sign(linked_key, b"test-only-password", b"message")
+
+    oversized = tmp_path / "oversized-private.pem"
+    oversized.write_bytes(b"x" * (64 * 1024 + 1))
+    with pytest.raises(ValueError, match="size limit"):
+        approval.sign(oversized, b"test-only-password", b"message")
