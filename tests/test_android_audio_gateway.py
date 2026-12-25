@@ -79,6 +79,25 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(socket.sent[-1]["text"], "проверка")
             self.assertEqual(list(Path(temp).iterdir()), [])
 
+    async def test_invalid_transcriber_metadata_closes_connection_and_removes_wav(self):
+        class InvalidTranscriber:
+            async def transcribe(self, wav_path, request_id):
+                self.path = wav_path
+                return {"text": "bad", "language": "ru", "language_probability": float("nan")}
+        start = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.start","session_id":"session-1","request_id":"r2","encoding":"pcm_s16le","sample_rate_hz":16000,"channels":1})
+        end = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.end","session_id":"session-1","request_id":"r2","last_sequence":0})
+        transcriber = InvalidTranscriber()
+        with tempfile.TemporaryDirectory() as temp:
+            socket = FakeSocket({"authorization":"Bearer " + "a"*32}, [
+                {"type":"websocket.receive","text":start},
+                {"type":"websocket.receive","bytes":b"\\0\\0"*800},
+                {"type":"websocket.receive","text":end},
+            ])
+            await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), transcriber, Path(temp), asyncio.Semaphore(2))
+            self.assertEqual(socket.closed[0], 1011)
+            self.assertFalse(transcriber.path.exists())
+            self.assertEqual(list(Path(temp).iterdir()), [])
+
     async def test_expired_principal_is_rejected(self):
         expired = GATEWAY.AudioPrincipal("12345678-1234-4234-8234-123456789abc", "session-1", 1)
         socket = FakeSocket({"authorization": "Bearer " + "a" * 32}, [])
