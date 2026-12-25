@@ -61,6 +61,13 @@ VectorIndexResult PersistentVectorIndex::replace_all(std::vector<VectorEntry> en
 VectorIndexResult PersistentVectorIndex::erase(const std::string& record_id){std::lock_guard<std::mutex> lock(mutex_);const auto it=std::find_if(entries_.begin(),entries_.end(),[&](const auto& e){return e.record_id==record_id;});if(it==entries_.end())return fail("record is not indexed");const auto old=*it;const auto pos=static_cast<std::size_t>(std::distance(entries_.begin(),it));entries_.erase(it);const auto old_dimensions=dimensions_;if(entries_.empty())dimensions_=0;auto result=save_locked();if(!result.success){entries_.insert(entries_.begin()+static_cast<std::ptrdiff_t>(pos),old);dimensions_=old_dimensions;}return result;}
 std::vector<VectorSearchHit> PersistentVectorIndex::search(const std::string& provider_id,const std::vector<float>& query,std::size_t limit,double minimum_similarity)const{std::lock_guard<std::mutex> lock(mutex_);std::vector<VectorSearchHit> result;if(provider_id.empty()||query.size()!=dimensions_||query.empty()||!std::isfinite(minimum_similarity)||minimum_similarity < -1.0||minimum_similarity>1.0)return result;for(float v:query)if(!std::isfinite(v))return {};for(const auto& e:entries_)if(e.provider_id==provider_id){const double score=cosine(query,e.embedding);if(score>=minimum_similarity)result.push_back({e.record_id,score});}std::sort(result.begin(),result.end(),[](const auto& a,const auto& b){if(a.similarity==b.similarity)return a.record_id<b.record_id;return a.similarity>b.similarity;});if(result.size()>limit)result.resize(limit);return result;}
 std::size_t PersistentVectorIndex::size()const{std::lock_guard<std::mutex> lock(mutex_);return entries_.size();}
+std::vector<std::string> PersistentVectorIndex::record_ids() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<std::string> result;
+    result.reserve(entries_.size());
+    for (const auto& entry : entries_) result.push_back(entry.record_id);
+    return result;
+}
 std::size_t PersistentVectorIndex::dimensions()const{std::lock_guard<std::mutex> lock(mutex_);return dimensions_;}
 const std::filesystem::path& PersistentVectorIndex::path()const noexcept{return file_path_;}
 } // namespace automind::ai
