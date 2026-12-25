@@ -31,6 +31,7 @@ def validate_catalog(data: object) -> list[str]:
     required_security = {
         "require_https": True,
         "require_sha256": True,
+        "require_authenticode_when_available": True,
         "allow_unlisted_hosts": False,
         "allow_arbitrary_install_scripts": False,
         "allow_downgrade": False,
@@ -40,6 +41,8 @@ def validate_catalog(data: object) -> list[str]:
     for key, expected in required_security.items():
         if security.get(key) is not expected:
             errors.append(f"security_policy.{key} must be {expected}")
+    if security.get("elevation") != "only_when_required_and_user_visible":
+        errors.append("security_policy.elevation must be only_when_required_and_user_visible")
 
     packages = data.get("packages")
     if not isinstance(packages, list) or not packages:
@@ -61,24 +64,43 @@ def validate_catalog(data: object) -> list[str]:
 
         source = package.get("source")
         hosts = package.get("allowed_hosts")
+        valid_hosts = (
+            isinstance(hosts, list)
+            and bool(hosts)
+            and all(isinstance(host, str) and host.strip() for host in hosts)
+        )
+        if not valid_hosts:
+            errors.append(f"{prefix}.allowed_hosts must be a non-empty string array")
+
         if not isinstance(source, str):
             errors.append(f"{prefix}.source must be a URL")
         else:
-            parsed = urlparse(source)
-            if parsed.scheme != "https" or not parsed.hostname:
-                errors.append(f"{prefix}.source must use HTTPS")
-            elif not isinstance(hosts, list) or parsed.hostname not in hosts:
-                errors.append(f"{prefix}.source host must be explicitly allowlisted")
-
-        if not isinstance(hosts, list) or not hosts or any(
-            not isinstance(host, str) or not host.strip() for host in hosts
-        ):
-            errors.append(f"{prefix}.allowed_hosts must be a non-empty string array")
+            try:
+                parsed = urlparse(source)
+                hostname = parsed.hostname
+            except ValueError:
+                parsed = None
+                hostname = None
+                errors.append(f"{prefix}.source is malformed")
+            if parsed is not None:
+                if parsed.scheme != "https" or not hostname:
+                    errors.append(f"{prefix}.source must use HTTPS")
+                elif parsed.username is not None or parsed.password is not None:
+                    errors.append(f"{prefix}.source must not contain credentials")
+                elif parsed.fragment:
+                    errors.append(f"{prefix}.source must not contain a fragment")
+                elif not valid_hosts or hostname.lower() not in {
+                    host.lower() for host in hosts
+                }:
+                    errors.append(f"{prefix}.source host must be explicitly allowlisted")
 
         platforms = package.get("platforms")
         if not isinstance(platforms, list) or not platforms:
             errors.append(f"{prefix}.platforms must be a non-empty array")
-        elif any(platform not in PLATFORMS for platform in platforms):
+        elif any(
+            not isinstance(platform, str) or platform not in PLATFORMS
+            for platform in platforms
+        ):
             errors.append(f"{prefix}.platforms contains an unsupported platform")
 
         if package.get("install_scope") not in INSTALL_SCOPES:
