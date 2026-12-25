@@ -475,13 +475,13 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     QCryptographicHash driftHash(QCryptographicHash::Sha256);
     for (const auto& id : actualVectorIds) {
         driftHash.addData(id.data(), static_cast<qsizetype>(id.size()));
-        driftHash.addData("\\n", 1);
+        driftHash.addData("\n", 1);
     }
-    driftHash.addData(std::to_string(graphCount).data(),
-                      static_cast<qsizetype>(std::to_string(graphCount).size()));
+    const std::string graphCountText = std::to_string(graphCount);
+    driftHash.addData(graphCountText.data(), static_cast<qsizetype>(graphCountText.size()));
     for (const auto& id : missingGraphIds) {
         driftHash.addData(id.data(), static_cast<qsizetype>(id.size()));
-        driftHash.addData("\\n", 1);
+        driftHash.addData("\n", 1);
     }
     const auto driftDigest = driftHash.result().toHex().toStdString();
 
