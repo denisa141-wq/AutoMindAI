@@ -42,6 +42,7 @@ add_library(automind_core
     src/installer/dependency_policy.cpp
     src/installer/install_transaction.cpp
     src/installer/archive_path_policy.cpp
+    src/installer/platform_detection.cpp
     src/runtime/hardware_profile.cpp
     src/runtime/avatar_quality_policy.cpp
     src/runtime/hardware_upgrade_advisor.cpp
@@ -287,6 +288,16 @@ else()
     target_compile_options(resource_governor_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME resource_governor_tests COMMAND resource_governor_tests)
+
+add_executable(platform_detection_tests tests/platform_detection_tests.cpp)
+target_link_libraries(platform_detection_tests PRIVATE automind_core)
+automindai_enable_warnings(platform_detection_tests)
+if(MSVC)
+    target_compile_options(platform_detection_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(platform_detection_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME platform_detection_tests COMMAND platform_detection_tests)
 
 add_executable(install_transaction_tests tests/install_transaction_tests.cpp)
 target_link_libraries(install_transaction_tests PRIVATE automind_core)
