@@ -214,27 +214,35 @@ def safe_extract(archive: Path | BinaryIO, destination: Path, archive_format: st
         stream.seek(0, os.SEEK_END)
         compressed_size = stream.tell()
         stream.seek(current)
-    fmt = (archive_format or "").lower()
-    if not fmt:
-        stream.seek(0)
-        fmt = "zip" if zipfile.is_zipfile(stream) else "tar"
-    if fmt not in {"zip", "tar", "tar.gz", "tgz"}:
-        if owns_stream:
-            stream.close()
-        raise ValueError("unsupported archive format")
-    final, staging = _prepare_destination(Path(destination))
+
+    staging: Path | None = None
     try:
+        fmt = (archive_format or "").lower()
+        if not fmt:
+            stream.seek(0)
+            fmt = "zip" if zipfile.is_zipfile(stream) else "tar"
+        if fmt not in {"zip", "tar", "tar.gz", "tgz"}:
+            raise ValueError("unsupported archive format")
+
+        final, staging = _prepare_destination(Path(destination))
         stream.seek(0)
-        count = _extract_zip(stream, staging) if fmt == "zip" else _extract_tar(stream, staging, compressed_size)
+        count = (
+            _extract_zip(stream, staging)
+            if fmt == "zip"
+            else _extract_tar(stream, staging, compressed_size)
+        )
         if final.exists() or final.is_symlink():
             raise ValueError("destination appeared during extraction")
         os.rename(staging, final)
+        staging = None
         return count
     except (zipfile.BadZipFile, zipfile.LargeZipFile, tarfile.TarError, EOFError) as exc:
-        shutil.rmtree(staging, ignore_errors=True)
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)
         raise ValueError("archive is malformed or truncated") from exc
     except Exception:
-        shutil.rmtree(staging, ignore_errors=True)
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)
         raise
     finally:
         if owns_stream:
