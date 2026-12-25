@@ -63,24 +63,36 @@ constexpr int kMaxHistoryMessages = 40;
 constexpr int kMaxMessageCharacters = 1024 * 1024;
 constexpr qint64 kMaxKnowledgeEvidenceBytes = 64LL * 1024LL * 1024LL;
 constexpr const char* kKnowledgeIndexStepId = "rebuild-semantic-knowledge-index";
-constexpr const char* kKnowledgeEvidencePrefix = "local-knowledge-store-sha256:";
+constexpr const char* kKnowledgeEvidencePrefix = "local-knowledge-snapshot-sha256:";
 
-std::optional<std::string> sha256_regular_file(const std::filesystem::path& path) {
-    const QFileInfo info(QString::fromStdString(path.string()));
-    if (!info.exists() || !info.isFile() || info.isSymLink() ||
-        info.size() < 0 || info.size() > kMaxKnowledgeEvidenceBytes) return std::nullopt;
-    QFile file(info.absoluteFilePath());
-    if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
+std::optional<std::string> knowledge_snapshot_sha256(
+    const automind::ai::LocalKnowledgeStore& store) {
+    const auto records = store.records();
+    if (records.size() > 100000U) return std::nullopt;
     QCryptographicHash digest(QCryptographicHash::Sha256);
-    while (!file.atEnd()) {
-        const QByteArray chunk = file.read(64 * 1024);
-        if (chunk.isEmpty()) {
-            if (file.error() != QFileDevice::NoError) return std::nullopt;
-            break;
+    std::size_t totalBytes = 0U;
+    const auto addField = [&](const std::string& value) {
+        if (value.size() > static_cast<std::size_t>(kMaxKnowledgeEvidenceBytes) - totalBytes)
+            return false;
+        totalBytes += value.size();
+        const QByteArray length = QByteArray::number(
+            static_cast<qulonglong>(value.size()));
+        digest.addData(length);
+        digest.addData(":", 1);
+        digest.addData(value.data(), static_cast<qsizetype>(value.size()));
+        digest.addData("\n", 1);
+        return true;
+    };
+    for (const auto& record : records) {
+        if (!addField(std::to_string(static_cast<int>(record.kind))) ||
+            !addField(record.id) || !addField(record.title) ||
+            !addField(record.content) || !addField(record.source) ||
+            !addField(record.created_utc) ||
+            !addField(std::to_string(record.tags.size()))) return std::nullopt;
+        for (const auto& tag : record.tags) {
+            if (!addField(tag)) return std::nullopt;
         }
-        digest.addData(chunk);
     }
-    if (file.error() != QFileDevice::NoError) return std::nullopt;
     return digest.result().toHex().toStdString();
 }
 
@@ -428,7 +440,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         return;
     }
 
-    const auto sourceDigest = sha256_regular_file(knowledgeStore_->path());
+    const auto sourceDigest = knowledge_snapshot_sha256(*knowledgeStore_);
     if (!sourceDigest) {
         setStatus(status_ + QStringLiteral(
             " Self-Evolution: файл локальной базы знаний не прошёл проверку."));
@@ -499,7 +511,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             }
             const auto expectedDigest = knowledge_evidence_digest(goal);
             const auto currentDigest = knowledgeStore_
-                ? sha256_regular_file(knowledgeStore_->path()) : std::nullopt;
+                ? knowledge_snapshot_sha256(*knowledgeStore_) : std::nullopt;
             if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
                 return BackgroundJobOutcome::paused(
                     "Local knowledge source changed; a new evidence snapshot is required");
@@ -534,7 +546,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
                 return false;
             }
             const auto expectedDigest = knowledge_evidence_digest(goal);
-            const auto currentDigest = sha256_regular_file(knowledgeStore_->path());
+            const auto currentDigest = knowledge_snapshot_sha256(*knowledgeStore_);
             if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
                 verificationError = "Local knowledge source changed during index maintenance";
                 return false;
