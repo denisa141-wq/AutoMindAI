@@ -47,3 +47,54 @@ def test_signature_verification_fails_closed_for_unsupported_key(monkeypatch, tm
 
     monkeypatch.setattr(approval.serialization, "load_pem_public_key", reject_key)
     assert not approval.verify_signature(public_key, b"message", "c2lnbmF0dXJl")
+
+
+
+def test_source_change_approval_is_bound_to_exact_diff_and_operation(tmp_path: Path):
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    approval.generate_keys(private_key, public_key, b"test-only-password")
+
+    args = {
+        "repository": "denisa141-wq/AutoMindAI",
+        "base_sha": "a" * 40,
+        "head_sha": "b" * 40,
+        "diff_sha256": "c" * 64,
+        "files": ["src/learning/apsds_planner.cpp", "tests/apsds_planner_tests.cpp"],
+        "action": "apply",
+    }
+    message = approval.source_change_approval_message(**args)
+    signature = approval.sign(private_key, b"test-only-password", message)
+
+    assert approval.verify_source_change_approval(
+        public_key, **args, signature=signature
+    )
+    assert not approval.verify_source_change_approval(
+        public_key, **{**args, "diff_sha256": "d" * 64}, signature=signature
+    )
+    assert not approval.verify_source_change_approval(
+        public_key, **{**args, "head_sha": "e" * 40}, signature=signature
+    )
+    assert not approval.verify_source_change_approval(
+        public_key, **{**args, "action": "merge"}, signature=signature
+    )
+
+
+def test_source_change_approval_rejects_noncanonical_paths_and_invalid_shas():
+    import pytest
+
+    with pytest.raises(ValueError, match="unsafe"):
+        approval.source_change_approval_message(
+            "denisa141-wq/AutoMindAI", "a" * 40, "b" * 40,
+            "c" * 64, ["src/../main.cpp"]
+        )
+    with pytest.raises(ValueError, match="duplicates"):
+        approval.source_change_approval_message(
+            "denisa141-wq/AutoMindAI", "a" * 40, "b" * 40,
+            "c" * 64, ["src/main.cpp", "src/main.cpp"]
+        )
+    with pytest.raises(ValueError, match="full Git commit SHA"):
+        approval.source_change_approval_message(
+            "denisa141-wq/AutoMindAI", "a", "b" * 40,
+            "c" * 64, ["src/main.cpp"]
+        )
