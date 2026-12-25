@@ -29,7 +29,7 @@ int main() {
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root);
     const auto journal = root / "goals.log";
-    Policy policy{{"internal-maintenance"}, 5U, 2U};
+    Policy policy{{"internal-maintenance"}, 5U, 4U};
 
     PlanningEngine planner(policy, journal);
     std::string error;
