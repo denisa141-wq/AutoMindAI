@@ -135,6 +135,37 @@ class PyPIReleaseResolverTests(unittest.TestCase):
         with self.assertRaises(ResolutionError):
             _validate_https_url("https://files.pythonhosted.org/sample.whl", None)
 
+    def test_redirect_handler_rejects_nonstandard_and_malformed_ports(self) -> None:
+        from email.message import Message
+        from urllib.request import Request
+        from tools.dependency_release_resolver import AllowlistedRedirectHandler
+
+        handler = AllowlistedRedirectHandler({"files.pythonhosted.org"})
+        request = Request("https://files.pythonhosted.org/start")
+        headers = Message()
+        for target in (
+            "https://files.pythonhosted.org:8443/file.whl",
+            "https://files.pythonhosted.org:invalid/file.whl",
+            "http://files.pythonhosted.org/file.whl",
+            "https://user@files.pythonhosted.org/file.whl",
+        ):
+            with self.subTest(target=target), self.assertRaises(ResolutionError):
+                handler.redirect_request(request, None, 302, "Found", headers, target)
+
+    def test_redirect_handler_accepts_default_https_port(self) -> None:
+        from email.message import Message
+        from urllib.request import Request
+        from tools.dependency_release_resolver import AllowlistedRedirectHandler
+
+        handler = AllowlistedRedirectHandler({"files.pythonhosted.org"})
+        request = Request("https://files.pythonhosted.org/start")
+        redirected = handler.redirect_request(
+            request, None, 302, "Found", Message(),
+            "https://files.pythonhosted.org:443/file.whl",
+        )
+        self.assertIsNotNone(redirected)
+        self.assertEqual(redirected.full_url, "https://files.pythonhosted.org:443/file.whl")
+
     def test_rejects_non_https_or_credentials(self) -> None:
         with self.assertRaises(ResolutionError):
             _validate_https_url("http://files.pythonhosted.org/sample.whl",
