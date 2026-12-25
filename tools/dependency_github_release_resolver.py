@@ -22,7 +22,6 @@ from tools.dependency_release_resolver import (
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "assets" / "dependency_catalog.v1.json"
 API_HOSTS = {"api.github.com"}
-MAX_RELEASE_METADATA_BYTES = 20 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -66,6 +65,8 @@ def resolve_github_release(package: dict[str, Any], document: dict[str, Any],
     repository = config.get("repository")
     if not isinstance(repository, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
         raise ResolutionError("GitHub repository must be an explicit owner/repository pair")
+    if not isinstance(document, dict):
+        raise ResolutionError("GitHub release metadata root must be an object")
     if document.get("draft") is not False or document.get("prerelease") is not False:
         raise ResolutionError("Draft or prerelease GitHub releases are forbidden")
     version = _stable_version(document.get("tag_name"))
@@ -111,6 +112,11 @@ def resolve_github_release(package: dict[str, Any], document: dict[str, Any],
         if not isinstance(url, str):
             raise ResolutionError("Matched release asset URL is missing")
         host = _validate_https_url(url, config.get("asset_allowed_hosts", []))
+        from urllib.parse import urlparse
+        parsed_asset_url = urlparse(url)
+        expected_prefix = f"/{repository}/releases/download/{document['tag_name']}/"
+        if not parsed_asset_url.path.startswith(expected_prefix) or parsed_asset_url.path.rsplit("/", 1)[-1] != name:
+            raise ResolutionError("Release asset URL does not match the configured repository, tag and asset name")
         if not isinstance(content_type, str) or not content_type.strip():
             raise ResolutionError("Matched release asset content type is missing")
         matches.append(ResolvedReleaseAsset(
