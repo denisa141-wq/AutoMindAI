@@ -141,6 +141,21 @@ class ArtifactDownloaderTests(unittest.TestCase):
                 )
             self.assertEqual(list(Path(temp).iterdir()), [])
 
+    def test_rejects_existing_staging_directory_with_permissive_permissions(self) -> None:
+        if __import__("os").name != "posix":
+            self.skipTest("POSIX directory mode check is not applicable")
+        with tempfile.TemporaryDirectory() as temp:
+            staging = Path(temp) / "shared"
+            staging.mkdir(mode=0o755)
+            staging.chmod(0o755)
+            with self.assertRaisesRegex(ResolutionError, "permissions must be private"):
+                download_verified_artifact(
+                    self.URL, hashlib.sha256(self.BODY).hexdigest(), self.HOSTS,
+                    1024, staging, expected_size=len(self.BODY),
+                    opener=FakeOpener(error=AssertionError("network must not be used")),
+                )
+            self.assertEqual(list(staging.iterdir()), [])
+
     def test_rejects_symlink_staging_directory(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp) / "target"
