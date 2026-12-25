@@ -1,5 +1,6 @@
 #include "installer/install_executor.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <stdexcept>
 #include <vector>
@@ -53,10 +54,22 @@ int main() {
         InstallTransaction tx;
         std::vector<int> calls;
         auto ops = successful(calls);
+        ops.commit = []() -> bool { throw std::runtime_error("commit failed"); };
+        ops.rollback = [&] { calls.push_back(8); return true; };
+        assert(executor.execute(tx, ops) == InstallResult::OperationFailed);
+        assert(tx.stage() == TransactionStage::RolledBack);
+        assert(calls.back() == 8);
+        assert(std::count(calls.begin(), calls.end(), 8) == 1);
+    }
+    {
+        InstallTransaction tx;
+        std::vector<int> calls;
+        auto ops = successful(calls);
         ops.verify = []() -> bool { throw std::runtime_error("verify failed"); };
-        ops.rollback = [&] { calls.push_back(7); return false; };
+        ops.rollback = [&] { calls.push_back(8); return false; };
         assert(executor.execute(tx, ops) == InstallResult::RollbackFailed);
         assert(tx.stage() == TransactionStage::Failed);
+        assert(std::count(calls.begin(), calls.end(), 8) == 1);
     }
     {
         InstallTransaction tx;
