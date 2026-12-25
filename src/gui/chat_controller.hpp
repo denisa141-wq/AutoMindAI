@@ -98,6 +98,7 @@ private:
     std::unique_ptr<automind::learning::apsds::PlanningEngine> apsdsPlanner_;
     std::unique_ptr<automind::learning::apsds::JobBridge> apsdsJobBridge_;
     bool semanticEmbeddingLocal_{false};
+    bool semanticIndexReady_{false};
     QDateTime runtimeResourceObservedAt_;
     automind::runtime::ResourcePressure runtimeResourcePressureValue_{
         automind::runtime::ResourcePressure::Normal};
