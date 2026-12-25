@@ -66,8 +66,9 @@ constexpr const char* kKnowledgeIndexStepId = "rebuild-semantic-knowledge-index"
 constexpr const char* kKnowledgeEvidencePrefix = "local-knowledge-snapshot-sha256:";
 
 std::optional<std::string> knowledge_snapshot_sha256(
-    const std::vector<automind::ai::KnowledgeRecord>& records) {
-    if (records.size() > 100000U) return std::nullopt;
+    const std::vector<automind::ai::KnowledgeRecord>& records,
+    const std::string& embeddingProviderId) {
+    if (records.size() > 100000U || embeddingProviderId.empty()) return std::nullopt;
     QCryptographicHash digest(QCryptographicHash::Sha256);
     std::size_t totalBytes = 0U;
     const auto addField = [&](const std::string& value) {
@@ -82,6 +83,7 @@ std::optional<std::string> knowledge_snapshot_sha256(
         digest.addData("\n", 1);
         return true;
     };
+    if (!addField(embeddingProviderId)) return std::nullopt;
     for (const auto& record : records) {
         if (!addField(std::to_string(static_cast<int>(record.kind))) ||
             !addField(record.id) || !addField(record.title) ||
@@ -442,7 +444,8 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     }
 
     const auto records = knowledgeStore_->records();
-    const auto sourceDigest = knowledge_snapshot_sha256(records);
+    const auto embeddingProviderId = engine_->semantic_embedding_provider_id();
+    const auto sourceDigest = knowledge_snapshot_sha256(records, embeddingProviderId);
     if (!sourceDigest) {
         setStatus(status_ + QStringLiteral(
             " Self-Evolution: не удалось безопасно построить снимок локальной базы знаний."));
@@ -467,7 +470,12 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     std::sort(expectedVectorIds.begin(), expectedVectorIds.end());
     std::sort(actualVectorIds.begin(), actualVectorIds.end());
     std::sort(missingGraphIds.begin(), missingGraphIds.end());
-    const bool vectorDrift = actualVectorIds != expectedVectorIds;
+    const auto actualProviderIds = vectorIndex_->provider_ids();
+    const std::vector<std::string> expectedProviderIds = knowledgeCount == 0U
+        ? std::vector<std::string>{} : std::vector<std::string>{embeddingProviderId};
+    const bool providerDrift = actualProviderIds != expectedProviderIds;
+    const bool vectorDrift = actualVectorIds != expectedVectorIds || providerDrift ||
+        (knowledgeCount > 0U && vectorIndex_->dimensions() == 0U);
     const bool graphDrift = graphCount != records.size() || !missingGraphIds.empty();
     const bool indexDrift = vectorDrift || graphDrift;
 
@@ -478,7 +486,13 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         driftHash.addData(id.data(), static_cast<qsizetype>(id.size()));
         driftHash.addData("\n", 1);
     }
+    for (const auto& providerId : actualProviderIds) {
+        driftHash.addData(providerId.data(), static_cast<qsizetype>(providerId.size()));
+        driftHash.addData("\n", 1);
+    }
     const std::string graphCountText = std::to_string(graphCount);
+    const std::string vectorDimensionsText = std::to_string(vectorIndex_->dimensions());
+    driftHash.addData(vectorDimensionsText.data(), static_cast<qsizetype>(vectorDimensionsText.size()));
     driftHash.addData(graphCountText.data(), static_cast<qsizetype>(graphCountText.size()));
     for (const auto& id : missingGraphIds) {
         driftHash.addData(id.data(), static_cast<qsizetype>(id.size()));
@@ -588,7 +602,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             const auto currentRecords = knowledgeStore_
                 ? knowledgeStore_->records() : std::vector<automind::ai::KnowledgeRecord>{};
             const auto currentDigest = knowledgeStore_
-                ? knowledge_snapshot_sha256(currentRecords) : std::nullopt;
+                ? knowledge_snapshot_sha256(currentRecords, engine_->semantic_embedding_provider_id()) : std::nullopt;
             if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
                 std::string rejectError;
                 if (!apsdsPlanner_ || !apsdsPlanner_->reject_goal(goal.proposal.id, rejectError))
@@ -629,7 +643,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             }
             const auto expectedDigest = knowledge_evidence_digest(goal);
             const auto currentRecords = knowledgeStore_->records();
-            const auto currentDigest = knowledge_snapshot_sha256(currentRecords);
+            const auto currentDigest = knowledge_snapshot_sha256(currentRecords, engine_->semantic_embedding_provider_id());
             if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
                 std::string rejectError;
                 if (!apsdsPlanner_ || !apsdsPlanner_->reject_goal(goal.proposal.id, rejectError))
@@ -653,7 +667,13 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             auto actualVectorIds = vectorIndex_->record_ids();
             std::sort(expectedVectorIds.begin(), expectedVectorIds.end());
             std::sort(actualVectorIds.begin(), actualVectorIds.end());
+            const auto actualProviderIds = vectorIndex_->provider_ids();
+            const auto expectedProviderId = engine_->semantic_embedding_provider_id();
+            const std::vector<std::string> expectedProviderIds = expectedVectors == 0U
+                ? std::vector<std::string>{} : std::vector<std::string>{expectedProviderId};
             if (actualVectorIds != expectedVectorIds ||
+                actualProviderIds != expectedProviderIds ||
+                (expectedVectors > 0U && vectorIndex_->dimensions() == 0U) ||
                 knowledgeGraph_->node_count() != currentRecords.size()) {
                 verificationError = "Independent QA found missing, stale, or unexpected vector records or graph nodes";
                 return false;
