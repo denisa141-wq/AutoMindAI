@@ -109,10 +109,11 @@ def _write_member(source: BinaryIO, target: Path, expected_size: int,
     return written
 
 
-def _extract_zip(archive: Path, root: Path) -> int:
+def _extract_zip(archive: BinaryIO, root: Path) -> int:
     total = 0
     seen: dict[str, str] = {}
     files: set[str] = set()
+    archive.seek(0)
     with zipfile.ZipFile(archive) as source:
         infos = source.infolist()
         if not infos or len(infos) > MAX_ENTRIES:
@@ -150,14 +151,14 @@ def _extract_zip(archive: Path, root: Path) -> int:
     return len(infos)
 
 
-def _extract_tar(archive: Path, root: Path) -> int:
+def _extract_tar(archive: BinaryIO, root: Path, compressed_size: int) -> int:
     total = 0
     count = 0
     seen: dict[str, str] = {}
     files: set[str] = set()
-    compressed_size = archive.stat().st_size
+    archive.seek(0)
     # Streaming mode avoids materializing an attacker-controlled member table.
-    with tarfile.open(archive, mode="r|*") as source:
+    with tarfile.open(fileobj=archive, mode="r|*") as source:
         for member in source:
             count += 1
             if count > MAX_ENTRIES:
@@ -189,22 +190,42 @@ def _extract_tar(archive: Path, root: Path) -> int:
         raise ValueError("invalid TAR entry count")
     return count
 
-def safe_extract(archive: Path, destination: Path, archive_format: str | None = None) -> int:
-    """Extract ZIP or TAR/TAR.GZ into a new destination, publishing atomically.
+def safe_extract(archive: Path | BinaryIO, destination: Path, archive_format: str | None = None) -> int:
+    """Extract ZIP or TAR/TAR.GZ from a path or an already-open seekable stream.
 
-    Only regular files and directories are accepted. Symlinks, hardlinks, device
-    nodes, FIFOs, path traversal, Windows device names, duplicates, and oversized
-    expansions fail closed. On any failure, the private staging tree is removed.
+    When passed a stream, this function uses that exact open file description
+    throughout format detection and extraction; callers can hash and rewind the
+    same descriptor first to avoid path-replacement races.
     """
-    archive = Path(archive)
-    if archive.is_symlink() or not archive.is_file():
-        raise ValueError("archive must be a regular, non-symlink file")
-    fmt = (archive_format or ("zip" if zipfile.is_zipfile(archive) else "tar")).lower()
+    owns_stream = isinstance(archive, (str, Path))
+    stream: BinaryIO
+    compressed_size: int
+    if owns_stream:
+        path = Path(archive)
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("archive must be a regular, non-symlink file")
+        compressed_size = path.stat().st_size
+        stream = path.open("rb")
+    else:
+        stream = archive
+        if not hasattr(stream, "seek") or not hasattr(stream, "read"):
+            raise ValueError("archive stream must be seekable and readable")
+        current = stream.tell()
+        stream.seek(0, os.SEEK_END)
+        compressed_size = stream.tell()
+        stream.seek(current)
+    fmt = (archive_format or "").lower()
+    if not fmt:
+        stream.seek(0)
+        fmt = "zip" if stream.read(4).startswith(b"PK\\x03\\x04") else "tar"
     if fmt not in {"zip", "tar", "tar.gz", "tgz"}:
+        if owns_stream:
+            stream.close()
         raise ValueError("unsupported archive format")
     final, staging = _prepare_destination(Path(destination))
     try:
-        count = _extract_zip(archive, staging) if fmt == "zip" else _extract_tar(archive, staging)
+        stream.seek(0)
+        count = _extract_zip(stream, staging) if fmt == "zip" else _extract_tar(stream, staging, compressed_size)
         if final.exists() or final.is_symlink():
             raise ValueError("destination appeared during extraction")
         os.rename(staging, final)
@@ -212,6 +233,9 @@ def safe_extract(archive: Path, destination: Path, archive_format: str | None = 
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
         raise
+    finally:
+        if owns_stream:
+            stream.close()
 
 
 def main() -> int:
