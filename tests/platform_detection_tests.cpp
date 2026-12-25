@@ -1,5 +1,9 @@
 #include "installer/platform_detection.hpp"
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 #include <cassert>
 
 using namespace automind::installer;
