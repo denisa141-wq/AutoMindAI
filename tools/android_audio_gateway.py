@@ -163,9 +163,32 @@ def _bearer(headers) -> str | None:
     return token if _TOKEN_RE.fullmatch(token) else None
 
 
+class ConnectionLimiter:
+    """Atomic fail-fast connection admission; excess sockets are never queued."""
+    def __init__(self, limit: int):
+        if not 1 <= limit <= 32:
+            raise ValueError("connection limit must be between 1 and 32")
+        self._limit = limit
+        self._active = 0
+        self._lock = asyncio.Lock()
+
+    async def try_acquire(self) -> bool:
+        async with self._lock:
+            if self._active >= self._limit:
+                return False
+            self._active += 1
+            return True
+
+    async def release(self) -> None:
+        async with self._lock:
+            if self._active <= 0:
+                raise RuntimeError("connection limiter release without acquisition")
+            self._active -= 1
+
+
 async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
                               transcriber: Transcriber | None, output_dir: Path,
-                              max_connections: asyncio.Semaphore) -> None:
+                              max_connections: ConnectionLimiter) -> None:
     # Authenticate before accepting or reading any audio data.
     token = _bearer(websocket.headers)
     if verifier is None or transcriber is None or token is None:
@@ -259,7 +282,7 @@ async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
     finally:
         if assembler is not None:
             assembler.cancel()
-        max_connections.release()
+        await max_connections.release()
 
 
 def create_app(verifier: BearerTokenVerifier | None = None,
@@ -274,7 +297,7 @@ def create_app(verifier: BearerTokenVerifier | None = None,
     destination.mkdir(parents=True, exist_ok=True, mode=0o700)
     if destination.is_symlink() or not destination.is_dir():
         raise ValueError("Audio temporary path must be a regular directory")
-    capacity = asyncio.Semaphore(max_connections)
+    capacity = ConnectionLimiter(max_connections)
     try:
         from fastapi import FastAPI, WebSocket
     except ImportError as exc:
