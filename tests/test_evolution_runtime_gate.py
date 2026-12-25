@@ -234,3 +234,19 @@ def test_unsupported_platform_file_open_fails_closed(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "supports_dir_fd", set())
     with pytest.raises(RuntimeGateUnavailable, match="descriptor-relative"):
         assert_idle(state, now=110)
+
+
+def test_read_fallback_without_no_follow_flag(tmp_path, monkeypatch):
+    state = tmp_path / "state"
+    publish_status(
+        state,
+        app_active=True,
+        user_interacting=False,
+        diagnostics_active=False,
+        resource_pressure="none",
+        background_allowed=True,
+        observed_at=100,
+    )
+    # Simulate platforms such as Windows where os.O_NOFOLLOW is not exposed.
+    monkeypatch.delattr("os.O_NOFOLLOW", raising=False)
+    assert_idle(state, now=110)
