@@ -119,8 +119,10 @@ def read_status(state: Path, *, now: float | None = None,
 
     directory_descriptor = _open_state_directory(Path(state))
     file_descriptor = None
+    # O_NOFOLLOW is unavailable on Windows; the fallback path below uses
+    # normalized-path and opened-inode checks instead of referencing it directly.
     flags = (
-        os.O_RDONLY | os.O_NOFOLLOW |
+        os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) |
         getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0)
     )
     try:
