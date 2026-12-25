@@ -70,6 +70,37 @@ int main() {
     assert(restored.find(*second).has_value());
     }
 
+    // State and lock paths must not follow symlinks/reparse points.
+    const auto link_root = root / "secure-open";
+    fs::create_directories(link_root, ec);
+    assert(!ec);
+    const auto outside_state = root / "outside-state.dat";
+    {
+        std::ofstream out(outside_state, std::ios::binary | std::ios::trunc);
+        out << "AUTOMINDAI_LEARNING_JOBS\\t1\\n";
+    }
+    const auto linked_state = link_root / "linked-state.dat";
+    fs::create_symlink(outside_state, linked_state, ec);
+    if (!ec) {
+        BackgroundJobStore linked(linked_state);
+        assert(!linked.load(&error));
+        fs::remove(linked_state, ec);
+    }
+
+    const auto lock_state = link_root / "lock-state.dat";
+    const auto outside_lock = root / "outside-lock.dat";
+    {
+        std::ofstream out(outside_lock, std::ios::binary | std::ios::trunc);
+        out << "lock target";
+    }
+    const auto lock_link = fs::path(lock_state.string() + ".lock");
+    fs::create_symlink(outside_lock, lock_link, ec);
+    if (!ec) {
+        BackgroundJobStore linked_lock(lock_state);
+        assert(!linked_lock.load(&error));
+        fs::remove(lock_link, ec);
+    }
+
     fs::remove_all(root, ec);
     return 0;
 }
