@@ -58,6 +58,7 @@ DiscoveryReport GoalDiscoveryEngine::discover(
         bool invalid{false};
     };
     std::unordered_map<CandidateKey, Aggregate, CandidateKeyHash> aggregates;
+    std::unordered_set<std::string> globally_seen_signal_ids;
 
     for (const auto& signal : signals) {
         const bool timestamp_valid =
@@ -81,20 +82,31 @@ DiscoveryReport GoalDiscoveryEngine::discover(
             continue;
         }
 
+        if (!globally_seen_signal_ids.insert(signal.signal_id).second) {
+            ++report.rejected_signals;
+            continue;
+        }
         std::string verification_error;
-        if (!verifier(signal, verification_error)) {
+        bool verified = false;
+        try {
+            verified = verifier(signal, verification_error);
+        } catch (...) {
+            verified = false;
+        }
+        if (!verified) {
             ++report.rejected_signals;
             continue;
         }
 
         CandidateKey key{signal.domain, signal.subject_key};
         auto& aggregate = aggregates[key];
-        if (!aggregate.signal_ids.insert(signal.signal_id).second ||
-            !aggregate.sources.insert(signal.source_id).second ||
-            !aggregate.independence_groups.insert(signal.independence_group).second) {
+        if (aggregate.sources.contains(signal.source_id) ||
+            aggregate.independence_groups.contains(signal.independence_group)) {
             ++report.rejected_signals;
             continue;
         }
+        aggregate.sources.insert(signal.source_id);
+        aggregate.independence_groups.insert(signal.independence_group);
         if (aggregate.goal.evidence.empty()) {
             aggregate.goal.domain = signal.domain;
             aggregate.goal.subject_key = signal.subject_key;
