@@ -12,6 +12,15 @@
 #include <thread>
 
 using namespace automind::learning;
+
+namespace automind::learning {
+struct BackgroundJobServiceTestAccess {
+    static BackgroundWorkDecision apply_runtime_context(
+        BackgroundJobService& service, const BackgroundWorkContext& context) noexcept {
+        return BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
+    }
+};
+} // namespace automind::learning
 using namespace automind::runtime;
 using namespace std::chrono_literals;
 
@@ -28,7 +37,7 @@ int main() {
         context.enabled = true;
         context.resource_pressure = ResourcePressure::Normal;
         context.heavy_tasks_allowed = true;
-        return service.apply_runtime_context(context).may_run;
+        return BackgroundJobServiceTestAccess::apply_runtime_context(service, context).may_run;
     };
 
     {
@@ -300,29 +309,29 @@ int main() {
         context.enabled = true;
         context.resource_pressure = ResourcePressure::Normal;
         context.heavy_tasks_allowed = true;
-        auto decision = service.apply_runtime_context(context);
+        auto decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(!decision.may_run);
         assert(decision.reason == BackgroundPauseReason::RuntimeContextUnvalidated);
         assert(!service.enabled());
 
         context.runtime_context_validated = true;
-        decision = service.apply_runtime_context(context);
+        decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(decision.may_run);
         assert(service.enabled());
 
         // A missing/stale runtime sample must revoke the previous admission.
         context.runtime_context_validated = false;
-        decision = service.apply_runtime_context(context);
+        decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(!decision.may_run);
         assert(decision.reason == BackgroundPauseReason::RuntimeContextUnvalidated);
         assert(!service.enabled());
 
         context.runtime_context_validated = true;
-        decision = service.apply_runtime_context(context);
+        decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(decision.may_run && service.enabled());
 
         context.foreground_busy = true;
-        decision = service.apply_runtime_context(context);
+        decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(!decision.may_run);
         assert(decision.reason == BackgroundPauseReason::ForegroundBusy);
         assert(!service.enabled());
@@ -331,25 +340,25 @@ int main() {
 
         context.foreground_busy = false;
         context.vehicle_diagnostics_active = true;
-        decision = service.apply_runtime_context(context);
+        decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(!decision.may_run);
         assert(decision.reason == BackgroundPauseReason::VehicleDiagnosticsActive);
 
         context.vehicle_diagnostics_active = false;
         context.resource_pressure = ResourcePressure::Severe;
-        decision = service.apply_runtime_context(context);
+        decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(!decision.may_run);
         assert(decision.reason == BackgroundPauseReason::ResourcePressure);
 
         context.resource_pressure = ResourcePressure::Normal;
         context.heavy_task = true;
         context.heavy_tasks_allowed = false;
-        decision = service.apply_runtime_context(context);
+        decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(!decision.may_run);
         assert(decision.reason == BackgroundPauseReason::HeavyTaskNotAllowed);
 
         context.heavy_tasks_allowed = true;
-        decision = service.apply_runtime_context(context);
+        decision = BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
         assert(decision.may_run && service.enabled());
         service.pause();
         assert(!service.enabled());
