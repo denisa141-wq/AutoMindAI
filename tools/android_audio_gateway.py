@@ -265,7 +265,7 @@ def create_app(verifier: BearerTokenVerifier | None = None,
         raise ValueError("Audio temporary path must be a regular directory")
     capacity = asyncio.Semaphore(max_connections)
     try:
-        from fastapi import FastAPI
+        from fastapi import FastAPI, WebSocket
     except ImportError as exc:
         raise RuntimeError("FastAPI is required to construct the Android audio ASGI app") from exc
 
@@ -287,8 +287,11 @@ def create_app(verifier: BearerTokenVerifier | None = None,
     async def health():
         return {"ok": True, "authenticated_audio_configured": verifier is not None and transcriber is not None}
 
-    @app.websocket("/v1/android/audio")
     async def android_audio(websocket):
         await handle_audio_socket(websocket, verifier, transcriber, destination, capacity)
 
+    # FastAPI resolves endpoint annotations from module globals. Set the concrete
+    # WebSocket type after definition while keeping the framework import lazy.
+    android_audio.__annotations__["websocket"] = WebSocket
+    app.websocket("/v1/android/audio")(android_audio)
     return app
