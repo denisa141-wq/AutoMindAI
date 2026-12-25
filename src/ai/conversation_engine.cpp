@@ -349,7 +349,7 @@ StoreResult ConversationEngine::add_knowledge(KnowledgeRecord record) {
     const auto indexed_record = record;
     const auto saved = knowledge_store_->upsert(std::move(record));
     if (!saved.success || !retrieval_pipeline_) return saved;
-    const auto graph_sync = retrieval_pipeline_->sync_graph(*knowledge_store_);
+    const auto graph_sync = retrieval_pipeline_->sync_graph(*knowledge_store_, cancellation);
     const auto indexed = retrieval_pipeline_->index_record(indexed_record);
     if (!graph_sync.success || !indexed.success) {
         std::string warning = "Knowledge saved; ";
