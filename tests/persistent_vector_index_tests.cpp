@@ -21,6 +21,8 @@ void run() {
     require(index.upsert({"r1", "embed-v1", {1.0F, 0.0F}}).success, "insert r1");
     require(index.upsert({"r2", "embed-v1", {0.0F, 1.0F}}).success, "insert r2");
     const auto initialIds = index.record_ids();
+    require(index.provider_ids() == std::vector<std::string>{"embed-v1"},
+        "vector index exposes provider identity");
     require(initialIds.size() == 2 && initialIds[0] == "r1" && initialIds[1] == "r2",
         "vector index exposes exact indexed record identifiers");
     require(!index.upsert({"r3", "embed-v1", {1.0F}}).success,
@@ -50,6 +52,8 @@ void run() {
     };
     require(loaded.replace_all(replacement).success, "atomically replace vector cache");
     const auto replacementIds = loaded.record_ids();
+    require(loaded.provider_ids() == std::vector<std::string>{"embed-v2"},
+        "provider identity follows atomic cache replacement");
     require(replacementIds.size() == 2 && replacementIds[0] == "r3" &&
         replacementIds[1] == "r4", "record identifiers track atomic replacement");
     hits = loaded.search("embed-v2", {1.0F, 0.0F}, 2);
