@@ -53,9 +53,6 @@ public:
 
     [[nodiscard]] bool restore(std::string& error);
     [[nodiscard]] bool submit(Proposal proposal, std::string& error);
-    [[nodiscard]] bool authorize(const std::string& goal_id,
-                                 const std::string& step_id,
-                                 std::string& error);
     [[nodiscard]] bool mark_completed(const std::string& goal_id,
                                       const std::string& step_id,
                                       std::string& error);
