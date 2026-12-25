@@ -525,7 +525,15 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             return goal.status == GoalStatus::Completed && digest &&
                 *digest == *sourceDigest;
         });
-    if (!indexDrift && snapshotPreviouslyVerified) return;
+    if (!indexDrift && snapshotPreviouslyVerified) {
+        if (activeGoalId && !apsdsPlanner_->reject_goal(*activeGoalId, error)) {
+            setStatus(status_ + QStringLiteral(" Self-Evolution не смог закрыть уже выполненную цель: ") +
+                QString::fromStdString(error));
+            apsdsPlanner_.reset();
+            return;
+        }
+        return;
+    }
 
     Proposal proposal;
     proposal.id = activeGoalId.value_or(
