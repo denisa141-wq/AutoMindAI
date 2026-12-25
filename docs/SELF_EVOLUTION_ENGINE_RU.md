@@ -27,3 +27,6 @@ The cooperative daemon loop waits for a fresh idle heartbeat before each trusted
 
 
 APSDS execution is now bridged to the existing durable `BackgroundJobStore` and `BackgroundJobService`. Only explicitly registered native handlers receive reversible internal steps, and they execute under the existing global `ResourceTaskScheduler` memory lease and cooperative stop token. The bridge records step completion in the planner journal before the durable job transition, handles replay idempotently, and does not enqueue external, irreversible, or safety-critical steps. Those remain blocked until the Ed25519 verifier is wired into the runtime authorization path.
+
+
+The exact-diff owner-approval verifier recomputes the diff from the current clean Git worktree, confirms that the approved head is the checked-out HEAD and that base is its ancestor, verifies the GitHub origin identity, then checks the Ed25519 signature. A signature for a stale head, another repository, another diff, or another action is rejected. Verification only authorizes the exact operation; it does not itself write files or merge a pull request.
