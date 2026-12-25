@@ -49,6 +49,8 @@ void test_sync_and_relations(const std::filesystem::path& dir) {
     cancelledSync.request_stop();
     require(!graph.sync_nodes(store, cancelledSync.get_token()).success,
         "Cancelled graph synchronization must not mutate the graph");
+    require(graph.node_count() == 3 && graph.contains_node("engine"),
+        "Cancelled graph synchronization preserves the existing graph state");
     require(graph.node_count() == 3, "Unexpected node count");
 
     require(graph.add_relation({"engine", "turbo", KnowledgeRelationKind::PartOf, 0.9, "test"}).success,
