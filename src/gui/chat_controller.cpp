@@ -552,21 +552,24 @@ void ChatController::initializeSelfEvolutionMaintenance() {
                 return false;
             }
             const auto currentRecords = knowledgeStore_->records();
-            const auto expectedVectors = static_cast<std::size_t>(std::count_if(
-                currentRecords.begin(), currentRecords.end(), [](const auto& record) {
-                    return record.kind == automind::ai::RecordKind::Knowledge;
-                }));
             std::unordered_set<std::string> recordIds;
+            std::vector<std::string> expectedVectorIds;
+            expectedVectorIds.reserve(currentRecords.size());
             for (const auto& record : currentRecords) {
                 if (record.id.empty() || !recordIds.insert(record.id).second ||
                     !knowledgeGraph_->contains_node(record.id)) {
                     verificationError = "Independent QA found invalid records or missing graph nodes";
                     return false;
                 }
+                if (record.kind == automind::ai::RecordKind::Knowledge)
+                    expectedVectorIds.push_back(record.id);
             }
-            if (vectorIndex_->size() != expectedVectors ||
+            auto actualVectorIds = vectorIndex_->record_ids();
+            std::sort(expectedVectorIds.begin(), expectedVectorIds.end());
+            std::sort(actualVectorIds.begin(), actualVectorIds.end());
+            if (actualVectorIds != expectedVectorIds ||
                 knowledgeGraph_->node_count() != currentRecords.size()) {
-                verificationError = "Independent QA found semantic vector or graph count mismatch";
+                verificationError = "Independent QA found missing, stale, or unexpected vector records or graph nodes";
                 return false;
             }
             return true;
