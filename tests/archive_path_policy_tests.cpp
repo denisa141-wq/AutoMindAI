@@ -24,6 +24,9 @@ int main() {
     assert(!is_safe_archive_entry("NUL"));
     assert(!is_safe_archive_entry("con.txt"));
     assert(!is_safe_archive_entry("folder/COM1.log"));
+    assert(!is_safe_archive_entry("com9"));
+    assert(!is_safe_archive_entry("folder/lPt1.txt"));
+    assert(!is_safe_archive_entry("aux.log"));
     assert(!is_safe_archive_entry("trailing-dot."));
     assert(!is_safe_archive_entry("trailing-space "));
 
