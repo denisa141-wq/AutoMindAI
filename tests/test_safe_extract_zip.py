@@ -136,6 +136,24 @@ class SafeArchiveExtractionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 safe_extract(link, root / "other", "zip")
 
+    def test_normalizes_truncated_zip_and_tar_errors_and_cleans_staging(self):
+        malformed_archives = (
+            ("broken.zip", b"PK\x03\x04truncated", "zip"),
+            ("broken.tar", b"not a valid tar archive", "tar"),
+            # Auto-detection must not leak tarfile.ReadError for a damaged ZIP.
+            ("damaged.zip", b"PK\x03\x04truncated", None),
+        )
+        for filename, payload, archive_format in malformed_archives:
+            with self.subTest(filename=filename, archive_format=archive_format), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                archive = root / filename
+                archive.write_bytes(payload)
+                destination = root / "out"
+                with self.assertRaisesRegex(ValueError, "malformed or truncated"):
+                    safe_extract(archive, destination, archive_format)
+                self.assertFalse(destination.exists())
+                self.assertEqual(list(root.glob(".automindai-extract-*")), [])
+
     def test_rejects_unsupported_archive_format(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
