@@ -1,5 +1,6 @@
 #include "learning/apsds_planner.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
