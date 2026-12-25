@@ -35,6 +35,9 @@ int main() {
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);
 
+    // Windows does not permit deleting files while the store/planner objects
+    // still hold their file handles. Keep all file-owning objects in this scope.
+    {
     BackgroundJobStore store(root / "jobs.state");
     std::string error;
     assert(store.load(&error));
@@ -146,6 +149,7 @@ int main() {
     }
 
     service.stop();
+    }
     std::filesystem::remove_all(root, ec);
     assert(!ec);
     return 0;
