@@ -363,7 +363,8 @@ VectorIndexResult ConversationEngine::rebuild_semantic_knowledge_index(
     if (cancellation.stop_requested()) return {false, "Semantic index rebuild cancelled"};
     const auto vectors = retrieval_pipeline_->rebuild_index(*knowledge_store_, cancellation);
     if (!vectors.success) return vectors;
-    if (cancellation.stop_requested()) return {false, "Semantic index rebuild cancelled before graph synchronization"};
+    // The vector cache has now been atomically replaced. Finish graph synchronization
+    // before honoring a newly requested pause so the two derived stores stay consistent.
     const auto graph_sync = retrieval_pipeline_->sync_graph(*knowledge_store_);
     if (!graph_sync.success) return {false, "Knowledge graph sync failed: " + graph_sync.error};
     if (cancellation.stop_requested()) return {false, "Semantic index rebuild cancelled after graph synchronization"};
