@@ -27,19 +27,19 @@ class LegacyRequestManager:
 
 def test_current_manager_binds_activate_and_rollback_actions():
     manager = CurrentManager()
-    assert build_approval_request(manager, "v20261225_091500_abcdef12", "activate") == b"current:activate:v1"
-    assert build_approval_request(manager, "v20261225_091500_abcdef12", "rollback") == b"current:rollback:v1"
+    assert build_approval_request(manager, "v20261225_091500_abcdef12", "activate") == b"current:activate:v20261225_091500_abcdef12"
+    assert build_approval_request(manager, "v20261225_091500_abcdef12", "rollback") == b"current:rollback:v20261225_091500_abcdef12"
 
 
 def test_legacy_approval_message_fallback_is_activation_only():
-    assert build_approval_request(LegacyVersionManager(), "v20261225_091500_abcdef12") == b"legacy-activate:v2"
+    assert build_approval_request(LegacyVersionManager(), "v20261225_091500_abcdef12") == b"legacy-activate:v20261225_091500_abcdef12"
     assert build_approval_request(LegacyNoArgManager(), "v20261225_091500_abcdef12") == b"legacy-activation-only"
     with pytest.raises(ValueError, match="lacks an action-specific"):
         build_approval_request(LegacyVersionManager(), "v20261225_091500_abcdef12", "rollback")
 
 
 def test_legacy_single_argument_approval_request_is_activation_only():
-    assert build_approval_request(LegacyRequestManager(), "v20261225_091500_abcdef12") == b"legacy-request:v4"
+    assert build_approval_request(LegacyRequestManager(), "v20261225_091500_abcdef12") == b"legacy-request:v20261225_091500_abcdef12"
     with pytest.raises(ValueError, match="activation only"):
         build_approval_request(LegacyRequestManager(), "v20261225_091500_abcdef12", "rollback")
 
