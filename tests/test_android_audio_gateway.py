@@ -120,22 +120,17 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(socket.closed[0], 1008)
 
     async def test_session_expiry_is_checked_before_each_audio_frame(self):
-        import time
-        principal = GATEWAY.AudioPrincipal("12345678-1234-4234-8234-123456789abc", "session-1", time.time() + 0.02)
+        from unittest.mock import patch
+        principal = GATEWAY.AudioPrincipal("12345678-1234-4234-8234-123456789abc", "session-1", 75)
         class ExpiringVerifier:
             async def verify(self, token): return principal
-        class ExpiringSocket(FakeSocket):
-            async def receive(self):
-                item = await super().receive()
-                if item.get("bytes") is not None:
-                    await asyncio.sleep(0.03)
-                return item
         start = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.start","session_id":"session-1","request_id":"r3","encoding":"pcm_s16le","sample_rate_hz":16000,"channels":1})
-        socket = ExpiringSocket({"authorization":"Bearer " + "a"*32}, [
+        socket = FakeSocket({"authorization":"Bearer " + "a"*32}, [
             {"type":"websocket.receive","text":start},
             {"type":"websocket.receive","bytes":b"\\0\\0"*800},
         ])
-        await GATEWAY.handle_audio_socket(socket, ExpiringVerifier(), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+        with patch.object(GATEWAY.time, "time", side_effect=[50, 50, 100]):
+            await GATEWAY.handle_audio_socket(socket, ExpiringVerifier(), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
         self.assertEqual(socket.closed[0], 1008)
 
     async def test_invalid_authorization_header_is_rejected(self):
