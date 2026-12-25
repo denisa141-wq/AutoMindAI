@@ -111,6 +111,7 @@ android/app/src/main/AndroidManifest.xml
 android/app/src/main/cpp/CMakeLists.txt
 android/app/src/main/cpp/automindai_llama_jni.cpp
 android/app/src/main/java/com/automindai/AndroidAudioIngressContract.kt
+android/app/src/main/java/com/automindai/AndroidPcmAudioRecorder.kt
 android/app/src/main/java/com/automindai/AndroidSpeechPresentationContract.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
@@ -140,6 +141,7 @@ android/app/src/main/res/values/ids.xml
 android/app/src/main/res/values/styles.xml
 android/app/src/main/res/xml/network_security_config.xml
 android/app/src/test/java/com/automindai/AndroidAudioIngressContractTest.kt
+android/app/src/test/java/com/automindai/AndroidPcmAudioRecorderTest.kt
 android/app/src/test/java/com/automindai/AndroidSpeechPresentationContractTest.kt
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
