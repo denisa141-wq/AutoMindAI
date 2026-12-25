@@ -940,7 +940,7 @@ if(BUILD_TESTING AND AUTOMINDAI_BUILD_QT_TRAINING_TESTS AND
     add_test(NAME training_orchestrator_contract_tests COMMAND training_orchestrator_contract_tests)
 endif()
 
-if(BUILD_TESTING AND Qt6Network_FOUND)
+if(BUILD_TESTING AND Qt6Network_FOUND AND TARGET Qt6::Gui)
     add_executable(chat_controller_qt_test
         tests/chat_controller_qt_test.cpp
         src/gui/chat_controller.cpp
@@ -952,7 +952,7 @@ if(BUILD_TESTING AND Qt6Network_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
     )
     target_link_libraries(chat_controller_qt_test PRIVATE
-        Qt6::Core Qt6::Network automind_qt_transport
+        Qt6::Core Qt6::Gui Qt6::Network automind_qt_transport
     )
     automindai_enable_warnings(chat_controller_qt_test)
     add_test(NAME chat_controller_qt_test COMMAND chat_controller_qt_test)
