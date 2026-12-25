@@ -70,7 +70,8 @@
         ],
         "asset_patterns": {
           "windows": {
-            "x64": "onnxruntime-win-x64-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip"
+            "x64": "onnxruntime-win-x64-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip",
+            "arm64": "onnxruntime-win-arm64-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip"
           },
           "linux": {
             "x64": "onnxruntime-linux-x64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz",
@@ -224,16 +225,12 @@
           "release-assets.githubusercontent.com"
         ],
         "asset_patterns": {
-          "windows": {
-            "x64": "qdrant-x86_64-pc-windows-msvc\\.zip"
-          },
           "linux": {
             "x64": "qdrant-x86_64-unknown-linux-gnu\\.tar\\.gz",
-            "arm64": "qdrant-aarch64-unknown-linux-gnu\\.tar\\.gz"
+            "arm64": "qdrant-aarch64-unknown-linux-musl\\.tar\\.gz"
           },
           "macos": {
-            "x64": "qdrant-x86_64-apple-darwin\\.tar\\.gz",
-            "arm64": "qdrant-aarch64-apple-darwin\\.tar\\.gz"
+            "x64": "qdrant-x86_64-apple-darwin\\.tar\\.gz"
           }
         }
       }
