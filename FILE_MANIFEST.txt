@@ -717,6 +717,7 @@ tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
+tests/test_evolution_daemon.py
 tests/test_evolution_exact_diff.py
 tests/test_evolution_model_request.py
 tests/test_evolution_runtime_gate.py
@@ -838,6 +839,7 @@ tools/ci/run_anatomy_stl_import_audit.py
 tools/cleanup_repo.sh
 tools/compose_blender_prototype_panels.py
 tools/create_avatar_preview_gif.py
+tools/evolution/daemon.py
 tools/evolution/exact_diff.py
 tools/evolution/model_request.py
 tools/evolution/runtime_gate.py
