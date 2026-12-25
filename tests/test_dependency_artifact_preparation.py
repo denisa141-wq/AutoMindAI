@@ -89,6 +89,30 @@ class DependencyArtifactPreparationTests(unittest.TestCase):
             )
         self.assertFalse(destination.exists())
 
+    def test_path_replacement_after_verification_cannot_change_extracted_bytes(self):
+        destination = self.root / "installed-after-race"
+        replacement = self.root / "replacement.zip"
+        with zipfile.ZipFile(replacement, "w") as bundle:
+            bundle.writestr("bin/tool.txt", "attacker-controlled")
+
+        from tools.safe_extract_zip import safe_extract as real_safe_extract
+
+        def replace_path_then_extract(stream, target, archive_format=None):
+            self.archive.unlink()
+            self.archive.write_bytes(replacement.read_bytes())
+            return real_safe_extract(stream, target, archive_format)
+
+        with patch(
+            "tools.dependency_artifact_preparation.safe_extract",
+            side_effect=replace_path_then_extract,
+        ):
+            verify_and_extract_artifact(
+                self.archive, self.metadata, self.signature, "publisher-1",
+                self.keyring, destination,
+            )
+
+        self.assertEqual((destination / "bin" / "tool.txt").read_text(), "verified")
+
     def test_symlink_artifact_is_rejected(self):
         link = self.root / "linked.zip"
         link.symlink_to(self.archive)
