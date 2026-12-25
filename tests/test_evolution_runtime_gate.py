@@ -247,7 +247,7 @@ def test_read_fails_closed_without_no_follow_flag(tmp_path, monkeypatch):
         background_allowed=True,
         observed_at=100,
     )
-    # Platforms without O_NOFOLLOW cannot safely pin every path component.
-    monkeypatch.delattr("os.O_NOFOLLOW", raising=False)
+    # Simulate an OS that does not expose the no-follow open primitive.
+    monkeypatch.setattr("tools.evolution.runtime_gate._O_NOFOLLOW", None)
     with pytest.raises(RuntimeGateUnavailable, match="descriptor-relative"):
         assert_idle(state, now=110)
