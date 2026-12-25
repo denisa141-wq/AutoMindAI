@@ -19,10 +19,10 @@ bool rollback(InstallTransaction& transaction,
         return false;
     }
     const bool restored = invoke(operations.rollback);
-    if (!transaction.advance(TransactionStage::RolledBack)) {
+    if (!restored) {
         return false;
     }
-    return restored;
+    return transaction.advance(TransactionStage::RolledBack);
 }
 
 } // namespace
