@@ -101,20 +101,27 @@ std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
         if (protected_risk(goal.proposal.risk) || next->requires_approval ||
             next->approved) continue;
         const auto workspace = workspace_for(goal.proposal.id, next->id);
-        const auto existing = std::find_if(
-            existing_jobs.begin(), existing_jobs.end(),
-            [&](const LearningJob& job) {
-                return job.kind == LearningJobKind::CodeAnalysis &&
-                       job.workspace_relative == workspace &&
-                       job.state != LearningJobState::Cancelled;
-            });
-        if (existing != existing_jobs.end()) {
+        const LearningJob* existing = nullptr;
+        for (const auto& job : existing_jobs) {
+            if (job.kind != LearningJobKind::CodeAnalysis ||
+                job.workspace_relative != workspace ||
+                job.state == LearningJobState::Cancelled) continue;
+            if (existing != nullptr) {
+                if (error) *error = "Multiple durable jobs map to one APSDS step";
+                return std::nullopt;
+            }
+            existing = &job;
+        }
+        if (existing != nullptr) {
             // Failed jobs are retryable through the store's explicit transition.
-            // Queued, running, paused and completed jobs must not be duplicated.
+            // Queued, running, and paused jobs are resumed by the service.
             if (existing->state == LearningJobState::Failed) {
                 if (!store_.transition(existing->id, LearningJobState::Queued, {}, error))
                     return std::nullopt;
                 ++queued;
+            } else if (existing->state == LearningJobState::Completed) {
+                if (error) *error = "APSDS planner step is incomplete but its durable job is completed";
+                return std::nullopt;
             }
             continue;
         }
