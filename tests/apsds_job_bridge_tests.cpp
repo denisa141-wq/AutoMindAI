@@ -63,9 +63,12 @@ int main() {
             assert(execution.checkpoint(50U, "step=" + step.id));
             return BackgroundJobOutcome::completed();
         },
-        [](const Goal& goal, const Step& step, const LearningJob&,
-           std::stop_token token, std::string& verification_error) {
+        [&](const Goal& goal, const Step& step, const LearningJob&,
+            std::stop_token token, std::string& verification_error) {
             assert(!token.stop_requested());
+            assert(goal.proposal.id == "index-goal" ||
+                   goal.proposal.id == "external-goal" ||
+                   goal.proposal.id == "qa-fail");
             if (goal.proposal.id == "qa-fail") {
                 ++qa_attempts;
                 if (qa_attempts == 1U) {
