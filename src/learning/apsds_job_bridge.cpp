@@ -81,7 +81,8 @@ std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
     for (const auto& goal : goals) {
         for (const auto& step : goal.proposal.steps) {
             const auto workspace = workspace_for(goal.proposal.id, step.id);
-            const auto owner = goal.proposal.id + std::string(1U, '\\0') + step.id;
+            const auto owner = std::to_string(goal.proposal.id.size()) + ":" + goal.proposal.id +
+                std::to_string(step.id.size()) + ":" + step.id;
             const auto [it, inserted] = workspace_owners.emplace(workspace, owner);
             if (!inserted && it->second != owner) {
                 if (error) *error = "APSDS workspace key collision; refusing to enqueue";
