@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <stop_token>
 
 using namespace automind::ai;
 
@@ -20,11 +21,20 @@ public:
     HttpResponse response{200, R"({"object":"list","data":[{"object":"embedding","index":0,"embedding":[0.25,-0.5,1.0]}]})"};
     HttpRequest last_request;
     int calls{0};
+    std::stop_source* cancel_source{nullptr};
+    bool cancel_during_request{false};
 
     HttpResponse post(const HttpRequest& request) override {
         last_request = request;
         ++calls;
         return response;
+    }
+
+    HttpResponse post_cancellable(const HttpRequest& request,
+                                  std::stop_token cancellation) override {
+        if (cancel_during_request && cancel_source) cancel_source->request_stop();
+        if (cancellation.stop_requested()) return {0, {}, "HTTP request cancelled"};
+        return post(request);
     }
 };
 
@@ -101,6 +111,26 @@ void rejects_http_errors_and_invalid_vectors() {
     require(empty_rejected, "empty embedding must be rejected");
 }
 
+void cancels_inflight_embedding_request() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.base_url = "http://127.0.0.1:11434/v1";
+    settings.model = "embed-model";
+    OpenAICompatibleEmbeddingProvider provider(transport, settings);
+    std::stop_source cancellation;
+    transport->cancel_source = &cancellation;
+    transport->cancel_during_request = true;
+    bool cancelled = false;
+    try {
+        (void)provider.embed_cancellable("background knowledge record",
+                                         cancellation.get_token());
+    } catch (const std::runtime_error& error) {
+        cancelled = std::string(error.what()).find("cancelled") != std::string::npos;
+    }
+    require(cancelled, "in-flight embedding request must surface cancellation");
+    require(transport->calls == 0, "cancelled embedding must not be treated as a successful response");
+}
+
 void rejects_invalid_input_and_transport_failure() {
     auto transport = std::make_shared<FakeTransport>();
     OpenAICompatibleSettings settings;
@@ -133,6 +163,7 @@ int main() {
         parses_vector_and_builds_request();
         rejects_remote_http_without_credentials();
         rejects_http_errors_and_invalid_vectors();
+        cancels_inflight_embedding_request();
         rejects_invalid_input_and_transport_failure();
         std::cout << "openai_compatible_embedding_provider_tests: all checks passed\n";
         return 0;
