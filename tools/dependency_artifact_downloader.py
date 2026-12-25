@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import stat
 import tempfile
 import uuid
 from pathlib import Path
@@ -56,6 +57,12 @@ def download_verified_artifact(
     if staging.is_symlink() or not staging.is_dir():
         raise ResolutionError("Staging path must be a real directory, not a symlink")
     staging = staging.resolve(strict=True)
+    # Existing directories are not affected by mkdir(mode=...). Reject a shared
+    # staging directory rather than exposing downloaded artifacts to other users.
+    if os.name == "posix":
+        staging_mode = stat.S_IMODE(staging.stat().st_mode)
+        if staging_mode & 0o077:
+            raise ResolutionError("Staging directory permissions must be private (0700)")
 
     request = Request(url, headers={
         "Accept": "application/octet-stream",
