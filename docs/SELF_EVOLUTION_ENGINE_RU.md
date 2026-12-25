@@ -5,3 +5,14 @@ The desktop runtime publishes an atomic schema-version-2 `runtime-status.json` h
 The Python gate accepts work only when the heartbeat is fresh (15-second maximum age), the app is active and configured, there has been no user input for 60 seconds, no chat/diagnostic work is active, ResourceGovernor reports normal pressure, and the selected RuntimeProfile explicitly permits heavy background work. That permission additionally requires known CPU load at or below 25%, at least 4 GiB free RAM, at least 1 GiB free dedicated GPU memory, normal thermal state, external power, and battery-saver telemetry confirming it is off. Unknown hardware/resource state fails closed. The heartbeat is atomically published and read with symlink, file-type, size, timestamp, and schema validation.
 
 The heartbeat is a resource-scheduling signal, not an authorization boundary. Owner approval for source installation remains a separate Ed25519 signature. Namespace sandbox availability must be verified independently on Linux/WSL2 before starting the evolution daemon.
+
+
+## Imported planning and source-change approval boundary
+
+The APSDS planning model from AutoMindAI DevAgent is integrated as a planner-only component. It accepts evidence-backed proposals in configured mission domains, bounds active goals and resource units, preserves ordered steps, and fails closed when its journal is malformed or redirected through a symlink. It does not execute processes or invoke tools; execution remains owned by the existing BackgroundJobService and its ResourceTaskScheduler lease.
+
+Protected-risk steps are deliberately non-completable in this integration until a verified owner-signature adapter is connected. The planner's persisted approval flag is not an authorization credential and is rejected during recovery. Do not treat a planner approval state as owner approval.
+
+Source-change approval messages are separately domain-separated Ed25519 payloads bound to the repository, full base and head commit SHAs, SHA-256 of the exact diff, the canonical changed-file list, and the requested operation (apply or merge). The private key remains offline. Missing, malformed, mismatched, or unsupported signatures fail closed; no token fallback exists.
+
+The existing desktop heartbeat and BackgroundJobService provide resource-aware pause/resume behavior. Process-level supervision and verified Linux/WSL2 namespace isolation remain separate integration work. The restricted process executor in DevAgent is not a complete security sandbox and is not enabled by this planner integration.
