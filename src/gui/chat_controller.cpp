@@ -778,6 +778,34 @@ void ChatController::publishRuntimeHeartbeat(bool shuttingDown, bool refreshReso
         runtimeHeavyTasksAllowed_ = decision.profile.allow_background_heavy_tasks;
         backgroundAllowed = decision.pressure == automind::runtime::ResourcePressure::Normal &&
             decision.profile.allow_background_heavy_tasks;
+
+        // The shared scheduler also needs a fresh idle memory budget; otherwise
+        // a valid ResourceGovernor admission could still fail its 1 GiB job lease.
+        // Do not overwrite the foreground inference budget while a turn is active.
+        if (!busy_) {
+            automind::runtime::AiTaskPolicy schedulerPolicy;
+            schedulerPolicy.max_parallel_tasks = decision.profile.max_parallel_tasks;
+            schedulerPolicy.allow_background_heavy_tasks =
+                decision.profile.allow_background_heavy_tasks;
+            const bool ramKnown = hardware.total_ram_mb > 0U &&
+                hardware.available_ram_mb > 0U &&
+                hardware.available_ram_mb <= hardware.total_ram_mb;
+            if (ramKnown) {
+                const auto ramBudget = hardware.available_ram_mb > 1024U
+                    ? hardware.available_ram_mb - 1024U : 0U;
+                if (decision.profile.allow_background_heavy_tasks) {
+                    const bool gpuKnown = hardware.gpu_compute_available &&
+                        hardware.available_dedicated_gpu_memory_mb >= 1024U;
+                    schedulerPolicy.memory_budget_known = gpuKnown && ramBudget > 0U;
+                    schedulerPolicy.available_task_memory_mb = schedulerPolicy.memory_budget_known
+                        ? std::min(ramBudget, hardware.available_dedicated_gpu_memory_mb) : 0U;
+                } else {
+                    schedulerPolicy.memory_budget_known = true;
+                    schedulerPolicy.available_task_memory_mb = ramBudget;
+                }
+            }
+            taskScheduler_.update_policy(schedulerPolicy);
+        }
         switch (decision.pressure) {
         case automind::runtime::ResourcePressure::Normal:
             runtimeResourcePressure_ = QStringLiteral("none");
