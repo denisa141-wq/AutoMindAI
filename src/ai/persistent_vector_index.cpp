@@ -68,6 +68,15 @@ std::vector<std::string> PersistentVectorIndex::record_ids() const {
     for (const auto& entry : entries_) result.push_back(entry.record_id);
     return result;
 }
+std::vector<std::string> PersistentVectorIndex::provider_ids() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<std::string> result;
+    result.reserve(entries_.size());
+    for (const auto& entry : entries_) result.push_back(entry.provider_id);
+    std::sort(result.begin(), result.end());
+    result.erase(std::unique(result.begin(), result.end()), result.end());
+    return result;
+}
 std::size_t PersistentVectorIndex::dimensions()const{std::lock_guard<std::mutex> lock(mutex_);return dimensions_;}
 const std::filesystem::path& PersistentVectorIndex::path()const noexcept{return file_path_;}
 } // namespace automind::ai
