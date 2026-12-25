@@ -132,6 +132,8 @@ def _extract_zip(archive: Path, root: Path) -> int:
                 raise ValueError(f"invalid ZIP file metadata: {raw!r}")
             if info.flag_bits & 0x1:
                 raise ValueError("encrypted ZIP entries are forbidden")
+            if is_directory and info.file_size != 0:
+                raise ValueError("ZIP directory entries must not contain file data")
             if info.file_size < 0 or info.file_size > MAX_FILE_BYTES:
                 raise ValueError("ZIP member exceeds per-file size limit")
             if total + info.file_size > MAX_TOTAL_BYTES:
@@ -163,6 +165,8 @@ def _extract_tar(archive: Path, root: Path) -> int:
             _register_path(parts, is_directory, seen, files)
             if not (is_directory or member.isreg()):
                 raise ValueError(f"TAR links and special files are forbidden: {member.name!r}")
+            if is_directory and member.size != 0:
+                raise ValueError("TAR directory entries must not contain file data")
             if member.size < 0 or member.size > MAX_FILE_BYTES:
                 raise ValueError("TAR member exceeds per-file size limit")
             if total + member.size > MAX_TOTAL_BYTES:
