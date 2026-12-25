@@ -57,6 +57,7 @@ public:
     // Restore only user/assistant turns; system prompts are always rebuilt locally.
     StoreResult restore_history(std::vector<ChatMessage> history);
     std::string provider_id() const;
+    std::string semantic_embedding_provider_id() const;
     InteractionMode interaction_mode() const;
     bool automatic_interaction_mode() const;
     void set_interaction_mode(InteractionMode mode);
