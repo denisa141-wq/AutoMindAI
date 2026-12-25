@@ -51,17 +51,19 @@ std::optional<std::string> decode_hex(const std::string& value) {
 
 JobBridge::JobBridge(PlanningEngine& planner, BackgroundJobStore& store,
                      BackgroundJobService& service,
-                     std::uint64_t estimated_memory_mb, StepHandler handler)
+                     std::uint64_t estimated_memory_mb, StepHandler handler,
+                     StepVerifier verifier)
     : planner_(planner), store_(store), service_(service),
-      estimated_memory_mb_(estimated_memory_mb), handler_(std::move(handler)) {}
+      estimated_memory_mb_(estimated_memory_mb), handler_(std::move(handler)),
+      verifier_(std::move(verifier)) {}
 
 bool JobBridge::register_handler(std::string* error) {
     if (registered_) {
         if (error) *error = "APSDS job handler is already registered";
         return false;
     }
-    if (estimated_memory_mb_ == 0U || !handler_) {
-        if (error) *error = "APSDS requires a trusted handler and non-zero memory estimate";
+    if (estimated_memory_mb_ == 0U || !handler_ || !verifier_) {
+        if (error) *error = "APSDS requires trusted handler and independent verifier callbacks plus a non-zero memory estimate";
         return false;
     }
     const bool registered = service_.register_handler(
@@ -163,6 +165,16 @@ BackgroundJobOutcome JobBridge::execute(
 
     auto outcome = handler_(*goal, *step, execution, stop_token);
     if (outcome.kind != BackgroundJobOutcomeKind::Completed) return outcome;
+    if (stop_token.stop_requested()) {
+        return BackgroundJobOutcome::paused(
+            "APSDS step paused before independent QA");
+    }
+    std::string verification_error;
+    if (!verifier_(*goal, *step, job, verification_error)) {
+        return BackgroundJobOutcome::failed(
+            verification_error.empty() ? "Independent APSDS step verification failed"
+                                       : std::move(verification_error));
+    }
     if (stop_token.stop_requested()) {
         return BackgroundJobOutcome::paused(
             "APSDS step paused before planner completion was committed");
