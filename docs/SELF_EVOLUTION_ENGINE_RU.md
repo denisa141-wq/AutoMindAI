@@ -24,3 +24,6 @@ The model-request adapter prefers `CheckpointManager.approval_request(version, a
 
 
 The cooperative daemon loop waits for a fresh idle heartbeat before each trusted step, supplies a live pause probe to the step runner, and returns to the wait state when user interaction or resource pressure resumes. Step runners must poll the probe at safe points and persist their checkpoint before pausing. The daemon does not spawn arbitrary commands, force-kill handlers, or bypass the owner-signature gate.
+
+
+APSDS execution is now bridged to the existing durable `BackgroundJobStore` and `BackgroundJobService`. Only explicitly registered native handlers receive reversible internal steps, and they execute under the existing global `ResourceTaskScheduler` memory lease and cooperative stop token. The bridge records step completion in the planner journal before the durable job transition, handles replay idempotently, and does not enqueue external, irreversible, or safety-critical steps. Those remain blocked until the Ed25519 verifier is wired into the runtime authorization path.
