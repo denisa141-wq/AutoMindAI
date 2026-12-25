@@ -123,7 +123,13 @@ def read_status(state: Path, *, now: float | None = None,
     if not _is_finite_number(current):
         raise RuntimeGateUnavailable("current time for runtime heartbeat validation is invalid")
 
-    directory_descriptor = _open_state_directory(Path(state))
+    descriptor_relative_open = (
+        os.open in os.supports_dir_fd and
+        hasattr(os, "O_DIRECTORY") and hasattr(os, "O_NOFOLLOW")
+    )
+    directory_descriptor = (
+        _open_state_directory(Path(state)) if descriptor_relative_open else None
+    )
     file_descriptor = None
     flags = (
         os.O_RDONLY | os.O_NOFOLLOW |
@@ -132,7 +138,7 @@ def read_status(state: Path, *, now: float | None = None,
     try:
         # Resolve the heartbeat relative to the already-pinned directory. This
         # closes the directory-component swap race in pathname-based checks.
-        if os.open in os.supports_dir_fd:
+        if descriptor_relative_open:
             file_descriptor = os.open(
                 STATUS_NAME, flags, dir_fd=directory_descriptor
             )
@@ -147,7 +153,7 @@ def read_status(state: Path, *, now: float | None = None,
             raise RuntimeGateUnavailable("runtime heartbeat is not a regular file")
         if opened.st_size > MAX_STATUS_BYTES:
             raise RuntimeGateUnavailable("runtime heartbeat exceeds the size limit")
-        if os.open not in os.supports_dir_fd:
+        if not descriptor_relative_open:
             link_info = status_path.lstat()
             if stat.S_ISLNK(link_info.st_mode) or (
                 link_info.st_dev, link_info.st_ino
@@ -173,7 +179,8 @@ def read_status(state: Path, *, now: float | None = None,
     finally:
         if file_descriptor is not None:
             os.close(file_descriptor)
-        os.close(directory_descriptor)
+        if directory_descriptor is not None:
+            os.close(directory_descriptor)
 
     schema_version = payload.get("schema_version") if isinstance(payload, dict) else None
     if (not isinstance(payload, dict) or isinstance(schema_version, bool) or
