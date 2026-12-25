@@ -571,7 +571,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     }
 
     apsdsJobBridge_ = std::make_unique<JobBridge>(
-        *apsdsPlanner_, *backgroundJobStore_, *backgroundJobService_, 256U,
+        *apsdsPlanner_, *backgroundJobStore_, *backgroundJobService_, 1024U,
         [this](const Goal& goal, const Step& step,
                LearningJobExecution& execution, std::stop_token token) {
             if (token.stop_requested())
