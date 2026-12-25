@@ -1,0 +1,48 @@
+# AutoMindAI Dependency Installer
+
+Status: implementation contract; platform installers are not yet production-enabled.
+
+## Goals
+
+The installer resolves and configures only dependencies required by the selected AutoMindAI feature profile. It must choose the newest stable release that is compatible with the AutoMindAI version, operating system, CPU architecture, runtime ABI, and detected hardware. A release being newer does not make it compatible.
+
+The catalog in `assets/dependency_catalog.v1.json` is the source of package identities, official source locations, platform coverage, and security defaults. Runtime version resolution must produce a lock record containing the exact version, artifact URL, SHA-256 digest, source host, detected platform, compatibility decision, and installation timestamp. Never install from an unlisted host.
+
+## Required pipeline
+
+1. Detect OS, OS version, architecture, CPU, RAM, GPU/VRAM, available disk, power and thermal state. Unknown telemetry stays unknown.
+2. Resolve a compatible stable release from the package's official metadata. Reject prereleases unless a separately approved development profile requests them.
+3. Download to a staging directory over HTTPS. Enforce host allowlists, size limits, redirect policy and timeouts.
+4. Verify SHA-256 against trusted release metadata. Verify platform signatures where the publisher provides them. A missing required digest or invalid signature is a hard failure.
+5. Inspect archive paths before extraction; reject traversal, links escaping the staging root, unexpected executables and oversized expansion.
+6. Install into an AutoMindAI-managed location where platform rules permit. Use OS package managers only through explicit adapters and package IDs; never execute arbitrary catalog-provided shell commands.
+7. Apply a generated, reversible AutoMindAI configuration. Do not silently rewrite global user configuration.
+8. Run package-specific health checks and record the result. Mark a component ready only after the health check succeeds.
+9. On failure, roll back files and configuration changed by this transaction. Never delete user data or downgrade an existing component automatically.
+
+## Platform rules
+
+- Windows: prefer signed upstream installers or vetted package-manager IDs. Verify Authenticode when available. Do not install advertising bundles, desktop shortcuts, browser add-ons or startup entries.
+- Linux: use the detected distribution's supported package manager and configured official repositories. Do not mix repositories from unrelated distributions.
+- macOS: verify Developer ID/notarization when applicable and respect Apple platform restrictions. Do not bypass Gatekeeper.
+- Android: package native dependencies in the APK/AAB or use app-private data. Do not install external desktop runtimes or request package-install privileges for dependencies.
+- iOS/iPadOS: dependencies must be linked or embedded within platform rules. No downloaded executable code or external runtime installation.
+
+## Hardware-aware configuration
+
+Use the existing `HardwareSnapshot` and runtime profile policy as inputs. Backend selection must be confirmed by adapter initialization and self-test; a display GPU is not proof of AI compute. Select CPU/GPU execution providers and model quantization only after checking available memory and compatibility. Heavy downloads and indexing are deferred while the user is active or the device is resource-constrained.
+
+PostgreSQL and Qdrant are optional services. Prefer app-managed isolated instances where licensing and platform support permit; otherwise explain the user-managed setup. Do not enable service autostart by default.
+
+## User-visible defaults
+
+- No desktop shortcuts for AutoMindAI dependencies.
+- No third-party startup entries.
+- No bundled adware or unrelated applications.
+- No silent elevation, driver installation, BIOS changes, overclocking or power-plan changes.
+- Optional large models are not downloaded without an explicit feature/profile choice.
+- Provide check, repair, update and rollback operations with an auditable log.
+
+## Current implementation boundary
+
+The first implementation increment adds the catalog contract and its static validator. It does not yet download, execute, install, update or remove packages. Platform adapters, trusted release metadata resolution, signature verification, archive extraction, transactional rollback, and integration with the GUI/CLI remain subsequent milestones. Unreal Engine 5.6 is not silently installed; its license, launcher and content requirements need a separate guided prerequisite flow.
