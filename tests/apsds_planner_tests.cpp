@@ -53,7 +53,6 @@ int main() {
     assert(goals.size() == 2U);
     assert(goals.back().proposal.steps.front().requires_approval);
     assert(!planner.mark_completed("goal-2", "inspect", error));
-    assert(!planner.mark_completed("goal-2", "inspect", error));
 
     // Restart recovery preserves ordered completion and approval state.
     PlanningEngine restored(policy, journal);
@@ -90,6 +89,12 @@ int main() {
     if (!ec) {
         PlanningEngine symlinked(policy, linked);
         assert(!symlinked.restore(error));
+    }
+    const auto dangling = root / "dangling.log";
+    std::filesystem::create_symlink(root / "missing-target.log", dangling, ec);
+    if (!ec) {
+        PlanningEngine dangling_symlink(policy, dangling);
+        assert(!dangling_symlink.restore(error));
     }
 
     std::filesystem::remove_all(root);
