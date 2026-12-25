@@ -128,6 +128,17 @@ _UUID_RE = re.compile(
 )
 
 
+async def _principal_still_valid(verifier: BearerTokenVerifier, token: str,
+                                 principal: AudioPrincipal) -> bool:
+    try:
+        refreshed = await asyncio.wait_for(verifier.verify(token), timeout=5.0)
+    except Exception:
+        return False
+    return (isinstance(refreshed, AudioPrincipal) and refreshed.active() and
+            refreshed.account_id == principal.account_id and
+            refreshed.session_id == principal.session_id)
+
+
 def _validated_transcript(result: dict) -> dict:
     if not isinstance(result, dict):
         raise RuntimeError("Whisper transcriber returned an invalid response")
@@ -221,8 +232,8 @@ async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
                         )
                     finally:
                         wav_path.unlink(missing_ok=True)
-                    if not principal.active():
-                        raise AudioProtocolError("Authentication expired during transcription")
+                    if not await _principal_still_valid(verifier, token, principal):
+                        raise AudioProtocolError("Authentication expired or revoked during transcription")
                     result = _validated_transcript(result)
                     await websocket.send_json({"type": "audio.transcript", "request_id": completed_id,
                                                "text": result["text"], "language": result["language"],
