@@ -51,3 +51,9 @@ The implementation now includes a PyPI JSON resolver for Faster-Whisper and Qwen
 ### Verified-stream extraction
 
 The artifact preparation gate opens the downloaded artifact once with no-follow semantics where supported, validates the opened file identity and signed size, hashes that descriptor, rewinds it, and passes the same open stream to the ZIP/TAR extractor. It does not reopen the artifact by path after verification. A regression test replaces the path between verification and extraction and asserts that only the originally verified bytes are extracted.
+
+## C++ transaction orchestration boundary
+
+The C++ core now includes an `InstallExecutor` that enforces the ordered resolve, download, verify, stage, install, health-check, and commit sequence. Each operation is injected through a required callback; exceptions and false results fail the transaction. A failed operation invokes rollback exactly once. The transaction reaches `RolledBack` only when the rollback callback reports successful restoration; otherwise it remains `Failed` and the executor returns `RollbackFailed`.
+
+This executor is orchestration, not a production platform installer. The callbacks are not yet bound to the Python Ed25519/verified-stream extraction pipeline or to concrete OS-specific file publication and snapshot restoration. Until those adapters exist and are integration-tested, dependency installation must remain disabled. The rollback callback contract requires the platform adapter to clean transaction-owned temporary data and restore any previous installation without deleting user data.
