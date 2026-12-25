@@ -125,6 +125,10 @@ class CheckpointManager:
 
     @staticmethod
     def _manifest(directory: Path) -> dict:
+        try:
+            _check_trusted_metadata(directory.lstat(), "candidate root", directory=True)
+        except RuntimeError as exc:
+            raise ValueError(str(exc)) from exc
         files = {}
         for item in sorted(directory.rglob("*")):
             info = item.lstat()
