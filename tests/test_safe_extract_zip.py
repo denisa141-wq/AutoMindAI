@@ -1,11 +1,15 @@
+import io
 import stat
+import tarfile
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+
 from tools.safe_extract_zip import safe_extract
 
-class SafeZipExtractionTests(unittest.TestCase):
+
+class SafeArchiveExtractionTests(unittest.TestCase):
     def make_zip(self, root, entries):
         path = root / "input.zip"
         with zipfile.ZipFile(path, "w") as archive:
@@ -13,35 +17,70 @@ class SafeZipExtractionTests(unittest.TestCase):
                 archive.writestr(name, data)
         return path
 
-    def test_extracts_regular_nested_files(self):
+    def make_tar(self, root, entries, mode="w:gz"):
+        path = root / "input.tar.gz"
+        with tarfile.open(path, mode) as archive:
+            for name, data, kind in entries:
+                info = tarfile.TarInfo(name)
+                if kind == "file":
+                    info.size = len(data)
+                    archive.addfile(info, io.BytesIO(data))
+                elif kind == "dir":
+                    info.type = tarfile.DIRTYPE
+                    archive.addfile(info)
+                elif kind == "symlink":
+                    info.type = tarfile.SYMTYPE
+                    info.linkname = data.decode()
+                    archive.addfile(info)
+                elif kind == "hardlink":
+                    info.type = tarfile.LNKTYPE
+                    info.linkname = data.decode()
+                    archive.addfile(info)
+        return path
+
+    def test_extracts_regular_nested_zip_files_atomically(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             archive = self.make_zip(root, [("bundle/a.txt", b"ok")])
             dest = root / "out"
-            safe_extract(archive, dest)
+            self.assertEqual(safe_extract(archive, dest, "zip"), 1)
             self.assertEqual((dest / "bundle/a.txt").read_bytes(), b"ok")
+            self.assertEqual(dest.stat().st_mode & 0o777, 0o700)
 
-    def test_rejects_parent_traversal(self):
+    def test_extracts_regular_tar_gz_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            archive = self.make_zip(root, [("../escape.txt", b"bad")])
+            archive = self.make_tar(root, [("bundle/a.txt", b"ok", "file")])
+            dest = root / "out"
+            self.assertEqual(safe_extract(archive, dest, "tar.gz"), 1)
+            self.assertEqual((dest / "bundle/a.txt").read_bytes(), b"ok")
+
+    def test_rejects_parent_traversal_and_cleans_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.make_zip(root, [("safe.txt", b"ok"), ("../escape.txt", b"bad")])
+            dest = root / "out"
             with self.assertRaises(ValueError):
-                safe_extract(archive, root / "out")
+                safe_extract(archive, dest, "zip")
             self.assertFalse((root / "escape.txt").exists())
+            self.assertFalse(dest.exists())
+            self.assertEqual(list(root.glob(".automindai-extract-*")), [])
 
     def test_rejects_absolute_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             archive = self.make_zip(root, [("/tmp/escape.txt", b"bad")])
             with self.assertRaises(ValueError):
-                safe_extract(archive, root / "out")
+                safe_extract(archive, root / "out", "zip")
 
-    def test_rejects_duplicate_entries(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            archive = self.make_zip(root, [("same.txt", b"a"), ("same.txt", b"b")])
-            with self.assertRaises(ValueError):
-                safe_extract(archive, root / "out")
+    def test_rejects_duplicate_and_case_colliding_entries(self):
+        for entries in [[("same.txt", b"a"), ("same.txt", b"b")],
+                        [("Folder/a.txt", b"a"), ("folder/A.txt", b"b")]]:
+            with self.subTest(entries=entries), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                archive = self.make_zip(root, entries)
+                with self.assertRaises(ValueError):
+                    safe_extract(archive, root / "out", "zip")
 
     def test_rejects_symlink_entries(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -53,7 +92,57 @@ class SafeZipExtractionTests(unittest.TestCase):
             with zipfile.ZipFile(archive, "w") as zf:
                 zf.writestr(info, "target")
             with self.assertRaises(ValueError):
-                safe_extract(archive, root / "out")
+                safe_extract(archive, root / "out", "zip")
+            self.assertFalse((root / "out").exists())
+
+    def test_rejects_tar_symlink_and_hardlink(self):
+        for kind in ("symlink", "hardlink"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                archive = self.make_tar(root, [("link", b"target", kind)])
+                with self.assertRaises(ValueError):
+                    safe_extract(archive, root / "out", "tar.gz")
+                self.assertFalse((root / "out").exists())
+
+    def test_rejects_windows_device_names_and_invalid_components(self):
+        for name in ("CON", "con.txt", "NUL.log", "COM1", "LPT9.txt",
+                     "COM¹", "COM².txt", "COM³", "LPT¹", "LPT².log", "LPT³", "folder/name.", "folder/name ", "folder/a:b",
+                     "folder/a?.txt", "folder\\escape.txt"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                archive = self.make_zip(root, [(name, b"bad")])
+                with self.assertRaises(ValueError):
+                    safe_extract(archive, root / "out", "zip")
+
+    def test_rejects_file_directory_prefix_conflict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.make_zip(root, [("node/child.txt", b"a"), ("node", b"b")])
+            with self.assertRaises(ValueError):
+                safe_extract(archive, root / "out", "zip")
+
+    def test_refuses_existing_destination_and_symlink_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.make_zip(root, [("a.txt", b"ok")])
+            destination = root / "out"
+            destination.mkdir()
+            (destination / "keep.txt").write_text("keep")
+            with self.assertRaises(ValueError):
+                safe_extract(archive, destination, "zip")
+            self.assertEqual((destination / "keep.txt").read_text(), "keep")
+            link = root / "link.zip"
+            link.symlink_to(archive)
+            with self.assertRaises(ValueError):
+                safe_extract(link, root / "other", "zip")
+
+    def test_rejects_unsupported_archive_format(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.make_zip(root, [("a.txt", b"ok")])
+            with self.assertRaises(ValueError):
+                safe_extract(archive, root / "out", "rar")
+
 
 if __name__ == "__main__":
     unittest.main()

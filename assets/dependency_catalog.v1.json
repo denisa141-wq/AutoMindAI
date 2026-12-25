@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "catalog_id": "automindai.dependencies",
+  "catalog_revision": 1,
+  "version_policy": "latest_stable_compatible",
+  "security_policy": {
+    "require_https": true,
+    "require_sha256": true,
+    "require_authenticode_when_available": true,
+    "allow_unlisted_hosts": false,
+    "allow_arbitrary_install_scripts": false,
+    "allow_downgrade": false,
+    "create_desktop_shortcuts": false,
+    "enable_third_party_startup": false,
+    "elevation": "only_when_required_and_user_visible",
+    "create_automindai_desktop_shortcut": false
+  },
+  "packages": [
+    {
+      "id": "qt6",
+      "display_name": "Qt 6 Desktop Runtime",
+      "purpose": "desktop_ui",
+      "source": "https://www.qt.io/download",
+      "allowed_hosts": [
+        "www.qt.io",
+        "download.qt.io"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "install_scope": "application_managed",
+      "required": false,
+      "default_enabled": false,
+      "version_resolution": "latest_stable_compatible",
+      "artifact_integrity": "sha256_required",
+      "startup": false,
+      "desktop_shortcut": false
+    },
+    {
+      "id": "onnxruntime",
+      "display_name": "ONNX Runtime",
+      "purpose": "local_inference",
+      "source": "https://github.com/microsoft/onnxruntime/releases",
+      "allowed_hosts": [
+        "github.com",
+        "objects.githubusercontent.com"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos",
+        "android"
+      ],
+      "install_scope": "application_managed",
+      "required": false,
+      "default_enabled": true,
+      "version_resolution": "latest_stable_compatible",
+      "artifact_integrity": "sha256_required",
+      "startup": false,
+      "desktop_shortcut": false,
+      "release_resolver": {
+        "type": "github_release",
+        "repository": "microsoft/onnxruntime",
+        "max_asset_size_bytes": 500000000,
+        "asset_allowed_hosts": [
+          "github.com",
+          "release-assets.githubusercontent.com"
+        ],
+        "asset_patterns": {
+          "windows": {
+            "x64": "onnxruntime-win-x64-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip",
+            "arm64": "onnxruntime-win-arm64-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip"
+          },
+          "linux": {
+            "x64": "onnxruntime-linux-x64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz",
+            "arm64": "onnxruntime-linux-aarch64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz"
+          },
+          "macos": {
+            "x64": "onnxruntime-osx-x86_64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz",
+            "arm64": "onnxruntime-osx-arm64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz"
+          }
+        }
+      }
+    },
+    {
+      "id": "ollama",
+      "display_name": "Ollama",
+      "purpose": "local_llm_runtime",
+      "source": "https://ollama.com/download",
+      "allowed_hosts": [
+        "ollama.com",
+        "github.com",
+        "objects.githubusercontent.com"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "install_scope": "user_managed",
+      "required": false,
+      "default_enabled": true,
+      "version_resolution": "latest_stable_compatible",
+      "artifact_integrity": "sha256_required",
+      "startup": false,
+      "desktop_shortcut": false
+    },
+    {
+      "id": "faster_whisper",
+      "display_name": "Faster-Whisper",
+      "purpose": "speech_recognition",
+      "source": "https://pypi.org/project/faster-whisper/",
+      "allowed_hosts": [
+        "pypi.org",
+        "files.pythonhosted.org"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "install_scope": "application_venv",
+      "required": false,
+      "default_enabled": false,
+      "version_resolution": "latest_stable_compatible",
+      "artifact_integrity": "sha256_required",
+      "startup": false,
+      "desktop_shortcut": false,
+      "resolver": {
+        "type": "pypi_json",
+        "distribution": "faster-whisper",
+        "metadata_url": "https://pypi.org/pypi/faster-whisper/json",
+        "metadata_allowed_hosts": [
+          "pypi.org"
+        ]
+      }
+    },
+    {
+      "id": "qwen3_tts",
+      "display_name": "Qwen3-TTS",
+      "purpose": "speech_synthesis",
+      "source": "https://pypi.org/project/qwen-tts/",
+      "allowed_hosts": [
+        "pypi.org",
+        "files.pythonhosted.org"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "install_scope": "application_venv",
+      "required": false,
+      "default_enabled": false,
+      "version_resolution": "latest_stable_compatible",
+      "artifact_integrity": "sha256_required",
+      "startup": false,
+      "desktop_shortcut": false,
+      "upstream_repository": "https://github.com/QwenLM/Qwen3-TTS",
+      "model_id": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "model_source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "model_allowed_hosts": [
+        "huggingface.co"
+      ],
+      "resolver": {
+        "type": "pypi_json",
+        "distribution": "qwen-tts",
+        "metadata_url": "https://pypi.org/pypi/qwen-tts/json",
+        "metadata_allowed_hosts": [
+          "pypi.org"
+        ]
+      }
+    },
+    {
+      "id": "postgresql",
+      "display_name": "PostgreSQL",
+      "purpose": "structured_memory",
+      "source": "https://www.postgresql.org/download/",
+      "allowed_hosts": [
+        "www.postgresql.org",
+        "ftp.postgresql.org"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "install_scope": "user_managed",
+      "required": false,
+      "default_enabled": false,
+      "version_resolution": "latest_stable_compatible",
+      "artifact_integrity": "sha256_required",
+      "startup": false,
+      "desktop_shortcut": false
+    },
+    {
+      "id": "qdrant",
+      "display_name": "Qdrant",
+      "purpose": "vector_memory",
+      "source": "https://github.com/qdrant/qdrant/releases",
+      "allowed_hosts": [
+        "github.com",
+        "objects.githubusercontent.com"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "install_scope": "application_managed",
+      "required": false,
+      "default_enabled": false,
+      "version_resolution": "latest_stable_compatible",
+      "artifact_integrity": "sha256_required",
+      "startup": false,
+      "desktop_shortcut": false,
+      "release_resolver": {
+        "type": "github_release",
+        "repository": "qdrant/qdrant",
+        "max_asset_size_bytes": 250000000,
+        "asset_allowed_hosts": [
+          "github.com",
+          "release-assets.githubusercontent.com"
+        ],
+        "asset_patterns": {
+          "linux": {
+            "x64": "qdrant-x86_64-unknown-linux-gnu\\.tar\\.gz",
+            "arm64": "qdrant-aarch64-unknown-linux-musl\\.tar\\.gz"
+          },
+          "macos": {
+            "x64": "qdrant-x86_64-apple-darwin\\.tar\\.gz"
+          }
+        }
+      }
+    },
+    {
+      "id": "ffmpeg",
+      "display_name": "FFmpeg",
+      "purpose": "audio_video_io",
+      "source": "https://ffmpeg.org/download.html",
+      "allowed_hosts": [
+        "ffmpeg.org",
+        "www.ffmpeg.org"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
+      "install_scope": "application_managed",
+      "required": false,
+      "default_enabled": false,
+      "version_resolution": "latest_stable_compatible",
+      "artifact_integrity": "sha256_required",
+      "startup": false,
+      "desktop_shortcut": false
+    }
+  ]
+}

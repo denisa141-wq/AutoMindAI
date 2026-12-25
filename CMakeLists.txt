@@ -39,6 +39,11 @@ if(WIN32)
 endif()
 
 add_library(automind_core
+    src/installer/dependency_policy.cpp
+    src/installer/install_transaction.cpp
+    src/installer/install_executor.cpp
+    src/installer/archive_path_policy.cpp
+    src/installer/platform_detection.cpp
     src/runtime/hardware_profile.cpp
     src/runtime/avatar_quality_policy.cpp
     src/runtime/hardware_upgrade_advisor.cpp
@@ -186,6 +191,16 @@ target_compile_definitions(automindai PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERS
 automindai_enable_warnings(automindai)
 
 if(BUILD_TESTING)
+add_executable(install_executor_tests tests/install_executor_tests.cpp)
+target_link_libraries(install_executor_tests PRIVATE automind_core)
+automindai_enable_warnings(install_executor_tests)
+if(MSVC)
+    target_compile_options(install_executor_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(install_executor_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME install_executor_tests COMMAND install_executor_tests)
+
 add_executable(eye_gaze_controller_tests tests/eye_gaze_controller_tests.cpp)
 target_link_libraries(eye_gaze_controller_tests PRIVATE automind_core)
 automindai_enable_warnings(eye_gaze_controller_tests)
@@ -285,6 +300,46 @@ else()
     target_compile_options(resource_governor_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME resource_governor_tests COMMAND resource_governor_tests)
+
+add_executable(platform_detection_tests tests/platform_detection_tests.cpp)
+target_link_libraries(platform_detection_tests PRIVATE automind_core)
+automindai_enable_warnings(platform_detection_tests)
+if(MSVC)
+    target_compile_options(platform_detection_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(platform_detection_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME platform_detection_tests COMMAND platform_detection_tests)
+
+add_executable(install_transaction_tests tests/install_transaction_tests.cpp)
+target_link_libraries(install_transaction_tests PRIVATE automind_core)
+automindai_enable_warnings(install_transaction_tests)
+if(MSVC)
+    target_compile_options(install_transaction_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(install_transaction_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME install_transaction_tests COMMAND install_transaction_tests)
+
+add_executable(archive_path_policy_tests tests/archive_path_policy_tests.cpp)
+target_link_libraries(archive_path_policy_tests PRIVATE automind_core)
+automindai_enable_warnings(archive_path_policy_tests)
+if(MSVC)
+    target_compile_options(archive_path_policy_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(archive_path_policy_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME archive_path_policy_tests COMMAND archive_path_policy_tests)
+
+add_executable(dependency_policy_tests tests/dependency_policy_tests.cpp)
+target_link_libraries(dependency_policy_tests PRIVATE automind_core)
+automindai_enable_warnings(dependency_policy_tests)
+if(MSVC)
+    target_compile_options(dependency_policy_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(dependency_policy_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME dependency_policy_tests COMMAND dependency_policy_tests)
 
 add_executable(platform_hardware_tests tests/platform_hardware_tests.cpp)
 target_link_libraries(platform_hardware_tests PRIVATE automind_core)

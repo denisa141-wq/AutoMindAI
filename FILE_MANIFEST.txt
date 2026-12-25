@@ -171,6 +171,7 @@ assets/avatar_anatomy_reference.json
 assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
+assets/dependency_catalog.v1.json
 assets/ecorche_anatomy_source.v1.json
 assets/external_anatomy_geometry_attachments_v1.json
 assets/external_anatomy_sources.v1.json
@@ -252,6 +253,7 @@ docs/BUILD_RU.md
 docs/CANORA_SETUP_RU.md
 docs/CHANGELOG.md
 docs/CPP_POSTGRES_MEMORY_ADAPTER.md
+docs/DEPENDENCY_INSTALLER.md
 docs/DESKTOP_UI.md
 docs/DIGITAL_HUMAN_ANATOMY_AND_DEFORMATION_SPEC_RU.md
 docs/DIGITAL_HUMAN_INTEGRATION_RU.md
@@ -522,6 +524,16 @@ src/gui/tray_controller.cpp
 src/gui/tray_controller.hpp
 src/gui/voice_playback_controller.cpp
 src/gui/voice_playback_controller.hpp
+src/installer/archive_path_policy.cpp
+src/installer/archive_path_policy.hpp
+src/installer/dependency_policy.cpp
+src/installer/dependency_policy.hpp
+src/installer/install_executor.cpp
+src/installer/install_executor.hpp
+src/installer/install_transaction.cpp
+src/installer/install_transaction.hpp
+src/installer/platform_detection.cpp
+src/installer/platform_detection.hpp
 src/learning/apsds_job_bridge.cpp
 src/learning/apsds_job_bridge.hpp
 src/learning/apsds_planner.cpp
@@ -614,6 +626,7 @@ tests/anatomy_deformation_tests.cpp
 tests/anthropic_provider_tests.cpp
 tests/apsds_job_bridge_tests.cpp
 tests/apsds_planner_tests.cpp
+tests/archive_path_policy_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
@@ -645,6 +658,7 @@ tests/conversation_mood_analyzer_tests.cpp
 tests/conversation_turn_coordinator_tests.cpp
 tests/core_tests.cpp
 tests/data_governance_tests.cpp
+tests/dependency_policy_tests.cpp
 tests/diagnostics_agent_tests.cpp
 tests/diagnostics_protocol_tests.cpp
 tests/document_processor_tests.cpp
@@ -665,6 +679,8 @@ tests/hybrid_model_provider_tests.cpp
 tests/hybrid_search_tests.cpp
 tests/inference_advisor_tests.cpp
 tests/inference_backend_registry_tests.cpp
+tests/install_executor_tests.cpp
+tests/install_transaction_tests.cpp
 tests/interaction_mode_router_tests.cpp
 tests/isotp_tests.cpp
 tests/knowledge_archive_tests.cpp
@@ -687,6 +703,7 @@ tests/openai_compatible_provider_tests.cpp
 tests/owner_account_store_tests.cpp
 tests/persistent_vector_index_tests.cpp
 tests/platform_crypto_tests.cpp
+tests/platform_detection_tests.cpp
 tests/platform_hardware_tests.cpp
 tests/plugins/bad_plugin.cpp
 tests/plugins/test_plugin.cpp
@@ -724,6 +741,12 @@ tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
+tests/test_dependency_artifact_downloader.py
+tests/test_dependency_artifact_preparation.py
+tests/test_dependency_catalog.py
+tests/test_dependency_github_release_resolver.py
+tests/test_dependency_release_resolver.py
+tests/test_dependency_signature_verifier.py
 tests/test_evolution_daemon.py
 tests/test_evolution_exact_diff.py
 tests/test_evolution_model_request.py
@@ -847,6 +870,11 @@ tools/ci/run_anatomy_stl_import_audit.py
 tools/cleanup_repo.sh
 tools/compose_blender_prototype_panels.py
 tools/create_avatar_preview_gif.py
+tools/dependency_artifact_downloader.py
+tools/dependency_artifact_preparation.py
+tools/dependency_github_release_resolver.py
+tools/dependency_release_resolver.py
+tools/dependency_signature_verifier.py
 tools/evolution/daemon.py
 tools/evolution/exact_diff.py
 tools/evolution/model_request.py
@@ -895,6 +923,7 @@ tools/validate_avatar_glb.py
 tools/validate_avatar_production_readiness.py
 tools/validate_avatar_proportions.py
 tools/validate_balsam_avatar.py
+tools/validate_dependency_catalog.py
 tools/validate_glb_transform_roundtrip.py
 tools/validate_mhr_disposable_deformation.py
 tools/validate_opensim_gait2354.py
