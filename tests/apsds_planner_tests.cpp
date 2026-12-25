@@ -104,9 +104,10 @@ int main() {
     std::filesystem::permissions(shared_directory, std::filesystem::perms::all,
                                   std::filesystem::perm_options::replace, permissions_error);
     assert(!permissions_error);
-    PlanningEngine private_directory_planner(policy, shared_directory / "private.log");
+    const auto private_directory = shared_directory / "apsds-private";
+    PlanningEngine private_directory_planner(policy, private_directory / "private.log");
     assert(private_directory_planner.submit(proposal("private-state"), error));
-    const auto private_permissions = std::filesystem::status(shared_directory).permissions();
+    const auto private_permissions = std::filesystem::status(private_directory).permissions();
     assert((private_permissions & (std::filesystem::perms::group_all |
                                    std::filesystem::perms::others_all)) == std::filesystem::perms::none);
 #endif
