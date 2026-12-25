@@ -2,23 +2,40 @@
 
 #include <algorithm>
 #include <cctype>
-#include <string>
 
 
 namespace automind::installer {
 namespace {
 
+char ascii_upper(unsigned char value) noexcept {
+    return value >= 'a' && value <= 'z'
+        ? static_cast<char>(value - ('a' - 'A'))
+        : static_cast<char>(value);
+}
+
+bool equals_ascii_case_insensitive(std::string_view value, std::string_view expected) noexcept {
+    if (value.size() != expected.size()) return false;
+    for (std::size_t index = 0; index < value.size(); ++index) {
+        if (ascii_upper(static_cast<unsigned char>(value[index])) != expected[index]) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool is_reserved_windows_component(std::string_view component) noexcept {
     const auto dot = component.find('.');
-    auto base = std::string(component.substr(0, dot));
-    std::transform(base.begin(), base.end(), base.begin(),
-        [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
-    if (base == "CON" || base == "PRN" || base == "AUX" || base == "NUL") {
+    const auto base = component.substr(0, dot);
+    if (equals_ascii_case_insensitive(base, "CON") ||
+        equals_ascii_case_insensitive(base, "PRN") ||
+        equals_ascii_case_insensitive(base, "AUX") ||
+        equals_ascii_case_insensitive(base, "NUL")) {
         return true;
     }
     return base.size() == 4 &&
-        ((base.starts_with("COM") || base.starts_with("LPT")) &&
-         base[3] >= '1' && base[3] <= '9');
+        (equals_ascii_case_insensitive(base.substr(0, 3), "COM") ||
+         equals_ascii_case_insensitive(base.substr(0, 3), "LPT")) &&
+        base[3] >= '1' && base[3] <= '9';
 }
 
 } // namespace
