@@ -42,10 +42,10 @@ std::uint64_t stable_workspace_hash(const std::string& goal_id,
 JobBridge::JobBridge(PlanningEngine& planner, BackgroundJobStore& store,
                      BackgroundJobService& service,
                      std::uint64_t estimated_memory_mb, StepHandler handler,
-                     StepVerifier verifier)
+                     StepVerifier verifier, LearningJobKind job_kind)
     : planner_(planner), store_(store), service_(service),
       estimated_memory_mb_(estimated_memory_mb), handler_(std::move(handler)),
-      verifier_(std::move(verifier)) {}
+      verifier_(std::move(verifier)), job_kind_(job_kind) {}
 
 bool JobBridge::register_handler(std::string* error) {
     if (registered_) {
@@ -57,7 +57,7 @@ bool JobBridge::register_handler(std::string* error) {
         return false;
     }
     const bool registered = service_.register_handler(
-        LearningJobKind::CodeAnalysis, estimated_memory_mb_,
+        job_kind_, estimated_memory_mb_,
         [this](const LearningJob& job, LearningJobExecution& execution,
                std::stop_token token) {
             return execute(job, execution, token);
@@ -107,7 +107,7 @@ std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
         const auto workspace = workspace_for(goal.proposal.id, next->id);
         const LearningJob* existing = nullptr;
         for (const auto& job : existing_jobs) {
-            if (job.kind != LearningJobKind::CodeAnalysis ||
+            if (job.kind != job_kind_ ||
                 job.workspace_relative != workspace ||
                 job.state == LearningJobState::Cancelled) continue;
             if (existing != nullptr) {
@@ -129,7 +129,7 @@ std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
             }
             continue;
         }
-        auto id = store_.enqueue(LearningJobKind::CodeAnalysis, workspace, error);
+        auto id = store_.enqueue(job_kind_, workspace, error);
         if (!id) return std::nullopt;
         ++queued;
     }
@@ -140,6 +140,8 @@ std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
 BackgroundJobOutcome JobBridge::execute(
     const LearningJob& job, LearningJobExecution& execution,
     std::stop_token stop_token) {
+    if (job.kind != job_kind_)
+        return BackgroundJobOutcome::failed("APSDS durable job kind does not match this bridge");
     const auto goals = planner_.goals();
     const Goal* goal = nullptr;
     const Step* step = nullptr;
