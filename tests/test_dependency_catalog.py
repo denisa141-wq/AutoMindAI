@@ -77,6 +77,18 @@ class DependencyCatalogTests(unittest.TestCase):
         qwen_copy["model_source"] = "https://attacker.invalid/model"
         self.assertTrue(any("model_source host" in error for error in validate_catalog(catalog)))
 
+    def test_rejects_unallowlisted_resolver_metadata_host(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        package = next(item for item in catalog["packages"] if item["id"] == "faster_whisper")
+        package["resolver"]["metadata_url"] = "https://attacker.invalid/pypi.json"
+        self.assertTrue(any("resolver.metadata_url host" in error for error in validate_catalog(catalog)))
+
+    def test_rejects_non_https_resolver_metadata(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        package = next(item for item in catalog["packages"] if item["id"] == "faster_whisper")
+        package["resolver"]["metadata_url"] = "http://pypi.org/pypi/faster-whisper/json"
+        self.assertTrue(any("resolver.metadata_url must use HTTPS" in error for error in validate_catalog(catalog)))
+
 
 if __name__ == "__main__":
     unittest.main()
