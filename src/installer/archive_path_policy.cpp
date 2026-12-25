@@ -19,19 +19,35 @@ bool equals_ascii_case_insensitive(std::string_view value, std::string_view expe
     return true;
 }
 
+bool is_windows_superscript_digit(std::string_view value) noexcept {
+    // Windows treats the ISO-8859-1 superscript digits ¹, ² and ³ as
+    // COM/LPT device-number suffixes. Accept both UTF-8 and legacy single-byte
+    // encodings because archive entry names may arrive in either form.
+    return value == "\xC2\xB9" || value == "\xC2\xB2" || value == "\xC2\xB3" ||
+        value == "\xB9" || value == "\xB2" || value == "\xB3";
+}
+
 bool is_reserved_windows_component(std::string_view component) noexcept {
     const auto dot = component.find('.');
     const auto base = component.substr(0, dot);
     if (equals_ascii_case_insensitive(base, "CON") ||
         equals_ascii_case_insensitive(base, "PRN") ||
         equals_ascii_case_insensitive(base, "AUX") ||
-        equals_ascii_case_insensitive(base, "NUL")) {
+        equals_ascii_case_insensitive(base, "NUL") ||
+        equals_ascii_case_insensitive(base, "CONIN$") ||
+        equals_ascii_case_insensitive(base, "CONOUT$")) {
         return true;
     }
-    return base.size() == 4 &&
-        (equals_ascii_case_insensitive(base.substr(0, 3), "COM") ||
-         equals_ascii_case_insensitive(base.substr(0, 3), "LPT")) &&
-        base[3] >= '1' && base[3] <= '9';
+
+    const auto device_prefix = base.size() >= 3 && (
+        equals_ascii_case_insensitive(base.substr(0, 3), "COM") ||
+        equals_ascii_case_insensitive(base.substr(0, 3), "LPT"));
+    if (!device_prefix) return false;
+
+    if (base.size() == 4) {
+        return base[3] >= '1' && base[3] <= '9';
+    }
+    return base.size() == 5 && is_windows_superscript_digit(base.substr(3));
 }
 
 } // namespace
