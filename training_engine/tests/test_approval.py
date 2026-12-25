@@ -132,8 +132,12 @@ def test_key_verification_rejects_symlink_special_and_oversized_files(tmp_path: 
     approval.generate_keys(private_key, public_key, b"test-only-password")
 
     linked_key = tmp_path / "linked-public.pem"
-    linked_key.symlink_to(public_key)
-    assert not approval.verify_signature(linked_key, b"message", "c2lnbmF0dXJl")
+    try:
+        linked_key.symlink_to(public_key)
+    except (OSError, NotImplementedError):
+        pass  # Some Windows runners do not grant symlink creation privileges.
+    else:
+        assert not approval.verify_signature(linked_key, b"message", "c2lnbmF0dXJl")
 
     oversized = tmp_path / "oversized-public.pem"
     oversized.write_bytes(b"x" * (64 * 1024 + 1))
@@ -154,9 +158,13 @@ def test_private_key_signing_rejects_symlink_and_oversized_files(tmp_path: Path)
     approval.generate_keys(private_key, public_key, b"test-only-password")
 
     linked_key = tmp_path / "linked-private.pem"
-    linked_key.symlink_to(private_key)
-    with pytest.raises(ValueError, match="regular non-symlink"):
-        approval.sign(linked_key, b"test-only-password", b"message")
+    try:
+        linked_key.symlink_to(private_key)
+    except (OSError, NotImplementedError):
+        pass  # The oversized-file assertion still runs when symlinks are unavailable.
+    else:
+        with pytest.raises(ValueError, match="regular non-symlink"):
+            approval.sign(linked_key, b"test-only-password", b"message")
 
     oversized = tmp_path / "oversized-private.pem"
     oversized.write_bytes(b"x" * (64 * 1024 + 1))
