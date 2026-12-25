@@ -22,6 +22,15 @@ int main() {
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);
 
+    const auto enable_with_valid_context = [](BackgroundJobService& service) {
+        BackgroundWorkContext context;
+        context.runtime_context_validated = true;
+        context.enabled = true;
+        context.resource_pressure = ResourcePressure::Normal;
+        context.heavy_tasks_allowed = true;
+        return service.apply_runtime_context(context).may_run;
+    };
+
     {
         BackgroundJobStore store(root / "jobs.state");
         std::string error;
@@ -69,7 +78,7 @@ int main() {
             store.enqueue(LearningJobKind::Research, "research/task-1", &error);
         assert(research_id.has_value());
         assert(!service.run_one(10ms, &error)); // disabled by default
-        service.set_enabled(true);
+        assert(enable_with_valid_context(service));
         assert(service.run_one(100ms, &error));
         const auto completed = store.find(*research_id);
         assert(completed && completed->state == LearningJobState::Completed);
@@ -137,7 +146,7 @@ int main() {
             store.enqueue(LearningJobKind::Research, "research/supported", &error);
         assert(unsupported.has_value() && supported.has_value());
 
-        service.set_enabled(true);
+        assert(enable_with_valid_context(service));
         // start() owns a worker thread. Do not race that worker with run_one():
         // wait for its observable completion instead of attempting a second consumer.
         const auto deadline = std::chrono::steady_clock::now() + 2s;
@@ -190,7 +199,7 @@ int main() {
         }
         assert(service.start(&error));
         assert(service.running());
-        service.set_enabled(true);
+        assert(enable_with_valid_context(service));
         const auto id = store.enqueue(LearningJobKind::Research, "research/threaded", &error);
         assert(id.has_value());
         {
@@ -243,7 +252,7 @@ int main() {
         const auto id = store.enqueue(LearningJobKind::Research,
                                       "research/paused-before-dispatch", &error);
         assert(id.has_value());
-        service.set_enabled(true);
+        assert(enable_with_valid_context(service));
 
         bool run_result = false;
         std::string run_error;
