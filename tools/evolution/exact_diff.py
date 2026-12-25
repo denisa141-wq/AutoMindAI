@@ -83,6 +83,23 @@ def _blob_metadata(root: Path, entry: dict[str, str] | None, path: str) -> dict[
     }
 
 
+
+def _repository_slug(root: Path) -> str:
+    remote = _git(root, "remote", "get-url", "origin").decode("utf-8", "strict").strip()
+    if remote.startswith("git@github.com:"):
+        slug = remote[len("git@github.com:"):]
+    elif remote.startswith("ssh://git@github.com/"):
+        slug = remote[len("ssh://git@github.com/"):]
+    elif remote.startswith("https://github.com/"):
+        slug = remote[len("https://github.com/"):]
+    else:
+        raise DiffError("origin must be a GitHub owner/repository remote")
+    if slug.endswith(".git"):
+        slug = slug[:-4]
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", slug):
+        raise DiffError("origin remote is not a canonical GitHub owner/repository")
+    return slug
+
 def build_exact_diff(repo: Path, base_sha: str, head_sha: str) -> dict[str, Any]:
     root = Path(repo).resolve(strict=True)
     base = _resolve_commit(root, base_sha)
@@ -149,16 +166,19 @@ def main() -> int:
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--base", required=True)
     parser.add_argument("--head", required=True)
+    parser.add_argument("--repository", help="GitHub owner/repository; defaults to origin")
     parser.add_argument("--approval-action", choices=("apply", "merge"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     try:
         report = build_exact_diff(args.repo, args.base, args.head)
         if args.approval_action:
+            repository = args.repository or _repository_slug(args.repo)
+            report["repository"] = repository
             sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
             from training_engine.approval import source_change_approval_message
             payload = source_change_approval_message(
-                "denisa141-wq/AutoMindAI", report["base_sha"], report["head_sha"],
+                repository, report["base_sha"], report["head_sha"],
                 report["diff_sha256"], [item["path"] for item in report["files"]],
                 args.approval_action,
             )
