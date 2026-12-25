@@ -138,7 +138,7 @@ def source_change_approval_message(
         sort_keys=True,
         separators=(",", ":"),
     ).encode("utf-8")
-    return b"AutoMindAI source change approval v1\\n" + payload
+    return b"AutoMindAI source change approval v1\n" + payload
 
 
 def verify_source_change_approval(
