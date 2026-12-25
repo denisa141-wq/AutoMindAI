@@ -310,6 +310,17 @@ int main() {
         assert(decision.may_run);
         assert(service.enabled());
 
+        // A missing/stale runtime sample must revoke the previous admission.
+        context.runtime_context_validated = false;
+        decision = service.apply_runtime_context(context);
+        assert(!decision.may_run);
+        assert(decision.reason == BackgroundPauseReason::RuntimeContextUnvalidated);
+        assert(!service.enabled());
+
+        context.runtime_context_validated = true;
+        decision = service.apply_runtime_context(context);
+        assert(decision.may_run && service.enabled());
+
         context.foreground_busy = true;
         decision = service.apply_runtime_context(context);
         assert(!decision.may_run);
