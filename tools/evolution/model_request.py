@@ -5,8 +5,11 @@ import argparse
 import base64
 import inspect
 import json
+import re
 from pathlib import Path
 from typing import Any
+
+_VERSION = re.compile(r"^v\d{8}_\d{6}_[a-f0-9]{8}$")
 
 
 def _parameters(method: Any) -> dict[str, inspect.Parameter]:
@@ -18,15 +21,17 @@ def _parameters(method: Any) -> dict[str, inspect.Parameter]:
 
 def build_approval_request(manager: Any, version: str, action: str = "activate") -> bytes:
     """Prefer the current action-specific API; legacy compatibility is activation-only."""
-    if action not in {"activate", "rollback"}:
+    if not isinstance(action, str) or action not in {"activate", "rollback"}:
         raise ValueError("unsupported checkpoint approval action")
-    if not isinstance(version, str) or not version:
-        raise ValueError("checkpoint version is required")
+    if not isinstance(version, str) or not _VERSION.fullmatch(version):
+        raise ValueError("checkpoint version must use the canonical registry format")
 
     current = getattr(manager, "approval_request", None)
     if callable(current):
         parameters = _parameters(current)
-        if "action" in parameters or len(parameters) >= 2:
+        if "action" in parameters:
+            result = current(version, action=action)
+        elif len(parameters) >= 2:
             result = current(version, action)
         elif len(parameters) == 1 and action == "activate":
             result = current(version)
