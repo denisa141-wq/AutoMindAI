@@ -54,6 +54,14 @@ void run() {
     const auto replacementIds = loaded.record_ids();
     require(loaded.provider_ids() == std::vector<std::string>{"embed-v2"},
         "provider identity follows atomic cache replacement");
+    std::stop_source cancelledReplacement;
+    cancelledReplacement.request_stop();
+    const auto cancelledResult = loaded.replace_all(
+        {{"r4", "embed-v3", {0.1F, 0.2F}}}, cancelledReplacement.get_token());
+    require(!cancelledResult.success, "pre-cancelled vector replacement must fail");
+    require(loaded.record_ids() == replacementIds &&
+        loaded.provider_ids() == std::vector<std::string>{"embed-v2"},
+        "cancelled replacement preserves the previous vector cache");
     require(replacementIds.size() == 2 && replacementIds[0] == "r3" &&
         replacementIds[1] == "r4", "record identifiers track atomic replacement");
     hits = loaded.search("embed-v2", {1.0F, 0.0F}, 2);
