@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 
 using namespace automind::learning::apsds;
 
@@ -45,16 +46,14 @@ int main() {
     goals = planner.goals();
     assert(goals.front().status == GoalStatus::Completed);
 
-    // Protected risks force approval on every step; the boolean approval is a
-    // planner state only and must be preceded by the external Ed25519 gate.
+    // Protected steps stay blocked: this planner has no approval bypass. They
+    // remain non-completable until a verified owner-signature adapter is wired.
     assert(planner.submit(proposal("goal-2", Risk::External), error));
     goals = planner.goals();
     assert(goals.size() == 2U);
     assert(goals.back().proposal.steps.front().requires_approval);
     assert(!planner.mark_completed("goal-2", "inspect", error));
-    assert(planner.authorize("goal-2", "inspect", error));
-    assert(planner.mark_completed("goal-2", "inspect", error));
-    assert(planner.authorize("goal-2", "optimize", error));
+    assert(!planner.mark_completed("goal-2", "inspect", error));
 
     // Restart recovery preserves ordered completion and approval state.
     PlanningEngine restored(policy, journal);
@@ -62,7 +61,8 @@ int main() {
     goals = restored.goals();
     assert(goals.size() == 2U);
     assert(goals.front().status == GoalStatus::Completed);
-    assert(goals.back().proposal.steps.front().completed);
+    assert(!goals.back().proposal.steps.front().approved);
+    assert(!restored.mark_completed("goal-2", "inspect", error));
 
     // Mission-domain and duplicate-goal checks fail closed.
     auto forbidden = proposal("forbidden");
