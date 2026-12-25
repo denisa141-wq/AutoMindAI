@@ -5,6 +5,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okio.ByteString
 import java.net.URI
 import java.util.concurrent.TimeUnit
 
@@ -15,6 +16,7 @@ import java.util.concurrent.TimeUnit
  */
 private const val MAX_WEBSOCKET_ENDPOINT_CHARS = 2048
 private const val MAX_WEBSOCKET_MESSAGE_BYTES = 1024 * 1024
+private const val MAX_WEBSOCKET_PENDING_BYTES = 1024 * 1024
 
 internal fun validateWebSocketEndpoint(endpoint: String): String? {
     if (endpoint.length > MAX_WEBSOCKET_ENDPOINT_CHARS) {
@@ -110,6 +112,26 @@ class ChatSocketClient(
             return false
         }
         return webSocket?.send(message) ?: false
+    }
+
+    /**
+     * Send one raw PCM binary frame. The authenticated gateway assigns the
+     * contiguous sequence number from frame arrival order, per protocol v1.
+     * A bounded OkHttp queue prevents microphone capture from growing memory
+     * without limit when the network is slower than the recorder.
+     */
+    fun sendAudioChunk(payload: ByteArray): Boolean {
+        if (payload.isEmpty() || payload.size > AndroidPcmAudioRecorder.MAX_CHUNK_BYTES ||
+            payload.size % 2 != 0) {
+            onError("Некорректный PCM16LE аудиофрагмент.")
+            return false
+        }
+        val socket = webSocket ?: return false
+        if (socket.queueSize() > MAX_WEBSOCKET_PENDING_BYTES - payload.size) {
+            onError("Сеть не успевает передавать аудио. Запись остановлена.")
+            return false
+        }
+        return socket.send(ByteString.of(*payload))
     }
 
     @Synchronized
