@@ -134,6 +134,37 @@ def validate_catalog(data: object) -> list[str]:
         ):
             errors.append(f"{prefix}.platforms contains an unsupported platform")
 
+        release_resolver = package.get("release_resolver")
+        if release_resolver is not None:
+            if not isinstance(release_resolver, dict) or release_resolver.get("type") != "github_release":
+                errors.append(f"{prefix}.release_resolver must use github_release")
+            else:
+                repository = release_resolver.get("repository")
+                if not isinstance(repository, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+                    errors.append(f"{prefix}.release_resolver.repository must be owner/repository")
+                max_size = release_resolver.get("max_asset_size_bytes")
+                if isinstance(max_size, bool) or not isinstance(max_size, int) or max_size <= 0:
+                    errors.append(f"{prefix}.release_resolver.max_asset_size_bytes must be positive")
+                asset_hosts = release_resolver.get("asset_allowed_hosts")
+                if not isinstance(asset_hosts, list) or not asset_hosts or any(not isinstance(host, str) or not host.strip() for host in asset_hosts):
+                    errors.append(f"{prefix}.release_resolver.asset_allowed_hosts must be a non-empty string array")
+                patterns = release_resolver.get("asset_patterns")
+                if not isinstance(patterns, dict) or not patterns:
+                    errors.append(f"{prefix}.release_resolver.asset_patterns must be an object")
+                else:
+                    for platform_name, architectures in patterns.items():
+                        if platform_name not in {"windows", "linux", "macos"} or not isinstance(architectures, dict):
+                            errors.append(f"{prefix}.release_resolver has invalid platform selectors")
+                            continue
+                        for architecture, pattern in architectures.items():
+                            if architecture not in {"x64", "arm64"} or not isinstance(pattern, str) or not pattern:
+                                errors.append(f"{prefix}.release_resolver has invalid architecture selector")
+                            else:
+                                try:
+                                    re.compile(pattern)
+                                except re.error:
+                                    errors.append(f"{prefix}.release_resolver has malformed asset regex")
+
         resolver = package.get("resolver")
         if resolver is not None:
             if not isinstance(resolver, dict) or resolver.get("type") != "pypi_json":
