@@ -1,6 +1,7 @@
 #pragma once
 
 #include "learning/background_job_scheduler.hpp"
+#include "learning/learning_control.hpp"
 
 #include <chrono>
 #include <condition_variable>
@@ -48,6 +49,11 @@ public:
                                          Handler handler,
                                          std::string* error = nullptr);
     void set_enabled(bool enabled) noexcept;
+    void pause() noexcept;
+    void resume() noexcept;
+    [[nodiscard]] bool enabled() const noexcept;
+    [[nodiscard]] BackgroundWorkDecision apply_runtime_context(
+        const BackgroundWorkContext& context) noexcept;
     [[nodiscard]] bool start(std::string* error = nullptr);
     void stop() noexcept;
     [[nodiscard]] bool running() const noexcept;
