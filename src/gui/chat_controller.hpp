@@ -13,6 +13,7 @@
 #include "runtime/resource_governor.hpp"
 #include "runtime/platform_hardware.hpp"
 #include "runtime/resource_task_scheduler.hpp"
+#include "learning/background_job_service.hpp"
 
 #include <stop_token>
 #include <cstdint>
@@ -85,6 +86,13 @@ private:
     automind::runtime::PlatformHardwareMonitor hardwareMonitor_;
     automind::runtime::ResourceGovernor resourceGovernor_;
     automind::runtime::ResourceTaskScheduler taskScheduler_;
+    std::unique_ptr<automind::learning::BackgroundJobStore> backgroundJobStore_;
+    std::unique_ptr<automind::learning::BackgroundJobService> backgroundJobService_;
+    QDateTime runtimeResourceObservedAt_;
+    automind::runtime::ResourcePressure runtimeResourcePressureValue_{
+        automind::runtime::ResourcePressure::Normal};
+    bool runtimeResourceSnapshotValid_{false};
+    bool runtimeHeavyTasksAllowed_{false};
     bool localModelIsOnnx_{false};
     bool localModelUsesGpu_{false};
     std::uint64_t localModelMemoryEstimateMb_{0U};
