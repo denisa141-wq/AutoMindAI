@@ -12,6 +12,8 @@ _MAX_MANIFEST_BYTES = 1024 * 1024
 
 
 def _check_trusted_metadata(info, label: str, *, directory: bool = False) -> None:
+    if stat.S_ISLNK(info.st_mode):
+        raise RuntimeError(f"{label} must not be a symlink")
     expected_type = stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode)
     if not expected_type:
         kind = "directory" if directory else "regular file"
