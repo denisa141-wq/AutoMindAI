@@ -57,6 +57,8 @@ public:
     [[nodiscard]] bool mark_completed(const std::string& goal_id,
                                       const std::string& step_id,
                                       std::string& error);
+    [[nodiscard]] bool reject_goal(const std::string& goal_id,
+                                   std::string& error);
     [[nodiscard]] std::vector<Goal> goals() const;
 
 private:
