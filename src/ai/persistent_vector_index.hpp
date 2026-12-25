@@ -39,6 +39,8 @@ public:
     std::size_t size() const;
     // Returns a stable snapshot of indexed source record identifiers.
     std::vector<std::string> record_ids() const;
+    // Returns sorted unique embedding provider identifiers represented in the cache.
+    std::vector<std::string> provider_ids() const;
     std::size_t dimensions() const;
     const std::filesystem::path& path() const noexcept;
 
