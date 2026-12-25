@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <string>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -46,6 +47,24 @@ int main() {
          signal("untrusted", "remote", "c", 1100)}, 1100, verifier);
     assert(report.candidates.empty());
     assert(report.rejected_signals == 3U);
+
+    // Signal identifiers are globally unique: the same observation cannot be
+    // replayed under another goal to manufacture independent evidence.
+    report = engine.discover(
+        {signal("replayed", "local-a", "origin-a"),
+         signal("replayed", "local-b", "origin-b"),
+         signal("fresh", "local-c", "origin-c")}, 1100, verifier);
+    assert(report.candidates.empty());
+    assert(report.rejected_signals == 1U);
+
+    // A throwing provenance verifier fails closed rather than escaping discovery.
+    report = engine.discover(
+        {signal("throw-a", "local-a", "a"), signal("throw-b", "local-b", "b")},
+        1100, [](const DiscoverySignal&, std::string&) -> bool {
+            throw std::runtime_error("verifier failure");
+        });
+    assert(report.candidates.empty());
+    assert(report.rejected_signals == 2U);
 
     // A verifier failure cannot contribute evidence.
     report = engine.discover(
