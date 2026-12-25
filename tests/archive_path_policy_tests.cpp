@@ -19,6 +19,8 @@ int main() {
     assert(!is_safe_archive_entry("models\\..\\outside.txt"));
     assert(!is_safe_archive_entry("file.txt:secret"));
     assert(!is_safe_archive_entry("bad\nname.dll"));
+    assert(!is_safe_archive_entry("invalid?.dll"));
+    assert(!is_safe_archive_entry("folder/name|stream"));
     assert(!is_safe_archive_entry("models//weights.bin"));
     assert(!is_safe_archive_entry("models/./weights.bin"));
     assert(!is_safe_archive_entry("NUL"));
