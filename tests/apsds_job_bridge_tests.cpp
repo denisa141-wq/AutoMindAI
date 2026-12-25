@@ -3,6 +3,7 @@
 #include <cassert>
 #include <chrono>
 #include <filesystem>
+#include <algorithm>
 #include <string>
 #include <utility>
 
@@ -57,10 +58,17 @@ int main() {
         [&](const Goal& goal, const Step& step,
             LearningJobExecution& execution, std::stop_token token) {
             assert(!token.stop_requested());
-            assert(goal.proposal.id == "index-goal");
             ++executions;
             assert(execution.checkpoint(50U, "step=" + step.id));
             return BackgroundJobOutcome::completed();
+        },
+        [](const Goal& goal, const Step& step, const LearningJob&,
+           std::string& verification_error) {
+            if (goal.proposal.id == "qa-fail") {
+                verification_error = "Independent QA rejected APSDS step";
+                return false;
+            }
+            return !step.id.empty();
         });
     assert(bridge.register_handler(&error));
     const auto first_queued = bridge.enqueue_ready_steps(&error);
@@ -88,6 +96,22 @@ int main() {
     assert(planner.submit(make_proposal("external-goal", Risk::External), error));
     const auto protected_queued = bridge.enqueue_ready_steps(&error);
     assert(protected_queued && *protected_queued == 0U);
+
+    // Independent QA must succeed before the planner journal records completion.
+    assert(planner.submit(make_proposal("qa-fail"), error));
+    const auto qa_queued = bridge.enqueue_ready_steps(&error);
+    assert(qa_queued && *qa_queued == 1U);
+    assert(service.run_one(100ms, &error));
+    const auto qa_job = store.all().back();
+    assert(qa_job.state == LearningJobState::Failed);
+    assert(qa_job.last_error == "Independent QA rejected APSDS step");
+    goals = planner.goals();
+    const auto qa_goal = std::find_if(goals.begin(), goals.end(), [](const Goal& goal) {
+        return goal.proposal.id == "qa-fail";
+    });
+    assert(qa_goal != goals.end());
+    assert(!qa_goal->proposal.steps.front().completed);
+
     for (const auto& job : store.all()) {
         assert(job.workspace_relative.rfind("apsds/", 0U) == 0U);
     }
