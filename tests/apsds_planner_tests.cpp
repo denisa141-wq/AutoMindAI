@@ -1,0 +1,97 @@
+#include "learning/apsds_planner.hpp"
+
+#include <cassert>
+#include <filesystem>
+#include <fstream>
+#include <string>
+
+using namespace automind::learning::apsds;
+
+namespace {
+Proposal proposal(std::string id = "goal-1", Risk risk = Risk::InternalReversible) {
+    Proposal value;
+    value.id = std::move(id);
+    value.title = "Improve local indexing";
+    value.domain = "internal-maintenance";
+    value.priority = 50;
+    value.resource_units = 1;
+    value.risk = risk;
+    value.evidence.push_back({"test-suite", "Index latency regression is reproducible"});
+    value.steps.push_back({"inspect", "Inspect current index metrics"});
+    value.steps.push_back({"optimize", "Apply a reversible index optimization"});
+    return value;
+}
+}
+
+int main() {
+    const auto root = std::filesystem::temp_directory_path() / "automindai_apsds_planner_tests";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root);
+    const auto journal = root / "goals.log";
+    Policy policy{{"internal-maintenance"}, 5U, 2U};
+
+    PlanningEngine planner(policy, journal);
+    std::string error;
+    assert(planner.restore(error));
+    assert(planner.submit(proposal(), error));
+    auto goals = planner.goals();
+    assert(goals.size() == 1U);
+    assert(goals.front().status == GoalStatus::Active);
+
+    // Ordered steps: the second step cannot be marked complete first.
+    assert(!planner.mark_completed("goal-1", "optimize", error));
+    assert(planner.mark_completed("goal-1", "inspect", error));
+    assert(planner.mark_completed("goal-1", "optimize", error));
+    goals = planner.goals();
+    assert(goals.front().status == GoalStatus::Completed);
+
+    // Protected risks force approval on every step; the boolean approval is a
+    // planner state only and must be preceded by the external Ed25519 gate.
+    assert(planner.submit(proposal("goal-2", Risk::External), error));
+    goals = planner.goals();
+    assert(goals.size() == 2U);
+    assert(goals.back().proposal.steps.front().requires_approval);
+    assert(!planner.mark_completed("goal-2", "inspect", error));
+    assert(planner.authorize("goal-2", "inspect", error));
+    assert(planner.mark_completed("goal-2", "inspect", error));
+    assert(!planner.authorize("goal-2", "optimize", error) == false);
+
+    // Restart recovery preserves ordered completion and approval state.
+    PlanningEngine restored(policy, journal);
+    assert(restored.restore(error));
+    goals = restored.goals();
+    assert(goals.size() == 2U);
+    assert(goals.front().status == GoalStatus::Completed);
+    assert(goals.back().proposal.steps.front().completed);
+
+    // Mission-domain and duplicate-goal checks fail closed.
+    auto forbidden = proposal("forbidden");
+    forbidden.domain = "unrestricted-shell";
+    assert(!restored.submit(std::move(forbidden), error));
+    assert(!restored.submit(proposal("goal-1"), error));
+
+    // Corrupt journals are rejected; they are not silently reset.
+    {
+        std::ofstream out(journal, std::ios::binary | std::ios::trunc);
+        out << "UNTRUSTED";
+    }
+    PlanningEngine corrupt(policy, journal);
+    assert(!corrupt.restore(error));
+
+    // Symlink journal paths fail closed.
+    const auto outside = root / "outside.log";
+    {
+        std::ofstream out(outside);
+        out << "APSDS_STATE_V1 0\n";
+    }
+    const auto linked = root / "linked.log";
+    std::error_code ec;
+    std::filesystem::create_symlink(outside, linked, ec);
+    if (!ec) {
+        PlanningEngine symlinked(policy, linked);
+        assert(!symlinked.restore(error));
+    }
+
+    std::filesystem::remove_all(root);
+    return 0;
+}
