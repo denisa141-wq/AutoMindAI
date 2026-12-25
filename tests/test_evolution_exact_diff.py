@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.evolution.exact_diff import DiffError, build_exact_diff
+from tools.evolution.exact_diff import DiffError, _repository_slug, build_exact_diff
 
 
 def _git(root: Path, *args: str) -> str:
@@ -30,6 +30,7 @@ def _repo(tmp_path: Path) -> Path:
     (root / "payload.bin").write_bytes(b"\x00old-binary")
     (root / "line.txt").write_bytes(b"old-without-newline")
     base = _commit(root, "base")
+    subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/denisa141-wq/AutoMindAI.git"], check=True)
     os.chmod(root / "runner.sh", 0o755)
     (root / "payload.bin").write_bytes(b"\x00new-binary-content")
     (root / "line.txt").write_bytes(b"new-with-final-newline\n")
@@ -92,3 +93,15 @@ def test_exact_diff_digest_is_deterministic(tmp_path: Path):
     second = build_exact_diff(root, base, head)
     assert first["diff_sha256"] == second["diff_sha256"]
     assert first["patch_sha256"] == second["patch_sha256"]
+
+
+def test_repository_slug_is_derived_from_supported_github_remotes(tmp_path: Path):
+    root = _repo(tmp_path)
+    assert _repository_slug(root) == "denisa141-wq/AutoMindAI"
+    subprocess.run(["git", "-C", str(root), "remote", "set-url", "origin",
+                    "git@github.com:owner/project.git"], check=True)
+    assert _repository_slug(root) == "owner/project"
+    subprocess.run(["git", "-C", str(root), "remote", "set-url", "origin",
+                    "https://example.invalid/owner/project.git"], check=True)
+    with pytest.raises(DiffError, match="GitHub"):
+        _repository_slug(root)
