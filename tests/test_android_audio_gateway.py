@@ -139,5 +139,26 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
             self.assertFalse(socket.accepted)
 
+ 
+class FastApiGatewayTests(unittest.TestCase):
+    def test_asgi_websocket_authenticates_and_returns_transcript(self):
+        from fastapi.testclient import TestClient
+        start = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.start","session_id":"session-1","request_id":"r4","encoding":"pcm_s16le","sample_rate_hz":16000,"channels":1})
+        end = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.end","session_id":"session-1","request_id":"r4","last_sequence":0})
+        with tempfile.TemporaryDirectory() as temp:
+            app = GATEWAY.create_app(FakeVerifier(GATEWAY.AudioPrincipal(
+                "12345678-1234-4234-8234-123456789abc", "session-1", 4_000_000_000
+            )), FakeTranscriber(), temp)
+            with TestClient(app) as client:
+                with client.websocket_connect("/v1/android/audio", headers={"Authorization":"Bearer " + "a"*32}) as ws:
+                    ws.send_text(start)
+                    self.assertEqual(ws.receive_json()["type"], "audio.accepted")
+                    ws.send_bytes(b"\\0\\0" * 800)
+                    ws.send_text(end)
+                    reply = ws.receive_json()
+                    self.assertEqual(reply["type"], "audio.transcript")
+                    self.assertEqual(reply["text"], "проверка")
+            self.assertEqual(list(Path(temp).iterdir()), [])
+
 
 if __name__ == "__main__": unittest.main()
