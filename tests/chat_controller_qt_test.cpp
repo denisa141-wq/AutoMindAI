@@ -44,6 +44,9 @@ int main(int argc, char* argv[]) {
     const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir(appDataPath).removeRecursively();
 
+    const QString evolutionStatePath = directory.filePath(QStringLiteral("evolution-state"));
+    qputenv("AUTOMINDAI_EVOLUTION_STATE_DIR", evolutionStatePath.toUtf8());
+
     ChatController controller(configPath);
     if (!controller.configured()) {
         std::cerr << "Local-first controller must be configured without a cloud API key\n";
@@ -125,6 +128,17 @@ int main(int argc, char* argv[]) {
     // An oversized submitted turn must be bounded, not prevent the whole
     // conversation history from being persisted.
     controller.sendMessage(QString(1024 * 1024 + 128, QLatin1Char('x')));
+    QFile heartbeat(QDir(evolutionStatePath).filePath(QStringLiteral("runtime-status.json")));
+    if (!heartbeat.open(QIODevice::ReadOnly)) {
+        std::cerr << "Runtime heartbeat was not written after an ordinary chat request\n";
+        return 1;
+    }
+    const auto heartbeatStatus = QJsonDocument::fromJson(heartbeat.readAll()).object();
+    if (heartbeatStatus.value(QStringLiteral("diagnostics_active")).toBool() ||
+        !heartbeatStatus.value(QStringLiteral("user_interacting")).toBool()) {
+        std::cerr << "Ordinary chat activity was incorrectly reported as vehicle diagnostics or not marked as user interaction\n";
+        return 1;
+    }
     QEventLoop waitForRequest;
     QObject::connect(&controller, &ChatController::busyChanged, &waitForRequest, [&]() {
         if (!controller.busy()) waitForRequest.quit();
