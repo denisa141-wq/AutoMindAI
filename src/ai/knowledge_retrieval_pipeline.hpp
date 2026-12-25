@@ -35,7 +35,8 @@ public:
         std::shared_ptr<SourceProvenance> provenance = {});
 
     // Index only after the authoritative knowledge record has been persisted.
-    VectorIndexResult index_record(const KnowledgeRecord& record);
+    VectorIndexResult index_record(const KnowledgeRecord& record,
+                                   std::stop_token cancellation = {});
 
     // Adds/updates vectors for all confirmed knowledge records. The vector
     // index is a rebuildable cache; LocalKnowledgeStore remains authoritative.
