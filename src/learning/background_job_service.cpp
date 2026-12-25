@@ -62,6 +62,26 @@ void BackgroundJobService::set_enabled(bool enabled) noexcept {
     changed_.notify_all();
 }
 
+void BackgroundJobService::pause() noexcept {
+    set_enabled(false);
+}
+
+void BackgroundJobService::resume() noexcept {
+    set_enabled(true);
+}
+
+bool BackgroundJobService::enabled() const noexcept {
+    std::lock_guard lock(mutex_);
+    return enabled_;
+}
+
+BackgroundWorkDecision BackgroundJobService::apply_runtime_context(
+    const BackgroundWorkContext& context) noexcept {
+    const auto decision = evaluate_background_work(context);
+    set_enabled(decision.may_run);
+    return decision;
+}
+
 bool BackgroundJobService::start(std::string* error) {
     std::lock_guard lock(mutex_);
     if (started_) {
