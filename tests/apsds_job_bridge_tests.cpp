@@ -59,6 +59,7 @@ int main() {
         [&](const Goal& goal, const Step& step,
             LearningJobExecution& execution, std::stop_token token) {
             assert(!token.stop_requested());
+            assert(goal.proposal.id == "index-goal" || goal.proposal.id == "qa-fail");
             ++executions;
             assert(execution.checkpoint(50U, "step=" + step.id));
             return BackgroundJobOutcome::completed();
