@@ -58,7 +58,8 @@ std::string KnowledgeRetrievalPipeline::embedding_text(const KnowledgeRecord& re
     return text;
 }
 
-VectorIndexResult KnowledgeRetrievalPipeline::index_record(const KnowledgeRecord& record) {
+VectorIndexResult KnowledgeRetrievalPipeline::index_record(
+    const KnowledgeRecord& record, std::stop_token cancellation) {
     std::lock_guard lock(mutex_);
     if (!embedding_provider_ || !vector_index_) {
         return {false, "Semantic embedding provider or vector index is not configured"};
@@ -106,7 +107,7 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(
 
         std::vector<float> embedding;
         try {
-            embedding = embedding_provider_->embed(embedding_text(record));
+            embedding = embedding_provider_->embed_cancellable(embedding_text(record), cancellation);
         } catch (const std::exception& error) {
             if (cancellation.stop_requested())
                 return {false, "Index rebuild cancelled during embedding record " + record.id};
