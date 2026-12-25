@@ -29,7 +29,7 @@ def download_verified_artifact(
     max_bytes: int,
     staging_dir: str | Path,
     *,
-    expected_size: int | None = None,
+    expected_size: int,
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
     opener: Any | None = None,
 ) -> Path:
@@ -41,7 +41,7 @@ def download_verified_artifact(
         raise ResolutionError("Expected SHA-256 must contain exactly 64 hexadecimal characters")
     if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
         raise ResolutionError("Maximum artifact size must be a positive integer")
-    if expected_size is not None and (
+    if (
         isinstance(expected_size, bool) or not isinstance(expected_size, int)
         or expected_size <= 0 or expected_size > max_bytes
     ):
