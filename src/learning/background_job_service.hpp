@@ -83,6 +83,8 @@ private:
     std::stop_source current_job_stop_;
     std::jthread worker_;
     bool enabled_{false};
+    bool runtime_context_validated_{false};
+    bool runtime_context_allows_background_{false};
     bool started_{false};
 };
 
