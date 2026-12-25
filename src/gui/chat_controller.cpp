@@ -358,8 +358,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
             const QUrl embeddingUrl(embeddingBaseUrl);
             const QString embeddingHost = embeddingUrl.host().toLower();
             semanticEmbeddingLocal_ = embeddingUrl.isValid() &&
-                (embeddingHost == QStringLiteral("localhost") ||
-                 embeddingHost == QStringLiteral("127.0.0.1") ||
+                (embeddingHost == QStringLiteral("127.0.0.1") ||
                  embeddingHost == QStringLiteral("::1"));
             const auto vectorLoad = vectorIndex_->load();
             const auto graphLoad = knowledgeGraph_->load();
