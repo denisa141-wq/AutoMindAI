@@ -72,11 +72,18 @@ VectorIndexResult PersistentVectorIndex::save_locked(std::stop_token cancellatio
         return cancel_or_fail("vector index save cancelled");
     out.flush();
     if (!out) return cancel_or_fail("cannot flush vector index");
+    if (cancellation.stop_requested())
+        return cancel_or_fail("vector index save cancelled");
     out.close();
     if (!out) {
         std::error_code remove_error;
         std::filesystem::remove(temp, remove_error);
         return fail("cannot close vector index");
+    }
+    if (cancellation.stop_requested()) {
+        std::error_code remove_error;
+        std::filesystem::remove(temp, remove_error);
+        return fail("vector index save cancelled");
     }
 
 #ifdef _WIN32
