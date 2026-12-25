@@ -9,7 +9,7 @@ The heartbeat is a resource-scheduling signal, not an authorization boundary. Ow
 
 ## Imported planning and source-change approval boundary
 
-The APSDS planning model from AutoMindAI DevAgent is integrated as a planner-only component. It accepts caller-supplied proposals in configured mission domains, bounds active goals and resource units, preserves ordered steps, and fails closed when its journal is malformed or redirected through a symlink. Independent evidence provenance and autonomous proposal discovery are not connected in this branch. The planner does not execute processes or invoke tools; execution remains owned by the existing BackgroundJobService and its ResourceTaskScheduler lease.
+The APSDS planning model from AutoMindAI DevAgent is integrated as a planner-only component. It accepts caller-supplied proposals in configured mission domains, bounds active goals and resource units, preserves ordered steps, and fails closed when its journal is malformed or redirected through a symlink. General-purpose autonomous proposal discovery and external evidence-source provenance remain unconnected; the only built-in discovery source is the narrowly scoped local semantic-index drift detector described below, which binds its proposal to a canonical local snapshot and verifies it independently. The planner does not execute processes or invoke tools; execution remains owned by the existing BackgroundJobService and its ResourceTaskScheduler lease.
 
 Protected-risk steps are deliberately non-completable in this integration until a verified owner-signature adapter is connected. The planner's persisted approval flag is not an authorization credential and is rejected during recovery. Do not treat a planner approval state as owner approval.
 
