@@ -36,7 +36,7 @@ PostgreSQL and Qdrant are optional services. Prefer app-managed isolated instanc
 
 ## User-visible defaults
 
-- No desktop shortcuts for AutoMindAI dependencies.
+- No desktop shortcuts for AutoMindAI or its dependencies by default.
 - No third-party startup entries.
 - No bundled adware or unrelated applications.
 - No silent elevation, driver installation, BIOS changes, overclocking or power-plan changes.
