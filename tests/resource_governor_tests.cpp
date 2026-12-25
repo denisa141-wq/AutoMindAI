@@ -125,7 +125,8 @@ int main() {
     assert(custom_threshold_decision.pressure == ResourcePressure::Normal);
     assert(custom_threshold_decision.profile.tier == PerformanceTier::High);
     assert(custom_threshold_decision.profile.max_parallel_tasks == 4U);
-    assert(custom_threshold_decision.profile.allow_background_heavy_tasks);
+    // A relaxed saturation threshold does not authorize heavy work at 90% CPU.
+    assert(!custom_threshold_decision.profile.allow_background_heavy_tasks);
 
     custom_threshold_hardware.cpu_usage_percent = 96.0;
     custom_threshold_decision = custom_threshold_governor.update(custom_threshold_hardware);

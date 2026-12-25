@@ -60,7 +60,8 @@ int main() {
     const auto custom_cpu_threshold = select_runtime_profile(high_cpu, 95.0);
     assert(custom_cpu_threshold.tier == PerformanceTier::High);
     assert(custom_cpu_threshold.max_parallel_tasks == 6U);
-    assert(custom_cpu_threshold.allow_background_heavy_tasks);
+    // CPU saturation threshold does not override the stricter idle-work cap.
+    assert(!custom_cpu_threshold.allow_background_heavy_tasks);
 
     HardwareSnapshot exhausted_memory = capable;
     exhausted_memory.available_ram_mb = 0U;
