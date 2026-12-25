@@ -457,7 +457,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
 
     Policy policy{{"internal-maintenance"}, 2U, 4U};
     const auto journal = std::filesystem::path(runtimeStateDirectory_.toStdString()) /
-        "apsds-goals.state";
+        "apsds-knowledge-index-goals.state";
     apsdsPlanner_ = std::make_unique<PlanningEngine>(std::move(policy), journal);
     std::string error;
     if (!apsdsPlanner_->restore(error)) {
@@ -570,7 +570,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
                 return false;
             }
             return true;
-        });
+        }, LearningJobKind::KnowledgeIndex);
     if (!apsdsJobBridge_->register_handler(&error)) {
         setStatus(status_ + QStringLiteral(" Self-Evolution handler не зарегистрирован: ") +
             QString::fromStdString(error));
