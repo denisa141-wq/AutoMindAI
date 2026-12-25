@@ -1,7 +1,8 @@
 # AutoMindAI Android Audio Protocol v1
 
-Status: bounded PCM16LE assembler and protocol contract tests implemented. The
-network gateway integration is a separate pending task.
+Status: bounded PCM16LE assembler, Android capture primitive, binary client sender,
+and protocol contract tests implemented. Authenticated network gateway integration
+and UI/session wiring remain pending; Faster-Whisper is not yet operational on Android.
 
 ## Transport
 
@@ -54,6 +55,18 @@ request identifiers.
   fields, invalid identifiers and mismatched cancel/end frames are rejected.
 - The assembler emits a temporary PCM16 mono 16 kHz WAV, matching
   `tools/whisper_stt_worker.py` input validation.
+
+## Android capture implementation
+
+`AndroidPcmAudioRecorder` captures only after the caller explicitly starts it and
+has obtained `RECORD_AUDIO`. It uses Android `AudioRecord` in foreground work,
+produces 16 kHz mono PCM16LE chunks, enforces the 30-second/960,000-byte cap,
+and releases the microphone on completion, cancellation, or error. It does not
+write microphone audio to persistent storage. `ChatSocketClient.sendAudioChunk`
+sends raw binary frames with a bounded OkHttp queue; the gateway assigns sequence
+numbers in arrival order as specified above. The capture primitive is not yet
+wired to the UI because the repository does not yet provide an authenticated
+session-token/session-binding contract for the external WebSocket gateway.
 
 ## Pending integration
 
