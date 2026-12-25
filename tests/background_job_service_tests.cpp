@@ -288,6 +288,12 @@ int main() {
         context.resource_pressure = ResourcePressure::Normal;
         context.heavy_tasks_allowed = true;
         auto decision = service.apply_runtime_context(context);
+        assert(!decision.may_run);
+        assert(decision.reason == BackgroundPauseReason::RuntimeContextUnvalidated);
+        assert(!service.enabled());
+
+        context.runtime_context_validated = true;
+        decision = service.apply_runtime_context(context);
         assert(decision.may_run);
         assert(service.enabled());
 
