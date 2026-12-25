@@ -564,10 +564,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         profile: AndroidRuntimeProfile
     ) {
         runtimeWorkloads.updateProfile(profile)
-        scheduleModelProfileUpdate(
-            PendingModelProfile(profile, hardware.availableRamMb, hardware.logicalCpuCores)
-        )
         val appliedProfile = runtimeWorkloads.currentProfile()
+        scheduleModelProfileUpdate(
+            PendingModelProfile(appliedProfile, hardware.availableRamMb, hardware.logicalCpuCores)
+        )
         hardwareSummary.text =
             "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
             "Профиль: ${profile.tier} • Аватар: ${profile.avatarMode}\n" +
@@ -583,7 +583,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Avatar mode: ${profile.avatarMode}")
             appendLine("Inference mode: ${profile.inferenceMode}")
             appendLine("Parallel task limit: ${appliedProfile.maxParallelTasks}")
-            appendLine("Local model memory budget: ${profile.maxLocalModelMemoryMb} MB")
+            appendLine("Local model memory budget: ${appliedProfile.maxLocalModelMemoryMb} MB")
             appendLine("Heavy background tasks: ${appliedProfile.allowBackgroundHeavyTasks}")
             appendLine("Runtime workload policy: applied")
             appendLine("Embedded GGUF path: ${java.io.File(filesDir, "models/automindai.gguf").absolutePath}")
