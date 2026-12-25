@@ -164,7 +164,13 @@ def validate_catalog(data: object) -> list[str]:
                     errors.append(f"{prefix}.release_resolver.asset_patterns must be an object")
                 else:
                     pattern_platforms = set(patterns)
-                    declared_platforms = set(package.get("platforms", []))
+                    declared = package.get("platforms")
+                    declared_platforms = (
+                        set(declared)
+                        if isinstance(declared, list)
+                        and all(isinstance(item, str) for item in declared)
+                        else set()
+                    )
                     if declared_platforms != pattern_platforms:
                         errors.append(
                             f"{prefix}.platforms must exactly match release_resolver.asset_patterns platforms"
