@@ -443,7 +443,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     const auto sourceDigest = knowledge_snapshot_sha256(*knowledgeStore_);
     if (!sourceDigest) {
         setStatus(status_ + QStringLiteral(
-            " Self-Evolution: файл локальной базы знаний не прошёл проверку."));
+            " Self-Evolution: не удалось безопасно построить снимок локальной базы знаний."));
         return;
     }
     const auto records = knowledgeStore_->records();
@@ -523,7 +523,10 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         existingGoals.begin(), existingGoals.end(), [&](const Goal& goal) {
             const auto digest = knowledge_evidence_digest(goal);
             return goal.status == GoalStatus::Completed && digest &&
-                *digest == *sourceDigest;
+                *digest == *sourceDigest &&
+                goal.proposal.domain == "internal-maintenance" &&
+                goal.proposal.steps.size() == 1U &&
+                goal.proposal.steps.front().id == kKnowledgeIndexStepId;
         });
     if (!indexDrift && snapshotPreviouslyVerified) {
         if (activeGoalId && !apsdsPlanner_->reject_goal(*activeGoalId, error)) {
