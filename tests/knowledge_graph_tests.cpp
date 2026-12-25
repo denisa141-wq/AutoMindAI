@@ -7,6 +7,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <stop_token>
 
 namespace {
 void require(bool condition, const std::string& message) {
@@ -44,6 +45,10 @@ void test_sync_and_relations(const std::filesystem::path& dir) {
     KnowledgeGraph graph(dir / "graph.bin");
     require(graph.load().success, "Graph load failed");
     require(graph.sync_nodes(store).success, "Node synchronization failed");
+    std::stop_source cancelledSync;
+    cancelledSync.request_stop();
+    require(!graph.sync_nodes(store, cancelledSync.get_token()).success,
+        "Cancelled graph synchronization must not mutate the graph");
     require(graph.node_count() == 3, "Unexpected node count");
 
     require(graph.add_relation({"engine", "turbo", KnowledgeRelationKind::PartOf, 0.9, "test"}).success,
