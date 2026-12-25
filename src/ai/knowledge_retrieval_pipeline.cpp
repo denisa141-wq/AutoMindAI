@@ -106,8 +106,12 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(
         try {
             embedding = embedding_provider_->embed(embedding_text(record));
         } catch (const std::exception& error) {
+            if (cancellation.stop_requested())
+                return {false, "Index rebuild cancelled during embedding record " + record.id};
             return {false, "Index rebuild stopped at record " + record.id + ": " + error.what()};
         } catch (...) {
+            if (cancellation.stop_requested())
+                return {false, "Index rebuild cancelled during embedding record " + record.id};
             return {false, "Index rebuild stopped at record " + record.id +
                 ": embedding provider failed"};
         }
