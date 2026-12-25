@@ -371,6 +371,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
                         std::make_shared<automind::ai::KnowledgeRetrievalPipeline>(
                             std::move(embeddingProvider), vectorIndex_,
                             knowledgeGraph_, std::move(provenance));
+                    semanticIndexReady_ = true;
                 } else {
                     semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён: не удалось синхронизировать граф знаний: ") +
                         QString::fromStdString(graphSync.error);
@@ -419,7 +420,8 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     using namespace automind::learning;
     using namespace automind::learning::apsds;
     if (!backgroundJobStore_ || !backgroundJobService_ || !engine_ ||
-        !knowledgeStore_ || !vectorIndex_ || !knowledgeGraph_) return;
+        !knowledgeStore_ || !vectorIndex_ || !knowledgeGraph_ ||
+        !semanticIndexReady_) return;
     // Never send local knowledge to a remote embedding endpoint implicitly.
     if (!semanticEmbeddingLocal_) {
         setStatus(status_ + QStringLiteral(
@@ -572,13 +574,12 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         return;
     }
     if (*queued == 0U) {
-        const auto jobs = backgroundJobStore_->all();
-        const bool matchingPending = std::any_of(jobs.begin(), jobs.end(), [](const LearningJob& job) {
-            return job.kind == LearningJobKind::CodeAnalysis &&
-                job.workspace_relative.rfind("apsds/", 0U) == 0U &&
-                (job.state == LearningJobState::Queued || job.state == LearningJobState::Paused);
-        });
-        if (!matchingPending) return;
+        const auto currentGoals = apsdsPlanner_->goals();
+        const auto currentGoal = std::find_if(currentGoals.begin(), currentGoals.end(),
+            [&](const Goal& goal) { return goal.proposal.id == proposal.id; });
+        if (currentGoal == currentGoals.end() || currentGoal->status != GoalStatus::Active ||
+            std::all_of(currentGoal->proposal.steps.begin(), currentGoal->proposal.steps.end(),
+                [](const Step& step) { return step.completed; })) return;
     }
     if (!backgroundJobService_->start(&error)) {
         setStatus(status_ + QStringLiteral(" Self-Evolution worker не запущен: ") +
