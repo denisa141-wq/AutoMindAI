@@ -83,7 +83,9 @@ internal class AndroidPcmAudioRecorder {
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT
             )
-            check(minimum > 0) { "Android не поддерживает запись PCM 16 кГц на этом устройстве." }
+            check(minimum in 1..(MAX_CHUNK_BYTES / 2)) {
+                "Android не поддерживает безопасный размер буфера PCM 16 кГц."
+            }
             val bufferBytes = maxOf(minimum * 2, READ_BUFFER_BYTES)
             recorder = AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
