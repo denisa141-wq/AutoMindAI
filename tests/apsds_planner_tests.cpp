@@ -73,7 +73,11 @@ int main() {
         return goal.proposal.id == "stale-evidence";
     });
     assert(recovered_rejected != goals.end() && recovered_rejected->status == GoalStatus::Rejected);
-    assert(!goals.back().proposal.steps.front().approved);
+    const auto restored_external = std::find_if(goals.begin(), goals.end(), [](const Goal& goal) {
+        return goal.proposal.id == "goal-2";
+    });
+    assert(restored_external != goals.end() &&
+        !restored_external->proposal.steps.front().approved);
     assert(!restored.mark_completed("goal-2", "inspect", error));
 
     // Mission-domain and duplicate-goal checks fail closed.
