@@ -14,12 +14,12 @@ The verifier must validate token signature, issuer, audience, expiry and revocat
 
 Run only behind a TLS-terminating reverse proxy and expose `wss://` to Android. Configure the ASGI server's WebSocket maximum frame size to 262,144 bytes and connection limits at the proxy. Do not trust forwarded headers unless the proxy is explicitly trusted. Keep the service on a private network; never expose the desktop loopback `CompanionServer`.
 
-The worker must be configured with a local, pre-provisioned Faster-Whisper model directory via `AUTOMINDAI_WHISPER_MODEL`; model downloads are disabled by the worker. Example process command for the ASGI host (after constructing the app with real injected dependencies):
+The gateway environment installs `tools/android_audio_gateway_requirements.txt`, including Faster-Whisper. Provision the model before deployment and set `AUTOMINDAI_WHISPER_MODEL` to its local directory; the worker runs offline and does not download model files. If the gateway and model dependencies use separate virtual environments, point the worker command at the environment that has Faster-Whisper installed. Example app factory (after constructing the app with real injected dependencies):
 
 ```python
 from tools.android_audio_gateway import WhisperWorkerClient, create_app
 # Supply a real verifier implementation backed by the configured identity provider.
-worker = WhisperWorkerClient(["python", "tools/whisper_stt_worker.py"])
+worker = WhisperWorkerClient([".venv-whisper/bin/python", "tools/whisper_stt_worker.py"])
 app = create_app(verifier=identity_provider_verifier, transcriber=worker)
 ```
 
