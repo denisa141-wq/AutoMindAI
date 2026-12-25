@@ -214,6 +214,68 @@ int main() {
     }
 
     {
+        BackgroundJobStore store(root / "pause-before-dispatch.state");
+        std::string error;
+        assert(store.load(&error));
+
+        ResourceTaskScheduler scheduler;
+        AiTaskPolicy policy;
+        policy.max_parallel_tasks = 1U;
+        policy.allow_background_heavy_tasks = true;
+        policy.memory_budget_known = true;
+        policy.available_task_memory_mb = 1024U;
+        scheduler.update_policy(policy);
+
+        // Occupy the only scheduler slot so run_one() must wait before it can
+        // claim a lease for the background job.
+        AiTaskRequest foreground_request;
+        foreground_request.task_class = AiTaskClass::ForegroundInference;
+        auto foreground_lease = scheduler.acquire(foreground_request, 100ms, &error);
+        assert(foreground_lease.has_value());
+
+        bool handler_called = false;
+        BackgroundJobService service(store, scheduler);
+        assert(service.register_handler(LearningJobKind::Research, 128U,
+            [&](const LearningJob&, LearningJobExecution&, std::stop_token) {
+                handler_called = true;
+                return BackgroundJobOutcome::completed();
+            }, &error));
+        const auto id = store.enqueue(LearningJobKind::Research,
+                                      "research/paused-before-dispatch", &error);
+        assert(id.has_value());
+        service.set_enabled(true);
+
+        bool run_result = false;
+        std::string run_error;
+        std::thread runner([&] {
+            run_result = service.run_one(2s, &run_error);
+        });
+
+        const auto waiting_deadline = std::chrono::steady_clock::now() + 1s;
+        while (scheduler.waiting_tasks() == 0U &&
+               std::chrono::steady_clock::now() < waiting_deadline) {
+            std::this_thread::sleep_for(1ms);
+        }
+        assert(scheduler.waiting_tasks() > 0U);
+
+        // Simulate the app becoming active/resource pressure rising while the
+        // background task is blocked on admission.
+        service.pause();
+        foreground_lease.reset();
+        runner.join();
+
+        assert(run_result);
+        assert(!handler_called);
+        const auto paused = store.find(*id);
+        assert(paused && paused->state == LearningJobState::Paused);
+        assert(paused->last_error ==
+               "Background execution was paused before trusted handler dispatch");
+        assert(scheduler.active_tasks() == 0U);
+        assert(scheduler.reserved_memory_mb() == 0U);
+        service.stop();
+    }
+
+    {
         BackgroundJobStore store(root / "runtime-gate.state");
         std::string error;
         assert(store.load(&error));
