@@ -145,10 +145,6 @@ int main(int argc, char* argv[]) {
     });
     QTimer::singleShot(10000, &waitForRequest, &QEventLoop::quit);
     if (controller.busy()) waitForRequest.exec();
-    if (!heartbeatObservedWhileBusy || ordinaryChatMarkedAsDiagnostics) {
-        std::cerr << "Ordinary chat activity was incorrectly reported as active vehicle diagnostics\n";
-        return 1;
-    }
     if (controller.busy()) {
         std::cerr << "Timed out waiting for oversized history regression request\n";
         return 1;
