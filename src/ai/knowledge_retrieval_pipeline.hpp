@@ -9,6 +9,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <stop_token>
 #include <vector>
 
 namespace automind::ai {
@@ -38,7 +39,8 @@ public:
 
     // Adds/updates vectors for all confirmed knowledge records. The vector
     // index is a rebuildable cache; LocalKnowledgeStore remains authoritative.
-    VectorIndexResult rebuild_index(const LocalKnowledgeStore& store);
+    VectorIndexResult rebuild_index(const LocalKnowledgeStore& store,
+                                    std::stop_token cancellation = {});
     GraphResult sync_graph(const LocalKnowledgeStore& store);
 
     // Embedding or index failures are returned to the caller so the application
