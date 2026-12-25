@@ -35,11 +35,17 @@ class AllowlistedRedirectHandler(HTTPRedirectHandler):
 
     def redirect_request(self, request: Request, response: Any, code: int,
                          message: str, headers: Message, new_url: str) -> Request | None:
-        parsed = urlparse(new_url)
-        if (parsed.scheme != "https" or not parsed.hostname
+        try:
+            parsed = urlparse(new_url)
+            port = parsed.port
+        except (TypeError, ValueError) as exc:
+            raise ResolutionError("Redirect target URL is malformed") from exc
+        if (parsed.scheme != "https" or not parsed.hostname or port not in (None, 443)
                 or parsed.username is not None or parsed.password is not None
-                or parsed.hostname.lower() not in self.allowed_hosts):
-            raise ResolutionError("Redirect target is not HTTPS on an allowlisted host")
+                or parsed.fragment or parsed.hostname.lower() not in self.allowed_hosts):
+            raise ResolutionError(
+                "Redirect target must use HTTPS on an allowlisted host and standard port"
+            )
         return super().redirect_request(request, response, code, message, headers, new_url)
 
 
