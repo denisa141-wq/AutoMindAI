@@ -20,8 +20,15 @@
       "display_name": "Qt 6 Desktop Runtime",
       "purpose": "desktop_ui",
       "source": "https://www.qt.io/download",
-      "allowed_hosts": ["www.qt.io", "download.qt.io"],
-      "platforms": ["windows", "linux", "macos"],
+      "allowed_hosts": [
+        "www.qt.io",
+        "download.qt.io"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
       "install_scope": "application_managed",
       "required": false,
       "default_enabled": false,
@@ -35,8 +42,16 @@
       "display_name": "ONNX Runtime",
       "purpose": "local_inference",
       "source": "https://github.com/microsoft/onnxruntime/releases",
-      "allowed_hosts": ["github.com", "objects.githubusercontent.com"],
-      "platforms": ["windows", "linux", "macos", "android"],
+      "allowed_hosts": [
+        "github.com",
+        "objects.githubusercontent.com"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos",
+        "android"
+      ],
       "install_scope": "application_managed",
       "required": false,
       "default_enabled": true,
@@ -50,8 +65,16 @@
       "display_name": "Ollama",
       "purpose": "local_llm_runtime",
       "source": "https://ollama.com/download",
-      "allowed_hosts": ["ollama.com", "github.com", "objects.githubusercontent.com"],
-      "platforms": ["windows", "linux", "macos"],
+      "allowed_hosts": [
+        "ollama.com",
+        "github.com",
+        "objects.githubusercontent.com"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
       "install_scope": "user_managed",
       "required": false,
       "default_enabled": true,
@@ -65,8 +88,15 @@
       "display_name": "Faster-Whisper",
       "purpose": "speech_recognition",
       "source": "https://pypi.org/project/faster-whisper/",
-      "allowed_hosts": ["pypi.org", "files.pythonhosted.org"],
-      "platforms": ["windows", "linux", "macos"],
+      "allowed_hosts": [
+        "pypi.org",
+        "files.pythonhosted.org"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
       "install_scope": "application_venv",
       "required": false,
       "default_enabled": false,
@@ -79,24 +109,44 @@
       "id": "qwen3_tts",
       "display_name": "Qwen3-TTS",
       "purpose": "speech_synthesis",
-      "source": "https://huggingface.co/Qwen",
-      "allowed_hosts": ["huggingface.co", "cdn-lfs.huggingface.co"],
-      "platforms": ["windows", "linux", "macos"],
+      "source": "https://pypi.org/project/qwen-tts/",
+      "allowed_hosts": [
+        "pypi.org",
+        "files.pythonhosted.org"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
       "install_scope": "application_venv",
       "required": false,
       "default_enabled": false,
       "version_resolution": "latest_stable_compatible",
       "artifact_integrity": "sha256_required",
       "startup": false,
-      "desktop_shortcut": false
+      "desktop_shortcut": false,
+      "upstream_repository": "https://github.com/QwenLM/Qwen3-TTS",
+      "model_id": "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "model_source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+      "model_allowed_hosts": [
+        "huggingface.co"
+      ]
     },
     {
       "id": "postgresql",
       "display_name": "PostgreSQL",
       "purpose": "structured_memory",
       "source": "https://www.postgresql.org/download/",
-      "allowed_hosts": ["www.postgresql.org", "ftp.postgresql.org"],
-      "platforms": ["windows", "linux", "macos"],
+      "allowed_hosts": [
+        "www.postgresql.org",
+        "ftp.postgresql.org"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
       "install_scope": "user_managed",
       "required": false,
       "default_enabled": false,
@@ -110,8 +160,15 @@
       "display_name": "Qdrant",
       "purpose": "vector_memory",
       "source": "https://github.com/qdrant/qdrant/releases",
-      "allowed_hosts": ["github.com", "objects.githubusercontent.com"],
-      "platforms": ["windows", "linux", "macos"],
+      "allowed_hosts": [
+        "github.com",
+        "objects.githubusercontent.com"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
       "install_scope": "application_managed",
       "required": false,
       "default_enabled": false,
@@ -125,8 +182,15 @@
       "display_name": "FFmpeg",
       "purpose": "audio_video_io",
       "source": "https://ffmpeg.org/download.html",
-      "allowed_hosts": ["ffmpeg.org", "www.ffmpeg.org"],
-      "platforms": ["windows", "linux", "macos"],
+      "allowed_hosts": [
+        "ffmpeg.org",
+        "www.ffmpeg.org"
+      ],
+      "platforms": [
+        "windows",
+        "linux",
+        "macos"
+      ],
       "install_scope": "application_managed",
       "required": false,
       "default_enabled": false,
