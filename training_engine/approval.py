@@ -110,7 +110,7 @@ def source_change_approval_message(
         raise ValueError("base_sha and head_sha must identify different commits")
     if not isinstance(diff_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", diff_sha256):
         raise ValueError("diff_sha256 must be a lowercase SHA-256 digest")
-    if action not in {"apply", "merge"}:
+    if not isinstance(action, str) or action not in {"apply", "merge"}:
         raise ValueError("unsupported source-change approval action")
     if not isinstance(files, list) or not files or len(files) > 1000:
         raise ValueError("files must contain between 1 and 1000 repository paths")
