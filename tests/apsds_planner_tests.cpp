@@ -54,7 +54,7 @@ int main() {
     assert(!planner.mark_completed("goal-2", "inspect", error));
     assert(planner.authorize("goal-2", "inspect", error));
     assert(planner.mark_completed("goal-2", "inspect", error));
-    assert(!planner.authorize("goal-2", "optimize", error) == false);
+    assert(planner.authorize("goal-2", "optimize", error));
 
     // Restart recovery preserves ordered completion and approval state.
     PlanningEngine restored(policy, journal);
