@@ -9,7 +9,7 @@ import stat
 import tarfile
 import tempfile
 import zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import BinaryIO
 
 MAX_ENTRIES = 4096
@@ -38,7 +38,7 @@ def _safe_member_path(raw: str) -> tuple[str, ...]:
             raise ValueError(f"reserved Windows device name: {raw!r}")
         if len(base) == 4 and base[:3] in {"COM", "LPT"} and base[3] in "123456789":
             raise ValueError(f"reserved Windows device name: {raw!r}")
-        if len(base) == 5 and base[:3] in {"COM", "LPT"} and base[3:] in {"¹", "²", "³"}:
+        if len(base) == 4 and base[:3] in {"COM", "LPT"} and base[3] in {"¹", "²", "³"}:
             raise ValueError(f"reserved Windows device name: {raw!r}")
     return tuple(parts)
 
