@@ -78,6 +78,8 @@ VectorIndexResult KnowledgeRetrievalPipeline::index_record(
     } catch (...) {
         return {false, "Embedding provider failed with an unknown error"};
     }
+    if (cancellation.stop_requested())
+        return {false, "Semantic record indexing cancelled"};
     if (!valid_embedding(embedding)) {
         return {false, "Embedding provider returned an invalid vector"};
     }
