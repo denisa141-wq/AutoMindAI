@@ -9,6 +9,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <stop_token>
 #include <vector>
 
 namespace automind::ai {
@@ -34,12 +35,15 @@ public:
         std::shared_ptr<SourceProvenance> provenance = {});
 
     // Index only after the authoritative knowledge record has been persisted.
-    VectorIndexResult index_record(const KnowledgeRecord& record);
+    VectorIndexResult index_record(const KnowledgeRecord& record,
+                                   std::stop_token cancellation = {});
 
     // Adds/updates vectors for all confirmed knowledge records. The vector
     // index is a rebuildable cache; LocalKnowledgeStore remains authoritative.
-    VectorIndexResult rebuild_index(const LocalKnowledgeStore& store);
-    GraphResult sync_graph(const LocalKnowledgeStore& store);
+    VectorIndexResult rebuild_index(const LocalKnowledgeStore& store,
+                                    std::stop_token cancellation = {});
+    GraphResult sync_graph(const LocalKnowledgeStore& store,
+                           std::stop_token cancellation = {});
 
     // Embedding or index failures are returned to the caller so the application
     // can keep lexical retrieval active and report that semantic retrieval is unavailable.

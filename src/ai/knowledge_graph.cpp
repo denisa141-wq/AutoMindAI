@@ -175,28 +175,41 @@ GraphResult KnowledgeGraph::save_locked() const {
     return {true, {}};
 }
 
-GraphResult KnowledgeGraph::sync_nodes(const LocalKnowledgeStore& store) {
+GraphResult KnowledgeGraph::sync_nodes(const LocalKnowledgeStore& store,
+                                       std::stop_token cancellation) {
+    if (cancellation.stop_requested()) return {false, "Graph sync cancelled"};
     const auto records = store.records();
     std::vector<std::string> nodes;
     nodes.reserve(records.size());
+    std::unordered_set<std::string> nodeIds;
+    nodeIds.reserve(records.size());
     for (const auto& record : records) {
-        if (!record.id.empty() && !contains(nodes, record.id)) nodes.push_back(record.id);
+        if (cancellation.stop_requested()) return {false, "Graph sync cancelled"};
+        if (!record.id.empty() && nodeIds.insert(record.id).second)
+            nodes.push_back(record.id);
     }
+    if (cancellation.stop_requested()) return {false, "Graph sync cancelled"};
 
     std::lock_guard lock(mutex_);
     // Prepare all potentially-throwing copies before changing the live graph.
     auto candidate_relations = relations_;
     candidate_relations.erase(
         std::remove_if(candidate_relations.begin(), candidate_relations.end(),
-            [&nodes](const auto& edge) {
-                return !contains(nodes, edge.from_id) || !contains(nodes, edge.to_id);
+            [&nodeIds](const auto& edge) {
+                return !nodeIds.contains(edge.from_id) || !nodeIds.contains(edge.to_id);
             }),
         candidate_relations.end());
+    if (cancellation.stop_requested()) return {false, "Graph sync cancelled"};
 
     auto previous_nodes = std::move(nodes_);
     auto previous_relations = std::move(relations_);
     nodes_ = std::move(nodes);
     relations_ = std::move(candidate_relations);
+    if (cancellation.stop_requested()) {
+        nodes_ = std::move(previous_nodes);
+        relations_ = std::move(previous_relations);
+        return {false, "Graph sync cancelled"};
+    }
     auto result = save_locked();
     if (!result.success) {
         nodes_ = std::move(previous_nodes);

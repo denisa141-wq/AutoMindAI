@@ -15,6 +15,9 @@
 #include "runtime/resource_task_scheduler.hpp"
 #include "learning/background_job_service.hpp"
 
+namespace automind::learning::apsds { class PlanningEngine; class JobBridge; }
+namespace automind::ai { class PersistentVectorIndex; class KnowledgeGraph; }
+
 #include <stop_token>
 #include <cstdint>
 #include <memory>
@@ -80,6 +83,7 @@ private:
     void restoreEngineHistory();
     bool eventFilter(QObject* watched, QEvent* event) override;
     void publishRuntimeHeartbeat(bool shuttingDown = false, bool refreshResources = true);
+    void initializeSelfEvolutionMaintenance();
 
     std::shared_ptr<automind::ai::ConversationEngine> engine_;
     std::shared_ptr<automind::ai::HybridModelProvider> hybridProvider_;
@@ -88,6 +92,13 @@ private:
     automind::runtime::ResourceTaskScheduler taskScheduler_;
     std::unique_ptr<automind::learning::BackgroundJobStore> backgroundJobStore_;
     std::unique_ptr<automind::learning::BackgroundJobService> backgroundJobService_;
+    std::shared_ptr<automind::ai::LocalKnowledgeStore> knowledgeStore_;
+    std::shared_ptr<automind::ai::PersistentVectorIndex> vectorIndex_;
+    std::shared_ptr<automind::ai::KnowledgeGraph> knowledgeGraph_;
+    std::unique_ptr<automind::learning::apsds::PlanningEngine> apsdsPlanner_;
+    std::unique_ptr<automind::learning::apsds::JobBridge> apsdsJobBridge_;
+    bool semanticEmbeddingLocal_{false};
+    bool semanticIndexReady_{false};
     QDateTime runtimeResourceObservedAt_;
     automind::runtime::ResourcePressure runtimeResourcePressureValue_{
         automind::runtime::ResourcePressure::Normal};

@@ -9,6 +9,7 @@ namespace automind::ai {
 namespace {
 constexpr std::size_t kMaxEmbeddingInputBytes = 64U * 1024U;
 constexpr std::size_t kMaxEmbeddingDimensions = 65536U;
+constexpr std::size_t kMaxRebuildVectorBytes = 256U * 1024U * 1024U;
 
 std::size_t utf8_safe_prefix(const std::string& value, std::size_t limit) {
     auto end = std::min(limit, value.size());
@@ -57,7 +58,8 @@ std::string KnowledgeRetrievalPipeline::embedding_text(const KnowledgeRecord& re
     return text;
 }
 
-VectorIndexResult KnowledgeRetrievalPipeline::index_record(const KnowledgeRecord& record) {
+VectorIndexResult KnowledgeRetrievalPipeline::index_record(
+    const KnowledgeRecord& record, std::stop_token cancellation) {
     std::lock_guard lock(mutex_);
     if (!embedding_provider_ || !vector_index_) {
         return {false, "Semantic embedding provider or vector index is not configured"};
@@ -69,12 +71,15 @@ VectorIndexResult KnowledgeRetrievalPipeline::index_record(const KnowledgeRecord
 
     std::vector<float> embedding;
     try {
-        embedding = embedding_provider_->embed(embedding_text(record));
+        embedding = embedding_provider_->embed_cancellable(
+                embedding_text(record), cancellation);
     } catch (const std::exception& error) {
         return {false, std::string("Embedding provider failed: ") + error.what()};
     } catch (...) {
         return {false, "Embedding provider failed with an unknown error"};
     }
+    if (cancellation.stop_requested())
+        return {false, "Semantic record indexing cancelled"};
     if (!valid_embedding(embedding)) {
         return {false, "Embedding provider returned an invalid vector"};
     }
@@ -83,7 +88,8 @@ VectorIndexResult KnowledgeRetrievalPipeline::index_record(const KnowledgeRecord
         {record.id, embedding_provider_->id(), std::move(embedding)});
 }
 
-VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(const LocalKnowledgeStore& store) {
+VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(
+    const LocalKnowledgeStore& store, std::stop_token cancellation) {
     if (!embedding_provider_ || !vector_index_)
         return {false, "Semantic embedding provider or vector index is not configured"};
 
@@ -92,35 +98,52 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(const LocalKnowledge
     std::lock_guard lock(mutex_);
     const auto records = store.records();
     std::vector<VectorEntry> replacement;
+    std::size_t replacementVectorBytes = 0U;
     const auto provider_id = embedding_provider_->id();
     for (const auto& record : records) {
+        if (cancellation.stop_requested())
+            return {false, "Index rebuild cancelled before the next record"};
         if (record.kind != RecordKind::Knowledge) continue;
         if (record.id.empty() || record.title.empty() || record.content.empty())
             return {false, "Cannot index an invalid knowledge record: " + record.id};
 
         std::vector<float> embedding;
         try {
-            embedding = embedding_provider_->embed(embedding_text(record));
+            embedding = embedding_provider_->embed_cancellable(embedding_text(record), cancellation);
         } catch (const std::exception& error) {
+            if (cancellation.stop_requested())
+                return {false, "Index rebuild cancelled during embedding record " + record.id};
             return {false, "Index rebuild stopped at record " + record.id + ": " + error.what()};
         } catch (...) {
+            if (cancellation.stop_requested())
+                return {false, "Index rebuild cancelled during embedding record " + record.id};
             return {false, "Index rebuild stopped at record " + record.id +
                 ": embedding provider failed"};
         }
+        if (cancellation.stop_requested())
+            return {false, "Index rebuild cancelled while embedding record " + record.id};
         if (!valid_embedding(embedding))
             return {false, "Index rebuild received an invalid vector for record " + record.id};
         if (!replacement.empty() &&
             replacement.front().embedding.size() != embedding.size())
             return {false, "Embedding dimensions changed while rebuilding the index"};
+        if (embedding.size() >
+            (kMaxRebuildVectorBytes - replacementVectorBytes) / sizeof(float)) {
+            return {false, "Index rebuild exceeds the 256 MiB replacement-vector budget"};
+        }
+        replacementVectorBytes += embedding.size() * sizeof(float);
         replacement.push_back({record.id, provider_id, std::move(embedding)});
     }
-    return vector_index_->replace_all(std::move(replacement));
+    if (cancellation.stop_requested())
+        return {false, "Index rebuild cancelled before committing the replacement"};
+    return vector_index_->replace_all(std::move(replacement), cancellation);
 }
 
-GraphResult KnowledgeRetrievalPipeline::sync_graph(const LocalKnowledgeStore& store) {
+GraphResult KnowledgeRetrievalPipeline::sync_graph(
+    const LocalKnowledgeStore& store, std::stop_token cancellation) {
     std::lock_guard lock(mutex_);
     if (!knowledge_graph_) return {false, "Knowledge graph is not configured"};
-    return knowledge_graph_->sync_nodes(store);
+    return knowledge_graph_->sync_nodes(store, cancellation);
 }
 
 KnowledgeRetrievalResult KnowledgeRetrievalPipeline::retrieve(

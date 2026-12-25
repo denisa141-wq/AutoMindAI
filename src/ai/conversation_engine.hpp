@@ -57,6 +57,7 @@ public:
     // Restore only user/assistant turns; system prompts are always rebuilt locally.
     StoreResult restore_history(std::vector<ChatMessage> history);
     std::string provider_id() const;
+    std::string semantic_embedding_provider_id() const;
     InteractionMode interaction_mode() const;
     bool automatic_interaction_mode() const;
     void set_interaction_mode(InteractionMode mode);
@@ -67,7 +68,7 @@ public:
     MemoryRepositoryResult remember(MemoryRecord record, bool user_consented);
     StoreResult forget(const std::string& id);
     StoreResult add_knowledge(KnowledgeRecord record);
-    VectorIndexResult rebuild_semantic_knowledge_index();
+    VectorIndexResult rebuild_semantic_knowledge_index(std::stop_token cancellation = {});
 
 private:
     std::vector<ChatMessage> build_context_locked(const std::string& query) const;

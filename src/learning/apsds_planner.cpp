@@ -497,6 +497,32 @@ bool PlanningEngine::mark_completed(const std::string& goal_id,
     return true;
 }
 
+bool PlanningEngine::reject_goal(const std::string& goal_id,
+                                std::string& error) {
+    std::lock_guard lock(mutex_);
+    auto candidate = goals_;
+    auto goal = std::find_if(candidate.begin(), candidate.end(), [&](const Goal& item) {
+        return item.proposal.id == goal_id;
+    });
+    if (goal == candidate.end()) {
+        error = "Cannot reject an unknown APSDS goal";
+        return false;
+    }
+    if (goal->status == GoalStatus::Rejected) {
+        error.clear();
+        return true;
+    }
+    if (goal->status != GoalStatus::Active) {
+        error = "Only an active APSDS goal can be rejected";
+        return false;
+    }
+    goal->status = GoalStatus::Rejected;
+    if (!persist_locked(candidate, error)) return false;
+    goals_ = std::move(candidate);
+    error.clear();
+    return true;
+}
+
 std::vector<Goal> PlanningEngine::goals() const {
     std::lock_guard lock(mutex_);
     auto ordered = goals_;

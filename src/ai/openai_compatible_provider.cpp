@@ -462,6 +462,12 @@ std::string OpenAICompatibleEmbeddingProvider::id() const {
 }
 
 std::vector<float> OpenAICompatibleEmbeddingProvider::embed(const std::string& text) {
+    return embed_cancellable(text, {});
+}
+
+std::vector<float> OpenAICompatibleEmbeddingProvider::embed_cancellable(
+    const std::string& text, std::stop_token cancellation) {
+    if (cancellation.stop_requested()) throw std::runtime_error("Embedding cancelled");
     if (text.empty()) throw std::invalid_argument("Embedding input must not be empty");
     constexpr std::size_t max_input_bytes = 64U * 1024U;
     if (text.size() > max_input_bytes) {
@@ -486,7 +492,8 @@ std::vector<float> OpenAICompatibleEmbeddingProvider::embed(const std::string& t
     request.headers.emplace_back("Accept", "application/json");
     request.body = make_embedding_request_body(settings_.model, text);
 
-    const auto response = transport_->post(request);
+    const auto response = transport_->post_cancellable(request, cancellation);
+    if (cancellation.stop_requested()) throw std::runtime_error("Embedding cancelled");
     constexpr std::size_t max_response_bytes = 4U * 1024U * 1024U;
     if (response.body.size() > max_response_bytes) {
         throw std::runtime_error("Embedding API response exceeds the 4 MiB safety limit");

@@ -4,6 +4,7 @@
 #include "ai/semantic_memory.hpp"
 
 #include <memory>
+#include <stop_token>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,8 @@ public:
 
     std::string id() const override;
     std::vector<float> embed(const std::string& text) override;
+    std::vector<float> embed_cancellable(
+        const std::string& text, std::stop_token cancellation) override;
 
 private:
     std::shared_ptr<IHttpTransport> transport_;

@@ -278,6 +278,10 @@ std::string ConversationEngine::provider_id() const {
     return provider_ ? std::string(provider_->id()) : std::string{};
 }
 
+std::string ConversationEngine::semantic_embedding_provider_id() const {
+    return retrieval_pipeline_ ? retrieval_pipeline_->provider_id() : std::string{};
+}
+
 InteractionMode ConversationEngine::interaction_mode() const {
     std::lock_guard lock(mutex_);
     return mode_router_.current();
@@ -356,12 +360,19 @@ StoreResult ConversationEngine::add_knowledge(KnowledgeRecord record) {
     return saved;
 }
 
-VectorIndexResult ConversationEngine::rebuild_semantic_knowledge_index() {
+VectorIndexResult ConversationEngine::rebuild_semantic_knowledge_index(
+    std::stop_token cancellation) {
     if (!knowledge_store_) return {false, "Knowledge storage is not configured"};
     if (!retrieval_pipeline_) return {false, "Semantic retrieval is not configured"};
+    if (cancellation.stop_requested()) return {false, "Semantic index rebuild cancelled"};
+    const auto vectors = retrieval_pipeline_->rebuild_index(*knowledge_store_, cancellation);
+    if (!vectors.success) return vectors;
+    // The vector cache has now been atomically replaced. Finish graph synchronization
+    // before honoring a newly requested pause so the two derived stores stay consistent.
     const auto graph_sync = retrieval_pipeline_->sync_graph(*knowledge_store_);
     if (!graph_sync.success) return {false, "Knowledge graph sync failed: " + graph_sync.error};
-    return retrieval_pipeline_->rebuild_index(*knowledge_store_);
+    if (cancellation.stop_requested()) return {false, "Semantic index rebuild cancelled after graph synchronization"};
+    return {true, {}};
 }
 
 void ConversationEngine::trim_history_locked() {

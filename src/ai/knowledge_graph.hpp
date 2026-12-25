@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <mutex>
 #include <string>
+#include <stop_token>
 #include <vector>
 
 namespace automind::ai {
@@ -40,7 +41,8 @@ public:
 
     // Synchronizes graph nodes with confirmed records in the knowledge store.
     // Existing relations are retained only when both endpoint records exist.
-    GraphResult sync_nodes(const LocalKnowledgeStore& store);
+    GraphResult sync_nodes(const LocalKnowledgeStore& store,
+                           std::stop_token cancellation = {});
 
     GraphResult add_relation(KnowledgeRelation relation);
     GraphResult remove_relation(const std::string& from_id,

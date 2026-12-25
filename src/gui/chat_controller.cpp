@@ -19,11 +19,15 @@
 #include "ai/persistent_vector_index.hpp"
 #include "ai/knowledge_graph.hpp"
 #include "ai/source_provenance.hpp"
+#include "learning/apsds_job_bridge.hpp"
+#include "learning/apsds_planner.hpp"
 
 #include <QDir>
 #include <QByteArray>
 #include <QFile>
 #include <QFileInfo>
+#include <QCryptographicHash>
+#include <QUrl>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -50,11 +54,60 @@
 #include <algorithm>
 #include <utility>
 #include <vector>
+#include <optional>
+#include <unordered_set>
 
 namespace {
 constexpr qsizetype kMaxHistoryFileBytes = 8 * 1024 * 1024;
 constexpr int kMaxHistoryMessages = 40;
 constexpr int kMaxMessageCharacters = 1024 * 1024;
+constexpr qint64 kMaxKnowledgeEvidenceBytes = 64LL * 1024LL * 1024LL;
+constexpr const char* kKnowledgeIndexStepId = "rebuild-semantic-knowledge-index";
+constexpr const char* kKnowledgeEvidencePrefix = "local-knowledge-index-snapshot-sha256:";
+
+std::optional<std::string> knowledge_snapshot_sha256(
+    const std::vector<automind::ai::KnowledgeRecord>& records,
+    const std::string& embeddingProviderId) {
+    if (records.size() > 100000U || embeddingProviderId.empty()) return std::nullopt;
+    QCryptographicHash digest(QCryptographicHash::Sha256);
+    std::size_t totalBytes = 0U;
+    const auto addField = [&](const std::string& value) {
+        if (value.size() > static_cast<std::size_t>(kMaxKnowledgeEvidenceBytes) - totalBytes)
+            return false;
+        totalBytes += value.size();
+        const QByteArray length = QByteArray::number(
+            static_cast<qulonglong>(value.size()));
+        digest.addData(length);
+        digest.addData(":", 1);
+        digest.addData(value.data(), static_cast<qsizetype>(value.size()));
+        digest.addData("\n", 1);
+        return true;
+    };
+    if (!addField(embeddingProviderId)) return std::nullopt;
+    for (const auto& record : records) {
+        if (!addField(std::to_string(static_cast<int>(record.kind))) ||
+            !addField(record.id) || !addField(record.title) ||
+            !addField(record.content) || !addField(record.source) ||
+            !addField(record.created_utc) ||
+            !addField(std::to_string(record.tags.size()))) return std::nullopt;
+        for (const auto& tag : record.tags) {
+            if (!addField(tag)) return std::nullopt;
+        }
+    }
+    return digest.result().toHex().toStdString();
+}
+
+std::optional<std::string> knowledge_evidence_digest(
+    const automind::learning::apsds::Goal& goal) {
+    const std::string prefix{kKnowledgeEvidencePrefix};
+    for (const auto& evidence : goal.proposal.evidence) {
+        if (evidence.source.rfind(prefix, 0U) == 0U) {
+            const auto digest = evidence.source.substr(prefix.size());
+            if (digest.size() == 64U) return digest;
+        }
+    }
+    return std::nullopt;
+}
 
 } // namespace
 
@@ -195,10 +248,10 @@ ChatController::ChatController(QString configPath, QObject* parent)
     }
     memoryStore_ = std::make_shared<automind::ai::LocalKnowledgeStore>(
         memoryDataPath / "memory.bin");
-    auto knowledge = std::make_shared<automind::ai::LocalKnowledgeStore>(
+    knowledgeStore_ = std::make_shared<automind::ai::LocalKnowledgeStore>(
         memoryDataPath / "knowledge.bin");
     const auto memoryLoad = memoryStore_->load();
-    const auto knowledgeLoad = knowledge->load();
+    const auto knowledgeLoad = knowledgeStore_->load();
     if (!memoryLoad.success || !knowledgeLoad.success) {
         setStatus(QStringLiteral("Ошибка локальной базы: ") +
             QString::fromStdString(!memoryLoad.success ? memoryLoad.error : knowledgeLoad.error));
@@ -308,23 +361,31 @@ ChatController::ChatController(QString configPath, QObject* parent)
             auto embeddingProvider =
                 std::make_shared<automind::ai::OpenAICompatibleEmbeddingProvider>(
                     transport, std::move(embeddingSettings));
-            auto vectorIndex = std::make_shared<automind::ai::PersistentVectorIndex>(
+            vectorIndex_ = std::make_shared<automind::ai::PersistentVectorIndex>(
                 memoryDataPath / "knowledge_vectors.bin");
-            auto knowledgeGraph = std::make_shared<automind::ai::KnowledgeGraph>(
+            knowledgeGraph_ = std::make_shared<automind::ai::KnowledgeGraph>(
                 memoryDataPath / "knowledge_graph.bin");
             auto provenance = std::make_shared<automind::ai::SourceProvenance>(
                 memoryDataPath / "knowledge_provenance.bin");
 
-            const auto vectorLoad = vectorIndex->load();
-            const auto graphLoad = knowledgeGraph->load();
+            const QUrl embeddingUrl(embeddingBaseUrl);
+            const QString embeddingHost = embeddingUrl.host().toLower();
+            semanticEmbeddingLocal_ = embeddingUrl.isValid() &&
+                embeddingUrl.scheme().compare(QStringLiteral("http"), Qt::CaseInsensitive) == 0 &&
+                embeddingUrl.userInfo().isEmpty() && embeddingUrl.fragment().isEmpty() &&
+                (embeddingHost == QStringLiteral("127.0.0.1") ||
+                 embeddingHost == QStringLiteral("::1"));
+            const auto vectorLoad = vectorIndex_->load();
+            const auto graphLoad = knowledgeGraph_->load();
             const auto provenanceLoad = provenance->load();
             if (vectorLoad.success && graphLoad.success && provenanceLoad.success) {
-                const auto graphSync = knowledgeGraph->sync_nodes(*knowledge);
+                const auto graphSync = knowledgeGraph_->sync_nodes(*knowledgeStore_);
                 if (graphSync.success) {
                     retrievalPipeline =
                         std::make_shared<automind::ai::KnowledgeRetrievalPipeline>(
-                            std::move(embeddingProvider), std::move(vectorIndex),
-                            std::move(knowledgeGraph), std::move(provenance));
+                            std::move(embeddingProvider), vectorIndex_,
+                            knowledgeGraph_, std::move(provenance));
+                    semanticIndexReady_ = true;
                 } else {
                     semanticRetrievalStatus = QStringLiteral("Семантический поиск отключён: не удалось синхронизировать граф знаний: ") +
                         QString::fromStdString(graphSync.error);
@@ -347,7 +408,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
     }
 
     engine_ = std::make_shared<automind::ai::ConversationEngine>(
-        hybridProvider_, std::move(conversationSettings), memoryStore_, knowledge,
+        hybridProvider_, std::move(conversationSettings), memoryStore_, knowledgeStore_,
         std::move(retrievalPipeline));
     configured_ = true;
     restoreEngineHistory();
@@ -365,6 +426,303 @@ ChatController::ChatController(QString configPath, QObject* parent)
         setStatus(status_ + QStringLiteral(" Семантический поиск не настроен; используется лексический поиск."));
     }
     if (!historyLoaded) setStatus(status_ + QStringLiteral(" Предыдущий файл истории повреждён или недоступен."));
+    initializeSelfEvolutionMaintenance();
+    publishRuntimeHeartbeat(false, true);
+}
+
+void ChatController::initializeSelfEvolutionMaintenance() {
+    using namespace automind::learning;
+    using namespace automind::learning::apsds;
+    if (!backgroundJobStore_ || !backgroundJobService_ || !engine_ ||
+        !knowledgeStore_ || !vectorIndex_ || !knowledgeGraph_ ||
+        !semanticIndexReady_) return;
+    // Never send local knowledge to a remote embedding endpoint implicitly.
+    if (!semanticEmbeddingLocal_) {
+        setStatus(status_ + QStringLiteral(
+            " Автоматическая переиндексация отключена: embedding endpoint не является прямым numeric loopback HTTP."));
+        return;
+    }
+
+    const auto records = knowledgeStore_->records();
+    const auto embeddingProviderId = engine_->semantic_embedding_provider_id();
+    const auto sourceDigest = knowledge_snapshot_sha256(records, embeddingProviderId);
+    if (!sourceDigest) {
+        setStatus(status_ + QStringLiteral(
+            " Self-Evolution: не удалось безопасно построить снимок локальной базы знаний."));
+        return;
+    }
+    const auto knowledgeCount = static_cast<std::size_t>(std::count_if(
+        records.begin(), records.end(), [](const auto& record) {
+            return record.kind == automind::ai::RecordKind::Knowledge;
+        }));
+    const auto vectorCount = vectorIndex_->size();
+    const auto graphCount = knowledgeGraph_->node_count();
+    std::vector<std::string> expectedVectorIds;
+    expectedVectorIds.reserve(knowledgeCount);
+    std::vector<std::string> actualVectorIds = vectorIndex_->record_ids();
+    std::vector<std::string> missingGraphIds;
+    for (const auto& record : records) {
+        if (record.kind == automind::ai::RecordKind::Knowledge)
+            expectedVectorIds.push_back(record.id);
+        if (!knowledgeGraph_->contains_node(record.id))
+            missingGraphIds.push_back(record.id);
+    }
+    std::sort(expectedVectorIds.begin(), expectedVectorIds.end());
+    std::sort(actualVectorIds.begin(), actualVectorIds.end());
+    std::sort(missingGraphIds.begin(), missingGraphIds.end());
+    const auto actualProviderIds = vectorIndex_->provider_ids();
+    const std::vector<std::string> expectedProviderIds = knowledgeCount == 0U
+        ? std::vector<std::string>{} : std::vector<std::string>{embeddingProviderId};
+    const bool providerDrift = actualProviderIds != expectedProviderIds;
+    const bool vectorDrift = actualVectorIds != expectedVectorIds || providerDrift ||
+        (knowledgeCount > 0U && vectorIndex_->dimensions() == 0U);
+    const bool graphDrift = graphCount != records.size() || !missingGraphIds.empty();
+    const bool indexDrift = vectorDrift || graphDrift;
+
+    // Bind the goal identity to the actual drift, not only entry counts.
+    // Equal-sized but stale indexes must produce a fresh, executable goal.
+    QCryptographicHash driftHash(QCryptographicHash::Sha256);
+    for (const auto& id : actualVectorIds) {
+        driftHash.addData(id.data(), static_cast<qsizetype>(id.size()));
+        driftHash.addData("\n", 1);
+    }
+    for (const auto& providerId : actualProviderIds) {
+        driftHash.addData(providerId.data(), static_cast<qsizetype>(providerId.size()));
+        driftHash.addData("\n", 1);
+    }
+    const std::string graphCountText = std::to_string(graphCount);
+    const std::string vectorDimensionsText = std::to_string(vectorIndex_->dimensions());
+    driftHash.addData(vectorDimensionsText.data(), static_cast<qsizetype>(vectorDimensionsText.size()));
+    driftHash.addData(graphCountText.data(), static_cast<qsizetype>(graphCountText.size()));
+    for (const auto& id : missingGraphIds) {
+        driftHash.addData(id.data(), static_cast<qsizetype>(id.size()));
+        driftHash.addData("\n", 1);
+    }
+    const auto driftDigest = driftHash.result().toHex().toStdString();
+
+    Policy policy{{"internal-maintenance"}, 2U, 4U};
+    const auto journal = std::filesystem::path(runtimeStateDirectory_.toStdString()) /
+        "apsds-knowledge-index-goals.state";
+    apsdsPlanner_ = std::make_unique<PlanningEngine>(std::move(policy), journal);
+    std::string error;
+    if (!apsdsPlanner_->restore(error)) {
+        setStatus(status_ + QStringLiteral(" Self-Evolution planner заблокирован: ") +
+            QString::fromStdString(error));
+        apsdsPlanner_.reset();
+        return;
+    }
+
+    auto existingGoals = apsdsPlanner_->goals();
+    std::optional<std::string> activeGoalId;
+    for (const auto& goal : existingGoals) {
+        if (goal.status != GoalStatus::Active) continue;
+        const auto evidenceDigest = knowledge_evidence_digest(goal);
+        const bool supportedGoal = goal.proposal.domain == "internal-maintenance" &&
+            goal.proposal.risk == Risk::InternalReversible &&
+            goal.proposal.steps.size() == 1U &&
+            goal.proposal.steps.front().id == kKnowledgeIndexStepId &&
+            !goal.proposal.steps.front().requires_approval &&
+            !goal.proposal.steps.front().approved &&
+            !goal.proposal.steps.front().completed &&
+            goal.proposal.resource_units == 1U;
+        if (!supportedGoal || !evidenceDigest || *evidenceDigest != *sourceDigest ||
+            activeGoalId.has_value()) {
+            if (!apsdsPlanner_->reject_goal(goal.proposal.id, error)) {
+                setStatus(status_ + QStringLiteral(" Self-Evolution отклонил устаревшую цель с ошибкой: ") +
+                    QString::fromStdString(error));
+                apsdsPlanner_.reset();
+                return;
+            }
+        } else {
+            activeGoalId = goal.proposal.id;
+        }
+    }
+    existingGoals = apsdsPlanner_->goals();
+    const bool snapshotPreviouslyVerified = std::any_of(
+        existingGoals.begin(), existingGoals.end(), [&](const Goal& goal) {
+            const auto digest = knowledge_evidence_digest(goal);
+            return goal.status == GoalStatus::Completed && digest &&
+                *digest == *sourceDigest &&
+                goal.proposal.domain == "internal-maintenance" &&
+                goal.proposal.risk == Risk::InternalReversible &&
+                goal.proposal.resource_units == 1U &&
+                goal.proposal.steps.size() == 1U &&
+                goal.proposal.steps.front().id == kKnowledgeIndexStepId &&
+                !goal.proposal.steps.front().requires_approval &&
+                !goal.proposal.steps.front().approved;
+        });
+    if (!indexDrift && snapshotPreviouslyVerified) {
+        if (activeGoalId && !apsdsPlanner_->reject_goal(*activeGoalId, error)) {
+            setStatus(status_ + QStringLiteral(" Self-Evolution не смог закрыть уже выполненную цель: ") +
+                QString::fromStdString(error));
+            apsdsPlanner_.reset();
+            return;
+        }
+        return;
+    }
+
+    Proposal proposal;
+    proposal.id = activeGoalId.value_or(
+        "knowledge-index-reconcile-" + sourceDigest->substr(0U, 16U) + "-" +
+        driftDigest.substr(0U, 16U) + "-" + std::to_string(knowledgeCount) + "-" +
+        std::to_string(vectorCount) + "-" + std::to_string(graphCount));
+    if (!activeGoalId && std::any_of(existingGoals.begin(), existingGoals.end(),
+            [&](const Goal& goal) { return goal.proposal.id == proposal.id; })) {
+        proposal.id += "-repair-" + std::to_string(existingGoals.size());
+    }
+    proposal.title = "Reconcile local semantic knowledge index";
+    proposal.domain = "internal-maintenance";
+    proposal.priority = 30;
+    proposal.resource_units = 1U;
+    proposal.risk = Risk::InternalReversible;
+    proposal.evidence.push_back({
+        std::string(kKnowledgeEvidencePrefix) + *sourceDigest,
+        "local_index_snapshot_sha256=" + *sourceDigest + ";embedding_provider_id=" +
+            embeddingProviderId + ";records=" +
+            std::to_string(records.size()) + ";knowledge_records=" +
+            std::to_string(knowledgeCount) + ";vector_entries=" +
+            std::to_string(vectorCount) + ";graph_nodes=" + std::to_string(graphCount) +
+            ";index_drift_sha256=" + driftDigest
+    });
+    proposal.steps.push_back({
+        kKnowledgeIndexStepId,
+        "Rebuild semantic vectors and synchronize graph nodes from the authoritative local knowledge store"
+    });
+    if (!activeGoalId && !apsdsPlanner_->submit(proposal, error)) {
+        setStatus(status_ + QStringLiteral(" Self-Evolution не создал задачу индексации: ") +
+            QString::fromStdString(error));
+        apsdsPlanner_.reset();
+        return;
+    }
+
+    apsdsJobBridge_ = std::make_unique<JobBridge>(
+        *apsdsPlanner_, *backgroundJobStore_, *backgroundJobService_, 1024U,
+        [this](const Goal& goal, const Step& step,
+               LearningJobExecution& execution, std::stop_token token) {
+            if (token.stop_requested())
+                return BackgroundJobOutcome::paused("Knowledge index maintenance cancelled");
+            if (goal.proposal.domain != "internal-maintenance" ||
+                goal.proposal.risk != Risk::InternalReversible ||
+                step.id != kKnowledgeIndexStepId || step.requires_approval || step.approved) {
+                return BackgroundJobOutcome::failed(
+                    "Knowledge maintenance handler rejected an unsupported APSDS step");
+            }
+            const auto expectedDigest = knowledge_evidence_digest(goal);
+            const auto currentRecords = knowledgeStore_
+                ? knowledgeStore_->records() : std::vector<automind::ai::KnowledgeRecord>{};
+            const auto currentDigest = knowledgeStore_
+                ? knowledge_snapshot_sha256(currentRecords, engine_->semantic_embedding_provider_id()) : std::nullopt;
+            if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
+                std::string rejectError;
+                if (!apsdsPlanner_ || !apsdsPlanner_->reject_goal(goal.proposal.id, rejectError))
+                    return BackgroundJobOutcome::failed(
+                        "Local knowledge evidence changed and the stale goal could not be rejected: " +
+                        rejectError);
+                return BackgroundJobOutcome::failed(
+                    "Local knowledge evidence changed; stale APSDS goal was rejected");
+            }
+            const auto rebuilt = engine_->rebuild_semantic_knowledge_index(token);
+            if (!rebuilt.success) {
+                if (token.stop_requested())
+                    return BackgroundJobOutcome::paused("Knowledge index maintenance cancelled at a safe checkpoint");
+                return BackgroundJobOutcome::failed(
+                    rebuilt.error.empty() ? "Semantic index rebuild failed" : rebuilt.error);
+            }
+            if (token.stop_requested())
+                return BackgroundJobOutcome::paused("Knowledge index maintenance paused after rebuild");
+            if (!execution.checkpoint(90U,
+                    "source-sha256=" + *expectedDigest + ";semantic-index-rebuilt")) {
+                return BackgroundJobOutcome::failed(
+                    "Could not persist semantic index maintenance checkpoint");
+            }
+            return BackgroundJobOutcome::completed();
+        },
+        [this](const Goal& goal, const Step& step, const LearningJob&,
+               std::stop_token token, std::string& verificationError) {
+            if (token.stop_requested()) {
+                verificationError = "Independent knowledge index QA was cancelled";
+                return false;
+            }
+            if (!knowledgeStore_ || !vectorIndex_ || !knowledgeGraph_ ||
+                !engine_ || step.id != kKnowledgeIndexStepId ||
+                goal.proposal.domain != "internal-maintenance" ||
+                goal.proposal.risk != Risk::InternalReversible ||
+                goal.proposal.resource_units != 1U ||
+                step.requires_approval || step.approved || step.completed) {
+                verificationError = "Knowledge index QA dependencies or scope are invalid";
+                return false;
+            }
+            const auto expectedDigest = knowledge_evidence_digest(goal);
+            const auto currentRecords = knowledgeStore_->records();
+            const auto currentDigest = knowledge_snapshot_sha256(currentRecords, engine_->semantic_embedding_provider_id());
+            if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
+                std::string rejectError;
+                if (!apsdsPlanner_ || !apsdsPlanner_->reject_goal(goal.proposal.id, rejectError))
+                    verificationError = "Local knowledge changed; stale goal rejection failed: " + rejectError;
+                else
+                    verificationError = "Local knowledge changed during maintenance; stale goal rejected";
+                return false;
+            }
+            std::unordered_set<std::string> recordIds;
+            std::vector<std::string> expectedVectorIds;
+            expectedVectorIds.reserve(currentRecords.size());
+            for (const auto& record : currentRecords) {
+                if (record.id.empty() || !recordIds.insert(record.id).second ||
+                    !knowledgeGraph_->contains_node(record.id)) {
+                    verificationError = "Independent QA found invalid records or missing graph nodes";
+                    return false;
+                }
+                if (record.kind == automind::ai::RecordKind::Knowledge)
+                    expectedVectorIds.push_back(record.id);
+            }
+            auto actualVectorIds = vectorIndex_->record_ids();
+            std::sort(expectedVectorIds.begin(), expectedVectorIds.end());
+            std::sort(actualVectorIds.begin(), actualVectorIds.end());
+            const auto actualProviderIds = vectorIndex_->provider_ids();
+            const auto expectedProviderId = engine_->semantic_embedding_provider_id();
+            const std::vector<std::string> expectedProviderIds = expectedVectorIds.empty()
+                ? std::vector<std::string>{} : std::vector<std::string>{expectedProviderId};
+            if (actualVectorIds != expectedVectorIds ||
+                actualProviderIds != expectedProviderIds ||
+                (!expectedVectorIds.empty() && vectorIndex_->dimensions() == 0U) ||
+                knowledgeGraph_->node_count() != currentRecords.size()) {
+                verificationError = "Independent QA found missing, stale, or unexpected vector records or graph nodes";
+                return false;
+            }
+            return true;
+        }, LearningJobKind::KnowledgeIndex);
+    if (!apsdsJobBridge_->register_handler(&error)) {
+        setStatus(status_ + QStringLiteral(" Self-Evolution handler не зарегистрирован: ") +
+            QString::fromStdString(error));
+        apsdsJobBridge_.reset();
+        apsdsPlanner_.reset();
+        return;
+    }
+    const auto queued = apsdsJobBridge_->enqueue_ready_steps(&error);
+    if (!queued) {
+        setStatus(status_ + QStringLiteral(" Self-Evolution не поставил задачу в очередь: ") +
+            QString::fromStdString(error));
+        apsdsJobBridge_.reset();
+        apsdsPlanner_.reset();
+        return;
+    }
+    if (*queued == 0U) {
+        const auto currentGoals = apsdsPlanner_->goals();
+        const auto currentGoal = std::find_if(currentGoals.begin(), currentGoals.end(),
+            [&](const Goal& goal) { return goal.proposal.id == proposal.id; });
+        if (currentGoal == currentGoals.end() || currentGoal->status != GoalStatus::Active ||
+            std::all_of(currentGoal->proposal.steps.begin(), currentGoal->proposal.steps.end(),
+                [](const Step& step) { return step.completed; })) return;
+    }
+    if (!backgroundJobService_->start(&error)) {
+        setStatus(status_ + QStringLiteral(" Self-Evolution worker не запущен: ") +
+            QString::fromStdString(error));
+        apsdsJobBridge_.reset();
+        apsdsPlanner_.reset();
+        return;
+    }
+    setStatus(status_ + QStringLiteral(
+        " Self-Evolution: задача согласования локального семантического индекса поставлена в очередь; запуск только в простое и при локальном embedding endpoint."));
 }
 
 ChatController::~ChatController() {
@@ -430,6 +788,34 @@ void ChatController::publishRuntimeHeartbeat(bool shuttingDown, bool refreshReso
         runtimeHeavyTasksAllowed_ = decision.profile.allow_background_heavy_tasks;
         backgroundAllowed = decision.pressure == automind::runtime::ResourcePressure::Normal &&
             decision.profile.allow_background_heavy_tasks;
+
+        // The shared scheduler also needs a fresh idle memory budget; otherwise
+        // a valid ResourceGovernor admission could still fail its 1 GiB job lease.
+        // Do not overwrite the foreground inference budget while a turn is active.
+        if (!busy_) {
+            automind::runtime::AiTaskPolicy schedulerPolicy;
+            schedulerPolicy.max_parallel_tasks = decision.profile.max_parallel_tasks;
+            schedulerPolicy.allow_background_heavy_tasks =
+                decision.profile.allow_background_heavy_tasks;
+            const bool ramKnown = hardware.total_ram_mb > 0U &&
+                hardware.available_ram_mb > 0U &&
+                hardware.available_ram_mb <= hardware.total_ram_mb;
+            if (ramKnown) {
+                const auto ramBudget = hardware.available_ram_mb > 1024U
+                    ? hardware.available_ram_mb - 1024U : 0U;
+                if (decision.profile.allow_background_heavy_tasks) {
+                    const bool gpuKnown = hardware.gpu_compute_available &&
+                        hardware.available_dedicated_gpu_memory_mb >= 1024U;
+                    schedulerPolicy.memory_budget_known = gpuKnown && ramBudget > 0U;
+                    schedulerPolicy.available_task_memory_mb = schedulerPolicy.memory_budget_known
+                        ? std::min(ramBudget, hardware.available_dedicated_gpu_memory_mb) : 0U;
+                } else {
+                    schedulerPolicy.memory_budget_known = true;
+                    schedulerPolicy.available_task_memory_mb = ramBudget;
+                }
+            }
+            taskScheduler_.update_policy(schedulerPolicy);
+        }
         switch (decision.pressure) {
         case automind::runtime::ResourcePressure::Normal:
             runtimeResourcePressure_ = QStringLiteral("none");

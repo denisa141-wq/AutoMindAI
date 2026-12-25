@@ -28,7 +28,8 @@ public:
               BackgroundJobService& service,
               std::uint64_t estimated_memory_mb,
               StepHandler handler,
-              StepVerifier verifier);
+              StepVerifier verifier,
+              LearningJobKind job_kind = LearningJobKind::CodeAnalysis);
 
     JobBridge(const JobBridge&) = delete;
     JobBridge& operator=(const JobBridge&) = delete;
@@ -50,6 +51,7 @@ private:
     std::uint64_t estimated_memory_mb_{0};
     StepHandler handler_;
     StepVerifier verifier_;
+    LearningJobKind job_kind_{LearningJobKind::CodeAnalysis};
     bool registered_{false};
 };
 

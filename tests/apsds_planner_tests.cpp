@@ -1,5 +1,6 @@
 #include "learning/apsds_planner.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
@@ -54,13 +55,29 @@ int main() {
     assert(goals.back().proposal.steps.front().requires_approval);
     assert(!planner.mark_completed("goal-2", "inspect", error));
 
+    assert(planner.submit(proposal("stale-evidence"), error));
+    assert(planner.reject_goal("stale-evidence", error));
+    goals = planner.goals();
+    const auto rejected = std::find_if(goals.begin(), goals.end(), [](const Goal& goal) {
+        return goal.proposal.id == "stale-evidence";
+    });
+    assert(rejected != goals.end() && rejected->status == GoalStatus::Rejected);
+
     // Restart recovery preserves ordered completion and approval state.
     PlanningEngine restored(policy, journal);
     assert(restored.restore(error));
     goals = restored.goals();
-    assert(goals.size() == 2U);
+    assert(goals.size() == 3U);
     assert(goals.front().status == GoalStatus::Completed);
-    assert(!goals.back().proposal.steps.front().approved);
+    const auto recovered_rejected = std::find_if(goals.begin(), goals.end(), [](const Goal& goal) {
+        return goal.proposal.id == "stale-evidence";
+    });
+    assert(recovered_rejected != goals.end() && recovered_rejected->status == GoalStatus::Rejected);
+    const auto restored_external = std::find_if(goals.begin(), goals.end(), [](const Goal& goal) {
+        return goal.proposal.id == "goal-2";
+    });
+    assert(restored_external != goals.end() &&
+        !restored_external->proposal.steps.front().approved);
     assert(!restored.mark_completed("goal-2", "inspect", error));
 
     // Mission-domain and duplicate-goal checks fail closed.
