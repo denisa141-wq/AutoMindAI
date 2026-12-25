@@ -1,3 +1,8 @@
+AutoMindAI current mainline source manifest (maintenance branch snapshot)
+Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
+Regenerate with: python tools/update_file_manifest.py
+Validate with: python tools/update_file_manifest.py --check
+
 .gitattributes
 .github/dependabot.yml
 .github/scripts/run_android_instrumentation.sh
@@ -39,14 +44,11 @@
 .github/workflows/ue59-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
-AutoMindAI current mainline source manifest (maintenance branch snapshot)
 CMakeLists.txt
 FILE_MANIFEST.txt
-Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 LICENSE
 MHR_FBX_SHA256_MANIFEST.json
 README.md
-Regenerate with: python tools/update_file_manifest.py
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
 TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
@@ -102,8 +104,6 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/AutoMi
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/CompanionSampleGameMode.cpp
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/CompanionSampleGameMode.h
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
-Validate with: python tools/update_file_manifest.py --check
-\ntests/test_dependency_github_release_resolver.py\ntools/dependency_github_release_resolver.py
 android/BUILDING.md
 android/app/build.gradle.kts
 android/app/src/androidTest/java/com/automindai/MainActivitySmokeTest.kt
