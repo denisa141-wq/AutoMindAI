@@ -107,6 +107,8 @@ VectorIndexResult PersistentVectorIndex::replace_all(
     std::size_t new_dimensions = 0;
     std::unordered_set<std::string> seen_ids;
     for (const auto& entry : entries) {
+        if (cancellation.stop_requested())
+            return fail("vector index replacement cancelled");
         std::string error;
         if (!valid_entry(entry, error)) return fail(error);
         if (new_dimensions == 0) new_dimensions = entry.embedding.size();
