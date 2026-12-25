@@ -79,10 +79,9 @@ def _open_state_directory(state: Path) -> int:
                 raise RuntimeGateUnavailable(
                     "runtime state path contains a non-directory component"
                 )
-            if component == absolute.parts[-1]:
-                _check_private_owner_mode(opened, "runtime state directory")
             os.close(descriptor)
             descriptor = next_descriptor
+        _check_private_owner_mode(os.fstat(descriptor), "runtime state directory")
         return descriptor
     except RuntimeGateUnavailable:
         if descriptor is not None:
