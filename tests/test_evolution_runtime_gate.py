@@ -251,3 +251,24 @@ def test_read_fails_closed_without_no_follow_flag(tmp_path, monkeypatch):
     monkeypatch.setattr("tools.evolution.runtime_gate._O_NOFOLLOW", None)
     with pytest.raises(RuntimeGateUnavailable, match="descriptor-relative"):
         assert_idle(state, now=110)
+
+
+@pytest.mark.parametrize("target,mode", [("directory", 0o777), ("file", 0o666)])
+def test_read_rejects_runtime_state_writable_by_other_users(tmp_path, target, mode):
+    import os
+    if not hasattr(os, "geteuid"):
+        pytest.skip("POSIX ownership checks are unavailable")
+
+    state = tmp_path / "state"
+    publish_status(
+        state,
+        app_active=True,
+        user_interacting=False,
+        diagnostics_active=False,
+        resource_pressure="none",
+        background_allowed=True,
+        observed_at=100,
+    )
+    (state if target == "directory" else state / "runtime-status.json").chmod(mode)
+    with pytest.raises(RuntimeGateUnavailable, match="writable by another user"):
+        assert_idle(state, now=110)
