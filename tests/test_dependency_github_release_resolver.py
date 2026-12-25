@@ -16,7 +16,7 @@ class GitHubReleaseResolverTests(unittest.TestCase):
                 "max_asset_size_bytes": 500_000_000,
                 "asset_allowed_hosts": ["github.com"],
                 "asset_patterns": {
-                    "windows": {"x64": r"onnxruntime-win-x64-1\\.24\\.0\\.zip"},
+                    "windows": {"x64": r"onnxruntime-win-x64-1\.24\.0\.zip"},
                 },
             },
         }
