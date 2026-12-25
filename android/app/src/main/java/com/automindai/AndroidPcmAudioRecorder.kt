@@ -26,7 +26,6 @@ internal class AndroidPcmAudioRecorder {
             size in 1..MAX_CHUNK_BYTES && size % 2 == 0
 
         private const val READ_BUFFER_BYTES = 8 * 1024
-        private const val MAX_PENDING_TRANSPORT_BYTES = 1024 * 1024
     }
 
     private val executor = Executors.newSingleThreadExecutor { runnable ->
