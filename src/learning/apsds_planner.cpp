@@ -1,9 +1,13 @@
 #include "learning/apsds_planner.hpp"
+#include "security/secure_file_io.hpp"
 
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
 #include <fstream>
+#include <sstream>
+#include <span>
+#include <cstdint>
 #include <iomanip>
 #include <limits>
 #include <system_error>
@@ -123,74 +127,66 @@ bool PlanningEngine::persist_locked(const std::vector<Goal>& goals,
         return false;
     }
     std::error_code ec;
-    const auto parent = journal_.parent_path();
-    if (!parent.empty()) {
-        std::filesystem::create_directories(parent, ec);
-        if (ec) {
-            error = "Cannot create APSDS journal directory: " + ec.message();
-            return false;
-        }
-    }
-    if (std::filesystem::exists(journal_, ec) && !regular_non_symlink(journal_)) {
-        error = "APSDS journal must be a regular non-symlink file";
-        return false;
-    }
-    if (ec) {
+    const auto existing = std::filesystem::symlink_status(journal_, ec);
+    if (ec && ec != std::errc::no_such_file_or_directory) {
         error = "Cannot inspect APSDS journal: " + ec.message();
         return false;
     }
+    if (!ec && existing.type() != std::filesystem::file_type::not_found &&
+        (std::filesystem::is_symlink(existing) ||
+         !std::filesystem::is_regular_file(existing))) {
+        error = "APSDS journal must be a regular non-symlink file";
+        return false;
+    }
 
-    const auto temporary = journal_.string() + ".tmp";
-    {
-        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            error = "Cannot open temporary APSDS journal";
-            return false;
+    std::ostringstream out;
+    out << "APSDS_STATE_V1 " << goals.size() << '\\n';
+    for (const auto& goal : goals) {
+        const auto& p = goal.proposal;
+        out << "G " << std::quoted(p.id) << ' ' << std::quoted(p.title) << ' '
+            << std::quoted(p.domain) << ' ' << p.priority << ' '
+            << p.resource_units << ' ' << static_cast<int>(p.risk) << ' '
+            << static_cast<int>(goal.status) << ' ' << p.evidence.size() << ' '
+            << p.steps.size() << '\\n';
+        for (const auto& evidence : p.evidence) {
+            out << "E " << std::quoted(evidence.source) << ' '
+                << std::quoted(evidence.observation) << '\\n';
         }
-        out << "APSDS_STATE_V1 " << goals.size() << '\n';
-        for (const auto& goal : goals) {
-            const auto& p = goal.proposal;
-            out << "G " << std::quoted(p.id) << ' ' << std::quoted(p.title) << ' '
-                << std::quoted(p.domain) << ' ' << p.priority << ' '
-                << p.resource_units << ' ' << static_cast<int>(p.risk) << ' '
-                << static_cast<int>(goal.status) << ' ' << p.evidence.size() << ' '
-                << p.steps.size() << '\n';
-            for (const auto& evidence : p.evidence) {
-                out << "E " << std::quoted(evidence.source) << ' '
-                    << std::quoted(evidence.observation) << '\n';
-            }
-            for (const auto& step : p.steps) {
-                out << "S " << std::quoted(step.id) << ' '
-                    << std::quoted(step.description) << ' '
-                    << step.requires_approval << ' ' << step.approved << ' '
-                    << step.completed << '\n';
-            }
-        }
-        out.flush();
-        if (!out) {
-            error = "Failed writing APSDS journal";
-            out.close();
-            std::filesystem::remove(temporary, ec);
-            return false;
+        for (const auto& step : p.steps) {
+            out << "S " << std::quoted(step.id) << ' '
+                << std::quoted(step.description) << ' '
+                << step.requires_approval << ' ' << step.approved << ' '
+                << step.completed << '\\n';
         }
     }
-    const auto size = std::filesystem::file_size(temporary, ec);
-    if (ec || size > kMaxJournalBytes) {
-        std::filesystem::remove(temporary, ec);
+    const std::string serialized = out.str();
+    if (serialized.size() > kMaxJournalBytes) {
         error = "APSDS journal size limit exceeded";
         return false;
     }
+
+    auto directory = journal_.parent_path();
+    if (directory.empty()) directory = std::filesystem::current_path();
+    const auto stem = journal_.filename().string() + ".apsds";
+    const auto bytes = std::span<const std::uint8_t>(
+        reinterpret_cast<const std::uint8_t*>(serialized.data()), serialized.size());
+    auto temporary = automind::security::detail::write_unique_temporary(
+        directory, stem, bytes);
+    if (!temporary) {
+        error = "Cannot create a unique secure APSDS temporary file";
+        return false;
+    }
 #ifdef _WIN32
-    if (!MoveFileExW(std::filesystem::path(temporary).c_str(), journal_.c_str(),
+    if (!MoveFileExW(temporary.value().c_str(), journal_.c_str(),
                      MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        std::filesystem::remove(temporary, ec);
+        std::filesystem::remove(temporary.value(), ec);
         error = "Cannot atomically replace APSDS journal";
         return false;
     }
 #else
-    std::filesystem::rename(temporary, journal_, ec);
+    std::filesystem::rename(temporary.value(), journal_, ec);
     if (ec) {
-        std::filesystem::remove(temporary, ec);
+        std::filesystem::remove(temporary.value(), ec);
         error = "Cannot atomically replace APSDS journal";
         return false;
     }
@@ -201,16 +197,19 @@ bool PlanningEngine::persist_locked(const std::vector<Goal>& goals,
 bool PlanningEngine::restore(std::string& error) {
     std::lock_guard lock(mutex_);
     std::error_code ec;
-    if (!std::filesystem::exists(journal_, ec)) {
-        if (ec) {
-            error = "Cannot inspect APSDS journal: " + ec.message();
-            return false;
-        }
+    const auto journal_status = std::filesystem::symlink_status(journal_, ec);
+    if (ec == std::errc::no_such_file_or_directory ||
+        (!ec && journal_status.type() == std::filesystem::file_type::not_found)) {
         goals_.clear();
         error.clear();
         return true;
     }
-    if (!regular_non_symlink(journal_)) {
+    if (ec) {
+        error = "Cannot inspect APSDS journal: " + ec.message();
+        return false;
+    }
+    if (std::filesystem::is_symlink(journal_status) ||
+        !std::filesystem::is_regular_file(journal_status)) {
         error = "APSDS journal must be a regular non-symlink file";
         return false;
     }
@@ -303,7 +302,8 @@ bool PlanningEngine::restore(std::string& error) {
 
 bool PlanningEngine::submit(Proposal proposal, std::string& error) {
     std::lock_guard lock(mutex_);
-    if (!domain_allowed(proposal.domain) || !valid_proposal(proposal)) {
+    if (goals_.size() >= kMaxJournalGoals || !domain_allowed(proposal.domain) ||
+        !valid_proposal(proposal)) {
         error = "Proposal rejected by mission policy or APSDS input limits";
         return false;
     }
