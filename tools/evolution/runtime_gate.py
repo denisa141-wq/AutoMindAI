@@ -91,7 +91,7 @@ def _open_state_directory(state: Path) -> int:
         if descriptor is not None:
             os.close(descriptor)
         raise RuntimeGateUnavailable(
-            f"runtime state directory cannot be opened safely: {error}"
+            f"runtime state directory contains a symlink or unsafe component: {error}"
         ) from error
 
 
