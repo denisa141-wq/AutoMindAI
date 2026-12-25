@@ -21,14 +21,14 @@
 
 namespace automind::learning::apsds {
 namespace {
-constexpr std::size_t kMaxGoalIdLength = 120; // Keeps hex workspace identifiers within the 512-byte job-store limit.
+constexpr std::size_t kMaxGoalIdLength = 256;
 constexpr std::size_t kMaxTitleLength = 1024;
 constexpr std::size_t kMaxDomainLength = 128;
 constexpr std::size_t kMaxEvidenceCount = 1000;
 constexpr std::size_t kMaxStepCount = 1000;
 constexpr std::size_t kMaxEvidenceSourceLength = 1024;
 constexpr std::size_t kMaxEvidenceObservationLength = 8192;
-constexpr std::size_t kMaxStepIdLength = 120;
+constexpr std::size_t kMaxStepIdLength = 256;
 constexpr std::size_t kMaxStepDescriptionLength = 4096;
 constexpr std::uintmax_t kMaxJournalBytes = 64ULL * 1024ULL * 1024ULL;
 constexpr std::size_t kMaxJournalGoals = 10000;
