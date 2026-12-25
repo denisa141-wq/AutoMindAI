@@ -76,7 +76,7 @@ bool valid_goal(const Goal& goal, const Policy& policy) {
     for (const auto& step : p.steps) {
         if (!valid_text(step.id, kMaxStepIdLength) ||
             !valid_text(step.description, kMaxStepDescriptionLength) ||
-            !step_ids.insert(step.id).second ||
+            step.approved || !step_ids.insert(step.id).second ||
             (step.completed && incomplete_seen) ||
             (step.completed && step.requires_approval && !step.approved) ||
             (protected_risk(p.risk) && !step.requires_approval)) return false;
@@ -327,34 +327,6 @@ bool PlanningEngine::submit(Proposal proposal, std::string& error) {
     }
     auto candidate = goals_;
     candidate.push_back({std::move(proposal), GoalStatus::Active});
-    if (!persist_locked(candidate, error)) return false;
-    goals_ = std::move(candidate);
-    return true;
-}
-
-bool PlanningEngine::authorize(const std::string& goal_id,
-                               const std::string& step_id,
-                               std::string& error) {
-    std::lock_guard lock(mutex_);
-    auto it = std::find_if(goals_.begin(), goals_.end(), [&](const Goal& goal) {
-        return goal.proposal.id == goal_id;
-    });
-    if (it == goals_.end() || it->status != GoalStatus::Active) {
-        error = "Only a known active APSDS goal can be authorized";
-        return false;
-    }
-    auto candidate = goals_;
-    auto copy = std::find_if(candidate.begin(), candidate.end(), [&](const Goal& goal) {
-        return goal.proposal.id == goal_id;
-    });
-    auto next = std::find_if(copy->proposal.steps.begin(), copy->proposal.steps.end(),
-        [](const Step& step) { return !step.completed; });
-    if (next == copy->proposal.steps.end() || next->id != step_id ||
-        !next->requires_approval) {
-        error = "Approval is only valid for the next protected step";
-        return false;
-    }
-    next->approved = true;
     if (!persist_locked(candidate, error)) return false;
     goals_ = std::move(candidate);
     return true;
