@@ -40,6 +40,53 @@ def _safe_state_directory(state: Path) -> Path:
     return path
 
 
+def _open_state_directory(state: Path) -> int:
+    """Open every directory component without following symlinks.
+
+    The returned descriptor pins the verified directory. Callers must open
+    children relative to it and close it after use. Platforms lacking the
+    required descriptor-relative primitives fail closed.
+    """
+    absolute = Path(os.path.abspath(os.fspath(state)))
+    if (os.open not in os.supports_dir_fd or
+            not hasattr(os, "O_DIRECTORY") or
+            not hasattr(os, "O_NOFOLLOW")):
+        raise RuntimeGateUnavailable(
+            "platform lacks secure descriptor-relative directory opening"
+        )
+
+    directory_flags = (
+        os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW |
+        getattr(os, "O_CLOEXEC", 0)
+    )
+    descriptor = None
+    try:
+        descriptor = os.open(absolute.anchor or os.sep, directory_flags)
+        for component in absolute.parts[1:]:
+            next_descriptor = os.open(
+                component, directory_flags, dir_fd=descriptor
+            )
+            opened = os.fstat(next_descriptor)
+            if not stat.S_ISDIR(opened.st_mode):
+                os.close(next_descriptor)
+                raise RuntimeGateUnavailable(
+                    "runtime state path contains a non-directory component"
+                )
+            os.close(descriptor)
+            descriptor = next_descriptor
+        return descriptor
+    except RuntimeGateUnavailable:
+        if descriptor is not None:
+            os.close(descriptor)
+        raise
+    except OSError as error:
+        if descriptor is not None:
+            os.close(descriptor)
+        raise RuntimeGateUnavailable(
+            f"runtime state directory cannot be opened safely: {error}"
+        ) from error
+
+
 def _reject_json_constant(value: str):
     raise ValueError(f"non-standard JSON constant: {value}")
 
@@ -64,41 +111,48 @@ def _is_finite_number(value: object) -> bool:
 
 def read_status(state: Path, *, now: float | None = None,
                 max_age_seconds: int = DEFAULT_MAX_AGE_SECONDS) -> dict:
-    directory = _safe_state_directory(Path(state))
-    path = directory / STATUS_NAME
     if not _is_finite_number(max_age_seconds) or max_age_seconds < 0:
         raise RuntimeGateUnavailable("runtime heartbeat age limit is invalid")
     current = time.time() if now is None else now
     if not _is_finite_number(current):
         raise RuntimeGateUnavailable("current time for runtime heartbeat validation is invalid")
 
-    no_follow = getattr(os, "O_NOFOLLOW", 0)
-    flags = os.O_RDONLY | no_follow | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0)
-    descriptor = None
+    directory_descriptor = _open_state_directory(Path(state))
+    file_descriptor = None
+    flags = (
+        os.O_RDONLY | os.O_NOFOLLOW |
+        getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0)
+    )
     try:
-        descriptor = os.open(path, flags)
-        opened = os.fstat(descriptor)
+        # Resolve the heartbeat relative to the already-pinned directory. This
+        # closes the directory-component swap race in pathname-based checks.
+        file_descriptor = os.open(
+            STATUS_NAME, flags, dir_fd=directory_descriptor
+        )
+        opened = os.fstat(file_descriptor)
         if not stat.S_ISREG(opened.st_mode):
             raise RuntimeGateUnavailable("runtime heartbeat is not a regular file")
         if opened.st_size > MAX_STATUS_BYTES:
             raise RuntimeGateUnavailable("runtime heartbeat exceeds the size limit")
-        if not no_follow:
-            # Platforms without O_NOFOLLOW get an inode check after opening.
-            link_info = path.lstat()
-            if stat.S_ISLNK(link_info.st_mode) or (link_info.st_dev, link_info.st_ino) != (opened.st_dev, opened.st_ino):
-                raise RuntimeGateUnavailable("runtime heartbeat changed during secure open")
-        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+        with os.fdopen(file_descriptor, "rb", closefd=False) as stream:
             raw = stream.read(MAX_STATUS_BYTES + 1)
         if len(raw) > MAX_STATUS_BYTES:
             raise RuntimeGateUnavailable("runtime heartbeat exceeds the size limit")
-        payload = json.loads(raw.decode("utf-8"), parse_constant=_reject_json_constant, object_pairs_hook=_reject_duplicate_keys)
+        payload = json.loads(
+            raw.decode("utf-8"),
+            parse_constant=_reject_json_constant,
+            object_pairs_hook=_reject_duplicate_keys,
+        )
     except RuntimeGateUnavailable:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as error:
-        raise RuntimeGateUnavailable(f"runtime heartbeat cannot be read safely: {error}") from error
+        raise RuntimeGateUnavailable(
+            f"runtime heartbeat cannot be read safely: {error}"
+        ) from error
     finally:
-        if descriptor is not None:
-            os.close(descriptor)
+        if file_descriptor is not None:
+            os.close(file_descriptor)
+        os.close(directory_descriptor)
 
     schema_version = payload.get("schema_version") if isinstance(payload, dict) else None
     if (not isinstance(payload, dict) or isinstance(schema_version, bool) or
