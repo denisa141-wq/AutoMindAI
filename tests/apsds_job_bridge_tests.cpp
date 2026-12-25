@@ -81,7 +81,7 @@ int main() {
                 }
             }
             return !step.id.empty();
-        });
+        }, LearningJobKind::KnowledgeIndex);
     assert(bridge.register_handler(&error));
     const auto first_queued = bridge.enqueue_ready_steps(&error);
     assert(first_queued && *first_queued == 1U);
@@ -148,7 +148,7 @@ int main() {
     assert(qa_attempts == 2U);
 
     for (const auto& job : store.all()) {
-        assert(job.kind == LearningJobKind::CodeAnalysis);
+        assert(job.kind == LearningJobKind::KnowledgeIndex);
         assert(job.workspace_relative.rfind("apsds/", 0U) == 0U);
         assert(job.workspace_relative.size() <= 512U);
     }
