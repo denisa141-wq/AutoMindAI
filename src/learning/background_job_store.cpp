@@ -53,9 +53,19 @@ public:
 #ifdef _WIN32
         handle_ = CreateFileW(lock_path.c_str(), GENERIC_READ | GENERIC_WRITE,
                               FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
-                              OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                              OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+                              nullptr);
         if (handle_ == INVALID_HANDLE_VALUE) {
             if (error) *error = "Cannot open learning job lock file";
+            return false;
+        }
+        BY_HANDLE_FILE_INFORMATION lock_info{};
+        if (!GetFileInformationByHandle(handle_, &lock_info) ||
+            (lock_info.dwFileAttributes &
+             (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) != 0U) {
+            CloseHandle(handle_);
+            handle_ = INVALID_HANDLE_VALUE;
+            if (error) *error = "Learning job lock must be a regular non-reparse file";
             return false;
         }
         OVERLAPPED overlapped{};
@@ -67,11 +77,28 @@ public:
             return false;
         }
 #else
-        descriptor_ = ::open(lock_path.c_str(), O_CREAT | O_RDWR, S_IRUSR | S_IWUSR);
+#if !defined(O_NOFOLLOW)
+        if (error) *error = "Safe no-follow access is unavailable for the learning job lock";
+        return false;
+#else
+        descriptor_ = ::open(lock_path.c_str(),
+                             O_CREAT | O_RDWR | O_NOFOLLOW | O_NONBLOCK
+#ifdef O_CLOEXEC
+                             | O_CLOEXEC
+#endif
+                             , S_IRUSR | S_IWUSR);
         if (descriptor_ < 0) {
-            if (error) *error = "Cannot open learning job lock file";
+            if (error) *error = "Cannot securely open learning job lock file";
             return false;
         }
+        struct stat lock_info {};
+        if (::fstat(descriptor_, &lock_info) != 0 || !S_ISREG(lock_info.st_mode)) {
+            (void)::close(descriptor_);
+            descriptor_ = -1;
+            if (error) *error = "Learning job lock must be a regular non-symlink file";
+            return false;
+        }
+#endif
         if (::flock(descriptor_, LOCK_EX | LOCK_NB) != 0) {
             if (error) *error = "Another process already owns this learning job store";
             (void)::close(descriptor_);
@@ -162,6 +189,122 @@ bool valid_kind(unsigned int value) {
 
 bool valid_state(unsigned int value) {
     return value <= static_cast<unsigned int>(LearningJobState::Cancelled);
+}
+
+// Read the state through a pinned regular-file handle. Path-based exists(),
+// file_size(), and ifstream checks can all follow a symlink substituted between
+// validation and open; this helper rejects symlinks/reparse points at open time.
+bool read_regular_state_file(const std::filesystem::path& path,
+                             std::string& contents, bool& missing,
+                             std::string* error) {
+    missing = false;
+#ifdef _WIN32
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+                              OPEN_EXISTING,
+                              FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+                              nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        const DWORD code = GetLastError();
+        if (code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND) {
+            missing = true;
+            return true;
+        }
+        if (error) *error = "Cannot securely open learning job state file";
+        return false;
+    }
+    BY_HANDLE_FILE_INFORMATION info{};
+    LARGE_INTEGER size{};
+    if (!GetFileInformationByHandle(file, &info) ||
+        (info.dwFileAttributes &
+         (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY)) != 0U ||
+        !GetFileSizeEx(file, &size) || size.QuadPart < 0 ||
+        static_cast<std::uint64_t>(size.QuadPart) > kMaxStateBytes) {
+        CloseHandle(file);
+        if (error) *error = "Learning job state must be a bounded regular non-reparse file";
+        return false;
+    }
+    contents.clear();
+    contents.reserve(static_cast<std::size_t>(size.QuadPart));
+    char buffer[16384];
+    for (;;) {
+        DWORD read_count = 0;
+        if (!ReadFile(file, buffer, static_cast<DWORD>(sizeof(buffer)), &read_count, nullptr)) {
+            CloseHandle(file);
+            if (error) *error = "Cannot read learning job state file";
+            return false;
+        }
+        if (read_count == 0U) break;
+        if (contents.size() + static_cast<std::size_t>(read_count) > kMaxStateBytes) {
+            CloseHandle(file);
+            if (error) *error = "Learning job state file exceeds the size limit";
+            return false;
+        }
+        contents.append(buffer, static_cast<std::size_t>(read_count));
+    }
+    CloseHandle(file);
+    if (contents.size() != static_cast<std::size_t>(size.QuadPart)) {
+        if (error) *error = "Learning job state changed while it was being read";
+        return false;
+    }
+    return true;
+#else
+#if !defined(O_NOFOLLOW)
+    if (error) *error = "Safe no-follow access is unavailable for the learning job state";
+    return false;
+#else
+    int flags = O_RDONLY | O_NOFOLLOW | O_NONBLOCK;
+#ifdef O_CLOEXEC
+    flags |= O_CLOEXEC;
+#endif
+    const int file = ::open(path.c_str(), flags);
+    if (file < 0) {
+        if (errno == ENOENT) {
+            missing = true;
+            return true;
+        }
+        if (error) *error = "Cannot securely open learning job state file";
+        return false;
+    }
+    struct stat info {};
+    if (::fstat(file, &info) != 0 || !S_ISREG(info.st_mode) ||
+        info.st_size < 0 ||
+        static_cast<std::uintmax_t>(info.st_size) > kMaxStateBytes) {
+        (void)::close(file);
+        if (error) *error = "Learning job state must be a bounded regular non-symlink file";
+        return false;
+    }
+    contents.clear();
+    contents.reserve(static_cast<std::size_t>(info.st_size));
+    char buffer[16384];
+    for (;;) {
+        const auto count = ::read(file, buffer, sizeof(buffer));
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0) {
+            (void)::close(file);
+            if (error) *error = "Cannot read learning job state file";
+            return false;
+        }
+        if (count == 0) break;
+        if (contents.size() + static_cast<std::size_t>(count) > kMaxStateBytes) {
+            (void)::close(file);
+            if (error) *error = "Learning job state file exceeds the size limit";
+            return false;
+        }
+        contents.append(buffer, static_cast<std::size_t>(count));
+    }
+    struct stat after {};
+    const bool unchanged = ::fstat(file, &after) == 0 &&
+        after.st_dev == info.st_dev && after.st_ino == info.st_ino &&
+        after.st_size == info.st_size &&
+        contents.size() == static_cast<std::size_t>(info.st_size);
+    (void)::close(file);
+    if (!unchanged) {
+        if (error) *error = "Learning job state changed while it was being read";
+        return false;
+    }
+    return true;
+#endif
+#endif
 }
 
 } // namespace
@@ -283,26 +426,16 @@ bool BackgroundJobStore::load(std::string* error) {
         if (!candidate_lock->acquire(state_file_, error)) return false;
         process_lock_ = std::move(candidate_lock);
     }
-    std::error_code ec;
-    if (!std::filesystem::exists(state_file_, ec)) {
-        if (ec) {
-            if (error) *error = "Cannot inspect job state file: " + ec.message();
-            return false;
-        }
+    std::string state_contents;
+    bool state_missing = false;
+    if (!read_regular_state_file(state_file_, state_contents, state_missing, error))
+        return false;
+    if (state_missing) {
         jobs_.clear();
         next_id_ = 1U;
         return true;
     }
-    const auto file_size = std::filesystem::file_size(state_file_, ec);
-    if (ec || file_size > kMaxStateBytes) {
-        if (error) *error = "Job state file is unreadable or exceeds 8 MiB";
-        return false;
-    }
-    std::ifstream input(state_file_, std::ios::binary);
-    if (!input) {
-        if (error) *error = "Cannot open job state file";
-        return false;
-    }
+    std::istringstream input(state_contents, std::ios::in | std::ios::binary);
     std::string line;
     if (!std::getline(input, line) || line != kFileHeader) {
         if (error) *error = "Unsupported or corrupt job state header";
@@ -379,10 +512,7 @@ bool BackgroundJobStore::load(std::string* error) {
         if (error) *error = "Error reading job state file";
         return false;
     }
-    // Windows does not permit replacing a file while this input stream still
-    // holds it open without FILE_SHARE_DELETE. Close it before persisting the
-    // recovered snapshot; POSIX permits the old behavior, which hid this bug.
-    input.close();
+    // The state bytes were read from a pinned, validated regular-file handle.
     // A job left in Running state at process shutdown is an interrupted job.
     // Recover it as Paused so no work is silently considered active after restart.
     bool recovered_interrupted_job = false;
