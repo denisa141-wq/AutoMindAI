@@ -106,7 +106,7 @@ class SafeArchiveExtractionTests(unittest.TestCase):
 
     def test_rejects_windows_device_names_and_invalid_components(self):
         for name in ("CON", "con.txt", "NUL.log", "COM1", "LPT9.txt",
-                     "COM¹", "folder/name.", "folder/name ", "folder/a:b",
+                     "COM¹", "COM².txt", "COM³", "LPT¹", "LPT².log", "LPT³", "folder/name.", "folder/name ", "folder/a:b",
                      "folder/a?.txt", "folder\\escape.txt"):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
