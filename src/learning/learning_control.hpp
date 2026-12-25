@@ -68,6 +68,7 @@ private:
 
 enum class BackgroundPauseReason : std::uint8_t {
     None,
+    RuntimeContextUnvalidated,
     DisabledByCreator,
     ForegroundBusy,
     VehicleDiagnosticsActive,
@@ -76,6 +77,9 @@ enum class BackgroundPauseReason : std::uint8_t {
 };
 
 struct BackgroundWorkContext {
+    // Set only after the caller validates the runtime heartbeat's schema,
+    // freshness, source, and resource snapshot. Missing context fails closed.
+    bool runtime_context_validated{false};
     bool enabled{false};
     bool foreground_busy{false};
     bool vehicle_diagnostics_active{false};
@@ -86,7 +90,7 @@ struct BackgroundWorkContext {
 
 struct BackgroundWorkDecision {
     bool may_run{false};
-    BackgroundPauseReason reason{BackgroundPauseReason::DisabledByCreator};
+    BackgroundPauseReason reason{BackgroundPauseReason::RuntimeContextUnvalidated};
 };
 
 [[nodiscard]] BackgroundWorkDecision evaluate_background_work(

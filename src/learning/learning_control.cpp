@@ -115,6 +115,8 @@ const SandboxQuota& SandboxQuotaPolicy::config() const noexcept { return quota_;
 
 BackgroundWorkDecision evaluate_background_work(
     const BackgroundWorkContext& context) noexcept {
+    if (!context.runtime_context_validated)
+        return {false, BackgroundPauseReason::RuntimeContextUnvalidated};
     if (!context.enabled) return {false, BackgroundPauseReason::DisabledByCreator};
     if (context.foreground_busy) return {false, BackgroundPauseReason::ForegroundBusy};
     if (context.vehicle_diagnostics_active)
