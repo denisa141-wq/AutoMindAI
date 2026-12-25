@@ -133,6 +133,27 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             await GATEWAY.handle_audio_socket(socket, ExpiringVerifier(), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
         self.assertEqual(socket.closed[0], 1008)
 
+    async def test_revoked_session_is_rejected_before_transcript_delivery(self):
+        class RevokingVerifier:
+            def __init__(self): self.calls = 0
+            async def verify(self, token):
+                self.calls += 1
+                return self.principal if self.calls == 1 else None
+        verifier = RevokingVerifier()
+        verifier.principal = self.principal()
+        start = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.start","session_id":"session-1","request_id":"r5","encoding":"pcm_s16le","sample_rate_hz":16000,"channels":1})
+        end = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.end","session_id":"session-1","request_id":"r5","last_sequence":0})
+        with tempfile.TemporaryDirectory() as temp:
+            socket = FakeSocket({"authorization":"Bearer " + "a"*32}, [
+                {"type":"websocket.receive","text":start},
+                {"type":"websocket.receive","bytes":b"\\0\\0"*800},
+                {"type":"websocket.receive","text":end},
+            ])
+            await GATEWAY.handle_audio_socket(socket, verifier, FakeTranscriber(), Path(temp), asyncio.Semaphore(2))
+            self.assertEqual(socket.closed[0], 1008)
+            self.assertEqual(socket.sent[0]["type"], "audio.accepted")
+            self.assertEqual(list(Path(temp).iterdir()), [])
+
     async def test_invalid_authorization_header_is_rejected(self):
         for header in ("", "Basic abc", "Bearer short", "Bearer " + "x"*9000, "Bearer " + "a"*32 + " "):
             socket = FakeSocket({"authorization": header}, [])
