@@ -208,10 +208,9 @@ async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
         await websocket.close(code=1008, reason="authentication failed")
         return
 
-    if max_connections.locked():
+    if not await max_connections.try_acquire():
         await websocket.close(code=1013, reason="voice capacity reached")
         return
-    await max_connections.acquire()
     assembler: AudioSessionAssembler | None = None
     request_id: str | None = None
     sequence = 0
