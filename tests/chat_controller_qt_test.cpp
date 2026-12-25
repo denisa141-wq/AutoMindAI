@@ -44,6 +44,9 @@ int main(int argc, char* argv[]) {
     const QString appDataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir(appDataPath).removeRecursively();
 
+    const QString evolutionStatePath = directory.filePath(QStringLiteral("evolution-state"));
+    qputenv("AUTOMINDAI_EVOLUTION_STATE_DIR", evolutionStatePath.toUtf8());
+
     ChatController controller(configPath);
     if (!controller.configured()) {
         std::cerr << "Local-first controller must be configured without a cloud API key\n";
@@ -124,6 +127,16 @@ int main(int argc, char* argv[]) {
 
     // An oversized submitted turn must be bounded, not prevent the whole
     // conversation history from being persisted.
+    bool heartbeatObservedWhileBusy = false;
+    bool ordinaryChatMarkedAsDiagnostics = false;
+    QObject::connect(&controller, &ChatController::busyChanged, &controller, [&]() {
+        if (!controller.busy()) return;
+        QFile heartbeat(QDir(evolutionStatePath).filePath(QStringLiteral("runtime-status.json")));
+        if (!heartbeat.open(QIODevice::ReadOnly)) return;
+        heartbeatObservedWhileBusy = true;
+        const auto status = QJsonDocument::fromJson(heartbeat.readAll()).object();
+        ordinaryChatMarkedAsDiagnostics = status.value(QStringLiteral("diagnostics_active")).toBool();
+    });
     controller.sendMessage(QString(1024 * 1024 + 128, QLatin1Char('x')));
     QEventLoop waitForRequest;
     QObject::connect(&controller, &ChatController::busyChanged, &waitForRequest, [&]() {
@@ -131,6 +144,10 @@ int main(int argc, char* argv[]) {
     });
     QTimer::singleShot(10000, &waitForRequest, &QEventLoop::quit);
     if (controller.busy()) waitForRequest.exec();
+    if (!heartbeatObservedWhileBusy || ordinaryChatMarkedAsDiagnostics) {
+        std::cerr << "Ordinary chat activity was incorrectly reported as active vehicle diagnostics\n";
+        return 1;
+    }
     if (controller.busy()) {
         std::cerr << "Timed out waiting for oversized history regression request\n";
         return 1;
