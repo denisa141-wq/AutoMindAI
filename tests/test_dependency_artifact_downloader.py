@@ -81,7 +81,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
                     self.URL, hashlib.sha256(self.BODY).hexdigest(), self.HOSTS,
-                    1024, temp, opener=FakeOpener(response),
+                    1024, temp, expected_size=len(self.BODY), opener=FakeOpener(response),
                 )
             self.assertEqual(list(Path(temp).iterdir()), [])
 
@@ -90,7 +90,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
                     self.URL, hashlib.sha256(self.BODY).hexdigest(), self.HOSTS,
-                    4, temp, opener=FakeOpener(FakeResponse(self.BODY, headers={})),
+                    1024, temp, expected_size=len(self.BODY) - 1, opener=FakeOpener(FakeResponse(self.BODY, headers={})),
                 )
             self.assertEqual(list(Path(temp).iterdir()), [])
 
@@ -110,7 +110,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
                     self.URL, hashlib.sha256(self.BODY).hexdigest(), self.HOSTS,
-                    1024, temp, opener=FakeOpener(response),
+                    1024, temp, expected_size=len(self.BODY), opener=FakeOpener(response),
                 )
             self.assertEqual(list(Path(temp).iterdir()), [])
 
@@ -128,7 +128,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
                     self.URL, hashlib.sha256(self.BODY).hexdigest(), self.HOSTS,
-                    1024, temp, opener=FakeOpener(response),
+                    1024, temp, expected_size=len(self.BODY), opener=FakeOpener(response),
                 )
             self.assertEqual(list(Path(temp).iterdir()), [])
 
@@ -138,7 +138,7 @@ class ArtifactDownloaderTests(unittest.TestCase):
             with self.assertRaises(ResolutionError):
                 download_verified_artifact(
                     self.URL, hashlib.sha256(self.BODY).hexdigest(), self.HOSTS,
-                    1024, temp, opener=FakeOpener(response),
+                    1024, temp, expected_size=len(self.BODY), opener=FakeOpener(response),
                 )
             self.assertEqual(list(Path(temp).iterdir()), [])
 
