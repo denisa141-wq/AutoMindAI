@@ -69,6 +69,25 @@ int main() {
     assert(!restored.submit(std::move(forbidden), error));
     assert(!restored.submit(proposal("goal-1"), error));
 
+    // Priority is honored and full identifier limits remain compatible with hashed workspaces.
+    auto low_priority = proposal("low-priority");
+    low_priority.priority = 10;
+    auto high_priority = proposal("high-priority");
+    high_priority.priority = 90;
+    assert(restored.submit(low_priority, error));
+    assert(restored.submit(high_priority, error));
+    auto maximum_ids = proposal(std::string(256U, 'g'));
+    maximum_ids.steps.front().id = std::string(256U, 's');
+    assert(restored.submit(maximum_ids, error));
+    goals = restored.goals();
+    assert(goals.front().proposal.id == "high-priority");
+    assert(goals.front().proposal.priority == 90);
+    auto oversized_goal_id = proposal(std::string(257U, 'g'));
+    assert(!restored.submit(std::move(oversized_goal_id), error));
+    auto oversized_step_id = proposal("oversized-step");
+    oversized_step_id.steps.front().id = std::string(257U, 's');
+    assert(!restored.submit(std::move(oversized_step_id), error));
+
     // Corrupt journals are rejected; they are not silently reset.
     {
         std::ofstream out(journal, std::ios::binary | std::ios::trunc);
