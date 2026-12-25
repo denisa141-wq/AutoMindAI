@@ -88,7 +88,7 @@ class GitHubReleaseResolverTests(unittest.TestCase):
             resolve_github_release(self.package, self.document, "windows", "x64")
 
     def test_rejects_non_object_release_metadata(self) -> None:
-        with self.assertRaises((ResolutionError, AttributeError)):
+        with self.assertRaises(ResolutionError):
             resolve_github_release(self.package, [], "windows", "x64")
 
     def test_rejects_invalid_release_tag(self) -> None:
