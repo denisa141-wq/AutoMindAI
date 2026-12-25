@@ -110,6 +110,13 @@ bool secure_journal_directory(const std::filesystem::path& directory,
         error = "APSDS journal directory must be a real directory";
         return false;
     }
+    std::error_code temp_error;
+    const auto system_temp = std::filesystem::canonical(
+        std::filesystem::temp_directory_path(temp_error), temp_error);
+    if (temp_error || canonical == canonical.root_path() || canonical == system_temp) {
+        error = "APSDS journal must use a dedicated private state directory";
+        return false;
+    }
     const auto restricted = automind::security::detail::restrict_private_directory(canonical);
     if (!restricted) {
         error = "Cannot restrict APSDS journal directory permissions";
@@ -335,18 +342,6 @@ bool PlanningEngine::restore(std::string& error) {
     }
     if (ec) {
         error = "Cannot inspect APSDS journal: " + ec.message();
-        return false;
-    }
-    const auto directory = journal_.parent_path();
-    const auto directory_status = std::filesystem::symlink_status(directory, ec);
-    if (ec || std::filesystem::is_symlink(directory_status) ||
-        !std::filesystem::is_directory(directory_status)) {
-        error = "APSDS journal directory must be a real directory";
-        return false;
-    }
-    const auto restricted = automind::security::detail::restrict_private_directory(directory);
-    if (!restricted) {
-        error = "Cannot restrict APSDS journal directory permissions";
         return false;
     }
     if (std::filesystem::is_symlink(journal_status) ||
