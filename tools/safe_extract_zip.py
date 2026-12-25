@@ -152,14 +152,16 @@ def _extract_zip(archive: Path, root: Path) -> int:
 
 def _extract_tar(archive: Path, root: Path) -> int:
     total = 0
+    count = 0
     seen: dict[str, str] = {}
     files: set[str] = set()
     compressed_size = archive.stat().st_size
-    with tarfile.open(archive, mode="r:*") as source:
-        members = source.getmembers()
-        if not members or len(members) > MAX_ENTRIES:
-            raise ValueError("invalid TAR entry count")
-        for member in members:
+    # Streaming mode avoids materializing an attacker-controlled member table.
+    with tarfile.open(archive, mode="r|*") as source:
+        for member in source:
+            count += 1
+            if count > MAX_ENTRIES:
+                raise ValueError("TAR entry count exceeds configured limit")
             is_directory = member.isdir()
             parts = _safe_member_path(member.name)
             _register_path(parts, is_directory, seen, files)
@@ -183,8 +185,9 @@ def _extract_tar(archive: Path, root: Path) -> int:
                 raise ValueError(f"unable to read TAR member: {member.name!r}")
             with stream:
                 total += _write_member(stream, target, member.size, MAX_TOTAL_BYTES - total)
-    return len(members)
-
+    if count == 0:
+        raise ValueError("invalid TAR entry count")
+    return count
 
 def safe_extract(archive: Path, destination: Path, archive_format: str | None = None) -> int:
     """Extract ZIP or TAR/TAR.GZ into a new destination, publishing atomically.
