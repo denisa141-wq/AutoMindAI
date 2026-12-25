@@ -55,6 +55,10 @@ class EvolutionDaemon:
             and value > 0
         )
 
+    def _raise_if_stopped(self, _state: Path) -> None:
+        if self.stop_requested():
+            raise DaemonStopRequested()
+
     def _wait(self, seconds: float) -> None:
         remaining = seconds
         while remaining > 0 and not self.stop_requested():
@@ -72,10 +76,7 @@ class EvolutionDaemon:
             try:
                 status = wait_until_idle(
                     self.state,
-                    stop_check=lambda _state: (
-                        (_ for _ in ()).throw(DaemonStopRequested())
-                        if self.stop_requested() else None
-                    ),
+                    stop_check=self._raise_if_stopped,
                     sleep_seconds=self.poll_seconds,
                     log=self.log,
                 )
