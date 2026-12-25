@@ -13,6 +13,10 @@ from tools.evolution.runtime_gate import (
 )
 
 
+class DaemonStopRequested(Exception):
+    """Raised by the stop probe to interrupt a heartbeat wait immediately."""
+
+
 class EvolutionDaemon:
     """Run one trusted step at a time; pause between steps when the app is busy.
 
@@ -65,12 +69,18 @@ class EvolutionDaemon:
             raise ValueError("max_steps must be a positive integer when supplied")
         completed_steps = 0
         while not self.stop_requested():
-            status = wait_until_idle(
-                self.state,
-                stop_check=lambda _state: self.stop_requested(),
-                sleep_seconds=self.poll_seconds,
-                log=self.log,
-            )
+            try:
+                status = wait_until_idle(
+                    self.state,
+                    stop_check=lambda _state: (
+                        (_ for _ in ()).throw(DaemonStopRequested())
+                        if self.stop_requested() else None
+                    ),
+                    sleep_seconds=self.poll_seconds,
+                    log=self.log,
+                )
+            except DaemonStopRequested:
+                break
             if self.stop_requested():
                 break
 
