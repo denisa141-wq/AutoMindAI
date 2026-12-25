@@ -51,9 +51,15 @@ def _open_state_directory(state: Path) -> int:
     if (os.open not in os.supports_dir_fd or
             not hasattr(os, "O_DIRECTORY") or
             not hasattr(os, "O_NOFOLLOW")):
-        raise RuntimeGateUnavailable(
-            "platform lacks secure descriptor-relative directory opening"
-        )
+        # Windows does not expose dir_fd/O_NOFOLLOW through os.open. Retain
+        # the conservative path validation there; POSIX uses pinned handles.
+        checked = _safe_state_directory(absolute)
+        try:
+            return os.open(checked, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
+        except OSError as error:
+            raise RuntimeGateUnavailable(
+                f"runtime state directory cannot be opened safely: {error}"
+            ) from error
 
     directory_flags = (
         os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW |
@@ -126,14 +132,29 @@ def read_status(state: Path, *, now: float | None = None,
     try:
         # Resolve the heartbeat relative to the already-pinned directory. This
         # closes the directory-component swap race in pathname-based checks.
-        file_descriptor = os.open(
-            STATUS_NAME, flags, dir_fd=directory_descriptor
-        )
+        if os.open in os.supports_dir_fd:
+            file_descriptor = os.open(
+                STATUS_NAME, flags, dir_fd=directory_descriptor
+            )
+        else:
+            # Fallback for platforms without descriptor-relative open. Compare
+            # the opened inode with a fresh lstat to detect ordinary path swaps.
+            directory = _safe_state_directory(Path(state))
+            status_path = directory / STATUS_NAME
+            file_descriptor = os.open(status_path, flags & ~getattr(os, "O_NOFOLLOW", 0))
         opened = os.fstat(file_descriptor)
         if not stat.S_ISREG(opened.st_mode):
             raise RuntimeGateUnavailable("runtime heartbeat is not a regular file")
         if opened.st_size > MAX_STATUS_BYTES:
             raise RuntimeGateUnavailable("runtime heartbeat exceeds the size limit")
+        if os.open not in os.supports_dir_fd:
+            link_info = status_path.lstat()
+            if stat.S_ISLNK(link_info.st_mode) or (
+                link_info.st_dev, link_info.st_ino
+            ) != (opened.st_dev, opened.st_ino):
+                raise RuntimeGateUnavailable(
+                    "runtime heartbeat changed during secure open"
+                )
         with os.fdopen(file_descriptor, "rb", closefd=False) as stream:
             raw = stream.read(MAX_STATUS_BYTES + 1)
         if len(raw) > MAX_STATUS_BYTES:
