@@ -16,3 +16,8 @@ Protected-risk steps are deliberately non-completable in this integration until 
 Source-change approval messages are separately domain-separated Ed25519 payloads bound to the repository, full base and head commit SHAs, SHA-256 of the exact diff, the canonical changed-file list, and the requested operation (apply or merge). The private key remains offline. Missing, malformed, mismatched, or unsupported signatures fail closed; no token fallback exists.
 
 The existing desktop heartbeat and BackgroundJobService provide resource-aware pause/resume behavior. Process-level supervision and verified Linux/WSL2 namespace isolation remain separate integration work. The restricted process executor in DevAgent is not a complete security sandbox and is not enabled by this planner integration.
+
+
+The exact-diff builder records old/new Git file modes, blob sizes and SHA-256 digests, binary classification, text final-newline state, and the SHA-256 of a complete `git diff --binary --full-index` patch. Its final digest binds the canonical metadata and patch bytes; dirty worktrees, unsupported Git objects, invalid commits, and oversized diffs are rejected. The offline approval payload therefore does not depend on a text-only unified diff.
+
+The model-request adapter prefers `CheckpointManager.approval_request(version, action)`. Compatibility with older `approval_message` or one-argument `approval_request` methods is restricted to activation; rollback requires the current action-specific API. The adapter only emits a payload for offline signing and does not sign, activate, or roll back a checkpoint.
