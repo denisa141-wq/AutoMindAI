@@ -59,7 +59,29 @@
       "version_resolution": "latest_stable_compatible",
       "artifact_integrity": "sha256_required",
       "startup": false,
-      "desktop_shortcut": false
+      "desktop_shortcut": false,
+      "release_resolver": {
+        "type": "github_release",
+        "repository": "microsoft/onnxruntime",
+        "max_asset_size_bytes": 500000000,
+        "asset_allowed_hosts": [
+          "github.com",
+          "release-assets.githubusercontent.com"
+        ],
+        "asset_patterns": {
+          "windows": {
+            "x64": "onnxruntime-win-x64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.zip"
+          },
+          "linux": {
+            "x64": "onnxruntime-linux-x64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.tgz",
+            "arm64": "onnxruntime-linux-aarch64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.tgz"
+          },
+          "macos": {
+            "x64": "onnxruntime-osx-x86_64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.tgz",
+            "arm64": "onnxruntime-osx-arm64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.tgz"
+          }
+        }
+      }
     },
     {
       "id": "ollama",
@@ -192,7 +214,29 @@
       "version_resolution": "latest_stable_compatible",
       "artifact_integrity": "sha256_required",
       "startup": false,
-      "desktop_shortcut": false
+      "desktop_shortcut": false,
+      "release_resolver": {
+        "type": "github_release",
+        "repository": "qdrant/qdrant",
+        "max_asset_size_bytes": 250000000,
+        "asset_allowed_hosts": [
+          "github.com",
+          "release-assets.githubusercontent.com"
+        ],
+        "asset_patterns": {
+          "windows": {
+            "x64": "qdrant-x86_64-pc-windows-msvc\\\\.zip"
+          },
+          "linux": {
+            "x64": "qdrant-x86_64-unknown-linux-gnu\\\\.tar\\\\.gz",
+            "arm64": "qdrant-aarch64-unknown-linux-gnu\\\\.tar\\\\.gz"
+          },
+          "macos": {
+            "x64": "qdrant-x86_64-apple-darwin\\\\.tar\\\\.gz",
+            "arm64": "qdrant-aarch64-apple-darwin\\\\.tar\\\\.gz"
+          }
+        }
+      }
     },
     {
       "id": "ffmpeg",
@@ -217,4 +261,4 @@
       "desktop_shortcut": false
     }
   ]
-}
+}\n
