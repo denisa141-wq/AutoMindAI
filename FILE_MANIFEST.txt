@@ -525,14 +525,14 @@ src/learning/apsds_job_bridge.cpp
 src/learning/apsds_job_bridge.hpp
 src/learning/apsds_planner.cpp
 src/learning/apsds_planner.hpp
-src/learning/goal_discovery.cpp
-src/learning/goal_discovery.hpp
 src/learning/background_job_scheduler.cpp
 src/learning/background_job_scheduler.hpp
 src/learning/background_job_service.cpp
 src/learning/background_job_service.hpp
 src/learning/background_job_store.cpp
 src/learning/background_job_store.hpp
+src/learning/goal_discovery.cpp
+src/learning/goal_discovery.hpp
 src/learning/learning_control.cpp
 src/learning/learning_control.hpp
 src/learning/sandbox_manager.hpp
@@ -613,7 +613,6 @@ tests/anatomy_deformation_tests.cpp
 tests/anthropic_provider_tests.cpp
 tests/apsds_job_bridge_tests.cpp
 tests/apsds_planner_tests.cpp
-tests/goal_discovery_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
@@ -655,6 +654,7 @@ tests/eye_gaze_controller_tests.cpp
 tests/fake_canora_worker.py
 tests/fake_qwen3_tts_worker.py
 tests/glb_morph_adapter_tests.cpp
+tests/goal_discovery_tests.cpp
 tests/hardware_profile_tests.cpp
 tests/hardware_sensor_worker_bridge/CMakeLists.txt
 tests/hardware_sensor_worker_qt_test.cpp
