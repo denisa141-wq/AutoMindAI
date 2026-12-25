@@ -127,17 +127,18 @@ int main(int argc, char* argv[]) {
 
     // An oversized submitted turn must be bounded, not prevent the whole
     // conversation history from being persisted.
-    bool heartbeatObservedWhileBusy = false;
-    bool ordinaryChatMarkedAsDiagnostics = false;
-    QObject::connect(&controller, &ChatController::busyChanged, &controller, [&]() {
-        if (!controller.busy()) return;
-        QFile heartbeat(QDir(evolutionStatePath).filePath(QStringLiteral("runtime-status.json")));
-        if (!heartbeat.open(QIODevice::ReadOnly)) return;
-        heartbeatObservedWhileBusy = true;
-        const auto status = QJsonDocument::fromJson(heartbeat.readAll()).object();
-        ordinaryChatMarkedAsDiagnostics = status.value(QStringLiteral("diagnostics_active")).toBool();
-    });
     controller.sendMessage(QString(1024 * 1024 + 128, QLatin1Char('x')));
+    QFile heartbeat(QDir(evolutionStatePath).filePath(QStringLiteral("runtime-status.json")));
+    if (!heartbeat.open(QIODevice::ReadOnly)) {
+        std::cerr << "Runtime heartbeat was not written after an ordinary chat request\n";
+        return 1;
+    }
+    const auto heartbeatStatus = QJsonDocument::fromJson(heartbeat.readAll()).object();
+    if (heartbeatStatus.value(QStringLiteral("diagnostics_active")).toBool() ||
+        !heartbeatStatus.value(QStringLiteral("user_interacting")).toBool()) {
+        std::cerr << "Ordinary chat activity was incorrectly reported as vehicle diagnostics or not marked as user interaction\n";
+        return 1;
+    }
     QEventLoop waitForRequest;
     QObject::connect(&controller, &ChatController::busyChanged, &waitForRequest, [&]() {
         if (!controller.busy()) waitForRequest.quit();
