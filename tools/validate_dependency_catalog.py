@@ -94,6 +94,36 @@ def validate_catalog(data: object) -> list[str]:
                 }:
                     errors.append(f"{prefix}.source host must be explicitly allowlisted")
 
+        model_source = package.get("model_source")
+        model_hosts = package.get("model_allowed_hosts")
+        if model_source is not None:
+            model_hosts_valid = (
+                isinstance(model_hosts, list)
+                and bool(model_hosts)
+                and all(isinstance(host, str) and host.strip() for host in model_hosts)
+            )
+            if not isinstance(model_source, str):
+                errors.append(f"{prefix}.model_source must be a URL")
+            else:
+                try:
+                    parsed_model = urlparse(model_source)
+                    model_hostname = parsed_model.hostname
+                except ValueError:
+                    parsed_model = None
+                    model_hostname = None
+                    errors.append(f"{prefix}.model_source is malformed")
+                if parsed_model is not None:
+                    if parsed_model.scheme != "https" or not model_hostname:
+                        errors.append(f"{prefix}.model_source must use HTTPS")
+                    elif not model_hosts_valid or model_hostname.lower() not in {
+                        host.lower() for host in model_hosts
+                    }:
+                        errors.append(f"{prefix}.model_source host must be explicitly allowlisted")
+            if not isinstance(package.get("model_id"), str) or not package["model_id"].strip():
+                errors.append(f"{prefix}.model_id must be a non-empty string")
+            if not model_hosts_valid:
+                errors.append(f"{prefix}.model_allowed_hosts must be a non-empty string array")
+
         platforms = package.get("platforms")
         if not isinstance(platforms, list) or not platforms:
             errors.append(f"{prefix}.platforms must be a non-empty array")
