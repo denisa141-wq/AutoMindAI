@@ -56,6 +56,8 @@ class ResolvedWheel:
 
 
 def _validate_https_url(url: str, allowed_hosts: Iterable[str]) -> str:
+    if not isinstance(allowed_hosts, (list, tuple, set, frozenset)):
+        raise ResolutionError("Host allowlist must be an explicit collection")
     try:
         parsed = urlparse(url)
         host = parsed.hostname
@@ -134,7 +136,7 @@ def resolve_pypi_document(package: dict[str, Any], document: dict[str, Any],
         for item in files:
             if not isinstance(item, dict) or item.get("packagetype") != "bdist_wheel":
                 continue
-            if item.get("yanked") is True:
+            if item.get("yanked") is not False:
                 continue
             filename = item.get("filename")
             url = item.get("url")
