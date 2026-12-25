@@ -179,6 +179,14 @@ bool BackgroundJobService::run_one(
         return false;
     }
 
+    // A runtime pause may arrive while the task is waiting for its scheduler
+    // lease. Do not dispatch trusted code after that pause has been requested.
+    // The durable job is returned to Paused without invoking its handler.
+    if (job_token.stop_requested()) {
+        return execution->pause(
+            "Background execution was paused before trusted handler dispatch", error);
+    }
+
     BackgroundJobOutcome outcome;
     try {
         outcome = registered.callback(*claimed, *execution, job_token);
