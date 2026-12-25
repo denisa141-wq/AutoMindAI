@@ -14,6 +14,15 @@ class AndroidPcmAudioRecorderTest {
     }
 
     @Test
+    fun acceptsOnlyNonEmptyEvenPcmChunksWithinProtocolLimit() {
+        assertTrue(AndroidPcmAudioRecorder.isValidPcmChunkSize(2))
+        assertTrue(AndroidPcmAudioRecorder.isValidPcmChunkSize(262_144))
+        assertTrue(!AndroidPcmAudioRecorder.isValidPcmChunkSize(0))
+        assertTrue(!AndroidPcmAudioRecorder.isValidPcmChunkSize(1))
+        assertTrue(!AndroidPcmAudioRecorder.isValidPcmChunkSize(262_146))
+    }
+
+    @Test
     fun thirtySecondPcm16MonoLimitIsEvenAndChunkBounded() {
         val maximum = AndroidPcmAudioRecorder.MAX_AUDIO_BYTES
         assertEquals(0, maximum % 2)
