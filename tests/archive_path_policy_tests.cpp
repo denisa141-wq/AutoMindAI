@@ -21,6 +21,11 @@ int main() {
     assert(!is_safe_archive_entry("bad\nname.dll"));
     assert(!is_safe_archive_entry("models//weights.bin"));
     assert(!is_safe_archive_entry("models/./weights.bin"));
+    assert(!is_safe_archive_entry("NUL"));
+    assert(!is_safe_archive_entry("con.txt"));
+    assert(!is_safe_archive_entry("folder/COM1.log"));
+    assert(!is_safe_archive_entry("trailing-dot."));
+    assert(!is_safe_archive_entry("trailing-space "));
 
     return 0;
 }
