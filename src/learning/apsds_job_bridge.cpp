@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -20,12 +21,14 @@ std::uint64_t stable_workspace_hash(const std::string& goal_id,
         value ^= byte;
         value *= prime;
     };
+    const auto goal_length = static_cast<std::uint64_t>(goal_id.size());
+    const auto step_length = static_cast<std::uint64_t>(step_id.size());
     for (unsigned shift = 0; shift < 64U; shift += 8U) {
-        feed(static_cast<unsigned char>((goal_id.size() >> shift) & 0xffU), hash);
+        feed(static_cast<unsigned char>((goal_length >> shift) & 0xffU), hash);
     }
     for (const unsigned char ch : goal_id) feed(ch, hash);
     for (unsigned shift = 0; shift < 64U; shift += 8U) {
-        feed(static_cast<unsigned char>((step_id.size() >> shift) & 0xffU), hash);
+        feed(static_cast<unsigned char>((step_length >> shift) & 0xffU), hash);
     }
     for (const unsigned char ch : step_id) feed(ch, hash);
     return hash;
@@ -74,6 +77,18 @@ std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
     }
     const auto goals = planner_.goals();
     const auto existing_jobs = store_.all();
+    std::unordered_map<std::string, std::string> workspace_owners;
+    for (const auto& goal : goals) {
+        for (const auto& step : goal.proposal.steps) {
+            const auto workspace = workspace_for(goal.proposal.id, step.id);
+            const auto owner = goal.proposal.id + std::string(1U, '\\0') + step.id;
+            const auto [it, inserted] = workspace_owners.emplace(workspace, owner);
+            if (!inserted && it->second != owner) {
+                if (error) *error = "APSDS workspace key collision; refusing to enqueue";
+                return std::nullopt;
+            }
+        }
+    }
     std::size_t queued = 0U;
     for (const auto& goal : goals) {
         if (goal.status != GoalStatus::Active) continue;
