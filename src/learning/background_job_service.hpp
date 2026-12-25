@@ -52,8 +52,6 @@ public:
     void pause() noexcept;
     void resume() noexcept;
     [[nodiscard]] bool enabled() const noexcept;
-    [[nodiscard]] BackgroundWorkDecision apply_runtime_context(
-        const BackgroundWorkContext& context) noexcept;
     [[nodiscard]] bool start(std::string* error = nullptr);
     void stop() noexcept;
     [[nodiscard]] bool running() const noexcept;
@@ -66,6 +64,14 @@ public:
                                std::string* error = nullptr);
 
 private:
+    // Only ChatController may submit a runtime snapshot after sampling the
+    // in-process ResourceGovernor. Public callers cannot forge admission by
+    // setting BackgroundWorkContext::runtime_context_validated.
+    friend class ::ChatController;
+    friend struct BackgroundJobServiceTestAccess;
+    [[nodiscard]] BackgroundWorkDecision apply_runtime_context(
+        const BackgroundWorkContext& context) noexcept;
+
     struct RegisteredHandler {
         std::uint64_t estimated_memory_mb{0U};
         Handler callback;
