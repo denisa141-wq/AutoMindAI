@@ -217,7 +217,7 @@ def safe_extract(archive: Path | BinaryIO, destination: Path, archive_format: st
     fmt = (archive_format or "").lower()
     if not fmt:
         stream.seek(0)
-        fmt = "zip" if stream.read(4).startswith(b"PK\\x03\\x04") else "tar"
+        fmt = "zip" if zipfile.is_zipfile(stream) else "tar"
     if fmt not in {"zip", "tar", "tar.gz", "tgz"}:
         if owns_stream:
             stream.close()
