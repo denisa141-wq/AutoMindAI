@@ -56,6 +56,12 @@ bool BackgroundJobService::register_handler(
 void BackgroundJobService::set_enabled(bool enabled) noexcept {
     {
         std::lock_guard lock(mutex_);
+        // Public enable/resume calls must never bypass the last validated
+        // runtime admission decision. Disabling remains unconditional.
+        if (enabled && (!runtime_context_validated_ ||
+                        !runtime_context_allows_background_)) {
+            return;
+        }
         enabled_ = enabled;
         if (!enabled_) current_job_stop_.request_stop();
     }
@@ -78,7 +84,14 @@ bool BackgroundJobService::enabled() const noexcept {
 BackgroundWorkDecision BackgroundJobService::apply_runtime_context(
     const BackgroundWorkContext& context) noexcept {
     const auto decision = evaluate_background_work(context);
-    set_enabled(decision.may_run);
+    {
+        std::lock_guard lock(mutex_);
+        runtime_context_validated_ = context.runtime_context_validated;
+        runtime_context_allows_background_ = decision.may_run;
+        enabled_ = decision.may_run;
+        if (!enabled_) current_job_stop_.request_stop();
+    }
+    changed_.notify_all();
     return decision;
 }
 
