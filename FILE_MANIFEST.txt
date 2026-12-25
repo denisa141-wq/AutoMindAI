@@ -521,6 +521,8 @@ src/gui/tray_controller.cpp
 src/gui/tray_controller.hpp
 src/gui/voice_playback_controller.cpp
 src/gui/voice_playback_controller.hpp
+src/learning/apsds_job_bridge.cpp
+src/learning/apsds_job_bridge.hpp
 src/learning/apsds_planner.cpp
 src/learning/apsds_planner.hpp
 src/learning/background_job_scheduler.cpp
@@ -607,6 +609,7 @@ tests/anatomy/test_tmj_coordinate_frame_audit.py
 tests/anatomy/test_tmj_workbench_runner.py
 tests/anatomy_deformation_tests.cpp
 tests/anthropic_provider_tests.cpp
+tests/apsds_job_bridge_tests.cpp
 tests/apsds_planner_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
