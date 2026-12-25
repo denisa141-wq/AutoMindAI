@@ -1,8 +1,3 @@
-AutoMindAI current mainline source manifest (maintenance branch snapshot)
-Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
-Regenerate with: python tools/update_file_manifest.py
-Validate with: python tools/update_file_manifest.py --check
-
 .gitattributes
 .github/dependabot.yml
 .github/scripts/run_android_instrumentation.sh
@@ -44,11 +39,14 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/ue59-native-validation.yml
 .github/workflows/workflow-dispatch-smoke.yml
 .gitignore
+AutoMindAI current mainline source manifest (maintenance branch snapshot)
 CMakeLists.txt
 FILE_MANIFEST.txt
+Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 LICENSE
 MHR_FBX_SHA256_MANIFEST.json
 README.md
+Regenerate with: python tools/update_file_manifest.py
 Source/AutoMindAI/Avatar/AssistantAppearance.hpp
 TEST_REPORT.txt
 TEST_REPORT_SECURITY_2026-12-10.txt
@@ -104,6 +102,8 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/AutoMi
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Private/CompanionSampleGameMode.cpp
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/CompanionSampleGameMode.h
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
+Validate with: python tools/update_file_manifest.py --check
+\ntests/test_dependency_github_release_resolver.py\ntools/dependency_github_release_resolver.py
 android/BUILDING.md
 android/app/build.gradle.kts
 android/app/src/androidTest/java/com/automindai/MainActivitySmokeTest.kt
@@ -735,6 +735,7 @@ tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
 tests/test_dependency_catalog.py
+tests/test_dependency_github_release_resolver.py
 tests/test_dependency_release_resolver.py
 tests/test_evolution_daemon.py
 tests/test_evolution_exact_diff.py
@@ -859,6 +860,7 @@ tools/ci/run_anatomy_stl_import_audit.py
 tools/cleanup_repo.sh
 tools/compose_blender_prototype_panels.py
 tools/create_avatar_preview_gif.py
+tools/dependency_github_release_resolver.py
 tools/dependency_release_resolver.py
 tools/evolution/daemon.py
 tools/evolution/exact_diff.py
@@ -953,4 +955,3 @@ training_engine/trainers/qwen_loader.py
 training_engine/trainers/sft_trainer.py
 НОВАЯ_РЕДАКЦИЯ_2026-12-10.md
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
-\ntests/test_dependency_github_release_resolver.py\ntools/dependency_github_release_resolver.py\n
