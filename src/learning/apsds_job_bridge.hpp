@@ -43,8 +43,6 @@ private:
         std::stop_token stop_token);
     [[nodiscard]] static std::string workspace_for(
         const std::string& goal_id, const std::string& step_id);
-    [[nodiscard]] static std::optional<std::pair<std::string, std::string>>
-        decode_workspace(const std::string& workspace);
 
     PlanningEngine& planner_;
     BackgroundJobStore& store_;
