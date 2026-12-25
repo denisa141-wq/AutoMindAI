@@ -170,3 +170,19 @@ def test_rollback_requires_rollback_specific_owner_signature(tmp_path: Path):
     assert manager.active_path() == active_path
 
 
+
+
+@pytest.mark.parametrize("target,mode", [("directory", 0o777), ("file", 0o666)])
+def test_candidate_rejects_paths_writable_by_other_users(tmp_path: Path, target: str, mode: int):
+    if not hasattr(os, "geteuid"):
+        pytest.skip("POSIX ownership checks are unavailable")
+
+    source = tmp_path / "adapter"
+    source.mkdir()
+    payload = source / "adapter.bin"
+    payload.write_bytes(b"candidate adapter bytes")
+    (source if target == "directory" else payload).chmod(mode)
+
+    manager = CheckpointManager(tmp_path / "registry")
+    with pytest.raises(ValueError, match="writable by another user"):
+        manager.register(source, {"holdout_loss": 0.25}, "base-model")
