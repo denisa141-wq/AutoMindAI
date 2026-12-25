@@ -216,6 +216,7 @@ docs/ANATOMY_GAP_ANALYSIS_RU.md
 docs/ANATOMY_REFERENCE_SOURCE_AUDIT_RU.md
 docs/ANATOMY_SOURCE_COMPARISON_RU.md
 docs/ANDROID_APK_MVP.md
+docs/ANDROID_AUDIO_GATEWAY_DEPLOYMENT_RU.md
 docs/ANDROID_AUDIO_PROTOCOL_V1.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_EMBEDDED_LLAMA_CPP.md
@@ -727,6 +728,7 @@ tests/test_agent_lightning_trajectory_export.py
 tests/test_anatomical_auxiliary_bones_contract.py
 tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
+tests/test_android_audio_gateway.py
 tests/test_android_qml_theme_parity.py
 tests/test_audio2face_ue_bridge_contract.py
 tests/test_audio_session_protocol.py
@@ -834,6 +836,8 @@ tools/anatomy/tmj_workbench/output/AutoMindAI_TMJ_workbench_status.json
 tools/anatomy/tmj_workbench/requirements.txt
 tools/anatomy/tmj_workbench/run_tmj_workbench.py
 tools/anatomy/validate_skull_landmark_registry.py
+tools/android_audio_gateway.py
+tools/android_audio_gateway_requirements.txt
 tools/attach_user_skull_stl_mhr126.py
 tools/attach_visible_human_skull_to_mhr126.py
 tools/audio_session_protocol.py

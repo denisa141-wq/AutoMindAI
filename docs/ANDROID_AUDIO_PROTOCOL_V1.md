@@ -1,8 +1,9 @@
 # AutoMindAI Android Audio Protocol v1
 
 Status: bounded PCM16LE assembler, Android capture primitive, binary client sender,
-and protocol contract tests implemented. Authenticated network gateway integration
-and UI/session wiring remain pending; Faster-Whisper is not yet operational on Android.
+protocol tests, and a fail-closed authenticated WebSocket gateway core are implemented.
+A production identity-provider adapter and Android UI/session wiring remain pending;
+Faster-Whisper is not yet operational end-to-end on Android.
 
 ## Transport
 
@@ -64,15 +65,19 @@ produces 16 kHz mono PCM16LE chunks, enforces the 30-second/960,000-byte cap,
 and releases the microphone on completion, cancellation, or error. It does not
 write microphone audio to persistent storage. `ChatSocketClient.sendAudioChunk`
 sends raw binary frames with a bounded OkHttp queue; the gateway assigns sequence
-numbers in arrival order as specified above. The capture primitive is not yet
-wired to the UI because the repository does not yet provide an authenticated
-session-token/session-binding contract for the external WebSocket gateway.
+numbers in arrival order as specified above. The gateway core is implemented in
+`tools/android_audio_gateway.py`; it rejects connections unless a real token verifier
+and transcriber are injected. The capture primitive is still not wired to the UI because
+the repository does not yet provide a verified Android session-token adapter.
 
 ## Pending integration
 
-The backend must bind the authenticated WebSocket session to `session_id`, map
-binary frames to the active request and contiguous sequence, invoke
-`AudioSessionAssembler`, pass the resulting WAV path to the resident
-Faster-Whisper worker, and route recognized text to the orchestrator. TTS output
-framing and Android `AudioTrack` playback are not specified by this v1 ingress
-contract and remain a separate implementation stage.
+The remaining backend work is the production identity-provider verifier and the
+conversation-orchestrator adapter. The gateway core already binds the authenticated
+principal's server-issued `session_id`, assigns binary-frame sequence numbers,
+uses `AudioSessionAssembler`, invokes the resident Faster-Whisper worker, and returns
+a transcript event. It does not yet route that transcript into the conversation
+orchestrator. Android `MainActivity` still uses the platform `SpeechRecognizer` and
+must not expose this audio ingress until token refresh, capture lifecycle, control
+frames, and transcript handling are wired and device-tested. TTS output framing and
+Android `AudioTrack` playback remain a separate implementation stage.
