@@ -3,11 +3,48 @@ import base64
 import json
 import os
 import re
+import stat
 from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+
+
+_MAX_KEY_BYTES = 64 * 1024
+
+
+def _read_regular_key(path: Path, label: str) -> bytes:
+    """Read a bounded regular key file without following its final symlink."""
+    path = Path(path)
+    descriptor = None
+    no_follow = getattr(os, "O_NOFOLLOW", 0)
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= no_follow | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
+    try:
+        before = path.lstat()
+        if stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode):
+            raise ValueError(f"{label} must be a regular non-symlink file")
+        if before.st_size > _MAX_KEY_BYTES:
+            raise ValueError(f"{label} exceeds the 64 KiB size limit")
+        descriptor = os.open(path, flags)
+        opened = os.fstat(descriptor)
+        if not stat.S_ISREG(opened.st_mode) or opened.st_size > _MAX_KEY_BYTES:
+            raise ValueError(f"{label} changed to an unsafe or oversized file")
+        if not no_follow:
+            after = path.lstat()
+            if stat.S_ISLNK(after.st_mode) or (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
+                raise ValueError(f"{label} changed during secure open")
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            data = stream.read(_MAX_KEY_BYTES + 1)
+        if len(data) > _MAX_KEY_BYTES:
+            raise ValueError(f"{label} exceeds the 64 KiB size limit")
+        return data
+    except OSError as error:
+        raise ValueError(f"{label} cannot be read safely") from error
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
 
 
 def approval_message(action: str, version: str, manifest_sha256: str) -> bytes:
@@ -69,7 +106,7 @@ def generate_keys(private_path: Path, public_path: Path, password: bytes) -> Non
 
 
 def sign(private_path: Path, password: bytes, message: bytes) -> str:
-    key = serialization.load_pem_private_key(Path(private_path).read_bytes(), password)
+    key = serialization.load_pem_private_key(_read_regular_key(private_path, "private key"), password)
     if not isinstance(key, Ed25519PrivateKey):
         raise ValueError("an Ed25519 private key is required")
     return base64.b64encode(key.sign(message)).decode()
@@ -78,9 +115,9 @@ def sign(private_path: Path, password: bytes, message: bytes) -> str:
 def verify_signature(public_path, message: bytes, signature: str) -> bool:
     """Fail closed: any missing, malformed, or unsupported key means not approved."""
     try:
-        if not public_path or Path(public_path).is_symlink():
+        if not public_path:
             return False
-        key = serialization.load_pem_public_key(Path(public_path).read_bytes())
+        key = serialization.load_pem_public_key(_read_regular_key(public_path, "public key"))
         if not isinstance(key, Ed25519PublicKey):
             return False
         key.verify(base64.b64decode(signature, validate=True), message)
