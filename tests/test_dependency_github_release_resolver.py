@@ -80,6 +80,17 @@ class GitHubReleaseResolverTests(unittest.TestCase):
         with self.assertRaises(ResolutionError):
             resolve_github_release(self.package, self.document, "linux", "x64")
 
+    def test_rejects_url_from_different_repository_or_tag(self) -> None:
+        self.document["assets"][0]["browser_download_url"] = (
+            "https://github.com/attacker/other/releases/download/v1.24.0/onnxruntime-win-x64-1.24.0.zip"
+        )
+        with self.assertRaises(ResolutionError):
+            resolve_github_release(self.package, self.document, "windows", "x64")
+
+    def test_rejects_non_object_release_metadata(self) -> None:
+        with self.assertRaises((ResolutionError, AttributeError)):
+            resolve_github_release(self.package, [], "windows", "x64")
+
     def test_rejects_invalid_release_tag(self) -> None:
         self.document["tag_name"] = "v1.25.0-rc1"
         with self.assertRaises(ResolutionError):
