@@ -115,6 +115,7 @@ int main() {
 
     for (const auto& job : store.all()) {
         assert(job.workspace_relative.rfind("apsds/", 0U) == 0U);
+        assert(job.workspace_relative.size() <= 512U);
     }
 
     service.stop();
