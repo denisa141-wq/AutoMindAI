@@ -529,6 +529,8 @@ src/installer/dependency_policy.cpp
 src/installer/dependency_policy.hpp
 src/installer/install_transaction.cpp
 src/installer/install_transaction.hpp
+src/installer/platform_detection.cpp
+src/installer/platform_detection.hpp
 src/learning/apsds_job_bridge.cpp
 src/learning/apsds_job_bridge.hpp
 src/learning/apsds_planner.cpp
@@ -694,6 +696,7 @@ tests/openai_compatible_provider_tests.cpp
 tests/owner_account_store_tests.cpp
 tests/persistent_vector_index_tests.cpp
 tests/platform_crypto_tests.cpp
+tests/platform_detection_tests.cpp
 tests/platform_hardware_tests.cpp
 tests/plugins/bad_plugin.cpp
 tests/plugins/test_plugin.cpp
