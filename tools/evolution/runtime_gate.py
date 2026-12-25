@@ -79,6 +79,8 @@ def _open_state_directory(state: Path) -> int:
                 raise RuntimeGateUnavailable(
                     "runtime state path contains a non-directory component"
                 )
+            if component == absolute.parts[-1]:
+                _check_private_owner_mode(opened, "runtime state directory")
             os.close(descriptor)
             descriptor = next_descriptor
         return descriptor
@@ -92,6 +94,14 @@ def _open_state_directory(state: Path) -> int:
         raise RuntimeGateUnavailable(
             f"runtime state directory cannot be opened safely: {error}"
         ) from error
+
+
+def _check_private_owner_mode(info, label: str) -> None:
+    get_effective_uid = getattr(os, "geteuid", None)
+    if get_effective_uid is not None and info.st_uid != get_effective_uid():
+        raise RuntimeGateUnavailable(f"{label} is not owned by the current user")
+    if info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise RuntimeGateUnavailable(f"{label} is writable by another user")
 
 
 def _reject_json_constant(value: str):
@@ -140,6 +150,7 @@ def read_status(state: Path, *, now: float | None = None,
         opened = os.fstat(file_descriptor)
         if not stat.S_ISREG(opened.st_mode):
             raise RuntimeGateUnavailable("runtime heartbeat is not a regular file")
+        _check_private_owner_mode(opened, "runtime heartbeat file")
         if opened.st_size > MAX_STATUS_BYTES:
             raise RuntimeGateUnavailable("runtime heartbeat exceeds the size limit")
         with os.fdopen(file_descriptor, "rb", closefd=False) as stream:
