@@ -41,6 +41,16 @@ RuntimeProfile select_runtime_profile(
     const bool background_power_safe =
         hardware.power_state_known && !hardware.on_battery &&
         hardware.battery_saver_state_known && !hardware.battery_saver_enabled;
+    // Heavy background work requires affirmative idle telemetry, not merely
+    // the absence of a detected pressure condition. Unknown metrics fail closed.
+    const bool background_cpu_safe = hardware.cpu_usage_known &&
+        std::isfinite(hardware.cpu_usage_percent) &&
+        hardware.cpu_usage_percent >= 0.0 &&
+        hardware.cpu_usage_percent <= 25.0;
+    const bool background_memory_safe = hardware.available_ram_mb >= 4096U;
+    const bool background_gpu_safe = hardware.gpu_compute_available &&
+        hardware.available_dedicated_gpu_memory_mb >= 1024U;
+    const bool background_thermal_safe = hardware.thermal_state == ThermalState::Normal;
 
     if (!memory_known || hardware.logical_cpu_cores == 0U ||
         memory_constrained || cpu_constrained ||
@@ -86,7 +96,9 @@ RuntimeProfile select_runtime_profile(
         profile.max_parallel_tasks = std::clamp(hardware.logical_cpu_cores / 2U, 2U, 8U);
         profile.max_local_model_memory_mb = std::min<std::uint64_t>(
             hardware.available_ram_mb / 2U, 8192U);
-        profile.allow_background_heavy_tasks = background_power_safe && !thermally_constrained;
+        profile.allow_background_heavy_tasks = background_power_safe &&
+            background_cpu_safe && background_memory_safe && background_gpu_safe &&
+            background_thermal_safe;
         profile.reduce_animation_rate = power_constrained || thermally_constrained;
         break;
     }

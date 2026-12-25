@@ -14,6 +14,12 @@ int main() {
     capable.dedicated_gpu_memory_mb = 8192;
     capable.graphics_adapter_available = true;
     capable.gpu_compute_available = true;
+    // Background execution is opt-in: the fixture must prove idle CPU,
+    // available dedicated GPU memory, and a known normal thermal state.
+    capable.cpu_usage_known = true;
+    capable.cpu_usage_percent = 10.0;
+    capable.available_dedicated_gpu_memory_mb = 2048U;
+    capable.thermal_state = ThermalState::Normal;
     capable.power_state_known = true;
     capable.on_battery = false;
     capable.battery_saver_state_known = true;
@@ -22,6 +28,18 @@ int main() {
     assert(normal.tier == PerformanceTier::High);
     assert(normal.max_parallel_tasks == 6U);
     assert(normal.allow_background_heavy_tasks);
+
+    HardwareSnapshot unknown_cpu = capable;
+    unknown_cpu.cpu_usage_known = false;
+    assert(!select_runtime_profile(unknown_cpu).allow_background_heavy_tasks);
+
+    HardwareSnapshot unknown_gpu_budget = capable;
+    unknown_gpu_budget.available_dedicated_gpu_memory_mb = 0U;
+    assert(!select_runtime_profile(unknown_gpu_budget).allow_background_heavy_tasks);
+
+    HardwareSnapshot unknown_thermal = capable;
+    unknown_thermal.thermal_state = ThermalState::Unknown;
+    assert(!select_runtime_profile(unknown_thermal).allow_background_heavy_tasks);
 
     HardwareSnapshot cpu_saturated = capable;
     cpu_saturated.cpu_usage_known = true;

@@ -38,6 +38,9 @@
 #include <QUuid>
 #include <QDateTime>
 #include <QPointer>
+#include <QCoreApplication>
+#include <QGuiApplication>
+#include <QEvent>
 
 #include <filesystem>
 #include <exception>
@@ -119,6 +122,36 @@ ChatController::ChatController(QString configPath, QObject* parent)
     if (appDataDirectory.isEmpty()) {
         setStatus(QStringLiteral("Не удалось определить пользовательскую папку данных для памяти AutoMindAI."));
         return;
+    }
+
+    const QString configuredEvolutionState = QProcessEnvironment::systemEnvironment()
+        .value(QStringLiteral("AUTOMINDAI_EVOLUTION_STATE_DIR")).trimmed();
+    runtimeStateDirectory_ = configuredEvolutionState.isEmpty()
+        ? QDir(QDir::homePath()).filePath(QStringLiteral(".automindai/evolution"))
+        : QDir(configuredEvolutionState).absolutePath();
+    if (QDir().mkpath(runtimeStateDirectory_) &&
+        QFileInfo(runtimeStateDirectory_).isDir() &&
+        !QFileInfo(runtimeStateDirectory_).isSymLink()) {
+        lastUserInteraction_ = QDateTime::currentDateTimeUtc();
+        if (auto* app = QCoreApplication::instance()) app->installEventFilter(this);
+        runtimeHeartbeatTimer_.setInterval(5000);
+        connect(&runtimeHeartbeatTimer_, &QTimer::timeout, this,
+                [this]() { publishRuntimeHeartbeat(); });
+        if (auto* guiApp = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+            connect(guiApp, &QGuiApplication::applicationStateChanged, this,
+                    [this](Qt::ApplicationState state) {
+                        if (state == Qt::ApplicationActive) {
+                            // Window activation is user activity even when the
+                            // click happened outside the application event filter.
+                            lastUserInteraction_ = QDateTime::currentDateTimeUtc();
+                        }
+                        publishRuntimeHeartbeat(false, false);
+                    });
+        }
+        runtimeHeartbeatTimer_.start();
+        publishRuntimeHeartbeat();
+    } else {
+        setStatus(QStringLiteral("Фоновая эволюция заблокирована: не удалось создать каталог runtime heartbeat."));
     }
     // Store writable preferences under the user's application data directory.
     // The installation directory may be read-only (for example, Program Files).
@@ -322,6 +355,9 @@ ChatController::ChatController(QString configPath, QObject* parent)
 }
 
 ChatController::~ChatController() {
+    runtimeHeartbeatTimer_.stop();
+    publishRuntimeHeartbeat(true, false);
+    if (auto* app = QCoreApplication::instance()) app->removeEventFilter(this);
     if (thread_ && thread_->isRunning()) {
         // Do not start a cloud fallback while the application is shutting down.
         if (hybridProvider_) {
@@ -333,6 +369,88 @@ ChatController::~ChatController() {
         thread_->requestInterruption();
         thread_->wait();
     }
+}
+
+bool ChatController::eventFilter(QObject* watched, QEvent* event) {
+    if (event) {
+        switch (event->type()) {
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseMove:
+        case QEvent::HoverMove:
+        case QEvent::KeyPress:
+        case QEvent::Wheel:
+        case QEvent::TouchBegin:
+        case QEvent::TouchUpdate:
+        case QEvent::TabletPress:
+        case QEvent::TabletMove:
+        case QEvent::InputMethod: {
+            const QDateTime now = QDateTime::currentDateTimeUtc();
+            const bool wasIdle = !lastUserInteraction_.isValid() ||
+                lastUserInteraction_.secsTo(now) >= 60;
+            lastUserInteraction_ = now;
+            if (wasIdle) publishRuntimeHeartbeat(false, false);
+            break;
+        }
+        default:
+            break;
+        }
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+void ChatController::publishRuntimeHeartbeat(bool shuttingDown, bool refreshResources) {
+    if (runtimeStateDirectory_.isEmpty()) return;
+    const QFileInfo stateInfo(runtimeStateDirectory_);
+    if (!stateInfo.isDir() || stateInfo.isSymLink()) return;
+    const auto* guiApp = qobject_cast<QGuiApplication*>(QCoreApplication::instance());
+    const bool appActive = !shuttingDown && configured_ && guiApp &&
+        guiApp->applicationState() == Qt::ApplicationActive;
+    bool backgroundAllowed = false;
+    if (refreshResources && appActive) {
+        const auto hardware = hardwareMonitor_.sample();
+        const auto decision = resourceGovernor_.update(hardware);
+        backgroundAllowed = decision.pressure == automind::runtime::ResourcePressure::Normal &&
+            decision.profile.allow_background_heavy_tasks;
+        switch (decision.pressure) {
+        case automind::runtime::ResourcePressure::Normal:
+            runtimeResourcePressure_ = QStringLiteral("none");
+            break;
+        case automind::runtime::ResourcePressure::Moderate:
+            runtimeResourcePressure_ = QStringLiteral("moderate");
+            break;
+        case automind::runtime::ResourcePressure::Severe:
+            runtimeResourcePressure_ = QStringLiteral("severe");
+            break;
+        case automind::runtime::ResourcePressure::Critical:
+            runtimeResourcePressure_ = QStringLiteral("critical");
+            break;
+        }
+    } else if (!appActive) {
+        runtimeResourcePressure_ = QStringLiteral("unknown");
+    }
+    const QDateTime now = QDateTime::currentDateTimeUtc();
+    const bool interacting = !shuttingDown &&
+        (busy_ || !lastUserInteraction_.isValid() || lastUserInteraction_.secsTo(now) < 60);
+    QJsonObject payload;
+    payload.insert(QStringLiteral("schema_version"), 2);
+    payload.insert(QStringLiteral("observed_at"),
+                   static_cast<double>(QDateTime::currentMSecsSinceEpoch()) / 1000.0);
+    payload.insert(QStringLiteral("app_active"), appActive);
+    payload.insert(QStringLiteral("user_interacting"), interacting);
+    payload.insert(QStringLiteral("diagnostics_active"), !shuttingDown && busy_);
+    payload.insert(QStringLiteral("resource_pressure"), runtimeResourcePressure_);
+    payload.insert(QStringLiteral("background_allowed"), backgroundAllowed);
+    const QString path = QDir(runtimeStateDirectory_).filePath(
+        QStringLiteral("runtime-status.json"));
+    if (QFileInfo(path).isSymLink()) return;
+    QSaveFile output(path);
+    if (!output.open(QIODevice::WriteOnly)) return;
+    const QByteArray bytes = QJsonDocument(payload).toJson(QJsonDocument::Compact);
+    if (output.write(bytes) != bytes.size()) {
+        output.cancelWriting();
+        return;
+    }
+    (void)output.commit();
 }
 
 QVariantList ChatController::messages() const { return messages_; }
@@ -727,6 +845,9 @@ void ChatController::sendMessage(const QString& message) {
         }
     }
     taskScheduler_.update_policy(taskPolicy);
+    // ResourceGovernor was updated from the persistent monitor above. Do not
+    // count a second immediate sample as another hysteresis interval.
+    publishRuntimeHeartbeat(false, false);
 
     const bool systemMemoryKnown = hardware.total_ram_mb > 0U &&
         hardware.available_ram_mb > 0U &&
@@ -904,5 +1025,6 @@ void ChatController::setStatus(QString value) {
 void ChatController::setBusy(bool value) {
     if (busy_ == value) return;
     busy_ = value;
+    publishRuntimeHeartbeat(false, false);
     emit busyChanged();
 }
