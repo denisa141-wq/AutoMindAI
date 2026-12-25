@@ -123,6 +123,22 @@ _UUID_RE = re.compile(
 )
 
 
+def _validated_transcript(result: dict) -> dict:
+    if not isinstance(result, dict):
+        raise RuntimeError("Whisper transcriber returned an invalid response")
+    text = result.get("text")
+    language = result.get("language")
+    probability = result.get("language_probability")
+    if not isinstance(text, str) or len(text.encode("utf-8")) > 16_384:
+        raise RuntimeError("Whisper transcriber returned invalid text")
+    if not isinstance(language, str) or not re.fullmatch(r"[A-Za-z-]{2,16}", language):
+        raise RuntimeError("Whisper transcriber returned invalid language metadata")
+    if (isinstance(probability, bool) or not isinstance(probability, (int, float)) or
+            not math.isfinite(probability) or not 0.0 <= probability <= 1.0):
+        raise RuntimeError("Whisper transcriber returned invalid confidence metadata")
+    return {"text": text, "language": language, "language_probability": float(probability)}
+
+
 def _bearer(headers) -> str | None:
     raw = headers.get("authorization")
     if not raw or not raw.startswith("Bearer "):
@@ -200,6 +216,7 @@ async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
                         wav_path.unlink(missing_ok=True)
                     if not principal.active():
                         raise AudioProtocolError("Authentication expired during transcription")
+                    result = _validated_transcript(result)
                     await websocket.send_json({"type": "audio.transcript", "request_id": completed_id,
                                                "text": result["text"], "language": result["language"],
                                                "language_probability": result["language_probability"]})
@@ -233,7 +250,12 @@ def create_app(verifier: BearerTokenVerifier | None = None,
                max_connections: int = 4) -> FastAPI:
     if not 1 <= max_connections <= 32:
         raise ValueError("max_connections must be between 1 and 32")
-    destination = Path(output_dir) if output_dir else Path(tempfile.gettempdir()) / "automindai-audio"
+    destination = Path(output_dir).expanduser() if output_dir else Path(tempfile.gettempdir()) / "automindai-audio"
+    if destination.is_symlink():
+        raise ValueError("Audio temporary directory must not be a symlink")
+    destination.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if destination.is_symlink() or not destination.is_dir():
+        raise ValueError("Audio temporary path must be a regular directory")
     capacity = asyncio.Semaphore(max_connections)
     try:
         from fastapi import FastAPI
