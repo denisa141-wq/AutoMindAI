@@ -36,6 +36,7 @@ def validate_catalog(data: object) -> list[str]:
         "allow_arbitrary_install_scripts": False,
         "allow_downgrade": False,
         "create_desktop_shortcuts": False,
+        "create_automindai_desktop_shortcut": False,
         "enable_third_party_startup": False,
     }
     for key, expected in required_security.items():
