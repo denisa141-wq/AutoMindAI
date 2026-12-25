@@ -21,6 +21,10 @@ internal class AndroidPcmAudioRecorder {
         const val CHANNELS = 1
         const val MAX_CHUNK_BYTES = 256 * 1024
         const val MAX_AUDIO_BYTES = 960_000
+
+        internal fun isValidPcmChunkSize(size: Int): Boolean =
+            size in 1..MAX_CHUNK_BYTES && size % 2 == 0
+
         private const val READ_BUFFER_BYTES = 8 * 1024
         private const val MAX_PENDING_TRANSPORT_BYTES = 1024 * 1024
     }
@@ -29,6 +33,7 @@ internal class AndroidPcmAudioRecorder {
         Thread(runnable, "AutoMindAI-PcmCapture").apply { isDaemon = true }
     }
     private val recording = AtomicBoolean(false)
+    private val closed = AtomicBoolean(false)
     private val cancelled = AtomicBoolean(false)
     private val activeRecorder = AtomicReference<AudioRecord?>(null)
 
@@ -42,7 +47,7 @@ internal class AndroidPcmAudioRecorder {
         onCancelled: () -> Unit,
         onError: (String) -> Unit
     ): Boolean {
-        if (!recording.compareAndSet(false, true)) return false
+        if (closed.get() || !recording.compareAndSet(false, true)) return false
         cancelled.set(false)
         return try {
             executor.execute {
@@ -113,8 +118,7 @@ internal class AndroidPcmAudioRecorder {
                     throw IllegalStateException("Ошибка чтения аудио Android: $count")
                 }
                 if (count == 0) continue
-                check(count % 2 == 0) { "Android вернул неполный PCM16LE sample." }
-                check(count <= MAX_CHUNK_BYTES) { "Размер аудиофрагмента превышает лимит." }
+                check(isValidPcmChunkSize(count)) { "Android вернул некорректный PCM16LE фрагмент." }
                 onChunk(buffer.copyOf(count))
                 totalBytes += count
             }
@@ -140,7 +144,9 @@ internal class AndroidPcmAudioRecorder {
     }
 
     fun close() {
-        cancel()
-        executor.shutdownNow()
+        if (closed.compareAndSet(false, true)) {
+            cancel()
+            executor.shutdownNow()
+        }
     }
 }
