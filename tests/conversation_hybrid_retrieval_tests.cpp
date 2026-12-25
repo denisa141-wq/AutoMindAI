@@ -4,11 +4,13 @@
 #include "ai/source_provenance.hpp"
 
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <stop_token>
 
 namespace {
 void require(bool condition, const char* message) {
@@ -19,9 +21,11 @@ class FakeEmbeddingProvider final : public automind::ai::IEmbeddingProvider {
 public:
     std::string id() const override { return "test-embedding-v1"; }
     std::vector<float> embed(const std::string&) override {
+        if (on_embed) on_embed();
         if (fail) throw std::runtime_error("simulated embedding outage");
         return {1.0F, 0.0F, 0.0F};
     }
+    std::function<void()> on_embed;
     bool fail{false};
 };
 
@@ -90,6 +94,17 @@ void run() {
         "failed rebuild reports embedding error");
     require(vectors->size() == 1, "failed rebuild preserves previous vector cache");
     embeddings->fail = false;
+
+    std::stop_source cancellation;
+    embeddings->on_embed = [&cancellation] { cancellation.request_stop(); };
+    const auto cancelledRebuild =
+        engine->rebuild_semantic_knowledge_index(cancellation.get_token());
+    require(!cancelledRebuild.success &&
+        cancelledRebuild.error.find("cancelled") != std::string::npos,
+        "runtime pause cancels semantic rebuild at an embedding checkpoint");
+    require(vectors->size() == 1,
+        "cancelled rebuild preserves the previous persistent vector cache");
+    embeddings->on_embed = {};
 
     const auto result = engine->send("How do I diagnose turbocharger actuator?");
     require(result.success, "conversation generation succeeds");
