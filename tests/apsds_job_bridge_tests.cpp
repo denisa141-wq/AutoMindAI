@@ -48,7 +48,7 @@ int main() {
     scheduler.update_policy(resource_policy);
 
     BackgroundJobService service(store, scheduler);
-    Policy policy{{"internal-maintenance"}, 4U, 2U};
+    Policy policy{{"internal-maintenance"}, 4U, 8U};
     PlanningEngine planner(policy, root / "goals.state");
     assert(planner.restore(error));
     assert(planner.submit(make_proposal("index-goal"), error));
@@ -105,6 +105,12 @@ int main() {
     assert(planner.submit(make_proposal("external-goal", Risk::External), error));
     const auto protected_queued = bridge.enqueue_ready_steps(&error);
     assert(protected_queued && *protected_queued == 0U);
+
+    // Every non-reversible risk class remains blocked, not just External.
+    assert(planner.submit(make_proposal("irreversible-goal", Risk::Irreversible), error));
+    assert(planner.submit(make_proposal("safety-critical-goal", Risk::SafetyCritical), error));
+    const auto all_protected_queued = bridge.enqueue_ready_steps(&error);
+    assert(all_protected_queued && *all_protected_queued == 0U);
 
     // Independent QA must succeed before the planner journal records completion.
     assert(planner.submit(make_proposal("qa-fail"), error));
