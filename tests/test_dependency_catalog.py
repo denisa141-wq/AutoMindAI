@@ -39,6 +39,11 @@ class DependencyCatalogTests(unittest.TestCase):
         self.assertTrue(any("desktop_shortcut" in error for error in errors))
         self.assertTrue(any("startup" in error for error in errors))
 
+    def test_rejects_application_desktop_shortcut(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["security_policy"]["create_automindai_desktop_shortcut"] = True
+        self.assertTrue(any("create_automindai_desktop_shortcut" in error for error in validate_catalog(catalog)))
+
     def test_rejects_missing_hash_requirement(self) -> None:
         catalog = copy.deepcopy(self.catalog)
         catalog["security_policy"]["require_sha256"] = False
