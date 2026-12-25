@@ -93,8 +93,15 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(socket.accepted)
         self.assertEqual(socket.closed[0], 1008)
 
+    async def test_non_finite_expiry_is_rejected(self):
+        invalid = GATEWAY.AudioPrincipal("12345678-1234-4234-8234-123456789abc", "session-1", float("inf"))
+        socket = FakeSocket({"authorization": "Bearer " + "a" * 32}, [])
+        await GATEWAY.handle_audio_socket(socket, FakeVerifier(invalid), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
+        self.assertFalse(socket.accepted)
+        self.assertEqual(socket.closed[0], 1008)
+
     async def test_invalid_authorization_header_is_rejected(self):
-        for header in ("", "Basic abc", "Bearer short", "Bearer " + "x"*9000):
+        for header in ("", "Basic abc", "Bearer short", "Bearer " + "x"*9000, "Bearer " + "a"*32 + " "):
             socket = FakeSocket({"authorization": header}, [])
             await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), FakeTranscriber(), Path(tempfile.gettempdir()), asyncio.Semaphore(2))
             self.assertFalse(socket.accepted)
