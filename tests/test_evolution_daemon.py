@@ -92,3 +92,37 @@ def test_daemon_rejects_invalid_max_steps(tmp_path):
     daemon = EvolutionDaemon(tmp_path, lambda *_: False, lambda: True)
     with pytest.raises(ValueError, match="positive integer"):
         daemon.run(max_steps=0)
+
+
+
+def test_daemon_resumes_when_heartbeat_returns_idle(monkeypatch, tmp_path):
+    import tools.evolution.runtime_gate as runtime_gate
+
+    state = tmp_path / "state"
+    _publish(state, interacting=True)
+    stop = {"value": False}
+    released = {"value": False}
+    original_sleep = runtime_gate.time.sleep
+
+    def release_idle(_seconds):
+        if not released["value"]:
+            _publish(state, interacting=False)
+            released["value"] = True
+        original_sleep(0.001)
+
+    monkeypatch.setattr(runtime_gate.time, "sleep", release_idle)
+    calls = []
+
+    def runner(_status, should_continue):
+        assert should_continue()
+        calls.append("resumed")
+        stop["value"] = True
+        return True
+
+    daemon = EvolutionDaemon(
+        state, runner, lambda: stop["value"],
+        poll_seconds=0.01, idle_poll_seconds=0.01
+    )
+    assert daemon.run(max_steps=1) == 1
+    assert released["value"] is True
+    assert calls == ["resumed"]
