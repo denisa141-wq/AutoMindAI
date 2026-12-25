@@ -723,6 +723,7 @@ tests/test_canora_worker_contract.py
 tests/test_evolution_daemon.py
 tests/test_evolution_exact_diff.py
 tests/test_evolution_model_request.py
+tests/test_evolution_owner_approval.py
 tests/test_evolution_runtime_gate.py
 tests/test_external_anatomy_geometry_attachments.py
 tests/test_extract_glb_morph_metadata.py
@@ -845,6 +846,7 @@ tools/create_avatar_preview_gif.py
 tools/evolution/daemon.py
 tools/evolution/exact_diff.py
 tools/evolution/model_request.py
+tools/evolution/owner_approval.py
 tools/evolution/runtime_gate.py
 tools/export_mhr_primary_rig.py
 tools/extract_anatomy_supplement.py
