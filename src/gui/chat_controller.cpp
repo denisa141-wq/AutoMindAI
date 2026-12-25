@@ -504,8 +504,10 @@ void ChatController::initializeSelfEvolutionMaintenance() {
                 return BackgroundJobOutcome::paused(
                     "Local knowledge source changed; a new evidence snapshot is required");
             }
-            const auto rebuilt = engine_->rebuild_semantic_knowledge_index();
+            const auto rebuilt = engine_->rebuild_semantic_knowledge_index(token);
             if (!rebuilt.success) {
+                if (token.stop_requested())
+                    return BackgroundJobOutcome::paused("Knowledge index maintenance cancelled at a safe checkpoint");
                 return BackgroundJobOutcome::failed(
                     rebuilt.error.empty() ? "Semantic index rebuild failed" : rebuilt.error);
             }
