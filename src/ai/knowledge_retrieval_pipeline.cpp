@@ -83,7 +83,8 @@ VectorIndexResult KnowledgeRetrievalPipeline::index_record(const KnowledgeRecord
         {record.id, embedding_provider_->id(), std::move(embedding)});
 }
 
-VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(const LocalKnowledgeStore& store) {
+VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(
+    const LocalKnowledgeStore& store, std::stop_token cancellation) {
     if (!embedding_provider_ || !vector_index_)
         return {false, "Semantic embedding provider or vector index is not configured"};
 
@@ -94,6 +95,8 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(const LocalKnowledge
     std::vector<VectorEntry> replacement;
     const auto provider_id = embedding_provider_->id();
     for (const auto& record : records) {
+        if (cancellation.stop_requested())
+            return {false, "Index rebuild cancelled before the next record"};
         if (record.kind != RecordKind::Knowledge) continue;
         if (record.id.empty() || record.title.empty() || record.content.empty())
             return {false, "Cannot index an invalid knowledge record: " + record.id};
@@ -107,6 +110,8 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(const LocalKnowledge
             return {false, "Index rebuild stopped at record " + record.id +
                 ": embedding provider failed"};
         }
+        if (cancellation.stop_requested())
+            return {false, "Index rebuild cancelled while embedding record " + record.id};
         if (!valid_embedding(embedding))
             return {false, "Index rebuild received an invalid vector for record " + record.id};
         if (!replacement.empty() &&
@@ -114,6 +119,8 @@ VectorIndexResult KnowledgeRetrievalPipeline::rebuild_index(const LocalKnowledge
             return {false, "Embedding dimensions changed while rebuilding the index"};
         replacement.push_back({record.id, provider_id, std::move(embedding)});
     }
+    if (cancellation.stop_requested())
+        return {false, "Index rebuild cancelled before committing the replacement"};
     return vector_index_->replace_all(std::move(replacement));
 }
 
