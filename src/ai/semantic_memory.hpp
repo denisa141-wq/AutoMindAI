@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <stop_token>
+#include <stdexcept>
 #include <vector>
 
 namespace automind::ai {
@@ -16,6 +18,13 @@ public:
     virtual ~IEmbeddingProvider() = default;
     virtual std::string id() const = 0;
     virtual std::vector<float> embed(const std::string& text) = 0;
+    virtual std::vector<float> embed_cancellable(
+        const std::string& text, std::stop_token cancellation) {
+        if (cancellation.stop_requested()) throw std::runtime_error("Embedding cancelled");
+        auto result = embed(text);
+        if (cancellation.stop_requested()) throw std::runtime_error("Embedding cancelled");
+        return result;
+    }
 };
 
 enum class SemanticRelation { Related, PossibleDuplicate, PossibleConflict };
