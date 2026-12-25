@@ -80,6 +80,7 @@ def validate_catalog(data: object) -> list[str]:
             try:
                 parsed = urlparse(source)
                 hostname = parsed.hostname
+                port = parsed.port
             except ValueError:
                 parsed = None
                 hostname = None
@@ -91,6 +92,8 @@ def validate_catalog(data: object) -> list[str]:
                     errors.append(f"{prefix}.source must not contain credentials")
                 elif parsed.fragment:
                     errors.append(f"{prefix}.source must not contain a fragment")
+                elif port not in (None, 443):
+                    errors.append(f"{prefix}.source must use the default HTTPS port")
                 elif not valid_hosts or hostname.lower() not in {
                     host.lower() for host in hosts
                 }:
@@ -110,6 +113,7 @@ def validate_catalog(data: object) -> list[str]:
                 try:
                     parsed_model = urlparse(model_source)
                     model_hostname = parsed_model.hostname
+                    model_port = parsed_model.port
                 except ValueError:
                     parsed_model = None
                     model_hostname = None
@@ -117,6 +121,12 @@ def validate_catalog(data: object) -> list[str]:
                 if parsed_model is not None:
                     if parsed_model.scheme != "https" or not model_hostname:
                         errors.append(f"{prefix}.model_source must use HTTPS")
+                    elif parsed_model.username is not None or parsed_model.password is not None:
+                        errors.append(f"{prefix}.model_source must not contain credentials")
+                    elif parsed_model.fragment:
+                        errors.append(f"{prefix}.model_source must not contain a fragment")
+                    elif model_port not in (None, 443):
+                        errors.append(f"{prefix}.model_source must use the default HTTPS port")
                     elif not model_hosts_valid or model_hostname.lower() not in {
                         host.lower() for host in model_hosts
                     }:
@@ -184,6 +194,7 @@ def validate_catalog(data: object) -> list[str]:
                     try:
                         parsed_metadata = urlparse(metadata_url)
                         metadata_hostname = parsed_metadata.hostname
+                        metadata_port = parsed_metadata.port
                     except ValueError:
                         parsed_metadata = None
                         metadata_hostname = None
@@ -193,6 +204,10 @@ def validate_catalog(data: object) -> list[str]:
                             errors.append(f"{prefix}.resolver.metadata_url must use HTTPS")
                         elif parsed_metadata.username is not None or parsed_metadata.password is not None:
                             errors.append(f"{prefix}.resolver.metadata_url must not contain credentials")
+                        elif parsed_metadata.fragment:
+                            errors.append(f"{prefix}.resolver.metadata_url must not contain a fragment")
+                        elif metadata_port not in (None, 443):
+                            errors.append(f"{prefix}.resolver.metadata_url must use the default HTTPS port")
                         elif not metadata_hosts_valid or metadata_hostname.lower() not in {
                             host.lower() for host in metadata_hosts
                         }:
