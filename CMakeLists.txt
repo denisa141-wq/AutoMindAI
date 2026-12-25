@@ -41,6 +41,7 @@ endif()
 add_library(automind_core
     src/installer/dependency_policy.cpp
     src/installer/install_transaction.cpp
+    src/installer/install_executor.cpp
     src/installer/archive_path_policy.cpp
     src/installer/platform_detection.cpp
     src/runtime/hardware_profile.cpp
@@ -189,6 +190,16 @@ target_compile_definitions(automindai PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERS
 automindai_enable_warnings(automindai)
 
 if(BUILD_TESTING)
+add_executable(install_executor_tests tests/install_executor_tests.cpp)
+target_link_libraries(install_executor_tests PRIVATE automind_core)
+automindai_enable_warnings(install_executor_tests)
+if(MSVC)
+    target_compile_options(install_executor_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(install_executor_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME install_executor_tests COMMAND install_executor_tests)
+
 add_executable(eye_gaze_controller_tests tests/eye_gaze_controller_tests.cpp)
 target_link_libraries(eye_gaze_controller_tests PRIVATE automind_core)
 automindai_enable_warnings(eye_gaze_controller_tests)
