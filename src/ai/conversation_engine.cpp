@@ -278,6 +278,10 @@ std::string ConversationEngine::provider_id() const {
     return provider_ ? std::string(provider_->id()) : std::string{};
 }
 
+std::string ConversationEngine::semantic_embedding_provider_id() const {
+    return retrieval_pipeline_ ? retrieval_pipeline_->provider_id() : std::string{};
+}
+
 InteractionMode ConversationEngine::interaction_mode() const {
     std::lock_guard lock(mutex_);
     return mode_router_.current();
