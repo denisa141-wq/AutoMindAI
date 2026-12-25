@@ -41,26 +41,20 @@ def _safe_state_directory(state: Path) -> Path:
 
 
 def _open_state_directory(state: Path) -> int:
-    """Open every directory component without following symlinks.
+    """Pin every directory component without following symlinks.
 
-    The returned descriptor pins the verified directory. Callers must open
-    children relative to it and close it after use. Platforms lacking the
-    required descriptor-relative primitives fail closed.
+    Platforms without descriptor-relative open and O_NOFOLLOW cannot safely
+    validate this path against component-swap races, so background work is
+    disabled there rather than falling back to pathname-based checks.
     """
-    absolute = Path(os.path.abspath(os.fspath(state)))
     if (os.open not in os.supports_dir_fd or
             not hasattr(os, "O_DIRECTORY") or
             not hasattr(os, "O_NOFOLLOW")):
-        # Windows does not expose dir_fd/O_NOFOLLOW through os.open. Retain
-        # the conservative path validation there; POSIX uses pinned handles.
-        checked = _safe_state_directory(absolute)
-        try:
-            return os.open(checked, os.O_RDONLY | getattr(os, "O_CLOEXEC", 0))
-        except OSError as error:
-            raise RuntimeGateUnavailable(
-                f"runtime state directory cannot be opened safely: {error}"
-            ) from error
+        raise RuntimeGateUnavailable(
+            "runtime heartbeat requires descriptor-relative no-follow file access"
+        )
 
+    absolute = Path(os.path.abspath(os.fspath(state)))
     directory_flags = (
         os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW |
         getattr(os, "O_CLOEXEC", 0)
@@ -123,44 +117,24 @@ def read_status(state: Path, *, now: float | None = None,
     if not _is_finite_number(current):
         raise RuntimeGateUnavailable("current time for runtime heartbeat validation is invalid")
 
-    descriptor_relative_open = (
-        os.open in os.supports_dir_fd and
-        hasattr(os, "O_DIRECTORY") and hasattr(os, "O_NOFOLLOW")
-    )
-    directory_descriptor = (
-        _open_state_directory(Path(state)) if descriptor_relative_open else None
-    )
+    directory_descriptor = _open_state_directory(Path(state))
     file_descriptor = None
     flags = (
         os.O_RDONLY | os.O_NOFOLLOW |
         getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0)
     )
     try:
-        # Resolve the heartbeat relative to the already-pinned directory. This
-        # closes the directory-component swap race in pathname-based checks.
-        if descriptor_relative_open:
-            file_descriptor = os.open(
-                STATUS_NAME, flags, dir_fd=directory_descriptor
-            )
-        else:
-            # Fallback for platforms without descriptor-relative open. Compare
-            # the opened inode with a fresh lstat to detect ordinary path swaps.
-            directory = _safe_state_directory(Path(state))
-            status_path = directory / STATUS_NAME
-            file_descriptor = os.open(status_path, flags & ~getattr(os, "O_NOFOLLOW", 0))
+        # Open the heartbeat relative to the pinned directory descriptor.
+        # Neither a parent-directory swap nor a final-component symlink can
+        # redirect this read after path validation.
+        file_descriptor = os.open(
+            STATUS_NAME, flags, dir_fd=directory_descriptor
+        )
         opened = os.fstat(file_descriptor)
         if not stat.S_ISREG(opened.st_mode):
             raise RuntimeGateUnavailable("runtime heartbeat is not a regular file")
         if opened.st_size > MAX_STATUS_BYTES:
             raise RuntimeGateUnavailable("runtime heartbeat exceeds the size limit")
-        if not descriptor_relative_open:
-            link_info = status_path.lstat()
-            if stat.S_ISLNK(link_info.st_mode) or (
-                link_info.st_dev, link_info.st_ino
-            ) != (opened.st_dev, opened.st_ino):
-                raise RuntimeGateUnavailable(
-                    "runtime heartbeat changed during secure open"
-                )
         with os.fdopen(file_descriptor, "rb", closefd=False) as stream:
             raw = stream.read(MAX_STATUS_BYTES + 1)
         if len(raw) > MAX_STATUS_BYTES:
