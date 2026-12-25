@@ -13,13 +13,16 @@ from urllib.parse import quote
 
 from packaging.version import InvalidVersion, Version
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from tools.dependency_release_resolver import (
     ResolutionError,
     _validate_https_url,
     fetch_json,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "assets" / "dependency_catalog.v1.json"
 API_HOSTS = {"api.github.com"}
 
