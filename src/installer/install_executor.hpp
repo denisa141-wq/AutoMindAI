@@ -16,6 +16,9 @@ struct InstallOperations final {
     // Atomically publish staged files and retain a rollback snapshot.
     std::function<bool()> install;
     std::function<bool()> health_check;
+    // Atomically finalize the published installation. On failure/exception, keep
+    // the rollback snapshot intact so rollback remains possible.
+    std::function<bool()> commit;
     // Restore the previous installation; this callback is invoked at most once.
     std::function<bool()> rollback;
 };

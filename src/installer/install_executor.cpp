@@ -33,7 +33,7 @@ InstallResult InstallExecutor::execute(
     if (transaction.stage() != TransactionStage::Created ||
         !operations.resolve || !operations.download || !operations.verify ||
         !operations.stage || !operations.install || !operations.health_check ||
-        !operations.rollback) {
+        !operations.commit || !operations.rollback) {
         return InstallResult::InvalidOperations;
     }
 
@@ -56,7 +56,10 @@ InstallResult InstallExecutor::execute(
             : InstallResult::RollbackFailed;
     }
 
-    if (!transaction.advance(TransactionStage::Committed)) {
+    // Finalization is an explicit operation. A failed or throwing commit must
+    // leave the rollback snapshot available; invoke() converts exceptions to failure.
+    if (!invoke(operations.commit) ||
+        !transaction.advance(TransactionStage::Committed)) {
         return rollback(transaction, operations)
             ? InstallResult::OperationFailed
             : InstallResult::RollbackFailed;
