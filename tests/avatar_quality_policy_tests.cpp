@@ -37,6 +37,7 @@ int main() {
     capable.battery_saver_state_known = true;
     capable.cpu_usage_known = true;
     capable.cpu_usage_percent = 10.0;
+    capable.thermal_state = ThermalState::Normal;
     capable.available_dedicated_gpu_memory_mb = 4096U;
     const auto high = select_avatar_quality(capable);
     assert(high.tier == PerformanceTier::High);

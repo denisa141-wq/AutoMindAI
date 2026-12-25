@@ -68,6 +68,7 @@ int main() {
     capable.battery_saver_state_known = true;
     capable.cpu_usage_known = true;
     capable.cpu_usage_percent = 10.0;
+    capable.thermal_state = ThermalState::Normal;
     capable.available_dedicated_gpu_memory_mb = 4096U;
     const auto high = select_runtime_profile(capable);
     assert(high.tier == PerformanceTier::High);
@@ -81,6 +82,11 @@ int main() {
     unknown_high_power.power_state_known = false;
     const auto unknown_high_power_profile = select_runtime_profile(unknown_high_power);
     assert(!unknown_high_power_profile.allow_background_heavy_tasks);
+
+    HardwareSnapshot unknown_thermal = capable;
+    unknown_thermal.thermal_state = ThermalState::Unknown;
+    const auto unknown_thermal_profile = select_runtime_profile(unknown_thermal);
+    assert(!unknown_thermal_profile.allow_background_heavy_tasks);
 
     HardwareSnapshot unknown_battery_saver = capable;
     unknown_battery_saver.battery_saver_state_known = false;
