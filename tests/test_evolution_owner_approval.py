@@ -59,3 +59,8 @@ def test_exact_diff_owner_signature_verifies_only_current_clean_head(tmp_path: P
     assert not verify_exact_diff_approval(
         root, "denisa141-wq/AutoMindAI", base, head, "apply", signature, public_key
     )
+
+
+    assert not verify_exact_diff_approval(
+        root, "another-owner/another-repo", base, head, "apply", signature, public_key
+    )
