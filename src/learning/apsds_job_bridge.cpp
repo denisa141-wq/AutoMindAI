@@ -170,14 +170,15 @@ BackgroundJobOutcome JobBridge::execute(
             "APSDS step paused before independent QA");
     }
     std::string verification_error;
-    if (!verifier_(*goal, *step, job, verification_error)) {
+    const bool verified = verifier_(*goal, *step, job, stop_token, verification_error);
+    if (stop_token.stop_requested()) {
+        return BackgroundJobOutcome::paused(
+            "APSDS step paused during independent QA");
+    }
+    if (!verified) {
         return BackgroundJobOutcome::failed(
             verification_error.empty() ? "Independent APSDS step verification failed"
                                        : std::move(verification_error));
-    }
-    if (stop_token.stop_requested()) {
-        return BackgroundJobOutcome::paused(
-            "APSDS step paused before planner completion was committed");
     }
 
     std::string error;
