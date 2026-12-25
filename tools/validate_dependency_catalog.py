@@ -163,6 +163,18 @@ def validate_catalog(data: object) -> list[str]:
                 if not isinstance(patterns, dict) or not patterns:
                     errors.append(f"{prefix}.release_resolver.asset_patterns must be an object")
                 else:
+                    pattern_platforms = set(patterns)
+                    declared = package.get("platforms")
+                    declared_platforms = (
+                        set(declared)
+                        if isinstance(declared, list)
+                        and all(isinstance(item, str) for item in declared)
+                        else set()
+                    )
+                    if declared_platforms != pattern_platforms:
+                        errors.append(
+                            f"{prefix}.platforms must exactly match release_resolver.asset_patterns platforms"
+                        )
                     for platform_name, architectures in patterns.items():
                         if platform_name not in {"windows", "linux", "macos"} or not isinstance(architectures, dict):
                             errors.append(f"{prefix}.release_resolver has invalid platform selectors")
