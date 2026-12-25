@@ -104,7 +104,15 @@
       "version_resolution": "latest_stable_compatible",
       "artifact_integrity": "sha256_required",
       "startup": false,
-      "desktop_shortcut": false
+      "desktop_shortcut": false,
+      "resolver": {
+        "type": "pypi_json",
+        "distribution": "faster-whisper",
+        "metadata_url": "https://pypi.org/pypi/faster-whisper/json",
+        "metadata_allowed_hosts": [
+          "pypi.org"
+        ]
+      }
     },
     {
       "id": "qwen3_tts",
@@ -132,7 +140,15 @@
       "model_source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
       "model_allowed_hosts": [
         "huggingface.co"
-      ]
+      ],
+      "resolver": {
+        "type": "pypi_json",
+        "distribution": "qwen-tts",
+        "metadata_url": "https://pypi.org/pypi/qwen-tts/json",
+        "metadata_allowed_hosts": [
+          "pypi.org"
+        ]
+      }
     },
     {
       "id": "postgresql",
