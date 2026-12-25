@@ -468,7 +468,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     std::sort(missingGraphIds.begin(), missingGraphIds.end());
     const bool vectorDrift = actualVectorIds != expectedVectorIds;
     const bool graphDrift = graphCount != records.size() || !missingGraphIds.empty();
-    if (!vectorDrift && !graphDrift) return;
+    const bool indexDrift = vectorDrift || graphDrift;
 
     // Bind the goal identity to the actual drift, not only entry counts.
     // Equal-sized but stale indexes must produce a fresh, executable goal.
@@ -497,10 +497,45 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         return;
     }
 
+    auto existingGoals = apsdsPlanner_->goals();
+    std::optional<std::string> activeGoalId;
+    for (const auto& goal : existingGoals) {
+        if (goal.status != GoalStatus::Active) continue;
+        const auto evidenceDigest = knowledge_evidence_digest(goal);
+        const bool supportedGoal = goal.proposal.domain == "internal-maintenance" &&
+            goal.proposal.risk == Risk::InternalReversible &&
+            goal.proposal.steps.size() == 1U &&
+            goal.proposal.steps.front().id == kKnowledgeIndexStepId;
+        if (!supportedGoal || !evidenceDigest || *evidenceDigest != *sourceDigest ||
+            activeGoalId.has_value()) {
+            if (!apsdsPlanner_->reject_goal(goal.proposal.id, error)) {
+                setStatus(status_ + QStringLiteral(" Self-Evolution отклонил устаревшую цель с ошибкой: ") +
+                    QString::fromStdString(error));
+                apsdsPlanner_.reset();
+                return;
+            }
+        } else {
+            activeGoalId = goal.proposal.id;
+        }
+    }
+    existingGoals = apsdsPlanner_->goals();
+    const bool snapshotPreviouslyVerified = std::any_of(
+        existingGoals.begin(), existingGoals.end(), [&](const Goal& goal) {
+            const auto digest = knowledge_evidence_digest(goal);
+            return goal.status == GoalStatus::Completed && digest &&
+                *digest == *sourceDigest;
+        });
+    if (!indexDrift && snapshotPreviouslyVerified) return;
+
     Proposal proposal;
-    proposal.id = "knowledge-index-reconcile-" + sourceDigest->substr(0U, 16U) + "-" +
+    proposal.id = activeGoalId.value_or(
+        "knowledge-index-reconcile-" + sourceDigest->substr(0U, 16U) + "-" +
         driftDigest.substr(0U, 16U) + "-" + std::to_string(knowledgeCount) + "-" +
-        std::to_string(vectorCount) + "-" + std::to_string(graphCount);
+        std::to_string(vectorCount) + "-" + std::to_string(graphCount));
+    if (!activeGoalId && std::any_of(existingGoals.begin(), existingGoals.end(),
+            [&](const Goal& goal) { return goal.proposal.id == proposal.id; })) {
+        proposal.id += "-repair-" + std::to_string(existingGoals.size());
+    }
     proposal.title = "Reconcile local semantic knowledge index";
     proposal.domain = "internal-maintenance";
     proposal.priority = 30;
@@ -518,10 +553,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         kKnowledgeIndexStepId,
         "Rebuild semantic vectors and synchronize graph nodes from the authoritative local knowledge store"
     });
-    const auto existingGoals = apsdsPlanner_->goals();
-    const auto existing = std::find_if(existingGoals.begin(), existingGoals.end(),
-        [&](const Goal& goal) { return goal.proposal.id == proposal.id; });
-    if (existing == existingGoals.end() && !apsdsPlanner_->submit(proposal, error)) {
+    if (!activeGoalId && !apsdsPlanner_->submit(proposal, error)) {
         setStatus(status_ + QStringLiteral(" Self-Evolution не создал задачу индексации: ") +
             QString::fromStdString(error));
         apsdsPlanner_.reset();
@@ -544,8 +576,13 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             const auto currentDigest = knowledgeStore_
                 ? knowledge_snapshot_sha256(*knowledgeStore_) : std::nullopt;
             if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
-                return BackgroundJobOutcome::paused(
-                    "Local knowledge source changed; a new evidence snapshot is required");
+                std::string rejectError;
+                if (!apsdsPlanner_ || !apsdsPlanner_->reject_goal(goal.proposal.id, rejectError))
+                    return BackgroundJobOutcome::failed(
+                        "Local knowledge evidence changed and the stale goal could not be rejected: " +
+                        rejectError);
+                return BackgroundJobOutcome::failed(
+                    "Local knowledge evidence changed; stale APSDS goal was rejected");
             }
             const auto rebuilt = engine_->rebuild_semantic_knowledge_index(token);
             if (!rebuilt.success) {
@@ -579,7 +616,11 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             const auto expectedDigest = knowledge_evidence_digest(goal);
             const auto currentDigest = knowledge_snapshot_sha256(*knowledgeStore_);
             if (!expectedDigest || !currentDigest || *expectedDigest != *currentDigest) {
-                verificationError = "Local knowledge source changed during index maintenance";
+                std::string rejectError;
+                if (!apsdsPlanner_ || !apsdsPlanner_->reject_goal(goal.proposal.id, rejectError))
+                    verificationError = "Local knowledge changed; stale goal rejection failed: " + rejectError;
+                else
+                    verificationError = "Local knowledge changed during maintenance; stale goal rejected";
                 return false;
             }
             const auto currentRecords = knowledgeStore_->records();
