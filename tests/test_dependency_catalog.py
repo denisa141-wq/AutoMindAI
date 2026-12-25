@@ -1,0 +1,54 @@
+from __future__ import annotations
+
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from tools.validate_dependency_catalog import validate_catalog
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DependencyCatalogTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.catalog = json.loads(
+            (ROOT / "assets" / "dependency_catalog.v1.json").read_text(encoding="utf-8")
+        )
+
+    def test_checked_in_catalog_is_valid(self) -> None:
+        self.assertEqual(validate_catalog(self.catalog), [])
+
+    def test_rejects_non_https_source(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["packages"][0]["source"] = "http://example.invalid/package"
+        self.assertTrue(any("must use HTTPS" in error for error in validate_catalog(catalog)))
+
+    def test_rejects_unlisted_source_host(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["packages"][0]["source"] = "https://attacker.invalid/package"
+        self.assertTrue(any("allowlisted" in error for error in validate_catalog(catalog)))
+
+    def test_rejects_shortcuts_and_startup_entries(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["packages"][0]["desktop_shortcut"] = True
+        catalog["packages"][0]["startup"] = True
+        errors = validate_catalog(catalog)
+        self.assertTrue(any("desktop_shortcut" in error for error in errors))
+        self.assertTrue(any("startup" in error for error in errors))
+
+    def test_rejects_missing_hash_requirement(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["security_policy"]["require_sha256"] = False
+        self.assertTrue(any("require_sha256" in error for error in validate_catalog(catalog)))
+
+    def test_rejects_duplicate_package_ids(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["packages"].append(copy.deepcopy(catalog["packages"][0]))
+        self.assertTrue(any("duplicate package id" in error for error in validate_catalog(catalog)))
+
+
+if __name__ == "__main__":
+    unittest.main()
