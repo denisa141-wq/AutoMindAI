@@ -520,7 +520,11 @@ void ChatController::initializeSelfEvolutionMaintenance() {
         const bool supportedGoal = goal.proposal.domain == "internal-maintenance" &&
             goal.proposal.risk == Risk::InternalReversible &&
             goal.proposal.steps.size() == 1U &&
-            goal.proposal.steps.front().id == kKnowledgeIndexStepId;
+            goal.proposal.steps.front().id == kKnowledgeIndexStepId &&
+            !goal.proposal.steps.front().requires_approval &&
+            !goal.proposal.steps.front().approved &&
+            !goal.proposal.steps.front().completed &&
+            goal.proposal.resource_units == 1U;
         if (!supportedGoal || !evidenceDigest || *evidenceDigest != *sourceDigest ||
             activeGoalId.has_value()) {
             if (!apsdsPlanner_->reject_goal(goal.proposal.id, error)) {
@@ -638,7 +642,8 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             if (!knowledgeStore_ || !vectorIndex_ || !knowledgeGraph_ ||
                 !engine_ || step.id != kKnowledgeIndexStepId ||
                 goal.proposal.domain != "internal-maintenance" ||
-                goal.proposal.risk != Risk::InternalReversible) {
+                goal.proposal.risk != Risk::InternalReversible ||
+                step.requires_approval || step.approved || step.completed) {
                 verificationError = "Knowledge index QA dependencies or scope are invalid";
                 return false;
             }
