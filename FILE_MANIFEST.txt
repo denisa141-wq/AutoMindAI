@@ -171,6 +171,7 @@ assets/avatar_anatomy_reference.json
 assets/avatar_identity_profile.json
 assets/avatar_proportion_profile.json
 assets/avatar_rig_manifest.json
+assets/dependency_catalog.v1.json
 assets/ecorche_anatomy_source.v1.json
 assets/external_anatomy_geometry_attachments_v1.json
 assets/external_anatomy_sources.v1.json
@@ -251,6 +252,7 @@ docs/BUILD_RU.md
 docs/CANORA_SETUP_RU.md
 docs/CHANGELOG.md
 docs/CPP_POSTGRES_MEMORY_ADAPTER.md
+docs/DEPENDENCY_INSTALLER.md
 docs/DESKTOP_UI.md
 docs/DIGITAL_HUMAN_ANATOMY_AND_DEFORMATION_SPEC_RU.md
 docs/DIGITAL_HUMAN_INTEGRATION_RU.md
@@ -720,6 +722,7 @@ tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
+tests/test_dependency_catalog.py
 tests/test_evolution_daemon.py
 tests/test_evolution_exact_diff.py
 tests/test_evolution_model_request.py
@@ -891,6 +894,7 @@ tools/validate_avatar_glb.py
 tools/validate_avatar_production_readiness.py
 tools/validate_avatar_proportions.py
 tools/validate_balsam_avatar.py
+tools/validate_dependency_catalog.py
 tools/validate_glb_transform_roundtrip.py
 tools/validate_mhr_disposable_deformation.py
 tools/validate_opensim_gait2354.py
