@@ -20,12 +20,15 @@ class JobBridge final {
 public:
     using StepHandler = std::function<BackgroundJobOutcome(
         const Goal&, const Step&, LearningJobExecution&, std::stop_token)>;
+    using StepVerifier = std::function<bool(
+        const Goal&, const Step&, const LearningJob&, std::string&)>;
 
     JobBridge(PlanningEngine& planner,
               BackgroundJobStore& store,
               BackgroundJobService& service,
               std::uint64_t estimated_memory_mb,
-              StepHandler handler);
+              StepHandler handler,
+              StepVerifier verifier);
 
     JobBridge(const JobBridge&) = delete;
     JobBridge& operator=(const JobBridge&) = delete;
@@ -48,6 +51,7 @@ private:
     BackgroundJobService& service_;
     std::uint64_t estimated_memory_mb_{0};
     StepHandler handler_;
+    StepVerifier verifier_;
     bool registered_{false};
 };
 
