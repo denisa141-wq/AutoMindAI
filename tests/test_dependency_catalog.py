@@ -90,5 +90,33 @@ class DependencyCatalogTests(unittest.TestCase):
         self.assertTrue(any("resolver.metadata_url must use HTTPS" in error for error in validate_catalog(catalog)))
 
 
+    def test_rejects_nonstandard_source_port(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        catalog["packages"][0]["source"] = "https://www.qt.io:444/download"
+        self.assertTrue(any("default HTTPS port" in error for error in validate_catalog(catalog)))
+
+    def test_rejects_model_source_credentials_fragment_and_port(self) -> None:
+        for url in (
+            "https://user:pass@huggingface.co/Qwen/model",
+            "https://huggingface.co/Qwen/model#fragment",
+            "https://huggingface.co:444/Qwen/model",
+        ):
+            with self.subTest(url=url):
+                catalog = copy.deepcopy(self.catalog)
+                qwen = next(item for item in catalog["packages"] if item["id"] == "qwen3_tts")
+                qwen["model_source"] = url
+                self.assertTrue(validate_catalog(catalog))
+
+    def test_rejects_resolver_metadata_fragment_and_port(self) -> None:
+        for url in (
+            "https://pypi.org/pypi/faster-whisper/json#fragment",
+            "https://pypi.org:444/pypi/faster-whisper/json",
+        ):
+            with self.subTest(url=url):
+                catalog = copy.deepcopy(self.catalog)
+                package = next(item for item in catalog["packages"] if item["id"] == "faster_whisper")
+                package["resolver"]["metadata_url"] = url
+                self.assertTrue(validate_catalog(catalog))
+
 if __name__ == "__main__":
     unittest.main()
