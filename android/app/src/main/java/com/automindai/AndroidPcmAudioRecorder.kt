@@ -1,0 +1,146 @@
+package com.automindai
+
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * Explicit, foreground-only microphone capture for the v1 Faster-Whisper ingress.
+ *
+ * Captures mono PCM16LE at 16 kHz, emits bounded independent chunks and never
+ * writes microphone data to persistent storage. The caller owns permission
+ * checks, authenticated transport and lifecycle cancellation.
+ */
+internal class AndroidPcmAudioRecorder {
+    companion object {
+        const val SAMPLE_RATE_HZ = 16_000
+        const val CHANNELS = 1
+        const val MAX_CHUNK_BYTES = 256 * 1024
+        const val MAX_AUDIO_BYTES = 960_000
+        private const val READ_BUFFER_BYTES = 8 * 1024
+        private const val MAX_PENDING_TRANSPORT_BYTES = 1024 * 1024
+    }
+
+    private val executor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "AutoMindAI-PcmCapture").apply { isDaemon = true }
+    }
+    private val recording = AtomicBoolean(false)
+    private val cancelled = AtomicBoolean(false)
+    private val activeRecorder = AtomicReference<AudioRecord?>(null)
+
+    /**
+     * Starts one bounded capture. All callbacks execute on the capture thread.
+     * Return false if a capture is already active or the executor is closed.
+     */
+    fun start(
+        onChunk: (ByteArray) -> Unit,
+        onComplete: (Int) -> Unit,
+        onCancelled: () -> Unit,
+        onError: (String) -> Unit
+    ): Boolean {
+        if (!recording.compareAndSet(false, true)) return false
+        cancelled.set(false)
+        return try {
+            executor.execute {
+                capture(onChunk, onComplete, onCancelled, onError)
+            }
+            true
+        } catch (_: RejectedExecutionException) {
+            recording.set(false)
+            false
+        }
+    }
+
+    /** Stops an active read promptly; no partial recording is persisted. */
+    fun cancel() {
+        cancelled.set(true)
+        activeRecorder.get()?.let { recorder ->
+            runCatching { recorder.stop() }
+        }
+    }
+
+    fun isRecording(): Boolean = recording.get()
+
+    private fun capture(
+        onChunk: (ByteArray) -> Unit,
+        onComplete: (Int) -> Unit,
+        onCancelled: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        var recorder: AudioRecord? = null
+        var totalBytes = 0
+        try {
+            val minimum = AudioRecord.getMinBufferSize(
+                SAMPLE_RATE_HZ,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            check(minimum > 0) { "Android не поддерживает запись PCM 16 кГц на этом устройстве." }
+            val bufferBytes = maxOf(minimum * 2, READ_BUFFER_BYTES)
+            recorder = AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                SAMPLE_RATE_HZ,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                bufferBytes
+            )
+            check(recorder.state == AudioRecord.STATE_INITIALIZED) {
+                "Не удалось инициализировать микрофон Android."
+            }
+            activeRecorder.set(recorder)
+            if (cancelled.get()) {
+                onCancelled()
+                return
+            }
+            recorder.startRecording()
+            check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                "Android не запустил запись микрофона."
+            }
+
+            val buffer = ByteArray(READ_BUFFER_BYTES)
+            while (!cancelled.get() && totalBytes < MAX_AUDIO_BYTES) {
+                val requested = minOf(buffer.size, MAX_AUDIO_BYTES - totalBytes)
+                val count = recorder.read(buffer, 0, requested, AudioRecord.READ_BLOCKING)
+                if (cancelled.get()) break
+                if (count == AudioRecord.ERROR_DEAD_OBJECT) {
+                    throw IllegalStateException("Аудиоустройство отключилось во время записи.")
+                }
+                if (count < 0) {
+                    throw IllegalStateException("Ошибка чтения аудио Android: $count")
+                }
+                if (count == 0) continue
+                check(count % 2 == 0) { "Android вернул неполный PCM16LE sample." }
+                check(count <= MAX_CHUNK_BYTES) { "Размер аудиофрагмента превышает лимит." }
+                onChunk(buffer.copyOf(count))
+                totalBytes += count
+            }
+
+            if (cancelled.get()) {
+                onCancelled()
+            } else if (totalBytes > 0) {
+                onComplete(totalBytes)
+            } else {
+                onError("Микрофон не передал аудиоданные.")
+            }
+        } catch (error: SecurityException) {
+            if (cancelled.get()) onCancelled()
+            else onError("Нет разрешения на использование микрофона Android.")
+        } catch (error: Exception) {
+            if (cancelled.get()) onCancelled()
+            else onError(error.message ?: "Не удалось записать аудио.")
+        } finally {
+            activeRecorder.set(null)
+            recorder?.let { runCatching { it.release() } }
+            recording.set(false)
+        }
+    }
+
+    fun close() {
+        cancel()
+        executor.shutdownNow()
+    }
+}
