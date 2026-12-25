@@ -90,7 +90,11 @@ class WhisperWorkerClient:
             if not raw or len(raw) > 20_000:
                 await self.close()
                 raise RuntimeError("Whisper worker returned an invalid response")
-            response = json.loads(raw.decode("utf-8"))
+            try:
+                response = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                await self.close()
+                raise RuntimeError("Whisper worker returned malformed JSON")
             if not isinstance(response, dict) or response.get("request_id") != request_id:
                 await self.close()
                 raise RuntimeError("Whisper worker response correlation failed")
@@ -98,6 +102,7 @@ class WhisperWorkerClient:
                 raise RuntimeError("Whisper transcription failed")
             text = response.get("text")
             if not isinstance(text, str) or len(text.encode("utf-8")) > 16_384:
+                await self.close()
                 raise RuntimeError("Whisper worker returned invalid transcript")
             return {"text": text, "language": response.get("language", "ru"),
                     "language_probability": response.get("language_probability", 0.0)}
