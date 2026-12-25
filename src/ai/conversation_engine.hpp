@@ -67,7 +67,7 @@ public:
     MemoryRepositoryResult remember(MemoryRecord record, bool user_consented);
     StoreResult forget(const std::string& id);
     StoreResult add_knowledge(KnowledgeRecord record);
-    VectorIndexResult rebuild_semantic_knowledge_index();
+    VectorIndexResult rebuild_semantic_knowledge_index(std::stop_token cancellation = {});
 
 private:
     std::vector<ChatMessage> build_context_locked(const std::string& query) const;
