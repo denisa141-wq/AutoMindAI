@@ -44,6 +44,14 @@ int main() {
 
     BackgroundWorkContext context;
     assert(evaluate_background_work(context).reason ==
+        BackgroundPauseReason::RuntimeContextUnvalidated);
+    context.enabled = true;
+    assert(!evaluate_background_work(context).may_run);
+    assert(evaluate_background_work(context).reason ==
+        BackgroundPauseReason::RuntimeContextUnvalidated);
+    context.runtime_context_validated = true;
+    context.enabled = false;
+    assert(evaluate_background_work(context).reason ==
         BackgroundPauseReason::DisabledByCreator);
     context.enabled = true;
     context.foreground_busy = true;
