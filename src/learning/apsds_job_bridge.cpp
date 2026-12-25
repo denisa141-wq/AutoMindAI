@@ -101,13 +101,23 @@ std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
         if (protected_risk(goal.proposal.risk) || next->requires_approval ||
             next->approved) continue;
         const auto workspace = workspace_for(goal.proposal.id, next->id);
-        const bool already_present = std::any_of(
+        const auto existing = std::find_if(
             existing_jobs.begin(), existing_jobs.end(),
             [&](const LearningJob& job) {
                 return job.kind == LearningJobKind::CodeAnalysis &&
-                       job.workspace_relative == workspace;
+                       job.workspace_relative == workspace &&
+                       job.state != LearningJobState::Cancelled;
             });
-        if (already_present) continue;
+        if (existing != existing_jobs.end()) {
+            // Failed jobs are retryable through the store's explicit transition.
+            // Queued, running, paused and completed jobs must not be duplicated.
+            if (existing->state == LearningJobState::Failed) {
+                if (!store_.transition(existing->id, LearningJobState::Queued, {}, error))
+                    return std::nullopt;
+                ++queued;
+            }
+            continue;
+        }
         auto id = store_.enqueue(LearningJobKind::CodeAnalysis, workspace, error);
         if (!id) return std::nullopt;
         ++queued;
