@@ -6,7 +6,7 @@ Status: implementation contract; platform installers are not yet production-enab
 
 The installer resolves and configures only dependencies required by the selected AutoMindAI feature profile. It must choose the newest stable release that is compatible with the AutoMindAI version, operating system, CPU architecture, runtime ABI, and detected hardware. A release being newer does not make it compatible.
 
-The catalog in `assets/dependency_catalog.v1.json` is the source of package identities, official source locations, platform coverage, and security defaults. Runtime version resolution must produce a lock record containing the exact version, artifact URL, SHA-256 digest, source host, detected platform, compatibility decision, and installation timestamp. Never install from an unlisted host.
+The catalog in `assets/dependency_catalog.v1.json` is the source of package identities, official source locations, platform coverage, and security defaults. Qwen3-TTS is represented as the `qwen-tts` PyPI runtime package plus a separately pinned `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` model artifact; package installation and multi-gigabyte model download are separate user-selectable operations. Runtime version resolution must produce a lock record containing the exact version, artifact URL, SHA-256 digest, source host, detected platform, compatibility decision, and installation timestamp. Never install from an unlisted host.
 
 ## Required pipeline
 
