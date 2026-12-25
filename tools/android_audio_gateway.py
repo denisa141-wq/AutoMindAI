@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import re
 import tempfile
 import time
@@ -114,7 +115,7 @@ class WhisperWorkerClient:
                 await process.wait()
 
 
-_TOKEN_RE = re.compile(r"[A-Za-z0-9._~+/-]{20,8192}\Z", re.ASCII)
+_TOKEN_RE = re.compile(r"[A-Za-z0-9._~+/-]{20,8188}={0,4}\Z", re.ASCII)
 _SESSION_RE = re.compile(r"[A-Za-z0-9._:-]{1,64}\Z", re.ASCII)
 _UUID_RE = re.compile(
     r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}\Z",
@@ -142,10 +143,13 @@ async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
         principal = await verifier.verify(token)
     except Exception:
         principal = None
-    if (principal is None or not principal.active() or
+    if (not isinstance(principal, AudioPrincipal) or
+            not isinstance(principal.account_id, str) or
             not _UUID_RE.fullmatch(principal.account_id) or
             not isinstance(principal.session_id, str) or
-            not _SESSION_RE.fullmatch(principal.session_id)):
+            not _SESSION_RE.fullmatch(principal.session_id) or
+            not isinstance(principal.expires_at, (int, float)) or
+            not math.isfinite(principal.expires_at) or not principal.active()):
         await websocket.close(code=1008, reason="authentication failed")
         return
 
@@ -189,7 +193,9 @@ async def handle_audio_socket(websocket, verifier: BearerTokenVerifier | None,
                     completed_id = request_id
                     request_id = None
                     try:
-                        result = await transcriber.transcribe(wav_path, completed_id)
+                        result = await asyncio.wait_for(
+                            transcriber.transcribe(wav_path, completed_id), timeout=50.0
+                        )
                     finally:
                         wav_path.unlink(missing_ok=True)
                     if not principal.active():
