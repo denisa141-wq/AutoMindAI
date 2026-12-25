@@ -41,7 +41,8 @@ public:
     // index is a rebuildable cache; LocalKnowledgeStore remains authoritative.
     VectorIndexResult rebuild_index(const LocalKnowledgeStore& store,
                                     std::stop_token cancellation = {});
-    GraphResult sync_graph(const LocalKnowledgeStore& store);
+    GraphResult sync_graph(const LocalKnowledgeStore& store,
+                           std::stop_token cancellation = {});
 
     // Embedding or index failures are returned to the caller so the application
     // can keep lexical retrieval active and report that semantic retrieval is unavailable.
