@@ -17,7 +17,7 @@ namespace automind::learning {
 struct BackgroundJobServiceTestAccess {
     static BackgroundWorkDecision apply_runtime_context(
         BackgroundJobService& service, const BackgroundWorkContext& context) noexcept {
-        return BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
+        return service.apply_runtime_context(context);
     }
 };
 } // namespace automind::learning
