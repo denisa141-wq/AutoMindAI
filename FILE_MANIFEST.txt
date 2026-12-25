@@ -527,10 +527,10 @@ src/installer/archive_path_policy.cpp
 src/installer/archive_path_policy.hpp
 src/installer/dependency_policy.cpp
 src/installer/dependency_policy.hpp
-src/installer/install_transaction.cpp
-src/installer/install_transaction.hpp
 src/installer/install_executor.cpp
 src/installer/install_executor.hpp
+src/installer/install_transaction.cpp
+src/installer/install_transaction.hpp
 src/installer/platform_detection.cpp
 src/installer/platform_detection.hpp
 src/learning/apsds_job_bridge.cpp
@@ -675,8 +675,8 @@ tests/hybrid_model_provider_tests.cpp
 tests/hybrid_search_tests.cpp
 tests/inference_advisor_tests.cpp
 tests/inference_backend_registry_tests.cpp
-tests/install_transaction_tests.cpp
 tests/install_executor_tests.cpp
+tests/install_transaction_tests.cpp
 tests/interaction_mode_router_tests.cpp
 tests/isotp_tests.cpp
 tests/knowledge_archive_tests.cpp
