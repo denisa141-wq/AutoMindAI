@@ -62,9 +62,13 @@ def _validate_https_url(url: str, allowed_hosts: Iterable[str]) -> str:
     except (TypeError, ValueError) as exc:
         raise ResolutionError("Malformed metadata URL") from exc
     allowed = {item.lower() for item in allowed_hosts if isinstance(item, str)}
-    if (parsed.scheme != "https" or not host or parsed.username is not None
-            or parsed.password is not None or parsed.fragment
-            or host.lower() not in allowed):
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ResolutionError("Malformed URL port") from exc
+    if (parsed.scheme != "https" or not host or port not in (None, 443)
+            or parsed.username is not None or parsed.password is not None
+            or parsed.fragment or host.lower() not in allowed):
         raise ResolutionError("URL must use HTTPS and an explicitly allowlisted host")
     return host.lower()
 
@@ -111,17 +115,19 @@ def resolve_pypi_document(package: dict[str, Any], document: dict[str, Any],
     if not isinstance(releases, dict):
         raise ResolutionError("PyPI metadata does not contain a releases map")
 
-    current_tags = set(supported_tags if supported_tags is not None else sys_tags())
+    ordered_tags = list(supported_tags if supported_tags is not None else sys_tags())
+    current_tags = set(ordered_tags)
+    tag_priority = {tag: index for index, tag in enumerate(ordered_tags)}
     if not current_tags:
         raise ResolutionError("No compatible Python wheel tags are available")
 
-    candidates: list[tuple[Version, dict[str, Any], tuple[str, ...]]] = []
+    candidates: list[tuple[Version, int, dict[str, Any], tuple[str, ...]]] = []
     for version_text, files in releases.items():
         try:
             version = Version(version_text)
         except (InvalidVersion, TypeError):
             continue
-        if version.is_prerelease or version.is_devrelease or version.is_postrelease is False and version.local is not None:
+        if version.is_prerelease or version.is_devrelease or version.local is not None:
             continue
         if not isinstance(files, list):
             continue
@@ -166,15 +172,17 @@ def resolve_pypi_document(package: dict[str, Any], document: dict[str, Any],
                     or any(ch not in "0123456789abcdefABCDEF" for ch in digest)):
                 continue
             _validate_https_url(url, allowed_hosts)
-            candidates.append((version, item, tuple(sorted(str(tag) for tag in matching_tags))))
+            best_tag_priority = min(tag_priority[tag] for tag in matching_tags)
+            candidates.append((version, best_tag_priority, item,
+                               tuple(sorted(str(tag) for tag in matching_tags))))
 
     if not candidates:
         raise ResolutionError(
             f"{package_id}: no stable, non-yanked wheel matches this Python/OS/CPU"
         )
 
-    candidates.sort(key=lambda candidate: candidate[0], reverse=True)
-    version, item, matched_tags = candidates[0]
+    candidates.sort(key=lambda candidate: (candidate[0], -candidate[1]), reverse=True)
+    version, _tag_priority, item, matched_tags = candidates[0]
     host = _validate_https_url(item["url"], allowed_hosts)
     return ResolvedWheel(
         package_id=package_id,
