@@ -84,6 +84,40 @@ bool valid_goal(const Goal& goal, const Policy& policy) {
     return true;
 }
 
+bool secure_journal_directory(const std::filesystem::path& directory,
+                              std::string& error) {
+    std::error_code ec;
+    const auto absolute = std::filesystem::absolute(directory, ec).lexically_normal();
+    if (ec) {
+        error = "Cannot resolve APSDS journal directory";
+        return false;
+    }
+    const auto canonical = std::filesystem::canonical(absolute, ec);
+    if (ec || !std::filesystem::is_directory(canonical, ec) || ec) {
+        error = "APSDS journal directory is missing or unsafe";
+        return false;
+    }
+#ifndef _WIN32
+    // Reject symlinked ancestors as well as a symlink at the final directory.
+    if (canonical != absolute) {
+        error = "APSDS journal directory path contains a symlink component";
+        return false;
+    }
+#endif
+    const auto status = std::filesystem::symlink_status(absolute, ec);
+    if (ec || std::filesystem::is_symlink(status) ||
+        !std::filesystem::is_directory(status)) {
+        error = "APSDS journal directory must be a real directory";
+        return false;
+    }
+    const auto restricted = automind::security::detail::restrict_private_directory(canonical);
+    if (!restricted) {
+        error = "Cannot restrict APSDS journal directory permissions";
+        return false;
+    }
+    return true;
+}
+
 bool read_regular_journal(const std::filesystem::path& path, std::string& contents,
                           std::string& error) {
 #ifdef _WIN32
@@ -245,20 +279,13 @@ bool PlanningEngine::persist_locked(const std::vector<Goal>& goals,
         return false;
     }
     auto directory = journal_.parent_path();
-    if (directory.empty()) directory = std::filesystem::current_path(ec);
-    if (ec) {
-        error = "Cannot resolve APSDS journal directory: " + ec.message();
+    if (directory.empty()) {
+        error = "APSDS journal must be inside an explicit private state directory";
         return false;
     }
     std::filesystem::create_directories(directory, ec);
-    if (ec) {
-        error = "Cannot create APSDS journal directory: " + ec.message();
-        return false;
-    }
-    const auto directory_status = std::filesystem::symlink_status(directory, ec);
-    if (ec || std::filesystem::is_symlink(directory_status) ||
-        !std::filesystem::is_directory(directory_status)) {
-        error = "APSDS journal directory must be a real directory";
+    if (ec || !secure_journal_directory(directory, error)) {
+        if (error.empty()) error = "Cannot create APSDS journal directory: " + ec.message();
         return false;
     }
     const auto stem = journal_.filename().string() + ".apsds";
@@ -311,6 +338,8 @@ bool PlanningEngine::restore(std::string& error) {
         error = "APSDS journal must be a regular non-symlink file";
         return false;
     }
+    const auto directory = journal_.parent_path();
+    if (directory.empty() || !secure_journal_directory(directory, error)) return false;
     const auto size = std::filesystem::file_size(journal_, ec);
     if (ec || size > kMaxJournalBytes) {
         error = "APSDS journal is unreadable or exceeds the size limit";
