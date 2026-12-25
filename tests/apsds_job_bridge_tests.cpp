@@ -8,6 +8,15 @@
 #include <utility>
 
 using namespace automind::learning;
+
+namespace automind::learning {
+struct BackgroundJobServiceTestAccess {
+    static BackgroundWorkDecision apply_runtime_context(
+        BackgroundJobService& service, const BackgroundWorkContext& context) noexcept {
+        return BackgroundJobServiceTestAccess::apply_runtime_context(service, context);
+    }
+};
+} // namespace automind::learning
 using namespace automind::learning::apsds;
 using namespace automind::runtime;
 using namespace std::chrono_literals;
@@ -92,7 +101,7 @@ int main() {
     runtime_context.runtime_context_validated = true;
     runtime_context.enabled = true;
     runtime_context.heavy_tasks_allowed = true;
-    assert(service.apply_runtime_context(runtime_context).may_run);
+    assert(BackgroundJobServiceTestAccess::apply_runtime_context(service, runtime_context).may_run);
     assert(service.run_one(100ms, &error));
     auto goals = planner.goals();
     assert(goals.size() == 1U);
