@@ -70,15 +70,15 @@
         ],
         "asset_patterns": {
           "windows": {
-            "x64": "onnxruntime-win-x64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.zip"
+            "x64": "onnxruntime-win-x64-[0-9]+\\.[0-9]+\\.[0-9]+\\.zip"
           },
           "linux": {
-            "x64": "onnxruntime-linux-x64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.tgz",
-            "arm64": "onnxruntime-linux-aarch64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.tgz"
+            "x64": "onnxruntime-linux-x64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz",
+            "arm64": "onnxruntime-linux-aarch64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz"
           },
           "macos": {
-            "x64": "onnxruntime-osx-x86_64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.tgz",
-            "arm64": "onnxruntime-osx-arm64-[0-9]+\\\\.[0-9]+\\\\.[0-9]+\\\\.tgz"
+            "x64": "onnxruntime-osx-x86_64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz",
+            "arm64": "onnxruntime-osx-arm64-[0-9]+\\.[0-9]+\\.[0-9]+\\.tgz"
           }
         }
       }
@@ -225,15 +225,15 @@
         ],
         "asset_patterns": {
           "windows": {
-            "x64": "qdrant-x86_64-pc-windows-msvc\\\\.zip"
+            "x64": "qdrant-x86_64-pc-windows-msvc\\.zip"
           },
           "linux": {
-            "x64": "qdrant-x86_64-unknown-linux-gnu\\\\.tar\\\\.gz",
-            "arm64": "qdrant-aarch64-unknown-linux-gnu\\\\.tar\\\\.gz"
+            "x64": "qdrant-x86_64-unknown-linux-gnu\\.tar\\.gz",
+            "arm64": "qdrant-aarch64-unknown-linux-gnu\\.tar\\.gz"
           },
           "macos": {
-            "x64": "qdrant-x86_64-apple-darwin\\\\.tar\\\\.gz",
-            "arm64": "qdrant-aarch64-apple-darwin\\\\.tar\\\\.gz"
+            "x64": "qdrant-x86_64-apple-darwin\\.tar\\.gz",
+            "arm64": "qdrant-aarch64-apple-darwin\\.tar\\.gz"
           }
         }
       }
@@ -261,4 +261,4 @@
       "desktop_shortcut": false
     }
   ]
-}\n
+}
