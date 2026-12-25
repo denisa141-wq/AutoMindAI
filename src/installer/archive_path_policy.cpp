@@ -45,7 +45,8 @@ bool is_reserved_windows_component(std::string_view component) noexcept {
     if (!device_prefix) return false;
 
     if (base.size() == 4) {
-        return base[3] >= '1' && base[3] <= '9';
+        return (base[3] >= '1' && base[3] <= '9') ||
+            is_windows_superscript_digit(base.substr(3));
     }
     return base.size() == 5 && is_windows_superscript_digit(base.substr(3));
 }
