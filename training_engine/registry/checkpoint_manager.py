@@ -27,19 +27,57 @@ def _check_trusted_metadata(info, label: str, *, directory: bool = False) -> Non
 
 def _open_regular_file(path: Path, label: str) -> int:
     descriptor = None
+    parent_descriptor = None
     no_follow = getattr(os, "O_NOFOLLOW", 0)
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | no_follow
     flags |= getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
     try:
-        parent_info = path.parent.lstat()
-        _check_trusted_metadata(parent_info, f"{label} parent", directory=True)
-        before = path.lstat()
-        _check_trusted_metadata(before, label)
-        descriptor = os.open(path, flags)
+        absolute = Path(os.path.abspath(os.fspath(path)))
+        if (
+            os.open in os.supports_dir_fd
+            and hasattr(os, "O_DIRECTORY")
+            and no_follow
+        ):
+            # Pin every parent component. Checking only path.parent.lstat()
+            # leaves ancestor symlinks and directory swaps between lstat/open.
+            directory_flags = (
+                os.O_RDONLY | os.O_DIRECTORY | no_follow
+                | getattr(os, "O_CLOEXEC", 0)
+            )
+            parent_descriptor = os.open(
+                absolute.anchor or os.sep, directory_flags
+            )
+            for component in absolute.parts[1:-1]:
+                next_descriptor = os.open(
+                    component, directory_flags, dir_fd=parent_descriptor
+                )
+                if not stat.S_ISDIR(os.fstat(next_descriptor).st_mode):
+                    os.close(next_descriptor)
+                    raise RuntimeError(f"{label} parent is not a directory")
+                os.close(parent_descriptor)
+                parent_descriptor = next_descriptor
+            _check_trusted_metadata(
+                os.fstat(parent_descriptor), f"{label} parent", directory=True
+            )
+            descriptor = os.open(
+                absolute.name, flags, dir_fd=parent_descriptor
+            )
+        else:
+            # Conservative compatibility path for platforms without dir_fd
+            # and O_NOFOLLOW. The opened inode is checked against lstat below.
+            parent_info = absolute.parent.lstat()
+            _check_trusted_metadata(parent_info, f"{label} parent", directory=True)
+            before = absolute.lstat()
+            _check_trusted_metadata(before, label)
+            descriptor = os.open(absolute, flags)
+            opened = os.fstat(descriptor)
+            if (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
+                raise RuntimeError(f"{label} changed during secure open")
+
         opened = os.fstat(descriptor)
         _check_trusted_metadata(opened, label)
-        if (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
-            raise RuntimeError(f"{label} changed during secure open")
+        if not stat.S_ISREG(opened.st_mode):
+            raise RuntimeError(f"{label} must be a regular file")
         result = descriptor
         descriptor = None
         return result
@@ -50,6 +88,8 @@ def _open_regular_file(path: Path, label: str) -> int:
     finally:
         if descriptor is not None:
             os.close(descriptor)
+        if parent_descriptor is not None:
+            os.close(parent_descriptor)
 
 
 def _read_regular_file(path: Path, max_bytes: int, label: str) -> bytes:
