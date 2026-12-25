@@ -230,6 +230,9 @@ def safe_extract(archive: Path | BinaryIO, destination: Path, archive_format: st
             raise ValueError("destination appeared during extraction")
         os.rename(staging, final)
         return count
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, tarfile.TarError, EOFError) as exc:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise ValueError("archive is malformed or truncated") from exc
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
         raise
