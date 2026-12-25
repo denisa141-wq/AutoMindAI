@@ -13,8 +13,8 @@ from typing import Any
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-_KEY_ID = re.compile(r"[A-Za-z0-9._-]{1,64}\\Z")
-_SHA256 = re.compile(r"[0-9a-f]{64}\\Z")
+_KEY_ID = re.compile(r"[A-Za-z0-9._-]{1,64}\Z")
+_SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 _REQUIRED_FIELDS = ("package_id", "version", "platform", "architecture", "artifact_name", "sha256", "size")
 
 
