@@ -56,6 +56,23 @@ class PyPIReleaseResolverTests(unittest.TestCase):
         self.assertEqual(result.source_host, "files.pythonhosted.org")
         self.assertEqual(len(result.sha256), 64)
 
+    def test_prefers_best_matching_python_abi_tag(self) -> None:
+        document = {"releases": {"1.0.0": [
+            wheel(
+                "sample_package-1.0.0-py3-none-any.whl", "1.0.0",
+                "https://files.pythonhosted.org/universal.whl"
+            ),
+            wheel(
+                "sample_package-1.0.0-cp312-cp312-win_amd64.whl", "1.0.0",
+                "https://files.pythonhosted.org/cp312.whl"
+            ),
+        ]}}
+        result = resolve_pypi_document(
+            self.package, document,
+            [Tag("cp312", "cp312", "win_amd64"), Tag("py3", "none", "any")]
+        )
+        self.assertEqual(result.filename, "sample_package-1.0.0-cp312-cp312-win_amd64.whl")
+
     def test_rejects_yanked_wheel(self) -> None:
         document = {"releases": {"1.0.0": [wheel(
             "sample_package-1.0.0-py3-none-any.whl", "1.0.0",
@@ -108,6 +125,9 @@ class PyPIReleaseResolverTests(unittest.TestCase):
                                 ["files.pythonhosted.org"])
         with self.assertRaises(ResolutionError):
             _validate_https_url("https://user:pass@files.pythonhosted.org/sample.whl",
+                                ["files.pythonhosted.org"])
+        with self.assertRaises(ResolutionError):
+            _validate_https_url("https://files.pythonhosted.org:8443/sample.whl",
                                 ["files.pythonhosted.org"])
 
 
