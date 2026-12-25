@@ -9,6 +9,13 @@ import time
 import uuid
 from pathlib import Path
 
+try:
+    import posix as _posix
+except ImportError:  # pragma: no cover - Windows
+    _posix = None
+
+_O_NOFOLLOW = getattr(os, "O_NOFOLLOW", getattr(_posix, "O_NOFOLLOW", None))
+
 STATUS_NAME = "runtime-status.json"
 MAX_STATUS_BYTES = 4096
 DEFAULT_MAX_AGE_SECONDS = 15
@@ -49,14 +56,14 @@ def _open_state_directory(state: Path) -> int:
     """
     if (os.open not in os.supports_dir_fd or
             not hasattr(os, "O_DIRECTORY") or
-            not hasattr(os, "O_NOFOLLOW")):
+            _O_NOFOLLOW is None):
         raise RuntimeGateUnavailable(
             "runtime heartbeat requires descriptor-relative no-follow file access"
         )
 
     absolute = Path(os.path.abspath(os.fspath(state)))
     directory_flags = (
-        os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW |
+        os.O_RDONLY | os.O_DIRECTORY | _O_NOFOLLOW |
         getattr(os, "O_CLOEXEC", 0)
     )
     descriptor = None
@@ -119,10 +126,8 @@ def read_status(state: Path, *, now: float | None = None,
 
     directory_descriptor = _open_state_directory(Path(state))
     file_descriptor = None
-    # O_NOFOLLOW is unavailable on Windows; the fallback path below uses
-    # normalized-path and opened-inode checks instead of referencing it directly.
     flags = (
-        os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) |
+        os.O_RDONLY | _O_NOFOLLOW |
         getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0)
     )
     try:
