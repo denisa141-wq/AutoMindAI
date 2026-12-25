@@ -605,10 +605,10 @@ tests/anatomy/test_skull_landmark_registry.py
 tests/anatomy/test_skull_pair_guard.py
 tests/anatomy/test_tmj_coordinate_frame_audit.py
 tests/anatomy/test_tmj_workbench_runner.py
-tests/apsds_planner_tests.cpp
 tests/anatomy_deformation_tests.cpp
 tests/anthropic_provider_tests.cpp
 tests/authenticated_principal_tests.cpp
+tests/apsds_planner_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
 tests/avatar_profile_repository_tests.cpp
