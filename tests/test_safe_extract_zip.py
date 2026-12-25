@@ -154,6 +154,30 @@ class SafeArchiveExtractionTests(unittest.TestCase):
                 self.assertFalse(destination.exists())
                 self.assertEqual(list(root.glob(".automindai-extract-*")), [])
 
+
+    def test_closes_owned_archive_stream_when_destination_preparation_fails(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.make_zip(root, [("a.txt", b"ok")])
+            destination = root / "existing"
+            destination.mkdir()
+            opened = []
+            original_open = Path.open
+
+            def tracked_open(path, *args, **kwargs):
+                handle = original_open(path, *args, **kwargs)
+                opened.append(handle)
+                return handle
+
+            with patch("tools.safe_extract_zip.Path.open", new=tracked_open):
+                with self.assertRaises(ValueError):
+                    safe_extract(archive, destination, "zip")
+
+            self.assertEqual(len(opened), 1)
+            self.assertTrue(opened[0].closed)
+
     def test_rejects_unsupported_archive_format(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
