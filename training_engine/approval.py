@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey,
 _MAX_KEY_BYTES = 64 * 1024
 
 
-def _read_regular_key(path: Path, label: str) -> bytes:
+def _read_regular_key(path: Path, label: str, *, private: bool = False) -> bytes:
     """Read a bounded regular key file without following its final symlink."""
     path = Path(path)
     descriptor = None
@@ -27,6 +27,11 @@ def _read_regular_key(path: Path, label: str) -> bytes:
             raise ValueError(f"{label} must be a regular non-symlink file")
         if before.st_size > _MAX_KEY_BYTES:
             raise ValueError(f"{label} exceeds the 64 KiB size limit")
+        if private and os.name == "posix":
+            if hasattr(os, "geteuid") and before.st_uid != os.geteuid():
+                raise ValueError("private key must be owned by the current user")
+            if stat.S_IMODE(before.st_mode) & 0o077:
+                raise ValueError("private key permissions must be 0600 or stricter")
         descriptor = os.open(path, flags)
         opened = os.fstat(descriptor)
         if not stat.S_ISREG(opened.st_mode) or opened.st_size > _MAX_KEY_BYTES:
@@ -106,7 +111,7 @@ def generate_keys(private_path: Path, public_path: Path, password: bytes) -> Non
 
 
 def sign(private_path: Path, password: bytes, message: bytes) -> str:
-    key = serialization.load_pem_private_key(_read_regular_key(private_path, "private key"), password)
+    key = serialization.load_pem_private_key(_read_regular_key(private_path, "private key", private=True), password)
     if not isinstance(key, Ed25519PrivateKey):
         raise ValueError("an Ed25519 private key is required")
     return base64.b64encode(key.sign(message)).decode()
