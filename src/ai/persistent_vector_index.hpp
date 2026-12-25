@@ -37,6 +37,8 @@ public:
                                         std::size_t limit = 10,
                                         double minimum_similarity = -1.0) const;
     std::size_t size() const;
+    // Returns a stable snapshot of indexed source record identifiers.
+    std::vector<std::string> record_ids() const;
     std::size_t dimensions() const;
     const std::filesystem::path& path() const noexcept;
 
