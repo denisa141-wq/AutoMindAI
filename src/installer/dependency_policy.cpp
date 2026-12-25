@@ -61,6 +61,34 @@ bool is_sha256(std::string_view value) {
     });
 }
 
+bool is_valid_dns_host(std::string_view host) noexcept {
+    if (host.empty() || host.size() > 253 || host.front() == '.' ||
+        host.back() == '.') {
+        return false;
+    }
+
+    std::size_t label_start = 0;
+    while (label_start < host.size()) {
+        const auto separator = host.find('.', label_start);
+        const auto label_end = separator == std::string_view::npos
+            ? host.size()
+            : separator;
+        const auto label = host.substr(label_start, label_end - label_start);
+        if (label.empty() || label.size() > 63 || label.front() == '-' ||
+            label.back() == '-') {
+            return false;
+        }
+        for (const unsigned char ch : label) {
+            const bool valid = (ch >= 'a' && ch <= 'z') ||
+                (ch >= '0' && ch <= '9') || ch == '-';
+            if (!valid) return false;
+        }
+        if (separator == std::string_view::npos) break;
+        label_start = separator + 1;
+    }
+    return true;
+}
+
 std::optional<std::string> https_host(std::string_view url) {
     constexpr std::string_view scheme{"https://"};
     if (!url.starts_with(scheme)) return std::nullopt;
@@ -75,8 +103,9 @@ std::optional<std::string> https_host(std::string_view url) {
     } else if (authority.find(':') != std::string_view::npos) {
         return std::nullopt;
     }
-    if (authority.empty()) return std::nullopt;
-    return lowercase(std::string(authority));
+    auto host = lowercase(std::string(authority));
+    if (!is_valid_dns_host(host)) return std::nullopt;
+    return host;
 }
 
 bool contains_platform(const std::vector<Platform>& platforms, Platform value) {

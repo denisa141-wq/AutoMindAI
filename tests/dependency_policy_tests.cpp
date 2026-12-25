@@ -97,6 +97,31 @@ int main() {
     malformed.artifact_url = "https://user:pass@github.com/package.zip";
     assert(evaluate_dependency(malformed, machine).decision == Decision::RejectUnverifiedArtifact);
 
+    // Reject malformed DNS authorities even when a permissive allowlist
+    // accidentally contains the same malformed host string.
+    for (const std::string url : {
+             "https://-github.com/package.zip",
+             "https://github-.com/package.zip",
+             "https://github..com/package.zip",
+             "https://github.com./package.zip",
+             "https://github_com/package.zip",
+             "https://github.com\\\\evil/package.zip",
+             "https://github.com:444/package.zip",
+             "https://github.com:443:443/package.zip",
+             "https://github.com /package.zip",
+             "https://.github.com/package.zip"}) {
+        auto malformed_host = package;
+        malformed_host.artifact_url = url;
+        malformed_host.allowed_hosts = {url.substr(8, url.find('/', 8) - 8)};
+        assert(evaluate_dependency(malformed_host, machine).decision ==
+               Decision::RejectUnverifiedArtifact);
+    }
+
+    auto standard_https_port = package;
+    standard_https_port.artifact_url =
+        "https://github.com:443/microsoft/onnxruntime/package.zip";
+    assert(evaluate_dependency(standard_https_port, machine).decision == Decision::Install);
+
     auto non_semver = package;
     non_semver.version = "1.22";
     assert(evaluate_dependency(non_semver, machine).decision == Decision::RejectInvalidCandidate);
