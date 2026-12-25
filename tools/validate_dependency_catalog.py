@@ -134,6 +134,42 @@ def validate_catalog(data: object) -> list[str]:
         ):
             errors.append(f"{prefix}.platforms contains an unsupported platform")
 
+        resolver = package.get("resolver")
+        if resolver is not None:
+            if not isinstance(resolver, dict) or resolver.get("type") != "pypi_json":
+                errors.append(f"{prefix}.resolver must use a supported pypi_json type")
+            else:
+                metadata_url = resolver.get("metadata_url")
+                metadata_hosts = resolver.get("metadata_allowed_hosts")
+                metadata_hosts_valid = (
+                    isinstance(metadata_hosts, list)
+                    and bool(metadata_hosts)
+                    and all(isinstance(host, str) and host.strip() for host in metadata_hosts)
+                )
+                if not isinstance(metadata_url, str):
+                    errors.append(f"{prefix}.resolver.metadata_url must be a URL")
+                else:
+                    try:
+                        parsed_metadata = urlparse(metadata_url)
+                        metadata_hostname = parsed_metadata.hostname
+                    except ValueError:
+                        parsed_metadata = None
+                        metadata_hostname = None
+                        errors.append(f"{prefix}.resolver.metadata_url is malformed")
+                    if parsed_metadata is not None:
+                        if parsed_metadata.scheme != "https" or not metadata_hostname:
+                            errors.append(f"{prefix}.resolver.metadata_url must use HTTPS")
+                        elif parsed_metadata.username is not None or parsed_metadata.password is not None:
+                            errors.append(f"{prefix}.resolver.metadata_url must not contain credentials")
+                        elif not metadata_hosts_valid or metadata_hostname.lower() not in {
+                            host.lower() for host in metadata_hosts
+                        }:
+                            errors.append(f"{prefix}.resolver.metadata_url host must be explicitly allowlisted")
+                if not isinstance(resolver.get("distribution"), str) or not resolver["distribution"].strip():
+                    errors.append(f"{prefix}.resolver.distribution must be a non-empty string")
+                if not metadata_hosts_valid:
+                    errors.append(f"{prefix}.resolver.metadata_allowed_hosts must be a non-empty string array")
+
         if package.get("install_scope") not in INSTALL_SCOPES:
             errors.append(f"{prefix}.install_scope is unsupported")
         if package.get("version_resolution") not in VERSION_POLICIES:
