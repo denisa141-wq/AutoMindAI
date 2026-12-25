@@ -437,7 +437,10 @@ void ChatController::publishRuntimeHeartbeat(bool shuttingDown, bool refreshReso
                    static_cast<double>(QDateTime::currentMSecsSinceEpoch()) / 1000.0);
     payload.insert(QStringLiteral("app_active"), appActive);
     payload.insert(QStringLiteral("user_interacting"), interacting);
-    payload.insert(QStringLiteral("diagnostics_active"), !shuttingDown && busy_);
+    // No live vehicle-diagnostics session is wired into ChatController yet.
+    // Chat generation and the local decode-dtc command are not vehicle diagnostics.
+    // Keep this fail-closed signal false until a real diagnostic-session lifecycle exists.
+    payload.insert(QStringLiteral("diagnostics_active"), false);
     payload.insert(QStringLiteral("resource_pressure"), runtimeResourcePressure_);
     payload.insert(QStringLiteral("background_allowed"), backgroundAllowed);
     const QString path = QDir(runtimeStateDirectory_).filePath(
