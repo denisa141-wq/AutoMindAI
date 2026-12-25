@@ -54,7 +54,6 @@ DiscoveryReport GoalDiscoveryEngine::discover(
         DiscoveredGoal goal;
         std::unordered_set<std::string> sources;
         std::unordered_set<std::string> independence_groups;
-        std::unordered_set<std::string> signal_ids;
         bool invalid{false};
     };
     std::unordered_map<CandidateKey, Aggregate, CandidateKeyHash> aggregates;
