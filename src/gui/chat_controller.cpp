@@ -132,6 +132,19 @@ ChatController::ChatController(QString configPath, QObject* parent)
     if (QDir().mkpath(runtimeStateDirectory_) &&
         QFileInfo(runtimeStateDirectory_).isDir() &&
         !QFileInfo(runtimeStateDirectory_).isSymLink()) {
+        backgroundJobStore_ = std::make_unique<automind::learning::BackgroundJobStore>(
+            std::filesystem::path(QDir(runtimeStateDirectory_)
+                .filePath(QStringLiteral("learning-jobs.state")).toStdString()));
+        std::string backgroundStoreError;
+        if (backgroundJobStore_->load(&backgroundStoreError)) {
+            backgroundJobService_ =
+                std::make_unique<automind::learning::BackgroundJobService>(
+                    *backgroundJobStore_, taskScheduler_);
+        } else {
+            backgroundJobStore_.reset();
+            setStatus(QStringLiteral("Фоновые задания Self-Evolution заблокированы: ") +
+                QString::fromStdString(backgroundStoreError));
+        }
         lastUserInteraction_ = QDateTime::currentDateTimeUtc();
         if (auto* app = QCoreApplication::instance()) app->installEventFilter(this);
         runtimeHeartbeatTimer_.setInterval(5000);
@@ -357,6 +370,7 @@ ChatController::ChatController(QString configPath, QObject* parent)
 ChatController::~ChatController() {
     runtimeHeartbeatTimer_.stop();
     publishRuntimeHeartbeat(true, false);
+    if (backgroundJobService_) backgroundJobService_->stop();
     if (auto* app = QCoreApplication::instance()) app->removeEventFilter(this);
     if (thread_ && thread_->isRunning()) {
         // Do not start a cloud fallback while the application is shutting down.
@@ -405,10 +419,15 @@ void ChatController::publishRuntimeHeartbeat(bool shuttingDown, bool refreshReso
     const auto* guiApp = qobject_cast<QGuiApplication*>(QCoreApplication::instance());
     const bool appActive = !shuttingDown && configured_ && guiApp &&
         guiApp->applicationState() == Qt::ApplicationActive;
+    const QDateTime now = QDateTime::currentDateTimeUtc();
     bool backgroundAllowed = false;
     if (refreshResources && appActive) {
         const auto hardware = hardwareMonitor_.sample();
         const auto decision = resourceGovernor_.update(hardware);
+        runtimeResourceObservedAt_ = now;
+        runtimeResourceSnapshotValid_ = true;
+        runtimeResourcePressureValue_ = decision.pressure;
+        runtimeHeavyTasksAllowed_ = decision.profile.allow_background_heavy_tasks;
         backgroundAllowed = decision.pressure == automind::runtime::ResourcePressure::Normal &&
             decision.profile.allow_background_heavy_tasks;
         switch (decision.pressure) {
@@ -427,10 +446,40 @@ void ChatController::publishRuntimeHeartbeat(bool shuttingDown, bool refreshReso
         }
     } else if (!appActive) {
         runtimeResourcePressure_ = QStringLiteral("unknown");
+        runtimeResourceSnapshotValid_ = false;
+    } else if (runtimeResourceSnapshotValid_ && runtimeResourceObservedAt_.isValid() &&
+               runtimeResourceObservedAt_ <= now &&
+               runtimeResourceObservedAt_.msecsTo(now) <= 15000) {
+        backgroundAllowed =
+            runtimeResourcePressureValue_ == automind::runtime::ResourcePressure::Normal &&
+            runtimeHeavyTasksAllowed_;
+    } else {
+        runtimeResourceSnapshotValid_ = false;
     }
-    const QDateTime now = QDateTime::currentDateTimeUtc();
+
     const bool interacting = !shuttingDown &&
         (busy_ || !lastUserInteraction_.isValid() || lastUserInteraction_.secsTo(now) < 60);
+
+    // Pass the same in-memory ResourceGovernor decision to the native job
+    // service. The heartbeat file remains an external scheduling signal, not
+    // an authorization source. Stale or unavailable samples fail closed.
+    if (backgroundJobService_) {
+        automind::learning::BackgroundWorkContext context;
+        const qint64 sampleAgeMs = runtimeResourceObservedAt_.isValid()
+            ? runtimeResourceObservedAt_.msecsTo(now) : -1;
+        context.runtime_context_validated = runtimeResourceSnapshotValid_ &&
+            sampleAgeMs >= 0 && sampleAgeMs <= 15000;
+        context.enabled = configured_;
+        context.foreground_busy = !appActive || interacting;
+        // A live vehicle-diagnostics session lifecycle is not yet connected.
+        // Do not infer vehicle diagnostics from chat activity or local DTC decoding.
+        context.vehicle_diagnostics_active = false;
+        context.heavy_task = true;
+        context.resource_pressure = runtimeResourcePressureValue_;
+        context.heavy_tasks_allowed = runtimeHeavyTasksAllowed_;
+        (void)backgroundJobService_->apply_runtime_context(context);
+    }
+
     QJsonObject payload;
     payload.insert(QStringLiteral("schema_version"), 2);
     payload.insert(QStringLiteral("observed_at"),
@@ -439,7 +488,6 @@ void ChatController::publishRuntimeHeartbeat(bool shuttingDown, bool refreshReso
     payload.insert(QStringLiteral("user_interacting"), interacting);
     // No live vehicle-diagnostics session is wired into ChatController yet.
     // Chat generation and the local decode-dtc command are not vehicle diagnostics.
-    // Keep this fail-closed signal false until a real diagnostic-session lifecycle exists.
     payload.insert(QStringLiteral("diagnostics_active"), false);
     payload.insert(QStringLiteral("resource_pressure"), runtimeResourcePressure_);
     payload.insert(QStringLiteral("background_allowed"), backgroundAllowed);
