@@ -184,6 +184,8 @@ def publish_status(state: Path, *, app_active: bool, user_interacting: bool,
 def wait_until_idle(state: Path, *, stop_check, sleep_seconds: float = 5.0,
                     log=None) -> dict:
     """Wait without consuming work resources; STOP remains immediately actionable."""
+    if not _is_finite_number(sleep_seconds) or sleep_seconds <= 0.0:
+        raise ValueError("sleep_seconds must be a finite positive number")
     last_reason = None
     while True:
         stop_check(state)
