@@ -1,12 +1,17 @@
 #include "learning/apsds_job_bridge.hpp"
 
 #include <algorithm>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 namespace automind::learning::apsds {
 namespace {
 constexpr char kHex[] = "0123456789abcdef";
+
+bool protected_risk(Risk risk) {
+    return risk != Risk::InternalReversible;
+}
 
 std::string encode_hex(const std::string& value) {
     std::string encoded;
