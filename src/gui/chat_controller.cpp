@@ -63,7 +63,7 @@ constexpr int kMaxHistoryMessages = 40;
 constexpr int kMaxMessageCharacters = 1024 * 1024;
 constexpr qint64 kMaxKnowledgeEvidenceBytes = 64LL * 1024LL * 1024LL;
 constexpr const char* kKnowledgeIndexStepId = "rebuild-semantic-knowledge-index";
-constexpr const char* kKnowledgeEvidencePrefix = "local-knowledge-snapshot-sha256:";
+constexpr const char* kKnowledgeEvidencePrefix = "local-knowledge-index-snapshot-sha256:";
 
 std::optional<std::string> knowledge_snapshot_sha256(
     const std::vector<automind::ai::KnowledgeRecord>& records,
@@ -439,7 +439,7 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     // Never send local knowledge to a remote embedding endpoint implicitly.
     if (!semanticEmbeddingLocal_) {
         setStatus(status_ + QStringLiteral(
-            " Автоматическая переиндексация отключена: embedding endpoint не loopback."));
+            " Автоматическая переиндексация отключена: embedding endpoint не является прямым numeric loopback HTTP."));
         return;
     }
 
@@ -569,7 +569,8 @@ void ChatController::initializeSelfEvolutionMaintenance() {
     proposal.risk = Risk::InternalReversible;
     proposal.evidence.push_back({
         std::string(kKnowledgeEvidencePrefix) + *sourceDigest,
-        "local_store_sha256=" + *sourceDigest + ";records=" +
+        "local_index_snapshot_sha256=" + *sourceDigest + ";embedding_provider_id=" +
+            embeddingProviderId + ";records=" +
             std::to_string(records.size()) + ";knowledge_records=" +
             std::to_string(knowledgeCount) + ";vector_entries=" +
             std::to_string(vectorCount) + ";graph_nodes=" + std::to_string(graphCount) +
@@ -669,11 +670,11 @@ void ChatController::initializeSelfEvolutionMaintenance() {
             std::sort(actualVectorIds.begin(), actualVectorIds.end());
             const auto actualProviderIds = vectorIndex_->provider_ids();
             const auto expectedProviderId = engine_->semantic_embedding_provider_id();
-            const std::vector<std::string> expectedProviderIds = expectedVectors == 0U
+            const std::vector<std::string> expectedProviderIds = expectedVectorIds.empty()
                 ? std::vector<std::string>{} : std::vector<std::string>{expectedProviderId};
             if (actualVectorIds != expectedVectorIds ||
                 actualProviderIds != expectedProviderIds ||
-                (expectedVectors > 0U && vectorIndex_->dimensions() == 0U) ||
+                (!expectedVectorIds.empty() && vectorIndex_->dimensions() == 0U) ||
                 knowledgeGraph_->node_count() != currentRecords.size()) {
                 verificationError = "Independent QA found missing, stale, or unexpected vector records or graph nodes";
                 return false;
