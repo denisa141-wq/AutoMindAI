@@ -8,6 +8,7 @@ from tools.evolution.runtime_gate import (
     RuntimeGateUnavailable,
     assert_idle,
     publish_status,
+    wait_until_idle,
 )
 
 
@@ -203,3 +204,10 @@ def test_desktop_runtime_gate_tracks_pointer_touch_and_persistent_cpu_samples():
     assert "PlatformHardwareMonitor hardwareMonitor_;" in header
     assert "collect_hardware_snapshot()" not in source
     assert source.count("hardwareMonitor_.sample()") >= 3
+
+
+@pytest.mark.parametrize("interval", [0, -1, float("nan"), float("inf"), float("-inf"), True])
+def test_wait_until_idle_rejects_invalid_polling_intervals(tmp_path, interval):
+    with pytest.raises(ValueError, match="finite positive"):
+        wait_until_idle(tmp_path / "state", stop_check=lambda _: None,
+                        sleep_seconds=interval)
