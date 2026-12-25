@@ -119,6 +119,22 @@ class PyPIReleaseResolverTests(unittest.TestCase):
         with self.assertRaises(ResolutionError):
             resolve_pypi_document(self.package, document, {Tag("py3", "none", "any")})
 
+    def test_rejects_missing_yanked_metadata(self) -> None:
+        item = wheel(
+            "sample_package-1.0.0-py3-none-any.whl", "1.0.0",
+            "https://files.pythonhosted.org/sample.whl"
+        )
+        del item["yanked"]
+        with self.assertRaises(ResolutionError):
+            resolve_pypi_document(
+                self.package, {"releases": {"1.0.0": [item]}},
+                {Tag("py3", "none", "any")}
+            )
+
+    def test_rejects_invalid_allowlist_type(self) -> None:
+        with self.assertRaises(ResolutionError):
+            _validate_https_url("https://files.pythonhosted.org/sample.whl", None)
+
     def test_rejects_non_https_or_credentials(self) -> None:
         with self.assertRaises(ResolutionError):
             _validate_https_url("http://files.pythonhosted.org/sample.whl",
