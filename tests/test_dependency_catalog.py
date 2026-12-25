@@ -28,6 +28,15 @@ class DependencyCatalogTests(unittest.TestCase):
         self.assertTrue(any("must exactly match release_resolver.asset_patterns" in error
                             for error in validate_catalog(catalog)))
 
+    def test_malformed_platforms_fail_validation_without_exception(self) -> None:
+        catalog = copy.deepcopy(self.catalog)
+        onnx = next(item for item in catalog["packages"] if item["id"] == "onnxruntime")
+        onnx["platforms"] = [{"unexpected": "value"}]
+        errors = validate_catalog(catalog)
+        self.assertTrue(any("unsupported platform" in error for error in errors))
+        self.assertTrue(any("must exactly match release_resolver.asset_patterns" in error
+                            for error in errors))
+
     def test_rejects_non_https_source(self) -> None:
         catalog = copy.deepcopy(self.catalog)
         catalog["packages"][0]["source"] = "http://example.invalid/package"
