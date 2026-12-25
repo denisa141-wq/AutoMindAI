@@ -35,7 +35,7 @@ class FakeSocket:
 
 class FakeTranscriber:
     async def transcribe(self, wav_path, request_id):
-        self.seen = (wav_path, request_id, wav_path.exists())
+        self.seen = (wav_path, request_id, wav_path.exists(), wav_path.stat().st_size)
         return {"text": "проверка", "language": "ru", "language_probability": 0.99}
 
 
@@ -110,6 +110,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             ])
             await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), transcriber, Path(temp), GATEWAY.ConnectionLimiter(2))
             self.assertTrue(transcriber.seen[2])
+            self.assertEqual(transcriber.seen[3], 44 + 1600)
             self.assertFalse(transcriber.seen[0].exists())
             self.assertEqual(socket.sent[-1]["type"], "audio.transcript")
             self.assertEqual(socket.sent[-1]["text"], "проверка")
@@ -126,7 +127,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as temp:
             socket = FakeSocket({"authorization":"Bearer " + "a"*32}, [
                 {"type":"websocket.receive","text":start},
-                {"type":"websocket.receive","bytes":b"\\0\\0"*800},
+                {"type":"websocket.receive","bytes":b"\0\0"*800},
                 {"type":"websocket.receive","text":end},
             ])
             await GATEWAY.handle_audio_socket(socket, FakeVerifier(self.principal()), transcriber, Path(temp), GATEWAY.ConnectionLimiter(2))
@@ -163,7 +164,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         start = json.dumps({"protocol":"automindai.audio","version":1,"type":"audio.start","session_id":"session-1","request_id":"r3","encoding":"pcm_s16le","sample_rate_hz":16000,"channels":1})
         socket = FakeSocket({"authorization":"Bearer " + "a"*32}, [
             {"type":"websocket.receive","text":start},
-            {"type":"websocket.receive","bytes":b"\\0\\0"*800},
+            {"type":"websocket.receive","bytes":b"\0\0"*800},
         ])
         with patch.object(GATEWAY.time, "time", side_effect=[50, 50, 100]):
             await GATEWAY.handle_audio_socket(socket, ExpiringVerifier(), FakeTranscriber(), Path(tempfile.gettempdir()), GATEWAY.ConnectionLimiter(2))
@@ -182,7 +183,7 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as temp:
             socket = FakeSocket({"authorization":"Bearer " + "a"*32}, [
                 {"type":"websocket.receive","text":start},
-                {"type":"websocket.receive","bytes":b"\\0\\0"*800},
+                {"type":"websocket.receive","bytes":b"\0\0"*800},
                 {"type":"websocket.receive","text":end},
             ])
             await GATEWAY.handle_audio_socket(socket, verifier, FakeTranscriber(), Path(temp), GATEWAY.ConnectionLimiter(2))
@@ -210,7 +211,7 @@ class FastApiGatewayTests(unittest.TestCase):
                 with client.websocket_connect("/v1/android/audio", headers={"Authorization":"Bearer " + "a"*32}) as ws:
                     ws.send_text(start)
                     self.assertEqual(ws.receive_json()["type"], "audio.accepted")
-                    ws.send_bytes(b"\\0\\0" * 800)
+                    ws.send_bytes(b"\0\0" * 800)
                     ws.send_text(end)
                     reply = ws.receive_json()
                     self.assertEqual(reply["type"], "audio.transcript")
