@@ -523,8 +523,12 @@ src/gui/tray_controller.cpp
 src/gui/tray_controller.hpp
 src/gui/voice_playback_controller.cpp
 src/gui/voice_playback_controller.hpp
+src/installer/archive_path_policy.cpp
+src/installer/archive_path_policy.hpp
 src/installer/dependency_policy.cpp
 src/installer/dependency_policy.hpp
+src/installer/install_transaction.cpp
+src/installer/install_transaction.hpp
 src/learning/apsds_job_bridge.cpp
 src/learning/apsds_job_bridge.hpp
 src/learning/apsds_planner.cpp
@@ -615,6 +619,7 @@ tests/anatomy_deformation_tests.cpp
 tests/anthropic_provider_tests.cpp
 tests/apsds_job_bridge_tests.cpp
 tests/apsds_planner_tests.cpp
+tests/archive_path_policy_tests.cpp
 tests/authenticated_principal_tests.cpp
 tests/avatar_controller_tests.cpp
 tests/avatar_presentation_bridge_qt_test.cpp
@@ -666,6 +671,7 @@ tests/hybrid_model_provider_tests.cpp
 tests/hybrid_search_tests.cpp
 tests/inference_advisor_tests.cpp
 tests/inference_backend_registry_tests.cpp
+tests/install_transaction_tests.cpp
 tests/interaction_mode_router_tests.cpp
 tests/isotp_tests.cpp
 tests/knowledge_archive_tests.cpp
