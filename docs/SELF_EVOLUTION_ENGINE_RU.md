@@ -30,3 +30,6 @@ APSDS execution is now bridged to the existing durable `BackgroundJobStore` and 
 
 
 The exact-diff owner-approval verifier recomputes the diff from the current clean Git worktree, confirms that the approved head is the checked-out HEAD and that base is its ancestor, verifies the GitHub origin identity, then checks the Ed25519 signature. A signature for a stale head, another repository, another diff, or another action is rejected. Verification only authorizes the exact operation; it does not itself write files or merge a pull request.
+
+
+The APSDS bridge requires two distinct trusted callbacks: a step handler and an independent QA verifier. Both receive the cooperative stop token. Planner completion is persisted only after both report success and the stop token remains clear. Durable job workspace identifiers are bounded opaque hashes; the bridge checks every planner step for hash collisions and refuses dispatch if a collision is found. These identifiers are not authorization credentials.
