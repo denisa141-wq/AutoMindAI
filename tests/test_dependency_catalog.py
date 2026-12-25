@@ -64,6 +64,14 @@ class DependencyCatalogTests(unittest.TestCase):
         catalog["packages"][0]["platforms"] = [{"platform": "windows"}]
         self.assertTrue(any("unsupported platform" in error for error in validate_catalog(catalog)))
 
+    def test_qwen_model_source_is_pinned_and_validated(self) -> None:
+        qwen = next(package for package in self.catalog["packages"] if package["id"] == "qwen3_tts")
+        self.assertEqual(qwen["model_id"], "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice")
+        catalog = copy.deepcopy(self.catalog)
+        qwen_copy = next(package for package in catalog["packages"] if package["id"] == "qwen3_tts")
+        qwen_copy["model_source"] = "https://attacker.invalid/model"
+        self.assertTrue(any("model_source host" in error for error in validate_catalog(catalog)))
+
 
 if __name__ == "__main__":
     unittest.main()
