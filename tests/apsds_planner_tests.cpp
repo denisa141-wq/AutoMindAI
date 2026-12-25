@@ -77,6 +77,21 @@ int main() {
     PlanningEngine corrupt(policy, journal);
     assert(!corrupt.restore(error));
 
+    // Journals are stored only under private, non-symlinked state directories.
+    const auto shared_directory = root / "shared-state";
+    std::filesystem::create_directories(shared_directory);
+#ifndef _WIN32
+    std::filesystem::permissions(shared_directory, std::filesystem::perms::all,
+                                  std::filesystem::perm_options::replace, ec);
+    PlanningEngine private_directory_planner(policy, shared_directory / "private.log");
+    assert(private_directory_planner.submit(proposal("private-state"), error));
+    const auto private_permissions = std::filesystem::status(shared_directory).permissions();
+    assert((private_permissions & (std::filesystem::perms::group_all |
+                                   std::filesystem::perms::others_all)) == std::filesystem::perms::none);
+#endif
+    PlanningEngine relative_journal(policy, "apsds-relative-journal.log");
+    assert(!relative_journal.submit(proposal("relative-path"), error));
+
     // Symlink journal paths fail closed.
     const auto outside = root / "outside.log";
     {
