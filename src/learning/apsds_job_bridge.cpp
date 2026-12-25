@@ -9,6 +9,10 @@
 
 namespace automind::learning::apsds {
 namespace {
+bool protected_risk(Risk risk) noexcept {
+    return risk != Risk::InternalReversible;
+}
+
 std::uint64_t stable_workspace_hash(const std::string& goal_id,
                                    const std::string& step_id) noexcept {
     // This is an opaque deterministic key, not an authorization credential.
