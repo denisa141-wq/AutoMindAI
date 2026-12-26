@@ -19,7 +19,9 @@ def test_policy_declares_ue5_family_and_excludes_unverified_major_versions():
     assert policy["future_minor_versions_require_audit"] is True
     assert policy["future_major_versions_require_audit"] is True
     assert policy["native_validation"]["required"] is True
-    assert policy["native_validation"]["status"] == "not_run_by_github_hosted_ci"
+    assert policy["native_validation"]["status"] == "pending_self_hosted_ue5_9_runner"
+    assert policy["native_validation"]["validated_versions"] == []
+    assert policy["native_validation"]["pending_versions"] == ["5.6", "5.9"]
     assert "Unreal Engine 4.x" in policy["excluded_without_separate_adapter"]
     assert "Unreal Engine 6.x and later major versions" in policy["excluded_without_separate_adapter"]
 

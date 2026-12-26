@@ -11543,7 +11543,7 @@
     "transfer_skin_weights": false,
     "enable_runtime_deformation": false,
     "use_metric_data": true,
-    "mapping_rule": "Transform source coordinates only after a measured transform is established between source anatomical landmarks and licensed MHR LOD0. Never assign OpenSim body-frame coordinates directly to MHR joints.",
+    "mapping_rule": "Transform source coordinates only after a measured rigid/similarity transform is established between source anatomical landmarks and licensed MHR LOD0. Never assign OpenSim body-frame coordinates directly to MHR joints.",
     "dimension_rule": "Bounding dimensions are source mesh axis-aligned bounds, not anatomical long-axis dimensions. Preserve mesh-local axes and source scale.",
     "coverage_rule": "OpenSim Gait2392 covers lower extremities and torso only. Ecorche provides broader names and tissue classification, but not attachment coordinates or per-object dimensions in its structure catalog.",
     "uncertainty_rule": "Missing values remain null with explicit pending status; do not estimate.",

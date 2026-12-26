@@ -35,7 +35,7 @@ def test_rewrite_preserves_mhr_126_and_verifies_all_refs():
     assert "catalog.get(\"expected_bone_count\") != 126" in source
     assert "refs/heads/*:refs/heads/*" in source
     assert "refs/tags/*:refs/tags/*" in source
-    assert "git rev-list --objects --all" in source
+    assert 'git -C "$MIRROR" rev-list --objects --all' in source
     assert "forbidden-paths.txt" in source
 
 
@@ -48,10 +48,10 @@ def test_rewrite_preserves_a_recoverable_backup_artifact():
     assert "rm -f \"$RUNNER_TEMP/AutoMindAI-before-history-rewrite.bundle\"" not in source
 
 
-def test_push_event_uses_safe_audit_mode():
+def test_history_rewrite_is_manual_only_and_never_push_triggered():
     source = WORKFLOW.read_text(encoding="utf-8")
-    assert "push:\\n    branches: [main]" in source
-    assert "MODE: ${{ inputs.mode || 'audit' }}" in source
-    assert "if: env.MODE == 'audit'" in source
-    assert "if: env.MODE == 'rewrite'" in source
-    assert "if: inputs.mode ==" not in source
+    assert "on:\n  workflow_dispatch:" in source
+    assert "\n  push:" not in source
+    assert "MODE: ${{ inputs.mode }}" in source
+    assert "if: inputs.mode == 'audit'" in source
+    assert "if: inputs.mode == 'rewrite'" in source

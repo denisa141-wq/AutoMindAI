@@ -77,13 +77,26 @@ def parse_args():
     return parser.parse_args(argv)
 
 
-def reset_scene():
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.cameras, bpy.data.lights):
-        for block in list(datablocks):
-            if block.users == 0:
-                datablocks.remove(block)
+BACKGROUND_NON_DESTRUCTIVE_COLLECTIONS = (
+    "MHR_126_SOURCE_IMMUTABLE",
+    "REFERENCE_EXTERNAL_ANATOMY/USER_SKULL_VISIBLE_HUMAN_PENDING",
+)
+
+
+def create_staging_scene():
+    """Create a separate scene and leave every pre-existing scene untouched."""
+    window = bpy.context.window
+    original_scene = bpy.context.scene
+    staging_scene = bpy.data.scenes.new("AutoMindAI_Skull_Staging")
+    staging_scene["source_scene_name"] = original_scene.name if original_scene is not None else ""
+    staging_scene["BACKGROUND_NON_DESTRUCTIVE_COLLECTIONS"] = json.dumps(
+        list(BACKGROUND_NON_DESTRUCTIVE_COLLECTIONS)
+    )
+    if window is None:
+        staging_scene["staging_context"] = "BACKGROUND_NON_DESTRUCTIVE"
+    else:
+        window.scene = staging_scene
+    return staging_scene
 
 
 def collection(name):
@@ -261,14 +274,7 @@ def render_skull_views(objects, out_dir: Path):
     bpy.data.lights.remove(light_data)
 
 
-def main():
-    args = parse_args()
-    for path in (args.fbx, args.cranial, args.mandible):
-        if not path.is_file():
-            raise FileNotFoundError(path)
-    args.out.mkdir(parents=True, exist_ok=True)
-    reset_scene()
-    scene = bpy.context.scene
+def _build_staging(args, scene):
     scene.unit_settings.system = "METRIC"
     scene["integration_status"] = "STAGING_ONLY — SOURCE COORDINATES PRESERVED"
     scene["mhr_source_immutable"] = True
@@ -377,6 +383,19 @@ def main():
     print(json.dumps({"status": report["status"], "report": str(report_path),
                       "blend": str(blend_path), "bone_count": len(armature.data.bones)},
                      ensure_ascii=False))
+
+
+def main():
+    args = parse_args()
+    for path in (args.fbx, args.cranial, args.mandible):
+        if not path.is_file():
+            raise FileNotFoundError(path)
+    args.out.mkdir(parents=True, exist_ok=True)
+    scene = create_staging_scene()
+    # Operators run with the staging scene as their context. The original
+    # scene remains stored in the .blend file and is never cleared or edited.
+    with bpy.context.temp_override(scene=scene):
+        _build_staging(args, scene)
 
 
 if __name__ == "__main__":

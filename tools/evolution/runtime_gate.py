@@ -226,10 +226,32 @@ def publish_status(state: Path, *, app_active: bool, user_interacting: bool,
     for component in (state, *state.parents):
         if component.is_symlink():
             raise ValueError("runtime state path must not contain symlinks")
-    state.mkdir(parents=True, exist_ok=True)
+    state.mkdir(parents=True, exist_ok=True, mode=0o700)
     for component in (state, *state.parents):
         if component.is_symlink():
             raise ValueError("runtime state path must not contain symlinks")
+
+    # The runtime reader deliberately rejects group/world-writable state
+    # directories. Enforce that contract here instead of inheriting a permissive
+    # process umask (for example 0002 creating mode 0775).
+    if os.name == "posix" and _O_NOFOLLOW is not None and hasattr(os, "O_DIRECTORY"):
+        directory_fd = os.open(
+            state,
+            os.O_RDONLY | os.O_DIRECTORY | _O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0),
+        )
+        try:
+            directory_info = os.fstat(directory_fd)
+            if not stat.S_ISDIR(directory_info.st_mode):
+                raise ValueError("runtime state path is not a directory")
+            get_effective_uid = getattr(os, "geteuid", None)
+            if get_effective_uid is not None and directory_info.st_uid != get_effective_uid():
+                raise ValueError("runtime state directory is not owned by the current user")
+            os.fchmod(directory_fd, 0o700)
+        finally:
+            os.close(directory_fd)
+    else:
+        os.chmod(state, stat.S_IRWXU)
+
     path = state / STATUS_NAME
     if path.is_symlink():
         raise ValueError("runtime heartbeat must not be a symlink")
@@ -245,6 +267,8 @@ def publish_status(state: Path, *, app_active: bool, user_interacting: bool,
     temporary = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
     try:
         with open(temporary, "x", encoding="utf-8") as stream:
+            # Keep the heartbeat private even when the process umask is loose.
+            os.chmod(temporary, stat.S_IRUSR | stat.S_IWUSR)
             json.dump(data, stream, sort_keys=True, separators=(",", ":"), allow_nan=False)
             stream.flush()
             os.fsync(stream.fileno())

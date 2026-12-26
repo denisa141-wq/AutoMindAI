@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -12,9 +14,18 @@ from tools.evolution.runtime_gate import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _private_test_umask():
+    previous_umask = os.umask(0o077)
+    try:
+        yield
+    finally:
+        os.umask(previous_umask)
+
+
 def test_missing_stale_and_symlinked_heartbeats_fail_closed(tmp_path):
     state = tmp_path / "state"
-    state.mkdir()
+    state.mkdir(mode=0o700)
     with pytest.raises(RuntimeGateUnavailable):
         assert_idle(state)
 
@@ -58,6 +69,26 @@ def test_only_fresh_fully_idle_low_pressure_state_is_allowed(tmp_path):
         publish_status(state, **values)
         with pytest.raises(RuntimeGateUnavailable, match=message):
             assert_idle(state, now=110)
+
+
+def test_publish_enforces_private_permissions_under_group_umask(tmp_path):
+    state = tmp_path / "private-state"
+    previous_umask = os.umask(0o002)
+    try:
+        publish_status(
+            state,
+            app_active=True,
+            user_interacting=False,
+            diagnostics_active=False,
+            resource_pressure="none",
+            background_allowed=True,
+        )
+    finally:
+        os.umask(previous_umask)
+
+    assert stat.S_IMODE(state.stat().st_mode) == 0o700
+    assert stat.S_IMODE((state / "runtime-status.json").stat().st_mode) == 0o600
+    assert_idle(state)
 
 
 def test_publish_rejects_invalid_values_and_symlink_state(tmp_path):
@@ -109,7 +140,7 @@ def test_publish_rejects_non_finite_timestamps(tmp_path, timestamp):
 @pytest.mark.parametrize("timestamp", ["NaN", "Infinity", "-Infinity"])
 def test_read_rejects_non_finite_json_timestamps(tmp_path, timestamp):
     state = tmp_path / "state"
-    state.mkdir()
+    state.mkdir(mode=0o700)
     status = state / "runtime-status.json"
     status.write_text(
         '{"schema_version":2,"observed_at":' + timestamp +
@@ -124,7 +155,7 @@ def test_read_rejects_non_finite_json_timestamps(tmp_path, timestamp):
 @pytest.mark.parametrize("schema_version", [True, 1.0, "1"])
 def test_read_rejects_non_integer_schema_versions(tmp_path, schema_version):
     state = tmp_path / "state"
-    state.mkdir()
+    state.mkdir(mode=0o700)
     status = state / "runtime-status.json"
     import json
     status.write_text(json.dumps({
@@ -141,7 +172,7 @@ def test_read_rejects_non_integer_schema_versions(tmp_path, schema_version):
 
 def test_read_rejects_duplicate_heartbeat_keys(tmp_path):
     state = tmp_path / "state"
-    state.mkdir()
+    state.mkdir(mode=0o700)
     status = state / "runtime-status.json"
     status.write_text(
         '{"schema_version":2,"observed_at":100,"app_active":true,'
@@ -156,7 +187,7 @@ def test_read_rejects_duplicate_heartbeat_keys(tmp_path):
 
 def test_read_rejects_unrepresentably_large_integer_timestamp(tmp_path):
     state = tmp_path / "state"
-    state.mkdir()
+    state.mkdir(mode=0o700)
     status = state / "runtime-status.json"
     status.write_text(
         '{"schema_version":2,"observed_at":' + str(10 ** 400) +

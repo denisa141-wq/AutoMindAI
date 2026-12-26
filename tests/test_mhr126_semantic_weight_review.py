@@ -54,4 +54,4 @@ def test_report_is_explicitly_read_only():
     result = MODULE.build_review(inventory())
     assert result["read_only"] is True
     assert result["source_asset_modified"] is False
-    assert "not generated" in result["policy"]
+    assert "inferred or generated" in result["policy"]
