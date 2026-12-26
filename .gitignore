@@ -23,3 +23,11 @@ training-data/
 training_engine/.venv/
 training_engine/**/__pycache__/
 training_engine/**/.pytest_cache/
+
+# Android Gradle / native build outputs and machine-local SDK configuration
+/android/.gradle/
+/android/.kotlin/
+/android/local.properties
+/android/build/
+/android/app/build/
+/android/app/.cxx/

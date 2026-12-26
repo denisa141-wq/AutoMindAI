@@ -1,0 +1,160 @@
+package com.automindai
+
+/**
+ * Single source of truth for Android feature availability.
+ *
+ * A module is marked READY only when its user-facing workflow is implemented.
+ * Planned/integration states must never be presented as working features.
+ */
+internal enum class AndroidModuleState {
+    READY,
+    PARTIAL,
+    INTEGRATION_REQUIRED,
+    PLANNED
+}
+
+internal data class AndroidModule(
+    val id: String,
+    val title: String,
+    val description: String,
+    val state: AndroidModuleState,
+    val entryPoint: AndroidModuleEntryPoint
+)
+
+internal enum class AndroidModuleEntryPoint {
+    HOME,
+    DEVICE_DIAGNOSTICS,
+    ECU_BINARY_INSPECTOR,
+    CHAT,
+    VOICE_INPUT,
+    SETTINGS,
+    INFORMATION
+}
+
+internal object AndroidModuleRegistry {
+    val modules: List<AndroidModule> = listOf(
+        AndroidModule(
+            id = "home",
+            title = "Главная",
+            description = "Сводка состояния Android и доступ к основным функциям.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.HOME
+        ),
+        AndroidModule(
+            id = "diagnostics",
+            title = "Диагностика устройства",
+            description = "Сбор аппаратных, температурных и runtime-показателей Android.",
+            state = AndroidModuleState.READY,
+            entryPoint = AndroidModuleEntryPoint.DEVICE_DIAGNOSTICS
+        ),
+        AndroidModule(
+            id = "ecu",
+            title = "ECU / Flash / EEPROM",
+            description = "Просмотр и анализ бинарных файлов ЭБУ через ECU Binary Inspector.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.ECU_BINARY_INSPECTOR
+        ),
+        AndroidModule(
+            id = "chat",
+            title = "ИИ-ассистент",
+            description = "Текстовый диалог с локальным, локально-сетевым и облачным backend.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.CHAT
+        ),
+        AndroidModule(
+            id = "knowledge",
+            title = "База знаний",
+            description = "Локальная и серверная семантическая память; требуется интеграция хранилища.",
+            state = AndroidModuleState.INTEGRATION_REQUIRED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "voice",
+            title = "Голос",
+            description = "Android SpeechRecognizer и TextToSpeech доступны; Faster-Whisper и Qwen3-TTS не подключены.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.VOICE_INPUT
+        ),
+        AndroidModule(
+            id = "avatar",
+            title = "3D-аватар",
+            description = "Пользовательский 3D runtime и синхронизация мимики/голоса ещё не интегрированы.",
+            state = AndroidModuleState.PLANNED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "sync",
+            title = "Синхронизация",
+            description = "Требуется авторизация, долговечная очередь событий и восстановление соединения.",
+            state = AndroidModuleState.INTEGRATION_REQUIRED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "settings",
+            title = "Настройки и подключения",
+            description = "Настройка AI backend, локальной модели и защищённого WebSocket.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.SETTINGS
+        ),
+        AndroidModule(
+            id = "maps",
+            title = "WinOLS / Карты",
+            description = "Редактор карт калибровок и анализ осей требуют отдельной рабочей панели.",
+            state = AndroidModuleState.PLANNED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "damos",
+            title = "DAMOS / A2L",
+            description = "Импорт, разбор и сопоставление описаний ECU пока не подключены к Android UI.",
+            state = AndroidModuleState.PLANNED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "tuning",
+            title = "Тюнинг",
+            description = "Рабочие процессы калибровки и проверки изменений требуют реализации.",
+            state = AndroidModuleState.PLANNED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "learning",
+            title = "Обучение ИИ",
+            description = "Управление наборами данных, обучением и оценкой моделей требует серверной интеграции.",
+            state = AndroidModuleState.INTEGRATION_REQUIRED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "media",
+            title = "Видео / аудио",
+            description = "Медиаанализ и обработка пользовательских файлов ещё не подключены.",
+            state = AndroidModuleState.PLANNED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "system",
+            title = "Система / ПК",
+            description = "Удалённое управление ПК и мониторинг сервера требуют авторизованного канала.",
+            state = AndroidModuleState.INTEGRATION_REQUIRED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "backups",
+            title = "Резервные копии",
+            description = "Экспорт, восстановление и проверка резервных копий пока не реализованы в Android UI.",
+            state = AndroidModuleState.PLANNED,
+            entryPoint = AndroidModuleEntryPoint.INFORMATION
+        )
+    )
+
+    private val byId = modules.associateBy(AndroidModule::id)
+
+    fun find(id: String): AndroidModule? = byId[id]
+
+    fun stateLabel(state: AndroidModuleState): String = when (state) {
+        AndroidModuleState.READY -> "ДОСТУПНО"
+        AndroidModuleState.PARTIAL -> "ЧАСТИЧНО"
+        AndroidModuleState.INTEGRATION_REQUIRED -> "ТРЕБУЕТ ИНТЕГРАЦИИ"
+        AndroidModuleState.PLANNED -> "В ПЛАНЕ"
+    }
+}

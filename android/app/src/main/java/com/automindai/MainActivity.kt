@@ -242,25 +242,49 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         metrics.addView(diagnosticsToggle)
         metrics.addView(diagnostics)
 
+        var openSettingsPanel: (() -> Unit)? = null
+        var openChatComposer: (() -> Unit)? = null
         val navigation = card(root, 12)
-        label(navigation, "РАЗДЕЛЫ AUTO MINDAI", 11f, cyan, true)
+        label(navigation, "РАЗДЕЛЫ AUTOMINDAI", 11f, cyan, true)
         val navScroll = HorizontalScrollView(this)
         val navRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("Главная", "Диагностика", "ECU / Flash / EEPROM", "WinOLS / Карты", "DAMOS / A2L",
-            "Тюнинг", "База знаний", "Обучение ИИ", "Видео / аудио", "Система / ПК",
-            "Резервные копии", "Синхронизация", "Настройки").forEach { item ->
+        AndroidModuleRegistry.modules.forEach { module ->
             val button = Button(this).apply {
-                text = item
+                text = module.title
                 isAllCaps = false
                 setTextColor(white)
+                contentDescription = "${module.title}: ${AndroidModuleRegistry.stateLabel(module.state)}"
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(elevated); setStroke(1, blue); cornerRadius = 20f
+                    setColor(elevated)
+                    setStroke(1, if (module.state == AndroidModuleState.READY) green else blue)
+                    cornerRadius = 20f
                 }
                 setOnClickListener {
-                    if (item == "ECU / Flash / EEPROM") {
-                        startActivity(Intent(this@MainActivity, EcuBinaryInspectorActivity::class.java))
-                    } else {
-                        output.text = "Раздел: $item\nМодуль будет открыт после подключения соответствующей рабочей панели."
+                    when (module.entryPoint) {
+                        AndroidModuleEntryPoint.ECU_BINARY_INSPECTOR ->
+                            startActivity(Intent(this@MainActivity, EcuBinaryInspectorActivity::class.java))
+                        AndroidModuleEntryPoint.DEVICE_DIAGNOSTICS -> {
+                            diagnostics.visibility = View.VISIBLE
+                            diagnosticsToggle.text = "Диагностика устройства  ▴"
+                            output.text = "Диагностика устройства\n${module.description}"
+                        }
+                        AndroidModuleEntryPoint.CHAT -> {
+                            openChatComposer?.invoke()
+                            output.text = "ИИ-ассистент\n${module.description}"
+                        }
+                        AndroidModuleEntryPoint.VOICE_INPUT -> {
+                            output.text = "Голосовой ввод\nСистемное распознавание русского языка."
+                            startSpeechInput()
+                        }
+                        AndroidModuleEntryPoint.SETTINGS -> {
+                            openSettingsPanel?.invoke()
+                            output.text = "Настройки и подключения\nПанель настроек раскрыта."
+                        }
+                        AndroidModuleEntryPoint.HOME ->
+                            output.text = "Главная\n${module.description}"
+                        AndroidModuleEntryPoint.INFORMATION ->
+                            startActivity(Intent(this@MainActivity, AndroidModuleInfoActivity::class.java)
+                                .putExtra(AndroidModuleInfoActivity.EXTRA_MODULE_ID, module.id))
                     }
                 }
             }
@@ -338,6 +362,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 14, 0, 8)
         }
         composer.addView(output)
+        openChatComposer = {
+            scroll.post {
+                scroll.smoothScrollTo(0, composer.top)
+                message.requestFocus()
+            }
+        }
 
         val settingsPanel = card(root, 14)
         val settingsToggle = Button(this).apply { text = "Подключения и настройки ▾"; isAllCaps = false }
@@ -347,6 +377,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val show = settingsContent.visibility != View.VISIBLE
             settingsContent.visibility = if (show) View.VISIBLE else View.GONE
             settingsToggle.text = if (show) "Подключения и настройки ▴" else "Подключения и настройки ▾"
+        }
+        openSettingsPanel = {
+            settingsContent.visibility = View.VISIBLE
+            settingsToggle.text = "Подключения и настройки ▴"
+            scroll.post { scroll.smoothScrollTo(0, settingsPanel.top) }
         }
         label(settingsContent, "Облачный и локальный ИИ", 16f, white, true)
         cloudUrl = field(settingsContent, "Cloud HTTPS URL", "https://api.openai.com/v1")
