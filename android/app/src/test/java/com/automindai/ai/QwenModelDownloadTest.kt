@@ -19,6 +19,6 @@ class QwenModelDownloadTest {
     @Test
     fun modelIntegrityPinHasExpectedFormat() {
         assertEquals(64, QwenModelDownload.EXPECTED_SHA256.length)
-        assertEquals(1_117_320_736L, QwenModelDownload.EXPECTED_BYTES)
+        assertEquals(639_446_688L, QwenModelDownload.EXPECTED_BYTES)
     }
 }

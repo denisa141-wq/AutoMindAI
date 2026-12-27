@@ -20,7 +20,7 @@ include(FetchContent)
 FetchContent_Declare(
     llama_cpp
     GIT_REPOSITORY https://github.com/ggml-org/llama.cpp.git
-    GIT_TAG cd2112da81ab533ee19315bb1dc94c128f368a44
+    GIT_TAG bc098c3cf0aac93e57e9bda9d95e2456acf88894
     GIT_SHALLOW FALSE
 )
 FetchContent_MakeAvailable(llama_cpp)

@@ -155,8 +155,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
+        val qwen3Model = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
+        val legacyQwen25Model = java.io.File(filesDir, "models/automindai.gguf")
         embeddedModelManager = EmbeddedLocalModelManager(
-            java.io.File(filesDir, "models/automindai.gguf")
+            if (qwen3Model.isFile) qwen3Model else legacyQwen25Model
         ) { EmbeddedLlamaRuntime() }
         buildInterface()
         federation = (application as AutoMindAIApplication).deviceFederation
@@ -478,15 +480,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         apiKey = field(settingsContent, "Cloud API key (Android Keystore)", "")
         apiKey.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         localUrl = field(settingsContent, "Local OpenAI-compatible server", "http://127.0.0.1:11434/v1")
-        localModel = field(settingsContent, "Local model", "qwen2.5:1.5b")
-        label(settingsContent, "Встроенная локальная модель Qwen2.5 1.5B", 14f, white, true)
+        localModel = field(settingsContent, "Local model", "qwen3:0.6b")
+        label(settingsContent, "Встроенная локальная модель Qwen3 0.6B", 14f, white, true)
         val qwenStatus = TextView(this).apply {
             setTextColor(muted)
             textSize = 12f
         }
         qwenStatusView = qwenStatus
         settingsContent.addView(qwenStatus)
-        qwenDownloadButton = action(settingsContent, "Установить локальную модель (около 1,12 ГБ)") {
+        qwenDownloadButton = action(settingsContent, "Установить Qwen3 0.6B (около 610 МБ)") {
             when (QwenModelDownload.snapshot(this).state) {
                 QwenModelDownload.STATE_QUEUED -> {
                     AlertDialog.Builder(this)
@@ -504,7 +506,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     } else {
                         AlertDialog.Builder(this)
                             .setTitle("Загрузить локальную модель?")
-                            .setMessage("Qwen2.5 1.5B Instruct Q4_K_M: 1 117 320 736 байт. Загрузка только по Wi-Fi. Перед установкой проверяются точный размер и SHA-256.")
+                            .setMessage("Qwen3 0.6B Instruct Q8_0: 639 446 688 байт. Загрузка только по Wi-Fi. Перед установкой проверяются точный размер и SHA-256.")
                             .setNegativeButton("Отмена", null)
                             .setPositiveButton("Загрузить") { _, _ ->
                                 runCatching { QwenModelDownload.enqueue(this) }
@@ -797,8 +799,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Local model memory budget: ${appliedProfile.maxLocalModelMemoryMb} MB")
             appendLine("Heavy background tasks: ${appliedProfile.allowBackgroundHeavyTasks}")
             appendLine("Runtime workload policy: applied")
-            appendLine("Embedded GGUF path: ${java.io.File(filesDir, "models/automindai.gguf").absolutePath}")
-            appendLine("Embedded GGUF: ${if (java.io.File(filesDir, "models/automindai.gguf").isFile) "available" else "model file missing"}")
+            appendLine("Embedded GGUF path: ${java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf").takeIf { it.isFile }?.absolutePath ?: java.io.File(filesDir, "models/automindai.gguf").absolutePath}")
+            appendLine("Embedded GGUF: ${if (java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf").isFile || java.io.File(filesDir, "models/automindai.gguf").isFile) "available" else "model file missing"}")
         }
     }
 
@@ -862,7 +864,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 QwenModelDownload.STATE_READY -> "Модель установлена"
                 QwenModelDownload.STATE_QUEUED -> "Отменить загрузку"
                 QwenModelDownload.STATE_FAILED, QwenModelDownload.STATE_CANCELLED -> "Повторить загрузку"
-                else -> "Установить локальную модель (около 1,12 ГБ)"
+                else -> "Установить Qwen3 0.6B (около 610 МБ)"
             }
             if (snapshot.state == QwenModelDownload.STATE_READY) isEnabled = false
         }

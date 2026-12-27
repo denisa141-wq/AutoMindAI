@@ -19,7 +19,7 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /**
- * Pinned, Wi-Fi-only provisioning of the official Qwen2.5 1.5B Instruct GGUF.
+ * Pinned, Wi-Fi-only provisioning of the official Qwen3 0.6B GGUF.
  * DownloadManager persists the transfer; installation is staged and verified
  * before the previous model is replaced.
  */
@@ -33,12 +33,12 @@ object QwenModelDownload {
     const val STATE_READY = "ready"
     const val STATE_FAILED = "failed"
     const val STATE_CANCELLED = "cancelled"
-    const val MODEL_FILE = "automindai.gguf"
-    const val EXPECTED_BYTES = 1_117_320_736L
-    const val EXPECTED_SHA256 = "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+    const val MODEL_FILE = "qwen3-0.6b-q8_0.gguf"
+    const val EXPECTED_BYTES = 639_446_688L
+    const val EXPECTED_SHA256 = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
     private const val MIN_FREE_BYTES = EXPECTED_BYTES + 128L * 1024L * 1024L
     private const val URL =
-        "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/dd26da440ef0330c47919d1ecae0966d24022222/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true"
+        "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf?download=true"
 
     data class Snapshot(
         val state: String,
@@ -51,10 +51,12 @@ object QwenModelDownload {
                 ((downloadedBytes.coerceAtLeast(0L) * 100L) / totalBytes).toInt().coerceIn(0, 100)
     }
 
-    fun isInstalled(context: Context): Boolean =
-        File(context.filesDir, "models/$MODEL_FILE").let {
-            it.isFile && it.length() == EXPECTED_BYTES
-        }
+    fun isInstalled(context: Context): Boolean {
+        val model = File(context.filesDir, "models/$MODEL_FILE")
+        val identity = File(context.filesDir, "models/$MODEL_FILE.sha256")
+        return model.isFile && model.length() == EXPECTED_BYTES &&
+            identity.isFile && runCatching { identity.readText().trim() == EXPECTED_SHA256 }.getOrDefault(false)
+    }
 
     fun snapshot(context: Context): Snapshot {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -105,13 +107,13 @@ object QwenModelDownload {
         if (oldId >= 0L) runCatching { manager.remove(oldId) }
         val request = DownloadManager.Request(Uri.parse(URL)).apply {
             setTitle("AutoMindAI — локальная модель Qwen")
-            setDescription("Загрузка модели Qwen2.5 1.5B Instruct (1,12 ГБ)")
+            setDescription("Загрузка модели Qwen3 0.6B Q8_0 (около 610 МБ)")
             setMimeType("application/octet-stream")
             setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI)
             setAllowedOverRoaming(false)
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setDestinationInExternalFilesDir(
-                context, Environment.DIRECTORY_DOWNLOADS, "automindai-qwen2.5-1.5b-q4_k_m.gguf"
+                context, Environment.DIRECTORY_DOWNLOADS, "qwen3-0.6b-q8_0.gguf"
             )
         }
         val id = manager.enqueue(request)
@@ -178,10 +180,16 @@ object QwenModelDownload {
 
             backup.delete()
             if (target.exists()) require(target.renameTo(backup)) { "Cannot preserve previous model." }
+            val identity = File(modelsDir, "$MODEL_FILE.sha256")
+            val identityTemp = File(modelsDir, "$MODEL_FILE.sha256.part")
             try {
                 check(temp.renameTo(target)) { "Cannot atomically install the model." }
+                identityTemp.writeText(EXPECTED_SHA256 + "\n")
+                check(identityTemp.renameTo(identity)) { "Cannot commit model identity marker." }
                 backup.delete()
             } catch (error: Exception) {
+                identityTemp.delete()
+                target.delete()
                 if (backup.exists()) backup.renameTo(target)
                 throw error
             }

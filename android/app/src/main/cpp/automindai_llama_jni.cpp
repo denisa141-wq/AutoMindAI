@@ -228,13 +228,25 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     JNIEnv * env, jobject, jstring prompt_value, jint max_tokens) {
     try {
-    const std::string prompt = from_java(env, prompt_value);
-    if (prompt.empty() || prompt.size() > 32768 || max_tokens < 1 || max_tokens > 256) {
+    const std::string user_text = from_java(env, prompt_value);
+    if (user_text.empty() || user_text.size() > 32768 || max_tokens < 1 || max_tokens > 256) {
         return nullptr;
     }
 
     std::lock_guard<std::mutex> lock(g_mutex);
     if (!g_model || !g_context || g_context_size == 0) return nullptr;
+
+    // Qwen3's official GGUF template is Jinja. llama_chat_apply_template()
+    // in the pinned C API only supports its legacy built-in templates (not
+    // arbitrary Jinja), so render the verified system/user/generation subset
+    // used by this single-turn JNI interface. Tool routing is not exposed here.
+    const std::string system_text =
+        "Ты — AutoMindAI, русскоязычный технический ассистент. "
+        "Отвечай точно, по существу и не выдумывай результаты проверок.";
+    const std::string prompt =
+        "<|im_start|>system\n" + system_text + "<|im_end|>\n" +
+        "<|im_start|>user\n" + user_text + "<|im_end|>\n" +
+        "<|im_start|>assistant\n";
 
     const llama_vocab * vocab = llama_model_get_vocab(g_model);
     const int32_t prompt_bytes = static_cast<int32_t>(prompt.size());
