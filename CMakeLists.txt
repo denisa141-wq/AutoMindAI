@@ -83,6 +83,14 @@ endif()
 
 if(AUTOMINDAI_BUILD_TESTS)
     enable_testing()
+    # The test suite uses assert() for both checks and fixture setup. Keep
+    # assertions enabled even in Release builds so test side effects execute.
+    if(MSVC)
+        add_compile_options(/UNDEBUG)
+    else()
+        add_compile_options(-UNDEBUG)
+    endif()
+
     add_executable(automindai_adaptive_workspace_tests tests/adaptive_workspace_tests.cpp)
     target_link_libraries(automindai_adaptive_workspace_tests PRIVATE automindai_core)
     add_test(NAME automindai_adaptive_workspace_tests COMMAND automindai_adaptive_workspace_tests)
@@ -180,5 +188,6 @@ if(AUTOMINDAI_BUILD_TESTS)
         add_executable(automindai_systemd_notifier_tests tests/systemd_notifier_tests.cpp)
         target_link_libraries(automindai_systemd_notifier_tests PRIVATE automindai_core)
         add_test(NAME automindai_systemd_notifier_tests COMMAND automindai_systemd_notifier_tests)
+        set_tests_properties(automindai_systemd_notifier_tests PROPERTIES TIMEOUT 10)
     endif()
 endif()
