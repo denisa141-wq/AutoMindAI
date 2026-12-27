@@ -229,3 +229,13 @@ server и IPC client. Добавленные fault-injection тесты прис
 - Qt6 development packages и `qmllint` отсутствуют. Поэтому desktop Qt/QML target не включён в CMake и изменения `ChatController`, Qt CLI client и QML панели пока не прошли компиляцию или runtime-тест. Это остаётся блокирующим пунктом перед объявлением полной GUI-интеграции готовой.
 - Android `:app:lintDebug --offline --no-daemon --max-workers=1` дошёл до анализа main/debug, androidTest и unitTest source sets, но был остановлен примерно через 10 минут из-за длительного CPU/RAM-нагруженного UAST-анализа; итогового lint report нет. Lint не отмечен как успешный.
 - Изоляция произвольного кода DevAgent по-прежнему закрыта: user namespaces на хосте запрещены. Групповой IPC доступ не ослабляет sandbox policy.
+
+## Локальное объединение исходников на сервере — 2026-12-27
+
+- Незакоммиченные изменения AutoMindAI и DevAgent сохранены в `/home/ubuntu/automindai-local-merge-backup-20261227/` (отдельные patch, архив untracked-файлов, status и исходный HEAD для каждого репозитория).
+- В `AutoMindAI-DevAgent` ветка `feature/server-auto-installer` fast-forward-слита в локальную `main`; текущая вершина DevAgent — `4be5303`. Ветка содержит полный исходный проект, включая APSDS, runtime, scheduler, resource monitor, audit log, sandbox executors, Build/Test Engine, tests, deploy installer и systemd unit.
+- В AutoMindAI создана локальная интеграционная ветка `integration/devagent-local-20261227`. DevAgent импортирован как Git subtree в `devagent/` из локального репозитория, без сетевого доступа и без удаления отдельного рабочего репозитория.
+- Добавлен CMake-переключатель `AUTOMINDAI_BUILD_DEVAGENT` (OFF по умолчанию). При включении собирается отдельный executable `automindai-devagent` и подключаются тесты DevAgent; Android build намеренно не включает серверную службу.
+- Проверки до импорта: AutoMindAI Release build и CTest **104/104 passed**; DevAgent CTest **26/26 passed**; `git diff --check` для двух feature-коммитов DevAgent прошёл.
+- После добавления subtree ещё требуется выполнить объединённую CMake configure/build/CTest с `AUTOMINDAI_BUILD_DEVAGENT=ON`. Qt6 GUI/QML по-прежнему не проверены: Qt6 development SDK отсутствует.
+- Импорт исходников не означает установку новой systemd-службы: текущая системная служба не заменялась и не перезапускалась. Публикация в GitHub не выполнялась.

@@ -53,6 +53,20 @@ For Windows/MSVC setup, see [Russian build guide](docs/BUILD_RU.md). The portabl
 
 When the Qt Quick components are available, CMake creates `automindai_gui`. When Qt Network is available, it also creates `automind_qt_transport`.
 
+### Optional standalone DevAgent service
+
+The complete C++20 DevAgent source, tests, Linux installer and systemd unit are included under `devagent/`. It remains a separate process with its own scheduler, durable state, resource governor, runtime control socket and restricted build/test engine; it is not loaded into the AutoMindAI process. The default is OFF so Android and lightweight application builds do not acquire server dependencies. On a supported Linux/desktop host with SQLite development files installed, enable it explicitly:
+
+```bash
+cmake -S . -B build-devagent -DCMAKE_BUILD_TYPE=Release \\
+  -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_DEVAGENT=ON \\
+  -DAUTOMINDAI_BUILD_TESTS=ON
+cmake --build build-devagent --parallel 1
+ctest --test-dir build-devagent --output-on-failure --parallel 1
+```
+
+This builds the `automindai-devagent` executable and registers its tests with the parent CTest run. Building the source does not install or replace the systemd service. Use `devagent/deploy/install.sh` only after a clean build/test and an explicit deployment review.
+
 ## What is implemented and what is not
 
 Implemented source components are not automatically wired into every application screen. The Qt desktop GUI now includes an AI text-chat screen connected to the conversation engine. Vehicle diagnostics, ECU engineering and knowledge-management workflows remain incomplete.

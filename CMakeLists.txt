@@ -9,6 +9,17 @@ project(AutoMindAI VERSION 0.28.0 LANGUAGES CXX)
 include(CTest)
 option(AUTOMINDAI_BUILD_QT_TRAINING_TESTS "Build Qt TrainingOrchestrator contract tests" OFF)
 
+# DevAgent is an independently supervised C++ service, not an in-process plugin.
+# Keep it opt-in so Android and lightweight desktop builds do not acquire its
+# SQLite/server dependencies unless the backend is explicitly requested.
+option(AUTOMINDAI_BUILD_DEVAGENT "Build the standalone AutoMindAI DevAgent service" OFF)
+if(AUTOMINDAI_BUILD_DEVAGENT)
+    if(ANDROID)
+        message(FATAL_ERROR "AutoMindAI DevAgent is a server/desktop service and is not built for Android.")
+    endif()
+    add_subdirectory(devagent)
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
