@@ -8,4 +8,12 @@ package com.automindai.ai
 internal object QwenChatPrompt {
     fun escapeUserText(userText: String): String =
         userText.replace("<|", "< |")
+
+    fun format(userText: String): String {
+        val systemText = "Ты — AutoMindAI, русскоязычный технический ассистент. " +
+            "Отвечай точно, по существу и не выдумывай результаты проверок."
+        return "<|im_start|>system\\n$systemText<|im_end|>\\n" +
+            "<|im_start|>user\\n${escapeUserText(userText)}<|im_end|>\\n" +
+            "<|im_start|>assistant\\n"
+    }
 }
