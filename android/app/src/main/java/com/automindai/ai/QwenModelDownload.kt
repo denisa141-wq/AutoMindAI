@@ -51,11 +51,28 @@ object QwenModelDownload {
                 ((downloadedBytes.coerceAtLeast(0L) * 100L) / totalBytes).toInt().coerceIn(0, 100)
     }
 
+    internal fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(1024 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") {
+            (it.toInt() and 0xff).toString(16).padStart(2, '0')
+        }
+    }
+
     fun isInstalled(context: Context): Boolean {
         val model = File(context.filesDir, "models/$MODEL_FILE")
         val identity = File(context.filesDir, "models/$MODEL_FILE.sha256")
-        return model.isFile && model.length() == EXPECTED_BYTES &&
-            identity.isFile && runCatching { identity.readText().trim() == EXPECTED_SHA256 }.getOrDefault(false)
+        if (!model.isFile || model.length() != EXPECTED_BYTES || !identity.isFile) return false
+        return runCatching {
+            identity.readText().trim() == EXPECTED_SHA256 && sha256(model) == EXPECTED_SHA256
+        }.getOrDefault(false)
     }
 
     fun snapshot(context: Context): Snapshot {
@@ -178,19 +195,26 @@ object QwenModelDownload {
             val actualHash = digest.digest().joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
             require(actualHash == EXPECTED_SHA256) { "Downloaded model SHA-256 mismatch." }
 
-            backup.delete()
-            if (target.exists()) require(target.renameTo(backup)) { "Cannot preserve previous model." }
             val identity = File(modelsDir, "$MODEL_FILE.sha256")
             val identityTemp = File(modelsDir, "$MODEL_FILE.sha256.part")
+            val identityBackup = File(modelsDir, "$MODEL_FILE.sha256.previous")
+            backup.delete()
+            identityBackup.delete()
+            if (target.exists()) require(target.renameTo(backup)) { "Cannot preserve previous model." }
+            if (identity.exists()) require(identity.renameTo(identityBackup)) { "Cannot preserve previous model identity." }
             try {
                 check(temp.renameTo(target)) { "Cannot atomically install the model." }
                 identityTemp.writeText(EXPECTED_SHA256 + "\n")
+                FileOutputStream(identityTemp, true).use { it.fd.sync() }
                 check(identityTemp.renameTo(identity)) { "Cannot commit model identity marker." }
                 backup.delete()
+                identityBackup.delete()
             } catch (error: Exception) {
                 identityTemp.delete()
                 target.delete()
-                if (backup.exists()) backup.renameTo(target)
+                identity.delete()
+                if (backup.exists()) require(backup.renameTo(target)) { "Model rollback failed." }
+                if (identityBackup.exists()) require(identityBackup.renameTo(identity)) { "Model identity rollback failed." }
                 throw error
             }
             prefs.edit().putString(KEY_STATE, STATE_READY).remove(KEY_ERROR).commit()
