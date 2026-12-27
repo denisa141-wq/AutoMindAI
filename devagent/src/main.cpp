@@ -1,0 +1,863 @@
+#include "automindai/runtime_control.hpp"
+#include "automindai/adaptive_workspace.hpp"
+#include "automindai/build_test_engine.hpp"
+#include "automindai/systemd_notifier.hpp"
+#include "automindai/task_handler_registry.hpp"
+#include "automindai/restricted_process_executor.hpp"
+#include "automindai/rust_evolution_audit.hpp"
+#include "automindai/rust_evolution_qa.hpp"
+#include "automindai/rust_evolution_source_qa.hpp"
+
+#include <atomic>
+#include <algorithm>
+#include <cctype>
+#include <exception>
+#include <chrono>
+#include <charconv>
+#include <iomanip>
+#include <sstream>
+#include <condition_variable>
+#include <csignal>
+#include <filesystem>
+#include <iostream>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <stop_token>
+#include <thread>
+#include <utility>
+#include <vector>
+
+#ifndef AUTOMINDAI_VERSION
+#define AUTOMINDAI_VERSION "0.1.0"
+#endif
+
+namespace {
+
+std::atomic_bool g_stop_requested{false};
+static_assert(std::atomic_bool::is_always_lock_free);
+
+void handle_signal(int) {
+    g_stop_requested.store(true, std::memory_order_relaxed);
+}
+
+struct Options {
+    std::filesystem::path data_directory{"data/automindai-devagent"};
+    std::filesystem::path workspace_directory;
+    std::string type;
+    std::string id;
+    std::string payload;
+    std::string priority{"normal"};
+    std::string title, goal_priority{"50"}, resources{"1"}, risk{"internal"};
+    std::string evidence_source, evidence_observation, step_id, step_description;
+    std::string requires_approval{"0"};
+    std::vector<std::string> apsds_domains{"engineering"};
+    std::filesystem::path control_socket;
+    std::vector<std::uint32_t> allowed_client_uids;
+};
+
+void print_usage(std::ostream& output) {
+    output << "AutoMindAI DevAgent " << AUTOMINDAI_VERSION << "\n"
+           << "Usage:\n"
+           << "  automindai-devagent run [--data-dir PATH] [--workspace PATH] [--apsds-domain DOMAIN ...] [--control-socket PATH] [--allow-client-uid UID ...]\n"
+           << "  automindai-devagent snapshot --workspace PATH\n"
+           << "  automindai-devagent offline-audit --workspace PATH [--data-dir PATH]\n"
+           << "  automindai-devagent audit --workspace PATH [--id ID] [--priority low|normal|high|critical] [--data-dir PATH]\n"
+           << "  automindai-devagent status [--data-dir PATH]\n"
+           << "  automindai-devagent enqueue --type TYPE --id ID --payload TEXT "
+              "[--priority low|normal|high|critical] [--data-dir PATH]\n"
+           << "  automindai-devagent task --type TYPE --id ID [--data-dir PATH]\n"
+           << "  automindai-devagent cancel --type TYPE --id ID [--data-dir PATH]\n"
+           << "  automindai-devagent goals [--data-dir PATH]\n"
+           << "  automindai-devagent authorize --id GOAL_ID --type STEP_ID [--data-dir PATH]\n"
+           << "  automindai-devagent goal-submit --id ID --type DOMAIN --title TEXT --goal-priority 0..100 --resources N --risk internal|external|irreversible|safety-critical --evidence-source TEXT --evidence TEXT --step-id ID --step-description TEXT [--requires-approval 0|1] [--data-dir PATH]\n"
+           << "  automindai-devagent run [--apsds-domain DOMAIN ...] [--data-dir PATH] [--workspace PATH]\n"
+           << "  automindai-devagent restart [--data-dir PATH]\n"
+           << "  automindai-devagent stop [--data-dir PATH]\n"
+           << "  automindai-devagent --help | --version\n\n"
+           << "Built-in handler: diagnostics.ping (payload must be 'ping').\n"
+           << "Read-only handler: rust_evolution.audit (requires --workspace).\n"
+           << "Sandbox handler: build_test.run (Linux; payload: v=1\nproject=RELATIVE_DIR\nsource=FILE.cpp\n[repeat source=...]\n[run_id=ID]).\n"
+           << "APSDS handler: engineering/workspace-audit (requires --workspace; independent QA).\n"
+           << "APSDS handler: engineering/sandbox-smoke (requires --workspace; Landlock isolated process check).\n"
+           << "Task payloads are data and are never executed as shell commands.\n";
+}
+
+bool parse_options(
+    const int argc,
+    char** argv,
+    const int first_argument,
+    Options& options,
+    std::string& error) {
+    for (int index = first_argument; index < argc; ++index) {
+        const std::string_view argument(argv[index]);
+        if (argument == "--data-dir" || argument == "--workspace" ||
+            argument == "--type" || argument == "--id" ||
+            argument == "--payload" || argument == "--priority" ||
+            argument == "--title" || argument == "--goal-priority" ||
+            argument == "--resources" || argument == "--risk" ||
+            argument == "--evidence-source" || argument == "--evidence" ||
+            argument == "--step-id" || argument == "--step-description" ||
+            argument == "--requires-approval" || argument == "--apsds-domain" ||
+            argument == "--control-socket" || argument == "--allow-client-uid") {
+            if (index + 1 >= argc) {
+                error = "Missing value for " + std::string(argument);
+                return false;
+            }
+            const std::string value(argv[++index]);
+            if (argument == "--data-dir") {
+                options.data_directory = value;
+            } else if (argument == "--workspace") {
+                options.workspace_directory = value;
+            } else if (argument == "--type") {
+                options.type = value;
+            } else if (argument == "--id") {
+                options.id = value;
+            } else if (argument == "--payload") {
+                options.payload = value;
+            } else if (argument == "--title") {
+                options.title = value;
+            } else if (argument == "--goal-priority") {
+                options.goal_priority = value;
+            } else if (argument == "--resources") {
+                options.resources = value;
+            } else if (argument == "--risk") {
+                options.risk = value;
+            } else if (argument == "--evidence-source") {
+                options.evidence_source = value;
+            } else if (argument == "--evidence") {
+                options.evidence_observation = value;
+            } else if (argument == "--step-id") {
+                options.step_id = value;
+            } else if (argument == "--step-description") {
+                options.step_description = value;
+            } else if (argument == "--requires-approval") {
+                options.requires_approval = value;
+            } else if (argument == "--apsds-domain") {
+                options.apsds_domains.push_back(value);
+            } else if (argument == "--control-socket") {
+                options.control_socket = value;
+            } else if (argument == "--allow-client-uid") {
+                std::uint32_t uid=0;
+                const auto parsed=std::from_chars(value.data(),value.data()+value.size(),uid);
+                if (parsed.ec!=std::errc{} || parsed.ptr!=value.data()+value.size()) {
+                    error = "Invalid UID for --allow-client-uid";
+                    return false;
+                }
+                options.allowed_client_uids.push_back(uid);
+            } else {
+                options.priority = value;
+            }
+        } else {
+            error = "Unknown argument: " + std::string(argument);
+            return false;
+        }
+    }
+    return true;
+}
+
+std::optional<automindai::TaskPriority> parse_priority(const std::string& value) {
+    if (value == "low") return automindai::TaskPriority::Low;
+    if (value == "normal") return automindai::TaskPriority::Normal;
+    if (value == "high") return automindai::TaskPriority::High;
+    if (value == "critical") return automindai::TaskPriority::Critical;
+    return std::nullopt;
+}
+
+bool parse_build_test_payload(
+    const std::string& payload,
+    automindai::BuildTestRequest& request) {
+    if (payload.empty() || payload.size() > 16U * 1024U) return false;
+
+    bool version_seen = false;
+    bool project_seen = false;
+    bool run_id_seen = false;
+    std::istringstream input(payload);
+    std::string line;
+    while (std::getline(input, line)) {
+        if (line.empty() || line.size() > 4096 ||
+            line.find('\r') != std::string::npos) return false;
+        const auto separator = line.find('=');
+        if (separator == std::string::npos) return false;
+        const auto key = line.substr(0, separator);
+        const auto value = line.substr(separator + 1);
+        if (value.empty()) return false;
+
+        if (key == "v") {
+            if (version_seen || value != "1") return false;
+            version_seen = true;
+        } else if (key == "project") {
+            if (project_seen) return false;
+            request.project_directory = value;
+            project_seen = true;
+        } else if (key == "source") {
+            if (request.source_files.size() >= 64) return false;
+            request.source_files.emplace_back(value);
+        } else if (key == "run_id") {
+            if (run_id_seen || value.size() > 64 ||
+                !std::all_of(value.begin(), value.end(), [](const unsigned char c) {
+                    return std::isalnum(c) != 0 || c == '-' || c == '_';
+                })) return false;
+            request.run_id = value;
+            run_id_seen = true;
+        } else {
+            return false;
+        }
+    }
+
+    return version_seen && project_seen && !request.source_files.empty() &&
+           !request.project_directory.is_absolute();
+}
+
+int run_service(const Options& options) {
+    automindai::AdaptiveWorkspace adaptive_workspace({options.data_directory});
+    const auto workspace_status = adaptive_workspace.initialize();
+    std::cout << "Self-development workspace: " << workspace_status.root.string()
+              << " (adaptive budget: " << workspace_status.budget_bytes
+              << " bytes, remaining: " << workspace_status.remaining_budget_bytes << " bytes)"
+              << (workspace_status.growth_allowed ? "" : " [growth paused: disk reserve protected]")
+              << '\n';
+
+    automindai::RuntimeHostConfig config;
+    config.data_directory = options.data_directory;
+    config.apsds_policy.allowed_domains = options.apsds_domains;
+
+    automindai::TaskHandlerRegistry registry(
+        [](const automindai::ScheduledTask& task) -> std::optional<std::string> {
+            const auto separator = task.id.find('/');
+            if (separator == std::string::npos) {
+                return std::nullopt;
+            }
+            return task.id.substr(0, separator);
+        });
+
+    const bool registered = registry.register_handler(
+        "diagnostics.ping",
+        [](const automindai::ScheduledTask& task,
+           const automindai::RuntimeService::CancellationProbe& cancelled,
+           const automindai::RuntimeService::PauseCheckpoint& pause_checkpoint) {
+            if (cancelled && cancelled()) {
+                return false;
+            }
+            if (pause_checkpoint && !pause_checkpoint()) {
+                return false;
+            }
+            return task.payload == "ping";
+        });
+    if (!registered) {
+        std::cerr << "Failed to register built-in diagnostics.ping handler\n";
+        return 2;
+    }
+
+#if defined(__linux__)
+    {
+        automindai::BuildTestEngineConfig build_config;
+        build_config.compiler = "/usr/bin/g++";
+        build_config.compiler_executables = {
+            "/usr/libexec/gcc/x86_64-linux-gnu/13/cc1plus",
+            "/usr/bin/x86_64-linux-gnu-as",
+            "/usr/libexec/gcc/x86_64-linux-gnu/13/collect2",
+            "/usr/bin/x86_64-linux-gnu-ld.bfd"
+        };
+        const bool toolchain_ready =
+            std::filesystem::is_regular_file(build_config.compiler) &&
+            std::all_of(build_config.compiler_executables.begin(),
+                        build_config.compiler_executables.end(),
+                        [](const std::filesystem::path& path) {
+                            return std::filesystem::is_regular_file(path);
+                        });
+        if (toolchain_ready) {
+            automindai::BuildTestEngine build_test_engine(
+                adaptive_workspace, std::move(build_config));
+            const bool build_handler_registered = registry.register_handler(
+                "build_test.run",
+                [&adaptive_workspace, &build_test_engine](
+                    const automindai::ScheduledTask& task,
+                    const automindai::RuntimeService::CancellationProbe& cancelled,
+                    const automindai::RuntimeService::PauseCheckpoint& pause) {
+                    automindai::BuildTestRequest request;
+                    if (!parse_build_test_payload(task.payload, request)) return false;
+                    request.cancellation_requested = [cancelled, pause] {
+                        try {
+                            if (cancelled && cancelled()) return true;
+                            return pause && !pause();
+                        } catch (...) {
+                            return true;
+                        }
+                    };
+                    if (request.cancellation_requested()) return false;
+                    constexpr std::uint64_t minimum_budget = 64ULL * 1024ULL * 1024ULL;
+                    if (!adaptive_workspace.can_allocate(minimum_budget)) return false;
+                    const auto result = build_test_engine.run(request);
+                    // A completed validation attempt is a completed task even when
+                    // the build/tests are rejected; the durable artifact records the verdict.
+                    return !result.retained_directory.empty() &&
+                           std::filesystem::exists(result.retained_directory /
+                                                   "build-test-result.txt");
+                });
+            if (!build_handler_registered) {
+                std::cerr << "Failed to register build_test.run handler\n";
+                return 2;
+            }
+            std::cout << "Isolated C++ build/test handler: enabled\n";
+        } else {
+            std::cerr << "Isolated C++ build/test handler: unavailable (compiler toolchain incomplete)\n";
+        }
+    }
+#endif
+
+    if (!options.workspace_directory.empty()) {
+        const auto report_directory = adaptive_workspace.in_progress_directory() /
+            "rust-evolution-reports";
+        auto audit_handler = automindai::rust_evolution::make_audit_handler(
+            options.workspace_directory, report_directory);
+        if (!registry.register_handler(
+                "rust_evolution.audit",
+                [&adaptive_workspace, audit_handler = std::move(audit_handler)](
+                    const automindai::ScheduledTask& task,
+                    const automindai::RuntimeService::CancellationProbe& cancelled,
+                    const automindai::RuntimeService::PauseCheckpoint& pause) {
+                    constexpr std::uint64_t maximum_report_bytes = 4ULL * 1024ULL * 1024ULL;
+                    if (!adaptive_workspace.can_allocate(maximum_report_bytes)) return false;
+                    return audit_handler(task, cancelled, pause);
+                })) {
+            std::cerr << "Failed to register read-only rust_evolution.audit handler" << std::endl;
+            return 2;
+        }
+    }
+    automindai::RuntimeHost host(config, registry.executor());
+    if (!options.workspace_directory.empty()) {
+        const auto workspace = options.workspace_directory;
+        const auto run_landlock_smoke = [workspace](
+            const automindai::DeveloperAgent::CancellationProbe& cancelled,
+            const automindai::DeveloperAgent::PauseCheckpoint& pause,
+            std::string& error) -> std::optional<std::string> {
+            automindai::RestrictedProcessExecutor::Config sandbox_config;
+            sandbox_config.sandbox_root = workspace;
+            sandbox_config.allowed_executables = {"/usr/bin/printf"};
+            sandbox_config.timeout = std::chrono::seconds(3);
+            sandbox_config.max_output_bytes = 1024;
+            sandbox_config.memory_limit_bytes = 128ULL * 1024ULL * 1024ULL;
+            sandbox_config.file_size_limit_bytes = 1024ULL * 1024ULL;
+            sandbox_config.cpu_time_limit_seconds = 2;
+            sandbox_config.max_processes = 4;
+            automindai::RestrictedProcessExecutor sandbox(std::move(sandbox_config));
+
+            automindai::RestrictedProcessExecutor::Request request;
+            request.executable = "/usr/bin/printf";
+            request.arguments = {"%s", "automindai-landlock-ok"};
+            request.working_directory = workspace;
+            request.cancellation_requested = [cancelled, pause] {
+                try {
+                    if (cancelled && cancelled()) return true;
+                    return pause && !pause();
+                } catch (...) {
+                    return true;
+                }
+            };
+            const auto result = sandbox.run(request);
+            if (result.status != automindai::RestrictedProcessExecutor::Status::Exited ||
+                result.exit_code != 0) {
+                error = "Landlock process boundary rejected the smoke test: " +
+                    result.error;
+                return std::nullopt;
+            }
+            return result.output;
+        };
+
+        const bool sandbox_smoke_registered = host.register_apsds_step_handler(
+            "engineering", "sandbox-smoke",
+            [run_landlock_smoke](
+                const automindai::DeveloperAgent::StepContext&,
+                const automindai::DeveloperAgent::CancellationProbe& cancelled,
+                const automindai::DeveloperAgent::PauseCheckpoint& pause,
+                std::string& artifact_id, std::string& error) {
+                const auto output = run_landlock_smoke(cancelled, pause, error);
+                if (!output) return false;
+                artifact_id = "landlock-smoke-v1:" + *output;
+                return true;
+            },
+            [run_landlock_smoke](
+                const automindai::DeveloperAgent::StepContext&,
+                const std::string& artifact_id,
+                const automindai::DeveloperAgent::CancellationProbe& cancelled,
+                const automindai::DeveloperAgent::PauseCheckpoint& pause,
+                std::string& error) {
+                constexpr std::string_view expected = "landlock-smoke-v1:automindai-landlock-ok";
+                if (artifact_id != expected) {
+                    error = "Landlock smoke artifact did not match the expected output";
+                    return false;
+                }
+                const auto output = run_landlock_smoke(cancelled, pause, error);
+                return output && *output == "automindai-landlock-ok";
+            });
+        if (!sandbox_smoke_registered) {
+            std::cerr << "Failed to register Landlock sandbox-smoke APSDS handler\n";
+            return 2;
+        }
+
+        const auto report_directory = adaptive_workspace.in_progress_directory() /
+            "apsds-workspace-audit-reports";
+        const bool audit_registered = host.register_apsds_step_handler(
+            "engineering", "workspace-audit",
+            [workspace, report_directory, &adaptive_workspace](
+                const automindai::DeveloperAgent::StepContext&,
+                const automindai::DeveloperAgent::CancellationProbe& cancelled,
+                const automindai::DeveloperAgent::PauseCheckpoint& pause,
+                std::string& artifact_id, std::string& error) {
+                constexpr std::uint64_t maximum_report_bytes = 4ULL * 1024ULL * 1024ULL;
+                if (!adaptive_workspace.can_allocate(maximum_report_bytes)) {
+                    error = "Adaptive workspace budget does not allow another audit artifact";
+                    return false;
+                }
+                const auto report = automindai::rust_evolution::inspect_workspace(
+                    workspace, cancelled, pause, error);
+                if (!report) return false;
+                if (!automindai::rust_evolution::write_audit_report(
+                        report_directory, *report, error)) return false;
+                artifact_id = report->snapshot_id;
+                return true;
+            },
+            [workspace, report_directory](
+                const automindai::DeveloperAgent::StepContext&, const std::string& artifact_id,
+                const automindai::DeveloperAgent::CancellationProbe& cancelled,
+                const automindai::DeveloperAgent::PauseCheckpoint& pause,
+                std::string& error) {
+                if (!automindai::rust_evolution::verify_workspace_snapshot(
+                        workspace, artifact_id, cancelled, pause, error)) return false;
+                const auto expected = automindai::rust_evolution::inspect_workspace(
+                    workspace, cancelled, pause, error);
+                if (!expected || expected->snapshot_id != artifact_id) return false;
+                const auto verified = automindai::rust_evolution::verify_audit_artifact(
+                    report_directory, *expected, cancelled, pause, error);
+                return verified.has_value();
+            });
+        if (!audit_registered) {
+            std::cerr << "Failed to register read-only APSDS workspace-audit handler\n";
+            return 2;
+        }
+    }
+    const auto control_path = options.control_socket.empty()
+        ? host.data_directory() / "control.sock" : options.control_socket;
+    automindai::RuntimeControlServer control(
+        host, control_path, options.allowed_client_uids);
+    std::string error;
+    if (!control.start(error)) {
+        std::cerr << "Cannot start local control endpoint: " << error << '\n';
+        return 2;
+    }
+
+    g_stop_requested.store(false, std::memory_order_relaxed);
+    if (std::signal(SIGINT, handle_signal) == SIG_ERR ||
+        std::signal(SIGTERM, handle_signal) == SIG_ERR) {
+        std::cerr << "Cannot install SIGINT/SIGTERM handlers\n";
+        control.stop();
+        return 2;
+    }
+
+    std::jthread signal_watcher([&host](const std::stop_token stop_token) {
+        while (!stop_token.stop_requested()) {
+            if (g_stop_requested.load(std::memory_order_relaxed)) {
+                host.request_stop();
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+    });
+
+    std::atomic_bool runtime_finished{false};
+    std::atomic_bool runtime_success{false};
+    std::jthread runtime_thread([&host, &runtime_finished, &runtime_success]() {
+        bool success = false;
+        try {
+            success = host.run();
+        } catch (const std::exception& exception) {
+            std::cerr << "Runtime execution failed: " << exception.what() << '\n';
+        } catch (...) {
+            std::cerr << "Runtime execution failed with an unknown exception\n";
+        }
+        runtime_success.store(success, std::memory_order_relaxed);
+        runtime_finished.store(true, std::memory_order_release);
+    });
+
+    std::cout << "AutoMindAI DevAgent starting. Data: "
+              << host.data_directory().string() << '\n';
+    while (!host.healthy() &&
+           !runtime_finished.load(std::memory_order_acquire) &&
+           !g_stop_requested.load(std::memory_order_relaxed)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
+    std::jthread apsds_worker([&host](const std::stop_token stop_token) {
+        while (!stop_token.stop_requested()) {
+            if (!host.healthy()) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                continue;
+            }
+            std::string error;
+            const auto result = host.execute_goal_step(
+                false,
+                [&stop_token] { return stop_token.stop_requested(); },
+                [&stop_token] { return !stop_token.stop_requested(); },
+                error);
+            if (result == automindai::DeveloperAgent::ExecutionResult::NoTask ||
+                result == automindai::DeveloperAgent::ExecutionResult::Retried) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            } else if (result == automindai::DeveloperAgent::ExecutionResult::Failed ||
+                       result == automindai::DeveloperAgent::ExecutionResult::Rejected) {
+                std::cerr << "APSDS step was not completed: " << error << '\n';
+            }
+        }
+    });
+
+    bool ready_notified = false;
+    bool readiness_failed = false;
+    if (host.healthy()) {
+        if (!automindai::SystemdNotifier::notify("READY=1")) {
+            std::cerr << "Cannot notify systemd that RuntimeHost is ready\n";
+            readiness_failed = true;
+            host.request_stop();
+        } else {
+            ready_notified = true;
+        }
+    }
+
+    std::jthread watchdog_thread;
+    const auto watchdog_interval = automindai::SystemdNotifier::watchdog_interval();
+    if (ready_notified && watchdog_interval) {
+        watchdog_thread = std::jthread(
+            [&host, interval = *watchdog_interval](const std::stop_token stop_token) {
+                std::mutex wait_mutex;
+                std::condition_variable_any wake;
+                std::unique_lock lock(wait_mutex);
+                while (!stop_token.stop_requested()) {
+                    (void)wake.wait_for(lock, stop_token, interval, [] { return false; });
+                    if (stop_token.stop_requested()) {
+                        return;
+                    }
+                    if (host.watchdog_healthy() &&
+                        !automindai::SystemdNotifier::notify("WATCHDOG=1")) {
+                        return;
+                    }
+                }
+            });
+    }
+
+    while (!runtime_finished.load(std::memory_order_acquire)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    }
+
+    apsds_worker.request_stop();
+    if (apsds_worker.joinable()) {
+        apsds_worker.join();
+    }
+    watchdog_thread.request_stop();
+    if (watchdog_thread.joinable()) {
+        watchdog_thread.join();
+    }
+    signal_watcher.request_stop();
+    if (signal_watcher.joinable()) {
+        signal_watcher.join();
+    }
+    if (runtime_thread.joinable()) {
+        runtime_thread.join();
+    }
+    if (ready_notified) {
+        (void)automindai::SystemdNotifier::notify("STOPPING=1");
+    }
+    control.stop();
+
+    const bool success = runtime_success.load(std::memory_order_relaxed);
+    if (readiness_failed) {
+        return 2;
+    }
+    if (!success) {
+        const auto status = host.status();
+        std::cerr << "Runtime stopped after supervisor failure: "
+                  << status.last_error << '\n';
+        return 1;
+    }
+    std::cout << "AutoMindAI DevAgent stopped cleanly\n";
+    return 0;
+}
+
+std::string hex_encode(const std::string& value) {
+    constexpr char digits[] = "0123456789abcdef";
+    std::string encoded;
+    encoded.reserve(value.size() * 2U);
+    for (const unsigned char ch : value) {
+        encoded.push_back(digits[ch >> 4U]);
+        encoded.push_back(digits[ch & 0x0fU]);
+    }
+    return encoded;
+}
+
+bool parse_bounded_unsigned(const std::string& text, unsigned maximum, unsigned& value) {
+    const auto parsed=std::from_chars(text.data(),text.data()+text.size(),value);
+    return parsed.ec==std::errc{} && parsed.ptr==text.data()+text.size() && value<=maximum;
+}
+
+int send_control_request(
+    const Options& options,
+    const automindai::RuntimeControlRequest& request) {
+    const auto socket_path = options.control_socket.empty()
+        ? options.data_directory / "control.sock" : options.control_socket;
+    std::string error;
+    const auto response = automindai::RuntimeControlClient::request(
+        socket_path, request, error);
+    if (!response) {
+        std::cerr << error << '\n';
+        return 2;
+    }
+    std::cout << response->message << '\n';
+    return response->success ? 0 : 3;
+}
+
+} // namespace
+
+int main(const int argc, char** argv) {
+    if (argc < 2) {
+        print_usage(std::cout);
+        return 0;
+    }
+
+    const std::string command(argv[1]);
+    if (command == "--help" || command == "help") {
+        print_usage(std::cout);
+        return 0;
+    }
+    if (command == "--version" || command == "version") {
+        std::cout << "AutoMindAI DevAgent " << AUTOMINDAI_VERSION << '\n';
+        return 0;
+    }
+
+    Options options;
+    std::string error;
+    if (!parse_options(argc, argv, 2, options, error)) {
+        std::cerr << error << '\n';
+        print_usage(std::cerr);
+        return 2;
+    }
+
+    if (command != "run" && command != "snapshot" && command != "audit" &&
+        command != "offline-audit" && !options.workspace_directory.empty()) {
+        std::cerr << "--workspace is supported only by run, snapshot, audit and offline-audit" << std::endl;
+        return 2;
+    }
+    if (command == "snapshot") {
+        if (options.workspace_directory.empty() || !options.type.empty() ||
+            !options.id.empty() || !options.payload.empty() ||
+            options.priority != "normal") {
+            std::cerr << "snapshot requires only --workspace PATH" << std::endl;
+            return 2;
+        }
+        std::string snapshot_error;
+        const auto audit = automindai::rust_evolution::inspect_workspace(
+            options.workspace_directory, [] { return false; }, [] { return true; },
+            snapshot_error);
+        if (!audit) {
+            std::cerr << snapshot_error << std::endl;
+            return 1;
+        }
+        std::cout << audit->snapshot_id << std::endl;
+        return 0;
+    }
+    if (command == "offline-audit") {
+        if (options.workspace_directory.empty() || !options.type.empty() ||
+            !options.id.empty() || !options.payload.empty() ||
+            options.priority != "normal") {
+            std::cerr << "offline-audit requires --workspace and accepts only --data-dir" << std::endl;
+            return 2;
+        }
+        std::string audit_error;
+        const auto audit = automindai::rust_evolution::inspect_workspace(
+            options.workspace_directory, [] { return false; }, [] { return true; },
+            audit_error);
+        if (!audit) {
+            std::cerr << audit_error << std::endl;
+            return 1;
+        }
+        if (!automindai::rust_evolution::verify_workspace_snapshot(
+                options.workspace_directory, audit->snapshot_id,
+                [] { return false; }, [] { return true; }, audit_error)) {
+            std::cerr << "Offline audit source verification failed: "
+                      << audit_error << std::endl;
+            return 1;
+        }
+        automindai::AdaptiveWorkspace adaptive_workspace({options.data_directory});
+        (void)adaptive_workspace.initialize();
+        constexpr std::uint64_t maximum_report_bytes = 4ULL * 1024ULL * 1024ULL;
+        if (!adaptive_workspace.can_allocate(maximum_report_bytes)) {
+            std::cerr << "Adaptive workspace budget does not allow another audit artifact" << std::endl;
+            return 1;
+        }
+        const auto report_directory = adaptive_workspace.in_progress_directory() /
+            "rust-evolution-reports";
+        if (!automindai::rust_evolution::write_audit_report(
+                report_directory, *audit, audit_error)) {
+            std::cerr << audit_error << std::endl;
+            return 1;
+        }
+        const auto verified = automindai::rust_evolution::verify_audit_artifact(
+            report_directory, *audit, [] { return false; }, [] { return true; },
+            audit_error);
+        if (!verified) {
+            std::cerr << "Offline audit artifact verification failed: "
+                      << audit_error << std::endl;
+            return 1;
+        }
+        std::cout << "Offline read-only audit completed and verified. Snapshot: "
+                  << audit->snapshot_id << "\nReport: "
+                  << (report_directory / (audit->snapshot_id + ".md")).string()
+                  << std::endl;
+        return 0;
+    }
+    if (command == "audit") {
+        if (options.workspace_directory.empty() || !options.type.empty() ||
+            !options.payload.empty()) {
+            std::cerr << "audit requires --workspace and accepts only --id, --priority and --data-dir" << std::endl;
+            return 2;
+        }
+        const auto priority = parse_priority(options.priority);
+        if (!priority) {
+            std::cerr << "priority must be low, normal, high or critical" << std::endl;
+            return 2;
+        }
+        std::string snapshot_error;
+        const auto audit = automindai::rust_evolution::inspect_workspace(
+            options.workspace_directory, [] { return false; }, [] { return true; },
+            snapshot_error);
+        if (!audit) {
+            std::cerr << snapshot_error << std::endl;
+            return 1;
+        }
+        automindai::RuntimeControlRequest request;
+        request.command = automindai::RuntimeControlCommand::Enqueue;
+        request.type = "rust_evolution.audit";
+        request.id = options.id.empty() ? audit->snapshot_id : options.id;
+        request.payload = "v=1\nop=audit\nsnapshot=" + audit->snapshot_id + "\n";
+        request.priority = *priority;
+        return send_control_request(options, request);
+    }
+    if (command == "run") {
+        if (!options.type.empty() || !options.id.empty() ||
+            !options.payload.empty() || options.priority != "normal" ||
+            !options.title.empty() || !options.evidence_source.empty() ||
+            !options.evidence_observation.empty() || !options.step_id.empty() ||
+            !options.step_description.empty()) {
+            std::cerr << "run accepts only --data-dir, --workspace, --apsds-domain, --control-socket and --allow-client-uid" << std::endl;
+            return 2;
+        }
+        try {
+            return run_service(options);
+        } catch (const std::exception& exception) {
+            std::cerr << "Runtime startup failed: " << exception.what() << '\n';
+            return 1;
+        }
+    }
+
+    automindai::RuntimeControlRequest request;
+    if (command == "status") {
+        request.command = automindai::RuntimeControlCommand::Status;
+    } else if (command == "restart") {
+        request.command = automindai::RuntimeControlCommand::Restart;
+    } else if (command == "stop") {
+        request.command = automindai::RuntimeControlCommand::Stop;
+    } else if (command == "goals") {
+        if (!options.type.empty() || !options.id.empty() || !options.payload.empty() ||
+            options.priority!="normal" || !options.title.empty() || !options.evidence_source.empty() ||
+            !options.evidence_observation.empty() || !options.step_id.empty() ||
+            !options.step_description.empty()) {
+            std::cerr << "goals accepts only --data-dir\n"; return 2;
+        }
+        request.command = automindai::RuntimeControlCommand::ApsdsGoals;
+    } else if (command == "authorize") {
+        if (options.id.empty() || options.type.empty() || !options.payload.empty() ||
+            options.priority!="normal") {
+            std::cerr << "authorize requires --id GOAL_ID and --type STEP_ID\n"; return 2;
+        }
+        request.command = automindai::RuntimeControlCommand::ApsdsAuthorizeStep;
+        request.id=options.id; request.type=options.type;
+    } else if (command == "goal-submit") {
+        if (options.id.empty() || options.type.empty() || options.title.empty() ||
+            options.evidence_source.empty() || options.evidence_observation.empty() ||
+            options.step_id.empty() || options.step_description.empty() ||
+            !options.payload.empty() || options.priority!="normal" ||
+            (options.requires_approval!="0" && options.requires_approval!="1")) {
+            std::cerr << "goal-submit is missing required fields or has invalid flags\n"; return 2;
+        }
+        unsigned goal_priority=0, resource_units=0;
+        if (!parse_bounded_unsigned(options.goal_priority,100U,goal_priority) ||
+            !parse_bounded_unsigned(options.resources,100U,resource_units) || resource_units==0U) {
+            std::cerr << "goal priority must be 0..100 and resources 1..100\n"; return 2;
+        }
+        if (options.risk!="internal" && options.risk!="external" &&
+            options.risk!="irreversible" && options.risk!="safety-critical") {
+            std::cerr << "invalid APSDS risk\n"; return 2;
+        }
+        request.command=automindai::RuntimeControlCommand::ApsdsSubmitGoal;
+        request.id=options.id; request.type=options.type;
+        request.payload="v=1\ntitle_hex="+hex_encode(options.title)+
+            "\npriority="+std::to_string(goal_priority)+
+            "\nresources="+std::to_string(resource_units)+
+            "\nrisk="+options.risk+
+            "\nevidence_source_hex="+hex_encode(options.evidence_source)+
+            "\nevidence_observation_hex="+hex_encode(options.evidence_observation)+
+            "\nstep_id_hex="+hex_encode(options.step_id)+
+            "\nstep_description_hex="+hex_encode(options.step_description)+
+            "\nrequires_approval="+options.requires_approval+"\n";
+    } else if (command == "enqueue") {
+        request.command = automindai::RuntimeControlCommand::Enqueue;
+        if (options.type.empty() || options.id.empty()) {
+            std::cerr << "enqueue requires --type and --id\n";
+            return 2;
+        }
+        const auto priority = parse_priority(options.priority);
+        if (!priority) {
+            std::cerr << "priority must be low, normal, high or critical\n";
+            return 2;
+        }
+        request.type = options.type;
+        request.id = options.id;
+        request.payload = options.payload;
+        request.priority = *priority;
+    } else if (command == "task") {
+        request.command = automindai::RuntimeControlCommand::TaskStatus;
+        if (options.type.empty() || options.id.empty()) {
+            std::cerr << "task requires --type and --id\n";
+            return 2;
+        }
+        if (!options.payload.empty() || options.priority != "normal") {
+            std::cerr << "task accepts only --type, --id and --data-dir\n";
+            return 2;
+        }
+        request.type = options.type;
+        request.id = options.id;
+    } else if (command == "cancel") {
+        request.command = automindai::RuntimeControlCommand::CancelTask;
+        if (options.type.empty() || options.id.empty()) {
+            std::cerr << "cancel requires --type and --id\n";
+            return 2;
+        }
+        if (!options.payload.empty() || options.priority != "normal") {
+            std::cerr << "cancel accepts only --type, --id and --data-dir\n";
+            return 2;
+        }
+        request.type = options.type;
+        request.id = options.id;
+    } else {
+        std::cerr << "Unknown command: " << command << '\n';
+        print_usage(std::cerr);
+        return 2;
+    }
+
+    if (command != "enqueue" && command != "task" && command != "cancel" &&
+        command != "authorize" && command != "goal-submit" &&
+        (!options.type.empty() || !options.id.empty() ||
+         !options.payload.empty() || options.priority != "normal")) {
+        std::cerr << command << " accepts only --data-dir\n";
+        return 2;
+    }
+    return send_control_request(options, request);
+}
