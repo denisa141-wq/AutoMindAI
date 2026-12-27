@@ -21,7 +21,7 @@ The current tree contains:
 
 ## Primary project platform
 
-Android is the temporary primary user-facing home and control surface for AutoMindAI. Desktop Qt, UE5.6 avatar rendering and DevAgent remain connected companion/backend components; this is an Android-first transition, not an Android-only rewrite. See [Android primary-home architecture](docs/ANDROID_PRIMARY_HOME_ARCHITECTURE_RU.md) for boundaries, integration stages and verification criteria.
+Android is the temporary primary user-facing home and control surface for AutoMindAI. Desktop Qt, UE5.6 avatar rendering and DevAgent remain connected companion/backend components; this is an Android-first transition, not an Android-only rewrite. See [Android primary-home architecture](docs/ANDROID_PRIMARY_HOME_ARCHITECTURE_RU.md) for boundaries, integration stages and verification criteria. Cross-installation communication, peer-to-peer fallback when DevAgent is unavailable, pairing, synchronization and federation security are specified in [Device Federation Architecture](docs/DEVICE_FEDERATION_ARCHITECTURE_RU.md).
 
 ## Hardware-aware runtime foundation
 
