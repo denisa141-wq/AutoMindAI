@@ -57,7 +57,7 @@ class EmbeddedLlamaRuntime : LocalInferenceRuntime {
             "Prompt exceeds the 32 KiB input limit."
         }
         require(maxTokens in 1..256) { "maxTokens must be between 1 and 256." }
-        nativeGenerate(prompt, maxTokens)
+        nativeGenerate(QwenChatPrompt.escapeUserText(prompt), maxTokens)
             ?: throw IllegalStateException("Local llama.cpp generation failed or exceeded the context window.")
     }
 
