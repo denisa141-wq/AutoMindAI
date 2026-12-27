@@ -1,0 +1,13 @@
+/build/
+/cmake-build-*/
+/out/
+/.cache/
+*.log
+*.tmp
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+/build-*/

@@ -1,0 +1,76 @@
+# Architecture and implementation status
+
+## Purpose
+
+AutoMindAI DevAgent is a C++20 core library for safe task scheduling, resource-aware dispatch, runtime execution through host-supplied native handlers, audit logging, and policy-gated planning. It is a subsystem foundation, not yet a complete autonomous 24/7 daemon.
+
+## Current executable status
+
+The `automindai-devagent` executable exposes `run/snapshot/status/enqueue/task/cancel/restart/stop` commands over the local RuntimeControlServer. The `run` command always registers the safe `diagnostics.ping` handler and registers `rust_evolution.audit` only when an explicit `--workspace PATH` is supplied. The audit handler validates a canonical bounded payload and current workspace fingerprint, performs a read-only bounded inventory, extracts heuristic C/C++ include, Python import, Rust use, Cargo dependency and CMake build edges, observes cooperative pause/cancellation, and writes an idempotent report beneath the runtime data directory. It does not execute repository content or mutate the source workspace. No migration handler is registered. A Linux systemd unit is supplied for process-level restart and resource limits; the unit is not automatically enabled or deployed.
+
+The library components below are implemented and covered by CMake test targets. Their presence in the library must not be confused with end-to-end deployment readiness.
+
+## Implemented core
+
+- **Scheduler:** priority/FIFO dispatch, SQLite persistence, WAL and FULL synchronous mode, pause/resume, cooperative cancellation, interrupted-task recovery, legacy snapshot migration, and bounded retry support.
+- **Resource monitoring:** validates CPU, memory, disk and optional GPU telemetry; applies throttling and hysteresis; admits interactive work while restricting background concurrency.
+- **System sampling:** reads CPU and memory on Windows and Linux and monitors free space at a configured path. GPU sampling is not implemented. The first CPU sample establishes a baseline.
+- **Resource-aware scheduler:** applies telemetry-derived admission limits before dispatch, separates concurrency admission caps from active-work pause signals, and fails closed on missing/throwing telemetry.
+- **RuntimeService:** runs tasks through host-supplied native `TaskExecutor` or `CooperativeTaskExecutor` handlers, supports cancellation and pause checkpoints, bounded retry backoff, stop tokens, optional audit events, and a live interactive-workload probe. Cooperative checkpoints refresh resource/interaction state while a long-running handler is active. It does not interpret task payloads as shell commands or scripts.
+- **RuntimeWorkerPool:** runs a bounded number of RuntimeService workers and reserves configurable worker slots for High/Critical tasks. Reserved workers dispatch interactive priorities only; general workers handle all priorities. Stop and join are cooperative, worker statistics are aggregated, and unexpected thread exceptions are contained and exposed through health/failure metrics. It does not restart failed workers or recover in-flight tasks; RuntimeSupervisor performs this recovery by stopping and destroying the old graph, constructing a fresh Scheduler for the same database, calling `load()` to recover abandoned Running tasks, then rebuilding the dispatcher and pool. In-place `load()` is rejected while this Scheduler instance still has Running or CancelRequested handlers.
+- **RuntimeSupervisor:** owns the in-process watchdog lifecycle through a factory-created runtime graph. It validates fresh Scheduler/dispatcher/worker-pool instances, loads durable scheduler state before starting workers, monitors health, and performs bounded exponential-backoff reconstruction after worker failure or an explicit restart request. The host must run `run()` on a dedicated thread and join it before destruction. Process-level restarts remain the responsibility of systemd, Windows Service, or another external service manager.
+- **RuntimeHost:** owns SystemResourceSampler, ResourceMonitor and AuditLog, creates a fresh Scheduler/ResourceAwareScheduler/RuntimeWorkerPool graph, and supplies the shared audit sink to RuntimeService. It is an embeddable host bootstrap, not an installed daemon; the owner must join the thread executing `run()` before destruction.
+- **TaskHandlerRegistry:** resolves each ScheduledTask to a canonical handler type and dispatches only to explicitly registered cooperative handlers under a shared mutex. Unknown or invalid types fail closed; handler callbacks run outside the registry lock and must be thread-safe.
+- **Build/Test Engine runtime handler:** Linux run mode registers build_test.run when the configured GCC toolchain is present. Its versioned line payload identifies a project staged under the adaptive workspace and one or more relative C++ source paths. It snapshots the project, compiles and runs the test binary inside the restricted process boundary, forwards cooperative pause/cancellation, and retains the verdict under sandbox/review or sandbox/rejected. A successful build/test only requests review; it never promotes code to verified storage. The current production toolchain allowlist is specific to the Ubuntu x86_64 GCC 13 image and must be adapted before deployment on another distribution/architecture.
+- **RuntimeControlServer/Client:** exposes a same-user AF_UNIX control channel for status, enqueue, restart and stop. It uses bounded length-prefixed messages, validates socket ownership/mode and checks peer credentials; it does not open a network listener.
+- **Audit log:** writes structured events to SQLite and uses triggers to reject ordinary UPDATE and DELETE operations. This is append-only at the schema level, not cryptographic tamper-proof storage.
+- **APSDS:** validates evidence-backed proposals, allowlisted domains, risk approvals, step order and resource limits; persists planning state and reconciles it with its scheduler during recovery.
+- **Rust evolution QA:** the artifact verifier validates persisted report bytes, canonical snapshot metadata, required sections, bounded counters and safety boundary. A separate source-QA implementation independently re-enumerates the workspace and recomputes the bounded snapshot fingerprint before runtime/offline audit success. It detects changed or omitted inventory inputs and rejects symlinks, path escapes, oversized inputs, cancellation and pause failures. The fingerprint remains FNV-1a for freshness only, not a cryptographic signature; source QA is not exact-diff owner approval and does not authorize source mutation.
+
+## Persistence and delivery semantics
+
+The scheduler stores task state and retry deadlines in SQLite. Existing databases are migrated by adding the retry-deadline column with a zero default. Delayed retries do not block dispatch of ready interactive work.
+
+Recovery is **at-least-once**, not exactly-once. A task found in Running state after restart is returned to Pending. A handler may therefore be invoked again after a crash, including when an external side effect completed but the completion record was not committed. Production handlers must be idempotent and use stable idempotency keys for external operations.
+
+APSDS currently uses an append-only text journal with strict field/control-character validation, a 64 MiB total-size limit and a 10,000-goal recovery cap. Each appended record is written through a low-level append handle and flushed to stable storage (`fsync` on POSIX, `FlushFileBuffers` on Windows) before the in-memory state is committed. A failed write or flush disables further APSDS mutations until restore. This does not make the journal and scheduler database one transaction; crash recovery remains fail-closed and journal compaction plus transactional integration remain future work.
+
+## Runtime integration boundary
+
+The host application may supply application-specific native handlers through TaskHandlerRegistry. The command-line executable now performs the RuntimeHost bootstrap for the built-in diagnostics.ping handler and exposes local status/enqueue/task-status/restart/stop commands. Production task handlers and GitHub integration are not yet configured.
+
+No LLM Gateway, RAG, project memory, GitHub adapter, or general-purpose application-specific production handler catalogue is integrated in this repository. Build/Test Engine is now callable as a typed runtime handler, but task creation/staging is still a controlled operator/developer workflow rather than autonomous repository editing.
+
+## Resource policy
+
+Interactive work takes priority. RuntimeWorkerPool reserves at least one worker by default for High/Critical tasks. Invalid or unavailable telemetry blocks background dispatch while allowing interactive tasks through and remains latched until recovery thresholds are met. Throttled conditions reduce new background admissions; critical conditions pause cooperative background handlers. Operator pause is independent of resource pause. CPU/memory thresholds and concurrency limits are configurable. The sampler currently does not report GPU utilization.
+
+## Security and protected operations
+
+- Task payloads are data, never shell commands or scripts.
+- Runtime handlers are supplied by the host; cancellation is cooperative.
+- APSDS approvals and allowlisted mission domains do not grant shell, arbitrary network, unrestricted filesystem, credential, ECU-write, firmware, or connected-vehicle capabilities.
+- Changes to AutoMindAI skeletons, bone hierarchy, anatomy, muscles, tendons, skin weights, facial rig, or deformation require compatibility analysis, backup and dedicated validation.
+- Secrets must not be committed or included in audit logs.
+- The audit database and APSDS journal require filesystem access controls and backup protection.
+
+## Planned work before 24/7 deployment
+
+1. Add application-specific, reviewed task handlers and a read-only GitHub adapter; unknown handler types must continue to fail closed.
+2. Add Windows Service integration and platform-specific local IPC tests.
+3. Add process-level heartbeat/health monitoring and verify systemd restart/recovery behavior under crash and resource-pressure tests.
+4. Add durable backups, restore drills, APSDS journal durability/compaction and task idempotency contracts.
+5. Expand Windows and Linux platform-specific integration tests, including local IPC, service lifecycle, and fault-injection coverage.
+6. Integrate GitHub read-only inspection first, then isolated validation and controlled write operations.
+7. Integrate LLM, memory and RAG services only through separately permissioned adapters.
+8. Add load, fault-injection, network-loss and resource-pressure tests.
+
+DevAgent must remain in development status until these deployment and recovery requirements have been verified.
+
+## Build and test
+
+```sh
+cmake -S . -B build -DAUTOMINDAI_BUILD_TESTS=ON
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+```
