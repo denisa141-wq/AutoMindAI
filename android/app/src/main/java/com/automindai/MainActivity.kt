@@ -157,8 +157,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         settings = EncryptedAiSettings(this)
         val qwen3Model = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
         val legacyQwen25Model = java.io.File(filesDir, "models/automindai.gguf")
+        val verifiedQwen3Model = qwen3Model.takeIf { QwenModelDownload.isInstalled(this) }
         embeddedModelManager = EmbeddedLocalModelManager(
-            if (qwen3Model.isFile) qwen3Model else legacyQwen25Model
+            verifiedQwen3Model ?: legacyQwen25Model
         ) { EmbeddedLlamaRuntime() }
         buildInterface()
         federation = (application as AutoMindAIApplication).deviceFederation
