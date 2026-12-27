@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -11,6 +12,10 @@ import android.widget.TextView
 import java.text.DateFormat
 import java.util.Date
 import java.util.concurrent.Executors
+import com.automindai.AutoMindAIApplication
+import com.automindai.DeviceFederationModule
+import com.automindai.DeviceFederationRuntime
+import org.json.JSONObject
 
 /** First usable local knowledge workflow: private notes with literal keyword search. */
 class KnowledgeLibraryActivity : Activity() {
@@ -21,6 +26,11 @@ class KnowledgeLibraryActivity : Activity() {
     private lateinit var searchInput: EditText
     private lateinit var notesContainer: LinearLayout
     private lateinit var status: TextView
+    private lateinit var syncToggle: CheckBox
+    private lateinit var federation: DeviceFederationRuntime
+    private lateinit var knowledgeFederation: KnowledgeFederationAdapter
+    private var federationSubscription: AutoCloseable? = null
+    private val syncPreferences by lazy { getSharedPreferences("knowledge_sync", MODE_PRIVATE) }
     private val primary by lazy { getColor(com.automindai.R.color.automind_text_primary) }
     private val secondary by lazy { getColor(com.automindai.R.color.automind_text_secondary) }
     private val surface by lazy { getColor(com.automindai.R.color.automind_surface) }
@@ -28,7 +38,16 @@ class KnowledgeLibraryActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        store = KnowledgeNoteStore(this)
+        val app = application as AutoMindAIApplication
+        store = app.knowledgeNoteStore
+        federation = app.deviceFederation
+        knowledgeFederation = app.knowledgeFederation
+        federationSubscription = knowledgeFederation.observe { message ->
+            if (!isFinishing && !isDestroyed) {
+                status.text = message
+                refreshNotes()
+            }
+        }
 
         fun text(value: String, size: Float = 14f, color: Int = primary) =
             TextView(this).apply {
@@ -73,11 +92,20 @@ class KnowledgeLibraryActivity : Activity() {
         content.addView(text("Локальная база знаний", 24f))
         content.addView(text(
             "Заметки хранятся в приватной базе приложения. Поиск выполняется по словам; " +
-                "семантический поиск и серверная синхронизация пока не подключены.",
+                "семантический поиск пока не реализован. Обмен заметками с выбранным устройством доступен по явному включению.",
             13f,
             secondary
         ))
         content.addView(text("Новая заметка", 17f))
+        syncToggle = CheckBox(this).apply {
+            text = "Синхронизировать заметки с выбранным устройством"
+            isChecked = syncPreferences.getBoolean("enabled", false)
+            setTextColor(primary)
+            textSize = 13f
+            setOnCheckedChangeListener { _, checked -> syncPreferences.edit().putBoolean("enabled", checked).apply() }
+        }
+        content.addView(syncToggle)
+        content.addView(text("Передача выполняется через TLS; сквозное шифрование заметок пока не реализовано. По умолчанию синхронизация выключена.", 12f, secondary))
         titleInput = field("Название")
         content.addView(titleInput)
         bodyInput = field("Текст заметки", multiline = true)
@@ -107,6 +135,7 @@ class KnowledgeLibraryActivity : Activity() {
     private fun saveNote() {
         val title = titleInput.text.toString()
         val body = bodyInput.text.toString()
+        val syncEnabled = syncToggle.isChecked
         val error = KnowledgeNotePolicy.validate(title, body)
         if (error != null) {
             status.text = error
@@ -115,12 +144,23 @@ class KnowledgeLibraryActivity : Activity() {
         status.text = "Сохранение…"
         io.execute {
             runCatching { store.save(title, body) }
-                .onSuccess {
+                .onSuccess { noteId ->
+                    val synchronized = syncEnabled && federation.sendToConfiguredTarget(
+                        DeviceFederationModule.KNOWLEDGE,
+                        "memory.note.upsert",
+                        JSONObject().put("note_id", noteId.toString())
+                            .put("title", title.trim()).put("body", body.trim())
+                            .put("updated_at", System.currentTimeMillis())
+                    )
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         titleInput.setText("")
                         bodyInput.setText("")
-                        status.text = "Заметка сохранена локально."
+                        status.text = when {
+                            !syncEnabled -> "Заметка сохранена локально."
+                            synchronized -> "Заметка передана в соединение; подтверждение Gateway ожидается."
+                            else -> "Заметка сохранена локально; сеть не подключена или целевое устройство не задано."
+                        }
                         refreshNotes()
                     }
                 }
@@ -177,7 +217,7 @@ class KnowledgeLibraryActivity : Activity() {
                             card.addView(Button(this).apply {
                                 text = "Удалить"
                                 isAllCaps = false
-                                setOnClickListener { deleteNote(note.id) }
+                                setOnClickListener { deleteNote(note) }
                             })
                             notesContainer.addView(card, LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -196,12 +236,23 @@ class KnowledgeLibraryActivity : Activity() {
         }
     }
 
-    private fun deleteNote(id: Long) {
+    private fun deleteNote(note: KnowledgeNote) {
+        val syncEnabled = syncToggle.isChecked
         io.execute {
-            val deleted = runCatching { store.delete(id) }.getOrDefault(false)
+            val deleted = runCatching { store.delete(note.id) }.getOrDefault(false)
+            val synchronized = deleted && syncEnabled && note.originDeviceId.isBlank() &&
+                federation.sendToConfiguredTarget(
+                    DeviceFederationModule.KNOWLEDGE,
+                    "memory.note.tombstone",
+                    JSONObject().put("note_id", note.id.toString())
+                )
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
-                    status.text = if (deleted) "Заметка удалена." else "Заметка не найдена."
+                    status.text = when {
+                        !deleted -> "Заметка не найдена."
+                        synchronized -> "Заметка удалена локально; уведомление передано в соединение, подтверждение ожидается."
+                        else -> "Заметка удалена локально."
+                    }
                     refreshNotes()
                 }
             }
@@ -209,7 +260,7 @@ class KnowledgeLibraryActivity : Activity() {
     }
 
     override fun onDestroy() {
-        io.execute { store.close() }
+        federationSubscription?.close()
         io.shutdown()
         super.onDestroy()
     }

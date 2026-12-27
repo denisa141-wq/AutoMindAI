@@ -60,7 +60,7 @@ int main() {
     scheduler.update_policy(resource_policy);
 
     BackgroundJobService service(store, scheduler);
-    Policy policy{{"internal-maintenance"}, 4U, 8U};
+    Policy policy{{"internal-maintenance", "engineering"}, 4U, 8U};
     PlanningEngine planner(policy, root / "goals.state");
     assert(planner.restore(error));
     assert(planner.submit(make_proposal("index-goal"), error));
@@ -161,6 +161,31 @@ int main() {
         assert(job.workspace_relative.rfind("apsds/", 0U) == 0U);
         assert(job.workspace_relative.size() <= 512U);
     }
+
+    // Remote delegation is allow-listed and remains separate from local jobs.
+    auto not_allowlisted = make_proposal("remote-two-step");
+    not_allowlisted.domain = "engineering";
+    assert(planner.submit(std::move(not_allowlisted), error));
+    const DevAgentApsdsClient unavailable_client(root / "missing-devagent.sock");
+    const auto rejected_delegation =
+        bridge.delegate_workspace_audit("remote-two-step", unavailable_client);
+    assert(rejected_delegation.status == DevAgentIpcStatus::Rejected);
+    const auto rejected_authorization =
+        bridge.authorize_remote_workspace_audit(
+            "remote-two-step", "inspect", unavailable_client);
+    assert(rejected_authorization.status == DevAgentIpcStatus::Rejected);
+
+    auto allowlisted = make_proposal("remote-workspace-audit");
+    allowlisted.domain = "engineering";
+    allowlisted.steps = {{"workspace-audit", "Run bounded read-only workspace audit"}};
+    assert(planner.submit(std::move(allowlisted), error));
+    const auto unavailable_submit =
+        bridge.delegate_workspace_audit("remote-workspace-audit", unavailable_client);
+    assert(unavailable_submit.status == DevAgentIpcStatus::TransportError);
+    const auto unavailable_authorization =
+        bridge.authorize_remote_workspace_audit(
+            "remote-workspace-audit", "workspace-audit", unavailable_client);
+    assert(unavailable_authorization.status == DevAgentIpcStatus::TransportError);
 
     service.stop();
     }

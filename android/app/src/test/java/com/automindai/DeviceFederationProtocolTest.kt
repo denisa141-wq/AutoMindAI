@@ -1,0 +1,88 @@
+package com.automindai
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DeviceFederationProtocolTest {
+    private fun message() = DeviceEnvelope(
+        messageId = "00000000-0000-4000-8000-000000000001",
+        idempotencyKey = "00000000-0000-4000-8000-000000000002",
+        sourceDeviceId = "android-primary",
+        targetDeviceId = "desktop-pc",
+        kind = "event",
+        type = "chat.message",
+        createdAtUnix = 1000,
+        expiresAtUnix = 2000,
+        sequence = 1,
+        capability = "chat.exchange",
+        payload = JSONObject().put("text", "hello")
+    )
+
+    @Test
+    fun validatesWellFormedMessageAndSerializesStableEnvelope() {
+        val value = message()
+        assertNull(DeviceEnvelope.validationError(value, 1500))
+        val json = value.toJson()
+        assertEquals(1, json.getInt("protocol"))
+        assertEquals("android-primary", json.getString("source_device_id"))
+        assertEquals("desktop-pc", json.getString("target_device_id"))
+        assertEquals("chat.exchange", json.getString("capability"))
+        assertEquals("transport-tls-v1", json.getString("payload_encryption"))
+        val decoded = DeviceEnvelope.fromJson(json)
+        assertEquals(value.messageId, decoded?.messageId)
+        assertEquals(value.targetDeviceId, decoded?.targetDeviceId)
+        assertEquals(value.payload.toString(), decoded?.payload?.toString())
+    }
+
+    @Test
+    fun rejectsUnknownCommandsAndCapabilityEscalation() {
+        assertTrue(DeviceEnvelope.validationError(message().copy(type = "shell.exec"), 1500) != null)
+        assertTrue(DeviceEnvelope.validationError(message().copy(capability = "ecu.write"), 1500) != null)
+        assertTrue(DeviceEnvelope.validationError(message().copy(kind = "request"), 1500) != null)
+    }
+
+    @Test
+    fun rejectsExpiredOversizedAndCyclicMessages() {
+        assertTrue(DeviceEnvelope.validationError(message().copy(expiresAtUnix = 1500), 1500) != null)
+        assertTrue(DeviceEnvelope.validationError(message().copy(expiresAtUnix = 1000 + 25 * 60 * 60), 1500) != null)
+        assertTrue(DeviceEnvelope.validationError(message().copy(sequence = 0), 1500) != null)
+        assertTrue(DeviceEnvelope.validationError(message().copy(visitedDevices = listOf("android-primary", "desktop-pc")), 1500) != null)
+        assertTrue(DeviceEnvelope.validationError(message().copy(visitedDevices = listOf("android-primary", "relay", "relay")), 1500) != null)
+        val huge = JSONObject().put("data", "x".repeat(DeviceEnvelope.MAX_PAYLOAD_BYTES))
+        assertTrue(DeviceEnvelope.validationError(message().copy(payload = huge), 1500) != null)
+    }
+
+    @Test
+    fun rejectsInvalidIdentityAndEncryptionMode() {
+        assertTrue(DeviceEnvelope.validationError(message().copy(targetDeviceId = "bad/peer"), 1500) != null)
+        assertTrue(DeviceEnvelope.validationError(message().copy(payloadEncryption = "none"), 1500) != null)
+        assertTrue(DeviceEnvelope.validationError(message().copy(payloadEncryption = "e2e-v1"), 1500) != null)
+        assertFalse(DeviceEnvelope.isDeviceId("../other"))
+    }
+
+    @Test
+    fun routePlannerPrefersOrchestratorThenDirectPeerThenRelay() {
+        val routes = listOf(
+            GatewayRoute("wss://relay.example/ws", GatewayRouteRole.RELAY, "relay", true, true, setOf("device.presence")),
+            GatewayRoute("wss://peer.example/ws", GatewayRouteRole.DIRECT_PEER, "peer", true, true, setOf("device.presence")),
+            GatewayRoute("wss://agent.example/ws", GatewayRouteRole.ORCHESTRATOR, "agent", true, true, setOf("device.presence"))
+        )
+        assertEquals(GatewayRouteRole.ORCHESTRATOR, GatewayRoutePlanner.orderedRoutes(routes, "device.presence").first().role)
+        assertEquals(GatewayRouteRole.DIRECT_PEER, GatewayRoutePlanner.orderedRoutes(routes.filter { it.role != GatewayRouteRole.ORCHESTRATOR }, "device.presence").first().role)
+        assertEquals(GatewayRouteRole.RELAY, GatewayRoutePlanner.orderedRoutes(routes.filter { it.role == GatewayRouteRole.RELAY }, "device.presence").first().role)
+    }
+
+    @Test
+    fun routePlannerRejectsUntrustedUnhealthyAndNonTlsRoutes() {
+        val routes = listOf(
+            GatewayRoute("wss://untrusted.example/ws", GatewayRouteRole.ORCHESTRATOR, "agent", false, true, setOf("device.presence")),
+            GatewayRoute("wss://offline.example/ws", GatewayRouteRole.DIRECT_PEER, "peer", true, false, setOf("device.presence")),
+            GatewayRoute("ws://plain.example/ws", GatewayRouteRole.RELAY, "relay", true, true, setOf("device.presence"))
+        )
+        assertTrue(GatewayRoutePlanner.orderedRoutes(routes, "device.presence").isEmpty())
+    }
+}

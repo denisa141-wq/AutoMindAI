@@ -55,6 +55,7 @@ add_library(automind_core
     src/learning/apsds_planner.cpp
     src/learning/goal_discovery.cpp
     src/learning/apsds_job_bridge.cpp
+    src/learning/devagent_apsds_client.cpp
     src/learning/background_job_store.cpp
     src/learning/background_job_scheduler.cpp
     src/learning/background_job_service.cpp
@@ -74,6 +75,7 @@ add_library(automind_core
     src/security/account_session_coordinator.cpp
     src/sync/sync_event.cpp
     src/sync/durable_sync_queue.cpp
+    src/sync/device_gateway_protocol.cpp
     src/voice/voice_engine.cpp
     src/voice/voice_activity_detector.cpp
     src/voice/viseme_timeline.cpp
@@ -188,6 +190,11 @@ automindai_enable_warnings(automind_core)
 add_executable(automindai src/main.cpp)
 target_link_libraries(automindai PRIVATE automind_core)
 target_compile_definitions(automindai PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
+if(MINGW)
+    # Ship a self-contained executable: do not require MinGW runtime DLLs
+    # (libstdc++-6, libgcc_s_seh-1, libwinpthread-1) on the target machine.
+    target_link_options(automindai PRIVATE -static -static-libgcc -static-libstdc++)
+endif()
 automindai_enable_warnings(automindai)
 
 if(BUILD_TESTING)
@@ -380,6 +387,16 @@ else()
     target_compile_options(apsds_job_bridge_tests PRIVATE -UNDEBUG)
 endif()
 add_test(NAME apsds_job_bridge_tests COMMAND apsds_job_bridge_tests)
+
+add_executable(devagent_apsds_client_tests tests/devagent_apsds_client_tests.cpp)
+target_link_libraries(devagent_apsds_client_tests PRIVATE automind_core)
+automindai_enable_warnings(devagent_apsds_client_tests)
+if(MSVC)
+    target_compile_options(devagent_apsds_client_tests PRIVATE /UNDEBUG)
+else()
+    target_compile_options(devagent_apsds_client_tests PRIVATE -UNDEBUG)
+endif()
+add_test(NAME devagent_apsds_client_tests COMMAND devagent_apsds_client_tests)
 endif()
 add_custom_command(TARGET automindai POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:automindai>/config"
@@ -539,6 +556,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         src/gui/avatar_presentation_bridge.hpp
         src/gui/chat_controller.cpp
         src/gui/chat_controller.hpp
+        src/gui/devagent_control_client.cpp
+        src/gui/devagent_control_client.hpp
         src/gui/tray_controller.cpp
         src/gui/tray_controller.hpp
         src/companion/companion_protocol.cpp
@@ -757,6 +776,22 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_validate_avatar_glb.py
     )
     set_tests_properties(avatar_glb_contract_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(
+        NAME device_gateway_service_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_device_gateway.py
+    )
+    set_tests_properties(device_gateway_service_tests PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    )
+
+    add_test(
+        NAME device_gateway_schema_tests
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_device_gateway_schema.py
+    )
+    set_tests_properties(device_gateway_schema_tests PROPERTIES
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
 

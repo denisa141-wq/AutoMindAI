@@ -111,6 +111,8 @@ android/app/src/main/AndroidManifest.xml
 android/app/src/main/cpp/CMakeLists.txt
 android/app/src/main/cpp/automindai_llama_jni.cpp
 android/app/src/main/java/com/automindai/AndroidAudioIngressContract.kt
+android/app/src/main/java/com/automindai/AndroidModuleInfoActivity.kt
+android/app/src/main/java/com/automindai/AndroidModuleRegistry.kt
 android/app/src/main/java/com/automindai/AndroidPcmAudioRecorder.kt
 android/app/src/main/java/com/automindai/AndroidSpeechPresentationContract.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
@@ -141,6 +143,7 @@ android/app/src/main/res/values/ids.xml
 android/app/src/main/res/values/styles.xml
 android/app/src/main/res/xml/network_security_config.xml
 android/app/src/test/java/com/automindai/AndroidAudioIngressContractTest.kt
+android/app/src/test/java/com/automindai/AndroidModuleRegistryTest.kt
 android/app/src/test/java/com/automindai/AndroidPcmAudioRecorderTest.kt
 android/app/src/test/java/com/automindai/AndroidSpeechPresentationContractTest.kt
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
@@ -160,6 +163,10 @@ android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTes
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeWorkloadControllerTest.kt
 android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
 android/build.gradle.kts
+android/gradle/wrapper/gradle-wrapper.jar
+android/gradle/wrapper/gradle-wrapper.properties
+android/gradlew
+android/gradlew.bat
 android/settings.gradle.kts
 assets/a2f_arkit_to_mhr_v1.json
 assets/anatomical_auxiliary_bones_v1.json
@@ -218,10 +225,14 @@ docs/ANATOMY_SOURCE_COMPARISON_RU.md
 docs/ANDROID_APK_MVP.md
 docs/ANDROID_AUDIO_GATEWAY_DEPLOYMENT_RU.md
 docs/ANDROID_AUDIO_PROTOCOL_V1.md
+docs/ANDROID_AUDIT_2026-12-26.md
+docs/ANDROID_BRIDGE_PLAN_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_EMBEDDED_LLAMA_CPP.md
 docs/ANDROID_FILE_INTEGRITY.md
 docs/ANDROID_HARDWARE_TELEMETRY.md
+docs/ANDROID_NAVIGATION_ROLLBACK_2026-12-26.md
+docs/ANDROID_PROGRESS_2026-12-26.md
 docs/ANDROID_RUNTIME_PROFILE.md
 docs/ANDROID_TTS_HARDENING.md
 docs/ARA_3D_GEN_EXPORT_VALIDATION_RU.md

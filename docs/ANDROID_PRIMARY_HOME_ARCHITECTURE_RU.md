@@ -125,3 +125,7 @@ AutoMindAI DevAgent remains a separate controlled engineering service.
 - GitHub push не выполнен; работа сохранена локально.
 
 Все пункты выше — датированная контрольная точка. Статус изменяется только после фактического теста.
+
+## Federated device network implementation update (2026-12-27)
+
+Android now includes a Device Network configuration screen, persistent installation ID, separately encrypted pairing token, shared protocol-v1 envelope validation, and a WSS client that tries the configured orchestrator first, then trusted direct peers, then a relay. The server-side FastAPI relay is implemented in `tools/device_gateway.py`; it requires a production identity provider and TLS certificate/key and is not deployed yet. See `docs/DEVICE_FEDERATION_ARCHITECTURE_RU.md` and `docs/DEVICE_GATEWAY_DEPLOYMENT_RU.md`.

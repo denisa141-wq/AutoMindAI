@@ -17,8 +17,10 @@
 #include <string>
 #include <utility>
 
+#if defined(_MSC_VER)
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "advapi32.lib")
+#endif
 
 namespace automind::runtime {
 namespace {

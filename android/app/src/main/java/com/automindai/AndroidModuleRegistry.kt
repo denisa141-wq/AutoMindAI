@@ -29,6 +29,7 @@ internal enum class AndroidModuleEntryPoint {
     VOICE_INPUT,
     KNOWLEDGE_LIBRARY,
     AVATAR,
+    DEVICE_NETWORK,
     SETTINGS,
     INFORMATION
 }
@@ -87,9 +88,9 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "sync",
             title = "Синхронизация",
-            description = "Требуется авторизация, долговечная очередь событий и восстановление соединения.",
-            state = AndroidModuleState.INTEGRATION_REQUIRED,
-            entryPoint = AndroidModuleEntryPoint.INFORMATION
+            description = "Общий Device Gateway поддерживает проверку сообщений и резервный выбор маршрута; серверное pairing, discovery и durable Android outbox ещё интегрируются.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.DEVICE_NETWORK
         ),
         AndroidModule(
             id = "settings",

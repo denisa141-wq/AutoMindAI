@@ -20,11 +20,12 @@
 #include <cstring>
 #include <string>
 #include <utility>
+
 #include <vector>
 
-#pragma comment(lib, "setupapi.lib")
-#pragma comment(lib, "uuid.lib")
-#pragma comment(lib, "advapi32.lib")
+
+
+
 
 namespace automind::runtime {
 namespace {

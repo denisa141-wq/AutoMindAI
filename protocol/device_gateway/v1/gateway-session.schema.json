@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://automindai.local/protocol/device_gateway/v1/gateway-session.schema.json",
+  "title": "AutoMindAI Device Gateway session messages",
+  "oneOf": [
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "protocol", "session_id", "device_id", "next_sequence"],
+      "properties": {
+        "type": {"const": "gateway.session.ready"},
+        "protocol": {"const": 1},
+        "session_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$"},
+        "device_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+$"},
+        "next_sequence": {"type": "integer", "minimum": 1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "protocol", "session_id", "message"],
+      "properties": {
+        "type": {"const": "gateway.message"},
+        "protocol": {"const": 1},
+        "session_id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "message": {"$ref": "device-message.schema.json"}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "protocol", "session_id", "message_id", "status", "next_sequence"],
+      "properties": {
+        "type": {"const": "gateway.ack"},
+        "protocol": {"const": 1},
+        "session_id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "message_id": {"type": "string", "format": "uuid"},
+        "status": {"enum": ["delivered", "duplicate", "queued", "offline", "denied"]},
+        "next_sequence": {"type": "integer", "minimum": 1}
+      }
+    },
+    {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "protocol", "session_id", "message"],
+      "properties": {
+        "type": {"const": "gateway.error"},
+        "protocol": {"const": 1},
+        "session_id": {"type": "string", "minLength": 1, "maxLength": 128},
+        "message": {"type": "string", "maxLength": 256}
+      }
+    }
+  ]
+}

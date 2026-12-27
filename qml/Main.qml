@@ -592,6 +592,82 @@ ApplicationWindow {
                             }
                             Text { Layout.fillWidth: true; text: chatController.status; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                             Text { text: chatController.automaticMode ? "Режим определяется автоматически по сообщению" : "Ручной режим: " + interactionModeBox.currentText; color: "#79b9bd"; font.pixelSize: 10 }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 112
+                                radius: 9
+                                color: "#182637"
+                                border.color: chatController.devAgentConfigured ? "#31566a" : "#394654"
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 8
+                                    spacing: 5
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 2
+                                            Text {
+                                                text: "DevAgent · APSDS / IPC"
+                                                color: "#dce8f4"
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: chatController.devAgentStatus
+                                                color: "#91a0b2"
+                                                font.pixelSize: 10
+                                                wrapMode: Text.WordWrap
+                                                maximumLineCount: 2
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+                                        Button {
+                                            text: chatController.devAgentBusy ? "Запрос…" : "Проверить"
+                                            enabled: chatController.devAgentConfigured && !chatController.devAgentBusy
+                                            onClicked: chatController.checkDevAgent()
+                                        }
+                                        Button {
+                                            text: "Цели"
+                                            enabled: chatController.devAgentConfigured && !chatController.devAgentBusy
+                                            onClicked: chatController.listDevAgentGoals()
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+                                        TextField {
+                                            id: devAgentGoalIdField
+                                            Layout.fillWidth: true
+                                            placeholderText: "Goal ID"
+                                            selectByMouse: true
+                                        }
+                                        Button {
+                                            text: "Аудит"
+                                            enabled: chatController.devAgentConfigured && !chatController.devAgentBusy
+                                            onClicked: chatController.requestDevAgentWorkspaceAudit()
+                                        }
+                                        Button {
+                                            text: "Сверить"
+                                            enabled: chatController.devAgentConfigured &&
+                                                     !chatController.devAgentBusy &&
+                                                     devAgentGoalIdField.text.trim().length > 0
+                                            onClicked: chatController.reconcileDevAgentEngineeringGoal(
+                                                devAgentGoalIdField.text.trim())
+                                        }
+                                        Button {
+                                            text: "Одобрить"
+                                            enabled: chatController.devAgentConfigured &&
+                                                     !chatController.devAgentBusy &&
+                                                     devAgentGoalIdField.text.trim().length > 0
+                                            onClicked: chatController.authorizeDevAgentStep(
+                                                devAgentGoalIdField.text.trim(), "workspace-audit")
+                                        }
+                                    }
+                                }
+                            }
                             ListView {
                                 id: chatList
                                 Layout.fillWidth: true

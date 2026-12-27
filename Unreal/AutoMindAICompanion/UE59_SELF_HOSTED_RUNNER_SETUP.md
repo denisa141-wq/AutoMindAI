@@ -28,6 +28,6 @@ Register the runner in **Repository Settings → Actions → Runners → New sel
 4. Requires 126 canonical bones, seven LODs and 117 morph targets.
 5. Packages AutoMindAI Companion for UE 5.9.
 
-The workflow changes the sample project's EngineAssociation to 5.9 only in its temporary checkout. It does not change the committed sample project's UE 5.6 baseline. The importer does not transfer legacy skin weights, rename bones, rebuild the hierarchy or modify source FBX assets.
+The workflow explicitly sets the sample project's EngineAssociation to 5.9 in its temporary checkout. The checked-in sample project also uses 5.9 as its baseline; this runner does not validate UE 5.6. The importer does not transfer legacy skin weights, rename bones, rebuild the hierarchy or modify source FBX assets.
 
 A green job is required before marking UE 5.9 native compatibility as verified. It does not replace visual deformation, retargeting, MetaHuman RigLogic or facial animation review.

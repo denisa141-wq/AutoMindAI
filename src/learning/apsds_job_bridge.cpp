@@ -74,6 +74,127 @@ std::string JobBridge::workspace_for(const std::string& goal_id,
     return encoded.str();
 }
 
+DevAgentIpcResult JobBridge::delegate_workspace_audit(
+    const std::string& goal_id, const DevAgentApsdsClient& client) const {
+    const auto goals = planner_.goals();
+    const auto found = std::find_if(goals.begin(), goals.end(),
+        [&](const Goal& goal) { return goal.proposal.id == goal_id; });
+    if (found == goals.end() || found->status != GoalStatus::Active ||
+        found->proposal.domain != "engineering" ||
+        found->proposal.risk != Risk::InternalReversible ||
+        found->proposal.resource_units != 1U ||
+        found->proposal.priority < 0 || found->proposal.priority > 100 ||
+        found->proposal.steps.size() != 1U ||
+        found->proposal.steps.front().id != "workspace-audit" ||
+        found->proposal.steps.front().requires_approval ||
+        found->proposal.steps.front().approved ||
+        found->proposal.steps.front().completed ||
+        found->proposal.evidence.size() != 1U) {
+        return {DevAgentIpcStatus::Rejected,
+                "Only an active, reversible engineering/workspace-audit goal with evidence can be delegated"};
+    }
+    const auto& evidence = found->proposal.evidence.front();
+    return client.submit_engineering_goal(
+        found->proposal.id, found->proposal.title,
+        static_cast<unsigned>(found->proposal.priority),
+        evidence.source, evidence.observation,
+        found->proposal.steps.front().id,
+        found->proposal.steps.front().description);
+}
+
+DevAgentIpcResult JobBridge::authorize_remote_workspace_audit(
+    const std::string& goal_id, const std::string& step_id,
+    const DevAgentApsdsClient& client) const {
+    if (step_id != "workspace-audit") {
+        return {DevAgentIpcStatus::Rejected,
+                "Remote authorization is restricted to engineering/workspace-audit"};
+    }
+    const auto local_goals = planner_.goals();
+    const auto local = std::find_if(local_goals.begin(), local_goals.end(),
+        [&](const Goal& item) { return item.proposal.id == goal_id; });
+    if (local == local_goals.end() || local->status != GoalStatus::Active ||
+        local->proposal.domain != "engineering" ||
+        local->proposal.risk != Risk::InternalReversible ||
+        local->proposal.resource_units != 1U ||
+        local->proposal.priority < 0 || local->proposal.priority > 100 ||
+        local->proposal.steps.size() != 1U ||
+        local->proposal.steps.front().id != step_id ||
+        local->proposal.steps.front().requires_approval ||
+        local->proposal.steps.front().approved ||
+        local->proposal.steps.front().completed ||
+        local->proposal.evidence.size() != 1U) {
+        return {DevAgentIpcStatus::Rejected,
+                "Authorization requires a matching eligible local engineering/workspace-audit proposal"};
+    }
+    const auto response = client.goals();
+    if (!response.success()) return response;
+    std::vector<DevAgentRemoteGoal> remote_goals;
+    std::string parse_error;
+    if (!DevAgentApsdsClient::parse_goals(response.message, remote_goals, parse_error)) {
+        return {DevAgentIpcStatus::TransportError,
+                "Cannot safely inspect remote Goals response: " + parse_error};
+    }
+    const auto goal = std::find_if(remote_goals.begin(), remote_goals.end(),
+        [&](const DevAgentRemoteGoal& item) { return item.id == goal_id; });
+    if (goal == remote_goals.end() || goal->title != local->proposal.title ||
+        goal->domain != local->proposal.domain || goal->status != "active" ||
+        goal->steps.size() != 1U ||
+        goal->steps.front().id != step_id ||
+        !goal->steps.front().requires_approval ||
+        goal->steps.front().approved || goal->steps.front().completed) {
+        return {DevAgentIpcStatus::Rejected,
+                "Remote goal is absent, not active, already authorized, completed, or outside the allow-list"};
+    }
+    // This method is an explicit authorization action; it is never called by
+    // enqueue_ready_steps() or by the local worker.
+    return client.authorize_step(goal_id, step_id);
+}
+
+DevAgentIpcResult JobBridge::reconcile_remote_workspace_audit(
+    const std::string& goal_id, const DevAgentApsdsClient& client) const {
+    const auto local_goals = planner_.goals();
+    const auto local = std::find_if(local_goals.begin(), local_goals.end(),
+        [&](const Goal& item) { return item.proposal.id == goal_id; });
+    if (local == local_goals.end() || local->status != GoalStatus::Active ||
+        local->proposal.domain != "engineering" ||
+        local->proposal.risk != Risk::InternalReversible ||
+        local->proposal.resource_units != 1U ||
+        local->proposal.priority < 0 || local->proposal.priority > 100 ||
+        local->proposal.steps.size() != 1U ||
+        local->proposal.steps.front().id != "workspace-audit" ||
+        local->proposal.steps.front().requires_approval ||
+        local->proposal.steps.front().approved ||
+        local->proposal.evidence.size() != 1U) {
+        return {DevAgentIpcStatus::Rejected,
+                "Local goal is not an eligible engineering/workspace-audit proposal"};
+    }
+    const auto response = client.goals();
+    if (!response.success()) return response;
+    std::vector<DevAgentRemoteGoal> remote_goals;
+    std::string parse_error;
+    if (!DevAgentApsdsClient::parse_goals(response.message, remote_goals, parse_error)) {
+        return {DevAgentIpcStatus::TransportError,
+                "Cannot safely parse remote Goals during reconciliation: " + parse_error};
+    }
+    const auto remote = std::find_if(remote_goals.begin(), remote_goals.end(),
+        [&](const DevAgentRemoteGoal& item) { return item.id == goal_id; });
+    if (remote == remote_goals.end()) {
+        return {DevAgentIpcStatus::Indeterminate,
+                "No matching remote goal is visible, but Runtime Control v1 cannot prove whether the earlier submit was persisted; do not retry automatically"};
+    }
+    const bool candidate_matches =
+        remote->title == local->proposal.title &&
+        remote->domain == local->proposal.domain &&
+        remote->steps.size() == 1U &&
+        remote->steps.front().id == local->proposal.steps.front().id;
+    if (!candidate_matches) {
+        return {DevAgentIpcStatus::Rejected,
+                "Remote goal ID exists but its visible fields conflict with the local proposal"};
+    }
+    return {DevAgentIpcStatus::Indeterminate,
+            "A remote goal with matching ID/title/domain/step was found. Runtime Control v1 omits evidence, priority and risk, so identity is not proven; do not mark the submit confirmed or retry automatically"};
+}
+
 std::optional<std::size_t> JobBridge::enqueue_ready_steps(std::string* error) {
     if (!registered_) {
         if (error) *error = "Register the APSDS job handler before enqueueing steps";

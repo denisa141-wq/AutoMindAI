@@ -41,6 +41,14 @@ class AndroidModuleRegistryTest {
         )
         assertEquals(
             AndroidModuleState.PARTIAL,
+            AndroidModuleRegistry.find("sync")?.state
+        )
+        assertEquals(
+            AndroidModuleEntryPoint.DEVICE_NETWORK,
+            AndroidModuleRegistry.find("sync")?.entryPoint
+        )
+        assertEquals(
+            AndroidModuleState.PARTIAL,
             AndroidModuleRegistry.find("knowledge")?.state
         )
         assertEquals(

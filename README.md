@@ -90,3 +90,9 @@ The optional Python utility in `tools/backup/` encrypts backup files with AES-25
 The Windows read-only disk inventory script is `tools/hardware/check-smart.ps1`. It queries Windows physical-disk reliability counters and optionally records the smartmontools adapter scan. Missing counters are reported as unavailable, not as a healthy result. Physical SATA/NVMe validation is still required.
 
 These utilities are not yet integrated into the application's automatic backup scheduler or cross-device key-management UI.
+
+### Federated device network
+
+The shared Device Gateway v1 contract and capability allowlist live in `protocol/device_gateway/v1/`. Android is the temporary primary home and includes a WSS client with orchestrator → trusted direct peer → relay failover. The C++ core contains message validation and route selection policy. The production gateway service, pairing/identity provider, peer discovery, Android durable outbox, desktop clients, end-to-end encryption and multi-install integration tests remain unfinished. See `docs/DEVICE_FEDERATION_ARCHITECTURE_RU.md` for the verified implementation boundary.
+
+Device Gateway deployment and identity-provider requirements: `docs/DEVICE_GATEWAY_DEPLOYMENT_RU.md`. The service intentionally refuses startup without a production token verifier and TLS keypair.

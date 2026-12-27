@@ -2,6 +2,7 @@
 
 #include "learning/apsds_planner.hpp"
 #include "learning/background_job_service.hpp"
+#include "learning/devagent_apsds_client.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -37,6 +38,16 @@ public:
     [[nodiscard]] bool register_handler(std::string* error = nullptr);
     [[nodiscard]] std::optional<std::size_t> enqueue_ready_steps(
         std::string* error = nullptr);
+
+    // Explicit remote delegation. Local planner state is never auto-approved or
+    // marked complete from a remote response.
+    [[nodiscard]] DevAgentIpcResult delegate_workspace_audit(
+        const std::string& goal_id, const DevAgentApsdsClient& client) const;
+    [[nodiscard]] DevAgentIpcResult authorize_remote_workspace_audit(
+        const std::string& goal_id, const std::string& step_id,
+        const DevAgentApsdsClient& client) const;
+    [[nodiscard]] DevAgentIpcResult reconcile_remote_workspace_audit(
+        const std::string& goal_id, const DevAgentApsdsClient& client) const;
 
 private:
     [[nodiscard]] BackgroundJobOutcome execute(

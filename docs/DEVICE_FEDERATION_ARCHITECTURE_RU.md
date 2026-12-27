@@ -147,3 +147,38 @@ Android остаётся временной основной пользоват�
 - Android AvatarRelayClient — отдельный клиентский контур для avatar relay; он не реализует peer federation.
 - Общий федеративный gateway, pairing, discovery, peer routing, durable outbox и синхронизация между установками ещё не реализованы.
 - Этот документ фиксирует архитектурные требования и критерии проверки, а не утверждает готовность функций.
+
+## 13. Реализация первого контура (2026-12-27)
+
+Добавлен общий protocol v1 package:
+- `protocol/device_gateway/v1/device-message.schema.json` — строгая JSON Schema оболочки сообщения;
+- `protocol/device_gateway/v1/gateway-session.schema.json` — контракт установления сессии, передачи и ACK;
+- `protocol/device_gateway/v1/capabilities.json` — allowlist возможностей и запрещённых операций.
+
+В C++20 добавлены `src/sync/device_gateway_protocol.*`: проверка версии, идентификаторов, типа/возможности, срока действия, sequence, размера payload, TLS, аутентификации источника, capability grant и циклов маршрутизации. `choose_gateway_route` выбирает orchestrator → direct peer → relay → durable outbox. Это policy/core, не сетевой сервер.
+
+В Android добавлены `DeviceFederationProtocol`, `DeviceFederationClient`, постоянный installation device_id, отдельный AES-GCM Android Keystore alias для pairing token и экран настройки трёх WSS-маршрутов. Клиент пробует trusted orchestrator, затем явно настроенные direct peers и relay. При потере маршрута после установления сессии переходит к следующему кандидату. Gateway выдаёт стартовый `next_sequence`; входящие сообщения проверяются по протоколу, session, target, TTL, sequence, capability/type, idempotency и hop path.
+
+Добавлен `tools/device_gateway.py` — fail-closed FastAPI WebSocket relay. Он требует внедрённый identity provider (`verify` + `authorize_target`), проверяет pairing и capability перед приёмом/маршрутизацией каждого сообщения, повторно валидирует token в сессии, применяет лимит соединений и 120 сообщений/минуту на устройство, ограничивает payload и маршрут, пересылает только доверенным peer того же account и возвращает ACK. Запуск без TLS cert/key и identity provider запрещён. Gateway хранит только живые соединения и краткосрочную дедупликацию в памяти.
+
+Границы текущей реализации:
+- Серверный Device Gateway relay и endpoint WebSocket реализованы, но не развернуты. Реального production identity-provider / pairing issuer ещё нет; без них gateway намеренно закрывает подключения.
+- Ввод endpoint вручную; mDNS/DNS-SD discovery пока не подключён.
+- Текущий Android client использует TLS транспорт и bearer pairing token. E2E encryption не реализовано и `e2e-v1` намеренно отклоняется.
+- Android durable outbox/inbox и гарантированная доставка офлайн ещё не подключены. Серверный relay пересылает только онлайн-получателям и отвечает `offline`, если peer не подключён. Существующий C++ `DurableSyncQueue` относится к подписанным sync events и не считается автоматической очередью нового gateway envelope.
+- Desktop Qt/Windows/Linux peer client и интеграция DevAgent как работающего router ещё не подключены.
+- Прямой fallback клиента работает при недоступности текущего WSS endpoint только для заранее настроенных и доверенных WSS endpoints; message-level retry при ответе `offline` и автоматический mesh discovery пока не подключены.
+- C++ validation core получает результат TLS/auth/capability проверки от внешнего transport/identity слоя; сам по себе не аутентифицирует peer и не парсит JSON payload.
+
+Текущая готовность: общий контракт и policy реализованы; Android client/config UI реализованы; production federation остаётся INTEGRATION_REQUIRED до появления сервера, pairing, durable delivery и multi-install tests.
+
+Дополнительная граница Android v1: соединение пока принадлежит экрану DeviceNetworkActivity и закрывается при уничтожении Activity. Общий app-scoped runtime/foreground service, автопереподключение при запуске приложения и API для модулей (Chat/Knowledge/Avatar/Voice) являются следующим этапом интеграции; сейчас нельзя считать, что все Android-модули уже отправляют события через Gateway.
+
+
+## Android application-scoped module runtime (2026-12-27)
+
+Added `AutoMindAIApplication` and `DeviceFederationRuntime`: a single OkHttp WSS client now belongs to the application process rather than `DeviceNetworkActivity`. The runtime restores a previously paired session on app process startup when encrypted token and explicit WSS routes are configured. Closing the settings screen no longer disconnects the session. Modules subscribe through a typed event bus (`CHAT`, `KNOWLEDGE`, `AVATAR`, `VOICE`, `MODEL`, `SYSTEM`); message types are isolated by module allowlists. Outgoing messages are created with per-session sequence allocation under one lock to prevent concurrent modules creating sequence gaps.
+
+Chat can explicitly send to the configured target device and receive `chat.message`. Avatar state and speech start/end presentation events can be published to that target. Knowledge sync is opt-in and disabled by default; when enabled, local note upserts/tombstones are sent to the configured target and an application-scoped `KnowledgeFederationAdapter` persists incoming notes even when the Knowledge screen is closed. Remote notes are stored with source-device/origin-note identity. SQLite schema v2 adds origin columns and a unique origin index through a data-preserving migration. Transport is TLS only; knowledge note payloads do not have end-to-end encryption.
+
+Chat UI presentation is currently subscribed while `MainActivity` is alive; a durable chat inbox is not yet implemented. Avatar/Voice state events are presentation hints, not streamed audio or full remote avatar replication. The runtime is application-process scoped, not a foreground service. It survives Activity navigation but Android may stop the app process in the background; automatic always-on/background delivery, durable outbox, and offline queue remain future work. A disconnected send is rejected and local knowledge data remains stored.

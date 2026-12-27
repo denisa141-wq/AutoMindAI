@@ -67,13 +67,37 @@ class EncryptedAiSettings(context: Context) {
         return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
     }
 
-    private fun getOrCreateKey(): SecretKey = synchronized(LOCK) {
+    /** Store the federated-device pairing token separately from AI and avatar credentials. */
+    fun saveDeviceGatewayToken(value: String) {
+        if (value.isBlank()) {
+            preferences.edit().remove(GATEWAY_TOKEN_CIPHERTEXT).remove(GATEWAY_TOKEN_IV).apply()
+            return
+        }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(GATEWAY_ALIAS))
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        preferences.edit()
+            .putString(GATEWAY_TOKEN_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(GATEWAY_TOKEN_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .apply()
+    }
+
+    fun readDeviceGatewayToken(): String {
+        val ivValue = preferences.getString(GATEWAY_TOKEN_IV, null) ?: return ""
+        val encryptedValue = preferences.getString(GATEWAY_TOKEN_CIPHERTEXT, null) ?: return ""
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(GATEWAY_ALIAS),
+            GCMParameterSpec(128, Base64.decode(ivValue, Base64.NO_WRAP)))
+        return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
+    }
+
+    private fun getOrCreateKey(keyAlias: String = ALIAS): SecretKey = synchronized(LOCK) {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(ALIAS, null) as? SecretKey) ?: run {
+        (store.getKey(keyAlias, null) as? SecretKey) ?: run {
             val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
             generator.init(
                 KeyGenParameterSpec.Builder(
-                    ALIAS,
+                    keyAlias,
                     KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
                 ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -86,11 +110,14 @@ class EncryptedAiSettings(context: Context) {
 
     private companion object {
         const val ALIAS = "com.automindai.ai.settings.aes.v1"
+        const val GATEWAY_ALIAS = "com.automindai.device.gateway.aes.v1"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val KEY_IV = "api_key_iv"
         const val KEY_CIPHERTEXT = "api_key_ciphertext"
         const val AVATAR_TOKEN_IV = "avatar_relay_token_iv"
         const val AVATAR_TOKEN_CIPHERTEXT = "avatar_relay_token_ciphertext"
+        const val GATEWAY_TOKEN_IV = "device_gateway_token_iv"
+        const val GATEWAY_TOKEN_CIPHERTEXT = "device_gateway_token_ciphertext"
         val LOCK = Any()
     }
 }

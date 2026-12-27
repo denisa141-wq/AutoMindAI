@@ -39,6 +39,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QVariantMap>
+#include <QStringList>
 #include <QUuid>
 #include <QDateTime>
 #include <QPointer>
@@ -125,6 +126,32 @@ ChatController::ChatController(QString configPath, QObject* parent)
     const bool historyLoaded = loadHistory();
 
     QSettings settings(configPath_, QSettings::IniFormat);
+    const auto environment = QProcessEnvironment::systemEnvironment();
+    const bool devAgentEnabled = settings.value(
+        QStringLiteral("devagent.enabled"), false).toBool();
+    QString devAgentExecutable = environment.value(QStringLiteral("AUTOMINDAI_DEVAGENT_EXECUTABLE"));
+    if (devAgentExecutable.trimmed().isEmpty())
+        devAgentExecutable = settings.value(QStringLiteral("devagent.executable")).toString();
+    QString devAgentSocket = environment.value(QStringLiteral("AUTOMINDAI_DEVAGENT_CONTROL_SOCKET"));
+    if (devAgentSocket.trimmed().isEmpty())
+        devAgentSocket = settings.value(QStringLiteral("devagent.control_socket")).toString();
+    if (devAgentEnabled) {
+        devAgentClient_ = std::make_unique<DevAgentControlClient>(
+            devAgentExecutable, devAgentSocket, nullptr);
+        devAgentStatus_ = devAgentClient_->configured()
+            ? QStringLiteral("DevAgent настроен; соединение ещё не проверено.")
+            : QStringLiteral("DevAgent включён, но executable или control socket не настроен.");
+        connect(devAgentClient_.get(), &DevAgentControlClient::busyChanged,
+                this, &ChatController::devAgentStateChanged);
+        connect(devAgentClient_.get(), &DevAgentControlClient::operationFinished,
+                this, [this](const QString& operation, bool success, const QString& output) {
+                    devAgentStatus_ = output;
+                    emit devAgentStateChanged();
+                    emit devAgentOperationFinished(operation, success, output);
+                });
+    } else {
+        devAgentStatus_ = QStringLiteral("DevAgent IPC отключён в конфигурации.");
+    }
     const bool cloudFallbackDefault = settings.value(
         QStringLiteral("ai.allow_cloud_fallback"), false).toBool();
 
@@ -427,7 +454,61 @@ ChatController::ChatController(QString configPath, QObject* parent)
     }
     if (!historyLoaded) setStatus(status_ + QStringLiteral(" Предыдущий файл истории повреждён или недоступен."));
     initializeSelfEvolutionMaintenance();
+    initializeDevAgentApsdsIntegration();
     publishRuntimeHeartbeat(false, true);
+}
+
+void ChatController::initializeDevAgentApsdsIntegration() {
+    using namespace automind::learning::apsds;
+    QSettings settings(configPath_, QSettings::IniFormat);
+    const auto environment = QProcessEnvironment::systemEnvironment();
+    const bool enabled = settings.value(
+        QStringLiteral("devagent.apsds_enabled"), false).toBool();
+    if (!enabled) return;
+    QString socketPath = environment.value(
+        QStringLiteral("AUTOMINDAI_DEVAGENT_CONTROL_SOCKET")).trimmed();
+    if (socketPath.isEmpty())
+        socketPath = settings.value(QStringLiteral("devagent.apsds_socket")).toString().trimmed();
+    if (socketPath.isEmpty())
+        socketPath = settings.value(QStringLiteral("devagent.control_socket")).toString().trimmed();
+    if (socketPath.isEmpty()) {
+        devAgentStatus_ = QStringLiteral("DevAgent APSDS включён, но control socket не задан.");
+        emit devAgentStateChanged();
+        return;
+    }
+    if (!backgroundJobStore_ || !backgroundJobService_ || runtimeStateDirectory_.isEmpty()) {
+        devAgentStatus_ = QStringLiteral("DevAgent APSDS недоступен: локальное хранилище задач не инициализировано.");
+        emit devAgentStateChanged();
+        return;
+    }
+    devAgentApsdsClient_ = std::make_unique<DevAgentApsdsClient>(
+        std::filesystem::path(socketPath.toStdString()));
+    devAgentApsdsPlanner_ = std::make_unique<PlanningEngine>(
+        Policy{{"engineering"}, 1U, 8U},
+        std::filesystem::path(runtimeStateDirectory_.toStdString()) /
+            "devagent-apsds-goals.state");
+    std::string error;
+    if (!devAgentApsdsPlanner_->restore(error)) {
+        devAgentStatus_ = QStringLiteral("DevAgent APSDS planner заблокирован: ") +
+            QString::fromStdString(error);
+        devAgentApsdsPlanner_.reset();
+        devAgentApsdsClient_.reset();
+        emit devAgentStateChanged();
+        return;
+    }
+    // This bridge is intentionally not registered as a background executor.
+    // It only submits, inspects, reconciles and explicitly authorizes remote goals.
+    devAgentApsdsBridge_ = std::make_unique<JobBridge>(
+        *devAgentApsdsPlanner_, *backgroundJobStore_, *backgroundJobService_, 1U,
+        [](const Goal&, const Step&, LearningJobExecution&, std::stop_token) {
+            return BackgroundJobOutcome::failed("Remote DevAgent goals are not locally executable");
+        },
+        [](const Goal&, const Step&, const LearningJob&, std::stop_token, std::string& error) {
+            error = "Remote DevAgent goals require independent remote verification";
+            return false;
+        }, LearningJobKind::CodeAnalysis);
+    devAgentStatus_ = QStringLiteral("Прямой DevAgent APSDS IPC настроен; соединение ещё не проверено.");
+    emit devAgentStateChanged();
 }
 
 void ChatController::initializeSelfEvolutionMaintenance() {
@@ -728,6 +809,20 @@ void ChatController::initializeSelfEvolutionMaintenance() {
 ChatController::~ChatController() {
     runtimeHeartbeatTimer_.stop();
     publishRuntimeHeartbeat(true, false);
+    // APSDS worker owns no UI objects, but uses the controller-owned planner,
+    // bridge and job store. Join it before those members are destroyed.
+    if (devAgentThread_) {
+        auto* worker = devAgentThread_.data();
+        if (worker->isRunning()) {
+            worker->requestInterruption();
+            worker->wait();
+        }
+        // QThread lives in the GUI thread. Its finished->deleteLater event may
+        // still be queued while this destructor blocks that event loop in wait().
+        // Delete explicitly after join so the QThread object cannot leak at shutdown.
+        delete worker;
+        devAgentThread_.clear();
+    }
     if (backgroundJobService_) backgroundJobService_->stop();
     if (auto* app = QCoreApplication::instance()) app->removeEventFilter(this);
     if (thread_ && thread_->isRunning()) {
@@ -903,6 +998,204 @@ QString ChatController::interactionMode() const {
 }
 bool ChatController::automaticMode() const {
     return !engine_ || engine_->automatic_interaction_mode();
+}
+
+bool ChatController::startDevAgentApsdsOperation(
+    QString operation, std::function<std::pair<bool, QString>()> work) {
+    if (!devAgentApsdsClient_ || !work || devAgentApsdsBusy_ ||
+        (devAgentThread_ && devAgentThread_->isRunning())) return false;
+
+    devAgentApsdsBusy_ = true;
+    emit devAgentStateChanged();
+    const QPointer<ChatController> guard(this);
+    auto* worker = QThread::create(
+        [guard, operation, work = std::move(work)]() mutable {
+            std::pair<bool, QString> result;
+            try {
+                result = work();
+            } catch (const std::exception& error) {
+                result = {false, QStringLiteral("DevAgent IPC exception: ") +
+                    QString::fromUtf8(error.what())};
+            } catch (...) {
+                result = {false, QStringLiteral("DevAgent IPC failed with an unknown exception")};
+            }
+            if (!guard) return;
+            QMetaObject::invokeMethod(guard,
+                [guard, operation, result = std::move(result)]() mutable {
+                    if (!guard) return;
+                    guard->devAgentStatus_ = result.second;
+                    guard->devAgentApsdsBusy_ = false;
+                    emit guard->devAgentStateChanged();
+                    emit guard->devAgentOperationFinished(
+                        operation, result.first, result.second);
+                }, Qt::QueuedConnection);
+        });
+    if (!worker) {
+        devAgentApsdsBusy_ = false;
+        devAgentStatus_ = QStringLiteral("Не удалось создать DevAgent IPC worker.");
+        emit devAgentStateChanged();
+        return false;
+    }
+    devAgentThread_ = worker;
+    const QPointer<QThread> workerGuard(worker);
+    connect(worker, &QThread::finished, this, [this, workerGuard]() {
+        if (devAgentThread_ == workerGuard) devAgentThread_.clear();
+        emit devAgentStateChanged();
+    });
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
+    return true;
+}
+
+bool ChatController::devAgentConfigured() const noexcept {
+    return (devAgentApsdsClient_ != nullptr) ||
+        (devAgentClient_ && devAgentClient_->configured());
+}
+
+bool ChatController::devAgentBusy() const noexcept {
+    return devAgentApsdsBusy_ || (devAgentClient_ && devAgentClient_->busy());
+}
+
+QString ChatController::devAgentStatus() const { return devAgentStatus_; }
+
+bool ChatController::checkDevAgent() {
+    if (devAgentApsdsClient_) {
+        auto* client = devAgentApsdsClient_.get();
+        return startDevAgentApsdsOperation(QStringLiteral("status"), [client]() {
+            const auto result = client->status();
+            return std::make_pair(result.success(),
+                QString::fromStdString(result.message));
+        });
+    }
+    return devAgentClient_ && devAgentClient_->requestStatus();
+}
+
+bool ChatController::listDevAgentGoals() {
+    if (devAgentApsdsClient_) {
+        auto* client = devAgentApsdsClient_.get();
+        return startDevAgentApsdsOperation(QStringLiteral("goals"), [client]() {
+            const auto result = client->goals();
+            if (!result.success())
+                return std::make_pair(false, QString::fromStdString(result.message));
+            std::vector<automind::learning::apsds::DevAgentRemoteGoal> goals;
+            std::string parseError;
+            if (!automind::learning::apsds::DevAgentApsdsClient::parse_goals(
+                    result.message, goals, parseError)) {
+                return std::make_pair(false,
+                    QStringLiteral("Ответ Goals отклонён: ") +
+                    QString::fromStdString(parseError));
+            }
+            QStringList lines;
+            lines.reserve(static_cast<qsizetype>(goals.size()));
+            for (const auto& goal : goals) {
+                lines.append(QString::fromStdString(goal.id + " · " + goal.title +
+                    " · " + goal.domain + " · " + goal.status));
+                for (const auto& step : goal.steps) {
+                    lines.append(QStringLiteral("  — ") +
+                        QString::fromStdString(step.id) +
+                        (step.requires_approval
+                            ? (step.approved ? QStringLiteral(" [одобрено]") : QStringLiteral(" [требует одобрения]"))
+                            : QStringLiteral(" [без одобрения]")) +
+                        (step.completed ? QStringLiteral(" [завершено]") : QString()));
+                }
+            }
+            return std::make_pair(true, lines.isEmpty()
+                ? QStringLiteral("DevAgent: активных целей не возвращено.")
+                : lines.join(QLatin1Char('\n')));
+        });
+    }
+    return devAgentClient_ && devAgentClient_->requestGoals();
+}
+
+bool ChatController::authorizeDevAgentStep(const QString& goalId, const QString& stepId) {
+    if (goalId.trimmed().isEmpty() || stepId != QStringLiteral("workspace-audit"))
+        return false;
+    if (devAgentApsdsBridge_ && devAgentApsdsClient_) {
+        auto* bridge = devAgentApsdsBridge_.get();
+        auto* client = devAgentApsdsClient_.get();
+        const auto goal = goalId.toStdString();
+        const auto step = stepId.toStdString();
+        return startDevAgentApsdsOperation(QStringLiteral("authorize"),
+            [bridge, client, goal, step]() {
+                const auto result = bridge->authorize_remote_workspace_audit(
+                    goal, step, *client);
+                return std::make_pair(result.success(),
+                    QString::fromStdString(result.message));
+            });
+    }
+    return devAgentClient_ && devAgentClient_->authorizeStep(goalId, stepId);
+}
+
+bool ChatController::requestDevAgentWorkspaceAudit() {
+    const QString goalId = QStringLiteral("workspace-audit-") +
+        QUuid::createUuid().toString(QUuid::WithoutBraces);
+    return submitDevAgentEngineeringGoal(
+        goalId, QStringLiteral("Workspace audit"), 50,
+        QStringLiteral("chat-ui-explicit-request"),
+        QStringLiteral("Operator explicitly requested a bounded workspace audit through the AutoMindAI interface."),
+        QStringLiteral("workspace-audit"),
+        QStringLiteral("Run the allow-listed, read-only engineering workspace audit; do not execute arbitrary shell commands."));
+}
+
+bool ChatController::reconcileDevAgentEngineeringGoal(const QString& goalId) {
+    if (!devAgentApsdsBridge_ || !devAgentApsdsClient_ || goalId.trimmed().isEmpty())
+        return false;
+    auto* bridge = devAgentApsdsBridge_.get();
+    auto* client = devAgentApsdsClient_.get();
+    const auto goal = goalId.toStdString();
+    return startDevAgentApsdsOperation(QStringLiteral("reconcile"),
+        [bridge, client, goal]() {
+            const auto result = bridge->reconcile_remote_workspace_audit(goal, *client);
+            return std::make_pair(result.success(),
+                QString::fromStdString(result.message));
+        });
+}
+
+bool ChatController::submitDevAgentEngineeringGoal(
+    const QString& goalId, const QString& title, int priority,
+    const QString& evidenceSource, const QString& evidence,
+    const QString& stepId, const QString& stepDescription) {
+    if (goalId.trimmed().isEmpty() || title.trimmed().isEmpty() ||
+        evidenceSource.trimmed().isEmpty() || evidence.trimmed().isEmpty() ||
+        stepId != QStringLiteral("workspace-audit") ||
+        stepDescription.trimmed().isEmpty() || priority < 0 || priority > 100) {
+        devAgentStatus_ = QStringLiteral("Отклонено: разрешена только корректная engineering/workspace-audit заявка.");
+        emit devAgentStateChanged();
+        return false;
+    }
+    if (devAgentApsdsBridge_ && devAgentApsdsPlanner_ && devAgentApsdsClient_) {
+        using namespace automind::learning::apsds;
+        Proposal proposal;
+        proposal.id = goalId.toStdString();
+        proposal.title = title.toStdString();
+        proposal.domain = "engineering";
+        proposal.priority = priority;
+        proposal.resource_units = 1U;
+        proposal.risk = Risk::InternalReversible;
+        proposal.evidence.push_back({evidenceSource.toStdString(), evidence.toStdString()});
+        proposal.steps.push_back({stepId.toStdString(), stepDescription.toStdString()});
+        auto* planner = devAgentApsdsPlanner_.get();
+        auto* bridge = devAgentApsdsBridge_.get();
+        auto* client = devAgentApsdsClient_.get();
+        const auto goal = goalId.toStdString();
+        const auto displayGoalId = goalId;
+        return startDevAgentApsdsOperation(QStringLiteral("submit"),
+            [planner, bridge, client, goal, displayGoalId,
+             proposal = std::move(proposal)]() mutable {
+                std::string error;
+                if (!planner->submit(std::move(proposal), error)) {
+                    return std::make_pair(false,
+                        QStringLiteral("Локальная APSDS заявка отклонена: ") +
+                        QString::fromStdString(error));
+                }
+                const auto result = bridge->delegate_workspace_audit(goal, *client);
+                return std::make_pair(result.success(),
+                    QStringLiteral("Goal ID: ") + displayGoalId +
+                    QStringLiteral(" · ") + QString::fromStdString(result.message));
+            });
+    }
+    return devAgentClient_ && devAgentClient_->submitEngineeringGoal(
+        goalId, title, priority, evidenceSource, evidence, stepId, stepDescription);
 }
 
 QVariantList ChatController::memoryRecords(const QString& query) const {

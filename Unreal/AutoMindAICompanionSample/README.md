@@ -1,10 +1,10 @@
-# AutoMindAI Companion Sample (UE 5.6)
+# AutoMindAI Companion Sample (UE 5.9 baseline; plugin compatibility: UE 5.0-5.9)
 
 Minimal C++ project for validating the Unreal Companion plugin and its Qt WebSocket link. It spawns a primitive test avatar, floor and camera at runtime; no MetaHuman or external mesh is required.
 
 ## Setup
 
-1. Install Unreal Engine 5.6 or newer with the C++ toolchain.
+1. Install Unreal Engine 5.9 with the C++ toolchain for the checked-in sample baseline. To validate UE 5.6, use a disposable project copy with EngineAssociation set to 5.6 and run the native Editor build there.
 2. Copy the complete `Unreal/AutoMindAICompanion` plugin folder from this repository into `Unreal/AutoMindAICompanionSample/Plugins/AutoMindAICompanion`.
 3. Right-click `AutoMindAICompanionSample.uproject` and generate IDE project files.
 4. Build target `AutoMindAICompanionSampleEditor` in Development Editor configuration.

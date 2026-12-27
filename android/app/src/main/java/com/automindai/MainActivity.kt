@@ -21,6 +21,8 @@ import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
+import com.automindai.DeviceFederationModule
+import com.automindai.DeviceFederationRuntime
 import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
@@ -30,6 +32,7 @@ import com.automindai.runtime.AndroidRuntimeWorkloadController
 import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.ecu.EcuBinaryInspectorActivity
+import com.automindai.network.DeviceNetworkActivity
 import com.automindai.runtime.selectAndroidRuntimeProfile
 import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
@@ -91,6 +94,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Volatile private var lastMoodState = ConversationMoodAnalyzer.State()
     private lateinit var settings: EncryptedAiSettings
     private lateinit var socket: ChatSocketClient
+    private lateinit var federation: DeviceFederationRuntime
+    private val federationSubscriptions = mutableListOf<AutoCloseable>()
     private val avatarRelay = AvatarRelayClient(
         onState = { state -> mainHandler.post {
             if (::avatarRelayStatus.isInitialized) avatarRelayStatus.text = state
@@ -105,7 +110,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val voiceOutput = VoiceOutput(object : VoiceOutput.Listener {
         override fun onUtteranceStarted(utterance: VoiceOutput.UtteranceStart) {
             // A new TTS generation interrupts any previous avatar speech turn.
-            activeAvatarTurn.getAndSet(null)?.let { avatarRelay.sendSpeechEnded(it) }
+            activeAvatarTurn.getAndSet(null)?.let {
+                avatarRelay.sendSpeechEnded(it)
+                publishFederatedVoiceEvent("speech.ended", it)
+            }
             pendingAvatarTurn.set("android-${utterance.requestId}")
         }
 
@@ -113,13 +121,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val turnId = pendingAvatarTurn.getAndSet(null) ?: "android-$requestId"
             if (activeAvatarTurn.compareAndSet(null, turnId)) {
                 avatarRelay.sendSpeechStarted(turnId, System.currentTimeMillis())
+                publishFederatedVoiceEvent("speech.started", turnId)
                 publishAvatarState("speaking")
             }
         }
 
         override fun onSpeakingChanged(speaking: Boolean) {
             if (!speaking) {
-                activeAvatarTurn.getAndSet(null)?.let { avatarRelay.sendSpeechEnded(it) }
+                activeAvatarTurn.getAndSet(null)?.let {
+                    avatarRelay.sendSpeechEnded(it)
+                    publishFederatedVoiceEvent("speech.ended", it)
+                }
                 pendingAvatarTurn.set(null)
                 publishAvatarState("idle")
             }
@@ -146,6 +158,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             java.io.File(filesDir, "models/automindai.gguf")
         ) { EmbeddedLlamaRuntime() }
         buildInterface()
+        federation = (application as AutoMindAIApplication).deviceFederation
+        federationSubscriptions += federation.subscribe(DeviceFederationModule.CHAT) { event ->
+            val incomingText = event.payload.optString("text").take(20_000)
+            if (incomingText.isNotBlank()) {
+                output.text = "Сообщение от ${event.sourceDeviceId}:\n\n$incomingText"
+            }
+        }
+        federationSubscriptions += federation.subscribe(DeviceFederationModule.AVATAR) { event ->
+            val state = event.payload.optString("state").take(32)
+            if (::emotionStatus.isInitialized && state.isNotBlank()) {
+                emotionStatus.text = "Состояние аватара удалённого устройства: $state"
+            }
+        }
+        federationSubscriptions += federation.subscribe(DeviceFederationModule.VOICE) { event ->
+            if (::emotionStatus.isInitialized) {
+                emotionStatus.text = when (event.type) {
+                    "speech.started" -> "На удалённом устройстве началась речь."
+                    "speech.ended" -> "На удалённом устройстве речь завершена."
+                    else -> emotionStatus.text
+                }
+            }
+        }
 
         socket = ChatSocketClient(
             onState = { state -> runOnUiThread { wsStatus.text = state } },
@@ -324,6 +358,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             openSettingsPanel?.invoke()
                             output.text = "3D-аватар\nПодключение выполняется через защищённый avatar relay.\n${module.description}"
                         }
+                        AndroidModuleEntryPoint.DEVICE_NETWORK ->
+                            startActivity(Intent(this@MainActivity, DeviceNetworkActivity::class.java))
                         AndroidModuleEntryPoint.SETTINGS -> {
                             openSettingsPanel?.invoke()
                             output.text = "Настройки и подключения\nПанель настроек раскрыта."
@@ -491,8 +527,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { if (::socket.isInitialized) socket.disconnect() }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         settingsContent.addView(wsButtons)
-        wsMessage = field(settingsContent, "Сообщение WebSocket", "")
+        wsMessage = field(settingsContent, "Сообщение WebSocket / выбранному устройству", "")
         action(settingsContent, "Отправить через WebSocket") { sendToSocket() }
+        action(settingsContent, "Отправить через федеративную сеть на выбранное устройство") {
+            val text = wsMessage.text.toString().trim()
+            if (text.isBlank()) {
+                output.text = "Введите сообщение для отправки."
+            } else {
+                val sent = federation.sendToConfiguredTarget(
+                    DeviceFederationModule.CHAT,
+                    "chat.message",
+                    JSONObject().put("text", text).put("conversation_id", "android")
+                        .put("sent_at", System.currentTimeMillis())
+                )
+                output.text = if (sent) "Сообщение принято локальным WebSocket-клиентом федеративной сети. Доставка ожидает ACK Gateway."
+                    else "Федеративная сеть не подключена или не задан целевой Device ID."
+                if (sent) wsMessage.text.clear()
+            }
+        }
 
         label(settingsContent, "3D-аватар • защищённый мобильный relay", 16f, white, true)
         label(settingsContent, "Нужен отдельный WSS-шлюз с проверкой bearer-токена. Локальный UE5-порт сюда не подходит.", 12f, muted)
@@ -580,6 +632,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun publishAvatarState(activity: String) {
         avatarRelay.sendState(activity, lastMoodState)
+        if (::federation.isInitialized) {
+            federation.sendToConfiguredTarget(
+                DeviceFederationModule.AVATAR,
+                "avatar.state",
+                JSONObject().put("state", activity.take(32))
+                    .put("emotion", lastMoodState.dominant().take(32))
+                    .put("updated_at", System.currentTimeMillis())
+            )
+        }
+    }
+
+    private fun publishFederatedVoiceEvent(type: String, turnId: String) {
+        if (!::federation.isInitialized) return
+        federation.sendToConfiguredTarget(
+            DeviceFederationModule.VOICE,
+            type,
+            JSONObject().put("turn_id", turnId.take(128)).put("timestamp", System.currentTimeMillis())
+        )
     }
 
     private fun connectAvatarRelay() {
@@ -825,6 +895,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         if (::runtimeMonitor.isInitialized) runtimeMonitor.close()
+        federationSubscriptions.forEach { runCatching { it.close() } }
+        federationSubscriptions.clear()
         if (::socket.isInitialized) socket.disconnect()
         avatarRelay.disconnect()
         ttsReady = false
