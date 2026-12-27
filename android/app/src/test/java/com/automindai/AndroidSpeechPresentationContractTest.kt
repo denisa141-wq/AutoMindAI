@@ -107,4 +107,39 @@ class AndroidSpeechPresentationContractTest {
             )
         }
     }
+    @Test
+    fun encodesAllEightBoundedEmotionChannelsAndActivity() {
+        val message = AndroidSpeechPresentationContract.avatarState(
+            "mobile-session", 12, "thinking",
+            AndroidSpeechPresentationContract.EmotionChannels(
+                joy = 0.1f, sadness = 0.2f, surprise = 0.3f, empathy = 0.4f,
+                interest = 0.5f, fatigue = 0.6f, motivation = 0.7f, curiosity = 0.8f
+            )
+        )
+        assertEquals("avatar.state", message.getString("type"))
+        assertEquals("thinking", message.getJSONObject("payload").getString("activity"))
+        val emotion = message.getJSONObject("payload").getJSONObject("emotion")
+        assertEquals(8, emotion.length())
+        assertEquals(0.8, emotion.getDouble("curiosity"), 0.0001)
+    }
+
+    @Test
+    fun rejectsInvalidAvatarActivityAndEmotionValues() {
+        assertThrows(IllegalArgumentException::class.java) {
+            AndroidSpeechPresentationContract.avatarState(
+                "session", 1, "driving", AndroidSpeechPresentationContract.EmotionChannels()
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            AndroidSpeechPresentationContract.avatarState(
+                "session", 1, "idle", AndroidSpeechPresentationContract.EmotionChannels(joy = Float.NaN)
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            AndroidSpeechPresentationContract.avatarState(
+                "session", 1, "idle", AndroidSpeechPresentationContract.EmotionChannels(fatigue = 1.1f)
+            )
+        }
+    }
+
 }

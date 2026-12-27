@@ -32,12 +32,20 @@ class AndroidModuleRegistryTest {
     @Test
     fun incompleteFeaturesAreNotReportedAsReady() {
         assertEquals(
-            AndroidModuleState.PLANNED,
+            AndroidModuleState.PARTIAL,
             AndroidModuleRegistry.find("avatar")?.state
         )
         assertEquals(
-            AndroidModuleState.INTEGRATION_REQUIRED,
+            AndroidModuleEntryPoint.AVATAR,
+            AndroidModuleRegistry.find("avatar")?.entryPoint
+        )
+        assertEquals(
+            AndroidModuleState.PARTIAL,
             AndroidModuleRegistry.find("knowledge")?.state
+        )
+        assertEquals(
+            AndroidModuleEntryPoint.KNOWLEDGE_LIBRARY,
+            AndroidModuleRegistry.find("knowledge")?.entryPoint
         )
         assertEquals(
             AndroidModuleState.PARTIAL,

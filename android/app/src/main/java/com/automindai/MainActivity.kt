@@ -68,6 +68,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var wsEndpoint: EditText
     private lateinit var wsMessage: EditText
     private lateinit var wsStatus: TextView
+    private lateinit var avatarRelayEndpoint: EditText
+    private lateinit var avatarRelayToken: EditText
+    private lateinit var avatarRelayStatus: TextView
     private lateinit var output: TextView
     private lateinit var hardwareSummary: TextView
     private lateinit var runtimeMonitor: AndroidRuntimeMonitor
@@ -85,9 +88,48 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
     private val moodAnalyzer = ConversationMoodAnalyzer()
+    @Volatile private var lastMoodState = ConversationMoodAnalyzer.State()
     private lateinit var settings: EncryptedAiSettings
     private lateinit var socket: ChatSocketClient
-    private val voiceOutput = VoiceOutput()
+    private val avatarRelay = AvatarRelayClient(
+        onState = { state -> mainHandler.post {
+            if (::avatarRelayStatus.isInitialized) avatarRelayStatus.text = state
+        } },
+        onSessionReady = { mainHandler.post { publishAvatarState("idle") } },
+        onError = { error -> mainHandler.post {
+            if (::output.isInitialized) output.text = "Avatar relay: $error"
+        } }
+    )
+    private val activeAvatarTurn = AtomicReference<String?>(null)
+    private val pendingAvatarTurn = AtomicReference<String?>(null)
+    private val voiceOutput = VoiceOutput(object : VoiceOutput.Listener {
+        override fun onUtteranceStarted(utterance: VoiceOutput.UtteranceStart) {
+            // A new TTS generation interrupts any previous avatar speech turn.
+            activeAvatarTurn.getAndSet(null)?.let { avatarRelay.sendSpeechEnded(it) }
+            pendingAvatarTurn.set("android-${utterance.requestId}")
+        }
+
+        override fun onPlaybackStarted(requestId: Long) {
+            val turnId = pendingAvatarTurn.getAndSet(null) ?: "android-$requestId"
+            if (activeAvatarTurn.compareAndSet(null, turnId)) {
+                avatarRelay.sendSpeechStarted(turnId, System.currentTimeMillis())
+                publishAvatarState("speaking")
+            }
+        }
+
+        override fun onSpeakingChanged(speaking: Boolean) {
+            if (!speaking) {
+                activeAvatarTurn.getAndSet(null)?.let { avatarRelay.sendSpeechEnded(it) }
+                pendingAvatarTurn.set(null)
+                publishAvatarState("idle")
+            }
+        }
+
+        override fun onError(message: String) {
+            pendingAvatarTurn.set(null)
+            if (::output.isInitialized) mainHandler.post { output.text = message }
+        }
+    })
     @Volatile private var tts: TextToSpeech? = null
     @Volatile private var ttsInitStatus: Int? = null
     @Volatile private var ttsReady = false
@@ -276,6 +318,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             output.text = "Голосовой ввод\nСистемное распознавание русского языка."
                             startSpeechInput()
                         }
+                        AndroidModuleEntryPoint.KNOWLEDGE_LIBRARY ->
+                            startActivity(Intent(this@MainActivity, com.automindai.knowledge.KnowledgeLibraryActivity::class.java))
+                        AndroidModuleEntryPoint.AVATAR -> {
+                            openSettingsPanel?.invoke()
+                            output.text = "3D-аватар\nПодключение выполняется через защищённый avatar relay.\n${module.description}"
+                        }
                         AndroidModuleEntryPoint.SETTINGS -> {
                             openSettingsPanel?.invoke()
                             output.text = "Настройки и подключения\nПанель настроек раскрыта."
@@ -298,7 +346,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val assistant = card(root, 18)
         label(assistant, "ЦИФРОВОЙ АССИСТЕНТ", 12f, cyan, true)
         val avatar = TextView(this).apply {
-            text = "AutoMindAI\n3D-АВАТАР"
+            text = "AutoMindAI\n3D-АВАТАР\nRELAY НЕ ПОДКЛЮЧЁН"
             gravity = Gravity.CENTER
             textSize = 25f
             setTextColor(white)
@@ -312,7 +360,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         assistant.addView(avatar, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        label(assistant, "Режим аватара определяется общим runtime. 3D-рендер подключается через существующий avatar pipeline.", 12f, muted)
+        label(assistant, "В APK пока нет UE5 3D runtime. Для передачи эмоций и речи требуется авторизованный WSS relay; фактический рендер выполняется отдельным UE5 companion.", 12f, muted)
         emotionStatus = TextView(this).apply {
             text = "Оценка настроения: ожидаю сообщение"
             textSize = 12f
@@ -445,6 +493,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         settingsContent.addView(wsButtons)
         wsMessage = field(settingsContent, "Сообщение WebSocket", "")
         action(settingsContent, "Отправить через WebSocket") { sendToSocket() }
+
+        label(settingsContent, "3D-аватар • защищённый мобильный relay", 16f, white, true)
+        label(settingsContent, "Нужен отдельный WSS-шлюз с проверкой bearer-токена. Локальный UE5-порт сюда не подходит.", 12f, muted)
+        avatarRelayEndpoint = field(settingsContent, "Avatar relay WSS URL", "")
+        avatarRelayEndpoint.hint = "wss://server.example/mobile/avatar/ws"
+        avatarRelayToken = field(settingsContent, "Avatar relay bearer token (Android Keystore)", "")
+        avatarRelayToken.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        avatarRelayStatus = TextView(this).apply {
+            text = "Аватар не подключён"
+            textSize = 12f
+            setTextColor(muted)
+        }
+        settingsContent.addView(avatarRelayStatus)
+        action(settingsContent, "Подключить 3D-аватар") { connectAvatarRelay() }
+        action(settingsContent, "Отключить 3D-аватар") { avatarRelay.disconnect() }
+        label(settingsContent, "Пока передаются только состояние, эмоции и начало/окончание речи. Точная синхронизация viseme требует аудиотаймингов от TTS.", 12f, muted)
         label(settingsContent, "Диагностика устройства отображается в карточке мониторинга.", 12f, muted)
         settingsPanel.addView(settingsContent)
 
@@ -489,7 +553,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     { "Backend: ${it.backend}\n\n${it.text}" },
                     { "Ассистент временно недоступен. Проверьте подключение в разделе диагностики." }
                 )
-                result.getOrNull()?.let { speak(it.text) }
+                result.fold(
+                    { reply ->
+                        speak(reply.text)
+                        if (!ttsReady) publishAvatarState("idle")
+                    },
+                    { publishAvatarState("error") }
+                )
             }
         }
         if (!accepted) {
@@ -498,12 +568,39 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /** Estimate conversational tone locally; the authenticated companion host remains the avatar-state authority. */
+    /** Estimate conversational tone locally; publish only bounded presentation hints to the authenticated relay. */
     private fun applyConversationMood(userText: String) {
         val state = moodAnalyzer.update(userText)
+        lastMoodState = state
         if (::emotionStatus.isInitialized) {
             emotionStatus.text = "Оценка настроения: ${state.dominant()} • локальный анализ"
         }
+        publishAvatarState("thinking")
+    }
+
+    private fun publishAvatarState(activity: String) {
+        avatarRelay.sendState(activity, lastMoodState)
+    }
+
+    private fun connectAvatarRelay() {
+        val endpoint = avatarRelayEndpoint.text.toString().trim()
+        val enteredToken = avatarRelayToken.text.toString()
+        val token = if (enteredToken.isNotBlank()) enteredToken else
+            runCatching { settings.readAvatarRelayToken() }.getOrDefault("")
+        if (token.isBlank()) {
+            output.text = "Для подключения аватара нужен bearer-токен, выданный сервером relay."
+            return
+        }
+        if (!AvatarRelayClient.isValidBearerToken(token)) {
+            output.text = "Bearer-токен avatar relay имеет неверный формат."
+            return
+        }
+        if (enteredToken.isNotBlank()) {
+            runCatching { settings.saveAvatarRelayToken(enteredToken) }
+                .onFailure { output.text = "Не удалось сохранить токен avatar relay в Android Keystore."; return }
+            avatarRelayToken.text.clear()
+        }
+        avatarRelay.connect(endpoint, token)
     }
 
     private fun connectToServer() {
@@ -540,6 +637,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), AUDIO_PERMISSION_REQUEST)
             return
         }
+        publishAvatarState("listening")
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
@@ -565,6 +663,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (requestCode == SPEECH_REQUEST && resultCode == RESULT_OK) {
             val recognized = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             if (!recognized.isNullOrBlank()) message.setText(recognized)
+            publishAvatarState("idle")
+        } else if (requestCode == SPEECH_REQUEST) {
+            publishAvatarState("idle")
         }
     }
 
@@ -725,6 +826,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onDestroy() {
         if (::runtimeMonitor.isInitialized) runtimeMonitor.close()
         if (::socket.isInitialized) socket.disconnect()
+        avatarRelay.disconnect()
         ttsReady = false
         voiceOutput.close()
         tts?.shutdown()

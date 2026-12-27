@@ -27,6 +27,8 @@ internal enum class AndroidModuleEntryPoint {
     ECU_BINARY_INSPECTOR,
     CHAT,
     VOICE_INPUT,
+    KNOWLEDGE_LIBRARY,
+    AVATAR,
     SETTINGS,
     INFORMATION
 }
@@ -64,9 +66,9 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "knowledge",
             title = "База знаний",
-            description = "Локальная и серверная семантическая память; требуется интеграция хранилища.",
-            state = AndroidModuleState.INTEGRATION_REQUIRED,
-            entryPoint = AndroidModuleEntryPoint.INFORMATION
+            description = "Локальные заметки с сохранением в приватной SQLite-базе и поиском по словам. Семантический поиск и синхронизация ещё не подключены.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.KNOWLEDGE_LIBRARY
         ),
         AndroidModule(
             id = "voice",
@@ -78,9 +80,9 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "avatar",
             title = "3D-аватар",
-            description = "Пользовательский 3D runtime и синхронизация мимики/голоса ещё не интегрированы.",
-            state = AndroidModuleState.PLANNED,
-            entryPoint = AndroidModuleEntryPoint.INFORMATION
+            description = "Мобильный клиент avatar relay передаёт состояние, эмоции и события речи. Серверный relay и рендер UE5 на Android ещё не подключены.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.AVATAR
         ),
         AndroidModule(
             id = "sync",

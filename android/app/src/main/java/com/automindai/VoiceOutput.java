@@ -21,6 +21,8 @@ public final class VoiceOutput {
         default void onSpeakingChanged(boolean speaking) {}
         default void onTextRange(String fragment) {}
         default void onUtteranceStarted(UtteranceStart utterance) {}
+        /** Called only when Android TTS reports that audio playback actually starts. */
+        default void onPlaybackStarted(long requestId) {}
         default void onError(String message) {}
     }
 
@@ -73,7 +75,10 @@ public final class VoiceOutput {
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String utteranceId) {
                     RequestState state = parts.get(utteranceId);
-                    if (isCurrent(state)) dispatchCurrent(state, () -> listener.onSpeakingChanged(true));
+                    if (isCurrent(state)) dispatchCurrent(state, () -> {
+                        listener.onPlaybackStarted(state.generation);
+                        listener.onSpeakingChanged(true);
+                    });
                 }
 
                 @Override public void onRangeStart(String utteranceId, int start, int end, int frame) {
@@ -158,7 +163,6 @@ public final class VoiceOutput {
         }
         dispatchCurrent(generation, () -> {
             listener.onUtteranceStarted(new UtteranceStart(generation, fullText, estimateDurationMs(fullText)));
-            listener.onSpeakingChanged(true);
         });
 
         for (int i = 0; i < chunks.size(); i++) {

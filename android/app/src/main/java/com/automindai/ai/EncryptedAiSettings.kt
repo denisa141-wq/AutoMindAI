@@ -40,6 +40,33 @@ class EncryptedAiSettings(context: Context) {
         return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
     }
 
+    /** Store the mobile avatar relay bearer token separately from the model API key. */
+    fun saveAvatarRelayToken(value: String) {
+        if (value.isBlank()) {
+            preferences.edit().remove(AVATAR_TOKEN_CIPHERTEXT).remove(AVATAR_TOKEN_IV).apply()
+            return
+        }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        preferences.edit()
+            .putString(AVATAR_TOKEN_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(AVATAR_TOKEN_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .apply()
+    }
+
+    fun readAvatarRelayToken(): String {
+        val ivValue = preferences.getString(AVATAR_TOKEN_IV, null) ?: return ""
+        val encryptedValue = preferences.getString(AVATAR_TOKEN_CIPHERTEXT, null) ?: return ""
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            getOrCreateKey(),
+            GCMParameterSpec(128, Base64.decode(ivValue, Base64.NO_WRAP))
+        )
+        return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
+    }
+
     private fun getOrCreateKey(): SecretKey = synchronized(LOCK) {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(ALIAS, null) as? SecretKey) ?: run {
@@ -62,6 +89,8 @@ class EncryptedAiSettings(context: Context) {
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val KEY_IV = "api_key_iv"
         const val KEY_CIPHERTEXT = "api_key_ciphertext"
+        const val AVATAR_TOKEN_IV = "avatar_relay_token_iv"
+        const val AVATAR_TOKEN_CIPHERTEXT = "avatar_relay_token_ciphertext"
         val LOCK = Any()
     }
 }

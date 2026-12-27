@@ -4,11 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Android-side encoder for the existing Qt -> Unreal speech presentation protocol.
- *
- * This class deliberately does not open a socket or invent an Android-to-Unreal
- * transport. A caller must supply an authenticated companion session and a
- * monotonically increasing sequence number.
+ * Android-side encoder for the versioned avatar presentation event contract.
+ * Transport authentication and session assignment belong to AvatarRelayClient;
+ * this codec only creates bounded presentation events for an authenticated relay.
  */
 internal object AndroidSpeechPresentationContract {
     const val PROTOCOL_VERSION = 1
@@ -32,6 +30,47 @@ internal object AndroidSpeechPresentationContract {
         val viseme: String,
         val weight: Float
     )
+
+    data class EmotionChannels(
+        val joy: Float = 0f,
+        val sadness: Float = 0f,
+        val surprise: Float = 0f,
+        val empathy: Float = 0f,
+        val interest: Float = 0f,
+        val fatigue: Float = 0f,
+        val motivation: Float = 0f,
+        val curiosity: Float = 0f
+    )
+
+    fun avatarState(
+        sessionId: String,
+        sequence: Long,
+        activity: String,
+        emotion: EmotionChannels
+    ): JSONObject {
+        require(activity in setOf("idle", "listening", "thinking", "speaking", "interrupted", "error")) {
+            "Unsupported avatar activity"
+        }
+        val channels = linkedMapOf(
+            "joy" to emotion.joy,
+            "sadness" to emotion.sadness,
+            "surprise" to emotion.surprise,
+            "empathy" to emotion.empathy,
+            "interest" to emotion.interest,
+            "fatigue" to emotion.fatigue,
+            "motivation" to emotion.motivation,
+            "curiosity" to emotion.curiosity
+        )
+        channels.forEach { (name, value) ->
+            require(value.isFinite() && value in 0f..1f) { "Emotion channel $name must be finite and in [0,1]" }
+        }
+        val encodedEmotion = JSONObject()
+        channels.forEach { (name, value) -> encodedEmotion.put(name, value.toDouble()) }
+        return envelope(
+            "avatar.state", sessionId, sequence,
+            JSONObject().put("activity", activity).put("emotion", encodedEmotion)
+        )
+    }
 
     fun speechStarted(
         sessionId: String,
