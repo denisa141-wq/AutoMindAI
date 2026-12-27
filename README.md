@@ -58,8 +58,8 @@ When the Qt Quick components are available, CMake creates `automindai_gui`. When
 The complete C++20 DevAgent source, tests, Linux installer and systemd unit are included under `devagent/`. It remains a separate process with its own scheduler, durable state, resource governor, runtime control socket and restricted build/test engine; it is not loaded into the AutoMindAI process. The default is OFF so Android and lightweight application builds do not acquire server dependencies. On a supported Linux/desktop host with SQLite development files installed, enable it explicitly:
 
 ```bash
-cmake -S . -B build-devagent -DCMAKE_BUILD_TYPE=Release \\
-  -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_DEVAGENT=ON \\
+cmake -S . -B build-devagent -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_DEVAGENT=ON \
   -DAUTOMINDAI_BUILD_TESTS=ON
 cmake --build build-devagent --parallel 1
 ctest --test-dir build-devagent --output-on-failure --parallel 1

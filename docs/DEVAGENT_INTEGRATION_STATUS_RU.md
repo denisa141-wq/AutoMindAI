@@ -233,9 +233,20 @@ server и IPC client. Добавленные fault-injection тесты прис
 ## Локальное объединение исходников на сервере — 2026-12-27
 
 - Незакоммиченные изменения AutoMindAI и DevAgent сохранены в `/home/ubuntu/automindai-local-merge-backup-20261227/` (отдельные patch, архив untracked-файлов, status и исходный HEAD для каждого репозитория).
-- В `AutoMindAI-DevAgent` ветка `feature/server-auto-installer` fast-forward-слита в локальную `main`; текущая вершина DevAgent — `4be5303`. Ветка содержит полный исходный проект, включая APSDS, runtime, scheduler, resource monitor, audit log, sandbox executors, Build/Test Engine, tests, deploy installer и systemd unit.
+- В `AutoMindAI-DevAgent` ветка `feature/server-auto-installer` fast-forward-слита в локальную `main` на `4be5303`; после исправления Release test configuration вершина DevAgent `main` обновлена до `7f1e80a`. Ветка содержит полный исходный проект, включая APSDS, runtime, scheduler, resource monitor, audit log, sandbox executors, Build/Test Engine, tests, deploy installer и systemd unit.
 - В AutoMindAI создана локальная интеграционная ветка `integration/devagent-local-20261227`. DevAgent импортирован как Git subtree в `devagent/` из локального репозитория, без сетевого доступа и без удаления отдельного рабочего репозитория.
 - Добавлен CMake-переключатель `AUTOMINDAI_BUILD_DEVAGENT` (OFF по умолчанию). При включении собирается отдельный executable `automindai-devagent` и подключаются тесты DevAgent; Android build намеренно не включает серверную службу.
 - Проверки до импорта: AutoMindAI Release build и CTest **104/104 passed**; DevAgent CTest **26/26 passed**; `git diff --check` для двух feature-коммитов DevAgent прошёл.
-- После добавления subtree ещё требуется выполнить объединённую CMake configure/build/CTest с `AUTOMINDAI_BUILD_DEVAGENT=ON`. Qt6 GUI/QML по-прежнему не проверены: Qt6 development SDK отсутствует.
+- На момент первичного импорта совместная проверка была ещё запланирована; фактический результат приведён в следующем разделе. Qt6 GUI/QML по-прежнему не проверены: Qt6 development SDK отсутствует.
 - Импорт исходников не означает установку новой systemd-службы: текущая системная служба не заменялась и не перезапускалась. Публикация в GitHub не выполнялась.
+
+## Итоговая совместная Release-проверка — 2026-12-27
+
+- Первая объединённая Release-проверка выявила ошибку тестовой конфигурации DevAgent: `NDEBUG` отключал `assert`, в том числе выражения подготовки Unix socket fixture; `automindai_systemd_notifier_tests` зависал. Это не было ошибкой runtime DevAgent.
+- В DevAgent добавлено отключение `NDEBUG` для всех test targets (`/UNDEBUG` для MSVC, `-UNDEBUG` для остальных компиляторов) и 10-секундный timeout для systemd notifier test. Исправление закоммичено в отдельный репозиторий (`7f1e80a`) и импортировано в subtree `devagent/`.
+- Проверка исправленного Release target `automindai_systemd_notifier_tests` — **1/1 passed** за 0,04 секунды.
+- Объединённая Release-сборка AutoMindAI + DevAgent (`AUTOMINDAI_BUILD_DEVAGENT=ON`, один worker) завершилась с кодом **0**.
+- Объединённый CTest: **130/130 passed**, 0 failures, 29,58 секунды. Включает 104 теста AutoMindAI и 26 тестов DevAgent.
+- Qt6 development SDK отсутствует; desktop GUI/QML и Qt IPC client не собирались и не проверялись. Android и Unreal runtime не запускались в этой совместной проверке.
+- Systemd-служба `/usr/local/bin/automindai-devagent` не заменялась и не перезапускалась. Импортированный DevAgent собирается в `devagent/automindai-devagent`; развёртывание бинарника и systemd unit остаётся отдельным шагом.
+- Защищённые MHR/анатомические ресурсы не менялись. GitHub и внешняя публикация не использовались.
