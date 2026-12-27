@@ -94,7 +94,7 @@ internal class DeviceFederationRuntime(context: Context) {
         val spec = messageSpec(type) ?: return false
         val source = identity.getOrCreate()
         val now = System.currentTimeMillis() / 1000
-        return client.sendWithSequence { sequence ->
+        return client.sendWithSequence(buildMessage = { sequence ->
             DeviceEnvelope(
                 messageId = UUID.randomUUID().toString(),
                 idempotencyKey = UUID.randomUUID().toString(),
@@ -108,7 +108,7 @@ internal class DeviceFederationRuntime(context: Context) {
                 capability = spec.second,
                 payload = JSONObject(payload.toString())
             )
-        }
+        })
     }
 
     private fun configuredRoutes(): List<GatewayRoute> {

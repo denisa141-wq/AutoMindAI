@@ -24,6 +24,9 @@
             android:name=".network.DeviceNetworkActivity"
             android:exported="false" />
         <activity
+            android:name=".storage.PhoneStorageActivity"
+            android:exported="false" />
+        <activity
             android:name=".knowledge.KnowledgeLibraryActivity"
             android:exported="false" />
         <activity

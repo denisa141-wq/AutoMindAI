@@ -33,6 +33,7 @@ import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.ecu.EcuBinaryInspectorActivity
 import com.automindai.network.DeviceNetworkActivity
+import com.automindai.storage.PhoneStorageActivity
 import com.automindai.runtime.selectAndroidRuntimeProfile
 import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
@@ -358,8 +359,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             openSettingsPanel?.invoke()
                             output.text = "3D-аватар\nПодключение выполняется через защищённый avatar relay.\n${module.description}"
                         }
-                        AndroidModuleEntryPoint.DEVICE_NETWORK ->
+                        AndroidModuleEntryPoint.DEVICE_NETWORK -> {
                             startActivity(Intent(this@MainActivity, DeviceNetworkActivity::class.java))
+                        }
+                        AndroidModuleEntryPoint.PHONE_STORAGE -> {
+                            startActivity(Intent(this@MainActivity, PhoneStorageActivity::class.java))
+                        }
                         AndroidModuleEntryPoint.SETTINGS -> {
                             openSettingsPanel?.invoke()
                             output.text = "Настройки и подключения\nПанель настроек раскрыта."

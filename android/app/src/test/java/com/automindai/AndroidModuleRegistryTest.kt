@@ -49,6 +49,14 @@ class AndroidModuleRegistryTest {
         )
         assertEquals(
             AndroidModuleState.PARTIAL,
+            AndroidModuleRegistry.find("phone_storage")?.state
+        )
+        assertEquals(
+            AndroidModuleEntryPoint.PHONE_STORAGE,
+            AndroidModuleRegistry.find("phone_storage")?.entryPoint
+        )
+        assertEquals(
+            AndroidModuleState.PARTIAL,
             AndroidModuleRegistry.find("knowledge")?.state
         )
         assertEquals(

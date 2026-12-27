@@ -30,6 +30,7 @@ internal enum class AndroidModuleEntryPoint {
     KNOWLEDGE_LIBRARY,
     AVATAR,
     DEVICE_NETWORK,
+    PHONE_STORAGE,
     SETTINGS,
     INFORMATION
 }
@@ -84,6 +85,13 @@ internal object AndroidModuleRegistry {
             description = "Мобильный клиент avatar relay передаёт состояние, эмоции и события речи. Серверный relay и рендер UE5 на Android ещё не подключены.",
             state = AndroidModuleState.PARTIAL,
             entryPoint = AndroidModuleEntryPoint.AVATAR
+        ),
+        AndroidModule(
+            id = "phone_storage",
+            title = "Хранилище телефона",
+            description = "Выбор общей папки телефона, управление файлами, резервами и контроль SHA-256.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.PHONE_STORAGE
         ),
         AndroidModule(
             id = "sync",
