@@ -19,6 +19,10 @@ The current tree contains:
 - Multi-agent orchestration foundation with eight role definitions, deterministic task planning, thread-safe registry and fail-closed dispatch. The first built-in Diagnostics specialist performs local read-only decoding of explicitly supplied raw SAE DTC bytes; it does not connect to a vehicle.
 - An encrypted backup/recovery workflow with Windows DPAPI key protection, chunked AES-256-GCM V3 snapshots, HMAC-SHA-256 manifests, authenticated restore, V2 compatibility, verified retention pruning, allowlisted change monitoring and a desktop recovery page. Cross-device key export/rotation and crash/power-loss validation remain pending.
 
+## Primary project platform
+
+Android is the temporary primary user-facing home and control surface for AutoMindAI. Desktop Qt, UE5.6 avatar rendering and DevAgent remain connected companion/backend components; this is an Android-first transition, not an Android-only rewrite. See [Android primary-home architecture](docs/ANDROID_PRIMARY_HOME_ARCHITECTURE_RU.md) for boundaries, integration stages and verification criteria.
+
 ## Hardware-aware runtime foundation
 
 The runtime is split into three stages:
