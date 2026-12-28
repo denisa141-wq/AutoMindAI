@@ -1089,6 +1089,8 @@ if(BUILD_TESTING AND Qt6Network_FOUND AND TARGET Qt6::Gui)
         tests/chat_controller_qt_test.cpp
         src/gui/chat_controller.cpp
         src/gui/chat_controller.hpp
+        src/gui/devagent_control_client.cpp
+        src/gui/devagent_control_client.hpp
     )
     set_target_properties(chat_controller_qt_test PROPERTIES AUTOMOC ON)
     target_include_directories(chat_controller_qt_test PRIVATE
