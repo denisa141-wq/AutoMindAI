@@ -132,6 +132,7 @@ android/app/src/main/java/com/automindai/ai/EmbeddedLocalModelManager.kt
 android/app/src/main/java/com/automindai/ai/EncryptedAiSettings.kt
 android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt
 android/app/src/main/java/com/automindai/ai/GgufModelPolicy.kt
+android/app/src/main/java/com/automindai/ai/QwenChatPrompt.kt
 android/app/src/main/java/com/automindai/ai/QwenModelDownload.kt
 android/app/src/main/java/com/automindai/ecu/EcuBinaryInspector.java
 android/app/src/main/java/com/automindai/ecu/EcuBinaryInspectorActivity.kt
@@ -339,6 +340,7 @@ docs/ANDROID_HARDWARE_TELEMETRY.md
 docs/ANDROID_NAVIGATION_ROLLBACK_2026-12-26.md
 docs/ANDROID_PRIMARY_HOME_ARCHITECTURE_RU.md
 docs/ANDROID_PROGRESS_2026-12-26.md
+docs/ANDROID_QWEN3_MIGRATION_GATE_RU.md
 docs/ANDROID_RUNTIME_PROFILE.md
 docs/ANDROID_TTS_HARDENING.md
 docs/ARA_3D_GEN_EXPORT_VALIDATION_RU.md
