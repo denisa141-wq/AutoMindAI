@@ -161,6 +161,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         embeddedModelManager = EmbeddedLocalModelManager(
             verifiedQwen3Model ?: legacyQwen25Model
         ) { EmbeddedLlamaRuntime() }
+        // Never hash the ~610 MB model on the UI thread. A newly verified model
+        // becomes eligible on the next launch; until then the legacy model remains selected.
+        if (!QwenModelDownload.isInstalled(this) && qwen3Model.isFile) {
+            runCatching { modelLifecycleExecutor.execute {
+                QwenModelDownload.verifyInstalled(applicationContext)
+                mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
+            } }
+        }
         buildInterface()
         federation = (application as AutoMindAIApplication).deviceFederation
         federationSubscriptions += federation.subscribe(DeviceFederationModule.CHAT) { event ->

@@ -35,6 +35,9 @@ object QwenModelDownload {
     const val STATE_CANCELLED = "cancelled"
     const val MODEL_FILE = "qwen3-0.6b-q8_0.gguf"
     const val EXPECTED_BYTES = 639_446_688L
+    private const val KEY_VERIFIED_LENGTH = "verified_model_length"
+    private const val KEY_VERIFIED_MODIFIED = "verified_model_modified"
+    private const val KEY_VERIFIED_HASH = "verified_model_hash"
     const val EXPECTED_SHA256 = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
     private const val MIN_FREE_BYTES = EXPECTED_BYTES + 128L * 1024L * 1024L
     private const val URL =
@@ -66,13 +69,55 @@ object QwenModelDownload {
         }
     }
 
+    /** Fast metadata-only check; full hashing must run on a worker thread. */
     fun isInstalled(context: Context): Boolean {
         val model = File(context.filesDir, "models/$MODEL_FILE")
         val identity = File(context.filesDir, "models/$MODEL_FILE.sha256")
         if (!model.isFile || model.length() != EXPECTED_BYTES || !identity.isFile) return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return runCatching {
+            identity.readText().trim() == EXPECTED_SHA256 &&
+                prefs.getLong(KEY_VERIFIED_LENGTH, -1L) == model.length() &&
+                prefs.getLong(KEY_VERIFIED_MODIFIED, -1L) == model.lastModified() &&
+                prefs.getString(KEY_VERIFIED_HASH, null) == EXPECTED_SHA256
+        }.getOrDefault(false)
+    }
+
+    /** Performs full integrity verification. Must be called off the main thread. */
+    fun verifyInstalled(context: Context): Boolean {
+        val dir = File(context.filesDir, "models")
+        recoverInstallState(dir)
+        val model = File(dir, MODEL_FILE)
+        val identity = File(dir, "$MODEL_FILE.sha256")
+        val valid = model.isFile && model.length() == EXPECTED_BYTES && identity.isFile && runCatching {
             identity.readText().trim() == EXPECTED_SHA256 && sha256(model) == EXPECTED_SHA256
         }.getOrDefault(false)
+        val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (valid) editor.putLong(KEY_VERIFIED_LENGTH, model.length())
+            .putLong(KEY_VERIFIED_MODIFIED, model.lastModified()).putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
+        else editor.remove(KEY_VERIFIED_LENGTH).remove(KEY_VERIFIED_MODIFIED).remove(KEY_VERIFIED_HASH)
+        editor.commit()
+        return valid
+    }
+
+    /** Recovers model and identity as one installation pair after process interruption. */
+    internal fun recoverInstallState(dir: File) {
+        val target = File(dir, MODEL_FILE)
+        val identity = File(dir, "$MODEL_FILE.sha256")
+        val backup = File(dir, "$MODEL_FILE.previous")
+        val identityBackup = File(dir, "$MODEL_FILE.sha256.previous")
+        val committed = target.isFile && target.length() == EXPECTED_BYTES && identity.isFile && runCatching {
+            identity.readText().trim() == EXPECTED_SHA256 && sha256(target) == EXPECTED_SHA256
+        }.getOrDefault(false)
+        if (committed) { backup.delete(); identityBackup.delete(); return }
+        if (backup.exists()) {
+            if (target.exists()) target.delete()
+            check(backup.renameTo(target)) { "Cannot restore previous model after interrupted installation." }
+        }
+        if (identityBackup.exists()) {
+            if (identity.exists()) identity.delete()
+            check(identityBackup.renameTo(identity)) { "Cannot restore previous model identity after interrupted installation." }
+        }
     }
 
     fun snapshot(context: Context): Snapshot {
@@ -171,9 +216,7 @@ object QwenModelDownload {
         val target = File(modelsDir, MODEL_FILE)
         val backup = File(modelsDir, "$MODEL_FILE.previous")
         try {
-            if (!target.exists() && backup.exists()) {
-                require(backup.renameTo(target)) { "Cannot restore the previous model after an interrupted install." }
-            }
+            recoverInstallState(modelsDir)
             val stat = StatFs(context.filesDir.absolutePath)
             require(stat.availableBytes >= MIN_FREE_BYTES) { "Недостаточно свободного места для установки модели." }
             if (!modelsDir.exists()) require(modelsDir.mkdirs()) { "Cannot create model directory." }
@@ -198,26 +241,32 @@ object QwenModelDownload {
             val identity = File(modelsDir, "$MODEL_FILE.sha256")
             val identityTemp = File(modelsDir, "$MODEL_FILE.sha256.part")
             val identityBackup = File(modelsDir, "$MODEL_FILE.sha256.previous")
-            backup.delete()
-            identityBackup.delete()
-            if (target.exists()) require(target.renameTo(backup)) { "Cannot preserve previous model." }
-            if (identity.exists()) require(identity.renameTo(identityBackup)) { "Cannot preserve previous model identity." }
+            var targetBackedUp = false
+            var identityBackedUp = false
+            var newTargetInstalled = false
+            var newIdentityInstalled = false
             try {
+                if (target.exists()) { check(target.renameTo(backup)) { "Cannot preserve previous model." }; targetBackedUp = true }
+                if (identity.exists()) { check(identity.renameTo(identityBackup)) { "Cannot preserve previous model identity." }; identityBackedUp = true }
                 check(temp.renameTo(target)) { "Cannot atomically install the model." }
+                newTargetInstalled = true
                 identityTemp.writeText(EXPECTED_SHA256 + "\n")
                 FileOutputStream(identityTemp, true).use { it.fd.sync() }
                 check(identityTemp.renameTo(identity)) { "Cannot commit model identity marker." }
-                backup.delete()
-                identityBackup.delete()
+                newIdentityInstalled = true
+                check(target.length() == EXPECTED_BYTES && sha256(target) == EXPECTED_SHA256) { "Committed model failed integrity verification." }
+                backup.delete(); identityBackup.delete()
             } catch (error: Exception) {
                 identityTemp.delete()
-                target.delete()
-                identity.delete()
-                if (backup.exists()) require(backup.renameTo(target)) { "Model rollback failed." }
-                if (identityBackup.exists()) require(identityBackup.renameTo(identity)) { "Model identity rollback failed." }
+                if (newIdentityInstalled) identity.delete()
+                if (newTargetInstalled) target.delete()
+                if (identityBackedUp && identityBackup.exists()) check(identityBackup.renameTo(identity)) { "Model identity rollback failed." }
+                if (targetBackedUp && backup.exists()) check(backup.renameTo(target)) { "Model rollback failed." }
                 throw error
             }
-            prefs.edit().putString(KEY_STATE, STATE_READY).remove(KEY_ERROR).commit()
+            prefs.edit().putLong(KEY_VERIFIED_LENGTH, target.length())
+                .putLong(KEY_VERIFIED_MODIFIED, target.lastModified()).putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
+                .putString(KEY_STATE, STATE_READY).remove(KEY_ERROR).commit()
         } catch (error: Exception) {
             temp.delete()
             prefs.edit().putString(KEY_STATE, STATE_FAILED)

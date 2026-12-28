@@ -38,4 +38,30 @@ class QwenModelDownloadTest {
             file.delete()
         }
     }
+
+    @Test
+    fun recoversModelWhenIdentityBackupWasNotYetCreated() {
+        val dir = createTempDir(prefix = "qwen-recovery-")
+        try {
+            File(dir, "${QwenModelDownload.MODEL_FILE}.previous").writeText("old-model")
+            File(dir, "${QwenModelDownload.MODEL_FILE}.sha256").writeText("old-identity")
+            QwenModelDownload.recoverInstallState(dir)
+            assertEquals("old-model", File(dir, QwenModelDownload.MODEL_FILE).readText())
+            assertEquals("old-identity", File(dir, "${QwenModelDownload.MODEL_FILE}.sha256").readText())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
+    fun recoversModelAndIdentityAfterBothBackupMoves() {
+        val dir = createTempDir(prefix = "qwen-recovery-")
+        try {
+            File(dir, "${QwenModelDownload.MODEL_FILE}.previous").writeText("old-model")
+            File(dir, "${QwenModelDownload.MODEL_FILE}.sha256.previous").writeText("old-identity")
+            File(dir, QwenModelDownload.MODEL_FILE).writeText("partial-model")
+            QwenModelDownload.recoverInstallState(dir)
+            assertEquals("old-model", File(dir, QwenModelDownload.MODEL_FILE).readText())
+            assertEquals("old-identity", File(dir, "${QwenModelDownload.MODEL_FILE}.sha256").readText())
+        } finally { dir.deleteRecursively() }
+    }
+
 }
