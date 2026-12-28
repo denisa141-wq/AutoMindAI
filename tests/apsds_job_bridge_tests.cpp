@@ -181,11 +181,22 @@ int main() {
     assert(planner.submit(std::move(allowlisted), error));
     const auto unavailable_submit =
         bridge.delegate_workspace_audit("remote-workspace-audit", unavailable_client);
+#if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__)
+    // Unix-domain IPC is implemented on these platforms; a missing socket is
+    // a transport failure before request dispatch.
     assert(unavailable_submit.status == DevAgentIpcStatus::TransportError);
+#else
+    // Windows currently has no Unix-domain Runtime Control transport.
+    assert(unavailable_submit.status == DevAgentIpcStatus::Unsupported);
+#endif
     const auto unavailable_authorization =
         bridge.authorize_remote_workspace_audit(
             "remote-workspace-audit", "workspace-audit", unavailable_client);
+#if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__)
     assert(unavailable_authorization.status == DevAgentIpcStatus::TransportError);
+#else
+    assert(unavailable_authorization.status == DevAgentIpcStatus::Unsupported);
+#endif
 
     service.stop();
     }
