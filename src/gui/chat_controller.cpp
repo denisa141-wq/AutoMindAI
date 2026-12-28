@@ -459,6 +459,8 @@ ChatController::ChatController(QString configPath, QObject* parent)
 }
 
 void ChatController::initializeDevAgentApsdsIntegration() {
+    using namespace automind::learning;
+    using namespace automind::learning::apsds;
     using namespace automind::learning::apsds;
     QSettings settings(configPath_, QSettings::IniFormat);
     const auto environment = QProcessEnvironment::systemEnvironment();
