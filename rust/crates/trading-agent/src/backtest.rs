@@ -68,10 +68,53 @@ pub struct BacktestResult {
     pub winning_trades: usize,
     pub losing_trades: usize,
     pub win_rate: Decimal,
+    /// Sum of positive closed-trade net PnL after fees and slippage.
+    pub gross_profit: Decimal,
+    /// Absolute sum of negative closed-trade net PnL after fees and slippage.
+    pub gross_loss: Decimal,
+    /// None when there are no losing trades; an unbounded ratio is not serialized as infinity.
+    pub profit_factor: Option<Decimal>,
+    /// Mean net PnL per closed trade, including zero-PnL trades.
+    pub expectancy_per_trade: Option<Decimal>,
+    /// Mean positive net PnL for winning trades.
+    pub average_win: Option<Decimal>,
+    /// Mean absolute net loss for losing trades.
+    pub average_loss: Option<Decimal>,
     pub trades: Vec<ClosedTrade>,
     pub equity_curve: Vec<EquityPoint>,
     pub open_position_quantity: Decimal,
     pub open_position_entry_price: Option<Decimal>,
+}
+
+/// Chronological split for an out-of-sample evaluation.
+///
+/// The training prefix only warms strategy state; it is never traded. The
+/// suffix is the only segment passed to the execution simulator. The ratio is
+/// expressed in basis points to avoid floating-point split ambiguity.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TemporalHoldoutConfig {
+    pub train_fraction_bps: u32,
+}
+
+impl TemporalHoldoutConfig {
+    pub fn validate(&self) -> Result<(), BacktestError> {
+        if self.train_fraction_bps == 0 || self.train_fraction_bps >= BASIS_POINTS as u32 {
+            return Err(BacktestError::InvalidHoldoutSplit);
+        }
+        Ok(())
+    }
+}
+
+/// Metrics from the strictly later holdout suffix, with the time split recorded.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TemporalHoldoutResult {
+    pub training_candles: usize,
+    pub test_candles: usize,
+    pub training_start_ms: u64,
+    pub training_end_ms: u64,
+    pub test_start_ms: u64,
+    pub test_end_ms: u64,
+    pub backtest: BacktestResult,
 }
 
 #[derive(Clone, Debug, Error, Eq, PartialEq)]
@@ -80,6 +123,8 @@ pub enum BacktestError {
     InvalidConfig,
     #[error("candle series must be non-empty, valid, single-symbol and strictly ordered")]
     InvalidSeries,
+    #[error("temporal holdout split must leave non-empty training and test segments")]
+    InvalidHoldoutSplit,
     #[error("strategy failed during replay: {0}")]
     Strategy(#[from] StrategyError),
 }
@@ -223,6 +268,27 @@ pub fn run_backtest<S: Strategy>(
         Decimal::from(winning_trades as u64) / Decimal::from(trades.len() as u64)
     };
     let total_return = (ending_equity - starting_cash) / starting_cash;
+    let gross_profit = trades
+        .iter()
+        .filter(|trade| trade.net_pnl > Decimal::ZERO)
+        .map(|trade| trade.net_pnl)
+        .sum::<Decimal>();
+    let gross_loss = trades
+        .iter()
+        .filter(|trade| trade.net_pnl < Decimal::ZERO)
+        .map(|trade| -trade.net_pnl)
+        .sum::<Decimal>();
+    let total_closed_trade_pnl = gross_profit - gross_loss;
+    let profit_factor = (gross_loss > Decimal::ZERO).then(|| gross_profit / gross_loss);
+    let expectancy_per_trade = if trades.is_empty() {
+        None
+    } else {
+        Some(total_closed_trade_pnl / Decimal::from(trades.len() as u64))
+    };
+    let average_win =
+        (winning_trades > 0).then(|| gross_profit / Decimal::from(winning_trades as u64));
+    let average_loss =
+        (losing_trades > 0).then(|| gross_loss / Decimal::from(losing_trades as u64));
 
     Ok(BacktestResult {
         starting_cash,
@@ -234,12 +300,66 @@ pub fn run_backtest<S: Strategy>(
         winning_trades,
         losing_trades,
         win_rate,
+        gross_profit,
+        gross_loss,
+        profit_factor,
+        expectancy_per_trade,
+        average_win,
+        average_loss,
         trades,
         equity_curve,
         open_position_quantity: position
             .as_ref()
             .map_or(Decimal::ZERO, |open| open.quantity),
         open_position_entry_price: position.map(|open| open.entry_price),
+    })
+}
+
+/// Evaluate the final chronological segment without fitting or trading on it
+/// during the training phase. A fresh strategy is created internally, warmed
+/// with the training prefix, then replayed only on the holdout suffix.
+///
+/// This is a single holdout split, not walk-forward optimisation and not a
+/// guarantee against strategy-selection bias. Use a separate untouched dataset
+/// for final model selection and realistic evaluation.
+pub fn run_temporal_holdout<S, F>(
+    strategy_factory: F,
+    candles: &[Candle],
+    backtest_config: &BacktestConfig,
+    split: &TemporalHoldoutConfig,
+) -> Result<TemporalHoldoutResult, BacktestError>
+where
+    S: Strategy,
+    F: FnOnce() -> S,
+{
+    backtest_config.validate()?;
+    split.validate()?;
+    validate_series(candles)?;
+
+    let training_candles = candles
+        .len()
+        .saturating_mul(split.train_fraction_bps as usize)
+        / BASIS_POINTS as usize;
+    if training_candles == 0 || training_candles >= candles.len() {
+        return Err(BacktestError::InvalidHoldoutSplit);
+    }
+
+    let (training, test) = candles.split_at(training_candles);
+    let mut strategy = strategy_factory();
+    for candle in training {
+        // Warm indicators/state only. Training signals never become orders.
+        strategy.on_candle(candle)?;
+    }
+
+    let backtest = run_backtest(&mut strategy, test, backtest_config)?;
+    Ok(TemporalHoldoutResult {
+        training_candles: training.len(),
+        test_candles: test.len(),
+        training_start_ms: training[0].opened_at_ms,
+        training_end_ms: training[training.len() - 1].closed_at_ms,
+        test_start_ms: test[0].opened_at_ms,
+        test_end_ms: test[test.len() - 1].closed_at_ms,
+        backtest,
     })
 }
 
@@ -416,6 +536,188 @@ mod tests {
         }
     }
 
+    struct SequenceStrategy {
+        actions: Vec<SignalAction>,
+        next_action: usize,
+    }
+
+    impl Strategy for SequenceStrategy {
+        fn id(&self) -> &'static str {
+            "test-sequence-strategy"
+        }
+
+        fn on_candle(
+            &mut self,
+            candle: &Candle,
+        ) -> Result<crate::strategy::StrategyDecision, StrategyError> {
+            let action = self
+                .actions
+                .get(self.next_action)
+                .copied()
+                .unwrap_or(SignalAction::Hold);
+            self.next_action += 1;
+            Ok(crate::strategy::StrategyDecision {
+                strategy_id: self.id().into(),
+                symbol: candle.symbol.clone(),
+                action,
+                reference_close: candle.close,
+                candle_sequence: candle.sequence,
+                observed_at_ms: candle.closed_at_ms,
+            })
+        }
+    }
+
+    struct BuyAfterWarmup {
+        calls: usize,
+        warmup_calls: usize,
+    }
+
+    impl Strategy for BuyAfterWarmup {
+        fn id(&self) -> &'static str {
+            "test-buy-after-warmup"
+        }
+
+        fn on_candle(
+            &mut self,
+            candle: &Candle,
+        ) -> Result<crate::strategy::StrategyDecision, StrategyError> {
+            let action = if self.calls == self.warmup_calls {
+                SignalAction::Buy
+            } else {
+                SignalAction::Hold
+            };
+            self.calls += 1;
+            Ok(crate::strategy::StrategyDecision {
+                strategy_id: self.id().into(),
+                symbol: candle.symbol.clone(),
+                action,
+                reference_close: candle.close,
+                candle_sequence: candle.sequence,
+                observed_at_ms: candle.closed_at_ms,
+            })
+        }
+    }
+
+    #[test]
+    fn reports_profit_factor_expectancy_and_average_trade_metrics() {
+        let candles = vec![
+            candle(1, 100, 100),
+            candle(2, 100, 100),
+            candle(3, 110, 110),
+            candle(4, 110, 110),
+            candle(5, 100, 100),
+            candle(6, 100, 100),
+        ];
+        let mut no_costs = config();
+        no_costs.fee_bps = 0;
+        no_costs.slippage_bps = 0;
+        let result = run_backtest(
+            &mut SequenceStrategy {
+                actions: vec![
+                    SignalAction::Buy,
+                    SignalAction::Sell,
+                    SignalAction::Buy,
+                    SignalAction::Sell,
+                    SignalAction::Hold,
+                    SignalAction::Hold,
+                ],
+                next_action: 0,
+            },
+            &candles,
+            &no_costs,
+        )
+        .unwrap();
+
+        assert_eq!(result.closed_trades, 2);
+        assert_eq!(result.winning_trades, 1);
+        assert_eq!(result.losing_trades, 1);
+        assert_eq!(result.gross_profit, Decimal::from(10));
+        assert_eq!(result.gross_loss, Decimal::from(10));
+        assert_eq!(result.profit_factor, Some(Decimal::ONE));
+        assert_eq!(result.expectancy_per_trade, Some(Decimal::ZERO));
+        assert_eq!(result.average_win, Some(Decimal::from(10)));
+        assert_eq!(result.average_loss, Some(Decimal::from(10)));
+    }
+
+    #[test]
+    fn profit_factor_is_undefined_when_all_closed_trades_are_winners() {
+        let candles = vec![
+            candle(1, 100, 100),
+            candle(2, 100, 100),
+            candle(3, 110, 110),
+            candle(4, 110, 110),
+        ];
+        let mut no_costs = config();
+        no_costs.fee_bps = 0;
+        no_costs.slippage_bps = 0;
+        let result = run_backtest(
+            &mut SequenceStrategy {
+                actions: vec![
+                    SignalAction::Buy,
+                    SignalAction::Sell,
+                    SignalAction::Hold,
+                    SignalAction::Hold,
+                ],
+                next_action: 0,
+            },
+            &candles,
+            &no_costs,
+        )
+        .unwrap();
+
+        assert_eq!(result.closed_trades, 1);
+        assert_eq!(result.gross_profit, Decimal::from(10));
+        assert_eq!(result.gross_loss, Decimal::ZERO);
+        assert_eq!(result.profit_factor, None);
+        assert_eq!(result.expectancy_per_trade, Some(Decimal::from(10)));
+        assert_eq!(result.average_win, Some(Decimal::from(10)));
+        assert_eq!(result.average_loss, None);
+    }
+
+    #[test]
+    fn temporal_holdout_warms_strategy_only_on_the_training_prefix() {
+        let candles = (1..=8)
+            .map(|sequence| candle(sequence, 100, 100))
+            .collect::<Vec<_>>();
+        let holdout = run_temporal_holdout(
+            || BuyAfterWarmup {
+                calls: 0,
+                warmup_calls: 4,
+            },
+            &candles,
+            &config(),
+            &TemporalHoldoutConfig {
+                train_fraction_bps: 5_000,
+            },
+        )
+        .unwrap();
+
+        assert_eq!(holdout.training_candles, 4);
+        assert_eq!(holdout.test_candles, 4);
+        assert_eq!(holdout.training_start_ms, candles[0].opened_at_ms);
+        assert_eq!(holdout.training_end_ms, candles[3].closed_at_ms);
+        assert_eq!(holdout.test_start_ms, candles[4].opened_at_ms);
+        assert_eq!(holdout.test_end_ms, candles[7].closed_at_ms);
+        assert_eq!(holdout.backtest.equity_curve.len(), 4);
+        // Training state is retained; the first holdout signal fills at the next open.
+        assert_eq!(holdout.backtest.open_position_quantity, Decimal::ONE);
+    }
+
+    #[test]
+    fn rejects_empty_temporal_holdout_segments() {
+        let candles = vec![candle(1, 100, 100), candle(2, 100, 100)];
+        let error = run_temporal_holdout(
+            || MovingAverageCrossover::new(1, 2).unwrap(),
+            &candles,
+            &config(),
+            &TemporalHoldoutConfig {
+                train_fraction_bps: 10_000,
+            },
+        )
+        .unwrap_err();
+        assert_eq!(error, BacktestError::InvalidHoldoutSplit);
+    }
+
     #[test]
     fn final_bar_signal_is_not_filled_without_a_following_open() {
         let candles = vec![candle(1, 100, 100)];
@@ -423,6 +725,10 @@ mod tests {
         assert_eq!(result.open_position_quantity, Decimal::ZERO);
         assert_eq!(result.ending_equity, config().initial_cash);
         assert_eq!(result.closed_trades, 0);
+        assert_eq!(result.profit_factor, None);
+        assert_eq!(result.expectancy_per_trade, None);
+        assert_eq!(result.average_win, None);
+        assert_eq!(result.average_loss, None);
     }
 
     #[test]

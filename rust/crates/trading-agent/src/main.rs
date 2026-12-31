@@ -1,7 +1,8 @@
 use automindai_agent_runtime::LocalAgentNetwork;
 use automindai_trading_agent::{
     AccountSnapshot, BacktestConfig, Candle, MarketSnapshot, MovingAverageCrossover, OrderIntent,
-    OrderSide, PaperExecutionModel, RiskEngine, RiskLimits, TradingRuntime, run_backtest,
+    OrderSide, PaperExecutionModel, RiskEngine, RiskLimits, TemporalHoldoutConfig, TradingRuntime,
+    run_backtest, run_temporal_holdout,
 };
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
@@ -111,18 +112,52 @@ fn run_backtest_self_check() {
     match run_backtest(&mut strategy, &candles, &config) {
         Ok(result) => {
             println!(
-                "BACKTEST SELF-CHECK PASSED: trades={} wins={} losses={} return={} max_drawdown={} fees={} open_qty={}",
+                "BACKTEST SELF-CHECK PASSED: trades={} wins={} losses={} return={} max_drawdown={} fees={} profit_factor={:?} expectancy={:?} average_win={:?} average_loss={:?} open_qty={}",
                 result.closed_trades,
                 result.winning_trades,
                 result.losing_trades,
                 result.total_return,
                 result.max_drawdown,
                 result.total_fees,
+                result.profit_factor,
+                result.expectancy_per_trade,
+                result.average_win,
+                result.average_loss,
                 result.open_position_quantity
             );
             if result.equity_curve.len() != candles.len() {
                 eprintln!("BACKTEST SELF-CHECK FAILED: equity curve length mismatch");
                 std::process::exit(1);
+            }
+            match run_temporal_holdout(
+                || {
+                    MovingAverageCrossover::new(2, 4)
+                        .expect("static moving-average periods must be valid")
+                },
+                &candles,
+                &config,
+                &TemporalHoldoutConfig {
+                    train_fraction_bps: 7_000,
+                },
+            ) {
+                Ok(holdout) if holdout.training_candles > 0 && holdout.test_candles > 0 => {
+                    println!(
+                        "TEMPORAL HOLDOUT SELF-CHECK PASSED: train={} test={} test_return={} test_max_drawdown={} test_profit_factor={:?}",
+                        holdout.training_candles,
+                        holdout.test_candles,
+                        holdout.backtest.total_return,
+                        holdout.backtest.max_drawdown,
+                        holdout.backtest.profit_factor
+                    )
+                }
+                Ok(_) => {
+                    eprintln!("TEMPORAL HOLDOUT SELF-CHECK FAILED: empty split");
+                    std::process::exit(1);
+                }
+                Err(error) => {
+                    eprintln!("TEMPORAL HOLDOUT SELF-CHECK FAILED: {error}");
+                    std::process::exit(1);
+                }
             }
         }
         Err(error) => {

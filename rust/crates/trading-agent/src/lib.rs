@@ -9,7 +9,8 @@ pub mod risk;
 pub mod strategy;
 
 pub use backtest::{
-    BacktestConfig, BacktestError, BacktestResult, ClosedTrade, EquityPoint, run_backtest,
+    BacktestConfig, BacktestError, BacktestResult, ClosedTrade, EquityPoint, TemporalHoldoutConfig,
+    TemporalHoldoutResult, run_backtest, run_temporal_holdout,
 };
 pub use paper::{PaperExecutionModel, PaperFill, TradingError, TradingRuntime};
 pub use risk::{

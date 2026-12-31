@@ -24,6 +24,15 @@ The workspace uses one Cargo.lock and a shared target directory.
 The trading agent is paper-only. It has no exchange account connector, no
 API-key configuration, no withdrawal capability, and no live order submission.
 
+The OHLCV backtester reports net closed-trade profit factor, expectancy per
+trade, average win and average loss alongside return, drawdown and fees. A
+temporal holdout split warms a fresh strategy on the chronological training
+prefix, ignores all training signals for execution, and evaluates only the
+later test suffix. This is a single out-of-sample split, not walk-forward
+optimisation; it cannot replace a separate untouched dataset or real market
+data quality checks. Open positions are marked to market at the final close
+and are not force-liquidated at the end of a replay.
+
 Local mDNS discovery reports candidates as untrusted. A peer must be checked
 against the trusted-device registry before any connection or capability use.
 
