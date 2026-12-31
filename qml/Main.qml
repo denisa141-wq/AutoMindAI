@@ -31,6 +31,11 @@ ApplicationWindow {
         title: "Выберите папку для резервных копий"
         onAccepted: backupController.setBackupRoot(selectedFolder.toLocalFile())
     }
+    FolderDialog {
+        id: artifactRegistryFolderDialog
+        title: "Выберите общую папку реестра установочных пакетов"
+        onAccepted: artifactRegistryController.setRegistryDirectory(selectedFolder.toLocalFile())
+    }
     FileDialog {
         id: trainingDatasetDialog
         title: "Выберите проверенный синтетический JSONL-набор"
@@ -48,10 +53,13 @@ ApplicationWindow {
     }
 
     id: window
-    width: 1280
-    height: 820
-    minimumWidth: 980
-    minimumHeight: 680
+    width: 1440
+    height: 900
+    minimumWidth: 1040
+    minimumHeight: 720
+    readonly property bool compactLayout: width < 1280
+    readonly property bool assistantPresentationActive: chatController.busy ||
+        (voiceController !== null && voiceController.speaking)
     visible: true
     title: "AutoMindAI"
     color: AutoMindTheme.background
@@ -70,6 +78,26 @@ ApplicationWindow {
     property string trainingStatusText: "Шлюз обучения не запущен. Укажите адрес локального Training Gateway."
     property string trainingJobId: ""
     property int trainingProgressValue: 0
+    property string profileSaveStatusText: ""
+    property bool showArtifactHistory: false
+
+    onPageChanged: {
+        if (page === "builds") artifactRegistryController.refresh()
+    }
+
+    Connections {
+        target: profileController
+        function onProfileChanged() {
+            window.profileSaveStatusText = "Есть изменения профиля, не сохранённые на диск."
+        }
+        function onSaved() {
+            window.profileSaveStatusText = "Профиль ассистента сохранён."
+        }
+        function onErrorChanged() {
+            if (profileController.lastError.length > 0)
+                window.profileSaveStatusText = profileController.lastError
+        }
+    }
 
     Connections {
         target: learningController
@@ -118,13 +146,13 @@ ApplicationWindow {
         spacing: 0
 
         Rectangle {
-            Layout.preferredWidth: AutoMindTheme.sidebarWidth
+            Layout.preferredWidth: window.compactLayout ? 216 : AutoMindTheme.sidebarWidth
             Layout.fillHeight: true
             color: "#111a26"
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 20
-                spacing: 18
+                anchors.margins: window.compactLayout ? 14 : 18
+                spacing: window.compactLayout ? 10 : 14
                 RowLayout {
                     spacing: 10
                     Rectangle { width: 38; height: 38; radius: 11; color: "#174b57"; border.color: AutoMindTheme.accentBright; border.width: 1
@@ -143,13 +171,14 @@ ApplicationWindow {
                 NavButton { label: "База знаний"; symbol: "▧"; selected: page === "knowledge"; onClicked: page = "knowledge" }
                 NavButton { label: "Обучение ИИ"; symbol: "▣"; selected: page === "learning"; onClicked: page = "learning" }
                 NavButton { label: "Резервные копии"; symbol: "▣"; selected: page === "backup"; onClicked: page = "backup" }
+                NavButton { label: "Приложения и сборки"; symbol: "▣"; selected: page === "builds"; onClicked: page = "builds" }
                 Item { Layout.fillHeight: true }
                 Rectangle { Layout.fillWidth: true; height: 1; color: "#26384b" }
                 NavButton { label: "AI-ассистент"; symbol: "◉"; selected: page === "assistant"; onClicked: { page = "assistant"; editingProfile = false } }
                 NavButton { label: "AI чат"; symbol: "✉"; selected: page === "chat"; onClicked: page = "chat" }
                 NavButton { label: "Память ассистента"; symbol: "▣"; selected: page === "memory"; onClicked: page = "memory" }
                 NavButton { label: "Настройки"; symbol: "⚙"; selected: page === "settings"; onClicked: page = "settings" }
-                Text { text: "DESKTOP PREVIEW"; color: "#65758a"; font.pixelSize: 9 }
+                Text { text: "ЛОКАЛЬНОЕ РАБОЧЕЕ МЕСТО"; color: "#65758a"; font.pixelSize: 9 }
             }
         }
 
@@ -159,119 +188,51 @@ ApplicationWindow {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 30
-                spacing: 22
+                anchors.margins: window.compactLayout ? 14 : 22
+                spacing: window.compactLayout ? 12 : 16
 
                 RowLayout {
                     Layout.fillWidth: true
                     ColumnLayout {
                         spacing: 3
-                        Text { text: page === "assistant" ? (profileController.firstRun ? "Настройка ассистента" : "Ваш ассистент") : pageTitle(); color: "#f2f5f9"; font.pixelSize: 27; font.bold: true }
+                        Text { text: page === "assistant" ? (profileController.firstRun ? "Настройка ассистента" : "Ваш ассистент") : pageTitle(); color: "#f2f5f9"; font.pixelSize: window.compactLayout ? 22 : 27; font.bold: true }
                         Text { text: page === "assistant" ? "Внешность, язык и стиль общения можно изменить позже" : "Единая среда автомобильной диагностики"; color: "#8795a7"; font.pixelSize: 12 }
                     }
                     Item { Layout.fillWidth: true }
-                    Rectangle { radius: 9; color: "#142b2e"; border.color: "#28585b"; width: 150; height: 32
-                        Text { anchors.centerIn: parent; text: "ИНТЕРФЕЙС ЗАПУЩЕН"; color: "#c2cad5"; font.pixelSize: 9; font.bold: true }
+                    Rectangle { radius: 9; color: "#142b2e"; border.color: "#28585b"; width: 112; height: 32; visible: !window.compactLayout
+                        Text { anchors.centerIn: parent; text: "AUTOMINDAI"; color: "#c2cad5"; font.pixelSize: 8; font.bold: true }
                     }
                     Rectangle {
-                        visible: voiceController !== null
-                        radius: 9; color: "#172333"; border.color: "#2a4055"
-                        width: 170; height: 32
-                        Text {
-                            anchors.centerIn: parent
-                            width: parent.width - 12
-                            text: voiceController !== null ? voiceController.status : ""
-                            color: "#aebccc"; font.pixelSize: 9
-                            elide: Text.ElideRight
-                        }
-                    }
-                    Button {
-                        visible: voiceController !== null && voiceController.speaking
-                        text: "Остановить речь"
-                        onClicked: voiceController.stop()
-                    }
-                    Button {
-                        visible: voiceController !== null
-                        text: voiceController !== null && voiceController.speaking ? "Говорит" : "Проверить голос"
-                        enabled: voiceController !== null && voiceController.enabled && !voiceController.speaking
-                        onClicked: voiceController.testVoice()
-                    }
-                    Button {
-                        visible: speechRecognitionController !== null
-                        text: speechRecognitionController.listening ? "Остановить запись" : "🎙 Говорить"
-                        enabled: speechRecognitionController !== null && (!speechRecognitionController.busy || speechRecognitionController.listening) && !chatController.busy
-                        highlighted: speechRecognitionController !== null && speechRecognitionController.listening
-                        onClicked: {
-                            if (speechRecognitionController.listening) {
-                                speechRecognitionController.stopListening()
-                            } else {
-                                if (voiceController !== null) voiceController.stop()
-                                speechRecognitionController.startListening()
-                            }
+                        radius: 9; color: chatController.configured ? "#102d2b" : "#30251b"
+                        border.color: chatController.configured ? "#286a61" : "#76552d"
+                        width: 108; height: 32
+                        RowLayout { anchors.centerIn: parent; spacing: 7
+                            Rectangle { width: 7; height: 7; radius: 4; color: chatController.configured ? AutoMindTheme.success : AutoMindTheme.warning }
+                            Text { text: "Локальный ИИ"; color: "#d8e3ef"; font.pixelSize: 9 }
                         }
                     }
                     Rectangle {
-                        visible: speechRecognitionController !== null
-                        radius: 8; color: "#172333"; border.color: "#2a4055"
-                        width: 190; height: 32
-                        Text {
-                            anchors.centerIn: parent
-                            width: parent.width - 12
-                            text: speechRecognitionController !== null ? speechRecognitionController.status : ""
-                            color: "#aebccc"; font.pixelSize: 9
-                            elide: Text.ElideRight
-                        }
-                    }
-                    Rectangle {
-                        visible: speechRecognitionController !== null && speechRecognitionController.listening
-                        radius: 8
-                        color: "#172333"
-                        border.color: "#2a4055"
-                        width: 220
-                        height: 44
-                        Column {
-                            anchors.fill: parent
-                            anchors.margins: 6
-                            spacing: 3
-                            Text {
-                                text: "МИКРОФОН · " +
-                                    (speechRecognitionController !== null ? speechRecognitionController.vadState : "")
-                                color: "#c5d2df"
-                                font.pixelSize: 9
-                            }
-                            Row {
-                                spacing: 8
-                                Text {
-                                    text: "Уровень " + (speechRecognitionController !== null
-                                        ? Math.round(speechRecognitionController.inputLevel * 100) + "%" : "—")
-                                    color: "#8fa4ba"
-                                    font.pixelSize: 9
-                                }
-                                Text {
-                                    text: "Пик " + (speechRecognitionController !== null
-                                        ? Math.round(speechRecognitionController.peakLevel * 100) + "%" : "—")
-                                    color: "#8fa4ba"
-                                    font.pixelSize: 9
-                                }
-                                Text {
-                                    text: speechRecognitionController !== null
-                                        ? (speechRecognitionController.captureDurationMs / 1000).toFixed(1) + " с" : ""
-                                    color: "#8fa4ba"
-                                    font.pixelSize: 9
-                                }
-                            }
+                        visible: !window.compactLayout
+                        radius: 9; color: chatController.cloudFallbackAvailable ? "#102d2b" : "#172333"
+                        border.color: chatController.cloudFallbackAvailable ? "#286a61" : "#2a4055"
+                        width: 88; height: 32
+                        RowLayout { anchors.centerIn: parent; spacing: 7
+                            Rectangle { width: 7; height: 7; radius: 4; color: chatController.cloudFallbackAvailable ? AutoMindTheme.success : "#71849d" }
+                            Text { text: "Облако"; color: "#d8e3ef"; font.pixelSize: 9 }
                         }
                     }
                     Button {
-                        text: "В системный трей"
+                        text: window.compactLayout ? "В трей" : "В системный трей"
                         enabled: trayController.available
                         onClicked: trayController.hideToTray()
+                        implicitWidth: window.compactLayout ? 68 : 88
                         ToolTip.visible: hovered
                         ToolTip.text: "Скрыть окно AutoMindAI, оставив программу работающей"
                     }
                     Button {
-                        text: !agentPanelVisible ? "Открыть агента" :
-                              agentPanelExpanded ? "Свернуть агента" : "Развернуть агента"
+                        text: window.compactLayout
+                            ? (!agentPanelVisible ? "Статус" : agentPanelExpanded ? "Свернуть" : "Статус")
+                            : (!agentPanelVisible ? "Статус системы" : agentPanelExpanded ? "Свернуть статус" : "Развернуть статус")
                         onClicked: {
                             if (!agentPanelVisible) {
                                 agentPanelVisible = true
@@ -281,6 +242,7 @@ ApplicationWindow {
                             }
                         }
                         highlighted: agentPanelVisible && agentPanelExpanded
+                        implicitWidth: window.compactLayout ? 78 : 96
                     }
                 }
 
@@ -302,7 +264,7 @@ ApplicationWindow {
                             spacing: 18
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 320
+                            Layout.preferredHeight: 350
                                 radius: 16
                                 color: "#162333"
                                 border.color: "#2a4055"
@@ -313,10 +275,22 @@ ApplicationWindow {
                                         ColumnLayout {
                                             spacing: 4
                                             Text { text: "1. Выберите внешний вид"; color: "#f1f5fa"; font.pixelSize: 17; font.bold: true }
-                                            Text { text: "Женский образ создан по предоставленному фото и используется в интерфейсе ассистента."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                            Text { text: "Режим отображения, 2D-портрет и 3D-модель настраиваются независимо от голоса и памяти ассистента."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
                                         }
                                         Item { Layout.fillWidth: true }
-                                        ComboBox { model: ["Фото-аватар", "3D-макет (предпросмотр)", "2D-силуэт", "Минималистичный"]; currentIndex: styleIndex(); onActivated: profileController.avatarStyle = ["realistic-3d", "stylized-3d", "2d", "minimal"][currentIndex] }
+                                        ComboBox { model: ["Реалистичный 3D", "Стилизованный 3D", "2D-портрет", "Минималистичный"]; currentIndex: styleIndex(); onActivated: profileController.avatarStyle = ["realistic-3d", "stylized-3d", "2d", "minimal"][currentIndex] }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Вариант 2D-портрета"; color: "#91a0b2"; font.pixelSize: 11 }
+                                        Item { Layout.fillWidth: true }
+                                        ComboBox {
+                                            model: ["Классический · светлый", "Технологичный · серебристый"]
+                                            currentIndex: profileController.avatarPortrait === "cyber" ? 1 : 0
+                                            ToolTip.text: "Показывается в режимах 2D-портрет и Минималистичный."
+                                            ToolTip.visible: hovered
+                                            onActivated: profileController.avatarPortrait = currentIndex === 1 ? "cyber" : "classic"
+                                        }
                                     }
                                     RowLayout {
                                         Layout.fillWidth: true
@@ -372,7 +346,7 @@ ApplicationWindow {
                                     ComboBox { Layout.fillWidth: true; model: ["Техническая", "Краткая", "Подробная", "Дружелюбная"]; currentIndex: communicationIndex(); onActivated: profileController.communicationStyle = ["technical", "concise", "detailed", "friendly"][currentIndex] }
                                     FieldLabel { text: "Стиль голоса" }
                                     ComboBox { Layout.fillWidth: true; model: ["Спокойный", "Нейтральный", "Технический", "Дружелюбный"]; currentIndex: voiceStyleIndex(); onActivated: profileController.voiceStyle = ["calm", "neutral", "technical", "friendly"][currentIndex] }
-                                    FieldLabel { text: "Голосовой режим" }
+                                    FieldLabel { text: "Голосовые ответы (TTS)" }
                                     Switch { checked: profileController.speechEnabled; onToggled: profileController.speechEnabled = checked; text: checked ? "Включён" : "Выключен" }
                                     FieldLabel { text: "Голосовой профиль" }
                                     ComboBox { Layout.fillWidth: true; model: ["Женский · Русский", "Мужской · Русский"]; currentIndex: profileController.voiceId.indexOf("-male-") >= 0 ? 1 : 0; onActivated: profileController.voiceId = currentIndex === 0 ? "ru-RU-female-1" : "ru-RU-male-1" }
@@ -396,16 +370,24 @@ ApplicationWindow {
                         contentHeight: dashColumn.implicitHeight
                         ColumnLayout {
                             id: dashColumn; width: parent.width; spacing: 18
-                            Rectangle { Layout.fillWidth: true; radius: 16; color: "#162333"; border.color: "#2a4055"; height: 190
-                                RowLayout { anchors.fill: parent; anchors.margins: 24; spacing: 22
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 470
+                                Layout.minimumHeight: 390
+                                radius: 18
+                                color: "#101d2d"
+                                border.color: "#245078"
+                                clip: true
+                                RowLayout { anchors.fill: parent; anchors.margins: 18; spacing: 18
                                     Item {
-                                        Layout.preferredWidth: 112
-                                        Layout.preferredHeight: 132
+                                        Layout.preferredWidth: 310
+                                        Layout.minimumWidth: 245
+                                        Layout.preferredHeight: 430
                                         Rectangle {
                                             anchors.fill: parent
-                                            radius: 12
-                                            color: "#0d1822"
-                                            border.color: "#2a4055"
+                                            radius: 16
+                                            color: "#081321"
+                                            border.color: "#286398"
                                             clip: true
                                             Loader {
                                                 id: avatar3dLoader
@@ -481,35 +463,59 @@ ApplicationWindow {
                                                 anchors.fill: parent
                                                 gender: profileController.avatarGender
                                                 visible: avatar3dLoader.status !== Loader.Ready &&
-                                                         (profileController.avatarGender !== "female" || portraitImage.status !== Image.Ready)
+                                                         (profileController.avatarGender !== "female" ||
+                                                          (profileController.avatarPortrait === "cyber"
+                                                            ? portraitTechImage.status !== Image.Ready
+                                                            : portraitImage.status !== Image.Ready))
+                                            }
+                                            AnimatedImage {
+                                                id: portraitTechImage
+                                                anchors.fill: parent
+                                                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait_tech.gif"
+                                                fillMode: Image.PreserveAspectCrop
+                                                smooth: true
+                                                cache: true
+                                                playing: visible && !avatarController.reduceAnimationRate
+                                                loops: AnimatedImage.Infinite
+                                                visible: avatar3dLoader.status !== Loader.Ready &&
+                                                         profileController.avatarGender === "female" &&
+                                                         profileController.avatarPortrait === "cyber" &&
+                                                         status === Image.Ready
                                             }
                                             Image {
                                                 id: portraitImage
                                                 anchors.fill: parent
                                                 source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
-                                                fillMode: Image.PreserveAspectFit
+                                                fillMode: Image.PreserveAspectCrop
                                                 smooth: true
                                                 cache: true
                                                 visible: avatar3dLoader.status !== Loader.Ready &&
                                                          profileController.avatarGender === "female" &&
-                                                         !chatController.busy && status === Image.Ready
+                                                         profileController.avatarPortrait === "classic" &&
+                                                         !window.assistantPresentationActive && status === Image.Ready
                                             }
-                                            Image {
+                                            AnimatedSprite {
                                                 id: portraitThinkingAnimation
                                                 anchors.fill: parent
-                                                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
-                                                fillMode: Image.PreserveAspectFit
-                                                smooth: true
+                                                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
+                                                frameWidth: 80
+                                                frameHeight: 73
+                                                frameCount: 4
+                                                frameRate: avatarController.reduceAnimationRate ? 2 : 8
+                                                loops: AnimatedSprite.Infinite
+                                                interpolate: true
+                                                running: visible
                                                 visible: avatar3dLoader.status !== Loader.Ready &&
                                                          profileController.avatarGender === "female" &&
-                                                         chatController.busy && status === Image.Ready
+                                                         profileController.avatarPortrait === "classic" &&
+                                                         window.assistantPresentationActive
                                             }
                                         }
                                     }
                                     ColumnLayout { Layout.fillWidth: true; spacing: 7
-                                        Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 21; font.bold: true }
+                                        Text { text: "Добро пожаловать в AutoMindAI"; color: "#f2f5f9"; font.pixelSize: 25; font.bold: true; wrapMode: Text.WordWrap }
                                         Text { text: profileController.assistantName + " · " + profileController.language + " · " + profileController.communicationStyle; color: "#91a0b2"; font.pixelSize: 12 }
-                                        Text { text: "Голосовой ввод и вывод доступны при установленных локальных моделях. Синхронизация речи с 3D-аватаром работает при подключённом Unreal-компаньоне."; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                                        Text { text: "Ваш цифровой помощник для автомобильной диагностики, анализа и настройки. Общайтесь текстом или голосом, управляйте моделями и подключёнными инструментами."; color: "#a9bad0"; font.pixelSize: 12; wrapMode: Text.WordWrap }
                                         Text { text: "Состояние ассистента: " + avatarController.activityText; color: "#91a0b2"; font.pixelSize: 10 }
                                         Text { text: "Режим устройства: " + avatarController.performanceTier + " · аватар " + (avatarController.avatarMode === "ThreeDimensional" ? "3D" : "2D") + " · нагрузка " + avatarController.resourcePressure + " · анимация " + (avatarController.reduceAnimationRate ? "снижена" : "обычная"); color: "#91a0b2"; font.pixelSize: 10 }
                                         Text {
@@ -553,15 +559,38 @@ ApplicationWindow {
                                             wrapMode: Text.WordWrap
                                             visible: profileController.avatarStyle === "stylized-3d" || profileController.avatarModelUrl.toString().length > 0
                                         }
-                                        Button { text: "Изменить ассистента"; onClicked: page = "assistant" }
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Button { text: "Настроить аватар"; highlighted: true; onClicked: page = "assistant" }
+                                            Button { text: "Открыть чат"; onClicked: page = "chat" }
+                                        }
                                     }
                                 }
                             }
-                            GridLayout { Layout.fillWidth: true; columns: 2; rowSpacing: 14; columnSpacing: 14
-                                FeatureCard { title: "Диагностика"; subtitle: "Подключение автомобиля и чтение блоков"; status: "МОДУЛЬ В РАЗРАБОТКЕ" }
-                                FeatureCard { title: "ECU / Прошивки"; subtitle: "Flash, EEPROM, анализ калибровок"; status: "МОДУЛЬ В РАЗРАБОТКЕ" }
-                                FeatureCard { title: "База знаний"; subtitle: "Документация, схемы, протоколы"; status: "МОДУЛЬ В РАЗРАБОТКЕ" }
-                                FeatureCard { title: "Обучение ИИ"; subtitle: "Проверяемое пополнение базы знаний"; status: "МОДУЛЬ В РАЗРАБОТКЕ" }
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 66
+                                radius: 14
+                                color: "#0c1726"
+                                border.color: "#243b55"
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    spacing: 8
+                                    Text { text: "ЭМОЦИЯ"; color: "#8294a9"; font.pixelSize: 9; font.bold: true }
+                                    Button { text: "Нейтрально"; highlighted: avatarController.emotion === "neutral"; onClicked: avatarController.setEmotion("neutral") }
+                                    Button { text: "Радость"; highlighted: avatarController.emotion === "happy"; onClicked: avatarController.setEmotion("happy") }
+                                    Button { text: "Интерес"; highlighted: avatarController.emotion === "interest"; onClicked: avatarController.setEmotion("interest") }
+                                    Button { text: "Удивление"; highlighted: avatarController.emotion === "surprise"; onClicked: avatarController.setEmotion("surprise") }
+                                    Button { text: "Эмпатия"; highlighted: avatarController.emotion === "empathy"; onClicked: avatarController.setEmotion("empathy") }
+                                    Button { text: "Усталость"; highlighted: avatarController.emotion === "fatigue"; onClicked: avatarController.setEmotion("fatigue") }
+                                }
+                            }
+                            GridLayout { Layout.fillWidth: true; columns: width < 720 ? 1 : 2; rowSpacing: 12; columnSpacing: 12
+                                FeatureCard { title: "Диагностика"; subtitle: "Рабочее место диагностики электронных систем автомобиля"; status: "ОТКРЫТЬ РАЗДЕЛ"; targetPage: "diagnostics"; onActivated: page = targetPage }
+                                FeatureCard { title: "ECU / Прошивки"; subtitle: "Анализ блоков управления, Flash и EEPROM"; status: "ОТКРЫТЬ РАЗДЕЛ"; targetPage: "ecu"; onActivated: page = targetPage }
+                                FeatureCard { title: "База знаний"; subtitle: "Документация, схемы, протоколы и заметки"; status: "ОТКРЫТЬ РАЗДЕЛ"; targetPage: "knowledge"; onActivated: page = targetPage }
+                                FeatureCard { title: "Обучение ИИ"; subtitle: "Проверяемое пополнение базы знаний и обучение"; status: "ОТКРЫТЬ РАЗДЕЛ"; targetPage: "learning"; onActivated: page = targetPage }
                             }
                         }
                     }
@@ -947,7 +976,7 @@ ApplicationWindow {
 
                         Flickable {
                             anchors.fill: parent
-                            anchors.margins: 22
+                            anchors.margins: window.compactLayout ? 14 : 22
                             clip: true
                             contentWidth: width
                             contentHeight: sectionContent.implicitHeight
@@ -968,6 +997,7 @@ ApplicationWindow {
                                                 : page === "knowledge" ? "Техническая документация и накопленные материалы"
                                                 : page === "learning" ? "Памятка задач, правил и критериев завершения обучения"
                                                 : page === "backup" ? "Зашифрованные копии, проверка целостности и восстановление"
+                                                : page === "builds" ? "Установочные пакеты, версии и результаты сборки"
                                                 : "Параметры приложения и персонализация"
                                             color: "#91a0b2"; font.pixelSize: 11
                                         }
@@ -981,6 +1011,122 @@ ApplicationWindow {
                                             Rectangle { width: 6; height: 6; radius: 3; color: "#d3a65c" }
                                             Text { text: "ЭТАП РАЗРАБОТКИ"; color: "#b8d5d4"; font.pixelSize: 8; font.bold: true }
                                         }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 12
+                                    visible: page === "builds"
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        radius: 12
+                                        color: "#142333"
+                                        border.color: "#29445c"
+                                        implicitHeight: registryHeader.implicitHeight + 32
+                                        ColumnLayout {
+                                            id: registryHeader
+                                            anchors.fill: parent
+                                            anchors.margins: 16
+                                            spacing: 9
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                Text { text: "Каталог установочных пакетов"; color: "#f1f5fa"; font.pixelSize: 17; font.bold: true }
+                                                Item { Layout.fillWidth: true }
+                                                Button { text: "Обновить"; onClicked: artifactRegistryController.refresh() }
+                                                Button { text: window.showArtifactHistory ? "Скрыть историю" : "История"; onClicked: window.showArtifactHistory = !window.showArtifactHistory }
+                                                Button { text: "Папка реестра"; onClicked: artifactRegistryFolderDialog.open() }
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: artifactRegistryController.status
+                                                color: "#b8c8d8"; font.pixelSize: 11; wrapMode: Text.WordWrap
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: "Хранилище: " + artifactRegistryController.registryDirectory
+                                                color: "#8198ad"; font.pixelSize: 10; wrapMode: Text.WrapAnywhere
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: "Текущим считается только артефакт со статусом passed, существующим файлом и совпадающим размером. pending/failed остаются в истории и не заменяют текущую версию."
+                                                color: "#aab8c7"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                            }
+                                        }
+                                    }
+
+                                    Repeater {
+                                        model: artifactRegistryController.artifacts.filter(function(item) {
+                                            return item.isCurrent || item.validation !== "passed" || !item.available || window.showArtifactHistory
+                                        })
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            radius: 10
+                                            color: modelData.isCurrent ? "#172f35" : "#14202d"
+                                            border.color: modelData.isCurrent ? "#397c78" : "#29445c"
+                                            implicitHeight: artifactCardContent.implicitHeight + 24
+                                            ColumnLayout {
+                                                id: artifactCardContent
+                                                anchors.fill: parent
+                                                anchors.margins: 12
+                                                spacing: 6
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: modelData.filename + " · " + modelData.platform.toUpperCase() + " / " + modelData.channel.toUpperCase()
+                                                        color: "#f1f5fa"; font.pixelSize: 13; font.bold: true
+                                                        elide: Text.ElideMiddle
+                                                    }
+                                                    Text {
+                                                        text: modelData.isCurrent ? "ТЕКУЩАЯ ВЕРСИЯ"
+                                                            : (!modelData.available ? "ФАЙЛ НЕ НАЙДЕН"
+                                                            : modelData.validation === "passed" && modelData.publication === "superseded" ? "УСТАРЕВШАЯ СБОРКА · В ИСТОРИИ"
+                                                            : modelData.validation === "passed" ? "ПРОВЕРЕНА · В ИСТОРИИ"
+                                                            : modelData.validation === "failed" ? "ОШИБКА"
+                                                            : "ОЖИДАЕТ ПРОВЕРКИ")
+                                                        color: modelData.isCurrent ? "#79d4c3"
+                                                            : (!modelData.available || modelData.validation === "failed" ? "#e39a8b" : "#e4b66d")
+                                                        font.pixelSize: 9; font.bold: true
+                                                    }
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: "Версия " + modelData.version + " · " + (modelData.sizeBytes >= 1073741824 ? (modelData.sizeBytes / 1073741824).toFixed(2) + " GB" : modelData.sizeBytes >= 1048576 ? (modelData.sizeBytes / 1048576).toFixed(2) + " MB" : modelData.sizeBytes > 0 ? (modelData.sizeBytes / 1024).toFixed(1) + " KB" : "размер недоступен") + " · " + modelData.registeredAt
+                                                    color: "#aab8c7"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                                }
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: "SHA-256: " + modelData.sha256
+                                                    color: "#8198ad"; font.pixelSize: 9; wrapMode: Text.WrapAnywhere
+                                                }
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: "Исходники: " + modelData.sourceRevision
+                                                        color: "#8198ad"; font.pixelSize: 9; elide: Text.ElideMiddle
+                                                    }
+                                                    Button {
+                                                        text: "Открыть расположение"
+                                                        enabled: modelData.available
+                                                        onClicked: artifactRegistryController.openArtifactLocation(modelData.id)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        visible: artifactRegistryController.artifacts.filter(function(item) {
+                                            return item.isCurrent || item.validation !== "passed" || !item.available || window.showArtifactHistory
+                                        }).length === 0
+                                        text: artifactRegistryController.artifactCount === 0
+                                            ? "В выбранном реестре пока нет установочных пакетов. После запуска assembleDebug или assembleRelease Gradle зарегистрирует APK автоматически."
+                                            : "Нет текущих или ожидающих сборок. Предыдущие успешные выпуски сохранены в истории."
+                                        color: "#aab8c7"; font.pixelSize: 11; wrapMode: Text.WordWrap
                                     }
                                 }
 
@@ -1012,6 +1158,8 @@ ApplicationWindow {
                                     }
                                 }
 
+
+
                                 GridLayout {
                                     Layout.fillWidth: true
                                     columns: width > 720 ? 2 : 1
@@ -1040,6 +1188,8 @@ ApplicationWindow {
                                     }
                                 }
 
+
+
                                 GridLayout {
                                     Layout.fillWidth: true
                                     columns: width > 720 ? 2 : 1
@@ -1067,6 +1217,8 @@ ApplicationWindow {
                                         status: "ФУНКЦИЯ НЕ РЕАЛИЗОВАНА"
                                     }
                                 }
+
+
 
                                 GridLayout {
                                     Layout.fillWidth: true
@@ -1441,6 +1593,58 @@ ApplicationWindow {
                                     }
                                     RowLayout {
                                         Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 3
+                                            Text { text: "Голосовые ответы в профиле"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                            Text { text: "Разрешает или запрещает озвучивание ответов именно для текущего профиля."; color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                                        }
+                                        Switch {
+                                            checked: profileController.speechEnabled
+                                            onToggled: profileController.speechEnabled = checked
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Button {
+                                            text: "Сохранить настройки профиля"
+                                            highlighted: true
+                                            onClicked: {
+                                                if (!profileController.saveProfile())
+                                                    window.profileSaveStatusText = profileController.lastError
+                                            }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: window.profileSaveStatusText
+                                            color: profileController.lastError.length > 0 ? "#ff8b8b" : "#91a0b2"
+                                            font.pixelSize: 10
+                                            wrapMode: Text.WordWrap
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 3
+                                            Text { text: "Системный движок TTS"; color: "#e5ebf3"; font.pixelSize: 12; font.bold: true }
+                                            Text {
+                                                text: voiceController === null
+                                                    ? "Аудиомодуль не собран в этой версии приложения."
+                                                    : voiceController.outputEnabled
+                                                        ? "Движок разрешён системной настройкой."
+                                                        : "Движок выключен системной настройкой."
+                                                color: "#91a0b2"; font.pixelSize: 10; wrapMode: Text.WordWrap
+                                            }
+                                        }
+                                        Switch {
+                                            checked: voiceController !== null && voiceController.outputEnabled
+                                            enabled: voiceController !== null
+                                            onToggled: if (voiceController !== null) voiceController.outputEnabled = checked
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
                                         Text { text: "Скорость речи"; color: "#e5ebf3"; font.pixelSize: 12 }
                                         Slider {
                                             Layout.fillWidth: true
@@ -1463,7 +1667,7 @@ ApplicationWindow {
                                     FeatureCard {
                                         title: "Подключение ИИ"
                                         subtitle: chatController.configured
-                                            ? "Локальная модель через Ollama используется первой. Облако — только при отдельном разрешении."
+                                            ? "Локальный провайдер используется первым. Облако — только при отдельном разрешении."
                                             : "Проверь настройки локального провайдера."
                                         status: chatController.configured ? "LOCAL-FIRST AI" : "НЕ НАСТРОЕНО"
                                         Layout.preferredHeight: 118
@@ -1507,6 +1711,87 @@ ApplicationWindow {
                         }
                     }
                 }
+
+                Rectangle {
+                    visible: page === "dashboard"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 66
+                    radius: 16
+                    color: "#0c1726"
+                    border.color: "#285078"
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 10
+                        TextField {
+                            id: dashboardPrompt
+                            Layout.fillWidth: true
+                            placeholderText: "Скажите или введите запрос…"
+                            enabled: !chatController.busy && chatController.configured
+                            onAccepted: {
+                                const request = text.trim()
+                                if (request.length > 0) {
+                                    updateAvatarMoodFromUserText(request)
+                                    chatController.sendMessage(request)
+                                    clear()
+                                }
+                            }
+                        }
+                        Button {
+                            text: speechRecognitionController !== null && speechRecognitionController.listening ? "Стоп" : "Микрофон"
+                            enabled: speechRecognitionController !== null &&
+                                (!speechRecognitionController.busy || speechRecognitionController.listening) &&
+                                !chatController.busy
+                            highlighted: speechRecognitionController !== null && speechRecognitionController.listening
+                            onClicked: {
+                                if (speechRecognitionController === null) return
+                                if (speechRecognitionController.listening) {
+                                    speechRecognitionController.stopListening()
+                                } else {
+                                    if (voiceController !== null) voiceController.stop()
+                                    speechRecognitionController.startListening()
+                                }
+                            }
+                        }
+                        Item {
+                            Layout.preferredWidth: 78
+                            Layout.preferredHeight: 38
+                            visible: speechRecognitionController !== null
+                            Row {
+                                anchors.fill: parent
+                                anchors.margins: 2
+                                spacing: 2
+                                Repeater {
+                                    model: 15
+                                    delegate: Rectangle {
+                                        width: 3
+                                        radius: 2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        height: speechRecognitionController !== null && speechRecognitionController.listening
+                                            ? 4 + Math.min(1, speechRecognitionController.inputLevel * 2.4) *
+                                                (9 + 25 * Math.abs(Math.sin(index * 0.83)))
+                                            : 4 + 8 * Math.abs(Math.sin(index * 0.83))
+                                        color: speechRecognitionController !== null && speechRecognitionController.listening
+                                            ? AutoMindTheme.accentBright : "#31577a"
+                                        Behavior on height { NumberAnimation { duration: 90 } }
+                                    }
+                                }
+                            }
+                        }
+                        Button {
+                            text: chatController.busy ? "Обработка…" : "Отправить"
+                            highlighted: true
+                            enabled: !chatController.busy && chatController.configured && dashboardPrompt.text.trim().length > 0
+                            onClicked: {
+                                const request = dashboardPrompt.text.trim()
+                                updateAvatarMoodFromUserText(request)
+                                chatController.sendMessage(request)
+                                dashboardPrompt.clear()
+                            }
+                        }
+                        Button { text: "Чат"; onClicked: page = "chat" }
+                    }
+                }
             }
 
         }
@@ -1515,23 +1800,23 @@ ApplicationWindow {
             id: agentDock
             Layout.fillHeight: true
             Layout.preferredWidth: !window.agentPanelVisible ? 0 :
-                                  window.agentPanelExpanded ? 304 : 58
+                                  window.agentPanelExpanded ? (window.compactLayout ? 252 : 304) : 54
             Layout.minimumWidth: !window.agentPanelVisible ? 0 :
-                                 window.agentPanelExpanded ? 280 : 58
+                                 window.agentPanelExpanded ? (window.compactLayout ? 232 : 280) : 54
             visible: window.agentPanelVisible
             color: "#111a26"
             border.color: "#26384b"
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: window.agentPanelExpanded ? 16 : 8
+                anchors.margins: window.agentPanelExpanded ? (window.compactLayout ? 12 : 16) : 8
                 spacing: 14
 
                 RowLayout {
                     Layout.fillWidth: true
                     visible: window.agentPanelExpanded
                     Text {
-                        text: "ИИ-АГЕНТ"
+                        text: "СТАТУС СИСТЕМЫ"
                         color: "#91a0b2"
                         font.pixelSize: 11
                         font.bold: true
@@ -1558,12 +1843,68 @@ ApplicationWindow {
                     text: "◉"
                     onClicked: window.agentPanelExpanded = true
                     ToolTip.visible: hovered
-                    ToolTip.text: "Развернуть панель ИИ-агента"
+                    ToolTip.text: "Развернуть панель статуса системы"
+                }
+
+                Rectangle {
+                    visible: window.agentPanelExpanded
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 210
+                    radius: 14
+                    color: "#0d1822"
+                    border.color: "#2a4055"
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        spacing: 7
+                        Text { text: "КОМПОНЕНТЫ"; color: "#718096"; font.pixelSize: 9; font.bold: true; font.letterSpacing: 1 }
+                        StatusRow {
+                            label: "Локальный ИИ"
+                            value: chatController.configured ? "Настроен" : "Не настроен"
+                            ok: chatController.configured
+                        }
+                        StatusRow {
+                            label: "DevAgent"
+                            value: chatController.devAgentBusy ? "Выполняет задачу" : chatController.devAgentConfigured ? "Настроен" : "Не настроен"
+                            ok: chatController.devAgentConfigured
+                        }
+                        StatusRow {
+                            label: "Голосовой ввод"
+                            value: speechRecognitionController !== null ? speechRecognitionController.status : "Недоступен"
+                            ok: speechRecognitionController !== null && componentStatusHealthy(speechRecognitionController.status)
+                        }
+                        StatusRow {
+                            label: "Синтез речи"
+                            value: voiceController === null ? "Недоступен" : voiceController.speaking ? "Говорит" : voiceController.enabled ? "Готов" : "Выключен"
+                            ok: voiceController !== null && voiceController.enabled && componentStatusHealthy(voiceController.status)
+                        }
+                        StatusRow {
+                            label: "Облачный резерв"
+                            value: chatController.cloudFallbackAvailable ? (chatController.cloudFallbackEnabled ? "Разрешён" : "Доступен · выключен") : "Не настроен"
+                            ok: chatController.cloudFallbackAvailable && chatController.cloudFallbackEnabled
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+                            Button {
+                                Layout.fillWidth: true
+                                text: voiceController !== null && voiceController.speaking ? "Говорит…" : "Проверить TTS"
+                                enabled: voiceController !== null && voiceController.enabled && !voiceController.speaking
+                                onClicked: voiceController.testVoice()
+                            }
+                            Button {
+                                Layout.fillWidth: true
+                                text: "Остановить"
+                                enabled: voiceController !== null && voiceController.speaking
+                                onClicked: voiceController.stop()
+                            }
+                        }
+                    }
                 }
 
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: window.agentPanelExpanded ? 350 : 1
+                    Layout.preferredHeight: window.agentPanelExpanded ? 178 : 1
                     visible: window.agentPanelExpanded
                     Rectangle {
                         anchors.fill: parent
@@ -1575,6 +1916,7 @@ ApplicationWindow {
                             id: dockAvatarLoader
                             anchors.fill: parent
                             active: window.agentPanelExpanded &&
+                                avatarController.avatarMode === "ThreeDimensional" &&
                                 (profileController.avatarStyle === "realistic-3d" ||
                                  profileController.avatarStyle === "stylized-3d" ||
                                  profileController.avatarModelUrl.toString().length > 0)
@@ -1615,26 +1957,50 @@ ApplicationWindow {
                             height: 150
                             gender: profileController.avatarGender
                             visible: dockAvatarLoader.status !== Loader.Ready &&
-                                (profileController.avatarGender !== "female" || dockPortrait.status !== Image.Ready)
+                                (profileController.avatarGender !== "female" ||
+                                 (profileController.avatarPortrait === "cyber"
+                                    ? dockTechPortrait.status !== Image.Ready
+                                    : dockPortrait.status !== Image.Ready))
+                        }
+                        AnimatedImage {
+                            id: dockTechPortrait
+                            anchors.fill: parent
+                            source: "qrc:/qt/qml/AutoMindAI/assistant_portrait_tech.gif"
+                            fillMode: Image.PreserveAspectCrop
+                            smooth: true
+                            playing: visible && !avatarController.reduceAnimationRate
+                            loops: AnimatedImage.Infinite
+                            visible: window.agentPanelExpanded &&
+                                dockAvatarLoader.status !== Loader.Ready &&
+                                profileController.avatarGender === "female" &&
+                                profileController.avatarPortrait === "cyber" && status === Image.Ready
                         }
                         Image {
                             id: dockPortrait
                             anchors.fill: parent
                             source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
-                            fillMode: Image.PreserveAspectFit
+                            fillMode: Image.PreserveAspectCrop
                             visible: dockAvatarLoader.status !== Loader.Ready &&
                                 profileController.avatarGender === "female" &&
-                                !chatController.busy && status === Image.Ready
+                                profileController.avatarPortrait === "classic" &&
+                                !window.assistantPresentationActive && status === Image.Ready
                         }
-                        Image {
+                        AnimatedSprite {
+                            id: dockPortraitAnimation
                             anchors.fill: parent
-                            source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
+                            source: "qrc:/qt/qml/AutoMindAI/assistant_portrait_speaking.jpg"
+                            frameWidth: 80
+                            frameHeight: 73
+                            frameCount: 4
+                            frameRate: avatarController.reduceAnimationRate ? 2 : 8
+                            loops: AnimatedSprite.Infinite
+                            interpolate: true
+                            running: visible
                             visible: window.agentPanelExpanded &&
                                 dockAvatarLoader.status !== Loader.Ready &&
                                 profileController.avatarGender === "female" &&
-                                chatController.busy && status === Image.Ready
+                                profileController.avatarPortrait === "classic" &&
+                                window.assistantPresentationActive
                         }
                     }
                 }
@@ -1642,17 +2008,18 @@ ApplicationWindow {
                 Text {
                     visible: window.agentPanelExpanded
                     Layout.fillWidth: true
-                    text: profileController.assistantName + " · " + avatarController.activityText
+                    text: "ТЕКУЩАЯ ЗАДАЧА · " + profileController.assistantName
                     color: "#d5deea"
-                    font.pixelSize: 12
+                    font.pixelSize: 10
+                    font.bold: true
                     wrapMode: Text.WordWrap
                 }
                 Text {
                     visible: window.agentPanelExpanded
                     Layout.fillWidth: true
-                    text: chatController.status
+                    text: chatController.busy ? chatController.status : "Готов к работе. Введите запрос голосом или текстом."
                     color: "#91a0b2"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     wrapMode: Text.WordWrap
                 }
                 Rectangle {
@@ -1663,7 +2030,7 @@ ApplicationWindow {
                 }
                 Text {
                     visible: window.agentPanelExpanded
-                    text: "БЫСТРАЯ КОМАНДА"
+                    text: "БЫСТРЫЙ ЗАПРОС"
                     color: "#718096"
                     font.pixelSize: 9
                     font.bold: true
@@ -1672,7 +2039,7 @@ ApplicationWindow {
                     id: dockPrompt
                     visible: window.agentPanelExpanded
                     Layout.fillWidth: true
-                    placeholderText: "Напишите задачу агенту…"
+                    placeholderText: "Введите запрос ассистенту…"
                     enabled: !chatController.busy && chatController.configured
                     onAccepted: {
                         if (text.trim().length > 0) {
@@ -1685,7 +2052,7 @@ ApplicationWindow {
                 Button {
                     visible: window.agentPanelExpanded
                     Layout.fillWidth: true
-                    text: chatController.busy ? "Выполняется…" : "Отправить агенту"
+                    text: chatController.busy ? "Обработка…" : "Отправить запрос"
                     highlighted: true
                     enabled: !chatController.busy && chatController.configured &&
                         dockPrompt.text.trim().length > 0
@@ -1706,7 +2073,7 @@ ApplicationWindow {
                     visible: window.agentPanelExpanded
                     Layout.fillWidth: true
                     text: chatController.configured
-                        ? "Локальный AI-провайдер настроен · Ollama"
+                        ? "Локальный AI-провайдер настроен"
                         : "AI-провайдер не настроен"
                     color: chatController.configured ? "#63c7a6" : "#d3a65c"
                     font.pixelSize: 9
@@ -1762,6 +2129,7 @@ ApplicationWindow {
         if (page === "knowledge") return "База знаний"
         if (page === "learning") return "Обучение ИИ"
         if (page === "backup") return "Резервные копии"
+        if (page === "builds") return "Приложения и сборки"
         if (page === "memory") return "Память ассистента"
         if (page === "settings") return "Настройки"
         return "Обзор"
@@ -1771,21 +2139,43 @@ ApplicationWindow {
     function communicationIndex() { return ["technical", "concise", "detailed", "friendly"].indexOf(profileController.communicationStyle) }
     function voiceStyleIndex() { return ["calm", "neutral", "technical", "friendly"].indexOf(profileController.voiceStyle) }
 
+    // Controller status is localized and may begin with upper- or lower-case text.
+    // Treat common unavailable/error states as unhealthy instead of relying on a
+    // case-sensitive substring check for only one Russian spelling.
+    function componentStatusHealthy(status) {
+        const normalized = String(status || "").trim().toLowerCase()
+        if (normalized.length === 0) return false
+        const failureMarkers = [
+            "ошиб", "не удалось", "недоступ", "не найден", "не настроен",
+            "не поддерживается", "отключ", "превышает допустимый",
+            "некоррект", "слишком корот", "не распознана", "пустой"
+        ]
+        for (let i = 0; i < failureMarkers.length; ++i) {
+            if (normalized.indexOf(failureMarkers[i]) >= 0) return false
+        }
+        return true
+    }
+
 
 component NavButton: Button {
     property string label: ""
     property string symbol: ""
     property bool selected: false
     Layout.fillWidth: true
-    implicitHeight: 42
+    implicitHeight: 44
     flat: true
     highlighted: selected
     contentItem: RowLayout {
         spacing: 12
-        Text { text: symbol; color: selected ? "#ffffff" : "#8fa0b4"; font.pixelSize: 17; Layout.leftMargin: 8 }
-        Text { text: label; color: selected ? "#ffffff" : "#a9b5c4"; font.pixelSize: 12; Layout.fillWidth: true }
+        Text { text: symbol; color: selected ? "#d8f4ff" : "#8fa0b4"; font.pixelSize: 18; Layout.leftMargin: 8 }
+        Text { text: label; color: selected ? "#ffffff" : "#b7c4d2"; font.pixelSize: 13; font.weight: selected ? Font.DemiBold : Font.Normal; Layout.fillWidth: true; elide: Text.ElideRight }
     }
-    background: Rectangle { radius: 9; color: selected ? "#174b57" : (parent.hovered ? "#1b2b3a" : "transparent"); border.color: selected ? "#287f83" : "transparent"; border.width: selected ? 1 : 0 }
+    background: Rectangle {
+        radius: 9
+        color: selected ? "#123e58" : (parent.hovered ? "#1b2b3a" : "transparent")
+        border.color: selected ? "#168cff" : "transparent"
+        border.width: selected ? 1.5 : 0
+    }
 }
 
 component FieldLabel: Label {
@@ -1816,15 +2206,28 @@ component AvatarChoice: Rectangle {
             AvatarPreview {
                 anchors.fill: parent
                 gender: choice.gender
-                visible: choice.gender !== "female" || portraitPreview.status !== Image.Ready
+                visible: choice.gender !== "female" ||
+                    (profileController.avatarPortrait === "cyber"
+                        ? portraitAnimated.status !== Image.Ready
+                        : portraitPreview.status !== Image.Ready)
+            }
+            AnimatedImage {
+                id: portraitAnimated
+                anchors.fill: parent
+                source: "qrc:/qt/qml/AutoMindAI/assistant_portrait_tech.gif"
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                playing: visible && !avatarController.reduceAnimationRate
+                loops: AnimatedImage.Infinite
+                visible: choice.gender === "female" && profileController.avatarPortrait === "cyber"
             }
             Image {
                 id: portraitPreview
                 anchors.fill: parent
                 source: "qrc:/qt/qml/AutoMindAI/assistant_portrait.jpg"
-                fillMode: Image.PreserveAspectFit
+                fillMode: Image.PreserveAspectCrop
                 smooth: true
-                visible: choice.gender === "female" && status === Image.Ready
+                visible: choice.gender === "female" && profileController.avatarPortrait === "classic" && status === Image.Ready
             }
         }
         Text { text: parent.parent.label; color: "#e8eef5"; font.pixelSize: 11; Layout.alignment: Qt.AlignHCenter }
@@ -1866,16 +2269,49 @@ component AvatarPreview: Item {
 }
 
 component FeatureCard: Rectangle {
+    id: card
     property string title: ""
     property string subtitle: ""
     property string status: ""
+    property string targetPage: ""
+    signal activated()
     Layout.fillWidth: true; Layout.preferredWidth: 240; Layout.preferredHeight: 140
     implicitWidth: 240; implicitHeight: 140
-    radius: 14; color: "#162333"; border.color: "#2a4055"; border.width: 1
+    radius: 14; color: hoverHandler.hovered ? "#1a2e45" : "#162333"; border.color: hoverHandler.hovered ? "#168cff" : "#2a4055"; border.width: 1
     ColumnLayout { anchors.fill: parent; anchors.margins: 18; spacing: 8
         Text { text: title; color: "#f0f4f9"; font.pixelSize: 15; font.bold: true }
         Text { text: subtitle; color: "#91a0b2"; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-        Text { text: status; color: "#d3a65c"; font.pixelSize: 8; font.bold: true }
+        Text { text: status; color: card.targetPage.length > 0 ? "#58bfff" : "#d3a65c"; font.pixelSize: 9; font.bold: true; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+    }
+    HoverHandler { id: hoverHandler }
+    TapHandler { enabled: card.targetPage.length > 0; onTapped: card.activated() }
+}
+
+component StatusRow: RowLayout {
+    property string label: ""
+    property string value: ""
+    property bool ok: false
+    Layout.fillWidth: true
+    spacing: 7
+    Rectangle {
+        Layout.preferredWidth: 8
+        Layout.preferredHeight: 8
+        radius: 4
+        color: ok ? AutoMindTheme.success : AutoMindTheme.warning
+    }
+    Text {
+        text: label
+        color: "#a9bad0"
+        font.pixelSize: 11
+        Layout.fillWidth: true
+        elide: Text.ElideRight
+    }
+    Text {
+        text: value
+        color: ok ? "#dce8f4" : "#d9b477"
+        font.pixelSize: 9
+        elide: Text.ElideRight
+        horizontalAlignment: Text.AlignRight
     }
 }
 }

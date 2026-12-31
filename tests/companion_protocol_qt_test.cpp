@@ -175,6 +175,21 @@ int main(int argc, char* argv[]) {
     assert(visemeDecoded.success);
     assert(visemeDecoded.message.type == QStringLiteral("speech.visemes"));
 
+    // A packet with ordered starts but overlapping active intervals is invalid.
+    const QJsonArray validVisemeEvents = message.payload.value(QStringLiteral("events")).toArray();
+    message.payload.insert(QStringLiteral("events"), QJsonArray{
+        QJsonObject{{QStringLiteral("offset_ms"), 0},
+                    {QStringLiteral("duration_ms"), 90},
+                    {QStringLiteral("viseme"), QStringLiteral("PP")},
+                    {QStringLiteral("weight"), 1.0}},
+        QJsonObject{{QStringLiteral("offset_ms"), 80},
+                    {QStringLiteral("duration_ms"), 50},
+                    {QStringLiteral("viseme"), QStringLiteral("aa")},
+                    {QStringLiteral("weight"), 0.8}}
+    });
+    assert(automind::companion::encode(message, &error).isEmpty());
+    message.payload.insert(QStringLiteral("events"), validVisemeEvents);
+
     // Optional indexed batches remain backward-compatible with legacy single
     // packets, while malformed or out-of-range batch metadata is rejected.
     message.payload.insert(QStringLiteral("batch_index"), 0);

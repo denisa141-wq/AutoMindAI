@@ -20,6 +20,15 @@
 #include <sys/stat.h>
 #if defined(__linux__)
 #include <linux/landlock.h>
+// Older Linux UAPI headers may predate Landlock ABI v2/v3 access bits.
+// Keep the canonical UAPI bit positions available at compile time; the
+// runtime ABI probe below ensures these bits are only requested when supported.
+#ifndef LANDLOCK_ACCESS_FS_REFER
+#define LANDLOCK_ACCESS_FS_REFER (1ULL << 13)
+#endif
+#ifndef LANDLOCK_ACCESS_FS_TRUNCATE
+#define LANDLOCK_ACCESS_FS_TRUNCATE (1ULL << 14)
+#endif
 #include <linux/filter.h>
 #include <linux/audit.h>
 #include <linux/seccomp.h>

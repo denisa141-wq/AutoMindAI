@@ -25,7 +25,7 @@
 
 ## Build toolchain baseline
 
-The current CI migration uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, AGP built-in Kotlin, JDK 17, compileSdk 37 / targetSdk 36, and Android SDK Build Tools 37.0.0. The HTTP client is OkHttp 5.5.1; this release requires compileSdk 37 or newer. The minimum supported OS remains API 26. The separate Kotlin Android plugin and unsupported KGP override are removed; Java/Kotlin bytecode target remains 17. These build-tool updates do not change the app's minimum supported Android version (API 26).
+The current CI migration uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, AGP built-in Kotlin, JDK 17, compileSdk 37 / targetSdk 36, and Android SDK Build Tools 37.0.0. API 37 is published as SDK platform `android-37.0`; the Gradle DSL therefore pins `compileSdk.version = release(37) { minorApiLevel = 0 }` to avoid resolving the nonexistent `android-37` directory. The HTTP client is OkHttp 5.5.1; this release requires compileSdk 37 or newer. The minimum supported OS remains API 26. The separate Kotlin Android plugin and unsupported KGP override are removed; Java/Kotlin bytecode target remains 17. These build-tool updates do not change the app's minimum supported Android version (API 26).
 
 ## Required validation matrix
 

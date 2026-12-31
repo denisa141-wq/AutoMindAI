@@ -167,9 +167,10 @@ def main() -> int:
     require("BatchIndex != LastSpeechBatchIndex + 1" in face and
             "ExpectedSpeechBatchCount" in face,
             "Unreal must validate ordered, same-turn viseme batches.")
-    require("QueuedVisemes.Add(MoveTemp(Queued));" in face and
+    require("QueuedVisemes.Append(MoveTemp(ParsedBatch));" in face and
+            "ParsedBatch.Add(MoveTemp(Queued));" in face and
             "QueuedVisemes.Num() + Events->Num() > 512" in face,
-            "Unreal must accumulate up to 512 events across batches without truncating earlier events.")
+            "Unreal must append each validated batch atomically, retaining earlier events up to the 512-event limit.")
     require("LastSpeechBatchIndex = BatchIndex;" in face and
             "QueuedVisemes.Num() > 256" not in face,
             "Unreal must retain all bounded batches for the active speech turn.")

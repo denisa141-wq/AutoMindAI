@@ -1,0 +1,1 @@
+8d23e3b6447b3263375a853684f2832c18ca477a01546ebe031e19f871fff9be  AutoMindAI-Stage30-PR513-Overlay.patch

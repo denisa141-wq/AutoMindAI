@@ -91,6 +91,55 @@ class EncryptedAiSettings(context: Context) {
         return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
     }
 
+    fun saveSpeechGatewayUrl(value: String) = preferences.edit().putString(SPEECH_GATEWAY_URL, value.trim()).apply()
+
+    fun readSpeechGatewayUrl(): String = preferences.getString(SPEECH_GATEWAY_URL, "") ?: ""
+
+    /** Store the speech gateway bearer token under its own Keystore key alias. */
+    fun saveSpeechGatewayToken(value: String) =
+        saveEncryptedSecret(SPEECH_TOKEN_CIPHERTEXT, SPEECH_TOKEN_IV, SPEECH_ALIAS, value)
+
+    fun readSpeechGatewayToken(): String =
+        readEncryptedSecret(SPEECH_TOKEN_CIPHERTEXT, SPEECH_TOKEN_IV, SPEECH_ALIAS)
+
+    /** Store the semantic-memory gateway bearer token separately from speech and model keys. */
+    fun saveMemoryGatewayToken(value: String) =
+        saveEncryptedSecret(MEMORY_TOKEN_CIPHERTEXT, MEMORY_TOKEN_IV, MEMORY_ALIAS, value)
+
+    fun readMemoryGatewayToken(): String =
+        readEncryptedSecret(MEMORY_TOKEN_CIPHERTEXT, MEMORY_TOKEN_IV, MEMORY_ALIAS)
+
+    fun saveMemoryGatewayUrl(value: String) =
+        preferences.edit().putString(MEMORY_GATEWAY_URL, value.trim().trimEnd('/')).apply()
+
+    fun readMemoryGatewayUrl(): String = preferences.getString(MEMORY_GATEWAY_URL, "") ?: ""
+
+    private fun saveEncryptedSecret(ciphertextKey: String, ivKey: String, alias: String, value: String) {
+        if (value.isBlank()) {
+            preferences.edit().remove(ciphertextKey).remove(ivKey).apply()
+            return
+        }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(alias))
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        preferences.edit()
+            .putString(ivKey, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(ciphertextKey, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .apply()
+    }
+
+    private fun readEncryptedSecret(ciphertextKey: String, ivKey: String, alias: String): String {
+        val ivValue = preferences.getString(ivKey, null) ?: return ""
+        val encryptedValue = preferences.getString(ciphertextKey, null) ?: return ""
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            getOrCreateKey(alias),
+            GCMParameterSpec(128, Base64.decode(ivValue, Base64.NO_WRAP))
+        )
+        return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
+    }
+
     private fun getOrCreateKey(keyAlias: String = ALIAS): SecretKey = synchronized(LOCK) {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(keyAlias, null) as? SecretKey) ?: run {
@@ -118,6 +167,14 @@ class EncryptedAiSettings(context: Context) {
         const val AVATAR_TOKEN_CIPHERTEXT = "avatar_relay_token_ciphertext"
         const val GATEWAY_TOKEN_IV = "device_gateway_token_iv"
         const val GATEWAY_TOKEN_CIPHERTEXT = "device_gateway_token_ciphertext"
+        const val SPEECH_ALIAS = "com.automindai.speech.gateway.aes.v1"
+        const val SPEECH_GATEWAY_URL = "speech_gateway_url"
+        const val SPEECH_TOKEN_IV = "speech_gateway_token_iv"
+        const val SPEECH_TOKEN_CIPHERTEXT = "speech_gateway_token_ciphertext"
+        const val MEMORY_ALIAS = "com.automindai.memory.gateway.aes.v1"
+        const val MEMORY_GATEWAY_URL = "memory_gateway_url"
+        const val MEMORY_TOKEN_IV = "memory_gateway_token_iv"
+        const val MEMORY_TOKEN_CIPHERTEXT = "memory_gateway_token_ciphertext"
         val LOCK = Any()
     }
 }

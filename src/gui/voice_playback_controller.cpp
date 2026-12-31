@@ -61,6 +61,7 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
     if (!std::isfinite(speed_) || speed_ < 0.5F || speed_ > 2.0F) speed_ = 1.0F;
     if (!voiceSettingsPath_.isEmpty()) {
         QSettings userVoiceSettings(voiceSettingsPath_, QSettings::IniFormat);
+        enabled_ = userVoiceSettings.value(QStringLiteral("voice.enabled"), enabled_).toBool();
         const float savedSpeed = userVoiceSettings.value(QStringLiteral("voice.speed"), speed_).toFloat();
         if (std::isfinite(savedSpeed) && savedSpeed >= 0.5F && savedSpeed <= 2.0F)
             speed_ = savedSpeed;
@@ -158,11 +159,25 @@ VoicePlaybackController::VoicePlaybackController(QString configPath,
             setStatus(QStringLiteral("Женский голос недоступен: установите Canora или Piper."));
         }
     };
-    if (!enabled_) setStatus(QStringLiteral("Голосовой вывод отключён в настройках."));
-    else updateProfileVoiceStatus();
+    if (!enabled_) {
+        setStatus(QStringLiteral("Голосовой вывод отключён в системных настройках."));
+    } else if (profile_ && !profile_->speechEnabled()) {
+        setStatus(QStringLiteral("Голосовые ответы отключены в профиле ассистента."));
+    } else {
+        updateProfileVoiceStatus();
+    }
     if (profile_) {
         connect(profile_, &ProfileController::profileChanged, this, [this, updateProfileVoiceStatus]() {
             emit enabledChanged();
+            // Disabling profile speech must stop an already running playback,
+            // not merely prevent the next call to speak().
+            if (!enabled_ || (profile_ && !profile_->speechEnabled())) {
+                stop();
+                setStatus(!enabled_
+                    ? QStringLiteral("Голосовой вывод отключён в системных настройках.")
+                    : QStringLiteral("Голосовые ответы отключены в профиле ассистента."));
+                return;
+            }
             updateProfileVoiceStatus();
         });
     }
@@ -179,6 +194,12 @@ VoicePlaybackController::~VoicePlaybackController() {
 
 bool VoicePlaybackController::enabled() const noexcept {
     return enabled_ && (!profile_ || profile_->speechEnabled());
+}
+bool VoicePlaybackController::outputEnabled() const noexcept { return enabled_; }
+void VoicePlaybackController::setOutputEnabled(bool enabled) {
+    // Q_PROPERTY setters must return void. Notify even on persistence failure so
+    // QML re-reads the unchanged value and restores the switch state.
+    if (!setEnabled(enabled)) emit enabledChanged();
 }
 bool VoicePlaybackController::speaking() const noexcept { return speaking_; }
 QString VoicePlaybackController::status() const { return status_; }
@@ -233,30 +254,49 @@ void VoicePlaybackController::setSpeaking(bool speaking) {
     }
 }
 
-void VoicePlaybackController::setEnabled(bool enabled) {
-    if (enabled_ == enabled) return;
+bool VoicePlaybackController::setEnabled(bool enabled) {
+    if (enabled_ == enabled) return true;
+
+    // Persist the system-level switch separately from the assistant profile's
+    // speech permission. Keep the old runtime value if the settings write fails.
+    QSettings settings(voiceSettingsPath_.isEmpty() ? configPath_ : voiceSettingsPath_, QSettings::IniFormat);
+    settings.setValue(QStringLiteral("voice.enabled"), enabled);
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        setStatus(QStringLiteral("Не удалось сохранить системную настройку голосового вывода."));
+        return false;
+    }
+
     enabled_ = enabled;
     emit enabledChanged();
-    if (!this->enabled()) {
+    if (!enabled_) {
         stop();
-    } else {
-        const QString voiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
-        const bool maleVoice = voiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
-            !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
-        if (maleVoice) {
-            if (preferredEngineId_ == QStringLiteral("qwen3") && qwen3Engine_ && qwen3Engine_->is_available())
-                setStatus(QStringLiteral("Мужской голос Qwen3-TTS настроен; модель загрузится при первом синтезе."));
-            else
-                setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
-                    ? QStringLiteral("Мужская модель Piper готова.")
-                    : QStringLiteral("Мужской голос не настроен: установите Qwen3-TTS или укажите модель Piper."));
-        } else if (!voiceManager_ || voiceManager_->active_engine_id().empty()) {
-            setStatus(QStringLiteral("Голос включён, но Canora и Piper не настроены."));
-        } else {
-            setStatus(QStringLiteral("Голосовой движок готов: ") +
-                QString::fromStdString(voiceManager_->active_engine_id()));
-        }
+        setStatus(QStringLiteral("Голосовой вывод отключён в системных настройках."));
+        return true;
     }
+    if (profile_ && !profile_->speechEnabled()) {
+        stop();
+        setStatus(QStringLiteral("Голосовые ответы отключены в профиле ассистента."));
+        return true;
+    }
+
+    const QString voiceId = profile_ ? profile_->voiceId() : QStringLiteral("vera");
+    const bool maleVoice = voiceId.contains(QStringLiteral("male"), Qt::CaseInsensitive) &&
+        !voiceId.contains(QStringLiteral("female"), Qt::CaseInsensitive);
+    if (maleVoice) {
+        if (preferredEngineId_ == QStringLiteral("qwen3") && qwen3Engine_ && qwen3Engine_->is_available())
+            setStatus(QStringLiteral("Мужской голос Qwen3-TTS настроен; модель загрузится при первом синтезе."));
+        else
+            setStatus(piperMaleEngine_ && piperMaleEngine_->is_available()
+                ? QStringLiteral("Мужская модель Piper готова.")
+                : QStringLiteral("Мужской голос не настроен: установите Qwen3-TTS или укажите модель Piper."));
+    } else if (!voiceManager_ || voiceManager_->active_engine_id().empty()) {
+        setStatus(QStringLiteral("Голос включён, но Canora и Piper не настроены."));
+    } else {
+        setStatus(QStringLiteral("Голосовой движок готов: ") +
+            QString::fromStdString(voiceManager_->active_engine_id()));
+    }
+    return true;
 }
 
 void VoicePlaybackController::stop() {
@@ -274,6 +314,7 @@ void VoicePlaybackController::stop() {
     if (playbackBuffer_.isOpen()) playbackBuffer_.close();
     playbackEnvelope_.clear();
     playbackSampleRate_ = 0;
+    if (avatar_) avatar_->setSynthesizing(false);
     setSpeaking(false);
     if (audioSink_) {
         audioSink_->deleteLater();
@@ -314,6 +355,7 @@ void VoicePlaybackController::speak(const QString& text) {
 
     stop();
     const std::uint64_t requestedGeneration = synthesisGeneration_;
+    if (avatar_) avatar_->setSynthesizing(true);
     setStatus(QStringLiteral("Синтезирую речь..."));
     const std::string utf8 = text.toUtf8().toStdString();
     synthesisThread_ = QThread::create([this, utf8, maleVoice, preferred, qwen3Available, qwen3Engine, canoraEngine, piperEngine, requestedSpeed, requestedStyle, requestedGeneration]() {
@@ -337,6 +379,7 @@ void VoicePlaybackController::speak(const QString& text) {
         QMetaObject::invokeMethod(this, [this, result = std::move(result), text = QString::fromUtf8(utf8.c_str()), requestedGeneration]() mutable {
             if (!enabled() || requestedGeneration != synthesisGeneration_) return;
             if (!result.success) {
+                if (avatar_) avatar_->setSynthesizing(false);
                 setStatus(QStringLiteral("Ошибка синтеза речи: ") +
                     QString::fromStdString(result.error));
                 return;
@@ -356,6 +399,7 @@ void VoicePlaybackController::speak(const QString& text) {
 void VoicePlaybackController::startPlayback(
     const automind::voice::AudioBuffer& audio, const QString& text,
     const std::vector<automind::voice::PhonemeTiming>& phonemeTimings) {
+    if (avatar_) avatar_->setSynthesizing(false);
     if (audio.samples.empty() || audio.sample_rate == 0 ||
         (audio.channels != 1 && audio.channels != 2) ||
         (audio.samples.size() % audio.channels) != 0) {

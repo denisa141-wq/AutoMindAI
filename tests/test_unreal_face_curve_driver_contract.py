@@ -183,6 +183,13 @@ class FaceCurveDriverContractTests(unittest.TestCase):
         self.assertIn("SpeechQueue.Append(MoveTemp(ParsedBatch))", batch)
         self.assertNotIn("continue;", batch)
 
+    def test_viseme_intervals_are_non_overlapping_across_batches(self):
+        self.assertIn("double LastSpeechVisemeEndMs = -1.0", self.header)
+        batch = self.cpp.split("TArray<FQueuedSpeechViseme> ParsedBatch", 1)[1].split("LastSpeechBatchIndex = BatchIndex", 1)[0]
+        self.assertIn("double PreviousEventEndMs = LastSpeechVisemeEndMs", batch)
+        self.assertIn("Offset < PreviousEventEndMs", batch)
+        self.assertIn("LastSpeechVisemeEndMs = PreviousEventEndMs", batch)
+
     def test_viseme_queue_overflow_aborts_turn_without_stalling_batch_sequence(self):
         overflow = self.cpp.split("if (SpeechQueue.Num() + Events->Num() > 512)", 1)[1].split("static const TSet<FString> AllowedVisemes", 1)[0]
         self.assertIn("AbortSpeechTurn()", overflow)

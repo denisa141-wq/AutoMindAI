@@ -1,0 +1,111 @@
+diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
+--- a/android/app/build.gradle.kts
++++ b/android/app/build.gradle.kts
+@@ -4,7 +4,13 @@
+ 
+ android {
+     namespace = "com.automindai"
+-    compileSdk = 37
++    // Android API 37 is published as SDK platform 37.0. Pin the minor API
++    // explicitly so AGP resolves platforms/android-37.0 rather than android-37.
++    compileSdk {
++        version = release(37) {
++            minorApiLevel = 0
++        }
++    }
+     ndkVersion = "27.2.12479018"
+ 
+     defaultConfig {
+diff --git a/.github/workflows/android-apk.yml b/.github/workflows/android-apk.yml
+--- a/.github/workflows/android-apk.yml
++++ b/.github/workflows/android-apk.yml
+@@ -49,7 +49,9 @@
+           packages: platform-tools
+ 
+       - name: Install Android SDK packages
+-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
++        run: >-
++          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
++          "ndk;27.2.12479018" "cmake;3.22.1" "platform-tools"
+ 
+       - name: Verify Android and Qt theme token parity
+         run: python3 tests/test_android_qml_theme_parity.py
+diff --git a/.github/workflows/android-instrumentation.yml b/.github/workflows/android-instrumentation.yml
+--- a/.github/workflows/android-instrumentation.yml
++++ b/.github/workflows/android-instrumentation.yml
+@@ -51,7 +51,9 @@
+ 
+       - name: Install Android SDK packages
+         run: |
+-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
++          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" \
++            "ndk;27.2.12479018" "cmake;3.22.1" "emulator" \
++            "system-images;android-35;google_apis;x86_64" "platform-tools"
+           yes | avdmanager create avd --force --name automindai-ci-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+ 
+       - name: Install Android emulator host dependencies
+diff --git a/docs/ANDROID_COMPATIBILITY.md b/docs/ANDROID_COMPATIBILITY.md
+--- a/docs/ANDROID_COMPATIBILITY.md
++++ b/docs/ANDROID_COMPATIBILITY.md
+@@ -25,7 +25,7 @@
+ 
+ ## Build toolchain baseline
+ 
+-The current CI migration uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, AGP built-in Kotlin, JDK 17, compileSdk 37 / targetSdk 36, and Android SDK Build Tools 37.0.0. The HTTP client is OkHttp 5.5.1; this release requires compileSdk 37 or newer. The minimum supported OS remains API 26. The separate Kotlin Android plugin and unsupported KGP override are removed; Java/Kotlin bytecode target remains 17. These build-tool updates do not change the app's minimum supported Android version (API 26).
++The current CI migration uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, AGP built-in Kotlin, JDK 17, compileSdk 37 / targetSdk 36, and Android SDK Build Tools 37.0.0. API 37 is published as SDK platform `android-37.0`; the Gradle DSL therefore pins `compileSdk.version = release(37) { minorApiLevel = 0 }` to avoid resolving the nonexistent `android-37` directory. The HTTP client is OkHttp 5.5.1; this release requires compileSdk 37 or newer. The minimum supported OS remains API 26. The separate Kotlin Android plugin and unsupported KGP override are removed; Java/Kotlin bytecode target remains 17. These build-tool updates do not change the app's minimum supported Android version (API 26).
+ 
+ ## Required validation matrix
+ 
+diff --git a/tests/test_android_build_contract.py b/tests/test_android_build_contract.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0000000000000000000000000000000000000000
+--- /dev/null
++++ b/tests/test_android_build_contract.py
+@@ -0,0 +1,47 @@
++"""Static regression checks for the pinned AutoMindAI Android build contract."""
++from pathlib import Path
++import unittest
++
++ROOT = Path(__file__).resolve().parents[1]
++
++
++class AndroidBuildContractTests(unittest.TestCase):
++    def test_api_37_minor_level_is_explicit(self):
++        gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
++        self.assertIn("compileSdk {", gradle)
++        self.assertIn("version = release(37)", gradle)
++        self.assertIn("minorApiLevel = 0", gradle)
++        self.assertNotIn("compileSdk = 37", gradle)
++
++    def test_native_toolchain_versions_match_ci(self):
++        gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
++        self.assertIn('ndkVersion = "27.2.12479018"', gradle)
++        self.assertIn('version = "3.22.1"', gradle)
++        for workflow in (
++            ".github/workflows/android-apk.yml",
++            ".github/workflows/android-instrumentation.yml",
++            ".github/workflows/ci.yml",
++        ):
++            text = (ROOT / workflow).read_text(encoding="utf-8")
++            self.assertIn('"ndk;27.2.12479018"', text, workflow)
++            self.assertIn('"cmake;3.22.1"', text, workflow)
++
++    def test_api_37_sdk_package_is_consistent_across_ci(self):
++        for workflow in (
++            ".github/workflows/android-apk.yml",
++            ".github/workflows/android-instrumentation.yml",
++            ".github/workflows/ci.yml",
++        ):
++            text = (ROOT / workflow).read_text(encoding="utf-8")
++            self.assertIn('"platforms;android-37.0"', text, workflow)
++            self.assertNotIn('"platforms;android-37"', text, workflow)
++
++    def test_gradle_wrapper_is_executable_on_unix(self):
++        wrapper = ROOT / "android/gradlew"
++        self.assertTrue(wrapper.is_file())
++        if __import__("os").name != "nt":
++            self.assertTrue(__import__("os").access(wrapper, __import__("os").X_OK))
++
++
++if __name__ == "__main__":
++    unittest.main()

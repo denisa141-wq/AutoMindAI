@@ -1,0 +1,106 @@
+from __future__ import annotations
+import io
+import os
+import threading
+import wave
+from typing import Optional
+
+class EngineUnavailable(RuntimeError):
+    pass
+
+class SpeechEngines:
+    """Lazy model holder. Models load only when the relevant endpoint is first used."""
+    def __init__(self, settings):
+        self.settings = settings
+        self._lock = threading.RLock()
+        self._tts_infer_lock = threading.Lock()
+        self._whisper = None
+        self._tts = None
+
+    def whisper(self):
+        with self._lock:
+            if self._whisper is None:
+                try:
+                    from faster_whisper import WhisperModel
+                    model_ref = self.settings.whisper_model_path or self.settings.whisper_model
+                    self._whisper = WhisperModel(
+                        model_ref,
+                        device=self.settings.whisper_device,
+                        compute_type=self.settings.whisper_compute_type,
+                        cpu_threads=max(1, min(os.cpu_count() or 2, 8)),
+                        download_root=self.settings.model_cache,
+                        local_files_only=bool(self.settings.whisper_model_path),
+                    )
+                except Exception as exc:
+                    raise EngineUnavailable(f"Faster-Whisper unavailable: {type(exc).__name__}") from exc
+            return self._whisper
+
+    def transcribe(self, audio: bytes, language: str = "ru") -> dict:
+        # Validate and normalize the WAV container before handing it to PyAV.
+        try:
+            with wave.open(io.BytesIO(audio), "rb") as wav:
+                if wav.getnchannels() != 1 or wav.getsampwidth() != 2 or wav.getframerate() != 16000:
+                    raise ValueError("Expected mono PCM16 WAV at 16 kHz")
+                if wav.getnframes() <= 0 or wav.getnframes() > 480_000:
+                    raise ValueError("Audio duration is outside the allowed range")
+        except (wave.Error, EOFError) as exc:
+            raise ValueError("Invalid PCM WAV file") from exc
+        try:
+            import numpy as np
+            import soundfile as sf
+            samples, sample_rate = sf.read(io.BytesIO(audio), dtype="float32")
+        except Exception as exc:
+            raise ValueError("Unable to decode PCM WAV audio") from exc
+        if sample_rate != 16000 or samples.ndim != 1:
+            raise ValueError("Expected mono audio sampled at 16 kHz")
+        model = self.whisper()
+        segments, info = model.transcribe(
+            np.asarray(samples, dtype=np.float32), language=language, task="transcribe",
+            beam_size=3, vad_filter=True
+        )
+        text = " ".join(segment.text.strip() for segment in segments).strip()
+        if not text:
+            raise ValueError("No speech detected")
+        return {"text": text, "language": info.language, "language_probability": info.language_probability}
+
+    def tts(self):
+        with self._lock:
+            if self._tts is None:
+                if self.settings.tts_device_map == "cpu" and not self.settings.allow_cpu_tts:
+                    raise EngineUnavailable("Qwen3-TTS CPU mode is disabled; enable only after capacity testing")
+                try:
+                    import torch
+                    from qwen_tts import Qwen3TTSModel
+                    dtype = getattr(torch, self.settings.tts_dtype, None)
+                    if dtype is None:
+                        raise ValueError("Unsupported QWEN_TTS_DTYPE")
+                    kwargs = {"device_map": self.settings.tts_device_map, "dtype": dtype}
+                    if self.settings.tts_device_map.startswith("cuda"):
+                        kwargs["attn_implementation"] = "flash_attention_2"
+                    self._tts = Qwen3TTSModel.from_pretrained(self.settings.tts_model, **kwargs)
+                except Exception as exc:
+                    raise EngineUnavailable(f"Qwen3-TTS unavailable: {type(exc).__name__}") from exc
+            return self._tts
+
+    def synthesize_wav(self, text: str, speaker: str, language: str) -> bytes:
+        model = self.tts()
+        try:
+            import numpy as np
+            import soundfile as sf
+            with self._tts_infer_lock:  # one generation at a time on the device
+                wavs, sample_rate = model.generate_custom_voice(
+                    text=text, language=language, speaker=speaker
+                )
+            output = io.BytesIO()
+            sf.write(output, np.asarray(wavs[0]), sample_rate, format="WAV", subtype="PCM_16")
+            return output.getvalue()
+        except Exception as exc:
+            raise EngineUnavailable(f"Qwen3-TTS inference failed: {type(exc).__name__}") from exc
+
+    def status(self):
+        return {
+            "faster_whisper": "loaded" if self._whisper is not None else "not_loaded",
+            "qwen3_tts": "loaded" if self._tts is not None else "not_loaded",
+            "tts_model": self.settings.tts_model,
+            "tts_device": self.settings.tts_device_map,
+        }

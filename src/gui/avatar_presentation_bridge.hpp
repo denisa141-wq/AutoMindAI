@@ -104,6 +104,8 @@ public:
     quint64 localModelMemoryBudgetMb() const;
 
     void setThinking(bool active);
+    void setListening(bool active);
+    void setSynthesizing(bool active);
     void setSpeaking(bool active);
 
     Q_INVOKABLE bool setEmotion(const QString& emotion);
@@ -121,6 +123,7 @@ private:
     void synchronize();
     void refreshHardwareProfile();
     void refreshEyeState();
+    void refreshActivity();
     void setActivity(automind::avatar::Activity activity);
 
     ProfileController* profile_{nullptr};
@@ -139,4 +142,10 @@ private:
     quint32 maxParallelTasks_{1};
     bool allowBackgroundHeavyTasks_{false};
     quint64 localModelMemoryBudgetMb_{0};
+    // Activity is composed from independent producers. This avoids a late
+    // chat/STT notification overwriting an active TTS speaking state.
+    bool thinkingRequested_{false};
+    bool listeningRequested_{false};
+    bool synthesizingRequested_{false};
+    bool speakingRequested_{false};
 };

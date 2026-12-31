@@ -1,18 +1,102 @@
+import java.io.File
+
 plugins {
     id("com.android.application")
 }
 
+val autoMindAiVersionName = "0.4.0"
+val autoMindAiRoot = rootProject.projectDir.parentFile
+val autoMindAiOs = System.getProperty("os.name").lowercase()
+val autoMindAiHome = File(System.getProperty("user.home"))
+val autoMindAiDefaultRegistry = when {
+    autoMindAiOs.contains("win") -> File(System.getenv("APPDATA") ?: File(autoMindAiHome, "AppData/Roaming").path, "AutoMindAI/build-artifacts")
+    autoMindAiOs.contains("mac") -> File(autoMindAiHome, "Library/Application Support/AutoMindAI/build-artifacts")
+    else -> File(System.getenv("XDG_DATA_HOME") ?: File(autoMindAiHome, ".local/share").path, "automindai/build-artifacts")
+}
+val autoMindAiRegistryDir = providers.environmentVariable("AUTOMINDAI_ARTIFACT_REGISTRY_DIR")
+    .orElse(providers.gradleProperty("automindaiArtifactRegistryDir"))
+    .orElse(autoMindAiDefaultRegistry.absolutePath)
+
+fun runAutoMindAiRegistryCommand(arguments: List<String>): String? {
+    val script = File(autoMindAiRoot, "tools/artifact_registry.py")
+    if (!script.isFile) {
+        logger.warn("AutoMindAI artifact registry script is missing: ${script.absolutePath}")
+        return null
+    }
+    return try {
+        val python = if (autoMindAiOs.contains("win")) "python" else "python3"
+        val command = listOf(python, script.absolutePath, "--registry-dir", autoMindAiRegistryDir.get()) + arguments
+        val process = ProcessBuilder(command).directory(autoMindAiRoot).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val output = process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val exitCode = process.waitFor()
+        if (exitCode != 0) {
+            logger.warn("AutoMindAI artifact registry command failed with exit code $exitCode")
+            null
+        } else output.trim()
+    } catch (error: Exception) {
+        logger.warn("AutoMindAI artifact registry is unavailable: ${error.message}")
+        null
+    }
+}
+
+fun beginAutoMindAiBuild(channel: String): String? {
+    val sourceRevision = System.getenv("AUTOMINDAI_SOURCE_REVISION") ?: "workspace"
+    val output = runAutoMindAiRegistryCommand(listOf(
+        "begin-build", "--platform", "android", "--version", autoMindAiVersionName,
+        "--channel", channel, "--source-revision", sourceRevision
+    )) ?: return null
+    return Regex("\"build_id\"\\s*:\\s*\"([a-f0-9]+)\"").find(output)?.groupValues?.get(1)
+        ?: run { logger.warn("AutoMindAI registry returned an invalid build ticket"); null }
+}
+
+fun taskProducedOrRestoredOutputs(state: org.gradle.api.tasks.TaskState): Boolean {
+    // Gradle labels build-cache restoration as FROM-CACHE; unlike UP-TO-DATE,
+    // this invocation materializes outputs in the current build directory.
+    val restoredFromCache = state.skipped && !state.upToDate && !state.noSource &&
+        state.skipMessage?.contains("FROM-CACHE", ignoreCase = true) == true
+    return state.didWork || restoredFromCache
+}
+
+fun finishAutoMindAiBuild(buildId: String?, status: String) {
+    if (buildId == null) return
+    runAutoMindAiRegistryCommand(listOf("finish-build", "--build-id", buildId, "--status", status))
+}
+
+fun registerAutoMindAiArtifact(artifact: File, validation: String, channel: String, buildId: String?): Boolean {
+    if (buildId == null) {
+        logger.warn("Skipping AutoMindAI artifact registration: no build ticket was reserved")
+        return false
+    }
+    if (!artifact.isFile || artifact.length() <= 0L) {
+        logger.warn("AutoMindAI artifact is missing or empty: ${artifact.absolutePath}")
+        return false
+    }
+    val sourceRevision = System.getenv("AUTOMINDAI_SOURCE_REVISION") ?: "workspace"
+    val command = listOf(
+        "register", "--file", artifact.absolutePath, "--platform", "android",
+        "--version", autoMindAiVersionName, "--channel", channel,
+        "--build-id", buildId, "--source-revision", sourceRevision, "--validation", validation
+    )
+    return runAutoMindAiRegistryCommand(command) != null
+}
+
 android {
     namespace = "com.automindai"
-    compileSdk = 37
+    // Android API 37 is published as SDK platform 37.0. Pin the minor API
+    // explicitly so AGP resolves platforms/android-37.0 rather than android-37.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 0
+        }
+    }
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "com.automindai"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = autoMindAiVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // arm64-v8a is the production device ABI; x86_64 is required by the
@@ -49,8 +133,128 @@ dependencies {
     testImplementation("org.json:json:20261213")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("androidx.documentfile:documentfile:1.0.1")
+// AutoMindAI Stage29 integration: WorkManager runtime
+    implementation("androidx.work:work-runtime:2.12.0")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:rules:1.6.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+}
+
+
+// Build tickets are reserved only when Gradle actually executes the assemble task.
+// UP-TO-DATE tasks have didWork=false and must never re-register an old output file.
+var debugApkBuildId: String? = null
+var releaseApkBuildId: String? = null
+var releaseAabBuildId: String? = null
+var debugPublishBuildId: String? = null
+var releaseApkPublishBuildId: String? = null
+var releaseAabPublishBuildId: String? = null
+
+val reserveDebugApkBuildTicket = tasks.register("reserveDebugApkBuildTicket") {
+    doLast { debugApkBuildId = beginAutoMindAiBuild("debug-apk") }
+}
+val reserveReleaseApkBuildTicket = tasks.register("reserveReleaseApkBuildTicket") {
+    doLast { releaseApkBuildId = beginAutoMindAiBuild("release-apk") }
+}
+val reserveReleaseAabBuildTicket = tasks.register("reserveReleaseAabBuildTicket") {
+    doLast { releaseAabBuildId = beginAutoMindAiBuild("release-aab") }
+}
+
+val registerDebugApkArtifact = tasks.register("registerDebugApkArtifact") {
+    doLast {
+        val assemble = tasks.named("assembleDebug").get().state
+        if (assemble.failure != null) {
+            finishAutoMindAiBuild(debugApkBuildId, "failed")
+            logger.warn("Skipping debug APK registration because assembleDebug failed; current release is unchanged.")
+            return@doLast
+        }
+        if (!taskProducedOrRestoredOutputs(assemble)) {
+            finishAutoMindAiBuild(debugApkBuildId, "cancelled")
+            logger.lifecycle("Debug APK registration skipped: assembleDebug was UP-TO-DATE or skipped without restored outputs.")
+            return@doLast
+        }
+        registerAutoMindAiArtifact(file("$buildDir/outputs/apk/debug/app-debug.apk"), "pending", "debug-apk", debugApkBuildId)
+    }
+}
+tasks.named("assembleDebug").configure {
+    dependsOn(reserveDebugApkBuildTicket)
+    finalizedBy(registerDebugApkArtifact)
+}
+
+val registerReleaseApkArtifact = tasks.register("registerReleaseApkArtifact") {
+    doLast {
+        val assemble = tasks.named("assembleRelease").get().state
+        if (assemble.failure != null) {
+            finishAutoMindAiBuild(releaseApkBuildId, "failed")
+            logger.warn("Skipping release APK registration because assembleRelease failed; current release is unchanged.")
+            return@doLast
+        }
+        if (!taskProducedOrRestoredOutputs(assemble)) {
+            finishAutoMindAiBuild(releaseApkBuildId, "cancelled")
+            logger.lifecycle("Release APK registration skipped: assembleRelease was UP-TO-DATE or skipped without restored outputs.")
+            return@doLast
+        }
+        registerAutoMindAiArtifact(file("$buildDir/outputs/apk/release/app-release.apk"), "pending", "release-apk", releaseApkBuildId)
+    }
+}
+tasks.named("assembleRelease").configure {
+    dependsOn(reserveReleaseApkBuildTicket)
+    finalizedBy(registerReleaseApkArtifact)
+}
+
+val registerReleaseAabArtifact = tasks.register("registerReleaseAabArtifact") {
+    doLast {
+        val bundle = tasks.named("bundleRelease").get().state
+        if (bundle.failure != null) {
+            finishAutoMindAiBuild(releaseAabBuildId, "failed")
+            logger.warn("Skipping release AAB registration because bundleRelease failed; current release is unchanged.")
+            return@doLast
+        }
+        if (!taskProducedOrRestoredOutputs(bundle)) {
+            finishAutoMindAiBuild(releaseAabBuildId, "cancelled")
+            logger.lifecycle("Release AAB registration skipped: bundleRelease was UP-TO-DATE or skipped without restored outputs.")
+            return@doLast
+        }
+        registerAutoMindAiArtifact(file("$buildDir/outputs/bundle/release/app-release.aab"), "pending", "release-aab", releaseAabBuildId)
+    }
+}
+tasks.named("bundleRelease").configure {
+    dependsOn(reserveReleaseAabBuildTicket)
+    finalizedBy(registerReleaseAabArtifact)
+}
+
+// Verification tasks reserve their own ticket after all dependencies have passed.
+// This also permits an already up-to-date output to be deliberately re-verified
+// without pretending that assembleDebug/Release rebuilt it.
+tasks.register("verifyAndPublishDebugApkArtifact") {
+    group = "verification"
+    description = "Run Android unit tests and lint, then publish the verified debug APK to the artifact registry."
+    dependsOn("assembleDebug", "testDebugUnitTest", "lintDebug")
+    doFirst { debugPublishBuildId = beginAutoMindAiBuild("debug-apk") }
+    doLast {
+        if (!registerAutoMindAiArtifact(file("$buildDir/outputs/apk/debug/app-debug.apk"), "passed", "debug-apk", debugPublishBuildId)) {
+            logger.warn("Debug APK passed Gradle verification but was not published to the artifact registry.")
+        }
+    }
+}
+
+tasks.register("verifyAndPublishReleaseApkArtifact") {
+    group = "verification"
+    description = "Run release unit tests and lint, then publish the verified release APK."
+    dependsOn("assembleRelease", "testReleaseUnitTest", "lintRelease")
+    doFirst { releaseApkPublishBuildId = beginAutoMindAiBuild("release-apk") }
+    doLast {
+        registerAutoMindAiArtifact(file("$buildDir/outputs/apk/release/app-release.apk"), "passed", "release-apk", releaseApkPublishBuildId)
+    }
+}
+
+tasks.register("verifyAndPublishReleaseAabArtifact") {
+    group = "verification"
+    description = "Run release unit tests and lint, then publish the verified release AAB."
+    dependsOn("bundleRelease", "testReleaseUnitTest", "lintRelease")
+    doFirst { releaseAabPublishBuildId = beginAutoMindAiBuild("release-aab") }
+    doLast {
+        registerAutoMindAiArtifact(file("$buildDir/outputs/bundle/release/app-release.aab"), "passed", "release-aab", releaseAabPublishBuildId)
+    }
 }

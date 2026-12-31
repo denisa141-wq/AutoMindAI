@@ -54,6 +54,24 @@ void bridge_reflects_profile_activity_emotions_and_wind() {
     CHECK(bridge.activityText() == QStringLiteral("Анализирует запрос"));
     CHECK(bridge.lipSyncLevel() == 0.0F);
 
+    bridge.setThinking(false);
+    bridge.setListening(true);
+    CHECK(bridge.activity() == QStringLiteral("listening"));
+    bridge.setThinking(true);
+    CHECK(bridge.activity() == QStringLiteral("thinking"));
+    bridge.setSpeaking(true);
+    CHECK(bridge.activity() == QStringLiteral("speaking"));
+    bridge.setThinking(false);
+    CHECK(bridge.activity() == QStringLiteral("speaking"));
+    bridge.setSpeaking(false);
+    CHECK(bridge.activity() == QStringLiteral("listening"));
+    bridge.setSynthesizing(true);
+    CHECK(bridge.activity() == QStringLiteral("thinking"));
+    bridge.setSynthesizing(false);
+    CHECK(bridge.activity() == QStringLiteral("listening"));
+    bridge.setListening(false);
+    CHECK(bridge.activity() == QStringLiteral("idle"));
+
     bridge.setSpeaking(true);
     CHECK(bridge.activity() == QStringLiteral("speaking"));
     CHECK(bridge.setSpeechLevel(0.4F));

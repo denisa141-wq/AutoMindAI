@@ -49,7 +49,9 @@ jobs:
           packages: platform-tools
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+        run: >-
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          "ndk;27.2.12479018" "cmake;3.22.1" "platform-tools"
 
       - name: Verify Android and Qt theme token parity
         run: python3 tests/test_android_qml_theme_parity.py

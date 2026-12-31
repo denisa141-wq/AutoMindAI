@@ -31,3 +31,9 @@ training_engine/**/.pytest_cache/
 /android/build/
 /android/app/build/
 /android/app/.cxx/
+.pytest_cache/
+*.py[cod]
+.gradle/
+build/
+local.properties
+.env

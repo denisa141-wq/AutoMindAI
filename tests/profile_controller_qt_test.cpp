@@ -60,6 +60,7 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         profile.setVoiceStyle(QStringLiteral("technical"));
+        profile.setAvatarPortrait(QStringLiteral("cyber"));
         if (!profile.saveProfile()) {
             std::cerr << "Imported GLB model and technical voice style could not be saved: "
                       << profile.lastError().toStdString() << '\n';
@@ -78,6 +79,16 @@ int main(int argc, char* argv[]) {
             std::cerr << "Technical voice style was not persisted and restored\n";
             return 1;
         }
+        if (reloaded.avatarPortrait() != QStringLiteral("cyber")) {
+            std::cerr << "Cyber portrait selection was not persisted and restored\n";
+            return 1;
+        }
+        reloaded.setAvatarPortrait(QStringLiteral("unknown"));
+        if (reloaded.saveProfile()) {
+            std::cerr << "Unsupported portrait selection was accepted\n";
+            return 1;
+        }
+        reloaded.setAvatarPortrait(QStringLiteral("cyber"));
         reloaded.setVoiceStyle(QStringLiteral("friendly"));
         if (!reloaded.saveProfile()) {
             std::cerr << "Friendly voice style could not be saved\n";

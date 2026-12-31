@@ -1,6 +1,13 @@
 #include <jni.h>
-#include <android/log.h>
 #include <llama.h>
+#if defined(__ANDROID__)
+#include <android/log.h>
+#define LOG_TAG "AutoMindAI-Llama"
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+#else
+#include <cstdio>
+#define LOGE(...) do { std::fprintf(stderr, "AutoMindAI-Llama: "); std::fprintf(stderr, __VA_ARGS__); std::fputc('\n', stderr); } while (0)
+#endif
 #include <algorithm>
 #include <cstdint>
 #include <mutex>
@@ -10,9 +17,6 @@
 #include <fstream>
 #include <string>
 #include <vector>
-
-#define LOG_TAG "AutoMindAI-Llama"
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 
 namespace {
 std::mutex g_mutex;
@@ -128,6 +132,22 @@ jstring to_java(JNIEnv * env, const std::string & value) {
     return env->NewString(utf16.data(), static_cast<jsize>(utf16.size()));
 }
 
+// Defense in depth: user input must never inject ChatML turn delimiters.
+void strip_chat_markers(std::string & text) {
+    for (bool changed = true; changed;) {
+        changed = false;
+        for (const char * marker : {"<|im_start|>", "<|im_end|>"}) {
+            const std::string token(marker);
+            const auto position = text.find(token);
+            if (position != std::string::npos) {
+                text.erase(position, token.size());
+                changed = true;
+                break;
+            }
+        }
+    }
+}
+
 bool token_piece(const llama_vocab * vocab, llama_token token, std::string & out) {
     char small[128];
     int32_t n = llama_token_to_piece(vocab, token, small, sizeof(small), 0, true);
@@ -150,7 +170,7 @@ bool token_piece(const llama_vocab * vocab, llama_token token, std::string & out
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeVersion(JNIEnv * env, jobject) {
-    return env->NewStringUTF(llama_version());
+    return env->NewStringUTF(llama_print_system_info());
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -228,13 +248,27 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     JNIEnv * env, jobject, jstring prompt_value, jint max_tokens) {
     try {
-    const std::string prompt = from_java(env, prompt_value);
-    if (prompt.empty() || prompt.size() > 32768 || max_tokens < 1 || max_tokens > 256) {
+    std::string user_text = from_java(env, prompt_value);
+    if (user_text.empty() || user_text.size() > 32768 || max_tokens < 1 || max_tokens > 256) {
         return nullptr;
     }
+    strip_chat_markers(user_text);
+    if (user_text.empty()) return nullptr;
 
     std::lock_guard<std::mutex> lock(g_mutex);
     if (!g_model || !g_context || g_context_size == 0) return nullptr;
+
+    // Qwen3's official GGUF template is Jinja. llama_chat_apply_template()
+    // in the pinned C API only supports its legacy built-in templates (not
+    // arbitrary Jinja), so render the verified system/user/generation subset
+    // used by this single-turn JNI interface. Tool routing is not exposed here.
+    const std::string system_text =
+        "Ты — AutoMindAI, русскоязычный технический ассистент. "
+        "Отвечай точно, по существу и не выдумывай результаты проверок.";
+    const std::string prompt =
+        "<|im_start|>system\n" + system_text + "<|im_end|>\n" +
+        "<|im_start|>user\n" + user_text + "<|im_end|>\n" +
+        "<|im_start|>assistant\n";
 
     const llama_vocab * vocab = llama_model_get_vocab(g_model);
     const int32_t prompt_bytes = static_cast<int32_t>(prompt.size());
@@ -259,10 +293,16 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
         return nullptr;
     }
 
-    llama_memory_clear(llama_get_memory(g_context), true);
-    std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch(
-        llama_batch_ext_init(g_context), &llama_batch_ext_free);
-    if (!batch) return nullptr;
+    llama_kv_self_clear(g_context);
+    llama_batch batch = llama_batch_init(needed, 0, 1);
+    if (!batch.token || !batch.pos || !batch.n_seq_id || !batch.seq_id || !batch.logits) {
+        llama_batch_free(batch);
+        return nullptr;
+    }
+    struct BatchGuard {
+        llama_batch value;
+        ~BatchGuard() { llama_batch_free(value); }
+    } batch_guard{batch};
     std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(
         llama_sampler_chain_init(llama_sampler_chain_default_params()), &llama_sampler_free);
     if (!sampler) return nullptr;
@@ -270,42 +310,42 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     if (!greedy) return nullptr;
     llama_sampler_chain_add(sampler.get(), greedy);
 
-    bool ok = true;
     for (int32_t i = 0; i < needed; ++i) {
-        const int32_t idx = llama_batch_ext_add_token(batch.get(), 0, prompt_tokens[static_cast<size_t>(i)]);
-        const llama_pos pos = i;
-        if (idx < 0 || !llama_batch_ext_set_pos(batch.get(), idx, &pos)) { ok = false; break; }
+        batch.token[i] = prompt_tokens[static_cast<size_t>(i)];
+        batch.pos[i] = i;
+        batch.n_seq_id[i] = 1;
+        batch.seq_id[i][0] = 0;
+        batch.logits[i] = (i == needed - 1) ? 1 : 0;
     }
-    if (ok) ok = llama_batch_ext_set_output_logits(batch.get(), needed - 1, true);
+    batch.n_tokens = needed;
 
     std::string output;
-    int32_t generated = 0;
     int32_t position = needed;
-    while (ok && generated < max_tokens) {
-        if (llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
-            LOGE("llama_process decode failed");
-            ok = false;
-            break;
-        }
+    if (llama_decode(g_context, batch) != 0) {
+        LOGE("llama_decode prompt failed");
+        return nullptr;
+    }
+    for (int32_t generated = 0; generated < max_tokens; ++generated) {
         const llama_token token = llama_sampler_sample(sampler.get(), g_context, -1);
         if (llama_vocab_is_eog(vocab, token)) break;
+        llama_sampler_accept(sampler.get(), token);
         if (!token_piece(vocab, token, output)) {
             LOGE("Failed to convert generated token to UTF-8 piece");
-            ok = false;
-            break;
+            return nullptr;
         }
-        ++generated;
-        if (generated >= max_tokens) break;
-        llama_batch_ext_clear(batch.get());
-        const int32_t idx = llama_batch_ext_add_token(batch.get(), 0, token);
-        const llama_pos pos = position++;
-        if (idx < 0 || !llama_batch_ext_set_pos(batch.get(), idx, &pos) ||
-            !llama_batch_ext_set_output_logits(batch.get(), idx, true)) {
-            ok = false;
+        if (generated + 1 >= max_tokens) break;
+
+        batch.n_tokens = 1;
+        batch.token[0] = token;
+        batch.pos[0] = position++;
+        batch.n_seq_id[0] = 1;
+        batch.seq_id[0][0] = 0;
+        batch.logits[0] = 1;
+        if (llama_decode(g_context, batch) != 0) {
+            LOGE("llama_decode generation step failed");
+            return nullptr;
         }
     }
-
-    if (!ok) return nullptr;
     return to_java(env, output);
 
     } catch (const std::exception & e) {

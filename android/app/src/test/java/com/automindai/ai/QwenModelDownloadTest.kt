@@ -1,6 +1,8 @@
 package com.automindai.ai
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import java.io.File
 import org.junit.Test
 
 class QwenModelDownloadTest {
@@ -19,6 +21,76 @@ class QwenModelDownloadTest {
     @Test
     fun modelIntegrityPinHasExpectedFormat() {
         assertEquals(64, QwenModelDownload.EXPECTED_SHA256.length)
-        assertEquals(1_117_320_736L, QwenModelDownload.EXPECTED_BYTES)
+        assertTrue(QwenModelDownload.EXPECTED_SHA256.all { it in "0123456789abcdef" })
+        assertEquals(639_446_688L, QwenModelDownload.EXPECTED_BYTES)
     }
+
+    @Test
+    fun sha256HashesActualFileContents() {
+        val file = File.createTempFile("qwen-hash-test", ".bin")
+        try {
+            file.writeText("abc")
+            assertEquals(
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                QwenModelDownload.sha256(file)
+            )
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
+    fun recoversModelWhenIdentityBackupWasNotYetCreated() {
+        val dir = createTempDir(prefix = "qwen-recovery-")
+        try {
+            File(dir, "${QwenModelDownload.MODEL_FILE}.previous").writeText("old-model")
+            File(dir, "${QwenModelDownload.MODEL_FILE}.sha256").writeText("old-identity")
+            QwenModelDownload.recoverInstallState(dir)
+            assertEquals("old-model", File(dir, QwenModelDownload.MODEL_FILE).readText())
+            assertEquals("old-identity", File(dir, "${QwenModelDownload.MODEL_FILE}.sha256").readText())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
+    fun recoversModelAndIdentityAfterBothBackupMoves() {
+        val dir = createTempDir(prefix = "qwen-recovery-")
+        try {
+            File(dir, "${QwenModelDownload.MODEL_FILE}.previous").writeText("old-model")
+            File(dir, "${QwenModelDownload.MODEL_FILE}.sha256.previous").writeText("old-identity")
+            File(dir, QwenModelDownload.MODEL_FILE).writeText("partial-model")
+            QwenModelDownload.recoverInstallState(dir)
+            assertEquals("old-model", File(dir, QwenModelDownload.MODEL_FILE).readText())
+            assertEquals("old-identity", File(dir, "${QwenModelDownload.MODEL_FILE}.sha256").readText())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test
+    fun completedDownloadDoesNotKeepReadyStateAfterModelVerificationFailure() {
+        // The transfer may remain STATUS_SUCCESSFUL after the installed file
+        // is removed or fails integrity verification. The UI must not reuse READY.
+        assertEquals(QwenModelDownload.STATE_FAILED,
+            QwenModelDownload.stateAfterSuccessfulTransfer(QwenModelDownload.STATE_READY, false))
+        assertEquals(QwenModelDownload.STATE_QUEUED,
+            QwenModelDownload.stateAfterSuccessfulTransfer(QwenModelDownload.STATE_QUEUED, false))
+        assertEquals(QwenModelDownload.STATE_READY,
+            QwenModelDownload.stateAfterSuccessfulTransfer(QwenModelDownload.STATE_READY, true))
+    }
+
+    @Test
+    fun integrityVerifierRejectsSameLengthContentReplacement() {
+        val file = File.createTempFile("qwen-integrity-test", ".bin")
+        try {
+            file.writeText("abc")
+            assertTrue(QwenModelDownload.matchesIntegrity(
+                file, 3L,
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            ))
+            file.writeText("abd")
+            assertTrue(!QwenModelDownload.matchesIntegrity(
+                file, 3L,
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            ))
+        } finally { file.delete() }
+    }
+
 }

@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
+import java.io.ByteArrayOutputStream
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.DeviceFederationModule
 import com.automindai.DeviceFederationRuntime
@@ -28,6 +29,10 @@ import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.ai.QwenModelDownload
 import com.automindai.runtime.AndroidRuntimeMonitor
+import com.automindai.speech.SpeechEngineGateway
+import com.automindai.speech.Qwen3TtsPlayback
+import com.automindai.knowledge.RemoteSemanticMemoryGateway
+import com.automindai.knowledge.MemorySyncWorkScheduler
 import com.automindai.runtime.AndroidRuntimeWorkloadController
 import com.automindai.runtime.AndroidHardwareSnapshot
 import com.automindai.runtime.AndroidRuntimeProfile
@@ -49,6 +54,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val runtimeWorkloads = AndroidRuntimeWorkloadController()
     private lateinit var embeddedModelManager: EmbeddedLocalModelManager
     private val ttsExecutor = Executors.newSingleThreadExecutor()
+    private val speechCapture = AndroidPcmAudioRecorder()
+    private val speechNetworkExecutor = Executors.newSingleThreadExecutor()
+    private lateinit var qwen3TtsPlayback: Qwen3TtsPlayback
+    private val speechCaptureActive = AtomicBoolean(false)
     // Serializes inference/profile work with a hard queue bound.
     private val localModelExecutor = ThreadPoolExecutor(
         1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(4)
@@ -56,6 +65,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     // Lifecycle unload/close must not be rejected by inference queue saturation.
     private val modelLifecycleExecutor = Executors.newSingleThreadExecutor()
     private val modelUnloadScheduled = AtomicBoolean(false)
+    // Coalesce the periodic DownloadManager status poll; never query it on the UI thread.
+    private val qwenStatusRefreshScheduled = AtomicBoolean(false)
     private data class PendingModelProfile(
         val profile: AndroidRuntimeProfile,
         val availableRamMb: Long,
@@ -68,6 +79,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var apiKey: EditText
     private lateinit var localUrl: EditText
     private lateinit var localModel: EditText
+    private lateinit var speechGatewayUrl: EditText
+    private lateinit var speechGatewayToken: EditText
+    private lateinit var memoryGatewayUrl: EditText
+    private lateinit var memoryGatewayToken: EditText
     private lateinit var message: EditText
     private lateinit var wsEndpoint: EditText
     private lateinit var wsMessage: EditText
@@ -82,6 +97,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var emotionStatus: TextView
     private var qwenStatusView: TextView? = null
     private var qwenDownloadButton: Button? = null
+    private var fasterWhisperButton: Button? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val qwenStatusRefresh = object : Runnable {
         override fun run() {
@@ -150,14 +166,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     companion object {
         private const val AUDIO_PERMISSION_REQUEST = 410
         private const val SPEECH_REQUEST = 411
+        private const val FASTER_WHISPER_PERMISSION_REQUEST = 412
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
+        qwen3TtsPlayback = Qwen3TtsPlayback(this)
+        val qwen3Model = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
+        val legacyQwen25Model = java.io.File(filesDir, "models/automindai.gguf")
+        val verifiedQwen3Model = qwen3Model.takeIf { QwenModelDownload.isInstalled(this) }
         embeddedModelManager = EmbeddedLocalModelManager(
-            java.io.File(filesDir, "models/automindai.gguf")
+            verifiedQwen3Model ?: legacyQwen25Model
         ) { EmbeddedLlamaRuntime() }
+        // Never hash the ~610 MB model on the UI thread. A newly verified model
+        // becomes eligible on the next launch; until then the legacy model remains selected.
+        if (!QwenModelDownload.isInstalled(this) && qwen3Model.isFile) {
+            runCatching { modelLifecycleExecutor.execute {
+                QwenModelDownload.verifyInstalled(applicationContext)
+                mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
+            } }
+        }
         buildInterface()
         federation = (application as AutoMindAIApplication).deviceFederation
         federationSubscriptions += federation.subscribe(DeviceFederationModule.CHAT) { event ->
@@ -440,7 +469,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         composer.addView(message, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = 8 })
-        action(composer, "Голосовой ввод") { startSpeechInput() }.id = R.id.speech_input
+        action(composer, "Голосовой ввод Android (резерв)") { startSpeechInput() }.id = R.id.speech_input
+        fasterWhisperButton = action(composer, "Запись → Faster-Whisper") { }
+        fasterWhisperButton?.setOnClickListener { button ->
+            (button as? Button)?.let { toggleFasterWhisperCapture(it) }
+        }
         val send = action(composer, "Отправить") { }.apply { id = R.id.send_message }
         send.setOnClickListener { sendToAi(send) }
         output = TextView(this).apply {
@@ -478,15 +511,68 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         apiKey = field(settingsContent, "Cloud API key (Android Keystore)", "")
         apiKey.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         localUrl = field(settingsContent, "Local OpenAI-compatible server", "http://127.0.0.1:11434/v1")
-        localModel = field(settingsContent, "Local model", "qwen2.5:1.5b")
-        label(settingsContent, "Встроенная локальная модель Qwen2.5 1.5B", 14f, white, true)
+        localModel = field(settingsContent, "Local model", "qwen3:0.6b")
+        label(settingsContent, "Локальный сервер распознавания речи Faster-Whisper", 14f, white, true)
+        speechGatewayUrl = field(settingsContent, "Speech Gateway HTTPS URL", settings.readSpeechGatewayUrl())
+        speechGatewayToken = field(settingsContent, "Speech Gateway bearer token (Android Keystore)", "")
+        speechGatewayToken.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        action(settingsContent, "Сохранить Speech Gateway (Faster-Whisper + Qwen3-TTS)") {
+            val endpoint = speechGatewayUrl.text.toString().trim()
+            val validation = SpeechEngineGateway.validateBaseUrl(endpoint)
+            if (validation != null) {
+                output.text = validation
+            } else {
+                runCatching {
+                    settings.saveSpeechGatewayUrl(endpoint)
+                    val token = speechGatewayToken.text.toString()
+                    if (token.isNotBlank()) settings.saveSpeechGatewayToken(token)
+                    speechGatewayToken.text.clear()
+                }.onSuccess {
+                    output.text = "Speech Gateway сохранён. Токен зашифрован Android Keystore. При наличии Qwen3-TTS на сервере ответы будут озвучиваться его голосом."
+                }.onFailure { output.text = "Не удалось сохранить настройки: ${it.message}" }
+            }
+        }
+        label(
+            settingsContent,
+            "Qwen3-TTS используется автоматически через этот же HTTPS Gateway. Если сервер недоступен или TTS не настроен, приложение переключается на Android TextToSpeech.",
+            12f, muted
+        )
+        label(settingsContent, "Семантическая память PostgreSQL + Qdrant", 14f, white, true)
+        memoryGatewayUrl = field(settingsContent, "Memory Gateway HTTPS URL", settings.readMemoryGatewayUrl())
+        memoryGatewayToken = field(settingsContent, "Memory Gateway bearer token (Android Keystore)", "")
+        memoryGatewayToken.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        action(settingsContent, "Сохранить настройки памяти") {
+            val endpoint = memoryGatewayUrl.text.toString().trim()
+            val validation = RemoteSemanticMemoryGateway.validateBaseUrl(endpoint)
+            if (validation != null) {
+                output.text = validation
+            } else {
+                runCatching {
+                    settings.saveMemoryGatewayUrl(endpoint)
+                    val token = memoryGatewayToken.text.toString()
+                    if (token.isNotBlank()) settings.saveMemoryGatewayToken(token)
+                    memoryGatewayToken.text.clear()
+                }.onSuccess {
+                    if (getSharedPreferences("knowledge_sync", MODE_PRIVATE).getBoolean("enabled", false)) {
+                        MemorySyncWorkScheduler.enqueueNow(applicationContext)
+                    }
+                    output.text = "Настройки семантической памяти сохранены. Токен защищён Android Keystore."
+                }.onFailure { output.text = "Не удалось сохранить настройки памяти: ${it.message}" }
+            }
+        }
+        label(
+            settingsContent,
+            "Локальная SQLite остаётся доступной без интернета. Серверный семантический поиск подключается дополнительно и не блокирует диалог при недоступности сервера.",
+            12f, muted
+        )
+        label(settingsContent, "Встроенная локальная модель Qwen3 0.6B", 14f, white, true)
         val qwenStatus = TextView(this).apply {
             setTextColor(muted)
             textSize = 12f
         }
         qwenStatusView = qwenStatus
         settingsContent.addView(qwenStatus)
-        qwenDownloadButton = action(settingsContent, "Установить локальную модель (около 1,12 ГБ)") {
+        qwenDownloadButton = action(settingsContent, "Установить Qwen3 0.6B (около 610 МБ)") {
             when (QwenModelDownload.snapshot(this).state) {
                 QwenModelDownload.STATE_QUEUED -> {
                     AlertDialog.Builder(this)
@@ -504,7 +590,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     } else {
                         AlertDialog.Builder(this)
                             .setTitle("Загрузить локальную модель?")
-                            .setMessage("Qwen2.5 1.5B Instruct Q4_K_M: 1 117 320 736 байт. Загрузка только по Wi-Fi. Перед установкой проверяются точный размер и SHA-256.")
+                            .setMessage("Qwen3 0.6B Instruct Q8_0: 639 446 688 байт. Загрузка только по Wi-Fi. Перед установкой проверяются точный размер и SHA-256.")
                             .setNegativeButton("Отмена", null)
                             .setPositiveButton("Загрузить") { _, _ ->
                                 runCatching { QwenModelDownload.enqueue(this) }
@@ -591,24 +677,35 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val result = runCatching {
                 if (key.isNotBlank()) settings.saveApiKey(key)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
+                // Retrieve bounded context from local SQLite first; optionally enrich it
+                // with server-side PostgreSQL/Qdrant semantic hits. A remote memory outage
+                // must never prevent an otherwise valid local/cloud chat request.
+                val context = buildMemoryContext(text)
+                val prompt = if (context.isBlank()) text else
+                    "Релевантные заметки из памяти AutoMindAI (используй только если относятся к запросу):\\n" +
+                        context + "\\n\\nЗапрос пользователя:\\n" + text
                 // Prefer on-device inference, then the local HTTP server,
                 // and only then use the cloud as a fallback.
                 val embeddedText = localModelExecutor.submit<String?> {
-                    embeddedModelManager.generateOrNull(text)
+                    embeddedModelManager.generateOrNull(prompt)
                 }.get()
                 if (!embeddedText.isNullOrBlank()) {
                     com.automindai.ai.ChatReply(embeddedText, "Локальная модель")
                 } else {
                     FailoverChatClient(
                         cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
-                    ).reply(text)
+                    ).reply(prompt)
                 }
             }
             runOnUiThread {
                 send.isEnabled = true
                 output.text = result.fold(
                     { "Backend: ${it.backend}\n\n${it.text}" },
-                    { "Ассистент временно недоступен. Проверьте подключение в разделе диагностики." }
+                    { error ->
+                        "Не удалось получить ответ.\n\n${error.message ?: error.javaClass.simpleName}\n\n" +
+                            "Проверка: установлена ли локальная Qwen3, достаточно ли свободной RAM, " +
+                            "и настроен ли облачный API-ключ для резервного канала."
+                    }
                 )
                 result.fold(
                     { reply ->
@@ -623,6 +720,43 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             send.isEnabled = true
             output.text = "Очередь задач занята. Повторите запрос позже."
         }
+    }
+
+    /**
+     * SQLite is the offline source of truth. Remote semantic search is optional,
+     * authenticated and bounded; failures degrade to local keyword matches.
+     */
+    private fun buildMemoryContext(query: String): String {
+        val app = application as? AutoMindAIApplication ?: return ""
+        val localNotes = runCatching {
+            val terms = query.lowercase(Locale.ROOT)
+                .split(Regex("[^\\p{L}\\p{N}]+"))
+                .filter { it.length >= 3 }
+                .distinct()
+                .take(6)
+            if (terms.isEmpty()) app.knowledgeNoteStore.search(query).take(5)
+            else terms.flatMap { app.knowledgeNoteStore.search(it).take(3) }
+                .distinctBy { it.id }
+                .take(5)
+        }.getOrDefault(emptyList())
+        val localContext = localNotes.map {
+            "[Локальная заметка] ${it.title}: ${it.body.take(1_200)}"
+        }
+        val endpoint = settings.readMemoryGatewayUrl()
+        val token = runCatching { settings.readMemoryGatewayToken() }.getOrDefault("")
+        val remoteContext = if (
+            RemoteSemanticMemoryGateway.validateBaseUrl(endpoint) == null && token.isNotBlank()
+        ) {
+            runCatching {
+                RemoteSemanticMemoryGateway(endpoint, token).use { gateway ->
+                    gateway.search(query, 5).map { hit ->
+                        "[Семантическая память] ${hit.title}: ${hit.body.take(1_200)}"
+                    }
+                }
+            }.getOrDefault(emptyList())
+        } else emptyList()
+        return (remoteContext + localContext).distinct().take(8).joinToString("\\n")
+            .take(8_000)
     }
 
     /** Estimate conversational tone locally; publish only bounded presentation hints to the authenticated relay. */
@@ -703,6 +837,71 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (sent) wsMessage.text.clear()
     }
 
+    private fun toggleFasterWhisperCapture(button: Button) {
+        if (speechCaptureActive.get()) {
+            speechCapture.stop()
+            button.isEnabled = false
+            output.text = "Завершение записи…"
+            return
+        }
+        val endpoint = speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
+        val token = speechGatewayToken.text.toString().ifBlank {
+            runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
+        }
+        val validation = SpeechEngineGateway.validateBaseUrl(endpoint)
+        if (validation != null || token.isBlank()) {
+            output.text = validation ?: "Сначала сохраните bearer token Faster-Whisper в настройках."
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), FASTER_WHISPER_PERMISSION_REQUEST)
+            return
+        }
+        val audio = ByteArrayOutputStream(AndroidPcmAudioRecorder.MAX_AUDIO_BYTES)
+        if (!speechCaptureActive.compareAndSet(false, true)) return
+        button.text = "Остановить запись"
+        output.text = "Запись идёт. Максимальная длительность — 30 секунд. Нажмите ещё раз для остановки."
+        publishAvatarState("listening")
+        val started = speechCapture.start(
+            onChunk = { chunk -> audio.write(chunk) },
+            onComplete = { totalBytes ->
+                speechCaptureActive.set(false)
+                val pcm = audio.toByteArray()
+                mainHandler.post { button.text = "Запись → Faster-Whisper"; button.isEnabled = true; output.text = "Отправка аудио на Faster-Whisper…" }
+                try {
+                    speechNetworkExecutor.execute {
+                        val result = runCatching { SpeechEngineGateway(endpoint, token).use { it.transcribePcm16(pcm) } }
+                        pcm.fill(0)
+                        mainHandler.post {
+                            publishAvatarState("idle")
+                            result.fold(
+                                { transcript -> message.setText(transcript); output.text = "Распознано локальным Speech Gateway (${totalBytes / 32_000.0} с). Проверьте текст и нажмите «Отправить»." },
+                                { error -> output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}" }
+                            )
+                        }
+                    }
+                } catch (_: RejectedExecutionException) {
+                    pcm.fill(0)
+                    mainHandler.post { output.text = "Очередь распознавания занята."; publishAvatarState("idle") }
+                }
+            },
+            onCancelled = {
+                speechCaptureActive.set(false)
+                mainHandler.post { button.text = "Запись → Faster-Whisper"; button.isEnabled = true; output.text = "Запись отменена."; publishAvatarState("idle") }
+            },
+            onError = { error ->
+                speechCaptureActive.set(false)
+                mainHandler.post { button.text = "Запись → Faster-Whisper"; button.isEnabled = true; output.text = error; publishAvatarState("error") }
+            }
+        )
+        if (!started) {
+            speechCaptureActive.set(false)
+            button.text = "Запись → Faster-Whisper"
+            button.isEnabled = true
+            output.text = "Не удалось запустить запись микрофона."
+        }
+    }
+
     private fun startSpeechInput() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = "На устройстве нет доступного сервиса распознавания речи."
@@ -729,6 +928,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (requestCode == AUDIO_PERMISSION_REQUEST &&
             grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             startSpeechInput()
+        } else if (requestCode == FASTER_WHISPER_PERMISSION_REQUEST &&
+            grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            fasterWhisperButton?.let { toggleFasterWhisperCapture(it) }
         }
     }
 
@@ -765,7 +967,34 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
-        if (ttsReady && tts != null && text.isNotBlank()) {
+        if (text.isBlank()) return
+        val endpoint = if (::speechGatewayUrl.isInitialized) {
+            speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
+        } else settings.readSpeechGatewayUrl()
+        val token = if (::speechGatewayToken.isInitialized) {
+            speechGatewayToken.text.toString().ifBlank {
+                runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
+            }
+        } else runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
+
+        // Prefer server Qwen3-TTS when a secure gateway is configured.
+        // Fall back to the existing Android TTS engine on any remote failure.
+        if (SpeechEngineGateway.validateBaseUrl(endpoint) == null && token.isNotBlank()) {
+            qwen3TtsPlayback.speak(
+                text = text.take(SpeechEngineGateway.MAX_TEXT_CHARS),
+                baseUrl = endpoint,
+                token = token,
+                onStarted = { publishAvatarState("speaking") },
+                onFinished = { publishAvatarState("idle") },
+                onFailure = {
+                    if (ttsReady && tts != null) voiceOutput.speak(text)
+                    else {
+                        output.text = "Qwen3-TTS недоступен: $it"
+                        publishAvatarState("error")
+                    }
+                }
+            )
+        } else if (ttsReady && tts != null) {
             voiceOutput.speak(text)
         }
     }
@@ -797,8 +1026,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             appendLine("Local model memory budget: ${appliedProfile.maxLocalModelMemoryMb} MB")
             appendLine("Heavy background tasks: ${appliedProfile.allowBackgroundHeavyTasks}")
             appendLine("Runtime workload policy: applied")
-            appendLine("Embedded GGUF path: ${java.io.File(filesDir, "models/automindai.gguf").absolutePath}")
-            appendLine("Embedded GGUF: ${if (java.io.File(filesDir, "models/automindai.gguf").isFile) "available" else "model file missing"}")
+            appendLine("Embedded GGUF path: ${java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf").takeIf { it.isFile }?.absolutePath ?: java.io.File(filesDir, "models/automindai.gguf").absolutePath}")
+            appendLine("Embedded GGUF: ${if (java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf").isFile || java.io.File(filesDir, "models/automindai.gguf").isFile) "available" else "model file missing"}")
         }
     }
 
@@ -846,25 +1075,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun refreshQwenDownloadStatus() {
-        val statusView = qwenStatusView ?: return
-        val snapshot = QwenModelDownload.snapshot(this)
-        val stateText = when (snapshot.state) {
-            QwenModelDownload.STATE_READY -> "Файл модели установлен и прошёл SHA-256 проверку. Запуск inference на этом устройстве ещё не подтверждён."
-            QwenModelDownload.STATE_QUEUED -> "Загрузка модели: ${snapshot.percent}% (${snapshot.downloadedBytes / (1024 * 1024)} / ${snapshot.totalBytes / (1024 * 1024)} МБ)."
-            QwenModelDownload.STATE_FAILED -> "Ошибка загрузки/установки модели. Причина: ${getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE).getString(QwenModelDownload.KEY_ERROR, "неизвестна") ?: "неизвестна"}"
-            QwenModelDownload.STATE_CANCELLED -> "Загрузка отменена. Можно запустить повторно."
-            else -> "Локальная модель не установлена."
-        }
-        statusView.text = stateText
-        qwenDownloadButton?.apply {
-            isEnabled = snapshot.state != QwenModelDownload.STATE_READY
-            text = when (snapshot.state) {
-                QwenModelDownload.STATE_READY -> "Модель установлена"
-                QwenModelDownload.STATE_QUEUED -> "Отменить загрузку"
-                QwenModelDownload.STATE_FAILED, QwenModelDownload.STATE_CANCELLED -> "Повторить загрузку"
-                else -> "Установить локальную модель (около 1,12 ГБ)"
+        if (qwenStatusView == null || !qwenStatusRefreshScheduled.compareAndSet(false, true)) return
+        try {
+            modelLifecycleExecutor.execute {
+                val status = runCatching {
+                    val snapshot = QwenModelDownload.snapshot(applicationContext)
+                    val error = getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE)
+                        .getString(QwenModelDownload.KEY_ERROR, "неизвестна") ?: "неизвестна"
+                    snapshot to error
+                }.getOrNull()
+                mainHandler.post {
+                    qwenStatusRefreshScheduled.set(false)
+                    val statusView = qwenStatusView
+                    if (isFinishing || isDestroyed || statusView == null || status == null) return@post
+                    val (snapshot, error) = status
+                    val presentation = QwenDownloadPresentation.from(snapshot, error)
+                    statusView.text = presentation.statusText
+                    qwenDownloadButton?.apply {
+                        isEnabled = presentation.downloadEnabled
+                        text = presentation.buttonText
+                    }
+                }
             }
-            if (snapshot.state == QwenModelDownload.STATE_READY) isEnabled = false
+        } catch (_: RejectedExecutionException) {
+            qwenStatusRefreshScheduled.set(false)
         }
     }
 
@@ -906,6 +1140,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         avatarRelay.disconnect()
         ttsReady = false
         voiceOutput.close()
+        if (::qwen3TtsPlayback.isInitialized) qwen3TtsPlayback.close()
         tts?.shutdown()
         tts = null
         runtimeWorkloads.close()
@@ -916,6 +1151,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         modelLifecycleExecutor.shutdown()
         localModelExecutor.shutdown()
         ttsExecutor.shutdownNow()
+        speechCapture.close()
+        speechNetworkExecutor.shutdownNow()
         super.onDestroy()
     }
 }

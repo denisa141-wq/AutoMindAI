@@ -25,6 +25,7 @@ namespace automind::companion { class CompanionProcessManager; }
 class VoicePlaybackController final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool enabled READ enabled NOTIFY enabledChanged)
+    Q_PROPERTY(bool outputEnabled READ outputEnabled WRITE setOutputEnabled NOTIFY enabledChanged)
     Q_PROPERTY(bool speaking READ speaking NOTIFY speakingChanged)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(float speed READ speed WRITE setSpeed NOTIFY speedChanged)
@@ -39,6 +40,8 @@ public:
     ~VoicePlaybackController() override;
 
     [[nodiscard]] bool enabled() const noexcept;
+    [[nodiscard]] bool outputEnabled() const noexcept;
+    void setOutputEnabled(bool enabled);
     [[nodiscard]] bool speaking() const noexcept;
     [[nodiscard]] QString status() const;
     [[nodiscard]] float speed() const noexcept;
@@ -46,7 +49,7 @@ public:
 
     Q_INVOKABLE void setSpeed(float speed);
     Q_INVOKABLE void setEngine(const QString& engineId);
-    Q_INVOKABLE void setEnabled(bool enabled);
+    Q_INVOKABLE bool setEnabled(bool enabled);
     Q_INVOKABLE void stop();
     Q_INVOKABLE void testVoice();
 

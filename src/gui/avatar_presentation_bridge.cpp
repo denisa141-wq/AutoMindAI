@@ -2,6 +2,7 @@
 
 #include "profile_controller.hpp"
 #include "runtime/platform_hardware.hpp"
+#include "avatar/activity_arbiter.hpp"
 
 #include <QStringList>
 
@@ -120,11 +121,28 @@ bool AvatarPresentationBridge::allowBackgroundHeavyTasks() const { return allowB
 quint64 AvatarPresentationBridge::localModelMemoryBudgetMb() const { return localModelMemoryBudgetMb_; }
 
 void AvatarPresentationBridge::setThinking(bool active) {
-    setActivity(active ? Activity::Thinking : Activity::Idle);
+    if (thinkingRequested_ == active) return;
+    thinkingRequested_ = active;
+    refreshActivity();
+}
+
+void AvatarPresentationBridge::setListening(bool active) {
+    if (listeningRequested_ == active) return;
+    listeningRequested_ = active;
+    refreshActivity();
+}
+
+void AvatarPresentationBridge::setSynthesizing(bool active) {
+    if (synthesizingRequested_ == active) return;
+    synthesizingRequested_ = active;
+    refreshActivity();
 }
 
 void AvatarPresentationBridge::setSpeaking(bool active) {
-    setActivity(active ? Activity::Speaking : Activity::Idle);
+    if (speakingRequested_ == active) return;
+    speakingRequested_ = active;
+    if (!active) controller_.set_speech_level(0.0F);
+    refreshActivity();
 }
 
 bool AvatarPresentationBridge::setEmotion(const QString& value) {
@@ -250,8 +268,14 @@ void AvatarPresentationBridge::refreshEyeState() {
 }
 
 void AvatarPresentationBridge::setActivity(Activity activity) {
+    if (controller_.state().activity == activity) return;
     controller_.set_activity(activity);
     emit stateChanged();
+}
+
+void AvatarPresentationBridge::refreshActivity() {
+    setActivity(automind::avatar::resolve_activity(
+        speakingRequested_, synthesizingRequested_, thinkingRequested_, listeningRequested_));
 }
 
 void AvatarPresentationBridge::refreshHardwareProfile() {

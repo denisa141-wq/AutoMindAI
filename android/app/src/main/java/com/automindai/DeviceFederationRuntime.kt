@@ -6,6 +6,7 @@ import android.os.Looper
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.knowledge.KnowledgeFederationAdapter
 import com.automindai.knowledge.KnowledgeNoteStore
+import com.automindai.knowledge.MemorySyncWorkScheduler
 import org.json.JSONObject
 import java.util.UUID
 
@@ -195,6 +196,7 @@ class AutoMindAIApplication : android.app.Application() {
         knowledgeNoteStore = KnowledgeNoteStore(this)
         // Install persistent module consumers before restoring the network session.
         knowledgeFederation = KnowledgeFederationAdapter(this, deviceFederation, knowledgeNoteStore)
+        MemorySyncWorkScheduler.onApplicationStart(this)
         // Reconnect only when a user has already paired and explicitly configured routes.
         deviceFederation.connectFromStoredSettings()
     }

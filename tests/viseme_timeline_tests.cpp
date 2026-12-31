@@ -101,6 +101,28 @@ int main() {
     assert(russianVisemes[1].viseme == "aa");
     assert(russianVisemes[2].viseme == "RU_POSTALVEOLAR");
 
+
+    // Distinct phonemes may not overlap: overlapping jaw/tongue targets would
+    // produce contradictory concurrent facial shapes. MFA intervals are ordered
+    // segments; malformed overlap falls back to the explicit text timeline.
+    const std::vector<automind::voice::PhonemeTiming> overlapping = {
+        {"p", 0, 100, 1.0F},
+        {"a", 80, 100, 1.0F}
+    };
+    std::string overlapReason;
+    assert(build_viseme_timeline(overlapping, 300, 300, 512, &overlapReason).empty());
+    assert(overlapReason.find("overlapping") != std::string::npos);
+
+    // Gaps remain neutral intervals; event offsets stay anchored to the audio clock.
+    const std::vector<automind::voice::PhonemeTiming> withGap = {
+        {"p", 0, 60, 1.0F},
+        {"a", 100, 80, 1.0F}
+    };
+    const auto gapTimeline = build_viseme_timeline(withGap, 240, 240);
+    assert(gapTimeline.size() == 2);
+    assert(gapTimeline[0].offset_ms == 0 && gapTimeline[0].duration_ms == 60);
+    assert(gapTimeline[1].offset_ms == 100 && gapTimeline[1].duration_ms == 80);
+
     // IPA phones that were previously missing must map instead of rejecting
     // the entire aligned utterance.
     const std::vector<automind::voice::PhonemeTiming> palatalizedIpa = {

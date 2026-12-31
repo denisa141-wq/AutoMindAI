@@ -64,6 +64,7 @@ bool ProfileController::load() {
     language_ = readValue(values, "assistant.language", language_);
     avatarGender_ = readValue(values, "assistant.avatar_gender", avatarGender_);
     avatarStyle_ = readValue(values, "assistant.avatar_style", avatarStyle_);
+    avatarPortrait_ = readValue(values, "assistant.avatar_portrait", avatarPortrait_);
     avatarModelUrl_ = QUrl(readValue(values, "assistant.avatar_model_url", QString{}));
     voiceId_ = readValue(values, "assistant.voice_id", voiceId_);
     voiceStyle_ = readValue(values, "assistant.voice_style", voiceStyle_);
@@ -102,6 +103,9 @@ bool ProfileController::validate(QString* reason) const {
     }
     if (!oneOf(avatarStyle_, {"realistic-3d", "stylized-3d", "2d", "minimal"})) {
         *reason = QStringLiteral("Некорректный стиль аватара."); return false;
+    }
+    if (!oneOf(avatarPortrait_, {"classic", "cyber"})) {
+        *reason = QStringLiteral("Некорректный вариант портрета ассистента."); return false;
     }
     if (!avatarModelUrl_.isEmpty()) {
         const QString scheme = avatarModelUrl_.scheme().toLower();
@@ -422,6 +426,7 @@ bool ProfileController::saveProfile() {
     const QMap<QString, QString> updates{
         {"assistant.name", assistantName_.trimmed()}, {"assistant.language", language_},
         {"assistant.avatar_gender", avatarGender_}, {"assistant.avatar_style", avatarStyle_},
+        {"assistant.avatar_portrait", avatarPortrait_},
         {"assistant.avatar_model_url", avatarModelUrl_.toString(QUrl::FullyEncoded)},
         {"assistant.voice_id", voiceId_}, {"assistant.voice_style", voiceStyle_},
         {"assistant.communication_style", communicationStyle_},
@@ -471,7 +476,7 @@ bool ProfileController::saveProfile() {
 
 void ProfileController::resetToDefaults() {
     assistantName_ = "AutoMind"; language_ = "ru-RU"; avatarGender_ = "female";
-    avatarStyle_ = "realistic-3d"; avatarModelUrl_.clear();
+    avatarStyle_ = "realistic-3d"; avatarPortrait_ = "classic"; avatarModelUrl_.clear();
     voiceId_ = "ru-RU-female-1"; voiceStyle_ = "calm";
     communicationStyle_ = "technical"; speechEnabled_ = true;
     emit profileChanged();
@@ -489,6 +494,7 @@ PROFILE_GETSET(QString, assistantName, setAssistantName, assistantName_)
 PROFILE_GETSET(QString, language, setLanguage, language_)
 PROFILE_GETSET(QString, avatarGender, setAvatarGender, avatarGender_)
 PROFILE_GETSET(QString, avatarStyle, setAvatarStyle, avatarStyle_)
+PROFILE_GETSET(QString, avatarPortrait, setAvatarPortrait, avatarPortrait_)
 PROFILE_GETSET(QString, voiceId, setVoiceId, voiceId_)
 PROFILE_GETSET(QString, voiceStyle, setVoiceStyle, voiceStyle_)
 PROFILE_GETSET(QString, communicationStyle, setCommunicationStyle, communicationStyle_)

@@ -176,6 +176,7 @@ bool validVisemePayload(const QJsonObject& payload, QString* error) {
         QStringLiteral("RU_VELAR"), QStringLiteral("RU_TRILL"),
         QStringLiteral("RU_LATERAL")
     };
+    double previousEventEndMs = -1.0;
     for (const auto& value : events) {
         if (!value.isObject()) {
             if (error) *error = QStringLiteral("Each viseme event must be an object");
@@ -198,6 +199,11 @@ bool validVisemePayload(const QJsonObject& payload, QString* error) {
             if (error) *error = QStringLiteral("Viseme event values are outside the supported range");
             return false;
         }
+        if (o < previousEventEndMs) {
+            if (error) *error = QStringLiteral("Viseme events must be ordered and non-overlapping");
+            return false;
+        }
+        previousEventEndMs = o + d;
     }
     return true;
 }

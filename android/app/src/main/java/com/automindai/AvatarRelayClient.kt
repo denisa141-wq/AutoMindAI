@@ -65,13 +65,16 @@ internal class AvatarRelayClient(
         synchronized(lock) {
             sequence = 0L
             sessionId = null
-        }
-        socket = client.newWebSocket(request, object : WebSocketListener() {
+            socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                onState("TLS-соединение установлено; проверка сессии аватара…")
+                if (isCurrentSocket(webSocket)) {
+                    onState("TLS-соединение установлено; проверка сессии аватара…")
+                }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                // A late callback from a replaced socket must not mutate the new session.
+                if (!isCurrentSocket(webSocket)) return
                 if (text.toByteArray(Charsets.UTF_8).size > MAX_MESSAGE_BYTES) {
                     fail(webSocket, "Ответ avatar relay превышает 64 КиБ.")
                     return
@@ -94,16 +97,25 @@ internal class AvatarRelayClient(
                             sessionId = id
                             sequence = 0L
                         }
-                        onState("Аватар: relay авторизовал сессию")
-                        onSessionReady()
+                        if (isCurrentSocket(webSocket)) {
+                            onState("Аватар: relay авторизовал сессию")
+                            onSessionReady()
+                        }
                     }
                     "avatar.error" -> {
-                        onError(message.optString("message").take(MAX_ERROR_CHARS))
-                        onState("Ошибка avatar relay")
+                        if (isCurrentSocket(webSocket)) {
+                            onError(message.optString("message").take(MAX_ERROR_CHARS))
+                            onState("Ошибка avatar relay")
+                        }
                     }
                     "avatar.session.closed" -> {
-                        synchronized(lock) { sessionId = null }
-                        onState("Сессия аватара закрыта")
+                        val current = synchronized(lock) {
+                            if (socket === webSocket) {
+                                sessionId = null
+                                true
+                            } else false
+                        }
+                        if (current) onState("Сессия аватара закрыта")
                     }
                     "avatar.pong" -> Unit
                     else -> fail(webSocket, "Relay прислал неизвестное событие.")
@@ -111,37 +123,39 @@ internal class AvatarRelayClient(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                synchronized(lock) {
+                val current = synchronized(lock) {
                     if (socket === webSocket) {
                         socket = null
                         sessionId = null
-                    }
+                        true
+                    } else false
                 }
-                onState("Аватар отключён")
+                if (current) onState("Аватар отключён")
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                synchronized(lock) {
+                val current = synchronized(lock) {
                     if (socket === webSocket) {
                         socket = null
                         sessionId = null
-                    }
+                        true
+                    } else false
                 }
-                onState("Нет соединения с avatar relay")
-                onError(t.message ?: "Не удалось подключиться к avatar relay.")
+                if (current) {
+                    onState("Нет соединения с avatar relay")
+                    onError(t.message ?: "Не удалось подключиться к avatar relay.")
+                }
             }
-        })
+            })
+        }
         onState("Подключение к avatar relay…")
     }
 
-    fun sendState(activity: String, emotion: ConversationMoodAnalyzer.State): Boolean {
-        val envelope = synchronized(lock) {
-            val id = sessionId ?: return false
-            if (sequence >= AndroidSpeechPresentationContract.MAX_SEQUENCE) return false
-            sequence += 1L
+    fun sendState(activity: String, emotion: ConversationMoodAnalyzer.State): Boolean =
+        sendSequenced { id, nextSequence ->
             AndroidSpeechPresentationContract.avatarState(
                 id,
-                sequence,
+                nextSequence,
                 activity,
                 AndroidSpeechPresentationContract.EmotionChannels(
                     joy = emotion.joy,
@@ -155,27 +169,37 @@ internal class AvatarRelayClient(
                 )
             )
         }
-        return sendEnvelope(envelope)
-    }
 
-    fun sendSpeechStarted(turnId: String, playbackStartUnixMs: Long): Boolean {
-        val envelope = synchronized(lock) {
-            val id = sessionId ?: return false
-            if (sequence >= AndroidSpeechPresentationContract.MAX_SEQUENCE) return false
-            sequence += 1L
-            AndroidSpeechPresentationContract.speechStarted(id, sequence, turnId, playbackStartUnixMs)
+    fun sendSpeechStarted(turnId: String, playbackStartUnixMs: Long): Boolean =
+        sendSequenced { id, nextSequence ->
+            AndroidSpeechPresentationContract.speechStarted(id, nextSequence, turnId, playbackStartUnixMs)
         }
-        return sendEnvelope(envelope)
-    }
 
-    fun sendSpeechEnded(turnId: String): Boolean {
-        val envelope = synchronized(lock) {
-            val id = sessionId ?: return false
-            if (sequence >= AndroidSpeechPresentationContract.MAX_SEQUENCE) return false
-            sequence += 1L
-            AndroidSpeechPresentationContract.speechEnded(id, sequence, turnId)
+    fun sendSpeechEnded(turnId: String): Boolean =
+        sendSequenced { id, nextSequence ->
+            AndroidSpeechPresentationContract.speechEnded(id, nextSequence, turnId)
         }
-        return sendEnvelope(envelope)
+
+    /**
+     * Sequence allocation and WebSocket enqueue must be one atomic operation.
+     * Otherwise concurrent avatar-state and speech callbacks can enqueue packets
+     * in the reverse order from their monotonically increasing sequence numbers.
+     */
+    private inline fun sendSequenced(
+        build: (sessionId: String, sequence: Long) -> JSONObject
+    ): Boolean = synchronized(lock) {
+        val id = sessionId ?: return@synchronized false
+        if (sequence >= AndroidSpeechPresentationContract.MAX_SEQUENCE) return@synchronized false
+        val nextSequence = sequence + 1L
+        val envelope = try {
+            build(id, nextSequence)
+        } catch (_: IllegalArgumentException) {
+            return@synchronized false
+        }
+        // Never reuse a sequence after an enqueue attempt: a false result must
+        // not cause a potentially ambiguous packet number to be replayed.
+        sequence = nextSequence
+        sendEnvelope(envelope)
     }
 
     fun disconnect() {
@@ -197,16 +221,21 @@ internal class AvatarRelayClient(
     }
 
     private fun fail(webSocket: WebSocket, reason: String) {
-        onError(reason)
-        onState("Протокол avatar relay отклонён")
-        synchronized(lock) {
+        val current = synchronized(lock) {
             if (socket === webSocket) {
                 socket = null
                 sessionId = null
-            }
+                true
+            } else false
         }
+        if (!current) return
+        onError(reason)
+        onState("Протокол avatar relay отклонён")
         webSocket.close(1008, "Invalid avatar relay response")
     }
+
+    private fun isCurrentSocket(webSocket: WebSocket): Boolean =
+        synchronized(lock) { socket === webSocket }
 
     companion object {
         const val PROTOCOL_VERSION = 1

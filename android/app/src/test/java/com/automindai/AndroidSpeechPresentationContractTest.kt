@@ -43,6 +43,26 @@ class AndroidSpeechPresentationContractTest {
     }
 
     @Test
+    fun encodesAllRussianArticulationGroupsSupportedByDesktopAndUnreal() {
+        val russianGroups = listOf(
+            "RU_DENTAL", "RU_PALATAL", "RU_SIBILANT", "RU_POSTALVEOLAR",
+            "RU_VELAR", "RU_TRILL", "RU_LATERAL"
+        )
+        val message = AndroidSpeechPresentationContract.speechVisemes(
+            "session-russian", 21, "turn-russian", 0, 1,
+            russianGroups.mapIndexed { index, name ->
+                AndroidSpeechPresentationContract.Viseme(index * 50, 40, name, 0.9f)
+            }
+        )
+        val events = message.getJSONObject("payload").getJSONArray("events")
+        assertEquals(russianGroups.size, events.length())
+        assertEquals(
+            russianGroups,
+            (0 until events.length()).map { events.getJSONObject(it).getString("viseme") }
+        )
+    }
+
+    @Test
     fun rejectsInvalidSessionTurnAndSequence() {
         assertThrows(IllegalArgumentException::class.java) {
             AndroidSpeechPresentationContract.speechEnded("", 1, "turn")
@@ -80,6 +100,10 @@ class AndroidSpeechPresentationContractTest {
             listOf(
                 AndroidSpeechPresentationContract.Viseme(90, 50, "aa", 1f),
                 AndroidSpeechPresentationContract.Viseme(0, 50, "PP", 1f)
+            ),
+            listOf(
+                AndroidSpeechPresentationContract.Viseme(0, 90, "PP", 1f),
+                AndroidSpeechPresentationContract.Viseme(80, 50, "aa", 1f)
             )
         )
         invalidBatches.forEach { events ->

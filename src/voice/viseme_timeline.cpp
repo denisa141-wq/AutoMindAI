@@ -241,7 +241,7 @@ std::vector<VisemeEvent> build_viseme_timeline(
 
     std::vector<VisemeEvent> events;
     events.reserve(std::min<std::size_t>(phonemes.size(), max_events));
-    std::uint32_t previous_offset = 0;
+    std::uint64_t previous_source_end = 0;
     bool first = true;
     for (const auto& phoneme : phonemes) {
         if (phoneme.phoneme.empty() || phoneme.phoneme.size() > 16 ||
@@ -251,8 +251,8 @@ std::vector<VisemeEvent> build_viseme_timeline(
             phoneme.offset_ms >= source_audio_duration_ms ||
             static_cast<std::uint64_t>(phoneme.offset_ms) + phoneme.duration_ms >
                 source_audio_duration_ms ||
-            (!first && phoneme.offset_ms < previous_offset)) {
-            return reject("invalid or out-of-range phone timing: " + phoneme.phoneme);
+            (!first && phoneme.offset_ms < previous_source_end)) {
+            return reject("invalid, overlapping, or out-of-range phone timing: " + phoneme.phoneme);
         }
 
         const std::string viseme = to_viseme(phoneme.phoneme);
@@ -260,6 +260,7 @@ std::vector<VisemeEvent> build_viseme_timeline(
 
         const std::uint64_t source_start = phoneme.offset_ms;
         const std::uint64_t source_end = source_start + phoneme.duration_ms;
+        previous_source_end = source_end;
         const auto scale = [source_audio_duration_ms, playback_duration_ms](
             std::uint64_t value) -> std::uint64_t {
             return (value * playback_duration_ms + source_audio_duration_ms / 2U) /
@@ -282,7 +283,6 @@ std::vector<VisemeEvent> build_viseme_timeline(
                 events.back().duration_ms = static_cast<std::uint32_t>(
                     mergedEnd - events.back().offset_ms);
                 events.back().weight = std::max(events.back().weight, phoneme.confidence);
-                previous_offset = phoneme.offset_ms;
                 first = false;
                 continue;
             }
@@ -291,7 +291,6 @@ std::vector<VisemeEvent> build_viseme_timeline(
             return reject("viseme event count exceeds configured limit");
         events.push_back({startMs, static_cast<std::uint32_t>(end - start), viseme,
                           phoneme.confidence});
-        previous_offset = phoneme.offset_ms;
         first = false;
     }
     return events;

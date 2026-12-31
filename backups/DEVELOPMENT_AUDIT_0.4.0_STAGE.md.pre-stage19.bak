@@ -1,0 +1,59 @@
+# AutoMindAI 0.4.0 — stage audit
+
+## Changes in this stage
+- Memory gateway generates embeddings server-side with one configured multilingual 384-dimensional model for both note indexing and search.
+- Android remote memory client sends text and metadata; it no longer accepts client-generated vectors.
+- Added API tests for authenticated write, authenticated search, and rejection before embedding/storage on missing credentials.
+- Fixed whitespace normalization for search text.
+- Fixed PostgreSQL conflict updates to keep `device_id` synchronized with the winning note revision.
+
+## Checks performed
+- `server/memory_gateway`: 5 tests passed.
+- `server/speech_gateway`: 6 tests passed.
+- Python compileall over `server`: passed.
+- ZIP integrity: to be checked after packaging.
+
+## Not verified
+- Android Gradle build: blocked because Gradle distribution download failed with `UnknownHostException: services.gradle.org`.
+- Android instrumentation/device tests: not run.
+- Live embedding model download and inference: not run.
+- PostgreSQL/Qdrant deployment and recovery: not run.
+- Faster-Whisper and Qwen3-TTS live model inference: not run.
+- Android-to-server end-to-end TLS/network flow: not run.
+- Unreal Engine 5.6 editor/runtime and physical-device validation: not available in this environment.
+
+## Operational notes
+- SQLite remains Android's offline source of truth.
+- Remote semantic memory is optional and requires a configured HTTPS endpoint and bearer token.
+- The embedding model must be present in the persistent model cache before offline inference can work.
+- No GitHub operations were performed.
+
+
+## Stage 16 — audit, inventory and model-state fix (2026-12-29)
+
+- Full archive inventory and source audit recorded in `DEVELOPMENT_AUDIT_0.4.0_STAGE16_AUDIT_FIXES.md`.
+- Fixed stale model `READY` state after a failed SHA-256 verification or missing/unaccepted installed model.
+- Added a regression test for completed-transfer state resolution; original source/test files backed up with `.pre-stage16-state-fix.bak`.
+- Re-ran server tests: 15/15 passed; Python compileall passed; CMake configure passed.
+- Android tests and ARM64 build remain unverified because Android SDK/NDK/Gradle are unavailable. Fresh host native build attempt was interrupted by the sandbox execution limit and is not counted as passed.
+- No GitHub or remote server operations performed.
+
+
+## Stage 17 — code quality and performance optimization (2026-12-29)
+
+- Moved periodic Qwen DownloadManager status reads off the UI thread onto the existing lifecycle executor.
+- Added coalescing for status refreshes and exception-safe flag reset to prevent queue buildup and stuck refresh state.
+- Added resource-bounded Gradle settings (2 GB heap, two workers, build cache) and root EditorConfig.
+- Server tests: 15/15 passed; Python compileall passed; CMake configure passed; Stage 17 static checks passed.
+- Android compilation, ARM64 NDK build and device tests remain unverified due unavailable SDK/NDK/Gradle.
+
+
+## Stage 18 — Qwen presentation extraction
+
+- Extracted Qwen download status/button mapping from MainActivity into `QwenDownloadPresentation`.
+- Added JVM unit tests for READY, QUEUED, FAILED/CANCELLED, and unknown states.
+- Preserved Stage16 integrity fix and Stage17 asynchronous/coalesced polling; pre-change MainActivity backup retained.
+- Static checks 11/11 on re-audit; Speech Gateway 6/6; Memory Gateway 9/9; Python compileall exit 0.
+- Android/Kotlin tests and APK/ARM64/JNI/device inference remain unverified due unavailable build environment. No GitHub/server changes.
+
+- Local merge-readiness limitations and required remote validation steps: `DEVELOPMENT_AUDIT_0.4.0_STAGE18_MERGE_READINESS.md`.

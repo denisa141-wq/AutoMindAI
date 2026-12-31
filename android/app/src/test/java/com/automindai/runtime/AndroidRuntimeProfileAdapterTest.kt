@@ -69,6 +69,16 @@ class AndroidRuntimeProfileAdapterTest {
     }
 
     @Test
+    fun minimalTierCanStillUseGuardedHybridInferenceWhenPhoneHasEnoughFreeMemory() {
+        val profile = snapshot(cores = 8, totalRam = 3072L, availableRam = 3072L)
+            .selectAndroidRuntimeProfile()
+        assertEquals(AndroidPerformanceTier.MINIMAL, profile.tier)
+        assertEquals(AndroidInferenceMode.HYBRID, profile.inferenceMode)
+        assertTrue(profile.maxLocalModelMemoryMb > 0L)
+        assertEquals(1, profile.maxParallelTasks)
+    }
+
+    @Test
     fun impossibleAvailableMemoryReadingFallsBackToMinimalProfile() {
         val profile = snapshot(totalRam = 4096L, availableRam = 8192L)
             .selectAndroidRuntimeProfile()

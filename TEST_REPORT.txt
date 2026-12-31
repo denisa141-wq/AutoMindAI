@@ -45,3 +45,55 @@ Not verified by automated CI
 
 Safety note
 No ECU write/programming operation is implemented or validated. Do not use this build to modify ECU memory or calibrations.
+
+
+Local re-audit of the unified candidate (2026-12-30)
+- Server Speech Gateway + Memory Gateway: 43/43 passed.
+- Stage28/Stage29 memory-sync regression tests: 29/29 passed.
+- Stage30 Gradle overlay helper tests: 5/5 passed.
+- Repository Python tests, training_engine and tools tests (excluding Blender-only tests): 738 passed, 116 subtests passed.
+- Experimental Python memory adapter: 35 passed, 2 skipped because live services are not configured.
+- Vendored llama.cpp gguf-py tests: 5/5 passed.
+- Python compileall over server, tools, training_engine, experimental and tests: passed.
+- Android Manifest XML, Gradle wrapper shell syntax, Stage30 patch parsing and FILE_MANIFEST validation: passed.
+- CMake Release configure: passed. Native build was attempted but hit the execution time limit at 18%; no C++ build or CTest pass is claimed.
+- Blender-only tests were not run because the Blender `bpy` module is unavailable.
+- Android Gradle/APK/NDK and device tests were not run because Android SDK/NDK and Gradle distribution are unavailable.
+- Updated Android Gradle memory profile to 512 MiB heap, 256 MiB metaspace, one worker and parallel=false for the approximately 1 GiB target host. The same profile is embedded in the Stage30 overlay patch.
+
+
+Stage31 native verification (2026-12-30)
+Environment
+- OS: Linux x86_64 container.
+- CMake: 3.31.6; generator: Ninja.
+- Compiler: GNU C++ 14.2.0; C++ standard: C++20.
+- Build type: Release. Qt 6 was not installed, so CMake disabled the optional desktop GUI/QML target.
+
+Results
+- CMake Release configure: PASS.
+- Full default build of all available non-Qt targets: PASS.
+- `automind_core` static library: linked successfully.
+- `automindai` CLI executable: linked successfully; `--version` reports 0.28.0 (root CMake project version, distinct from Android app version 0.4.0).
+- All native and contract test targets required by CTest: built successfully.
+- Full CTest suite: 104/104 PASS, 0 failed.
+- A subsequent `cmake --build` reported no work to do.
+- Important passing coverage includes durable sync queue, AI memory, memory reconciliation, resource governor, hybrid model provider, OBD/ELM327, ISO-TP, diagnostic agent, voice/viseme contracts, avatar runtime contracts, account/security and CLI tests.
+
+Limitations
+- Qt GUI/QML and Windows targets require their respective Qt/Windows CI environments and were not built here.
+- Android Gradle/APK/NDK, emulator and physical-device tests remain unverified; this environment has no Android SDK/NDK or Gradle distribution.
+- Physical ELM327/vehicle, live PostgreSQL/Qdrant, credentials, real model inference, Bluetooth and offline GGUF-weight runtime are not validated by these host tests.
+- This result supersedes the earlier Stage30 note that the native C++ build was interrupted at 18%; the Stage31 non-Qt Release build and all 104 CTest tests now pass.
+
+
+Stage32 Android build-gate re-audit (2026-12-30)
+- Fixed API 37 SDK resolution by using the AGP compileSdk release DSL with minorApiLevel=0; SDK package remains platforms;android-37.0.
+- Aligned Android APK and emulator instrumentation workflows with pinned NDK 27.2.12479018 and CMake 3.22.1; the main CI workflow already had these pins.
+- Restored executable mode 0755 on android/gradlew and added four static Android build-contract regression tests.
+- Main repository/training/tools Python tests: 742 passed, 116 subtests (Blender-only tests excluded).
+- Stage28/Stage29 and integration-helper tests: 34 passed.
+- Experimental memory adapter: 35 passed, 2 skipped (live-service dependent).
+- llama.cpp gguf-py: 5 passed. Speech + Memory Gateway: 43 passed. Aggregate without duplicate counting: 859 passed, 2 skipped.
+- Changed Android workflow YAML files parsed successfully; Gradle wrapper shell syntax passed.
+- Android Gradle execution was attempted; wrapper could not download Gradle 9.9.4 because services.gradle.org DNS is unavailable. Android SDK/NDK are also absent, so APK/unit/instrumentation build remains unverified.
+- Stage31 native C++ Release build and CTest 104/104 PASS remain valid.

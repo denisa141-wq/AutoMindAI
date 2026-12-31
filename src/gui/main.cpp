@@ -3,6 +3,7 @@
 #include "avatar_presentation_bridge.hpp"
 #include "tray_controller.hpp"
 #include "backup_controller.hpp"
+#include "artifact_registry_controller.hpp"
 #include "learning_controller.hpp"
 #include "runtime/hardware_sensor_worker.hpp"
 #include "runtime/hardware_telemetry_aggregator.hpp"
@@ -196,18 +197,32 @@ int main(int argc, char* argv[]) {
     SpeechRecognitionController speech(QString::fromStdString(configPath.string()));
     QObject::connect(&speech, &SpeechRecognitionController::transcriptReady,
         &chat, &ChatController::sendMessage);
-#endif
+    const auto refreshAvatarActivity = [&avatar, &chat, &speech]() {
+        avatar.setListening(speech.listening());
+        avatar.setThinking(chat.busy() || (speech.busy() && !speech.listening()));
+    };
+    QObject::connect(&speech, &SpeechRecognitionController::listeningChanged,
+        &avatar, refreshAvatarActivity);
+    QObject::connect(&speech, &SpeechRecognitionController::busyChanged,
+        &avatar, refreshAvatarActivity);
+    QObject::connect(&chat, &ChatController::busyChanged,
+        &avatar, refreshAvatarActivity);
+    refreshAvatarActivity();
+#else
     QObject::connect(&chat, &ChatController::busyChanged, &avatar,
         [&avatar, &chat]() { avatar.setThinking(chat.busy()); });
+    avatar.setThinking(chat.busy());
+#endif
     QObject::connect(&chat, &ChatController::assistantResponseReceived, &avatar,
         [&avatar](const QString& response) { avatar.setEmotionFromText(response); });
-    avatar.setThinking(chat.busy());
     QQmlApplicationEngine engine;
     TrayController trayController(&app);
     BackupController backupController(QString::fromStdString(configPath.string()));
+    ArtifactRegistryController artifactRegistryController(QString::fromStdString(configPath.string()));
     LearningController learningController(QString::fromStdString(configPath.string()));
     engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
     engine.rootContext()->setContextProperty(QStringLiteral("backupController"), &backupController);
+    engine.rootContext()->setContextProperty(QStringLiteral("artifactRegistryController"), &artifactRegistryController);
     engine.rootContext()->setContextProperty(QStringLiteral("learningController"), &learningController);
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
