@@ -650,6 +650,7 @@ docs/development/0.4.0/STAGE26-POSTGRES-QDRANT-RECONCILIATION-AUDIT.md
 docs/development/0.4.0/STAGE27-ANDROID-MEMORY-SYNC-RETRY-AUDIT.md
 docs/development/0.4.0/STAGE28-ANDROID-WORKMANAGER-SYNC-AUDIT.md
 docs/development/0.4.0/STAGE29-FULL-AUDIT-INVENTORY.md
+docs/development/0.4.0/STAGE46_PARALLEL_INTEGRATION_RU.md
 docs/development/0.4.0/STAGE46_SYNC_QUEUE_PATH_SECURITY_RU.md
 docs/github-integration/stage30-pr513/MERGE_READINESS_REPORT_RU.md
 docs/github-integration/stage30-pr513/PATCH_FILES.txt
