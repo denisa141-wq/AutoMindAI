@@ -28,6 +28,7 @@ import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.ai.QwenModelDownload
+import com.automindai.ai.QwenDownloadPresentation
 import com.automindai.runtime.AndroidRuntimeMonitor
 import com.automindai.speech.SpeechEngineGateway
 import com.automindai.speech.Qwen3TtsPlayback
