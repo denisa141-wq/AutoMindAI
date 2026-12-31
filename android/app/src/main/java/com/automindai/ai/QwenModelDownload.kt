@@ -1,5 +1,7 @@
 package com.automindai.ai
 
+import android.annotation.SuppressLint
+
 import android.app.DownloadManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -23,6 +25,8 @@ import java.util.concurrent.Executors
  * DownloadManager persists the transfer; installation is staged and verified
  * before the previous model is replaced.
  */
+// Synchronous commits persist download and install state before jobs can finish or the process exits.
+@SuppressLint("ApplySharedPref")
 object QwenModelDownload {
     const val PREFS = "qwen_model_download"
     const val KEY_ID = "download_id"
@@ -312,6 +316,7 @@ object QwenModelDownload {
 }
 
 /** Schedules durable background installation after DownloadManager completes. */
+@SuppressLint("ApplySharedPref")
 class QwenModelDownloadReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return

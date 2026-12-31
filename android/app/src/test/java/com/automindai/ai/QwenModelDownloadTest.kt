@@ -3,6 +3,7 @@ package com.automindai.ai
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import java.io.File
+import java.nio.file.Files
 import org.junit.Test
 
 class QwenModelDownloadTest {
@@ -41,7 +42,7 @@ class QwenModelDownloadTest {
 
     @Test
     fun recoversModelWhenIdentityBackupWasNotYetCreated() {
-        val dir = createTempDir(prefix = "qwen-recovery-")
+        val dir = Files.createTempDirectory("qwen-recovery-").toFile()
         try {
             File(dir, "${QwenModelDownload.MODEL_FILE}.previous").writeText("old-model")
             File(dir, "${QwenModelDownload.MODEL_FILE}.sha256").writeText("old-identity")
@@ -53,7 +54,7 @@ class QwenModelDownloadTest {
 
     @Test
     fun recoversModelAndIdentityAfterBothBackupMoves() {
-        val dir = createTempDir(prefix = "qwen-recovery-")
+        val dir = Files.createTempDirectory("qwen-recovery-").toFile()
         try {
             File(dir, "${QwenModelDownload.MODEL_FILE}.previous").writeText("old-model")
             File(dir, "${QwenModelDownload.MODEL_FILE}.sha256.previous").writeText("old-identity")

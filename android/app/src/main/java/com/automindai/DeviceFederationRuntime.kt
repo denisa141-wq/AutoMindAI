@@ -1,5 +1,7 @@
 package com.automindai
 
+import androidx.work.Configuration
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -182,7 +184,18 @@ internal class DeviceFederationRuntime(context: Context) {
     }
 }
 
-class AutoMindAIApplication : android.app.Application() {
+class AutoMindAIApplication : android.app.Application(), Configuration.Provider {
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
+            .setJobSchedulerJobIdRange(WORK_MANAGER_JOB_ID_MIN, WORK_MANAGER_JOB_ID_MAX)
+            .build()
+
+    companion object {
+        // Keep WorkManager jobs separate from QwenModelInstallJobService.JOB_ID (7301).
+        const val WORK_MANAGER_JOB_ID_MIN = 10_000
+        const val WORK_MANAGER_JOB_ID_MAX = 19_999
+    }
+
     internal lateinit var deviceFederation: DeviceFederationRuntime
         private set
     internal lateinit var knowledgeNoteStore: KnowledgeNoteStore
