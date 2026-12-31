@@ -12,7 +12,7 @@ Place the seven original files in:
 
 Required names: `lod0.fbx` through `lod6.fbx`.
 
-The FBX files are not included in this source-only pull request. They must be added to the repository through the project's approved large-file storage process (prefer Git LFS) or supplied in the local working copy. The import scripts fail immediately if any file is absent. Keep the original MHR license and attribution with the source assets; review the license before redistribution.
+Historical Stage3 note: this statement is superseded. In the 2027-01-01 server checkout, lod0.fbx through lod6.fbx are present as ordinary Git binary blobs (not LFS pointers). They remain unmodified source assets. Keep the original MHR license and attribution with the source assets; review the license before redistribution.
 
 ## Step 1 — Blender native import validation
 

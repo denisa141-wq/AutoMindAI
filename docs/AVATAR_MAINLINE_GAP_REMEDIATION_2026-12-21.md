@@ -21,7 +21,7 @@ It corrects a documentation defect in the native MHR expression transport descri
 ## Remaining blockers — not safe to fabricate in source code
 
 1. **Licensed production character assets are absent.** `assets/avatar_identity_profile.json` has null source assets for both MetaHuman and custom renderers. No authorized MetaHuman project or finished custom production character is present in this mainline snapshot.
-2. **Native MHR FBX intake is pending.** `Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md` expects original `lod0.fbx` through `lod6.fbx`. Do not generate substitutes or rewrite their rig data.
+2. **Historical MHR FBX intake note — superseded.** `Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md` expects original `lod0.fbx` through `lod6.fbx`. Do not generate substitutes or rewrite their rig data.
 3. **Actual imported scene validation is pending.** The 126-bone contract and static tests do not prove a real imported scene has the correct hierarchy, bind pose, mesh binding, or deformation.
 4. **Skin-weight deformation review is pending.** Preserve original weights; validate every production mesh and LOD in the source DCC and target runtime before changing any weights.
 5. **Face target validation is pending on the actual mesh.** The 72 native coefficients and 117 source shape-key inventory are contracts, not proof that every imported target deforms correctly.
