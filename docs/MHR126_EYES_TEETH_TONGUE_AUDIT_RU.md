@@ -145,3 +145,17 @@ blender --background --factory-startup --python tools/audit_mhr_fbx_visual_data.
 ```
 
 Скрипт отказывается работать в интерактивной Blender-сессии, принимает явные пути FBX/output и не содержит абсолютных путей временной песочницы. Инвентаризация не доказывает внешний вид, корректность импорта в Unreal или качество facial deformation.
+
+## 11. Проверка non-destructive GLB preview и сохранности skin weights
+
+Для проверки Qt Quick 3D preview на disposable working scene собран `automindai_mhr126_lod0_preview.glb` из официального LOD0. Скрипт `tools/build_mhr_glb_preview.py` удаляет `.001` shape-key блок только после проверки полного совпадения всех координат вершин с базовым блоком. Исходный FBX не меняется. На export включён `export_all_influences=True`, чтобы не ограничивать skinning четырьмя влияниями.
+
+Результат Blender 3.0.1:
+- 1 body mesh, 73 639 исходных вершин, 147 274 polygons; 126 bones;
+- 117 уникальных morph targets после удаления 117 подтверждённых дубликатов; все 117 имеют ненулевую деформацию относительно Basis, gaze targets `shape_59`…`shape_66` также ненулевые;
+- GLB: 75 666 вершин, 126 костей, до 7 влияний на вершину; предупреждение об усечении до четырёх влияний отсутствует;
+- независимый `tools/audit_mhr_fbx_glb_correspondence.py`: `PASS`; 75 666/75 666 exported vertices сопоставлены, 0 unmatched source vertices, 0 unmatched GLB vertices, 0 weight mismatch; max weight delta `0.0`; maximum position error `7.4267e-7`; исходный FBX и GLB не изменялись аудитом.
+
+Машинный отчёт соответствия: `docs/audits/MHR_LOD0_GLB_CORRESPONDENCE_2027-01-01.json`. GLB preview размером 219 778 832 bytes оставлен в игнорируемом `build/mhr-preview/` и не включён в Git. Его SHA-256: `dbea2e3d71f5067716fe3153e73422d359cffd664c72d624568b7920d847828d`.
+
+Preview остаётся техническим: нейтральный материал синтезирован локально, нет отдельных eye/teeth/tongue/hair meshes, нет экспортированных facial animation clips, а semantic mapping на Android/UE controls не выполнялся. Это подтверждает геометрию, skeleton и skin weights при экспорте FBX→GLB, но не заменяет открытие GLB в Qt Quick 3D/UE 5.6 и визуальную проверку на целевом устройстве.

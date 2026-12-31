@@ -17,6 +17,7 @@
 - DevAgent: повторный Enqueue с одинаковыми ID/payload/priority идемпотентен; конфликтующие данные отклоняются.
 - Обновлены регрессионные контракты и `FILE_MANIFEST.txt` (2629 путей).
 - MHR assets: все 7 исходных FBX LOD0–LOD6 присутствуют как обычные Git binary blobs (mode 100644), не LFS pointers; фактические размеры и SHA-256 сверены с `MHR_FBX_SHA256_MANIFEST.json` — 47,679,104 bytes суммарно. Статус хранения в JSON-манифесте и исторических отчётах исправлен. Дополнительно выполнен воспроизводимый Blender 3.0.1 import inventory: 1 mesh, 126-bone armature, 73,639 vertices, 147,274 polygons, 235 shape-key blocks и 117 пар `.001` с нулевой разницей координат; это version-specific finding, требует сравнения с Blender 5.3/UE5 и не доказывает дефект исходного FBX.
+- MHR preview pipeline: из FBX создан локальный GLB (219,778,832 bytes, build output ignored by Git); включён экспорт всех skin influences. Независимый FBX↔GLB audit — PASS: 126 bones, max 7 influences, 0 unmatched vertices, 0 weight mismatches, max weight delta 0.0, max position error 7.43e-7. JSON отчёт хранится в `docs/audits/MHR_LOD0_GLB_CORRESPONDENCE_2027-01-01.json`. GLB не считается production avatar до визуальной проверки в Qt/UE.
 
 ## Результаты проверок
 

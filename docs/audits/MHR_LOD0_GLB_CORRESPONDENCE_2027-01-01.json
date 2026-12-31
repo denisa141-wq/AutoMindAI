@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "source": "official Meta MHR LOD0 FBX",
+  "source_mesh": "body_mesh",
+  "glb_mesh": "body_mesh",
+  "source_vertex_count": 73639,
+  "glb_vertex_count": 75666,
+  "source_bone_count": 126,
+  "glb_bone_count": 126,
+  "missing_bones": [],
+  "unexpected_bones": [],
+  "source_max_influences_per_vertex": 7,
+  "glb_max_influences_per_vertex": 7,
+  "matched_glb_vertices": 75666,
+  "unmatched_glb_vertices": 0,
+  "unmatched_source_vertices": 0,
+  "duplicate_split_glb_vertices": 2027,
+  "ambiguous_position_matches": 411,
+  "weight_mismatch_vertices": 0,
+  "maximum_weight_delta": 0.0,
+  "mean_weight_delta": 0.0,
+  "maximum_position_error": 7.426700676660403e-07,
+  "mean_position_error": 2.0356469307005842e-07,
+  "position_tolerance": 0.0002200538307135612,
+  "weight_tolerance": 0.0001,
+  "derived_glb_to_source_scale": 0.9999996547545,
+  "derived_glb_to_source_rotation": [
+    [
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "derived_glb_to_source_translation": [
+    -2.9802311729554276e-08,
+    1.9371509552001953e-07,
+    1.1920928955078125e-07
+  ],
+  "transform_extent_relative_error": 5.610385944709861e-07,
+  "transform_sample_median_error": 1.414493753233826e-06,
+  "source_asset_modified": false,
+  "glb_asset_modified": false,
+  "note": "Read-only correspondence audit. Every exported vertex is matched to source geometry and its per-bone weights are compared by bone name; no weights or geometry are transferred or edited."
+}

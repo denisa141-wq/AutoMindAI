@@ -339,6 +339,12 @@ void UAvatarFaceAnimationComponent::ClearExternalMorphWeights()
 bool UAvatarFaceAnimationComponent::SetExternalMhrExpressionCoefficients(
     const TArray<float>& Coefficients)
 {
+    if (!FaceMesh || !FaceMesh->GetSkeletalMeshAsset())
+    {
+        UE_LOG(LogTemp, Warning,
+            TEXT("AutoMindAI MHR face: native expression input rejected because FaceMesh has no SkeletalMesh asset assigned."));
+        return false;
+    }
     if (Coefficients.Num() != 72 || MhrExpressionShapeKeyNames.Num() != 72)
     {
         UE_LOG(LogTemp, Warning,
@@ -460,7 +466,11 @@ void UAvatarFaceAnimationComponent::TickComponent(float DeltaTime, ELevelTick Ti
     FActorComponentTickFunction* ThisTickFunction)
 {
     Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-    if (!FaceMesh || !FMath::IsFinite(DeltaTime) || DeltaTime <= 0.f) return;
+    // A component pointer can exist while its SkeletalMesh asset is still
+    // unassigned in a test actor/Blueprint. Do not silently run morph writes
+    // against an empty component.
+    if (!FaceMesh || !FaceMesh->GetSkeletalMeshAsset() ||
+        !FMath::IsFinite(DeltaTime) || DeltaTime <= 0.f) return;
 
     UpdateAutomaticBlink(DeltaTime);
     EvaluateSpeechVisemes();

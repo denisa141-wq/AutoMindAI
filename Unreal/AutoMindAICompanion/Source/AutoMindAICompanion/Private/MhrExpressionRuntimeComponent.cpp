@@ -1,6 +1,7 @@
 #include "MhrExpressionRuntimeComponent.h"
 
 #include "AvatarFaceAnimationComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "FaceCurveDriverComponent.h"
 #include "GameFramework/Actor.h"
 #include "CompanionClientSubsystem.h"
@@ -254,10 +255,11 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
 
     if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
     {
-        if (!AvatarFaceComponent || !AvatarFaceComponent->FaceMesh)
+        if (!AvatarFaceComponent || !AvatarFaceComponent->FaceMesh ||
+            !AvatarFaceComponent->FaceMesh->GetSkeletalMeshAsset())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AutoMindAI MHR: native shape-key mode requires AvatarFaceAnimationComponent with the imported MHR FaceMesh."));
+                TEXT("AutoMindAI MHR: native shape-key mode requires an imported MHR SkeletalMesh asset assigned to AvatarFaceAnimationComponent.FaceMesh."));
             return false;
         }
         TArray<float> SignedCoefficients;
@@ -295,10 +297,11 @@ bool UMhrExpressionRuntimeComponent::SubmitExpressionCoefficients(const TArray<f
                 TEXT("AutoMindAI MHR: AvatarFaceAnimationComponent is not available."));
             return false;
         }
-        if (!AvatarFaceComponent->FaceMesh)
+        if (!AvatarFaceComponent->FaceMesh ||
+            !AvatarFaceComponent->FaceMesh->GetSkeletalMeshAsset())
         {
             UE_LOG(LogTemp, Warning,
-                TEXT("AutoMindAI MHR: AvatarFaceAnimationComponent has no FaceMesh assigned."));
+                TEXT("AutoMindAI MHR: AvatarFaceAnimationComponent.FaceMesh has no SkeletalMesh asset assigned."));
             return false;
         }
         // Route MHR gaze through the existing AvatarFaceAnimationComponent
@@ -375,8 +378,11 @@ bool UMhrExpressionRuntimeComponent::SubmitAudio2FaceBlendshapeFrame(
 
     if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
     {
-        if (!AvatarFaceComponent || !AvatarFaceComponent->FaceMesh)
+        if (!AvatarFaceComponent || !AvatarFaceComponent->FaceMesh ||
+            !AvatarFaceComponent->FaceMesh->GetSkeletalMeshAsset())
         {
+            UE_LOG(LogTemp, Warning,
+                TEXT("AutoMindAI Audio2Face: native MHR output requires an imported SkeletalMesh asset on AvatarFaceComponent.FaceMesh."));
             return false;
         }
         TArray<float> Coefficients;
@@ -564,16 +570,27 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
 {
     TArray<FString> Warnings;
 
+    if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
+    {
+        if (!AvatarFaceComponent)
+        {
+            Warnings.Add(TEXT("Native MHR output requires AvatarFaceAnimationComponent."));
+        }
+        else if (!AvatarFaceComponent->FaceMesh ||
+                 !AvatarFaceComponent->FaceMesh->GetSkeletalMeshAsset())
+        {
+            Warnings.Add(TEXT("Native MHR output requires an imported SkeletalMesh asset assigned to FaceMesh; an empty component is not a valid face target."));
+        }
+        if (InputProvider != EMhrExpressionInput::CompanionMhr72 &&
+            InputProvider != EMhrExpressionInput::NvidiaAudio2FaceArkit52)
+        {
+            Warnings.Add(TEXT("Native MHR shape-key output requires a supported MHR 72 or Audio2Face input provider."));
+        }
+        return Warnings;
+    }
+
     if (InputProvider == EMhrExpressionInput::NvidiaAudio2FaceArkit52)
     {
-        if (OutputMode == EMhrExpressionOutput::MhrNativeShapeKeys)
-        {
-            if (!AvatarFaceComponent)
-                Warnings.Add(TEXT("Native MHR Audio2Face output requires AvatarFaceAnimationComponent."));
-            else if (!AvatarFaceComponent->FaceMesh)
-                Warnings.Add(TEXT("Native MHR Audio2Face output requires the imported MHR-126 FaceMesh."));
-            return Warnings;
-        }
         if (OutputMode != EMhrExpressionOutput::MetaHumanFaceCurves)
             Warnings.Add(TEXT("NVIDIA Audio2Face input requires MhrNativeShapeKeys or MetaHumanFaceCurves output mode."));
         if (!FaceCurveDriver)
@@ -596,9 +613,10 @@ TArray<FString> UMhrExpressionRuntimeComponent::GetValidationWarnings() const
         {
             Warnings.Add(TEXT("AvatarMorphTargets mode requires AvatarFaceAnimationComponent."));
         }
-        else if (!AvatarFaceComponent->FaceMesh)
+        else if (!AvatarFaceComponent->FaceMesh ||
+                 !AvatarFaceComponent->FaceMesh->GetSkeletalMeshAsset())
         {
-            Warnings.Add(TEXT("AvatarFaceAnimationComponent has no FaceMesh assigned."));
+            Warnings.Add(TEXT("AvatarFaceAnimationComponent.FaceMesh exists but has no SkeletalMesh asset assigned."));
         }
         if (FaceCurveDriver)
         {

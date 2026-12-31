@@ -622,6 +622,7 @@ docs/anatomy/TMJ_PROVISIONAL_ASSEMBLY_RU.md
 docs/anatomy/TMJ_REAL_GEOMETRY_EXACT_WELD_RU.md
 docs/anatomy/TMJ_UNIFIED_WORKBENCH_RU.md
 docs/anatomy/skull-component-inventory.json
+docs/audits/MHR_LOD0_GLB_CORRESPONDENCE_2027-01-01.json
 docs/audits/MHR_LOD0_IMPORT_DATA_AUDIT_2027-01-01.json
 docs/ci/qt-build.yml
 docs/development/0.4.0/ANDROID_LOCAL_QWEN_RUNTIME.md
@@ -1130,6 +1131,7 @@ tests/test_mhr_blender_visual_audit_tool.py
 tests/test_mhr_bone_name_catalog_contract.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_fbx_glb_correspondence_contract.py
+tests/test_mhr_glb_preview_tool.py
 tests/test_mhr_import_scripts.py
 tests/test_mhr_lod0_skin_weights.py
 tests/test_mhr_muscle_binding_registry.py
@@ -1166,6 +1168,7 @@ tests/test_unreal_companion_client_contract.py
 tests/test_unreal_companion_mhr_component_contract.py
 tests/test_unreal_engine_compatibility_policy.py
 tests/test_unreal_face_curve_driver_contract.py
+tests/test_unreal_mhr_runtime_asset_validation.py
 tests/test_validate_avatar_glb.py
 tests/test_validate_balsam_avatar.py
 tests/test_visible_human_skull_staging_contract.py
@@ -2508,6 +2511,7 @@ tools/build_anatomical_auxiliary_armature.py
 tools/build_balsam_avatar.py
 tools/build_female_soft_tissue_calibration_workspace.py
 tools/build_mhr126_semantic_weight_review.py
+tools/build_mhr_glb_preview.py
 tools/build_mhr_muscle_surface_calibration_workspace.py
 tools/build_opensim_mhr_anatomy_review_queue.py
 tools/build_skull_mhr_calibration_scene.py
