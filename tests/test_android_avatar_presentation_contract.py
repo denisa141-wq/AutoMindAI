@@ -10,6 +10,18 @@ def test_android_packages_the_existing_portrait_assets():
     assert (resources / "raw/assistant_portrait_tech.gif").is_file()
 
 
+def test_android_speaking_sprite_matches_the_canonical_decodable_asset():
+    android_sprite = ROOT / "android/app/src/main/res/drawable-nodpi/assistant_portrait_speaking.jpg"
+    canonical_sprite = ROOT / "assets/assistant_portrait_speaking.jpg"
+    data = android_sprite.read_bytes()
+
+    # Android and Qt must ship the same verified four-frame JPEG. This prevents
+    # the previous stale/truncated Android-only copy from silently returning.
+    assert data == canonical_sprite.read_bytes()
+    assert data.startswith(bytes.fromhex("ffd8")) and data.endswith(bytes.fromhex("ffd9"))
+    assert len(data) > 8_000
+
+
 def test_android_main_activity_uses_a_local_2d_avatar_and_state_updates():
     source = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
