@@ -267,6 +267,7 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
         SpeechQueue.Reset();
         ExpectedSpeechBatchCount = 0;
         LastSpeechBatchIndex = -1;
+        LastSpeechVisemeEndMs = -1.0;
         bSpeechActive = true;
         return;
     }
@@ -281,6 +282,7 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
         SpeechQueue.Reset();
         ExpectedSpeechBatchCount = 0;
         LastSpeechBatchIndex = -1;
+        LastSpeechVisemeEndMs = -1.0;
     };
 
     if (Type == TEXT("speech.ended"))
@@ -289,6 +291,7 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
         SpeechQueue.Reset();
         ExpectedSpeechBatchCount = 0;
         LastSpeechBatchIndex = -1;
+        LastSpeechVisemeEndMs = -1.0;
         return;
     }
     if (Type != TEXT("speech.visemes")) return;
@@ -335,6 +338,7 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
     };
     TArray<FQueuedSpeechViseme> ParsedBatch;
     ParsedBatch.Reserve(Events->Num());
+    double PreviousEventEndMs = LastSpeechVisemeEndMs;
     for (const TSharedPtr<FJsonValue>& Value : *Events)
     {
         if (!Value.IsValid() || !Value->AsObject().IsValid())
@@ -349,11 +353,13 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
             !Event->TryGetNumberField(TEXT("weight"), Weight) || !Event->TryGetStringField(TEXT("viseme"), Viseme) ||
             !FMath::IsFinite(Offset) || !FMath::IsFinite(Duration) || !FMath::IsFinite(Weight) ||
             Offset < 0.0 || Offset > 30000.0 || Duration < 1.0 || Duration > 2000.0 ||
-            Weight < 0.0 || Weight > 1.0 || !AllowedVisemes.Contains(Viseme))
+            Weight < 0.0 || Weight > 1.0 || !AllowedVisemes.Contains(Viseme) ||
+            Offset < PreviousEventEndMs)
         {
             AbortSpeechTurn();
             return;
         }
+        PreviousEventEndMs = Offset + Duration;
         FQueuedSpeechViseme Queued;
         Queued.StartSeconds = SpeechStartSeconds + static_cast<float>(Offset / 1000.0);
         Queued.EndSeconds = Queued.StartSeconds + static_cast<float>(Duration / 1000.0);
@@ -367,6 +373,7 @@ void UFaceCurveDriverComponent::HandleSpeechEvent(const FString& Json)
     { return A.StartSeconds < B.StartSeconds; });
     if (ExpectedSpeechBatchCount == 0)
         ExpectedSpeechBatchCount = BatchCount;
+    LastSpeechVisemeEndMs = PreviousEventEndMs;
     LastSpeechBatchIndex = BatchIndex;
 }
 

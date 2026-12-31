@@ -140,6 +140,7 @@ private:
     float SpeechStartTime = 0.f;
     int32 ExpectedSpeechBatchCount = 0;
     int32 LastSpeechBatchIndex = -1;
+    double LastSpeechVisemeEndMs = -1.0;
     TArray<FQueuedVisemeEvent> QueuedVisemes;
 
     FCompanionFaceAnimationInput TargetInput;

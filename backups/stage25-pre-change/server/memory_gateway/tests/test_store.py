@@ -1,0 +1,338 @@
+from types import SimpleNamespace, ModuleType
+import importlib
+import json
+import sys
+
+import pytest
+
+
+class FakeResult:
+    def __init__(self, rows):
+        self._rows = rows
+
+    def mappings(self):
+        return self
+
+    def all(self):
+        return self._rows
+
+
+class FakeConnection:
+    def __init__(self, rows):
+        self.rows = rows
+        self.statement = None
+        self.params = None
+
+    def execute(self, statement, params):
+        self.statement = str(statement)
+        self.params = params
+        return FakeResult(self.rows)
+
+
+class FakeBegin:
+    def __init__(self, connection):
+        self.connection = connection
+
+    def __enter__(self):
+        return self.connection
+
+    def __exit__(self, *_):
+        return False
+
+
+class FakeEngine:
+    def __init__(self, connection):
+        self.connection = connection
+
+    def begin(self):
+        return FakeBegin(self.connection)
+
+
+class FakeQdrant:
+    def __init__(self, points):
+        self.points = points
+        self.kwargs = None
+
+    def query_points(self, **kwargs):
+        self.kwargs = kwargs
+        return SimpleNamespace(points=self.points)
+
+
+def test_search_uses_qdrant_ids_but_postgres_as_note_source(monkeypatch):
+    fake_qdrant = ModuleType("qdrant_client")
+    fake_qdrant.QdrantClient = object
+    fake_qdrant.models = SimpleNamespace()
+    monkeypatch.setitem(sys.modules, "qdrant_client", fake_qdrant)
+    sys.modules.pop("app.store", None)
+    MemoryStore = importlib.import_module("app.store").MemoryStore
+    note_id = "a2f4d0c0-ec54-4b9f-8f3d-7f6d2d7a10a1"
+    points = [SimpleNamespace(id=note_id, score=0.91),
+              SimpleNamespace(id="00000000-0000-0000-0000-000000000001", score=0.82)]
+    rows = [{"id": note_id, "title": "Current title", "body": "Current body",
+             "device_id": "device-123", "updated_at": 1234}]
+    connection = FakeConnection(rows)
+    store = MemoryStore.__new__(MemoryStore)
+    store.settings = SimpleNamespace(qdrant_collection="notes", vector_size=2)
+    store.qdrant = FakeQdrant(points)
+    store.engine = FakeEngine(connection)
+
+    result = store.search([0.1, 0.2], 5)
+
+    assert store.qdrant.kwargs["query"] == [0.1, 0.2]
+    assert store.qdrant.kwargs["with_payload"] is False
+    assert "deleted_at IS NULL" in connection.statement
+    assert result == [{"id": note_id, "score": 0.91, "title": "Current title",
+                       "body": "Current body", "device_id": "device-123", "updated_at": 1234}]
+
+
+def test_search_rejects_wrong_embedding_dimension(monkeypatch):
+    fake_qdrant = ModuleType("qdrant_client")
+    fake_qdrant.QdrantClient = object
+    fake_qdrant.models = SimpleNamespace()
+    monkeypatch.setitem(sys.modules, "qdrant_client", fake_qdrant)
+    sys.modules.pop("app.store", None)
+    MemoryStore = importlib.import_module("app.store").MemoryStore
+    store = MemoryStore.__new__(MemoryStore)
+    store.settings = SimpleNamespace(qdrant_collection="notes", vector_size=3)
+    store.qdrant = FakeQdrant([])
+    store.engine = FakeEngine(FakeConnection([]))
+
+    with pytest.raises(ValueError, match="dimension"):
+        store.search([0.1, 0.2], 5)
+    assert store.qdrant.kwargs is None
+
+
+def test_search_rejects_non_finite_embedding(monkeypatch):
+    fake_qdrant = ModuleType("qdrant_client")
+    fake_qdrant.QdrantClient = object
+    fake_qdrant.models = SimpleNamespace()
+    monkeypatch.setitem(sys.modules, "qdrant_client", fake_qdrant)
+    sys.modules.pop("app.store", None)
+    MemoryStore = importlib.import_module("app.store").MemoryStore
+    store = MemoryStore.__new__(MemoryStore)
+    store.settings = SimpleNamespace(qdrant_collection="notes", vector_size=2)
+    store.qdrant = FakeQdrant([])
+    store.engine = FakeEngine(FakeConnection([]))
+
+    with pytest.raises(ValueError, match="finite"):
+        store.search([0.1, float("nan")], 5)
+    assert store.qdrant.kwargs is None
+
+
+
+class FakeMutationResult:
+    def __init__(self, rowcount=1, rows=None):
+        self.rowcount = rowcount
+        self._rows = rows or []
+
+    def mappings(self):
+        return self
+
+    def all(self):
+        return self._rows
+
+
+class OutboxConnection:
+    def __init__(self, events):
+        self.events = events
+        self.pending = []
+        self.next_id = 1
+
+    def execute(self, statement, params):
+        sql = str(statement)
+        if "SELECT event_id, note_id, operation, vector, payload" in sql:
+            rows = self.pending[:1]
+            return FakeMutationResult(rows=rows)
+        if "INSERT INTO knowledge_notes" in sql:
+            self.events.append("note-write")
+            return FakeMutationResult(rowcount=1)
+        if "INSERT INTO memory_outbox" in sql:
+            self.events.append("outbox-enqueue")
+            event = {
+                "event_id": self.next_id,
+                "note_id": params["id"],
+                "operation": "delete" if "'delete'" in sql else "upsert",
+                "vector": json.loads(params["vector"]) if params.get("vector") else None,
+                "payload": json.loads(params["payload"]) if params.get("payload") else None,
+            }
+            self.next_id += 1
+            self.pending.append(event)
+            return FakeMutationResult(rowcount=1)
+        if "UPDATE memory_outbox" in sql:
+            event_id = params["event_id"]
+            if "processed_at = now()" in sql:
+                self.pending = [e for e in self.pending if e["event_id"] != event_id]
+            return FakeMutationResult(rowcount=1)
+        if "UPDATE knowledge_notes" in sql:
+            self.events.append("note-delete")
+            return FakeMutationResult(rowcount=1)
+        raise AssertionError(f"Unexpected SQL: {sql}")
+
+
+class TrackingBegin:
+    def __init__(self, connection, events):
+        self.connection = connection
+        self.events = events
+
+    def __enter__(self):
+        self.events.append("transaction-enter")
+        return self.connection
+
+    def __exit__(self, exc_type, *_):
+        self.events.append("transaction-rollback" if exc_type else "transaction-commit")
+        return False
+
+
+class MutationEngine:
+    def __init__(self, connection, events):
+        self.connection = connection
+        self.events = events
+
+    def begin(self):
+        return TrackingBegin(self.connection, self.events)
+
+
+class MutationQdrant:
+    def __init__(self, events, fail=False):
+        self.events = events
+        self.fail = fail
+
+    def upsert(self, **kwargs):
+        self.events.append("qdrant-upsert")
+        if self.fail:
+            raise RuntimeError("qdrant unavailable")
+
+    def delete(self, **kwargs):
+        self.events.append("qdrant-delete")
+        if self.fail:
+            raise RuntimeError("qdrant unavailable")
+
+
+def load_store_module(monkeypatch):
+    fake_qdrant = ModuleType("qdrant_client")
+    fake_qdrant.QdrantClient = object
+    fake_qdrant.models = SimpleNamespace(
+        PointStruct=lambda **kwargs: kwargs,
+        PointIdsList=lambda **kwargs: kwargs,
+    )
+    monkeypatch.setitem(sys.modules, "qdrant_client", fake_qdrant)
+    sys.modules.pop("app.store", None)
+    return importlib.import_module("app.store").MemoryStore
+
+
+def make_mutation_store(monkeypatch, fail=False):
+    MemoryStore = load_store_module(monkeypatch)
+    events = []
+    connection = OutboxConnection(events)
+    store = MemoryStore.__new__(MemoryStore)
+    store.settings = SimpleNamespace(qdrant_collection="notes", vector_size=2)
+    store.engine = MutationEngine(connection, events)
+    store.qdrant = MutationQdrant(events, fail=fail)
+    return store, connection, events
+
+
+def test_upsert_commits_note_and_outbox_before_qdrant_delivery(monkeypatch):
+    store, connection, events = make_mutation_store(monkeypatch)
+
+    accepted = store.upsert("a2f4d0c0-ec54-4b9f-8f3d-7f6d2d7a10a1",
+                            "device-123", "title", "body", 1234, [0.1, 0.2])
+
+    assert accepted is True
+    assert events == [
+        "transaction-enter", "note-write", "outbox-enqueue", "transaction-commit",
+        "transaction-enter", "qdrant-upsert", "transaction-commit",
+    ]
+    assert connection.pending == []
+
+
+def test_qdrant_failure_keeps_durable_outbox_event_for_retry(monkeypatch):
+    store, connection, events = make_mutation_store(monkeypatch, fail=True)
+
+    accepted = store.upsert("a2f4d0c0-ec54-4b9f-8f3d-7f6d2d7a10a1",
+                            "device-123", "title", "body", 1234, [0.1, 0.2])
+
+    assert accepted is True  # PostgreSQL note + outbox were committed.
+    assert len(connection.pending) == 1
+    assert events.count("qdrant-upsert") == 1
+
+
+def test_delete_enqueues_tombstone_delivery(monkeypatch):
+    store, connection, events = make_mutation_store(monkeypatch)
+
+    changed = store.delete("a2f4d0c0-ec54-4b9f-8f3d-7f6d2d7a10a1",
+                           "device-123", 1234)
+
+    assert changed is True
+    assert events == [
+        "transaction-enter", "note-delete", "outbox-enqueue", "transaction-commit",
+        "transaction-enter", "qdrant-delete", "transaction-commit",
+    ]
+    assert connection.pending == []
+
+
+def test_process_outbox_rejects_invalid_batch_size(monkeypatch):
+    store, _, _ = make_mutation_store(monkeypatch)
+    with pytest.raises(ValueError, match="batch size"):
+        store.process_outbox(0)
+
+
+def test_upsert_rejects_invalid_vector_before_database_write(monkeypatch):
+    store, connection, events = make_mutation_store(monkeypatch)
+    store.settings.vector_size = 3
+
+    with pytest.raises(ValueError, match="dimension"):
+        store.upsert("a2f4d0c0-ec54-4b9f-8f3d-7f6d2d7a10a1",
+                     "device-123", "title", "body", 1234, [0.1, 0.2])
+
+    assert events == []
+    assert connection.pending == []
+
+
+def test_outbox_retries_pending_event_after_qdrant_recovers(monkeypatch):
+    store, connection, events = make_mutation_store(monkeypatch, fail=True)
+
+    store.upsert("a2f4d0c0-ec54-4b9f-8f3d-7f6d2d7a10a1",
+                 "device-123", "title", "body", 1234, [0.1, 0.2])
+    assert len(connection.pending) == 1
+
+    store.qdrant.fail = False
+    result = store.process_outbox(limit=8)
+
+    assert result == {"delivered": 1, "failed": 0}
+    assert connection.pending == []
+
+
+def test_outbox_query_preserves_per_note_event_order(monkeypatch):
+    store, connection, events = make_mutation_store(monkeypatch)
+    original_execute = connection.execute
+    captured = {}
+
+    def capture(statement, params):
+        if "SELECT event_id, note_id, operation, vector, payload" in str(statement):
+            captured["sql"] = str(statement)
+        return original_execute(statement, params)
+
+    connection.execute = capture
+    store.process_outbox(limit=8)
+
+    assert "older.event_id < current.event_id" in captured["sql"]
+    assert "older.processed_at IS NULL" in captured["sql"]
+    assert "FOR UPDATE OF current SKIP LOCKED" in captured["sql"]
+
+
+def test_outbox_failure_uses_bounded_exponential_backoff(monkeypatch):
+    store, connection, _ = make_mutation_store(monkeypatch, fail=True)
+    captured = {}
+    original_execute = connection.execute
+
+    def capture(statement, params):
+        if "UPDATE memory_outbox" in str(statement):
+            captured["sql"] = str(statement)
+        return original_execute(statement, params)
+
+    connection.execute = capture
+    store.upsert("a2f4d0c0-ec54-4b9f-8f3d-7f6d2d7a10a1",
+                 "device-123", "title", "body", 1234, [0.1, 0.2])
+
+    assert "next_attempt_at" in captured["sql"]
+    assert "LEAST(300" in captured["sql"]

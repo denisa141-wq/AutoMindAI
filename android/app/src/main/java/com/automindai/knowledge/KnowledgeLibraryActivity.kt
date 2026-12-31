@@ -19,13 +19,16 @@ import org.json.JSONObject
 
 /** First usable local knowledge workflow: private notes with literal keyword search. */
 class KnowledgeLibraryActivity : Activity() {
-    private val io = Executors.newSingleThreadExecutor()
+    private val io = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "automindai-knowledge-io").apply { isDaemon = true }
+    }
     private lateinit var store: KnowledgeNoteStore
     private lateinit var titleInput: EditText
     private lateinit var bodyInput: EditText
     private lateinit var searchInput: EditText
     private lateinit var notesContainer: LinearLayout
     private lateinit var status: TextView
+    private lateinit var syncQueueStatus: TextView
     private lateinit var syncToggle: CheckBox
     private lateinit var federation: DeviceFederationRuntime
     private lateinit var knowledgeFederation: KnowledgeFederationAdapter
@@ -102,9 +105,15 @@ class KnowledgeLibraryActivity : Activity() {
             isChecked = syncPreferences.getBoolean("enabled", false)
             setTextColor(primary)
             textSize = 13f
-            setOnCheckedChangeListener { _, checked -> syncPreferences.edit().putBoolean("enabled", checked).apply() }
+            setOnCheckedChangeListener { _, checked ->
+                MemorySyncWorkScheduler.setEnabled(this@KnowledgeLibraryActivity, checked)
+            }
         }
         content.addView(syncToggle)
+        content.addView(button("Повторить временные ошибки синхронизации") { retryQuarantinedSync() })
+        content.addView(text("Повторяются только события, исчерпавшие временные попытки. Окончательные отказы Gateway не переотправляются автоматически.", 12f, secondary))
+        syncQueueStatus = text("Карантин синхронизации: проверка…", 12f, secondary)
+        content.addView(syncQueueStatus)
         content.addView(text("Передача выполняется через TLS; сквозное шифрование заметок пока не реализовано. По умолчанию синхронизация выключена.", 12f, secondary))
         titleInput = field("Название")
         content.addView(titleInput)
@@ -130,6 +139,40 @@ class KnowledgeLibraryActivity : Activity() {
         }
         setContentView(scroll)
         refreshNotes()
+        refreshSyncQueueStatus()
+    }
+
+    private fun refreshSyncQueueStatus() {
+        io.execute {
+            val total = runCatching { store.deadLetteredSyncCount() }.getOrDefault(0)
+            val retryable = runCatching { store.retryableDeadLetteredSyncCount() }.getOrDefault(0)
+            val terminal = (total - retryable).coerceAtLeast(0)
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    syncQueueStatus.text = "Карантин: $retryable временных событий, $terminal окончательных отказов Gateway."
+                }
+            }
+        }
+    }
+
+    private fun retryQuarantinedSync() {
+        io.execute {
+            val result = runCatching { store.retryQuarantinedTransientEvents() }
+            val released = result.getOrDefault(0)
+            if (result.isSuccess && released > 0 && syncPreferences.getBoolean("enabled", false)) {
+                MemorySyncWorkScheduler.enqueueNow(applicationContext)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                status.text = when {
+                    result.isFailure -> "Не удалось вернуть события в очередь: ${result.exceptionOrNull()?.message ?: "ошибка базы данных"}"
+                    released == 0 -> "Нет временных событий для повторной отправки. Окончательные отказы Gateway сохранены в карантине."
+                    syncPreferences.getBoolean("enabled", false) -> "Возвращено в очередь событий: $released. Запущена фоновая синхронизация."
+                    else -> "Возвращено в очередь событий: $released. Передача начнётся после включения синхронизации."
+                }
+                refreshSyncQueueStatus()
+            }
+        }
     }
 
     private fun saveNote() {
@@ -145,13 +188,17 @@ class KnowledgeLibraryActivity : Activity() {
         io.execute {
             runCatching { store.save(title, body) }
                 .onSuccess { noteId ->
-                    val synchronized = syncEnabled && federation.sendToConfiguredTarget(
+                    val synchronized = syncEnabled && syncPreferences.getBoolean("enabled", false) &&
+                        federation.sendToConfiguredTarget(
                         DeviceFederationModule.KNOWLEDGE,
                         "memory.note.upsert",
                         JSONObject().put("note_id", noteId.toString())
                             .put("title", title.trim()).put("body", body.trim())
                             .put("updated_at", System.currentTimeMillis())
                     )
+                    if (syncPreferences.getBoolean("enabled", false)) {
+                        MemorySyncWorkScheduler.enqueuePending(applicationContext)
+                    }
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         titleInput.setText("")
@@ -239,8 +286,13 @@ class KnowledgeLibraryActivity : Activity() {
     private fun deleteNote(note: KnowledgeNote) {
         val syncEnabled = syncToggle.isChecked
         io.execute {
+            // The local delete and its Gateway tombstone are committed atomically by the store.
             val deleted = runCatching { store.delete(note.id) }.getOrDefault(false)
-            val synchronized = deleted && syncEnabled && note.originDeviceId.isBlank() &&
+            if (deleted && syncPreferences.getBoolean("enabled", false)) {
+                MemorySyncWorkScheduler.enqueuePending(applicationContext)
+            }
+            val synchronized = deleted && syncEnabled &&
+                syncPreferences.getBoolean("enabled", false) && note.originDeviceId.isBlank() &&
                 federation.sendToConfiguredTarget(
                     DeviceFederationModule.KNOWLEDGE,
                     "memory.note.tombstone",
@@ -261,7 +313,8 @@ class KnowledgeLibraryActivity : Activity() {
 
     override fun onDestroy() {
         federationSubscription?.close()
-        io.shutdown()
+        io.shutdownNow()
         super.onDestroy()
     }
+
 }

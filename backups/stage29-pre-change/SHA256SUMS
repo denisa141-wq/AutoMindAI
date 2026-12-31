@@ -1,0 +1,4 @@
+96ad316955c1c5b7c3b1d092541dd3becd6ad919b67b01b6be176c491265b8a9  android/app/src/main/AndroidManifest.xml
+b9aff140fa07b1f68278542ee26174b813816e851eab949bd325dbb29bf62345  android/app/src/main/java/com/automindai/knowledge/KnowledgeLibraryActivity.kt
+fe0359fcfe2ec4cdbdf3ae6f6116b3ee5d861074cce88673d79c2ace593293b2  android/app/src/main/java/com/automindai/knowledge/KnowledgeNoteStore.kt
+7839fa7b27f65a159ca62aa9dbcd4401428ccab24bc412e3d849cc3bc8bd40f4  android/app/src/main/java/com/automindai/knowledge/MemorySyncWorker.kt

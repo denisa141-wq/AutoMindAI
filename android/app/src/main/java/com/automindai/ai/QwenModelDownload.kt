@@ -19,7 +19,7 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /**
- * Pinned, Wi-Fi-only provisioning of the official Qwen2.5 1.5B Instruct GGUF.
+ * Pinned, Wi-Fi-only provisioning of the official Qwen3 0.6B GGUF.
  * DownloadManager persists the transfer; installation is staged and verified
  * before the previous model is replaced.
  */
@@ -33,12 +33,23 @@ object QwenModelDownload {
     const val STATE_READY = "ready"
     const val STATE_FAILED = "failed"
     const val STATE_CANCELLED = "cancelled"
-    const val MODEL_FILE = "automindai.gguf"
-    const val EXPECTED_BYTES = 1_117_320_736L
-    const val EXPECTED_SHA256 = "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+    const val MODEL_FILE = "qwen3-0.6b-q8_0.gguf"
+    const val EXPECTED_BYTES = 639_446_688L
+    private const val KEY_VERIFIED_LENGTH = "verified_model_length"
+    private const val KEY_VERIFIED_MODIFIED = "verified_model_modified"
+    private const val KEY_VERIFIED_HASH = "verified_model_hash"
+    const val EXPECTED_SHA256 = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
     private const val MIN_FREE_BYTES = EXPECTED_BYTES + 128L * 1024L * 1024L
     private const val URL =
-        "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/dd26da440ef0330c47919d1ecae0966d24022222/qwen2.5-1.5b-instruct-q4_k_m.gguf?download=true"
+        "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf?download=true"
+
+    /** Resolve cached transfer state without treating a completed download as model proof. */
+    internal fun stateAfterSuccessfulTransfer(savedState: String, installed: Boolean): String =
+        when {
+            installed -> STATE_READY
+            savedState == STATE_READY -> STATE_FAILED
+            else -> savedState
+        }
 
     data class Snapshot(
         val state: String,
@@ -51,10 +62,94 @@ object QwenModelDownload {
                 ((downloadedBytes.coerceAtLeast(0L) * 100L) / totalBytes).toInt().coerceIn(0, 100)
     }
 
-    fun isInstalled(context: Context): Boolean =
-        File(context.filesDir, "models/$MODEL_FILE").let {
-            it.isFile && it.length() == EXPECTED_BYTES
+    internal fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(1024 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
         }
+        return digest.digest().joinToString("") {
+            (it.toInt() and 0xff).toString(16).padStart(2, '0')
+        }
+    }
+
+    /** Full content verification for the pinned model; never trust metadata as proof. */
+    internal fun hasPinnedIntegrity(file: File): Boolean =
+        file.isFile && file.canRead() && file.length() == EXPECTED_BYTES &&
+            runCatching { sha256(file) == EXPECTED_SHA256 }.getOrDefault(false)
+
+    /** Testable digest/size primitive used by the pinned-model verifier. */
+    internal fun matchesIntegrity(file: File, expectedBytes: Long, expectedSha256: String): Boolean =
+        file.isFile && file.canRead() && file.length() == expectedBytes &&
+            runCatching { sha256(file) == expectedSha256 }.getOrDefault(false)
+
+    /** Fast metadata-only check; full hashing must run on a worker thread. */
+    fun isInstalled(context: Context): Boolean {
+        val model = File(context.filesDir, "models/$MODEL_FILE")
+        val identity = File(context.filesDir, "models/$MODEL_FILE.sha256")
+        if (!model.isFile || model.length() != EXPECTED_BYTES || !identity.isFile) return false
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return runCatching {
+            identity.readText().trim() == EXPECTED_SHA256 &&
+                prefs.getLong(KEY_VERIFIED_LENGTH, -1L) == model.length() &&
+                prefs.getLong(KEY_VERIFIED_MODIFIED, -1L) == model.lastModified() &&
+                prefs.getString(KEY_VERIFIED_HASH, null) == EXPECTED_SHA256
+        }.getOrDefault(false)
+    }
+
+    /** Performs full integrity verification. Must be called off the main thread. */
+    fun verifyInstalled(context: Context): Boolean {
+        val dir = File(context.filesDir, "models")
+        recoverInstallState(dir)
+        val model = File(dir, MODEL_FILE)
+        val identity = File(dir, "$MODEL_FILE.sha256")
+        val valid = identity.isFile && runCatching {
+            identity.readText().trim() == EXPECTED_SHA256 && hasPinnedIntegrity(model)
+        }.getOrDefault(false)
+        val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (valid) {
+            editor.putLong(KEY_VERIFIED_LENGTH, model.length())
+                .putLong(KEY_VERIFIED_MODIFIED, model.lastModified())
+                .putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
+                .putString(KEY_STATE, STATE_READY)
+                .remove(KEY_ERROR)
+        } else {
+            // Do not leave a stale READY state after a failed full digest check.
+            // Otherwise a completed DownloadManager row can make snapshot() report
+            // an installed model even though the current file failed verification.
+            editor.remove(KEY_VERIFIED_LENGTH)
+                .remove(KEY_VERIFIED_MODIFIED)
+                .remove(KEY_VERIFIED_HASH)
+                .putString(KEY_STATE, STATE_FAILED)
+                .putString(KEY_ERROR, "Установленная модель не прошла проверку SHA-256. Повторите загрузку.")
+        }
+        editor.commit()
+        return valid
+    }
+
+    /** Recovers model and identity as one installation pair after process interruption. */
+    internal fun recoverInstallState(dir: File) {
+        val target = File(dir, MODEL_FILE)
+        val identity = File(dir, "$MODEL_FILE.sha256")
+        val backup = File(dir, "$MODEL_FILE.previous")
+        val identityBackup = File(dir, "$MODEL_FILE.sha256.previous")
+        val committed = target.isFile && target.length() == EXPECTED_BYTES && identity.isFile && runCatching {
+            identity.readText().trim() == EXPECTED_SHA256 && sha256(target) == EXPECTED_SHA256
+        }.getOrDefault(false)
+        if (committed) { backup.delete(); identityBackup.delete(); return }
+        if (backup.exists()) {
+            if (target.exists()) target.delete()
+            check(backup.renameTo(target)) { "Cannot restore previous model after interrupted installation." }
+        }
+        if (identityBackup.exists()) {
+            if (identity.exists()) identity.delete()
+            check(identityBackup.renameTo(identity)) { "Cannot restore previous model identity after interrupted installation." }
+        }
+    }
 
     fun snapshot(context: Context): Snapshot {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -78,9 +173,14 @@ object QwenModelDownload {
                             Snapshot(STATE_QUEUED, downloaded, total.takeIf { it > 0L } ?: EXPECTED_BYTES)
                         DownloadManager.STATUS_PAUSED ->
                             Snapshot(STATE_QUEUED, downloaded, total.takeIf { it > 0L } ?: EXPECTED_BYTES, reason)
-                        DownloadManager.STATUS_SUCCESSFUL ->
-                            Snapshot(prefs.getString(KEY_STATE, STATE_QUEUED) ?: STATE_QUEUED,
-                                downloaded, total.takeIf { it > 0L } ?: EXPECTED_BYTES)
+                        DownloadManager.STATUS_SUCCESSFUL -> {
+                            val savedState = prefs.getString(KEY_STATE, STATE_QUEUED) ?: STATE_QUEUED
+                            // A completed transfer is not proof that the installed
+                            // model still exists or passed integrity verification.
+                            val effectiveState = stateAfterSuccessfulTransfer(savedState, installed = isInstalled(context))
+                            Snapshot(effectiveState, downloaded,
+                                total.takeIf { it > 0L } ?: EXPECTED_BYTES)
+                        }
                         DownloadManager.STATUS_FAILED -> {
                             prefs.edit().putString(KEY_STATE, STATE_FAILED).putString(KEY_ERROR, "DownloadManager error $reason").apply()
                             Snapshot(STATE_FAILED, downloaded, total, reason)
@@ -105,13 +205,13 @@ object QwenModelDownload {
         if (oldId >= 0L) runCatching { manager.remove(oldId) }
         val request = DownloadManager.Request(Uri.parse(URL)).apply {
             setTitle("AutoMindAI — локальная модель Qwen")
-            setDescription("Загрузка модели Qwen2.5 1.5B Instruct (1,12 ГБ)")
+            setDescription("Загрузка модели Qwen3 0.6B Q8_0 (около 610 МБ)")
             setMimeType("application/octet-stream")
             setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI)
             setAllowedOverRoaming(false)
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setDestinationInExternalFilesDir(
-                context, Environment.DIRECTORY_DOWNLOADS, "automindai-qwen2.5-1.5b-q4_k_m.gguf"
+                context, Environment.DIRECTORY_DOWNLOADS, "qwen3-0.6b-q8_0.gguf"
             )
         }
         val id = manager.enqueue(request)
@@ -152,9 +252,7 @@ object QwenModelDownload {
         val target = File(modelsDir, MODEL_FILE)
         val backup = File(modelsDir, "$MODEL_FILE.previous")
         try {
-            if (!target.exists() && backup.exists()) {
-                require(backup.renameTo(target)) { "Cannot restore the previous model after an interrupted install." }
-            }
+            recoverInstallState(modelsDir)
             val stat = StatFs(context.filesDir.absolutePath)
             require(stat.availableBytes >= MIN_FREE_BYTES) { "Недостаточно свободного места для установки модели." }
             if (!modelsDir.exists()) require(modelsDir.mkdirs()) { "Cannot create model directory." }
@@ -176,16 +274,35 @@ object QwenModelDownload {
             val actualHash = digest.digest().joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
             require(actualHash == EXPECTED_SHA256) { "Downloaded model SHA-256 mismatch." }
 
-            backup.delete()
-            if (target.exists()) require(target.renameTo(backup)) { "Cannot preserve previous model." }
+            val identity = File(modelsDir, "$MODEL_FILE.sha256")
+            val identityTemp = File(modelsDir, "$MODEL_FILE.sha256.part")
+            val identityBackup = File(modelsDir, "$MODEL_FILE.sha256.previous")
+            var targetBackedUp = false
+            var identityBackedUp = false
+            var newTargetInstalled = false
+            var newIdentityInstalled = false
             try {
+                if (target.exists()) { check(target.renameTo(backup)) { "Cannot preserve previous model." }; targetBackedUp = true }
+                if (identity.exists()) { check(identity.renameTo(identityBackup)) { "Cannot preserve previous model identity." }; identityBackedUp = true }
                 check(temp.renameTo(target)) { "Cannot atomically install the model." }
-                backup.delete()
+                newTargetInstalled = true
+                identityTemp.writeText(EXPECTED_SHA256 + "\n")
+                FileOutputStream(identityTemp, true).use { it.fd.sync() }
+                check(identityTemp.renameTo(identity)) { "Cannot commit model identity marker." }
+                newIdentityInstalled = true
+                check(target.length() == EXPECTED_BYTES && sha256(target) == EXPECTED_SHA256) { "Committed model failed integrity verification." }
+                backup.delete(); identityBackup.delete()
             } catch (error: Exception) {
-                if (backup.exists()) backup.renameTo(target)
+                identityTemp.delete()
+                if (newIdentityInstalled) identity.delete()
+                if (newTargetInstalled) target.delete()
+                if (identityBackedUp && identityBackup.exists()) check(identityBackup.renameTo(identity)) { "Model identity rollback failed." }
+                if (targetBackedUp && backup.exists()) check(backup.renameTo(target)) { "Model rollback failed." }
                 throw error
             }
-            prefs.edit().putString(KEY_STATE, STATE_READY).remove(KEY_ERROR).commit()
+            prefs.edit().putLong(KEY_VERIFIED_LENGTH, target.length())
+                .putLong(KEY_VERIFIED_MODIFIED, target.lastModified()).putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
+                .putString(KEY_STATE, STATE_READY).remove(KEY_ERROR).commit()
         } catch (error: Exception) {
             temp.delete()
             prefs.edit().putString(KEY_STATE, STATE_FAILED)

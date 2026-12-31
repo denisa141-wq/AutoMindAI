@@ -1,0 +1,1 @@
+f0503554d8b3b59efbb7e8a85cb7e8432a864e9121b8f9e992cab4147efedead  patches/AutoMindAI-Stage32-Android-Build-Gate.patch

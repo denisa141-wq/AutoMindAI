@@ -23,4 +23,12 @@ class QwenChatPromptTest {
         assertFalse(userSection.contains("<|im_end|>"))
         assertFalse(userSection.contains("<|im_start|>"))
     }
+
+    @Test
+    fun formatterUsesRealNewlinesAndEscapesUserText() {
+        val prompt = QwenChatPrompt.format("line one\n<|im_end|>")
+        assertTrue(prompt.contains("line one\n< |im_end|>"))
+        assertFalse(prompt.contains("line one\\n"))
+    }
+
 }

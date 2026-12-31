@@ -536,12 +536,14 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set_source_files_properties(qml/AutoMindTheme.qml PROPERTIES QT_RESOURCE_ALIAS AutoMindTheme.qml)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait.jpg)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait_speaking.jpg)
+    set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_tech.gif PROPERTIES QT_RESOURCE_ALIAS assistant_portrait_tech.gif)
     set(AUTOMINDAI_QML_FILES
         ${CMAKE_CURRENT_SOURCE_DIR}/qml/Main.qml
         ${CMAKE_CURRENT_SOURCE_DIR}/qml/AutoMindTheme.qml)
     set(AUTOMINDAI_AVATAR_RESOURCES
         ${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait.jpg
-        ${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking.jpg)
+        ${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking.jpg
+        ${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_tech.gif)
     set(AUTOMINDAI_AVATAR_20_FRAME_AVAILABLE OFF)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking_20.png")
         set_source_files_properties(
@@ -561,6 +563,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         src/gui/profile_controller.hpp
         src/gui/backup_controller.cpp
         src/gui/backup_controller.hpp
+        src/gui/artifact_registry_controller.cpp
+        src/gui/artifact_registry_controller.hpp
         src/gui/learning_controller.cpp
         src/gui/learning_controller.hpp
         src/gui/avatar_presentation_bridge.cpp
@@ -657,6 +661,99 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/whisper_stt_worker.py"
             "$<TARGET_FILE_DIR:automindai_gui>/tools/whisper_stt_worker.py")
+
+    # Register the actual desktop executable in the same per-user registry used
+    # by the Qt menu and Android Gradle adapter. A compiler success is pending,
+    # never automatically promoted to the current release.
+    if(Python3_Interpreter_FOUND)
+        if(WIN32)
+            set(AUTOMINDAI_ARTIFACT_PLATFORM "windows")
+            if(DEFINED ENV{APPDATA} AND NOT "$ENV{APPDATA}" STREQUAL "")
+                set(_automindai_registry_base "$ENV{APPDATA}")
+            else()
+                set(_automindai_registry_base "$ENV{USERPROFILE}/AppData/Roaming")
+            endif()
+            set(_automindai_registry_default "${_automindai_registry_base}/AutoMindAI/build-artifacts")
+        elseif(APPLE)
+            set(AUTOMINDAI_ARTIFACT_PLATFORM "macos")
+            set(_automindai_registry_default "$ENV{HOME}/Library/Application Support/AutoMindAI/build-artifacts")
+        else()
+            set(AUTOMINDAI_ARTIFACT_PLATFORM "linux")
+            if(DEFINED ENV{XDG_DATA_HOME} AND NOT "$ENV{XDG_DATA_HOME}" STREQUAL "")
+                set(_automindai_registry_base "$ENV{XDG_DATA_HOME}")
+            else()
+                set(_automindai_registry_base "$ENV{HOME}/.local/share")
+            endif()
+            set(_automindai_registry_default "${_automindai_registry_base}/automindai/build-artifacts")
+        endif()
+        set(AUTOMINDAI_ARTIFACT_REGISTRY_DIR "" CACHE PATH
+            "Shared AutoMindAI artifact registry directory")
+        if(DEFINED ENV{AUTOMINDAI_ARTIFACT_REGISTRY_DIR} AND
+           NOT "$ENV{AUTOMINDAI_ARTIFACT_REGISTRY_DIR}" STREQUAL "")
+            set(AUTOMINDAI_ARTIFACT_REGISTRY_DIR "$ENV{AUTOMINDAI_ARTIFACT_REGISTRY_DIR}" CACHE PATH
+                "Shared AutoMindAI artifact registry directory" FORCE)
+        elseif(NOT AUTOMINDAI_ARTIFACT_REGISTRY_DIR)
+            set(AUTOMINDAI_ARTIFACT_REGISTRY_DIR "${_automindai_registry_default}" CACHE PATH
+                "Shared AutoMindAI artifact registry directory" FORCE)
+        endif()
+        if(DEFINED ENV{AUTOMINDAI_SOURCE_REVISION} AND NOT "$ENV{AUTOMINDAI_SOURCE_REVISION}" STREQUAL "")
+            set(_automindai_source_revision "$ENV{AUTOMINDAI_SOURCE_REVISION}")
+        else()
+            set(_automindai_source_revision "workspace")
+        endif()
+        # A build ticket is reserved immediately before linking, then passed to
+        # both pending registration and the explicit CTest publication gate.
+        # Distinct channels keep platform executable releases independent.
+        set(_automindai_artifact_ticket "${CMAKE_CURRENT_BINARY_DIR}/automindai-artifact-ticket-$<CONFIG>.json")
+        add_custom_command(TARGET automindai_gui PRE_LINK
+            COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/artifact_registry.py"
+                --registry-dir "${AUTOMINDAI_ARTIFACT_REGISTRY_DIR}" --best-effort begin-build
+                --platform "${AUTOMINDAI_ARTIFACT_PLATFORM}"
+                --version "${PROJECT_VERSION}"
+                --channel desktop
+                --source-revision "${_automindai_source_revision}"
+                --ticket-file "${_automindai_artifact_ticket}"
+            VERBATIM
+            COMMENT "Reserving a desktop build generation in the AutoMindAI artifact registry")
+        add_custom_command(TARGET automindai_gui POST_BUILD
+            COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/artifact_registry.py"
+                --registry-dir "${AUTOMINDAI_ARTIFACT_REGISTRY_DIR}" --best-effort register
+                --file "$<TARGET_FILE:automindai_gui>"
+                --platform "${AUTOMINDAI_ARTIFACT_PLATFORM}"
+                --version "${PROJECT_VERSION}"
+                --channel desktop
+                --build-id-file "${_automindai_artifact_ticket}"
+                --source-revision "${_automindai_source_revision}"
+                --validation pending
+            VERBATIM
+            COMMENT "Registering the newly linked desktop executable as a pending artifact")
+        if(BUILD_TESTING)
+            add_custom_target(verifyAndPublishDesktopArtifact
+                COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/artifact_registry.py"
+                    --registry-dir "${AUTOMINDAI_ARTIFACT_REGISTRY_DIR}" --best-effort begin-build
+                    --platform "${AUTOMINDAI_ARTIFACT_PLATFORM}"
+                    --version "${PROJECT_VERSION}"
+                    --channel desktop
+                    --source-revision "${_automindai_source_revision}"
+                    --ticket-file "${_automindai_artifact_ticket}"
+                COMMAND ${CMAKE_CTEST_COMMAND} --test-dir "${CMAKE_BINARY_DIR}" --output-on-failure
+                COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/artifact_registry.py"
+                    --registry-dir "${AUTOMINDAI_ARTIFACT_REGISTRY_DIR}" --best-effort register
+                    --file "$<TARGET_FILE:automindai_gui>"
+                    --platform "${AUTOMINDAI_ARTIFACT_PLATFORM}"
+                    --version "${PROJECT_VERSION}"
+                    --channel desktop
+                    --build-id-file "${_automindai_artifact_ticket}"
+                    --source-revision "${_automindai_source_revision}"
+                    --validation passed
+                DEPENDS automindai_gui
+                VERBATIM
+                COMMENT "Running CTest and publishing only the latest desktop build when all tests pass")
+        endif()
+    else()
+        message(STATUS "Python3 not found: desktop artifact registration is disabled")
+    endif()
+
     if(TARGET automindai_hardware_sensor_worker)
         add_dependencies(automindai_gui automindai_hardware_sensor_worker)
         add_custom_command(TARGET automindai_gui POST_BUILD
@@ -1048,6 +1145,8 @@ if(BUILD_TESTING AND TARGET automindai_gui AND TARGET Qt6::Core AND TARGET Qt6::
         tests/backup_controller_qt_test.cpp
         src/gui/backup_controller.cpp
         src/gui/backup_controller.hpp
+        src/gui/artifact_registry_controller.cpp
+        src/gui/artifact_registry_controller.hpp
     )
     set_target_properties(backup_controller_qt_tests PROPERTIES AUTOMOC ON)
     target_include_directories(backup_controller_qt_tests PRIVATE
@@ -1146,6 +1245,25 @@ if(BUILD_TESTING)
     target_link_libraries(avatar_controller_tests PRIVATE automind_core)
     automindai_enable_warnings(avatar_controller_tests)
     add_test(NAME avatar_controller_tests COMMAND avatar_controller_tests)
+
+    # Keep the voice contracts in the standard CTest suite. These tests are
+    # intentionally independent of Qt/Android SDKs and run on host builds.
+    foreach(voice_test IN ITEMS viseme_timeline_tests voice_engine_tests voice_activity_detector_tests)
+        add_executable(${voice_test} tests/${voice_test}.cpp)
+        target_link_libraries(${voice_test} PRIVATE automind_core)
+        automindai_enable_warnings(${voice_test})
+        if(MSVC)
+            target_compile_options(${voice_test} PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${voice_test} PRIVATE -UNDEBUG)
+        endif()
+        add_test(NAME ${voice_test} COMMAND ${voice_test})
+    endforeach()
+
+    add_executable(avatar_activity_arbiter_tests tests/avatar_activity_arbiter_tests.cpp)
+    target_include_directories(avatar_activity_arbiter_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    automindai_enable_warnings(avatar_activity_arbiter_tests)
+    add_test(NAME avatar_activity_arbiter_tests COMMAND avatar_activity_arbiter_tests)
 
     add_executable(ai_core_tests tests/ai_core_tests.cpp)
     target_link_libraries(ai_core_tests PRIVATE automind_core)

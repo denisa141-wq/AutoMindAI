@@ -67,6 +67,10 @@ ctest --test-dir build-devagent --output-on-failure --parallel 1
 
 This builds the `automindai-devagent` executable and registers its tests with the parent CTest run. Building the source does not install or replace the systemd service. Use `devagent/deploy/install.sh` only after a clean build/test and an explicit deployment review.
 
+## Tests and verification
+
+Use the maintained suite entry points in [Testing and verification](docs/TESTING.md). The root `python -m pytest -q` command excludes historical snapshots, vendored test trees, and runtime tests that require Blender. Memory Gateway and Speech Gateway tests must be run from their own service directories.
+
 ## What is implemented and what is not
 
 Implemented source components are not automatically wired into every application screen. The Qt desktop GUI now includes an AI text-chat screen connected to the conversation engine. Vehicle diagnostics, ECU engineering and knowledge-management workflows remain incomplete.
@@ -110,3 +114,5 @@ These utilities are not yet integrated into the application's automatic backup s
 The shared Device Gateway v1 contract and capability allowlist live in `protocol/device_gateway/v1/`. Android is the temporary primary home and includes a WSS client with orchestrator → trusted direct peer → relay failover. The C++ core contains message validation and route selection policy. The production gateway service, pairing/identity provider, peer discovery, Android durable outbox, desktop clients, end-to-end encryption and multi-install integration tests remain unfinished. See `docs/DEVICE_FEDERATION_ARCHITECTURE_RU.md` for the verified implementation boundary.
 
 Device Gateway deployment and identity-provider requirements: `docs/DEVICE_GATEWAY_DEPLOYMENT_RU.md`. The service intentionally refuses startup without a production token verifier and TLS keypair.
+
+- Integration source reconciliation: `docs/INTEGRATION_SOURCE_MATRIX_RU.md` and `STAGE44_SOURCE_RECONCILIATION_REPORT_RU.md`.

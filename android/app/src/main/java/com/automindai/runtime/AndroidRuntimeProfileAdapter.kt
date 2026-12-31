@@ -131,10 +131,22 @@ fun SharedHardwareSnapshot.selectSharedRuntimeProfile(): AndroidRuntimeProfile {
         else -> AndroidPerformanceTier.BALANCED
     }
 
+    // Keep hybrid CPU inference available on capable phones even when the
+    // overall device tier is MINIMAL for unrelated reasons (for example,
+    // total RAM below the desktop-oriented 4 GiB tier threshold). Local
+    // inference still requires a verified model and passes the stricter
+    // AndroidLocalModelPolicy memory admission check at runtime.
+    val localCpuEligible = logicalCpuCores >= 4 &&
+        availableRamMb in 2880L..totalRamMb &&
+        !thermallyConstrained &&
+        !batterySaverEnabled &&
+        thermalState != SharedThermalState.UNKNOWN
+
     var profile = when (tier) {
         AndroidPerformanceTier.MINIMAL -> AndroidRuntimeProfile(
             tier, AndroidAvatarMode.TWO_DIMENSIONAL,
-            AndroidInferenceMode.CLOUD_PREFERRED, 1, 0L, false, true
+            if (localCpuEligible) AndroidInferenceMode.HYBRID else AndroidInferenceMode.CLOUD_PREFERRED,
+            1, if (localCpuEligible) minOf(1024L, availableRamMb / 3L) else 0L, false, true
         )
         AndroidPerformanceTier.BALANCED -> {
             // CPU inference is a supported hybrid fallback; GPU compute is not

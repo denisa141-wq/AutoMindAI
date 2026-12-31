@@ -34,6 +34,7 @@ internal class AndroidPcmAudioRecorder {
     private val recording = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private val cancelled = AtomicBoolean(false)
+    private val stopRequested = AtomicBoolean(false)
     private val activeRecorder = AtomicReference<AudioRecord?>(null)
 
     /**
@@ -48,6 +49,7 @@ internal class AndroidPcmAudioRecorder {
     ): Boolean {
         if (closed.get() || !recording.compareAndSet(false, true)) return false
         cancelled.set(false)
+        stopRequested.set(false)
         return try {
             executor.execute {
                 capture(onChunk, onComplete, onCancelled, onError)
@@ -59,7 +61,13 @@ internal class AndroidPcmAudioRecorder {
         }
     }
 
-    /** Stops an active read promptly; no partial recording is persisted. */
+    /** Finishes the current bounded capture and returns the recorded PCM bytes to the caller. */
+    fun stop() {
+        stopRequested.set(true)
+        activeRecorder.get()?.let { recorder -> runCatching { recorder.stop() } }
+    }
+
+    /** Cancels an active read and discards its partial recording. */
     fun cancel() {
         cancelled.set(true)
         activeRecorder.get()?.let { recorder ->
@@ -108,10 +116,10 @@ internal class AndroidPcmAudioRecorder {
             }
 
             val buffer = ByteArray(READ_BUFFER_BYTES)
-            while (!cancelled.get() && totalBytes < MAX_AUDIO_BYTES) {
+            while (!cancelled.get() && !stopRequested.get() && totalBytes < MAX_AUDIO_BYTES) {
                 val requested = minOf(buffer.size, MAX_AUDIO_BYTES - totalBytes)
                 val count = recorder.read(buffer, 0, requested, AudioRecord.READ_BLOCKING)
-                if (cancelled.get()) break
+                if (cancelled.get() || stopRequested.get()) break
                 if (count == AudioRecord.ERROR_DEAD_OBJECT) {
                     throw IllegalStateException("Аудиоустройство отключилось во время записи.")
                 }

@@ -60,6 +60,29 @@ class KnowledgeNotePolicyTest {
     }
 
     @Test
+    fun memorySyncRetryBackoffIsBoundedAndMonotonic() {
+        assertEquals(2_000L, KnowledgeNotePolicy.memorySyncRetryDelayMillis(1))
+        assertEquals(4_000L, KnowledgeNotePolicy.memorySyncRetryDelayMillis(2))
+        assertEquals(256_000L, KnowledgeNotePolicy.memorySyncRetryDelayMillis(8))
+        assertEquals(300_000L, KnowledgeNotePolicy.memorySyncRetryDelayMillis(9))
+        assertEquals(300_000L, KnowledgeNotePolicy.memorySyncRetryDelayMillis(20))
+    }
+
+    @Test
+    fun memorySyncDeadLettersAfterConfiguredAttemptLimit() {
+        assertEquals(false, KnowledgeNotePolicy.shouldDeadLetterMemorySync(11))
+        assertEquals(true, KnowledgeNotePolicy.shouldDeadLetterMemorySync(12))
+    }
+
+    @Test
+    fun normalizesMemoryGatewayBaseUrl() {
+        assertEquals(
+            "https://memory.example/api",
+            RemoteSemanticMemoryGateway.normalizeBaseUrl("  https://memory.example/api///  ")
+        )
+    }
+
+    @Test
     fun validatesRemoteNoteIds() {
         assertEquals(true, KnowledgeNotePolicy.isValidRemoteNoteId("12345"))
         assertEquals(true, KnowledgeNotePolicy.isValidRemoteNoteId("note.alpha-1"))

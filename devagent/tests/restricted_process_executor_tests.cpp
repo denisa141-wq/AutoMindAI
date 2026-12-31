@@ -11,10 +11,12 @@
 #include <cerrno>
 #if defined(__linux__)
 #include <cstddef>
+#include <linux/landlock.h>
 #include <linux/filter.h>
 #include <linux/seccomp.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
+#include <unistd.h>
 #endif
 
 namespace {
@@ -434,6 +436,16 @@ int main() {
         !std::filesystem::exists("/usr/bin/touch") ||
         !std::filesystem::exists("/usr/bin/cat") ||
         !std::filesystem::exists("/usr/bin/truncate")) {
+        return 0;
+    }
+    // Execution-policy tests require a kernel with Landlock support. On
+    // older kernels, retain input-validation checks and verify fail-closed behavior.
+    const int landlock_abi = static_cast<int>(::syscall(
+        SYS_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION));
+    if (landlock_abi < 1) {
+        verify_non_allowlisted_binary_is_rejected();
+        verify_working_directory_cannot_escape_root();
+        verify_landlock_unavailable_fails_closed();
         return 0;
     }
     verify_allowlisted_execution_does_not_invoke_a_shell();

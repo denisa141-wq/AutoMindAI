@@ -16,16 +16,62 @@ set(GGML_SYCL OFF CACHE BOOL "" FORCE)
 set(GGML_METAL OFF CACHE BOOL "" FORCE)
 set(GGML_CUDA OFF CACHE BOOL "" FORCE)
 
-include(FetchContent)
-FetchContent_Declare(
-    llama_cpp
-    GIT_REPOSITORY https://github.com/ggml-org/llama.cpp.git
-    GIT_TAG cd2112da81ab533ee19315bb1dc94c128f368a44
-    GIT_SHALLOW FALSE
-)
-FetchContent_MakeAvailable(llama_cpp)
+# Offline-capable builds may point this at a verified llama.cpp checkout.
+# The bundled source is auto-detected; FetchContent is only the fallback.
+set(AUTOMINDAI_LLAMA_CPP_SOURCE_DIR "" CACHE PATH
+    "Path to a local llama.cpp source checkout (offline build mode)")
+
+# Prefer the verified vendored source tree automatically. This keeps normal
+# Android/Gradle builds offline-capable without a machine-specific argument.
+if(NOT AUTOMINDAI_LLAMA_CPP_SOURCE_DIR)
+    get_filename_component(_automindai_project_root
+        "${CMAKE_CURRENT_LIST_DIR}/../../../../../" ABSOLUTE)
+    set(_automindai_bundled_llama
+        "${_automindai_project_root}/third_party/llama.cpp")
+    if(EXISTS "${_automindai_bundled_llama}/CMakeLists.txt" AND
+       EXISTS "${_automindai_bundled_llama}/include/llama.h")
+        set(AUTOMINDAI_LLAMA_CPP_SOURCE_DIR
+            "${_automindai_bundled_llama}" CACHE PATH
+            "Path to a local llama.cpp source checkout (offline build mode)" FORCE)
+    endif()
+endif()
+
+if(AUTOMINDAI_LLAMA_CPP_SOURCE_DIR)
+    if(NOT EXISTS "${AUTOMINDAI_LLAMA_CPP_SOURCE_DIR}/CMakeLists.txt" OR
+       NOT EXISTS "${AUTOMINDAI_LLAMA_CPP_SOURCE_DIR}/include/llama.h")
+        message(FATAL_ERROR
+            "AUTOMINDAI_LLAMA_CPP_SOURCE_DIR must point to a complete llama.cpp source checkout")
+    endif()
+    add_subdirectory("${AUTOMINDAI_LLAMA_CPP_SOURCE_DIR}"
+                     "${CMAKE_BINARY_DIR}/llama.cpp" EXCLUDE_FROM_ALL)
+else()
+    include(FetchContent)
+    FetchContent_Declare(
+        llama_cpp
+        GIT_REPOSITORY https://github.com/ggml-org/llama.cpp.git
+        GIT_TAG bc098c3cf0aac93e57e9bda9d95e2456acf88894
+        GIT_SHALLOW FALSE
+    )
+    FetchContent_MakeAvailable(llama_cpp)
+endif()
 
 add_library(automindai_native SHARED automindai_llama_jni.cpp)
-target_include_directories(automindai_native PRIVATE ${llama_cpp_SOURCE_DIR}/include)
-find_library(log-lib log)
-target_link_libraries(automindai_native PRIVATE llama ${log-lib})
+
+# Host-side JNI smoke builds are useful for validating the bridge without an
+# Android SDK. Android NDK builds provide jni.h from the NDK sysroot instead.
+if(NOT ANDROID)
+    find_package(JNI REQUIRED)
+    target_include_directories(automindai_native PRIVATE ${JNI_INCLUDE_DIRS})
+endif()
+
+if(AUTOMINDAI_LLAMA_CPP_SOURCE_DIR)
+    target_include_directories(automindai_native PRIVATE
+        "${AUTOMINDAI_LLAMA_CPP_SOURCE_DIR}/include")
+else()
+    target_include_directories(automindai_native PRIVATE ${llama_cpp_SOURCE_DIR}/include)
+endif()
+target_link_libraries(automindai_native PRIVATE llama)
+if(ANDROID)
+    find_library(log-lib log REQUIRED)
+    target_link_libraries(automindai_native PRIVATE ${log-lib})
+endif()

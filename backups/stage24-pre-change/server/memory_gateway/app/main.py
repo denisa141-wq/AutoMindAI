@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import secrets
+import time
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Header, HTTPException
+from pydantic import BaseModel, Field
+
+from .config import settings
+from .embeddings import EmbeddingEngine
+from .store import MemoryStore
+
+store = MemoryStore(settings)
+embedder = EmbeddingEngine(settings.embedding_model, settings.vector_size,
+                            local_files_only=settings.embedding_local_files_only)
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    store.initialize()
+    yield
+    store.close()
+
+app = FastAPI(title="AutoMindAI Memory Gateway", version="0.4.0", lifespan=lifespan)
+
+class NoteIn(BaseModel):
+    id: str
+    device_id: str = Field(min_length=8, max_length=128)
+    title: str = Field(min_length=1, max_length=120)
+    body: str = Field(min_length=1, max_length=settings.max_body_chars)
+    updated_at: int = Field(gt=0)
+
+class NoteDeleteIn(BaseModel):
+    device_id: str = Field(min_length=8, max_length=128)
+    deleted_at: int = Field(gt=0)
+
+
+class SearchIn(BaseModel):
+    query: str = Field(min_length=1, max_length=4000)
+    limit: int = Field(default=5, ge=1, le=20)
+
+def auth(value: str | None):
+    if not settings.token:
+        raise HTTPException(503, "Memory gateway token is not configured")
+    if not value or not value.startswith("Bearer ") or not secrets.compare_digest(value[7:].encode(), settings.token.encode()):
+        raise HTTPException(401, "Invalid bearer token")
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "automindai-memory-gateway"}
+
+@app.get("/ready")
+def ready():
+    return {"status": "ready", "embedding_model": settings.embedding_model,
+            "embedding_dimension": settings.vector_size,
+            "embedding_local_files_only": settings.embedding_local_files_only}
+
+@app.post("/v1/memory/notes")
+def upsert_note(note: NoteIn, authorization: str | None = Header(default=None)):
+    auth(authorization)
+    try:
+        note_id = str(uuid.UUID(note.id))
+    except ValueError as exc:
+        raise HTTPException(422, "id must be a UUID") from exc
+    if note.updated_at > int(time.time() * 1000) + 300000:
+        raise HTTPException(422, "updated_at too far in future")
+    title, body = note.title.strip(), note.body.strip()
+    if not title or not body:
+        raise HTTPException(422, "title and body must not be blank")
+    try:
+        vector = embedder.encode(f"{title}\n{body}")
+        accepted = store.upsert(note_id, note.device_id, title, body, note.updated_at, vector)
+        return {"stored": bool(accepted), "id": note_id, "embedding_model": settings.embedding_model}
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(503, f"Memory backend or embedding model unavailable: {type(exc).__name__}") from exc
+
+@app.delete("/v1/memory/notes/{note_id}")
+def delete_note(note_id: str, payload: NoteDeleteIn,
+                authorization: str | None = Header(default=None)):
+    auth(authorization)
+    try:
+        normalized_id = str(uuid.UUID(note_id))
+    except ValueError as exc:
+        raise HTTPException(422, "id must be a UUID") from exc
+    if payload.deleted_at > int(time.time() * 1000) + 300000:
+        raise HTTPException(422, "deleted_at too far in future")
+    try:
+        deleted = store.delete(normalized_id, payload.device_id, payload.deleted_at)
+        return {"deleted": bool(deleted), "id": normalized_id}
+    except Exception as exc:
+        raise HTTPException(503, f"Memory backend unavailable: {type(exc).__name__}") from exc
+
+
+@app.post("/v1/memory/search")
+def search_memory(query: SearchIn, authorization: str | None = Header(default=None)):
+    auth(authorization)
+    try:
+        vector = embedder.encode(query.query.strip())
+        return {"results": store.search(vector, query.limit),
+                "embedding_model": settings.embedding_model}
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(503, f"Memory backend or embedding model unavailable: {type(exc).__name__}") from exc

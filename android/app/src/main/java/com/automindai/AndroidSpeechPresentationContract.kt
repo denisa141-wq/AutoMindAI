@@ -21,7 +21,9 @@ internal object AndroidSpeechPresentationContract {
 
     private val supportedVisemes = setOf(
         "sil", "PP", "FF", "TH", "DD", "kk", "CH", "SS",
-        "nn", "RR", "aa", "E", "ih", "oh", "ou"
+        "nn", "RR", "aa", "E", "ih", "oh", "ou",
+        "RU_DENTAL", "RU_PALATAL", "RU_SIBILANT", "RU_POSTALVEOLAR",
+        "RU_VELAR", "RU_TRILL", "RU_LATERAL"
     )
 
     data class Viseme(
@@ -100,17 +102,19 @@ internal object AndroidSpeechPresentationContract {
         require(batchIndex in 0 until batchCount) { "batch_index outside batch_count" }
         require(events.size in 1..MAX_EVENTS_PER_BATCH) { "viseme batch must contain 1..64 events" }
 
-        var previousOffset = -1
+        var previousEventEndMs = -1
         val encodedEvents = JSONArray()
         events.forEach { event ->
             require(event.offsetMs in 0..MAX_OFFSET_MS) { "viseme offset outside protocol bounds" }
             require(event.durationMs in 1..MAX_EVENT_DURATION_MS) { "viseme duration outside protocol bounds" }
-            require(event.offsetMs >= previousOffset) { "viseme events must be ordered by offset" }
+            require(event.offsetMs >= previousEventEndMs) {
+                "viseme events must be ordered and non-overlapping"
+            }
             require(event.viseme in supportedVisemes) { "unsupported viseme: ${event.viseme}" }
             require(event.weight.isFinite() && event.weight in 0.0f..1.0f) {
                 "viseme weight must be finite and in [0,1]"
             }
-            previousOffset = event.offsetMs
+            previousEventEndMs = event.offsetMs + event.durationMs
             encodedEvents.put(
                 JSONObject()
                     .put("offset_ms", event.offsetMs)

@@ -1,0 +1,8 @@
+AutoMindAI 0.4.0 unified merge candidate — source provenance
+The three FIXED ZIP uploads have the same SHA-256; one copy is used.
+Standalone DevAgent archive and uploaded OCI audit log are intentionally excluded.
+
+AutoMindAI-main.zip	6210266	SHA256 891814b7bbabd9311ec4bf6f2818720631135562446000dcfa3178fcf03242cb
+AutoMindAI-0.4.0-STAGE29-FULL-AUDIT-OPTIMIZED.zip	22747151	SHA256 7896b9405e88526926d0ca461181ef1ab45956c538e4613b760f9dae2ad2b6d4
+AutoMindAI-0_4_0-FIXED.zip	22712567	SHA256 2911f9a01d3b77fbbeddd9e42178b3854f1ca21dcf8d2aefb40a6f4f79335996
+AutoMindAI-Stage30-PR513-Overlay.patch	307081	SHA256 ceecb029af7574cdca4dd578f78b766fbed97600640bc71d5df7ff1e30c1474d

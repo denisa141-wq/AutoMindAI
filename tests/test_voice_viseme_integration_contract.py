@@ -95,8 +95,22 @@ def main() -> int:
             'payload.contains(QStringLiteral("batch_count"))' in protocol and
             "index >= count" in protocol,
             "The protocol codec must validate paired, bounded batch metadata.")
+    require("previousEventEndMs" in protocol and "Viseme events must be ordered and non-overlapping" in protocol,
+            "The desktop protocol must reject overlapping viseme intervals before delivery.")
+
+    android_codec = (ROOT / "android/app/src/main/java/com/automindai/AndroidSpeechPresentationContract.kt").read_text(encoding="utf-8")
+    require("previousEventEndMs" in android_codec and "ordered and non-overlapping" in android_codec,
+            "Android and desktop must enforce the same viseme interval rule.")
+
+    face_animation = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp").read_text(encoding="utf-8")
+    require("LastSpeechVisemeEndMs" in face_animation and "OffsetMs < PreviousEventEndMs" in face_animation,
+            "Unreal AvatarFaceAnimationComponent must reject overlap across batches.")
+    require("AbortSpeechTurn();" in face_animation and "QueuedVisemes.Append(MoveTemp(ParsedBatch))" in face_animation,
+            "Unreal AvatarFaceAnimationComponent must validate full batches before queue mutation.")
 
     face_driver = (ROOT / "Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/FaceCurveDriverComponent.cpp").read_text(encoding="utf-8")
+    require("LastSpeechVisemeEndMs" in face_driver and "Offset < PreviousEventEndMs" in face_driver,
+            "Unreal FaceCurveDriver must reject overlap across batches.")
     for articulation in ("RU_DENTAL", "RU_PALATAL", "RU_SIBILANT",
                           "RU_POSTALVEOLAR", "RU_VELAR", "RU_TRILL", "RU_LATERAL"):
         require(f'TEXT("{articulation}")' in face_driver,

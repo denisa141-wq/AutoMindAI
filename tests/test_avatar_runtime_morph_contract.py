@@ -81,6 +81,11 @@ def main() -> int:
     require("avatarController.cheekPuffLeft" in main_qml and
             "avatarController.cheekPuffRight" in main_qml,
             "Main.qml must forward both cheek-puff channels to the avatar instances")
+    dock_loader = main_qml.split("id: dockAvatarLoader", 1)[1].split(
+        'source: active ? "Avatar3D.qml" : ""', 1
+    )[0]
+    require('avatarController.avatarMode === "ThreeDimensional"' in dock_loader,
+            "The compact avatar view must honor the hardware-selected 2D/3D mode and must not bypass the resource governor.")
 
     require("facialControlsAvailable: riggedModelLoaded" in qml,
             "Raw GLB must not be reported as facially controllable without an adapter")

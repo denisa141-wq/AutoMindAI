@@ -51,7 +51,9 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" \
+            "ndk;27.2.12479018" "cmake;3.22.1" "emulator" \
+            "system-images;android-35;google_apis;x86_64" "platform-tools"
           yes | avdmanager create avd --force --name automindai-ci-api35 --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
 
       - name: Install Android emulator host dependencies

@@ -180,6 +180,7 @@ private:
     float SpeechStartSeconds = 0.f;
     int32 ExpectedSpeechBatchCount = 0;
     int32 LastSpeechBatchIndex = -1;
+    double LastSpeechVisemeEndMs = -1.0;
     TArray<FQueuedSpeechViseme> SpeechQueue;
     TMap<FName, float> SmoothedSpeechCurves;
 
