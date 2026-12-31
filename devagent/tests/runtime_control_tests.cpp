@@ -265,6 +265,30 @@ void verify_local_control_status_enqueue_restart_and_stop() {
         assert(completed);
         assert(executed.load(std::memory_order_relaxed) == 1);
 
+        // A lost RuntimeControl response can cause the caller to replay the
+        // same enqueue after the task already completed. Identical retries are
+        // acknowledged without executing a duplicate task.
+        error.clear();
+        const auto duplicate_queued = automindai::RuntimeControlClient::request(
+            socket_path, enqueue_request, error);
+        assert(duplicate_queued && duplicate_queued->success);
+        assert(executed.load(std::memory_order_relaxed) == 1);
+
+        // The same id is not an idempotency key for different work.
+        auto conflicting_enqueue = enqueue_request;
+        conflicting_enqueue.payload = "different payload";
+        error.clear();
+        const auto conflicting = automindai::RuntimeControlClient::request(
+            socket_path, conflicting_enqueue, error);
+        assert(conflicting && !conflicting->success);
+        auto conflicting_priority = enqueue_request;
+        conflicting_priority.priority = automindai::TaskPriority::Critical;
+        error.clear();
+        const auto priority_conflict = automindai::RuntimeControlClient::request(
+            socket_path, conflicting_priority, error);
+        assert(priority_conflict && !priority_conflict->success);
+        assert(executed.load(std::memory_order_relaxed) == 1);
+
         automindai::RuntimeControlRequest task_status_request;
         task_status_request.command = automindai::RuntimeControlCommand::TaskStatus;
         task_status_request.type = "diagnostics.ping";

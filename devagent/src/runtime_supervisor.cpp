@@ -266,8 +266,18 @@ void RuntimeSupervisor::request_stop() noexcept {
 
 bool RuntimeSupervisor::enqueue(ScheduledTask task) {
     std::lock_guard lock(mutex_);
-    return state_ == State::Running && instance_ && instance_->scheduler &&
-           instance_->scheduler->enqueue(std::move(task));
+    if (state_ != State::Running || !instance_ || !instance_->scheduler) {
+        return false;
+    }
+
+    // RuntimeControl clients may retry after a response is lost even though the
+    // scheduler committed the original request. Treat an identical task as an
+    // already accepted operation; never reinterpret an id collision as success.
+    if (const auto existing = instance_->scheduler->find(task.id)) {
+        return existing->payload == task.payload &&
+               existing->priority == task.priority;
+    }
+    return instance_->scheduler->enqueue(std::move(task));
 }
 
 std::optional<ScheduledTask> RuntimeSupervisor::find(const std::string& id) const {
