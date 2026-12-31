@@ -163,65 +163,74 @@ val reserveReleaseAabBuildTicket = tasks.register("reserveReleaseAabBuildTicket"
 
 val registerDebugApkArtifact = tasks.register("registerDebugApkArtifact") {
     doLast {
-        val assemble = tasks.named("assembleDebug").get().state
-        if (assemble.failure != null) {
+        val packaging = tasks.named("packageDebug").get().state
+        if (packaging.failure != null) {
             finishAutoMindAiBuild(debugApkBuildId, "failed")
-            logger.warn("Skipping debug APK registration because assembleDebug failed; current release is unchanged.")
+            logger.warn("Skipping debug APK registration because packageDebug failed; current release is unchanged.")
             return@doLast
         }
-        if (!taskProducedOrRestoredOutputs(assemble)) {
+        if (!taskProducedOrRestoredOutputs(packaging)) {
             finishAutoMindAiBuild(debugApkBuildId, "cancelled")
-            logger.lifecycle("Debug APK registration skipped: assembleDebug was UP-TO-DATE or skipped without restored outputs.")
+            logger.lifecycle("Debug APK registration skipped: packageDebug was UP-TO-DATE or skipped without restored outputs.")
             return@doLast
         }
         registerAutoMindAiArtifact(file("$buildDir/outputs/apk/debug/app-debug.apk"), "pending", "debug-apk", debugApkBuildId)
     }
 }
-tasks.named("assembleDebug").configure {
-    dependsOn(reserveDebugApkBuildTicket)
-    finalizedBy(registerDebugApkArtifact)
+// AGP's assembleDebug is an aggregate DefaultTask with no outputs. Hook the
+// packaging task that actually materializes app-debug.apk so its TaskState
+// reflects whether this invocation produced or restored the artifact.
+tasks.configureEach {
+    if (name == "packageDebug") {
+        dependsOn(reserveDebugApkBuildTicket)
+        finalizedBy(registerDebugApkArtifact)
+    }
 }
 
 val registerReleaseApkArtifact = tasks.register("registerReleaseApkArtifact") {
     doLast {
-        val assemble = tasks.named("assembleRelease").get().state
-        if (assemble.failure != null) {
+        val packaging = tasks.named("packageRelease").get().state
+        if (packaging.failure != null) {
             finishAutoMindAiBuild(releaseApkBuildId, "failed")
-            logger.warn("Skipping release APK registration because assembleRelease failed; current release is unchanged.")
+            logger.warn("Skipping release APK registration because packageRelease failed; current release is unchanged.")
             return@doLast
         }
-        if (!taskProducedOrRestoredOutputs(assemble)) {
+        if (!taskProducedOrRestoredOutputs(packaging)) {
             finishAutoMindAiBuild(releaseApkBuildId, "cancelled")
-            logger.lifecycle("Release APK registration skipped: assembleRelease was UP-TO-DATE or skipped without restored outputs.")
+            logger.lifecycle("Release APK registration skipped: packageRelease was UP-TO-DATE or skipped without restored outputs.")
             return@doLast
         }
         registerAutoMindAiArtifact(file("$buildDir/outputs/apk/release/app-release.apk"), "pending", "release-apk", releaseApkBuildId)
     }
 }
-tasks.named("assembleRelease").configure {
-    dependsOn(reserveReleaseApkBuildTicket)
-    finalizedBy(registerReleaseApkArtifact)
+tasks.configureEach {
+    if (name == "packageRelease") {
+        dependsOn(reserveReleaseApkBuildTicket)
+        finalizedBy(registerReleaseApkArtifact)
+    }
 }
 
 val registerReleaseAabArtifact = tasks.register("registerReleaseAabArtifact") {
     doLast {
-        val bundle = tasks.named("bundleRelease").get().state
-        if (bundle.failure != null) {
+        val packaging = tasks.named("packageReleaseBundle").get().state
+        if (packaging.failure != null) {
             finishAutoMindAiBuild(releaseAabBuildId, "failed")
-            logger.warn("Skipping release AAB registration because bundleRelease failed; current release is unchanged.")
+            logger.warn("Skipping release AAB registration because packageReleaseBundle failed; current release is unchanged.")
             return@doLast
         }
-        if (!taskProducedOrRestoredOutputs(bundle)) {
+        if (!taskProducedOrRestoredOutputs(packaging)) {
             finishAutoMindAiBuild(releaseAabBuildId, "cancelled")
-            logger.lifecycle("Release AAB registration skipped: bundleRelease was UP-TO-DATE or skipped without restored outputs.")
+            logger.lifecycle("Release AAB registration skipped: packageReleaseBundle was UP-TO-DATE or skipped without restored outputs.")
             return@doLast
         }
         registerAutoMindAiArtifact(file("$buildDir/outputs/bundle/release/app-release.aab"), "pending", "release-aab", releaseAabBuildId)
     }
 }
-tasks.named("bundleRelease").configure {
-    dependsOn(reserveReleaseAabBuildTicket)
-    finalizedBy(registerReleaseAabArtifact)
+tasks.configureEach {
+    if (name == "packageReleaseBundle") {
+        dependsOn(reserveReleaseAabBuildTicket)
+        finalizedBy(registerReleaseAabArtifact)
+    }
 }
 
 // Verification tasks reserve their own ticket after all dependencies have passed.

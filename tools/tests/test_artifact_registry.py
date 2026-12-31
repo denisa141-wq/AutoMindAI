@@ -151,8 +151,17 @@ def test_android_gradle_uses_build_ticket_and_skips_up_to_date_output():
     assert 'dependsOn(reserveDebugApkBuildTicket)' in gradle
     assert 'dependsOn(reserveReleaseApkBuildTicket)' in gradle
     assert 'dependsOn(reserveReleaseAabBuildTicket)' in gradle
-    assert "taskProducedOrRestoredOutputs(assemble)" in gradle
-    assert "taskProducedOrRestoredOutputs(bundle)" in gradle
+    # AGP's assemble/bundle tasks are aggregate DefaultTasks with no outputs.
+    # Registration must inspect the package tasks that actually create APK/AAB files.
+    assert 'if (name == "packageDebug")' in gradle
+    assert 'if (name == "packageRelease")' in gradle
+    assert 'if (name == "packageReleaseBundle")' in gradle
+    assert 'val packaging = tasks.named("packageDebug").get().state' in gradle
+    assert 'val packaging = tasks.named("packageRelease").get().state' in gradle
+    assert 'val packaging = tasks.named("packageReleaseBundle").get().state' in gradle
+    assert gradle.count("taskProducedOrRestoredOutputs(packaging)") == 3
+    assert "taskProducedOrRestoredOutputs(assemble)" not in gradle
+    assert "taskProducedOrRestoredOutputs(bundle)" not in gradle
     assert 'state.skipMessage?.contains("FROM-CACHE"' in gradle
     assert "state.upToDate" in gradle
     assert '"--build-id", buildId' in gradle

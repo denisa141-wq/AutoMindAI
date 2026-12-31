@@ -105,5 +105,38 @@ int main() {
         DurableSyncQueue symlink_reader(predictable_temp, "local-pc", verifier);
         assert(!symlink_reader.load().success);
     }
+    // A symlink in an ancestor directory must not redirect a queue write.
+    // Checking only symlink_status(parent/subdirectory) follows the ancestor
+    // and incorrectly reports the final directory as a regular directory.
+    const auto ancestor_root = std::filesystem::temp_directory_path() /
+                               "automindai_sync_queue_ancestor_symlink_test";
+    std::filesystem::remove_all(ancestor_root, ec);
+    std::filesystem::create_directories(ancestor_root / "real" / "existing", ec);
+    assert(!ec);
+    const auto alias = ancestor_root / "alias";
+    bool directory_symlink_created = false;
+    try {
+        std::filesystem::create_directory_symlink(ancestor_root / "real", alias);
+        directory_symlink_created = true;
+    } catch (const std::filesystem::filesystem_error&) {
+        // Some Windows runners do not grant directory-symlink privilege.
+    }
+    if (directory_symlink_created) {
+        const auto existing_parent_queue_path = alias / "existing" / "outbox.bin";
+        DurableSyncQueue existing_parent_queue(existing_parent_queue_path, "local-pc", verifier);
+        assert(!existing_parent_queue.load().success);
+        assert(!existing_parent_queue.enqueue(
+            event(1, "00000000-0000-4000-8000-000000000021")).success);
+        assert(!std::filesystem::exists(ancestor_root / "real" / "existing" / "outbox.bin"));
+
+        // The missing tail must not hide a symlink earlier in the path.
+        const auto missing_parent_queue_path = alias / "not-created" / "nested" / "outbox.bin";
+        DurableSyncQueue missing_parent_queue(missing_parent_queue_path, "local-pc", verifier);
+        assert(!missing_parent_queue.load().success);
+        assert(!missing_parent_queue.enqueue(
+            event(1, "00000000-0000-4000-8000-000000000022")).success);
+        assert(!std::filesystem::exists(ancestor_root / "real" / "not-created"));
+    }
+    std::filesystem::remove_all(ancestor_root, ec);
     std::filesystem::remove_all(symlink_root, ec);
 }

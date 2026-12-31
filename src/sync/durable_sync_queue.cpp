@@ -72,10 +72,35 @@ bool re(std::istream& in, SyncEvent& event) {
         rs(in, event.payload_json);
 }
 
-bool safe_directory(const fs::path& directory) {
+bool safe_directory(const fs::path& directory, bool allow_missing = false) {
+    if (directory.empty()) return false;
     std::error_code ec;
-    const auto status = fs::symlink_status(directory, ec);
-    return !ec && !fs::is_symlink(status) && fs::is_directory(status);
+    const auto absolute = fs::absolute(directory, ec);
+    if (ec || absolute.empty()) return false;
+
+    // Inspect each lexical component instead of only the final directory.
+    // symlink_status(parent/subdir) follows symlinks in earlier components,
+    // so checking only the final path misses an ancestor symlink.
+    for (const auto& component : absolute.relative_path()) {
+        if (component == "..") return false;
+    }
+
+    fs::path current = absolute.root_path();
+    if (current.empty()) return false;
+    for (const auto& component : absolute.relative_path()) {
+        if (component.empty() || component == ".") continue;
+        current /= component;
+        const auto status = fs::symlink_status(current, ec);
+        const bool missing = status.type() == fs::file_type::not_found ||
+                             ec == std::errc::no_such_file_or_directory;
+        if (missing) {
+            ec.clear();
+            return allow_missing;
+        }
+        if (ec || fs::is_symlink(status) || !fs::is_directory(status))
+            return false;
+    }
+    return true;
 }
 bool safe_existing_queue_file(const fs::path& path, bool& missing) {
     std::error_code ec;
@@ -98,6 +123,8 @@ SyncQueueResult DurableSyncQueue::load() {
 
     const auto parent = file_path_.parent_path().empty() ? fs::current_path()
                                                          : file_path_.parent_path();
+    if (!safe_directory(parent, true))
+        return {false, "Sync queue directory contains an unsafe path component"};
     std::error_code parent_error;
     const auto parent_status = fs::symlink_status(parent, parent_error);
     if (parent_error == std::errc::no_such_file_or_directory ||
@@ -106,7 +133,8 @@ SyncQueueResult DurableSyncQueue::load() {
         pending_.clear();
         return {true, {}};
     }
-    if (parent_error || fs::is_symlink(parent_status) || !fs::is_directory(parent_status))
+    if (parent_error || fs::is_symlink(parent_status) ||
+        !fs::is_directory(parent_status) || !safe_directory(parent, false))
         return {false, "Sync queue directory is unsafe"};
     bool missing = false;
     if (!safe_existing_queue_file(file_path_, missing))
@@ -220,8 +248,11 @@ SyncQueueResult DurableSyncQueue::save_locked() const {
     std::error_code ec;
     const auto parent = file_path_.parent_path().empty() ? fs::current_path()
                                                          : file_path_.parent_path();
+    // Reject symlink ancestors before create_directories() can follow them.
+    if (!safe_directory(parent, true))
+        return {false, "Sync queue directory contains an unsafe path component"};
     fs::create_directories(parent, ec);
-    if (ec || !safe_directory(parent))
+    if (ec || !safe_directory(parent, false))
         return {false, "Cannot create or validate a safe sync queue directory"};
     bool missing = false;
     if (!safe_existing_queue_file(file_path_, missing))

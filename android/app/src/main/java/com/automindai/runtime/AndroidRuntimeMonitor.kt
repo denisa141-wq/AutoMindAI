@@ -158,8 +158,11 @@ class AndroidRuntimeMonitor(
             receiverRegistered = false
         }
         if (thermalListenerRegistered) {
-            thermalListener?.let { listener ->
-                runCatching { powerManager?.removeThermalStatusListener(listener) }
+            // Thermal status listeners are only available from Android 10 (API 29).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                thermalListener?.let { listener ->
+                    runCatching { powerManager?.removeThermalStatusListener(listener) }
+                }
             }
             thermalListenerRegistered = false
         }
