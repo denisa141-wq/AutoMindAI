@@ -1099,6 +1099,7 @@ tests/test_avatar_scene_audit.py
 tests/test_bind_balsam_avatar_morphs.py
 tests/test_bonehub_skull_source_match.py
 tests/test_canora_worker_contract.py
+tests/test_chat_controller_qt_test_linkage_contract.py
 tests/test_dependency_artifact_downloader.py
 tests/test_dependency_artifact_preparation.py
 tests/test_dependency_catalog.py
@@ -1150,6 +1151,7 @@ tests/test_opensim_mhr_anatomy_review_queue.py
 tests/test_opensim_muscle_path_import.py
 tests/test_provisional_attachment_runtime_contract.py
 tests/test_provisional_user_skull_attachment.py
+tests/test_qt_avatar_speech_reset_contract.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
 tests/test_safe_extract_zip.py

@@ -22,9 +22,9 @@
 
 ## Результаты проверок
 
-- CMake Release/Ninja: полная сборка — 337/337 build steps.
-- CTest после окончательных изменений: 131/131 PASS, 0 failures.
-- Python: 836 passed, 2 warnings, 116 subtests passed. Предупреждения: установленная связка Starlette/httpx deprecated и тест намеренно создаёт ZIP с повторяющейся записью.
+- CMake Release/Ninja с Qt 6: полная сборка — 373/373 build steps; собраны automindai_gui, Qt Quick3D bridge, DevAgent control client и Qt test targets.
+- CTest после окончательных изменений: 141/141 PASS, 0 failures.
+- Python: 839 passed, 2 warnings, 116 subtests passed. Предупреждения: установленная связка Starlette/httpx deprecated и тест намеренно создаёт ZIP с повторяющейся записью.
 - Android Gradle `:app:verifyAndPublishDebugApkArtifact`: BUILD SUCCESSFUL.
 - Android `:app:testDebugUnitTest`: 144 tests, 0 failures, 0 errors, 0 skipped.
 - Android lint: 0 errors, 95 warnings. Среди предупреждений — локализация текстов (`SetTextI18n`) и устаревшие Android API; сборку они не блокируют.
@@ -44,7 +44,7 @@
 
 ## Что не удалось проверить в этой серверной среде
 
-- Qt GUI/Qt Quick target отключён: в окружении нет Qt 6.2+ с Qt Network. Для bridge/QML выполнены статические контрактные проверки и C++-тесты, но не полноценная компиляция/запуск desktop GUI.
+- Desktop GUI и Qt Quick3D собраны; chat_controller_qt_test и avatar_presentation_bridge_qt_test вошли в CTest и прошли. Само GUI-приложение не запускалось в интерактивной графической сессии, поэтому визуальный рендер модели/лица/языка на экране не подтверждён.
 - UE5 Editor/toolchain в среде отсутствует. MHR runtime component подключён и проверен статическим контрактом; реальная UBT/UHT-сборка, Blueprint assignment проверенного face mesh и визуальный runtime не проверялись.
 - Debug APK не устанавливался и не запускался на физическом Android устройстве; instrumentation tests не выполнялись.
 - Локальный Qwen3 inference, реальное потребление RAM/температура/latency и длительный soak не измерялись на телефоне.
