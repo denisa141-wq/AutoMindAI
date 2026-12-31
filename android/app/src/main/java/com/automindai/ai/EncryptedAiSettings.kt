@@ -33,8 +33,9 @@ class EncryptedAiSettings(context: Context) {
 
     fun readChatBaseUrl(): String {
         preferences.getString(CHAT_BASE_URL, null)?.let { return it }
-        return if (preferences.contains(KEY_CIPHERTEXT)) LEGACY_CLOUD_BASE_URL
-            else Qwen4ProviderProfile.DEFAULT_BASE_URL
+        // Preserve the legacy cloud endpoint for existing installs with a key.
+        // New installs remain local/offline until a Workspace ID is configured.
+        return if (preferences.contains(KEY_CIPHERTEXT)) LEGACY_CLOUD_BASE_URL else ""
     }
 
     fun saveChatModel(value: String) =
