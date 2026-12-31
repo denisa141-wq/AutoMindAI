@@ -15,18 +15,20 @@ The speech Gateway URL/token are empty, so Faster-Whisper and Qwen3-TTS remote s
 1. A failed AI backend request, speech-recognition request, or TTS request previously called `publishAvatarState("error")`. That function changed the portrait's own activity to `error`, so a missing language model was incorrectly shown as a broken 2D avatar. Failures now preserve the portrait in `idle` and show a subsystem-specific status instead.
 2. Android runtime policy treated an available graphics API as proof that a 3D avatar renderer existed. The Android UI now treats the bundled GIF as the user's 3D presentation mode and requires `AvatarPortraitView.hasThreeDimensionalGif` to be true, in addition to graphics support. The default profile is 2D if the GIF is not decoded. UE5/MHR skeletal runtime is still separate and is not packaged in this APK.
 3. The model installer could finish and refresh its status while the live `EmbeddedLocalModelManager` still pointed at the previous GGUF until app restart. The verified model path is now switched from the background status refresh only after the pinned install marker and integrity check are accepted.
-3. Device ID fields reused the URL hint and URI input type. Endpoint fields now have WSS hints/URI keyboards; Gateway and target device IDs have separate examples and plain-text keyboards.
+4. Device ID fields reused the URL hint and URI input type. Endpoint fields now have WSS hints/URI keyboards; Gateway and target device IDs have separate examples and plain-text keyboards.
 
 ## Validation
 
-- Focused Android/avatar/network pytest suite: 66 passed, 20 subtests passed.
-- Android Gradle unit tests: 158 passed, 0 skipped, 0 failures, 0 errors.
-- Focused Android/avatar/network pytest suite: 68 passed, 20 subtests passed.
+- Focused Android/avatar/network pytest suite on merged `main`: 68 passed, 20 subtests passed.
+- Android Gradle unit tests on merged `main`: 165 passed, 0 skipped, 0 failures, 0 errors.
 - Android Lint: completed without build-blocking errors; 94 findings remain (mostly existing SetTextI18n and GradleDependency warnings, plus resource/API warnings).
 - Debug APK build: successful for `arm64-v8a` and `x86_64`.
 - APK QA: passed; package `com.automindai`, version `0.4.0`, versionCode `4`, min SDK `26`, target SDK `36`; signature v2 verified.
-- APK SHA-256: `b4a74f0f926b41c1379691e2afc1695f3f95d445a8dbfa7c31c613b3058572d7`.
-- Artifact registry: `android-debug-apk-0.4.0-b4a74f0f926b41c1-dd8259ab`, publication `current`, validation `passed`.
+- APK SHA-256: `a948c49707d0f47897ea253994ec716b07bafe1d9c64ebdd302186289a0b4858`.
+- APK size: 12,904,246 bytes; debug signature verified with APK Signature Scheme v2.
+- Main merge commit: `d79f24b`; the Android fix commit is `5eaca9c`.
+- Artifact registry: `android-debug-apk-0.4.0-a948c49707d0f478-5b768d97`, publication `current`, validation `passed`.
+- Server download copy: `/home/admin/AutoMindAI-0.4.0-phone-readiness-debug.apk`.
 
 ## Remaining external prerequisites / limits
 
