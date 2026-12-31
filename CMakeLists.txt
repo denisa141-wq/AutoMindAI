@@ -533,7 +533,9 @@ endif()
 if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
     set(CMAKE_AUTOMOC ON)
     set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
-    set_source_files_properties(qml/AutoMindTheme.qml PROPERTIES QT_RESOURCE_ALIAS AutoMindTheme.qml)
+    set_source_files_properties(qml/AutoMindTheme.qml PROPERTIES
+        QT_RESOURCE_ALIAS AutoMindTheme.qml
+        QT_QML_SINGLETON_TYPE TRUE)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait.jpg)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking.jpg PROPERTIES QT_RESOURCE_ALIAS assistant_portrait_speaking.jpg)
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_tech.gif PROPERTIES QT_RESOURCE_ALIAS assistant_portrait_tech.gif)
@@ -1106,6 +1108,18 @@ if(BUILD_TESTING AND Qt6WebSockets_FOUND AND TARGET Qt6::Core)
 endif()
 
 if(BUILD_TESTING AND TARGET automindai_gui)
+    add_executable(avatar_asset_qt_test
+        tests/avatar_asset_qt_test.cpp
+    )
+    target_link_libraries(avatar_asset_qt_test PRIVATE Qt6::Core Qt6::Gui)
+    automindai_enable_warnings(avatar_asset_qt_test)
+    if(MSVC)
+        target_compile_options(avatar_asset_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(avatar_asset_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME avatar_asset_qt_test COMMAND avatar_asset_qt_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/assistant_portrait_speaking.jpg")
+
     add_executable(folder_dialog_adapter_qt_test
         tests/folder_dialog_adapter_qt_test.cpp
         src/gui/folder_dialog_adapter.cpp

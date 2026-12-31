@@ -45,6 +45,25 @@ AnimatedSprite.loops сохранён.
   в Main.qml; в выводе нет QML compile error. Отдельно проверено, что QML
   runtime создаёт Controls Dialog с Yes/No buttons и GUI загружается.
 
-Оставшиеся при offscreen запуске предупреждения о незаданных theme context values
-и повреждённом старом sprite/JPEG asset относятся к отдельным существующим задачам,
-не к диалогам и не были изменены этим исправлением.
+
+## Дополнение: QML theme и speaking avatar asset
+
+Повторный offscreen smoke текущей общей версии выявил два независимых дефекта,
+которые ранее были ошибочно оставлены как предупреждения:
+
+- AutoMindTheme.qml содержал pragma Singleton, но CMake не выставлял
+  QT_QML_SINGLETON_TYPE TRUE для исходного QML файла. В итоге сгенерированный
+  qmldir объявлял theme обычным типом, а обращения к свойствам темы возвращали
+  undefined. Регистрация singleton добавлена; сгенерированный qmldir теперь
+  содержит singleton AutoMindTheme 1.0 AutoMindTheme.qml.
+- assets/assistant_portrait_speaking.jpg был повреждённым усечённым JPEG:
+  декодер сообщал об отсутствующей quantization table, а частичное восстановление
+  давало чёрные кадры. Спрайт пересобран из штатного assistant_portrait.jpg
+  в четыре корректных кадра 80×73. Проверка Qt QImage подтверждает декодирование
+  полного изображения 320×73 и отличие кадров друг от друга.
+
+Добавлены avatar_asset_qt_test (реальный Qt image decoder) и Python contract
+для singleton/resource-конфигурации. Qt 6.2.4 fresh build и offscreen startup
+после исправления проходят; при smoke больше нет undefined от AutoMindTheme,
+ошибок JPEG decoder и прежних ошибок загрузки QML. Осталось штатное сообщение
+о необязательном hardware sensor worker, который не установлен в этом окружении.
