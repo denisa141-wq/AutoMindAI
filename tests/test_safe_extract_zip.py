@@ -3,6 +3,7 @@ import stat
 import tarfile
 import tempfile
 import unittest
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -78,7 +79,11 @@ class SafeArchiveExtractionTests(unittest.TestCase):
                         [("Folder/a.txt", b"a"), ("folder/A.txt", b"b")]]:
             with self.subTest(entries=entries), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                archive = self.make_zip(root, entries)
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter("always", UserWarning)
+                    archive = self.make_zip(root, entries)
+                if entries[0][0] == entries[1][0]:
+                    self.assertTrue(any("Duplicate name" in str(item.message) for item in caught))
                 with self.assertRaises(ValueError):
                     safe_extract(archive, root / "out", "zip")
 
