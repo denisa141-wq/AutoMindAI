@@ -34,6 +34,8 @@ public:
         AuditLog* audit_log{nullptr};
         std::uint32_t max_attempts{3};
         std::chrono::milliseconds retry_base_delay{250};
+        // Failed tasks are durably quarantined after the bounded retry budget is exhausted.
+        bool quarantine_on_exhaustion{true};
         // Probe exceptions fail closed for background admission.
         std::function<bool()> interactive_workload_probe{};
         // Reserved pool workers dispatch only High/Critical tasks.
@@ -46,6 +48,7 @@ public:
         std::uint64_t failed{0};
         std::uint64_t cancelled{0};
         std::uint64_t retried{0};
+        std::uint64_t quarantined{0};
         std::uint64_t persistence_failures{0};
         std::uint64_t audit_failures{0};
         bool task_active{false};
@@ -93,6 +96,7 @@ private:
     std::atomic<std::uint64_t> failed_{0};
     std::atomic<std::uint64_t> cancelled_{0};
     std::atomic<std::uint64_t> retried_{0};
+    std::atomic<std::uint64_t> quarantined_{0};
     std::atomic<std::uint64_t> persistence_failures_{0};
     std::atomic<std::uint64_t> audit_failures_{0};
     std::atomic_bool task_active_{false};

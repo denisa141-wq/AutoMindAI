@@ -161,7 +161,8 @@ bool RuntimeService::run_once(const bool interactive_workload_active,
     const bool retry_requested = !succeeded && task->attempts < config_.max_attempts;
     const auto finalization = scheduler_.finalize(
         task->id, succeeded, retry_requested,
-        retry_requested ? std::chrono::milliseconds(delay_count) : std::chrono::milliseconds::zero());
+        retry_requested ? std::chrono::milliseconds(delay_count) : std::chrono::milliseconds::zero(),
+        !succeeded && !retry_requested && config_.quarantine_on_exhaustion);
 
     switch (finalization) {
     case TaskFinalization::Completed:
@@ -188,7 +189,15 @@ bool RuntimeService::run_once(const bool interactive_workload_active,
     case TaskFinalization::Failed:
         failed_.fetch_add(1, std::memory_order_relaxed);
         if (config_.audit_log &&
-            !append_audit_event(*task, "task.failed", "handler failed or retry limit reached")) {
+            !append_audit_event(*task, "task.failed", "handler failed; quarantine disabled")) {
+            audit_failures_.fetch_add(1, std::memory_order_relaxed);
+        }
+        break;
+    case TaskFinalization::Quarantined:
+        quarantined_.fetch_add(1, std::memory_order_relaxed);
+        if (config_.audit_log &&
+            !append_audit_event(*task, "task.quarantined",
+                                "bounded retry budget exhausted; operator review required")) {
             audit_failures_.fetch_add(1, std::memory_order_relaxed);
         }
         break;
@@ -240,6 +249,7 @@ RuntimeService::Stats RuntimeService::stats() const noexcept {
     result.failed = failed_.load(std::memory_order_relaxed);
     result.cancelled = cancelled_.load(std::memory_order_relaxed);
     result.retried = retried_.load(std::memory_order_relaxed);
+    result.quarantined = quarantined_.load(std::memory_order_relaxed);
     result.persistence_failures = persistence_failures_.load(std::memory_order_relaxed);
     result.audit_failures = audit_failures_.load(std::memory_order_relaxed);
     result.task_active = task_active_.load(std::memory_order_acquire);

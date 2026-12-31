@@ -40,6 +40,7 @@ add_library(automindai_core
     src/systemd_notifier.cpp
     src/restricted_process_executor.cpp
     src/build_test_engine.cpp
+    src/compiler_toolchain.cpp
     src/bubblewrap_sandbox_executor.cpp
     src/audit_log.cpp
     src/apsds.cpp
@@ -64,7 +65,13 @@ endif()
 
 add_executable(automindai-devagent src/main.cpp)
 target_link_libraries(automindai-devagent PRIVATE automindai_core)
-target_compile_definitions(automindai-devagent PRIVATE AUTOMINDAI_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(automindai-devagent PRIVATE
+    AUTOMINDAI_VERSION="${PROJECT_VERSION}")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_compile_definitions(automindai-devagent PRIVATE
+        AUTOMINDAI_DEFAULT_CXX_COMPILER="${CMAKE_CXX_COMPILER}"
+        AUTOMINDAI_DEFAULT_CXX_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}")
+endif()
 if(MSVC)
     target_compile_options(automindai-devagent PRIVATE /W4 /WX)
 else()
@@ -149,10 +156,23 @@ if(AUTOMINDAI_BUILD_TESTS)
     add_executable(automindai_restricted_process_executor_tests tests/restricted_process_executor_tests.cpp)
     target_link_libraries(automindai_restricted_process_executor_tests PRIVATE automindai_core)
     add_test(NAME automindai_restricted_process_executor_tests COMMAND automindai_restricted_process_executor_tests)
+    set_tests_properties(automindai_restricted_process_executor_tests PROPERTIES SKIP_RETURN_CODE 77)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_test(NAME automindai_restricted_process_executor_fail_closed_tests
+                 COMMAND automindai_restricted_process_executor_tests --verify-landlock-unavailable)
+        set_tests_properties(automindai_restricted_process_executor_fail_closed_tests PROPERTIES TIMEOUT 10)
+    endif()
 
     add_executable(automindai_build_test_engine_tests tests/build_test_engine_tests.cpp)
     target_link_libraries(automindai_build_test_engine_tests PRIVATE automindai_core)
     add_test(NAME automindai_build_test_engine_tests COMMAND automindai_build_test_engine_tests)
+    set_tests_properties(automindai_build_test_engine_tests PROPERTIES SKIP_RETURN_CODE 77)
+
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(automindai_compiler_toolchain_tests tests/compiler_toolchain_tests.cpp)
+        target_link_libraries(automindai_compiler_toolchain_tests PRIVATE automindai_core)
+        add_test(NAME automindai_compiler_toolchain_tests COMMAND automindai_compiler_toolchain_tests)
+    endif()
     set_tests_properties(automindai_build_test_engine_tests PROPERTIES TIMEOUT 180)
 
     add_executable(automindai_bubblewrap_sandbox_executor_tests tests/bubblewrap_sandbox_executor_tests.cpp)

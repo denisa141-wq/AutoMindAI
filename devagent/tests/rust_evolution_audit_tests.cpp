@@ -53,6 +53,13 @@ int main() {
     write_file(workspace / "src/__pycache__/test_generated.pyc", "bytecode");
 
     std::string error;
+    stage("missing-workspace-diagnostic");
+    const auto missing_workspace = root / "missing-workspace";
+    assert(!automindai::rust_evolution::inspect_workspace(
+        missing_workspace, [] { return false; }, [] { return true; }, error));
+    assert(error.find(missing_workspace.string()) != std::string::npos);
+    assert(error.find("code ") != std::string::npos);
+
     stage("initial-inspect");
     const auto audit = automindai::rust_evolution::inspect_workspace(
         workspace, [] { return false; }, [] { return true; }, error);

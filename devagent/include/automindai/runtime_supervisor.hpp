@@ -14,6 +14,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <vector>
 
 namespace automindai {
 
@@ -79,6 +80,7 @@ public:
     // Reusing an id with different content is rejected.
     [[nodiscard]] bool enqueue(ScheduledTask task);
     [[nodiscard]] std::optional<ScheduledTask> find(const std::string& id) const;
+    [[nodiscard]] std::vector<ScheduledTask> quarantined_tasks() const;
     [[nodiscard]] bool cancel_task(const std::string& id);
     [[nodiscard]] bool healthy() const noexcept;
     // False when a running task has stopped reporting cooperative progress.

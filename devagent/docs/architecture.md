@@ -39,9 +39,9 @@ APSDS currently uses an append-only text journal with strict field/control-chara
 
 ## Runtime integration boundary
 
-The host application may supply application-specific native handlers through TaskHandlerRegistry. The command-line executable now performs the RuntimeHost bootstrap for the built-in diagnostics.ping handler and exposes local status/enqueue/task-status/restart/stop commands. Production task handlers and GitHub integration are not yet configured.
+The host application may supply application-specific native handlers through TaskHandlerRegistry. The command-line executable performs the RuntimeHost bootstrap for the built-in diagnostics.ping handler and exposes local status/enqueue/task-status/quarantine/restart/stop commands. The typed `build_test.run` handler is registered only when the configured GNU C++ toolchain is resolved and the kernel exposes Landlock; otherwise it remains disabled. Source patching and autonomous repository editing are not implemented.
 
-No LLM Gateway, RAG, project memory, GitHub adapter, or general-purpose application-specific production handler catalogue is integrated in this repository. Build/Test Engine is now callable as a typed runtime handler, but task creation/staging is still a controlled operator/developer workflow rather than autonomous repository editing.
+No production LLM Gateway, RAG/project-memory adapter, GitHub adapter, or general-purpose application-specific production handler catalogue is integrated in this repository. Build/Test Engine accepts a controlled operator/developer manifest and sends successful artifacts to review, never directly to verified storage.
 
 ## Resource policy
 

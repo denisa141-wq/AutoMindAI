@@ -9,6 +9,8 @@
 #include <fstream>
 #include <string>
 #include <stdexcept>
+#include <iostream>
+#include <string_view>
 #include <cerrno>
 #if defined(__linux__)
 #include <cstddef>
@@ -425,8 +427,19 @@ void verify_output_limit_terminates_chatty_process() {
 
 } // namespace
 
-int main() {
+int main(const int argc, char** argv) {
 #if defined(__linux__)
+    if (argc == 2 && std::string_view(argv[1]) == "--verify-landlock-unavailable") {
+        verify_landlock_unavailable_fails_closed();
+        return 0;
+    }
+    errno = 0;
+    const long landlock_abi = ::syscall(
+        SYS_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
+    if (landlock_abi < 1) {
+        std::cerr << "SKIP: Landlock syscall unavailable; fail-closed behavior is tested separately.\n";
+        return 77;
+    }
     if (!std::filesystem::exists("/usr/bin/printf") ||
         !std::filesystem::exists("/usr/bin/sleep") ||
         !std::filesystem::exists("/usr/bin/yes") ||
@@ -435,16 +448,6 @@ int main() {
         !std::filesystem::exists("/usr/bin/touch") ||
         !std::filesystem::exists("/usr/bin/cat") ||
         !std::filesystem::exists("/usr/bin/truncate")) {
-        return 0;
-    }
-    // Execution-policy tests require a kernel with Landlock support. On
-    // older kernels, retain input-validation checks and verify fail-closed behavior.
-    const int landlock_abi = static_cast<int>(::syscall(
-        SYS_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION));
-    if (landlock_abi < 1) {
-        verify_non_allowlisted_binary_is_rejected();
-        verify_working_directory_cannot_escape_root();
-        verify_landlock_unavailable_fails_closed();
         return 0;
     }
     verify_allowlisted_execution_does_not_invoke_a_shell();
@@ -465,9 +468,6 @@ int main() {
     verify_symlink_cannot_escape_workspace();
     verify_reads_outside_workspace_are_denied();
     verify_system_directories_are_read_only();
-#if defined(__linux__)
-    verify_landlock_unavailable_fails_closed();
-#endif
 #else
     const auto root = automindai::test_support::unique_temp_path("automindai_restricted_process_executor_unsupported");
     Executor::Config config;

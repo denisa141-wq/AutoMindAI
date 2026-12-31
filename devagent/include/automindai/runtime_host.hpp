@@ -13,6 +13,7 @@
 #include <optional>
 #include <stop_token>
 #include <string>
+#include <vector>
 
 namespace automindai {
 
@@ -47,6 +48,7 @@ public:
 
     [[nodiscard]] bool enqueue(ScheduledTask task);
     [[nodiscard]] std::optional<ScheduledTask> find(const std::string& id) const;
+    [[nodiscard]] std::vector<ScheduledTask> quarantined_tasks() const;
     [[nodiscard]] bool cancel_task(const std::string& id);
 
     // APSDS steps are accepted only when a trusted handler and independent

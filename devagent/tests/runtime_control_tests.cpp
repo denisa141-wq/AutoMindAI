@@ -31,6 +31,7 @@ void verify_local_control_status_enqueue_restart_and_stop() {
     config.worker_pool.reserved_interactive_workers = 1;
     config.apsds_policy.allowed_domains = {"engineering"};
     config.service.idle_poll_interval = std::chrono::milliseconds(5);
+    config.service.max_attempts = 1;
     config.supervisor.health_check_interval = std::chrono::milliseconds(5);
     config.supervisor.startup_grace_period = std::chrono::milliseconds(500);
     config.supervisor.restart_base_delay = std::chrono::milliseconds(5);
@@ -56,6 +57,13 @@ void verify_local_control_status_enqueue_restart_and_stop() {
                 }
                 executed.fetch_add(1, std::memory_order_relaxed);
                 return true;
+            }));
+        assert(registry.register_handler(
+            "diagnostics.fail",
+            [](const automindai::ScheduledTask&,
+               const automindai::RuntimeService::CancellationProbe&,
+               const automindai::RuntimeService::PauseCheckpoint&) {
+                return false;
             }));
 
         automindai::RuntimeHost host(config, registry.executor());
@@ -302,6 +310,41 @@ void verify_local_control_status_enqueue_restart_and_stop() {
         assert(task_status->message.find("\nstate=Completed") != std::string::npos);
         assert(task_status->message.find("attempts=1") != std::string::npos);
 
+        // The failure budget is one attempt in this fixture, so the handler is
+        // quarantined and discoverable through the read-only list control command.
+        enqueue_request.id = "1";
+        enqueue_request.type = "diagnostics.fail";
+        enqueue_request.payload = "do-not-echo-this-payload";
+        const auto failed_queued = automindai::RuntimeControlClient::request(
+            socket_path, enqueue_request, error);
+        assert(failed_queued && failed_queued->success);
+        bool quarantined = false;
+        for (int attempt = 0; attempt < 500; ++attempt) {
+            const auto task = host.find("diagnostics.fail/1");
+            if (task && task->state == automindai::TaskState::Quarantined) {
+                quarantined = true;
+                break;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        assert(quarantined);
+        automindai::RuntimeControlRequest quarantine_request;
+        quarantine_request.command = automindai::RuntimeControlCommand::QuarantinedTasks;
+        const auto quarantine_list = automindai::RuntimeControlClient::request(
+            socket_path, quarantine_request, error);
+        assert(quarantine_list && quarantine_list->success);
+        assert(quarantine_list->message.find("quarantined=1") != std::string::npos);
+        assert(quarantine_list->message.find("task_id=diagnostics.fail/1") != std::string::npos);
+        assert(quarantine_list->message.find("attempts=1") != std::string::npos);
+        assert(quarantine_list->message.find("do-not-echo-this-payload") == std::string::npos);
+        task_status_request.type = "diagnostics.fail";
+        task_status_request.id = "1";
+        const auto quarantined_status = automindai::RuntimeControlClient::request(
+            socket_path, task_status_request, error);
+        assert(quarantined_status && quarantined_status->success);
+        assert(quarantined_status->message.find("state=Quarantined") != std::string::npos);
+
+        task_status_request.type = "diagnostics.ping";
         task_status_request.id = "missing";
         error.clear();
         const auto missing_task = automindai::RuntimeControlClient::request(
@@ -342,7 +385,7 @@ void verify_local_control_status_enqueue_restart_and_stop() {
         server.stop();
         assert(!server.running());
         assert(!std::filesystem::exists(socket_path));
-        assert(registry.stats().handler_invocations == 1);
+        assert(registry.stats().handler_invocations == 2);
         assert(std::filesystem::file_size(directory / "audit.sqlite") > 0);
     }
 

@@ -23,7 +23,8 @@ enum class RuntimeControlCommand : std::uint16_t {
     CancelTask = 6,
     ApsdsGoals = 7,
     ApsdsAuthorizeStep = 8,
-    ApsdsSubmitGoal = 9
+    ApsdsSubmitGoal = 9,
+    QuarantinedTasks = 10
 };
 
 struct RuntimeControlRequest {

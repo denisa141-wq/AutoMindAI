@@ -125,6 +125,10 @@ std::optional<ScheduledTask> RuntimeHost::find(const std::string& id) const {
     return supervisor_->find(id);
 }
 
+std::vector<ScheduledTask> RuntimeHost::quarantined_tasks() const {
+    return supervisor_->quarantined_tasks();
+}
+
 bool RuntimeHost::cancel_task(const std::string& id) {
     return supervisor_->cancel_task(id);
 }

@@ -17,10 +17,10 @@ RuntimeControl enqueue retries are idempotent when the same task ID, payload and
 - **TaskHandlerRegistry:** thread-safe, typed dispatch to explicitly registered cooperative handlers. A host-supplied resolver maps a ScheduledTask to a lowercase allowlisted handler type; unknown types fail closed and arbitrary payloads are never interpreted as commands.
 - **Audit log:** records task lifecycle events when configured. If the required start event cannot be written, the handler is not started.
 - **APSDS planning runtime:** evidence-backed goals, allowlisted mission domains, bounded proposal fields, strict persisted-flag validation, a 64 MiB journal limit and a 10,000-goal recovery cap, ordered steps, and explicit authorization gates for protected-risk work. APSDS supports both a standalone scheduler and an injected host Scheduler/ResourceAwareScheduler pair; the shared mode uses the host's durable queue and resource-admission path and relies on the host to load scheduler state before APSDS recovery.
-- **DeveloperAgent planning facade:** exposes durable plan restore, proposal submission, explicit step authorization, and goal inspection. On Linux, its isolated-process capability is backed by the mandatory Landlock boundary. When run is started with --workspace, APSDS registers engineering/sandbox-smoke: a fixed printf process check with a separate verifier. This validates the handler lifecycle and Landlock policy without interpreting task text as a command. Source patching remains disabled. The new C++ Build/Test Engine is an embeddable, explicit API and is not yet registered as a general APSDS task handler or CLI command.
+- **DeveloperAgent planning facade:** exposes durable plan restore, proposal submission, explicit step authorization, and goal inspection. On Linux, its isolated-process capability is backed by the mandatory Landlock boundary. When run is started with --workspace, APSDS registers engineering/sandbox-smoke: a fixed printf process check with a separate verifier. This validates the handler lifecycle and Landlock policy without interpreting task text as a command. Source patching remains disabled. The C++ Build/Test Engine is registered as the typed RuntimeService handler `build_test.run` when the configured GNU C++ driver and its exact helper executables can be resolved. It accepts a bounded relative project/source manifest, copies the project into a new isolated run directory, builds and executes the test binary under separate Landlock policies, and routes successful artifacts to review (never verified) and failures to rejected storage. It is not an APSDS step or a standalone CLI command. If the kernel does not expose Landlock, execution fails closed.
 - **Rust evolution QA artifact verifier:** checks persisted audit-report bytes, canonical snapshot metadata, required report sections, bounded counters and the read-only safety statement. This first QA layer validates the artifact, not the factual correctness of the source inventory; it is not a cryptographic trust anchor and cannot authorize migration.
 
-These capabilities are implemented in the core library and covered by the repository's CMake test targets. The `automindai-devagent` executable provides `run`, `snapshot`, `offline-audit`, `audit`, `status`, `enqueue`, `task`, `cancel`, `restart`, and `stop` commands. The built-in `diagnostics.ping` handler is always available. The `offline-audit` command independently runs the bounded read-only workspace inventory and writes its report under the local data directory without contacting AutoMindAI or requiring RuntimeHost to be running. This is the first offline improvement-scout stage; it does not generate or apply source patches. When `run` is started with an explicit `--workspace PATH`, the host also registers `rust_evolution.audit`, a bounded read-only source/build inventory that writes reports only beneath the runtime data directory; it never executes repository code or modifies the workspace. There is no `rust_evolution.migrate` handler, and source migration remains disabled. The Linux systemd unit waits for RuntimeHost readiness (`Type=notify`), monitors the main process with a 30-second systemd watchdog, restarts on process failure or stalled task progress, and applies resource limits. Long-running handlers must call the cooperative pause/checkpoint callback regularly; the default stall timeout is five minutes. GitHub integration remains separate work. A green CI run is required validation evidence for each merged change.
+These capabilities are implemented in the core library and covered by the repository's CMake test targets. The `automindai-devagent` executable provides `run`, `snapshot`, `offline-audit`, `audit`, `status`, `enqueue`, `task`, `cancel`, `restart`, and `stop` commands. The built-in `diagnostics.ping` handler is always available. The `offline-audit` command independently runs the bounded read-only workspace inventory and writes its report under the local data directory without contacting AutoMindAI or requiring RuntimeHost to be running. This is the first offline improvement-scout stage; it does not generate or apply source patches. When `run` is started with an explicit `--workspace PATH`, the host also registers `rust_evolution.audit`, a bounded read-only source/build inventory that writes reports only beneath the runtime data directory; it never executes repository code or modifies the workspace. The separate `build_test.run` task handler can compile and test an explicitly listed source snapshot under Landlock, but cannot patch the source workspace or promote results beyond review. There is no `rust_evolution.migrate` handler, and source migration remains disabled. The Linux systemd unit waits for RuntimeHost readiness (`Type=notify`), monitors the main process with a 30-second systemd watchdog, restarts on process failure or stalled task progress, and applies resource limits. Long-running handlers must call the cooperative pause/checkpoint callback regularly; the default stall timeout is five minutes. GitHub integration remains separate work. A green CI run is required validation evidence for each merged change.
 
 ## Architecture and boundaries
 
@@ -135,7 +135,7 @@ The CI workflow runs the CMake configure, build, and unit-test stages. The repos
 - A configured audit sink is optional. Deployments that require a complete audit trail must configure and protect its storage.
 - The repository does not yet provide unrestricted autonomous access to the main AutoMindAI repository or external systems.
 - Task recovery is at-least-once: a task persisted as Running may be returned to Pending after restart. Handlers with external side effects must be idempotent and use stable idempotency keys.
-- The POSIX control socket, systemd notifier and Bubblewrap sandbox are platform-specific; Windows uses the named-pipe control transport, but Windows Service integration is not configured and the named-pipe implementation still requires Windows CI/runtime validation. The Linux installer currently targets Ubuntu/Debian and has only been validated in dry-run mode on the development host; a privileged end-to-end installation still needs validation. Configured APSDS handlers are limited to read-only workspace audit and the fixed Landlock smoke check; no general source-patching or build/test handler is enabled. TaskHandlerRegistry provides the thread-safe allowlist mechanism. RuntimeHost is an embeddable host library; RuntimeSupervisor supervises workers only within the running process.
+- The POSIX control socket, systemd notifier and Bubblewrap sandbox are platform-specific; Windows uses the named-pipe control transport, but Windows Service integration is not configured and the named-pipe implementation still requires Windows CI/runtime validation. The Linux installer currently targets Ubuntu/Debian and has only been validated in dry-run mode on the development host; a privileged end-to-end installation still needs validation. The typed RuntimeService handler `build_test.run` can compile and test an explicitly listed C++ source snapshot only when GNU toolchain discovery and Landlock are available; successful artifacts go to review, never directly to verified storage. Source patching, model-generated code, and automatic source promotion are not implemented. TaskHandlerRegistry provides the thread-safe allowlist mechanism. RuntimeHost is an embeddable host library; RuntimeSupervisor supervises workers only within the running process.
 
 ## Adaptive self-development workspace
 
@@ -183,8 +183,11 @@ failures, resource-limit violations, and invalid candidates are routed to
 FNV-1a traceability identifier, not a cryptographic signature. This first
 engine deliberately uses a direct compiler invocation rather than CMake or
 arbitrary build scripts, because project-defined build hooks can execute
-untrusted commands. The engine is currently an embeddable core API; service
-task-handler and CLI integration remain separate work.
+untrusted commands. The service registers this pipeline as the typed
+RuntimeService handler `build_test.run` when it can discover the configured
+GNU C++ driver helpers. It is not a CLI command or an APSDS step. Landlock
+availability is still a runtime requirement; when the kernel does not expose
+it, the handler fails closed and no compiler or test payload is launched.
 
 ### Development artifact lifecycle
 
@@ -202,3 +205,18 @@ into private storage; it does not commit, merge, or publish code. Repository
 changes still require independent QA and separate owner authorization before
 merge. Knowledge, checkpoints, build outputs, test results, reports, and cache
 remain separate from the verified source-of-truth area.
+
+
+### Retry exhaustion and quarantine
+
+RuntimeService retries failed handlers with bounded exponential backoff. When the
+configured `max_attempts` is exhausted, the default policy moves the task to the
+durable `Quarantined` terminal state instead of rescheduling it. The task row and
+attempt count remain in `scheduler.sqlite`; an append-only `task.quarantined` audit
+event records that operator review is required. Quarantined tasks are never picked
+up by workers and cannot be cancelled as live work. Set
+`RuntimeService::Config::quarantine_on_exhaustion=false` only for an explicitly
+managed legacy workflow that requires the `Failed` state.
+
+Use `automindai-devagent quarantine` to list up to 16 quarantined task IDs with
+attempt count and priority. The read-only response deliberately omits task payloads.

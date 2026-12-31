@@ -1,4 +1,5 @@
 #include "automindai/build_test_engine.hpp"
+#include "automindai/compiler_toolchain.hpp"
 
 #include "test_temp_directory.hpp"
 #ifdef NDEBUG
@@ -10,6 +11,12 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#if defined(__linux__)
+#include <cerrno>
+#include <linux/landlock.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -24,13 +31,11 @@ std::filesystem::path make_root() {
 
 BuildTestEngineConfig make_config() {
     BuildTestEngineConfig config;
-    config.compiler = "/usr/bin/g++";
-    config.compiler_executables = {
-        "/usr/libexec/gcc/x86_64-linux-gnu/13/cc1plus",
-        "/usr/bin/x86_64-linux-gnu-as",
-        "/usr/libexec/gcc/x86_64-linux-gnu/13/collect2",
-        "/usr/bin/x86_64-linux-gnu-ld.bfd"
-    };
+    std::string toolchain_error;
+    const auto toolchain = discover_gnu_cpp_toolchain("/usr/bin/g++", toolchain_error);
+    assert(toolchain.has_value());
+    config.compiler = toolchain->compiler;
+    config.compiler_executables = toolchain->helper_executables;
     config.memory_limit_bytes = 256ULL * 1024ULL * 1024ULL;
     config.minimum_available_memory_bytes = 64ULL * 1024ULL * 1024ULL;
     config.file_size_limit_bytes = 8ULL * 1024ULL * 1024ULL;
@@ -40,14 +45,6 @@ BuildTestEngineConfig make_config() {
     config.wall_timeout = std::chrono::seconds(30);
     config.max_output_bytes = 64ULL * 1024ULL;
     return config;
-}
-
-bool toolchain_available(const BuildTestEngineConfig& config) {
-    if (!std::filesystem::exists(config.compiler)) return false;
-    for (const auto& executable : config.compiler_executables) {
-        if (!std::filesystem::exists(executable)) return false;
-    }
-    return true;
 }
 
 void write_source(const std::filesystem::path& path, const std::string& contents) {
@@ -293,11 +290,19 @@ void verify_manifest_symlink_cannot_overwrite_outside_file() {
 
 int main() {
 #if defined(__linux__)
-    const auto config = make_config();
-    if (!toolchain_available(config) ||
-        !std::filesystem::exists("/usr/bin/g++")) {
-        return 0;
+    errno = 0;
+    const long landlock_abi = ::syscall(
+        SYS_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
+    if (landlock_abi < 1) {
+        std::cout << "SKIP: Landlock is unavailable; Build/Test Engine execution remains fail-closed.\n";
+        return 77;
     }
+    std::string toolchain_error;
+    if (!discover_gnu_cpp_toolchain("/usr/bin/g++", toolchain_error)) {
+        std::cout << "SKIP: GNU C++ toolchain unavailable: " << toolchain_error << '\n';
+        return 77;
+    }
+    const auto config = make_config();
     verify_pass_routes_to_review_and_blocks_network();
     verify_failed_test_routes_to_rejected_and_never_verified();
     verify_compile_failure_routes_to_rejected();

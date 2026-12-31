@@ -688,8 +688,26 @@ int main() {
 
     assert(failure_service.run_once());
     auto failed = scheduler.find("failed-task");
-    assert(failed && failed->state == automindai::TaskState::Failed);
-    assert(failure_service.stats().failed == 1);
+    assert(failed && failed->state == automindai::TaskState::Quarantined);
+    assert(failure_service.stats().failed == 0);
+    assert(failure_service.stats().quarantined == 1);
+
+    assert(scheduler.enqueue(
+        {"failed-task-no-quarantine", "explicitly retain legacy failure state",
+         automindai::TaskPriority::Critical}));
+    auto legacy_failure_config = no_retry_config;
+    legacy_failure_config.quarantine_on_exhaustion = false;
+    automindai::RuntimeService legacy_failure_service(
+        scheduler, dispatcher,
+        [](const automindai::ScheduledTask&,
+           const automindai::RuntimeService::CancellationProbe&) {
+            return false;
+        },
+        legacy_failure_config);
+    assert(legacy_failure_service.run_once());
+    const auto legacy_failed = scheduler.find("failed-task-no-quarantine");
+    assert(legacy_failed && legacy_failed->state == automindai::TaskState::Failed);
+    assert(legacy_failure_service.stats().failed == 1);
 
     assert(scheduler.enqueue(
         {"retry-task", "opaque task data", automindai::TaskPriority::Low}));
@@ -751,8 +769,21 @@ int main() {
     wait_for_retry_deadline("retry-exhausted");
     assert(exhausted_service.run_once());
     const auto exhausted = scheduler.find("retry-exhausted");
-    assert(exhausted && exhausted->state == automindai::TaskState::Failed);
-    assert(exhausted_service.stats().failed == 1);
+    assert(exhausted && exhausted->state == automindai::TaskState::Quarantined);
+    assert(exhausted->attempts == retry_config.max_attempts);
+    assert(exhausted_service.stats().failed == 0);
+    assert(exhausted_service.stats().quarantined == 1);
+
+    // Quarantine is durable: it survives restart and cannot re-enter dispatch.
+    {
+        automindai::Scheduler recovered(path);
+        assert(recovered.load());
+        const auto quarantined = recovered.find("retry-exhausted");
+        assert(quarantined && quarantined->state == automindai::TaskState::Quarantined);
+        assert(quarantined->attempts == retry_config.max_attempts);
+        assert(!recovered.cancel("retry-exhausted"));
+        assert(!recovered.take_next());
+    }
 
     const auto audit_path = automindai::test_support::unique_temp_path("automindai_runtime_audit_tests.sqlite");
     std::filesystem::remove(audit_path);
@@ -773,6 +804,26 @@ int main() {
     assert(audited_service.run_once());
     assert(audited_service.stats().audit_failures == 0);
 
+    assert(scheduler.enqueue(
+        {"quarantined-audited-task", "requires operator inspection",
+         automindai::TaskPriority::Critical}));
+    auto quarantine_config = audited_config;
+    quarantine_config.max_attempts = 1;
+    quarantine_config.retry_base_delay = std::chrono::milliseconds(1);
+    automindai::RuntimeService quarantine_service(
+        scheduler, dispatcher,
+        [](const automindai::ScheduledTask&,
+           const automindai::RuntimeService::CancellationProbe&) {
+            return false;
+        },
+        quarantine_config);
+    assert(quarantine_service.run_once());
+    const auto quarantined_audit_task = scheduler.find("quarantined-audited-task");
+    assert(quarantined_audit_task &&
+           quarantined_audit_task->state == automindai::TaskState::Quarantined);
+    assert(quarantine_service.stats().quarantined == 1);
+    assert(quarantine_service.stats().audit_failures == 0);
+
     sqlite3* audit_database = nullptr;
     assert(sqlite3_open(audit_path.string().c_str(), &audit_database) == SQLITE_OK);
     sqlite3_stmt* audit_statement = nullptr;
@@ -781,6 +832,17 @@ int main() {
         -1, &audit_statement, nullptr) == SQLITE_OK);
     assert(sqlite3_step(audit_statement) == SQLITE_ROW);
     assert(sqlite3_column_int(audit_statement, 0) == 2);
+    sqlite3_finalize(audit_statement);
+    assert(sqlite3_prepare_v2(audit_database,
+        "SELECT action FROM audit_events WHERE task_id='quarantined-audited-task' ORDER BY id;",
+        -1, &audit_statement, nullptr) == SQLITE_OK);
+    assert(sqlite3_step(audit_statement) == SQLITE_ROW);
+    const auto* started_action = reinterpret_cast<const char*>(sqlite3_column_text(audit_statement, 0));
+    assert(started_action && std::string(started_action) == "task.started");
+    assert(sqlite3_step(audit_statement) == SQLITE_ROW);
+    const auto* quarantined_action = reinterpret_cast<const char*>(sqlite3_column_text(audit_statement, 0));
+    assert(quarantined_action && std::string(quarantined_action) == "task.quarantined");
+    assert(sqlite3_step(audit_statement) == SQLITE_DONE);
     sqlite3_finalize(audit_statement);
     assert(sqlite3_close(audit_database) == SQLITE_OK);
 
