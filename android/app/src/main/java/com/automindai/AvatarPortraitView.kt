@@ -1,0 +1,138 @@
+package com.automindai
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Movie
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.os.SystemClock
+import android.util.AttributeSet
+import android.view.View
+import kotlin.math.max
+
+/**
+ * Local Android 2D avatar renderer.
+ *
+ * Classic style uses the supplied portrait and a four-frame mouth sprite while
+ * speaking. Tech style plays the supplied looping GIF. No network or 3D runtime
+ * is required for this fallback renderer.
+ */
+class AvatarPortraitView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
+
+    enum class Style { CLASSIC, TECH }
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val portrait: Bitmap? =
+        BitmapFactory.decodeResource(resources, R.drawable.assistant_portrait)
+    private val speakingStrip: Bitmap? =
+        BitmapFactory.decodeResource(resources, R.drawable.assistant_portrait_speaking)
+    private val techMovie: Movie? = runCatching {
+        resources.openRawResource(R.raw.assistant_portrait_tech).use { Movie.decodeStream(it) }
+    }.getOrNull()
+
+    private var animationStartedAt = SystemClock.uptimeMillis()
+
+    var activity: String = AvatarPortraitMotion.IDLE
+        set(value) {
+            val normalized = AvatarPortraitMotion.normalizeActivity(value)
+            if (field == normalized) return
+            field = normalized
+            animationStartedAt = SystemClock.uptimeMillis()
+            invalidate()
+        }
+
+    var style: Style = Style.CLASSIC
+        private set
+
+    fun setPortraitStyle(next: Style) {
+        if (style == next) return
+        style = next
+        animationStartedAt = SystemClock.uptimeMillis()
+        contentDescription = when (next) {
+            Style.CLASSIC -> "Классический 2D-портрет AutoMindAI"
+            Style.TECH -> "Анимированный технологический 2D-портрет AutoMindAI"
+        }
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (width <= 0 || height <= 0) return
+
+        val elapsed = (SystemClock.uptimeMillis() - animationStartedAt).coerceAtLeast(0L)
+        if (style == Style.TECH && techMovie != null) {
+            drawTechMovie(canvas, elapsed)
+            if (isShown) postInvalidateDelayed(33L)
+            return
+        }
+
+        val strip = speakingStrip
+        if (activity == "speaking" && strip != null && strip.width >= 4) {
+            val frameWidth = strip.width / FRAME_COUNT
+            val frame = AvatarPortraitMotion.frameIndex(elapsed, FRAME_COUNT, FRAMES_PER_SECOND)
+            val source = Rect(frame * frameWidth, 0, (frame + 1) * frameWidth, strip.height)
+            drawBitmapCrop(canvas, strip, source)
+            if (isShown) postInvalidateDelayed(FRAME_INTERVAL_MS)
+            return
+        }
+
+        val still = portrait ?: speakingStrip
+        if (still != null) {
+            drawBitmapCrop(canvas, still, Rect(0, 0, still.width, still.height))
+        } else {
+            canvas.drawColor(0xff172333.toInt())
+        }
+    }
+
+    private fun drawTechMovie(canvas: Canvas, elapsedMs: Long) {
+        val movie = techMovie ?: return
+        val movieWidth = movie.width().coerceAtLeast(1)
+        val movieHeight = movie.height().coerceAtLeast(1)
+        val duration = movie.duration().coerceAtLeast(1)
+        movie.setTime((elapsedMs % duration).toInt())
+
+        val scale = max(width.toFloat() / movieWidth, height.toFloat() / movieHeight)
+        val drawnWidth = movieWidth * scale
+        val drawnHeight = movieHeight * scale
+        val left = (width - drawnWidth) / 2f
+        val top = (height - drawnHeight) / 2f
+
+        canvas.save()
+        canvas.clipRect(0, 0, width, height)
+        canvas.translate(left, top)
+        canvas.scale(scale, scale)
+        movie.draw(canvas, 0f, 0f, paint)
+        canvas.restore()
+    }
+
+    private fun drawBitmapCrop(canvas: Canvas, bitmap: Bitmap, source: Rect) {
+        val sourceWidth = source.width().coerceAtLeast(1)
+        val sourceHeight = source.height().coerceAtLeast(1)
+        val scale = max(width.toFloat() / sourceWidth, height.toFloat() / sourceHeight)
+        val drawnWidth = sourceWidth * scale
+        val drawnHeight = sourceHeight * scale
+        val destination = RectF(
+            (width - drawnWidth) / 2f,
+            (height - drawnHeight) / 2f,
+            (width + drawnWidth) / 2f,
+            (height + drawnHeight) / 2f
+        )
+        canvas.save()
+        canvas.clipRect(0, 0, width, height)
+        canvas.drawBitmap(bitmap, source, destination, paint)
+        canvas.restore()
+    }
+
+    companion object {
+        private const val FRAME_COUNT = 4
+        private const val FRAMES_PER_SECOND = 8
+        private const val FRAME_INTERVAL_MS = 1000L / FRAMES_PER_SECOND
+    }
+}
