@@ -222,6 +222,7 @@ android/app/src/main/java/com/automindai/speech/SpeechEngineGateway.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageActivity.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageBackupCoordinator.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageManager.kt
+android/app/src/main/res/values-v27/styles.xml
 android/app/src/main/res/values/colors.xml
 android/app/src/main/res/values/ids.xml
 android/app/src/main/res/values/styles.xml
@@ -458,6 +459,7 @@ docs/ANDROID_AUDIT_2026-12-26.md
 docs/ANDROID_AVATAR_INTEGRATION_RU.md
 docs/ANDROID_BRANCH_RECONCILIATION_2026-12-26.md
 docs/ANDROID_BRIDGE_PLAN_RU.md
+docs/ANDROID_BUILD_RECONCILIATION_2027-01-01_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_EMBEDDED_LLAMA_CPP.md
 docs/ANDROID_FILE_INTEGRITY.md
