@@ -1,54 +1,50 @@
-# AutoMindAI 0.4.0 — итоговый integration/build gate
+# AutoMindAI — итоговая интеграция и проверка сборок
 
 Дата проверки: 1 января 2027 года.
 Интеграционная ветка: `integration/final-reconcile-20270101`.
-Проверенный исходный commit до обновления этого отчёта:
-`42db9e644266cbfb56c35ee48a6256e5b1a98b4b`.
-Базовая release main: `dd5eb1d2be66b46693d65dd00df60ec841da8c38`.
-Общая main до отдельного fast-forward не изменялась.
+Исходная локальная `main`: `dd5eb1d2be66b46693d65dd00df60ec841da8c38`.
+Резервная ветка до интеграции: `safety/main-pre-merge-20261231`.
+Проверенный кодовый коммит: `cecc4753b91e717c6814e7ba03e21b32b5d0c083`.
+До завершения финального fast-forward изменения в `main` не вносились.
 
-## Состав объединения
+## Что объединено
 
-- Stage44 Android 0.4.0 source overlay и защищённые Qwen3 migration gates.
-- Stage46 DurableSyncQueue: защита от traversal через symlink ancestors; сохранены retry/reconciliation контракты.
-- DevAgent RuntimeControl: повтор Enqueue с теми же ID/payload/priority идемпотентен; конфликт содержимого или приоритета отклоняется.
-- Android 2D portrait renderer: классический портрет, 4-frame mouth sprite при speaking, Tech GIF style с локальными ресурсами.
-- Существующий 3D AvatarRelay/WSS и UE5 companion сохранены: Android продолжает отправлять avatar state и speech events; мобильный APK не содержит UE5 runtime.
-- Android build-ticket и artifact registry hooks привязаны к реальным package tasks, а не только к aggregate assemble tasks.
-- Устранены Kotlin/API lint blockers: импорт QwenDownloadPresentation, thermal API 29 guard, API-27 theme resource qualifier, ограниченные persistable SAF permissions, лишняя null-проверка KnowledgeNoteStore.
+- Android 0.4.0: исправлены отложенная регистрация Gradle-задач, обработка APK build tickets, Qwen download status UI, удаление заметок, thermal API guard, Android resource qualifiers и SAF persistable permissions. Артефакты проверяются по исходной ревизии и SHA-256.
+- Локальный Android 2D portrait: Classic portrait, анимация рта во время речи, Tech GIF, переключение стиля и связь с состояниями listening/thinking/speaking/error. Существующий WSS/UE5 relay для 3D-состояний сохранён.
+- Desktop Qt/QML avatar: bridge экспортирует pupil dilation и gaze yaw/pitch; основной и компактный 3D-виджеты получают eye, face и tongue channels. Исправлен знак вертикального gaze.
+- UE5 companion test avatar: добавлен `UMhrExpressionRuntimeComponent`, подключённый к существующему `AvatarFaceAnimationComponent`, с входом `CompanionMhr72` и режимом `MhrNativeShapeKeys`. Старые avatar-state/speech subscriptions сохранены. Face mesh остаётся назначаемым в Blueprint.
+- Stage46 durable sync: защита путей очереди от symlink-ancestor traversal; retry/reconciliation контракты сохранены.
+- DevAgent: повторный Enqueue с одинаковыми ID/payload/priority идемпотентен; конфликтующие данные отклоняются.
+- Обновлены регрессионные контракты и `FILE_MANIFEST.txt` (2629 путей).
 
-## Проверки на сервере
+## Результаты проверок
 
-- CMake Release/Ninja: 337/337 build steps.
-- CTest: 131/131 PASS, 0 FAIL.
+- CMake Release/Ninja: полная сборка — 337/337 build steps.
+- CTest после окончательных изменений: 131/131 PASS, 0 failures.
+- Python: 828 passed, 2 warnings, 116 subtests passed. Предупреждения: установленная связка Starlette/httpx deprecated и тест намеренно создаёт ZIP с повторяющейся записью.
 - Android Gradle `:app:verifyAndPublishDebugApkArtifact`: BUILD SUCCESSFUL.
 - Android `:app:testDebugUnitTest`: 144 tests, 0 failures, 0 errors, 0 skipped.
-- Android lint: 0 errors, 95 warnings. Warnings включают deprecated Android Movie API для совместимого GIF renderer, Locale constructor и TRIM_MEMORY_RUNNING_LOW; они не блокируют gate.
-- Python focused tests: 30 PASS (4 portrait presentation contract + 26 artifact registry).
-- FILE_MANIFEST: current.
-- Git worktree: clean до добавления этого отчёта.
-- APK ZIP integrity: PASS.
-- APK signature: apksigner v2 verification PASS (Android Debug certificate).
-- Package: `com.automindai`, `versionName=0.4.0`, `versionCode=4`, `minSdk=26`, `targetSdk=36`.
-- Native libraries packaged for `arm64-v8a` and `x86_64`.
+- Android lint: 0 errors, 95 warnings. Среди предупреждений — локализация текстов (`SetTextI18n`) и устаревшие Android API; сборку они не блокируют.
+- Android APK packaging: `arm64-v8a` и `x86_64`; `tools/qa/check_apk.py` прошёл.
+- Android APK signature: `apksigner verify` — PASS, v2 debug signature.
+- `python3 tools/update_file_manifest.py --check`: PASS; `git diff --check`: PASS.
 
-## Текущий Debug APK
+## Android Debug APK 0.4.0
 
-- File: `android/app/build/outputs/apk/debug/app-debug.apk`
-- Size: 12,876,318 bytes.
+- Package: `com.automindai`.
+- `versionName=0.4.0`, `versionCode=4`, `minSdk=26`, `targetSdk=36`.
+- DEX: 8; ABI: `arm64-v8a`, `x86_64`.
+- Размер: 12,876,318 bytes.
 - SHA-256: `4ecef83c743eb3a2c3fd35feb26a02e39deb63c734f00ce5b5b3b9a6c16c5627`.
-- Artifact registry: `/tmp/automindai-final-registry-20270101/registry.json`.
-- Registry state: `publication=current`, `validation=passed`.
-- Artifact ID: `android-debug-apk-0.4.0-4ecef83c743eb3a2-af6e49a5`.
-- Registered source revision: `42db9e644266cbfb56c35ee48a6256e5b1a98b4b`.
+- Файл: `android/app/build/outputs/apk/debug/app-debug.apk`.
+- Реестр артефактов: `/tmp/automindai-final-registry-20270101/registry.json`; итоговый Gradle verify/publish обновляет `source_revision`, `validation` и `current` по финальному коммиту.
 
-## Открытые release gates
+## Что не удалось проверить в этой серверной среде
 
-- APK не устанавливался и не запускался на физическом Android устройстве.
-- Android instrumentation tests не выполнялись.
-- Qwen3 GGUF local inference, реальное потребление RAM, температура, latency и устойчивость длительного запуска не проверены на телефоне.
-- Release APK/AAB, production signing и публикация в Play Store не выполнялись.
-- Desktop Qt GUI/Qt Quick target отключён в этой среде: Qt 6.2+ с Qt Network отсутствует. Дополнительные Qt eye-gaze bridge изменения остаются отдельным кандидатом до полноценной Qt сборки и тестов.
-- UE5 Editor/runtime integration и multi-day soak не проверены.
+- Qt GUI/Qt Quick target отключён: в окружении нет Qt 6.2+ с Qt Network. Для bridge/QML выполнены статические контрактные проверки и C++-тесты, но не полноценная компиляция/запуск desktop GUI.
+- UE5 Editor/toolchain в среде отсутствует. MHR runtime component подключён и проверен статическим контрактом; реальная UBT/UHT-сборка, Blueprint assignment проверенного face mesh и визуальный runtime не проверялись.
+- Debug APK не устанавливался и не запускался на физическом Android устройстве; instrumentation tests не выполнялись.
+- Локальный Qwen3 inference, реальное потребление RAM/температура/latency и длительный soak не измерялись на телефоне.
+- Release APK/AAB, production signing и Play Store publication не выполнялись. Текущий APK подписан debug-ключом и предназначен для тестирования.
 
-Этот gate подтверждает локальную сборку Debug APK и серверные тесты, но не объявляет Android 0.4.0 production-ready. Fast-forward в локальную серверную main разрешён только как интеграция исходников для дальнейшей разработки; это не production deployment и не release. Не создавать release tag, не публиковать production APK/AAB и не включать production signing до проверки физического устройства, локального Qwen3 inference и остальных открытых gate.
+Эта проверка подтверждает серверную сборку доступных targets и прохождение перечисленных тестов, но не объявляет Android 0.4.0 production-ready. Перед релизом нужны проверка на физическом устройстве, Qt/UE5 сборки в соответствующих SDK-средах и production signing.
