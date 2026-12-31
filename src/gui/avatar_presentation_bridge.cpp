@@ -6,6 +6,8 @@
 
 #include <QStringList>
 
+#include <algorithm>
+
 using automind::avatar::Activity;
 using automind::avatar::Emotion;
 
@@ -95,6 +97,27 @@ float AvatarPresentationBridge::eyeBlinkLeft() const {
 }
 float AvatarPresentationBridge::eyeBlinkRight() const {
     return eyeGazeController_.state().blink_right;
+}
+float AvatarPresentationBridge::pupilDilate() const {
+    // Convert the eye controller's normalized pupil diameter into the
+    // renderer's [0,1] dilation control.
+    constexpr float minimumDiameter = 0.28F;
+    constexpr float maximumDiameter = 0.82F;
+    const float diameter = eyeGazeController_.state().pupil_diameter;
+    return std::clamp((diameter - minimumDiameter) / (maximumDiameter - minimumDiameter),
+                      0.0F, 1.0F);
+}
+float AvatarPresentationBridge::gazeYaw() const {
+    const auto& gaze = eyeGazeController_.state();
+    constexpr float maximumYawDegrees = 25.0F;
+    const float averageYaw = (gaze.left_yaw_degrees + gaze.right_yaw_degrees) * 0.5F;
+    return std::clamp(averageYaw / maximumYawDegrees, -1.0F, 1.0F);
+}
+float AvatarPresentationBridge::gazePitch() const {
+    const auto& gaze = eyeGazeController_.state();
+    constexpr float maximumPitchDegrees = 15.0F;
+    const float averagePitch = (gaze.left_pitch_degrees + gaze.right_pitch_degrees) * 0.5F;
+    return std::clamp(averagePitch / maximumPitchDegrees, -1.0F, 1.0F);
 }
 float AvatarPresentationBridge::browDownLeft() const { return controller_.state().face.brow_down_left; }
 float AvatarPresentationBridge::browDownRight() const { return controller_.state().face.brow_down_right; }

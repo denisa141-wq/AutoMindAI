@@ -239,7 +239,7 @@ Item {
                             source: "#Sphere"
                             position: Qt.vector3d(
                                 modelData * 29 + root.gazeYaw * 6 + root.gazeOffset,
-                                47 + root.gazePitch * 4,
+                                47 - root.gazePitch * 4,
                                 64)
                             visible: Math.max(root.blinkAmount, root.eyeBlinkLeft, root.eyeBlinkRight) < 0.82
                             scale: Qt.vector3d(
@@ -256,7 +256,7 @@ Item {
                             source: "#Sphere"
                             position: Qt.vector3d(
                                 modelData * 29 + root.gazeYaw * 6 + root.gazeOffset,
-                                47 + root.gazePitch * 4,
+                                47 - root.gazePitch * 4,
                                 66)
                             visible: Math.max(root.blinkAmount, root.eyeBlinkLeft, root.eyeBlinkRight) < 0.82
                             scale: Qt.vector3d(

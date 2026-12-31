@@ -43,3 +43,34 @@ def test_portrait_motion_contract_is_bounded_and_tested():
     assert '"speaking"' in source
     assert "coerceAtLeast(0L)" in source
     assert "frameIndexRejectsInvalidAnimationParameters" in tests
+
+
+def test_desktop_avatar_exposes_eye_gaze_state_to_qml():
+    header = (ROOT / "src/gui/avatar_presentation_bridge.hpp").read_text(encoding="utf-8")
+    implementation = (ROOT / "src/gui/avatar_presentation_bridge.cpp").read_text(encoding="utf-8")
+    qml = (ROOT / "qml/Main.qml").read_text(encoding="utf-8")
+
+    for name in ("pupilDilate", "gazeYaw", "gazePitch"):
+        assert f"Q_PROPERTY(float {name} READ {name} NOTIFY stateChanged)" in header
+        assert f"float AvatarPresentationBridge::{name}() const" in implementation
+        assert f'property: "{name}"; value: avatarController.{name}' in qml
+    avatar3d = (ROOT / "qml/Avatar3D.qml").read_text(encoding="utf-8")
+    assert "47 - root.gazePitch * 4" in avatar3d
+    assert "47 + root.gazePitch * 4" not in avatar3d
+
+
+def test_compact_dock_3d_avatar_receives_the_same_face_and_tongue_channels():
+    qml = (ROOT / "qml/Main.qml").read_text(encoding="utf-8")
+    start = qml.index('id: dockAvatarLoader')
+    end = qml.index('AvatarPreview {', start)
+    dock = qml[start:end]
+
+    required = (
+        "eyeBlinkLeft", "eyeBlinkRight", "pupilDilate", "gazeYaw", "gazePitch",
+        "browDownLeft", "browDownRight", "browInnerUpLeft", "browInnerUpRight",
+        "mouthSmileLeft", "mouthSmileRight", "mouthFrownLeft", "mouthFrownRight",
+        "jawOpen", "mouthPucker", "cheekPuffLeft", "cheekPuffRight",
+        "tongueOut", "tongueUp", "tongueDown", "tongueCurl",
+    )
+    for channel in required:
+        assert f'property: "{channel}"' in dock, f"dock avatar is missing {channel}"
