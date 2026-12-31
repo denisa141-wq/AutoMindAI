@@ -47,17 +47,22 @@
 - Исправление первичной гонки: процесс с одним и тем же `/tmp/automindai-developer-agent-test` мог удалить SQLite journal другого процесса.
 - Отдельный DevAgent local main: `8b3c0ef` и `7e2f036`.
 
-## Подтверждённые проверки до слияния свежих параллельных веток
+## Подтверждённые проверки
 
-- Python: **846 passed**, **116 subtests passed**, один ожидаемый `zipfile` warning для duplicate-name rejection fixture.
-- Основной AutoMindAI C++/Qt Release: **117/117 CTest**; два одновременно запущенных полных CTest набора завершились с кодом 0.
-- Standalone DevAgent Release: все 70 Ninja build steps прошли; **26/26 CTest**. Два одновременных полных CTest запуска прошли.
-- Embedded DevAgent Release: все 70 build steps прошли; **26/26 CTest**. Два параллельных CTest запуска стартовали после синхронизации, результаты фиксируются отдельно перед коммитом.
-- Android Qwen4 Kotlin unit tests/APK ещё не прошли Gradle gate на новой машине: предыдущий Gradle вызов остановился на отсутствии `ANDROID_HOME` в окружении. Gradle 9.9.4 уже скачан. SDK install/reinstall продолжается в отдельной агентской операции; не следует запускать второй sdkmanager в тот же `/opt/android-sdk` одновременно.
+- Python: **846 passed**, **116 subtests passed**. После слияния ветки `2e74dcb4` повторный прогон завершился без предупреждений.
+- Основной AutoMindAI C++/Qt Release: **117/117 CTest** после Qwen4-Max model ID, исправления provider response parser, синхронизации embedded DevAgent tests и Qt user-settings isolation.
+- Два одновременно запущенных полных CTest набора основного AutoMindAI прошли по **117/117** каждый.
+- Standalone DevAgent Release: все 70 Ninja build steps прошли; **26/26 CTest**. Два одновременных полных CTest запуска прошли по **26/26** каждый.
+- Embedded DevAgent Release: все 70 build steps прошли; **26/26 CTest**. После синхронизации всех 18 test files с standalone DevAgent два одновременных CTest запуска прошли по **26/26** каждый.
+- `FILE_MANIFEST.txt`: `python3 tools/update_file_manifest.py --check` — актуален. `git diff --check` пройден до коммитов.
+- Qt user-settings isolation (`f54797f0`) включена в историю main: backup/profile/artifact registry overrides хранятся отдельно в `QStandardPaths::AppConfigLocation`; packaged `config/default.ini` остаётся источником defaults и не перезаписывается пользовательскими настройками. `backup_controller_qt_tests` и `profile_controller_qt_test` прошли в общем наборе 117/117.
+- Mirror cleanup (`2e74dcb4`) включена в main через merge `112f1807`: streamed TemporaryFile закрывается контекстным менеджером; duplicate ZIP warning проверяется явно.
+- Android Qwen4 Kotlin unit tests/APK ещё не прошли Gradle gate. Gradle 9.9.4 скачан; предыдущий Gradle вызов показал, что `ANDROID_HOME` не был передан в его окружение. Закреплённые API 37.0 / Build Tools 37.0 / NDK 27.2 переустанавливаются отдельным SDK Manager процессом; до его завершения не запускается второй SDK Manager в `/opt/android-sdk`.
 - Реальный запрос Qwen4 не выполнялся: необходим пользовательский Workspace ID и API key Singapore. Секреты в репозитории и тестовых данных не создавались.
 - Физическая установка APK и проверка на реальном Android-устройстве не выполнены.
 
-## Ветки других агентов, ожидающие объединения
+## Слияния параллельных агентов
 
-- `integration/qt-user-settings-isolation-20270101` (`f54797f0`) переносит per-user Qt backup/profile/artifact registry overrides в `QStandardPaths::AppConfigLocation`, больше не переписывая packaged `config/default.ini`. Изменение проверено агентом отдельным Release build/Qt tests, но требует объединения и повторной проверки в текущей main.
-- Root mirror `local-mirror/main` содержит `2e74dcb4`, который закрывает streamed TemporaryFile handles в Termux inspector tests и проверяет предупреждение дублирующей ZIP-записи. В активной main эта ветка ещё не объединена; содержимое файлов проверяется/сливается без удаления агентской истории.
+- `integration/qt-user-settings-isolation-20270101` (`f54797f0`) включена в `main` как родитель Qwen4-коммита `e2dc4cde`. Её изменения per-user Qt settings сохранены.
+- `local-mirror/main` с коммитом `2e74dcb4` объединена локально в `main` коммитом `112f1807`. Сохранены изменения Termux inspector temporary-file cleanup и ZIP duplicate warning assertion.
+- Root mirror `/home/admin/workspace/AutoMindAI` локально fast-forward до `112f1807`; commit и tree совпадают с основной рабочей копией. GitHub remote не использовался.
