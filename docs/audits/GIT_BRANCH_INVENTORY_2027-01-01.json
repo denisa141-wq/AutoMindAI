@@ -1,0 +1,2303 @@
+{
+  "schema_version": 1,
+  "generated_at": "2027-01-01T03:55:09+0800",
+  "repository": "/home/admin/workspace/AutoMindAI-projects/AutoMindAI",
+  "main": {
+    "commit": "c70ca2873314e18313a0530a8a3f8952c0ffabcf",
+    "branch": "main",
+    "status": "## main...origin/main [领先 34]",
+    "ahead_of_cached_origin_main": 34,
+    "behind_cached_origin_main": 0
+  },
+  "counts": {
+    "local_branches": 23,
+    "remote_tracking_branches": 225,
+    "local_branches_not_ancestor_of_main": 9,
+    "remote_tracking_refs_not_ancestor_of_main": 191,
+    "worktrees": 14,
+    "dirty_worktrees": 3,
+    "stashes": 0,
+    "unreachable_commits": 3
+  },
+  "remote_tracking_cache": {
+    "newest_commit": "2026-12-27T18:45:19+00:00",
+    "oldest_commit": "2026-12-07T05:50:09+00:00",
+    "live_hosting_open_closed_status_checked": false
+  },
+  "branches": [
+    {
+      "name": "backup/final-candidate-pre-full-avatar-20270101",
+      "commit": "b1a7b8b72f131a2f2095cae03c2f60056eb533e3",
+      "committed_at": "2027-01-01T01:34:00+08:00",
+      "subject": "merge: apply validated Android 0.4.0 build gate",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 3,
+      "commits_main_ahead": 19
+    },
+    {
+      "name": "backup/final-candidate-pre-mhr-audit-20270101",
+      "commit": "b9fae0105c7ab6e3ecace1d06445ceae3802d558",
+      "committed_at": "2027-01-01T01:44:13+08:00",
+      "subject": "merge: integrate desktop eye gaze and UE MHR runtime",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 4,
+      "commits_main_ahead": 14
+    },
+    {
+      "name": "backup/main-before-branch-inventory-20270101",
+      "commit": "c70ca2873314e18313a0530a8a3f8952c0ffabcf",
+      "committed_at": "2027-01-01T03:22:15+08:00",
+      "subject": "fix(qt): register theme singleton and rebuild speech sprite",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 0
+    },
+    {
+      "name": "backup/main-before-full-reconcile-20261231-191005",
+      "commit": "e21e11254177355373e141a13e1cc9f70dc51ac7",
+      "committed_at": "2027-01-01T02:50:18+08:00",
+      "subject": "fix(qt): support dialogs on Qt 6.2",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 1
+    },
+    {
+      "name": "backup/main-before-qt62-dialog-merge-20270101",
+      "commit": "9dc41a7971c8d8d19dc0f8167d8c74f956573a7a",
+      "committed_at": "2027-01-01T02:03:29+08:00",
+      "subject": "test(android): cover mandatory fresh APK packaging gate",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 2
+    },
+    {
+      "name": "integration/final-candidate-20270101",
+      "commit": "b9fae0105c7ab6e3ecace1d06445ceae3802d558",
+      "committed_at": "2027-01-01T01:44:13+08:00",
+      "subject": "merge: integrate desktop eye gaze and UE MHR runtime",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 4,
+      "commits_main_ahead": 14
+    },
+    {
+      "name": "integration/final-reconcile-20270101",
+      "commit": "acfe6495d196362d5524d35931a3e5d458b7115b",
+      "committed_at": "2027-01-01T01:52:50+08:00",
+      "subject": "docs: record Qt-enabled build and final test suite",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 5
+    },
+    {
+      "name": "integration/full-reconcile-20261231-191005",
+      "commit": "c70ca2873314e18313a0530a8a3f8952c0ffabcf",
+      "committed_at": "2027-01-01T03:22:15+08:00",
+      "subject": "fix(qt): register theme singleton and rebuild speech sprite",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 0
+    },
+    {
+      "name": "integration/sandbox-verified-20270101",
+      "commit": "cfc26e5d9154e9ce52f1e0ec64a308ee1ebab62c",
+      "committed_at": "2027-01-01T01:16:59+08:00",
+      "subject": "fix(devagent): make runtime control enqueue idempotent",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 25
+    },
+    {
+      "name": "integration/stage46-parallel-devagent-20270101",
+      "commit": "95835c9fd7b39c70fda13b06d36bf587db507169",
+      "committed_at": "2027-01-01T01:20:41+08:00",
+      "subject": "docs(integration): record Stage46 and parallel DevAgent merge results",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 5,
+      "commits_main_ahead": 27
+    },
+    {
+      "name": "integration/unified-server-20270101",
+      "commit": "d12c2f8f36431382307c13b3726fb2fcb28fb6ba",
+      "committed_at": "2027-01-01T00:41:55+08:00",
+      "subject": "docs(integration): record unified source audit and test results",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 31
+    },
+    {
+      "name": "main",
+      "commit": "c70ca2873314e18313a0530a8a3f8952c0ffabcf",
+      "committed_at": "2027-01-01T03:22:15+08:00",
+      "subject": "fix(qt): register theme singleton and rebuild speech sprite",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 0
+    },
+    {
+      "name": "safety/main-pre-merge-20261231",
+      "commit": "dd5eb1d2be66b46693d65dd00df60ec841da8c38",
+      "committed_at": "2027-01-01T01:02:04+08:00",
+      "subject": "chore(manifest): include main reconciliation report",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 27
+    },
+    {
+      "name": "sandbox/android-build-gate-20270101",
+      "commit": "c9d7a096f6256084e22444a3a381943276d15f71",
+      "committed_at": "2027-01-01T01:26:55+08:00",
+      "subject": "fix(android): clear 0.4.0 build and lint gate",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 1,
+      "commits_main_ahead": 27
+    },
+    {
+      "name": "sandbox/android-warning-cleanup-20270101",
+      "commit": "c22e6944b3bb1a8bcac2638919af12e748bd34e0",
+      "committed_at": "2027-01-01T01:25:58+08:00",
+      "subject": "chore(manifest): include Android build reconciliation files",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 21
+    },
+    {
+      "name": "sandbox/avatar-audit-20270101",
+      "commit": "97036140e2f7eb971388073985517b7b245283b5",
+      "committed_at": "2027-01-01T01:30:26+08:00",
+      "subject": "fix(android): attach artifact hooks to lazy AGP tasks",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 6,
+      "commits_main_ahead": 27
+    },
+    {
+      "name": "sandbox/main-unified-validation-20270101",
+      "commit": "26fd923f6af46323c54510350a4a862ca5875a55",
+      "committed_at": "2027-01-01T00:53:28+08:00",
+      "subject": "Merge branch 'integration/unified-server-20270101' into sandbox/main-unified-validation-20270101",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 29
+    },
+    {
+      "name": "sandbox/qml-qt62-dialog-compat-20270101",
+      "commit": "e8758898c623934a568810bf8a49c0d28f25bb99",
+      "committed_at": "2027-01-01T01:59:04+08:00",
+      "subject": "fix(android): require fresh APK packaging for artifact verification",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 4
+    },
+    {
+      "name": "sandbox/qml-qt62-dialog-compat-main-20270101",
+      "commit": "e21e11254177355373e141a13e1cc9f70dc51ac7",
+      "committed_at": "2027-01-01T02:50:18+08:00",
+      "subject": "fix(qt): support dialogs on Qt 6.2",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 1
+    },
+    {
+      "name": "sandbox/qt-gui-build-fix-20270101",
+      "commit": "7147611d1c94f6f1da142f93ab826cbee0652c89",
+      "committed_at": "2027-01-01T01:40:58+08:00",
+      "subject": "docs: update final test and MHR audit results",
+      "kind": "local",
+      "ancestor_of_main": true,
+      "commits_ahead_of_main": 0,
+      "commits_main_ahead": 9
+    },
+    {
+      "name": "sandbox/reliability-audit-20270101-imported",
+      "commit": "4eb4729e8f6627becd111cd64ac109cbcbd03b66",
+      "committed_at": "2027-01-01T01:14:38+08:00",
+      "subject": "fix(devagent): make runtime control enqueue idempotent",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 1,
+      "commits_main_ahead": 27
+    },
+    {
+      "name": "sandbox/runtime-control-idempotency-20270101",
+      "commit": "4eb4729e8f6627becd111cd64ac109cbcbd03b66",
+      "committed_at": "2027-01-01T01:14:38+08:00",
+      "subject": "fix(devagent): make runtime control enqueue idempotent",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 1,
+      "commits_main_ahead": 27
+    },
+    {
+      "name": "sandbox/stage46-reliability-20270101",
+      "commit": "502d20e52a2dbc9fe3ea9f3febdf764239b5bdfe",
+      "committed_at": "2027-01-01T01:14:59+08:00",
+      "subject": "fix(sync): reject symlink ancestors in durable queue paths",
+      "kind": "local",
+      "ancestor_of_main": false,
+      "commits_ahead_of_main": 1,
+      "commits_main_ahead": 27
+    },
+    {
+      "name": "origin/anatomy/full-skeleton-source-audit",
+      "commit": "2d3ff540f6e781c79bc946aa03d6641f9e8eff65",
+      "committed_at": "2026-12-16T00:29:32+02:00",
+      "subject": "docs(anatomy): document BoneHub skull and phalanx limits",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/anatomy/measurement-only-skull-preflight",
+      "commit": "43566d211b2de7fe324867d5571b8714e54e70f7",
+      "committed_at": "2026-12-16T00:37:03+02:00",
+      "subject": "docs(skull): record topology warnings",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/anatomy/rebased-reference-audit",
+      "commit": "e71d4199eabf639f83242d86f7ef40dd1bf92c3e",
+      "committed_at": "2026-12-16T00:22:24+02:00",
+      "subject": "fix(anatomy): regenerate tracked source manifest exactly",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/anatomy/skull-jaw-calibration-blocker",
+      "commit": "ecf0d078b84b48b0f060f968905a38d5d6d9d2bd",
+      "committed_at": "2026-12-16T00:30:15+02:00",
+      "subject": "chore(skull): regenerate source manifest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/android/runtime-telemetry-monitor-2026-12-22",
+      "commit": "a71704b57a8d618d0ca4b0e57ce8ced72f59b456",
+      "committed_at": "2026-12-25T00:28:27+02:00",
+      "subject": "Handle unavailable Android PowerManager in runtime monitor",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/architecture/full-windows-android-feature-parity",
+      "commit": "bf149cc62418d028fec542b85b1e3bd4c74f0bae",
+      "committed_at": "2026-12-20T15:41:22+02:00",
+      "subject": "Update source manifest for platform parity specification",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/audit/mhr-eyes-teeth-tongue-2026-12-23",
+      "commit": "9e9bd7780454f3cc4b1a38dae75d502594d453ef",
+      "committed_at": "2026-12-23T16:58:36+02:00",
+      "subject": "docs(mhr): audit eyes teeth and tongue runtime coverage",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/audit/mhr-foot-skin-influences",
+      "commit": "232885cab9f2d3eb6f939a39e6d658c475efb127",
+      "committed_at": "2026-12-15T07:33:49+02:00",
+      "subject": "Run MHR skin influence audit contract tests in Blender workflow",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/audit/mhr-foot-skin-influences-mainline",
+      "commit": "1dea2481e3680d2ffa0eb24be233ca7688b3036e",
+      "committed_at": "2026-12-15T07:44:28+02:00",
+      "subject": "Add read-only MHR foot skin influence audit",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/avatar/facial-features-nose-ears-lips-brows",
+      "commit": "e74c48c5b11ac78e0a3dd4f0c68fde5c7f0c08b9",
+      "committed_at": "2026-12-17T09:37:21+02:00",
+      "subject": "Correct jaw probe axis labels and safe Blender cleanup",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/codex-automindai-fix-2026-12-08",
+      "commit": "654e4632c2c1d6c1348360cc6ec0a4d891d1b3a7",
+      "committed_at": "2026-12-07T05:50:09+00:00",
+      "subject": "Integrate AutoMindAI AI modules 0.12.0-0.26.1",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/codex-automindai-fix-after-concurrency-2026-12-08",
+      "commit": "ec3fb17b303e19ed8fa2a4bea5df7dfc89d110c7",
+      "committed_at": "2026-12-08T18:18:47+02:00",
+      "subject": "test(ai): cover history reset during blocked generation",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/codex-automindai-fix-after-mode-routing-2026-12-08",
+      "commit": "71bdebc3a64aa705ddcc79cf793e567611e9c5f1",
+      "committed_at": "2026-12-08T18:17:46+02:00",
+      "subject": "docs: record verified Windows and Linux CI results",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/codex-automindai-fix-mode-routing-2026-12-08",
+      "commit": "62484ab397a97c2c6f7663506a1edb0a3f2f5863",
+      "committed_at": "2026-12-08T18:13:46+02:00",
+      "subject": "test(ai): cover conversation mode switching and override",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/codex-automindai-fix-post-import-2026-12-08",
+      "commit": "cd47ee2819cf437d1b7c13666d62eb84f5e149e6",
+      "committed_at": "2026-12-08T16:12:18+00:00",
+      "subject": "Integrate AutoMindAI AI modules 0.12.0-0.26.1",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/codex-automindai-fix-pre-integration-2026-12-08",
+      "commit": "271b2bf12579a9ed8f6b61ef03da2c839254ae62",
+      "committed_at": "2026-12-08T18:09:37+02:00",
+      "subject": "docs: replace obsolete test report with branch-specific status",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/codex-automindai-fix-pre-workflow-isolation-2026-12-08",
+      "commit": "ef5a92395e52798a4b0b424e836c21fd4b62a154",
+      "committed_at": "2026-12-08T18:22:40+02:00",
+      "subject": "docs: record concurrency hardening verification",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/export-all-git-refs-2026-12-18",
+      "commit": "b68f87820df940332e27d49a9709015e82aa9b2c",
+      "committed_at": "2026-12-18T23:22:01+02:00",
+      "subject": "fix(backup): verify bundle from mirror repository",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/pre-audit-optimization-2026-12-07",
+      "commit": "1789043a8c7fe7bf24fc672df2d82d5cd00256ba",
+      "committed_at": "2026-12-07T08:32:04+02:00",
+      "subject": "Prepare AutoMindAI 0.27.0 milestone",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/backup/pre-manifest-fix-2026-12-12",
+      "commit": "c1366f00ff06dd11ec74bcb6d7f753fddf313314",
+      "committed_at": "2026-12-12T01:36:58+02:00",
+      "subject": "Run head geometry contract test in avatar CI",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/pre-merge-pr4-2026-12-07",
+      "commit": "9442906102b8867d0d27d0f56e4e61ece214981a",
+      "committed_at": "2026-12-07T08:13:57+02:00",
+      "subject": "Remove aggregate initialization warnings from HTTP response",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/pre-merge-pr5-2026-12-07",
+      "commit": "927c6a40f38c54f31ad62f3d75e28ac4f19889f7",
+      "committed_at": "2026-12-07T08:21:30+02:00",
+      "subject": "Add AI provider endpoint and model defaults",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/pre-merge-pr6-2026-12-07",
+      "commit": "4ca5284242a93bac3798259cde4dae29c37ddbf8",
+      "committed_at": "2026-12-07T08:27:15+02:00",
+      "subject": "Add AI chat configuration and scope guide",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/pre-skeleton-stage1-2026-12-12",
+      "commit": "06e11f98615b257f5eedf815fa1f4c782ef57a43",
+      "committed_at": "2026-12-12T01:43:34+02:00",
+      "subject": "Fix source manifest ordering for CI validation",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/backup/server-sync-before-replace-20261227T182359Z",
+      "commit": "75e1de8e19566825b2ad365a0df36cbcbfcc485f",
+      "committed_at": "2026-12-26T01:20:05+02:00",
+      "subject": "Harden dependency artifact URL host validation (#512)",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/chore/blender-5.3.1-production",
+      "commit": "9cf13cd41cd54cd9cb847b04b2235a64ee7b41d5",
+      "committed_at": "2026-12-19T14:28:27+02:00",
+      "subject": "Mark Blender 4.2.23 compatibility check as non-blocking",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/ci/ue56-native-validation",
+      "commit": "f2cdac8697a5014e7bdc186753ba783777bb8c9d",
+      "committed_at": "2026-12-15T17:11:42+02:00",
+      "subject": "Trigger UE 5.6 native validation workflow",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/cleanup/retire-legacy-66bone-generator",
+      "commit": "7ddec637e9170159275497b668598998252c1736",
+      "committed_at": "2026-12-14T08:03:00+02:00",
+      "subject": "Refresh source manifest after retiring legacy rig pipeline",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/ai-chat-integration-2026-12",
+      "commit": "927c6a40f38c54f31ad62f3d75e28ac4f19889f7",
+      "committed_at": "2026-12-07T08:21:30+02:00",
+      "subject": "Add AI provider endpoint and model defaults",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/android-avatar-document-import",
+      "commit": "79ce228bafeb675639c4c981f9090ac84b4571f7",
+      "committed_at": "2026-12-07T17:23:14+02:00",
+      "subject": "test(gltf): cover invalid bufferView references",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/codex/audit-hardening-2026-12",
+      "commit": "9442906102b8867d0d27d0f56e4e61ece214981a",
+      "committed_at": "2026-12-07T08:13:57+02:00",
+      "subject": "Remove aggregate initialization warnings from HTTP response",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/audit-optimization-0.28.0",
+      "commit": "f86536f062d90e15e836eb7a888b09ee099abd36",
+      "committed_at": "2026-12-07T08:46:47+02:00",
+      "subject": "Enable Qt regression test under default CTest configuration",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/automindai-fix",
+      "commit": "704aaa3ac16bb024b65c17ca50c82e224872cad0",
+      "committed_at": "2026-12-21T22:03:46+02:00",
+      "subject": "docs: add mandatory development quality gates",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/avatar-appearance-gif-preview",
+      "commit": "f3319a0c65dd80e100c78319607ed82d6bba0872",
+      "committed_at": "2026-12-07T21:35:28+02:00",
+      "subject": "Trigger avatar validation for 24-frame preview",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/avatar-glb-model-loading",
+      "commit": "6d9609ec117306f0b8da4926cf3c5586a0f89317",
+      "committed_at": "2026-12-07T17:28:48+02:00",
+      "subject": "Merge pull request #16 from denisa141-wq/codex/avatar-model-profile-setting",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/codex/avatar-model-load-status",
+      "commit": "fba929675440ceec142e9c659b097323ee621111",
+      "committed_at": "2026-12-07T17:29:05+02:00",
+      "subject": "Merge pull request #18 from denisa141-wq/codex/android-avatar-document-import",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/avatar-model-profile-setting",
+      "commit": "e19576dbacc597271095812aabc3d6a4f0f4cfbf",
+      "committed_at": "2026-12-07T17:28:56+02:00",
+      "subject": "Merge pull request #17 from denisa141-wq/codex/avatar-model-load-status",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/codex/avatar-qt-bridge-0.28.0",
+      "commit": "19300b129136caa0496579f7b40e64715adeb88a",
+      "committed_at": "2026-12-07T18:05:15+02:00",
+      "subject": "Add automatic avatar emotion classifier",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/avatar-rig-contract-0.29.0",
+      "commit": "496884efbb51982a1b1e95c5f9f26561ea7b17b7",
+      "committed_at": "2026-12-07T18:14:48+02:00",
+      "subject": "Fix shared morph target fixture mutation in validator tests",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/avatar-runtime-status-0.30.0",
+      "commit": "f6aa1a5334a7b7741de6d6001f0f7337512104a5",
+      "committed_at": "2026-12-07T18:38:00+02:00",
+      "subject": "Show 3D avatar runtime loading status",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/blender-avatar-glb-ci",
+      "commit": "a43dfcad61007b49b265162f3f5448788e0f0340",
+      "committed_at": "2026-12-07T19:22:36+02:00",
+      "subject": "Install NumPy required by Blender glTF exporter",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/elm327-client-recovery",
+      "commit": "c86b5e5695ccedaf40d7b18d0f56a5376e9ba1ed",
+      "committed_at": "2026-12-07T10:02:45+02:00",
+      "subject": "Correct fake ELM response framing in client tests",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/fix-elm327-client-tests",
+      "commit": "e28d3aac486b19dc0cf400a6ac704766920ec957",
+      "committed_at": "2026-12-07T10:37:24+02:00",
+      "subject": "Test case-insensitive ELM327 retry classification",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/harden-isotp-serial-transport",
+      "commit": "d1ceaa62fbc17f38b7d94cbf8cdc7ac91d4b93d1",
+      "committed_at": "2026-12-07T10:24:55+02:00",
+      "subject": "Harden serial_channel.cpp",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/improve-avatar-eye-morphs",
+      "commit": "0a78160d3e912c9369033a0d047e431fb20c91f1",
+      "committed_at": "2026-12-07T18:43:18+02:00",
+      "subject": "Expose 3D avatar runtime loading status",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/codex/integrate-avatar-3d-preview",
+      "commit": "75bb9730643c3a7c08c928527143a0080936db06",
+      "committed_at": "2026-12-07T17:28:39+02:00",
+      "subject": "Merge pull request #15 from denisa141-wq/codex/avatar-glb-model-loading",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/isotp-transport-foundation",
+      "commit": "0a2e6141ac340b638596076367507512d5a03c16",
+      "committed_at": "2026-12-07T23:06:26+02:00",
+      "subject": "Harden ISO-TP ECU frame binding and serial writes (#13)",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/obd-elm327-hardening",
+      "commit": "c065063ccdba29db59eb49e103229f01f372cfb9",
+      "committed_at": "2026-12-07T09:54:38+02:00",
+      "subject": "Fix diagnostic test line endings",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/obd-supported-pid-bitmap",
+      "commit": "364be9033c48d27e464fdaa2e12e216c5b548c63",
+      "committed_at": "2026-12-07T09:48:00+02:00",
+      "subject": "Correct supported PID bitmap test vectors",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/release-0.27.0-ai-chat-docs",
+      "commit": "4ca5284242a93bac3798259cde4dae29c37ddbf8",
+      "committed_at": "2026-12-07T08:27:15+02:00",
+      "subject": "Add AI chat configuration and scope guide",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/codex/rigged-female-assistant-glb",
+      "commit": "0a78160d3e912c9369033a0d047e431fb20c91f1",
+      "committed_at": "2026-12-07T18:43:18+02:00",
+      "subject": "Expose 3D avatar runtime loading status",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/dependabot/pip/tools/anatomy/tmj_workbench/matplotlib-gte-3.11.2",
+      "commit": "2a79a6af989576fb331000bf777d2ed74690527d",
+      "committed_at": "2026-12-20T08:24:52+00:00",
+      "subject": "Update matplotlib requirement in /tools/anatomy/tmj_workbench",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/diagnostics/raw-fbx-jaw-node-audit",
+      "commit": "b3242456f55c3e839708d5f306d884cacafd3ee6",
+      "committed_at": "2026-12-17T10:36:19+02:00",
+      "subject": "chore: sync source manifest with latest main",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/docs/mhr126-eye-runtime-audit-update-2026-12-23",
+      "commit": "46ed0ce837d6927a49d593f64850cff7f0442e1a",
+      "committed_at": "2026-12-23T19:41:29+02:00",
+      "subject": "docs(mhr): refresh eye runtime and anatomy audit",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/docs/photorealistic-avatar-production-pipeline",
+      "commit": "bc9040ed7cbbdfa971dc0261b0f51dc359df7f84",
+      "committed_at": "2026-12-08T22:47:42+02:00",
+      "subject": "Clarify MetaHuman UE version and distribution licensing",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/docs/qt68-morph-asset-pipeline",
+      "commit": "fa460b622532a872514ddbfdd65f08ec6243e7ec",
+      "committed_at": "2026-12-08T20:30:39+02:00",
+      "subject": "Document Qt 6.8 Balsam facial rig pipeline",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/docs/termux-worker-10s-poll",
+      "commit": "dcc16c903dd66bdc85a74399685d55bded7bde6e",
+      "committed_at": "2026-12-21T17:31:03+02:00",
+      "subject": "docs(termux): document 10-second worker polling",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/docs/ue56-self-hosted-runner-setup",
+      "commit": "a57d307abd9e86b6577554e97fb9f6be80503284",
+      "committed_at": "2026-12-09T20:21:00+02:00",
+      "subject": "docs(ci): document trusted-only UE runner triggers",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/android-embedded-llama-cpp-runtime",
+      "commit": "f15369c47bbe25c82785aa091245f31be7a48865",
+      "committed_at": "2026-12-20T08:40:13+02:00",
+      "subject": "fix(ci): include manifest self-entry required by validator",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/avatar-oral-controls",
+      "commit": "760fccd4c49f1f800ba44cddb21bf52fb64c463e",
+      "committed_at": "2026-12-10T20:36:11+02:00",
+      "subject": "Regenerate source file manifest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/avatar-runtime-morph-contract-2026-12-10",
+      "commit": "592ddd65887643e02810dddbec73971f15065a6a",
+      "committed_at": "2026-12-10T21:05:39+02:00",
+      "subject": "Regenerate source manifest using canonical sorted path order",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/avatar-tongue-morph-asset",
+      "commit": "79adcdc9be173bd2a8ff65b8794a05328459f9c3",
+      "committed_at": "2026-12-10T23:18:46+02:00",
+      "subject": "Fix avatar rig validator for manifest schema v2",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/avatar-tongue-morphs-on-main-2026-12-10",
+      "commit": "28e7056389948e764ed4cb26fb4d91cc112e5b6e",
+      "committed_at": "2026-12-10T23:46:59+02:00",
+      "subject": "Sort new morph metadata tool in source manifest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/backup-ci-smart-validation-2026-12-10",
+      "commit": "dc4787faf0393f083d5f0d1a2194ea278c9a285f",
+      "committed_at": "2026-12-10T18:25:13+02:00",
+      "subject": "ci(android): avoid removed legacy SDK tools package",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feat/backup-key-migration-rotation-2026-12-10",
+      "commit": "9c53450e0ed4bc2eaa527f80a825b2f429f01a03",
+      "committed_at": "2026-12-10T18:43:27+02:00",
+      "subject": "security: create imported DPAPI key without overwrite or temp-path race",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feat/backup-rotation-journal-2026-12-10",
+      "commit": "51ad36628ca26cd0e16db87b032786fc5bd0150b",
+      "committed_at": "2026-12-10T19:32:04+02:00",
+      "subject": "Document exclusive-operation requirement for re-encryption",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feat/backup-rotation-transaction-journal-2026-12-10",
+      "commit": "77cd31f9eb63bb8f90d5426d0d8b7249d3c24cf2",
+      "committed_at": "2026-12-10T23:12:31+02:00",
+      "subject": "Include portable declaration for POSIX rename",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/blender-anatomy-comparison-preview",
+      "commit": "013267d7d936a45a38f73e09a77845345024691d",
+      "committed_at": "2026-12-13T22:19:49+02:00",
+      "subject": "ci(blender): render side-by-side anatomy preview",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/cpp-memory-repository-contract",
+      "commit": "9e5ec692f6856d33c61df3344f34cee281a209a1",
+      "committed_at": "2026-12-24T18:29:50+02:00",
+      "subject": "Introduce structured C++ personal memory repository contract",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/glb-morph-metadata-import",
+      "commit": "00659bcf2c918bbbe3dabcbe82a94a7e695aa0d3",
+      "committed_at": "2026-12-10T23:02:07+02:00",
+      "subject": "Sort and refresh source manifest entries",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/glb-named-morph-adapter",
+      "commit": "9b2575487178fee988b3ea52c5db2be8c3bee66b",
+      "committed_at": "2026-12-10T21:31:43+02:00",
+      "subject": "Document GLB morph adapter integration boundary",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feat/mhr-glb-validator-hardening-stage26",
+      "commit": "6b2b516d1590c5bd527496fc6d5cc8edc172287b",
+      "committed_at": "2026-12-12T21:22:34+02:00",
+      "subject": "Merge pull request #174 from denisa141-wq/feature/avatar-connective-tissue-stage2",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feat/mhr-rig-compatibility-stage30",
+      "commit": "2cd1b1e8f6cecea6237760da355da7e8da336aa2",
+      "committed_at": "2026-12-13T00:53:54+02:00",
+      "subject": "feat(mhr): audit skin weights and bone hierarchy",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/a2f-arkit-to-mhr-provider",
+      "commit": "51a90cbacb2a020ed23dc65096cf25da3d5095b8",
+      "committed_at": "2026-12-17T19:00:32+02:00",
+      "subject": "docs: clarify Audio2Face SDK output and adapter status",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/adaptive-avatar-quality-policy",
+      "commit": "d47ef3ad6d44f829640087be2299e7036f6ae519",
+      "committed_at": "2026-12-09T20:37:37+02:00",
+      "subject": "test(unreal): only roll back quality after an override was applied",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/adaptive-hardware-manager",
+      "commit": "97450a2bd44f9bee22d5e1a384d7c01f9ad7031a",
+      "committed_at": "2026-12-09T19:16:45+02:00",
+      "subject": "feat(hardware): add adaptive capability module",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/adaptive-resource-governor-2026-12",
+      "commit": "76f3eade8b06e23c0764e33b8c043142fc030103",
+      "committed_at": "2026-12-10T11:16:27+02:00",
+      "subject": "Merge pull request #120 from denisa141-wq/feature/ai-resource-task-scheduler-2026-12",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/ai-resource-task-scheduler-2026-12",
+      "commit": "fa59c40e41cb9ca603df942eeed3f61ac81d307f",
+      "committed_at": "2026-12-10T10:25:26+02:00",
+      "subject": "Merge pull request #121 from denisa141-wq/feature/android-hardware-telemetry-contract-2026-12",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/anatomical-auxiliary-armature-builder",
+      "commit": "001f499c6097a4a107b00d0e90db8b7e3d6cc5ae",
+      "committed_at": "2026-12-15T01:10:16+02:00",
+      "subject": "Fix MHR audit workflow path filters for auxiliary anatomy builder",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/anatomical-auxiliary-bones",
+      "commit": "0ed65caf9d1bb7ceb93ae44db004dc8a8831424f",
+      "committed_at": "2026-12-14T21:31:46+02:00",
+      "subject": "ci: run anatomical auxiliary bone contract test",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/anatomical-skull-reference-layer",
+      "commit": "9f7b998a817fe7523fb9a755ad205bd4df0fcba4",
+      "committed_at": "2026-12-15T08:52:58+02:00",
+      "subject": "Test Unreal static reference export contract",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/anatomy-m10-muscle-tendon-system",
+      "commit": "35abb53832ef1ec3895705d34f4592e6fd325cde",
+      "committed_at": "2026-12-13T10:56:01+02:00",
+      "subject": "Update source manifest for M10 anatomy module",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/android-apk-chat-mvp",
+      "commit": "e27717cae2637d90cb425325fe253edfc8acdb29",
+      "committed_at": "2026-12-20T09:56:26+02:00",
+      "subject": "Stabilize Android emulator smoke tests in one activity session",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/android-hardware-telemetry-contract-2026-12",
+      "commit": "49a2962d80a732d09ef54b7a098b1c888187ecd2",
+      "committed_at": "2026-12-10T09:48:16+02:00",
+      "subject": "Merge pull request #123 from denisa141-wq/feature/android-runtime-profile-adapter-2026-12",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/android-runtime-profile-adapter-2026-12",
+      "commit": "99a63dacfd40048bb84022c9185bffc759d15585",
+      "committed_at": "2026-12-10T08:55:41+02:00",
+      "subject": "Document Android shared runtime profile adapter",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/assistant-dock-shell",
+      "commit": "3b38eaf76fa0e0225d607f9bf7a27e67b4fba557",
+      "committed_at": "2026-12-07T23:07:09+02:00",
+      "subject": "Improve 3D avatar runtime feedback and idle animation (#33)",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-80-facial-morphs",
+      "commit": "5748f1f8194c3210a1b43eeb7a7f686bee0587fc",
+      "committed_at": "2026-12-08T08:12:08+02:00",
+      "subject": "Fix GIF frame preservation with shared palette",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-balsam-morph-pipeline",
+      "commit": "b9305d334e76ca4b41881fbfdd168c026cfa7b73",
+      "committed_at": "2026-12-08T07:38:32+02:00",
+      "subject": "Upload generated Balsam QML and mesh assets for review",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-emotion-face-morph-integration",
+      "commit": "d786cbad96f24b853295c9656c2a3dbc721d479d",
+      "committed_at": "2026-12-09T18:46:01+02:00",
+      "subject": "fix(unreal): blend emotion smile symmetrically",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-emotion-state-channels",
+      "commit": "efc59d42c1be8f23ed6a154a9acb1211671f04ab",
+      "committed_at": "2026-12-08T12:28:30+02:00",
+      "subject": "Merge pull request #42 from denisa141-wq/feature/avatar-morph-contract-audit",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-expanded-facial-zones",
+      "commit": "696fd0ec7f8397cceeb8f6fad2aed6603519fe8e",
+      "committed_at": "2026-12-08T08:44:18+02:00",
+      "subject": "Validate the two distinct nose bridge morphs retained by Balsam",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-eye-gaze-controller",
+      "commit": "5822db744d02916f3d1b04d8ba90f60d49825649",
+      "committed_at": "2026-12-09T08:03:39+02:00",
+      "subject": "Keep eye controller assertions active in Release tests",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-eye-micro-saccades",
+      "commit": "4c9239c7941782f26410f33729e988349aabef05",
+      "committed_at": "2026-12-09T22:57:41+02:00",
+      "subject": "test(avatar): isolate explicit gaze tests from idle micro-saccades",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-face-morph-split",
+      "commit": "a7ff9a2f0379dff2e93d0338fc798551bc31a1f0",
+      "committed_at": "2026-12-08T08:22:09+02:00",
+      "subject": "Preserve GIF frames with reserved palette indices",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-facial-animation-qt68",
+      "commit": "6068c90fe74735d7c9004727ec18c237174622d3",
+      "committed_at": "2026-12-07T23:43:37+02:00",
+      "subject": "Add idle blinking and subtle gaze animation to avatar fallback",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-facial-pose-channels",
+      "commit": "841f14ba8a9af1a1f0a92047e7992e8723799558",
+      "committed_at": "2026-12-08T20:20:16+02:00",
+      "subject": "Document facial pose channel adapter stage",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-gaze-protocol",
+      "commit": "52cd00e9f3c841c241a5895cacb69de395b2d821",
+      "committed_at": "2026-12-09T21:40:26+02:00",
+      "subject": "docs(avatar): define optional bounded gaze payload",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-head-proportion-geometry-stage5",
+      "commit": "6d95586902767e38d4f6658a3e1575f4c66fde51",
+      "committed_at": "2026-12-12T22:52:49+02:00",
+      "subject": "Run head proportion correction regression in avatar CI",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-importer-sandbox-stage2",
+      "commit": "d06ada73e0c569e6458b5756f6f8cb8f29cd725c",
+      "committed_at": "2026-12-12T23:14:41+02:00",
+      "subject": "Fix JSON whitespace handling in avatar importer",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-live-gaze-blink-bridge",
+      "commit": "122ce10abfe306d6d753d11c943a9654fb772e36",
+      "committed_at": "2026-12-10T08:17:07+02:00",
+      "subject": "feat(avatar): connect live gaze and blink state to Unreal companion",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-morph-contract-audit",
+      "commit": "975f9bf5a8c1e5d8e3a8032e4ca10481ac28c2a6",
+      "committed_at": "2026-12-08T12:28:35+02:00",
+      "subject": "Merge pull request #43 from denisa141-wq/feature/avatar-semantic-morph-manifest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-natural-blink-controller",
+      "commit": "b6245d36befd018d2edc7e928c632dba21e50f83",
+      "committed_at": "2026-12-09T23:06:37+02:00",
+      "subject": "test(avatar): verify blink suppression interrupts active blink",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-preview-on-main",
+      "commit": "26dde016bda771d5fc8d22bf1c64a922d672f726",
+      "committed_at": "2026-12-07T23:27:36+02:00",
+      "subject": "Validate facial morph animation channels in avatar GLB",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-proportion-correction-stage4",
+      "commit": "63199daa4511765cb2dbd85921a2f408a1675640",
+      "committed_at": "2026-12-12T22:50:14+02:00",
+      "subject": "Document safe avatar proportion correction sequence",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-proportion-measurement-stage3",
+      "commit": "c4b04c468478de110fb0ce89a6f6062c7cff6a70",
+      "committed_at": "2026-12-12T22:29:18+02:00",
+      "subject": "Fix pytest line continuation in avatar CI",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-realism-learning",
+      "commit": "a4111867043d112457a0d8a90ac6170eb59cf680",
+      "committed_at": "2026-12-20T00:38:29+02:00",
+      "subject": "Fix avatar audit JSON manifest entry",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-reference-appearance",
+      "commit": "4f9f52aa1084b83dbadbee23d646277fd4a63aff",
+      "committed_at": "2026-12-07T23:48:38+02:00",
+      "subject": "Add idle blinking and subtle gaze animation to avatar fallback (#35)",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/avatar-runtime-control",
+      "commit": "44da079208b13928eae08ab70317a0feecab11f9",
+      "committed_at": "2026-12-07T22:52:15+02:00",
+      "subject": "Show detailed 3D model loading errors in avatar preview",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-runtime-feedback-2026-12-08",
+      "commit": "6ca3094b3f5e03c5d02d68f86f58ecc69c0193dd",
+      "committed_at": "2026-12-08T19:43:24+02:00",
+      "subject": "docs(avatar): document Qt 6.8 runtime control limits",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-semantic-morph-manifest",
+      "commit": "aff726d5369e29ae45b546ec434cb997f7d25777",
+      "committed_at": "2026-12-08T12:28:40+02:00",
+      "subject": "Merge pull request #44 from denisa141-wq/feature/ue5-metahuman-companion-bridge",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/avatar-spatial-validation",
+      "commit": "09c49bf41ff2687b6b9690b8c9cd70ff04dbce18",
+      "committed_at": "2026-12-08T12:21:03+02:00",
+      "subject": "Update Balsam contract for added lip smile morphs",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/avatar-viewport-zoom",
+      "commit": "bfd03ffae0a792f6e1d4db40a2f4b9a28e1f345a",
+      "committed_at": "2026-12-08T22:37:07+02:00",
+      "subject": "Increase assistant avatar viewport height",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/backup-appdata-integration",
+      "commit": "987254f707074618527cb2392e3d04e9ae999d30",
+      "committed_at": "2026-12-10T23:40:17+02:00",
+      "subject": "Fix deterministic source manifest ordering",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/backup-encryption-watch-recovery",
+      "commit": "631e9d8f5b997a149c36deb1ecf4ed3c737a210a",
+      "committed_at": "2026-12-10T09:08:38+02:00",
+      "subject": "fix(test): remove nested Unicode fixture before directory restore test",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/backup-recovery-core",
+      "commit": "3234b68c75fb78dd1577f0ffefcd1b59e67a4a8e",
+      "committed_at": "2026-12-10T08:25:33+02:00",
+      "subject": "fix(test): mutate an actual manifest path field",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/backup-security-0.28.0",
+      "commit": "f9304137edd63e8950dec45aeaca4f6ac055f25a",
+      "committed_at": "2026-12-10T10:24:51+02:00",
+      "subject": "fix(avatar): use measured eye update timing (#124)",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/balsam-semantic-morph-bridge",
+      "commit": "59dfcedf57fbf3282a229aa4ec5a8d5ad0ac030d",
+      "committed_at": "2026-12-08T20:40:57+02:00",
+      "subject": "Document semantic Balsam morph adapter contract",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/chat-dtc-agent-integration",
+      "commit": "365547c66d22148e12d035c3e10459eba4e0d5a6",
+      "committed_at": "2026-12-08T20:05:57+02:00",
+      "subject": "Document local DTC decoding in desktop chat",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/chat-history-0.28.0",
+      "commit": "cb6a7c22e4ded1a00ecc1dca63a21f151950401b",
+      "committed_at": "2026-12-07T17:12:31+02:00",
+      "subject": "Fix restored conversation context test setup",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/context-aware-social-modes",
+      "commit": "400a47f52401cd8f5541f06126f972ed4f540266",
+      "committed_at": "2026-12-07T22:12:26+02:00",
+      "subject": "Test avatar bridge state notifications",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/diagnostics-agent-dtc-2026-12-08",
+      "commit": "32d1adcf089fb34754f560301705d4bbd42cbf4e",
+      "committed_at": "2026-12-08T19:37:31+02:00",
+      "subject": "test(ai): use raw hexadecimal bytes for DTC decoding",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/distributed-intelligence-sync-2026-12",
+      "commit": "61ee01f4adffd312d883d20af594d84ef1d122cf",
+      "committed_at": "2026-12-09T21:20:31+02:00",
+      "subject": "Fix raw JSON literals in sync tests",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/hardware-monitoring-three-stage",
+      "commit": "44a2e2ead1486220c2cb2203d7930b82c6798893",
+      "committed_at": "2026-12-10T16:24:49+02:00",
+      "subject": "merge: integrate hardware monitoring with DirectML-enabled main",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/hardware-sensor-cpp-bridge",
+      "commit": "cbd44d7a565ba588c930b0b522c20111e3e47cff",
+      "committed_at": "2026-12-10T16:00:32+02:00",
+      "subject": "Merge pull request #97 from denisa141-wq/feature/windows-hardware-inventory",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/hardware-upgrade-advisor",
+      "commit": "8d339be45c834070d0670c9ce2f8aff30e473d38",
+      "committed_at": "2026-12-10T16:00:13+02:00",
+      "subject": "Merge pull request #94 from denisa141-wq/feature/libre-hardware-monitor-worker",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/hybrid-ai-chat-integration",
+      "commit": "295c047a0ebb36e2c30f4e270374e79e4273e361",
+      "committed_at": "2026-12-08T12:42:40+02:00",
+      "subject": "Document local-first Ollama setup and cloud consent",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/hybrid-ai-provider",
+      "commit": "03a541cb281ee936a5b0c027bebbdbc0ff3b61d1",
+      "committed_at": "2026-12-08T11:52:49+02:00",
+      "subject": "Test hybrid provider priority and privacy-safe fallback",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/hybrid-digital-human-integration-plan",
+      "commit": "fa5ad6aeedc47226b62db5080d8ad94902bc5c3f",
+      "committed_at": "2026-12-13T12:22:47+02:00",
+      "subject": "Fix source manifest for digital human integration docs",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/libre-hardware-monitor-worker",
+      "commit": "f5505b35f5ee406d97dfaddda5cf586a50400ff6",
+      "committed_at": "2026-12-10T16:00:25+02:00",
+      "subject": "Merge pull request #95 from denisa141-wq/feature/hardware-sensor-cpp-bridge",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/memory-management-ui",
+      "commit": "0d39ddb9daec71f3e9fde503fc7166d77e3f4b62",
+      "committed_at": "2026-12-08T14:09:33+02:00",
+      "subject": "Test conservative memory candidate trigger rules",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/metahuman-emotion-body-pose",
+      "commit": "bd52203c66f7a875c1ee10810d200fcc2fae4fc9",
+      "committed_at": "2026-12-09T21:04:46+02:00",
+      "subject": "docs(metahuman): describe body pose animation blueprint setup",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/metahuman-emotion-viseme-curve-driver",
+      "commit": "fc274e7ec6aae314e256a800c2427cf0ccce8bd8",
+      "committed_at": "2026-12-09T19:17:41+02:00",
+      "subject": "docs(unreal): add Russian MetaHuman live validation plan",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/metahuman-gaze-attention-input",
+      "commit": "bf6c633b47fb158a0b685056687be00d86378845",
+      "committed_at": "2026-12-10T16:12:29+02:00",
+      "subject": "merge: preserve current MetaHuman gaze and add UE 5.6 build helper",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/metahuman-gaze-attention-mainline",
+      "commit": "9f13e4b1b7de8b2988d7e1b11c49268f8fcc9277",
+      "committed_at": "2026-12-09T23:02:55+02:00",
+      "subject": "feat(metahuman): merge bounded head gaze intent with eye gaze controls",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/metahuman-gaze-consumption",
+      "commit": "533d59ee5173574ab8c240839999001f372c03a5",
+      "committed_at": "2026-12-09T22:41:51+02:00",
+      "subject": "feat(avatar): add screen-space binocular gaze targeting",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/metahuman-viseme-coarticulation",
+      "commit": "9de4d1ce4d21558ed217104c7a0cd31df82fdc80",
+      "committed_at": "2026-12-09T20:44:46+02:00",
+      "subject": "test(metahuman): expect release-tail queue pruning",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/mhr-surface-calibration-inventory",
+      "commit": "111389adc8dbf953edbfbc13f5e8af66b72a3177",
+      "committed_at": "2026-12-14T19:36:04+02:00",
+      "subject": "Match manifest ordering to Python generator",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/multi-agent-orchestrator",
+      "commit": "0b8003696ef361643007e475f3677a8b896c521a",
+      "committed_at": "2026-12-08T17:39:21+02:00",
+      "subject": "Test uppercase Russian agent routing",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/obd2-supported-pid-discovery",
+      "commit": "6e448263aa38d1f700849fc1342467761fe5bb69",
+      "committed_at": "2026-12-07T22:21:30+02:00",
+      "subject": "Document supported PID discovery",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/onnxruntime-directml-adapter-2026-12",
+      "commit": "49348e157d59726e12c156d9e32db1dda23ac809",
+      "committed_at": "2026-12-10T16:18:20+02:00",
+      "subject": "merge: update DirectML branch with current main",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/onnxruntime-genai-provider-2026-12",
+      "commit": "21ea04ad390f2ba29855bfae206ef8da90f2d793",
+      "committed_at": "2026-12-10T14:57:33+02:00",
+      "subject": "Merge main into ONNX Runtime GenAI feature branch and resolve conflicts",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/phoneme-aligned-viseme-timeline-v1",
+      "commit": "fe2a47580a4e1b1f95306853f76be216d8050ecd",
+      "committed_at": "2026-12-09T16:49:07+02:00",
+      "subject": "Merge Russian forced phoneme alignment for Canora",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/python-memory-postgres-stage14",
+      "commit": "db8b1f80200e47612ddde573231b6484574ee57f",
+      "committed_at": "2026-12-11T19:43:16+02:00",
+      "subject": "Add PostgreSQL adapter contract tests",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/qt68-rigged-avatar-runtime",
+      "commit": "b86be2d01c351940918d9a426726ea9b132af214",
+      "committed_at": "2026-12-08T21:22:13+02:00",
+      "subject": "Run headless Balsam with Qt offscreen platform on Linux",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/qwen3-tts-backend",
+      "commit": "28430ef12507ebbbace12948e70f11b5bf3c0fd4",
+      "committed_at": "2026-12-10T07:58:33+02:00",
+      "subject": "test(voice): restore valid style after rejection case",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/russian-forced-phoneme-aligner-v1",
+      "commit": "6e89ba2402d45c55f67dd567079a3c0e54a17b08",
+      "committed_at": "2026-12-09T14:37:07+02:00",
+      "subject": "Allow time for optional MFA phoneme alignment",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/skull-single-blender-object",
+      "commit": "dfe32702586f1b028f1ab34df299851e6c2994f4",
+      "committed_at": "2026-12-15T23:55:48+02:00",
+      "subject": "Accept explicit pending anatomical validation warnings",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/termux-bounded-mhd-previews",
+      "commit": "6d7e678cd42448212d9cfeba5358173a35d22981",
+      "committed_at": "2026-12-21T17:50:07+02:00",
+      "subject": "Merge pull request #417 from denisa141-wq/feature/termux-large-archive-inspector",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/termux-download-archive-inspector",
+      "commit": "6bc63c9431790a35705690ed3771bd9d64c61de6",
+      "committed_at": "2026-12-21T15:51:35+02:00",
+      "subject": "chore: register Termux archive inspector files",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/tts-viseme-timeline-v1",
+      "commit": "6084d1ad3d4f3eb4518de2f2823260525338b5f1",
+      "committed_at": "2026-12-09T10:30:02+02:00",
+      "subject": "Report Unreal companion startup and authentication state without exposing secrets",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/ue-face-curve-driver",
+      "commit": "78de86e7c852d5632e55cf03e3af19b910de2b41",
+      "committed_at": "2026-12-09T07:22:35+02:00",
+      "subject": "Make Blender cache validation platform-specific",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/ue5-companion-bootstrap",
+      "commit": "5da3502c3e7eb3295cbe46f69e95e694c970671b",
+      "committed_at": "2026-12-08T23:14:09+02:00",
+      "subject": "Add UE5.6 companion project scaffold",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/ue5-companion-runtime",
+      "commit": "88ceed02391201528bc5a8435cf903db8249dd2c",
+      "committed_at": "2026-12-09T06:27:32+02:00",
+      "subject": "Declare Unreal WebSockets plugin dependency explicitly",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/ue5-companion-transport",
+      "commit": "2f10f4f53a122b420cd92ab86a21b1e907ac547c",
+      "committed_at": "2026-12-08T11:16:15+02:00",
+      "subject": "Cover same-session companion reconnect after disconnect",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/ue5-metahuman-companion-bridge",
+      "commit": "12200a12e2a6655caef4163160a455b30df636d1",
+      "committed_at": "2026-12-08T12:28:56+02:00",
+      "subject": "Merge pull request #47 from denisa141-wq/feature/hybrid-ai-provider",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/feature/ue56-facial-animation-v1",
+      "commit": "3d158741e585f30b47063c43bdb279abb9f6c9af",
+      "committed_at": "2026-12-09T08:37:22+02:00",
+      "subject": "Include JSON array header for viseme integration test",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/ue56-native-plugin-build-validation",
+      "commit": "61a33a345be7f29789ad3b95cec49da6289611ec",
+      "committed_at": "2026-12-09T22:10:08+02:00",
+      "subject": "Document native Unreal Engine 5.6 plugin build",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/ue56-skull-review-import",
+      "commit": "3cbf599fa1a50c3670e9671837af7f48ddf3d494",
+      "committed_at": "2026-12-15T16:58:52+02:00",
+      "subject": "Sort new anatomy inventory entries in source manifest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/universal-avatar-manager",
+      "commit": "455c0abf07aa21af0c965b468bc32263dfc5f398",
+      "committed_at": "2026-12-10T22:53:29+02:00",
+      "subject": "Add dangling symlink regression tests for avatar profiles",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/voice-engine-foundation",
+      "commit": "9c34f50b31cf782bc1b97858fd67498c9c998782",
+      "committed_at": "2026-12-09T09:15:27+02:00",
+      "subject": "Fix duplicate voice configuration keys",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/windows-gui-screenshots",
+      "commit": "c8ab10e99b0d1639fc3c4acd9598926650f4365a",
+      "committed_at": "2026-12-08T21:58:09+02:00",
+      "subject": "Add Windows GUI screenshot artifacts to Qt CI",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/windows-hardware-inventory",
+      "commit": "6928884841ad90431ba08e74c0c113bd8b4af68c",
+      "committed_at": "2026-12-10T16:00:38+02:00",
+      "subject": "Merge pull request #98 from denisa141-wq/feature/windows-storage-device-inventory",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/feature/windows-storage-device-inventory",
+      "commit": "b99194e813c3e17736acb0086b9f2fbd46a13959",
+      "committed_at": "2026-12-10T16:00:44+02:00",
+      "subject": "Merge pull request #100 from denisa141-wq/feature/adaptive-avatar-quality-policy",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/android-emulator-adb-recovery",
+      "commit": "d3c02bad98409a2e97e7f14101e6e696ae8fe09d",
+      "committed_at": "2026-12-20T19:40:49+02:00",
+      "subject": "fix(android): disable flaky emulator snapshots and extend boot timeout",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/android-emulator-x86_64-abi",
+      "commit": "ad66a71072261be79341375551b1fb57edf704c2",
+      "committed_at": "2026-12-20T16:19:45+02:00",
+      "subject": "build(android): include x86_64 ABI for emulator tests",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/android-instrumentation-diagnostics-timeouts",
+      "commit": "d6619cbc154df62114ee90006e3a9a222083fa9d",
+      "committed_at": "2026-12-20T17:09:38+02:00",
+      "subject": "test(android): identify output view independently of TTS startup",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/android-instrumentation-result-gate",
+      "commit": "5cbc6a7edf8650f02e88542e1c6f40539e808b33",
+      "committed_at": "2026-12-20T17:42:47+02:00",
+      "subject": "ci(android): bound emulator tests and preserve failure evidence",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/android-local-model-bounded-queue-2026-12-22",
+      "commit": "0ccd23122a8ac098e0339d69c312f1444ac142b2",
+      "committed_at": "2026-12-22T22:55:07+02:00",
+      "subject": "Merge pull request #443 from denisa141-wq/fix/android-model-lifecycle-guarantees-2026-12-22",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/android-maven-central-mirror-2026-12-21",
+      "commit": "d41d2ee61775b788e41098aa727e21f9247776aa",
+      "committed_at": "2026-12-21T19:28:39+02:00",
+      "subject": "docs(android): fix compatibility punctuation",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/android-nonblocking-startup",
+      "commit": "9e7b277404ab17c2114139b4ed8b651b239fb65c",
+      "committed_at": "2026-12-20T14:44:17+02:00",
+      "subject": "Fix continuous learning validation test argument collision",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/fix/archive-error-normalization-v2",
+      "commit": "62538c1312aa934719e4725a3a0ddb1bda74c3b0",
+      "committed_at": "2026-12-25T18:35:05+02:00",
+      "subject": "test(installer): use actual truncated ZIP signature",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/audit-remediation-2026-12-10",
+      "commit": "83ff3062038acb13379bca4f4423b29cdec38da5",
+      "committed_at": "2026-12-10T17:39:54+02:00",
+      "subject": "Validate source manifest on pull requests",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/audit-remediation-rebased-2026-12-10",
+      "commit": "f273a625842e0b069a01fbc30072d0a2b113d210",
+      "committed_at": "2026-12-10T18:18:11+02:00",
+      "subject": "Merge current mainline and resolve source manifest conflict",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/fix/avatar-eye-timing-and-blink-disable",
+      "commit": "af2eb8c40e173bcc90b5a399b4c9a4100b81a3a4",
+      "committed_at": "2026-12-10T09:49:49+02:00",
+      "subject": "fix(avatar): use measured eye update timing",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/avatar-fatigue-eyelid-mapping",
+      "commit": "818bdc3f4a2f98f65ca7479e266120d3e20bab5a",
+      "committed_at": "2026-12-10T06:55:22+02:00",
+      "subject": "fix(avatar): decouple fatigue from eyelid closure",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/avatar-generated-texture-save",
+      "commit": "f1e9cc856b0e1da548c7c9e7f3077908c8752fd6",
+      "committed_at": "2026-12-11T08:23:55+02:00",
+      "subject": "Cancel superseded avatar validation runs on the same branch",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/avatar-image-and-qml-style",
+      "commit": "1cdb00154cc7114a7d5a2aa31e5f569b18147326",
+      "committed_at": "2026-12-08T22:27:53+02:00",
+      "subject": "Fix nested memory panel candidate reference",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/avatar-manifest-schema-v2",
+      "commit": "4e68e003cf0528f9705078093e02b3fa4b58688e",
+      "committed_at": "2026-12-10T23:09:10+02:00",
+      "subject": "Add per-mesh GLB morph metadata extraction",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/avatar-runtime-morph-contract",
+      "commit": "3ec5b8904b3875a187eaa0d9a998267b91ba08b9",
+      "committed_at": "2026-12-08T10:19:32+02:00",
+      "subject": "Test that avatar GLB excludes embedded animation clips",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/avatar-skeleton-stage1-ci",
+      "commit": "486031c54521b6c5d5defe1262e0133f72bbb904",
+      "committed_at": "2026-12-12T19:36:40+02:00",
+      "subject": "Regenerate source file manifest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/backup-deleted-file-resilience",
+      "commit": "f587d1eb5cb348ff46ccbfe1b99a03d1e28995fd",
+      "committed_at": "2026-12-10T15:29:53+02:00",
+      "subject": "fix(build): require Qt Widgets for backup controller tests",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/blender-staging-scene-isolation",
+      "commit": "ef12f55add1e0604596e28372663670d15d7872d",
+      "committed_at": "2026-12-17T21:56:32+02:00",
+      "subject": "Update source manifest for Blender staging safety test",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/checkpoint-active-pointer-signature",
+      "commit": "98c64d2e904338522316453b46fc964b4ab288f9",
+      "committed_at": "2026-12-25T08:28:34+02:00",
+      "subject": "test(training): reject externally writable checkpoint inputs",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/conversation-mood-single-cue",
+      "commit": "dd43f33188f348f69b1bff680eca4980e69a82fc",
+      "committed_at": "2026-12-20T17:51:28+02:00",
+      "subject": "test(core): cover single-message mood detection",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/emotion-input-validation",
+      "commit": "90637edcfa97befd3b434deddb447e4ea627e15d",
+      "committed_at": "2026-12-09T07:29:13+02:00",
+      "subject": "Reject non-finite avatar emotion inputs",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/gaze-protocol-regression-coverage",
+      "commit": "d2353ae379324708f2f771bb07b4f051bfc20f50",
+      "committed_at": "2026-12-09T21:45:06+02:00",
+      "subject": "docs: clarify neutral gaze fallback ownership",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/glb-morph-adapter-on-main-2026-12-10",
+      "commit": "239c00b37ad4931882d5d3d320d4c27de6ec50e4",
+      "committed_at": "2026-12-10T23:35:53+02:00",
+      "subject": "Update source manifest for GLB morph adapter",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/metahuman-audio-clock-sync",
+      "commit": "07af48801b7c9469f3d9e867376cc1733ec4e295",
+      "committed_at": "2026-12-09T19:28:35+02:00",
+      "subject": "docs(unreal): document shared audio and viseme clock",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/metahuman-viseme-validation-and-emotion-curves",
+      "commit": "65cd54ca2fc626b7fcf63d74249e58b3e6aec5a0",
+      "committed_at": "2026-12-09T21:04:17+02:00",
+      "subject": "test(unreal): cover malformed viseme turn recovery",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/fix/mfa-alignment-validation-and-docs",
+      "commit": "cd7883fc6d691605fa071d9b3cba4da9ae1e2e54",
+      "committed_at": "2026-12-09T17:44:38+02:00",
+      "subject": "Cover viseme batch metadata in protocol contract test",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/fix/mhr-face-artifact-contract",
+      "commit": "1ff51e3af4a2735e9ea57328d1cdfade6764ad0a",
+      "committed_at": "2026-12-17T14:00:09+02:00",
+      "subject": "Fix facial preview contract assertion casing",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/mhr-face-artifact-contract-current",
+      "commit": "c5732bd9cdecf592cc67c84abe2c3279ca4436c3",
+      "committed_at": "2026-12-17T14:38:44+02:00",
+      "subject": "Test required MHR facial review artifacts",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/mhr-face-artifact-contract-current-main",
+      "commit": "ea4f645f79eefbcef0cbfb51570e8197f2c0626b",
+      "committed_at": "2026-12-17T14:01:00+02:00",
+      "subject": "Test facial preview and artifact publication contract",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/mhr-facial-preview-exposure",
+      "commit": "65abf0738300ff4ac27afc15d0010ae9baf05dde",
+      "committed_at": "2026-12-17T14:00:44+02:00",
+      "subject": "Guard neutral matte facial preview material",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/mhr-facial-preview-exposure-v2",
+      "commit": "8cfa9d46f98802a204d6c4331c22413ce90038f4",
+      "committed_at": "2026-12-17T17:05:40+02:00",
+      "subject": "Fail MHR audit when facial renders are clipped",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/mhr-facial-workbench-review-render",
+      "commit": "016de47c884a7c07c77ebaacc8323c5e9fc545cb",
+      "committed_at": "2026-12-17T16:57:42+02:00",
+      "subject": "Guard Workbench facial review rendering mode",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/mhr-worldspace-bone-length-audit",
+      "commit": "634291b59035e402ccba6916bc9f3fe3b975d274",
+      "committed_at": "2026-12-15T07:25:13+02:00",
+      "subject": "Fix MHR preview bone lengths to use world-space transforms",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/microphone-levels-with-vad-disabled",
+      "commit": "26b9dd7a473b1a64695bc531b8cf34452a719be7",
+      "committed_at": "2026-12-11T21:41:56+02:00",
+      "subject": "chore: refresh tracked source manifest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/obd-supported-pid-continuation-bit",
+      "commit": "d479af61d41c650682aaa1ec172c9e932f519582",
+      "committed_at": "2026-12-10T17:09:36+02:00",
+      "subject": "Update OBD supported PID bitmap expectations",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/fix/persist-memory-in-appdata",
+      "commit": "5a1f93ab5eb0a718aaeb0d718c8f7d3a7ae1cdd1",
+      "committed_at": "2026-12-08T13:25:42+02:00",
+      "subject": "Keep memory migration isolated from store behavior",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/qml-memory-candidates-scope",
+      "commit": "16c15de551f465e761bc4fc5e506b2b34dc88043",
+      "committed_at": "2026-12-08T22:06:53+02:00",
+      "subject": "Fix memory candidate QML property scope",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/resource-governor-config-cpu-threshold",
+      "commit": "835a3fb6afb54787320c072267ccf843d55007ec",
+      "committed_at": "2026-12-25T00:32:16+02:00",
+      "subject": "Align resource profile CPU threshold with governor config",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/runtime-safety-and-config",
+      "commit": "d112632bdecc409cff9851af7551c81e1b666123",
+      "committed_at": "2026-12-08T16:36:27+02:00",
+      "subject": "Store user preferences in writable application data",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/training-preflight-requirements",
+      "commit": "e1958823910a3f2472b7340a7d7d0fe7e5a1dd66",
+      "committed_at": "2026-12-20T17:45:05+02:00",
+      "subject": "build: rebase training manifest onto current main",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/fix/ue-companion-late-auth-reconnect",
+      "commit": "22ce904b156a0d678eb8f5a0cec036fa35513850",
+      "committed_at": "2026-12-09T07:53:36+02:00",
+      "subject": "Add Unreal companion client contract coverage (#79)",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/integration/agent-foundation-clean-2026-12-08",
+      "commit": "1bb689cf36fa9860e5523501b501e0b15bea7e88",
+      "committed_at": "2026-12-08T19:26:29+02:00",
+      "subject": "docs: link multi-agent foundation from current README",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/integration/automindai-safe-port-2026-12-08",
+      "commit": "af9fde1aa8ed5ce0707c5dc83281f9c605609f8c",
+      "committed_at": "2026-12-08T19:05:34+02:00",
+      "subject": "docs: record safe integration progress",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/integration/fbx-source-audit-265-266",
+      "commit": "7d348ec47c57651a9495334cd82f6acd3ae370cb",
+      "committed_at": "2026-12-17T12:30:22+02:00",
+      "subject": "Add regression tests for strict FBX and model hierarchy audits",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/integration/hardware-stack-base-2026-12",
+      "commit": "ce79c4f88214666ad0e86979e37143c5dc1688bf",
+      "committed_at": "2026-12-10T16:54:18+02:00",
+      "subject": "Merge main into hardware integration and resolve companion conflicts",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/integration/hardware-stack-resolved-2026-12",
+      "commit": "5d07433fc954b9dc8e848bd12d3e7c3a3e7d2e8b",
+      "committed_at": "2026-12-10T16:41:24+02:00",
+      "subject": "test(avatar): mark power telemetry known for high tier",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/integration/mhr-facial-artifact-contract-after-material-fix",
+      "commit": "88da83d062cea8fbbac4d63538c6dd44090eb4d6",
+      "committed_at": "2026-12-17T16:57:15+02:00",
+      "subject": "Test facial preview artifact and 126-joint contracts",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/integration/mhr-facial-artifact-contract-current-main",
+      "commit": "9ca26bee2189e2e18b9e1bebc652a1a407c9e220",
+      "committed_at": "2026-12-17T14:39:31+02:00",
+      "subject": "Clarify facial preview provenance in report",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/integration/raw-fbx-model-audit-mainline",
+      "commit": "a2964aa84c16c758413bfa664b4fe5263c56c642",
+      "committed_at": "2026-12-17T12:51:53+02:00",
+      "subject": "Test raw FBX jaw and head node audit",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/main",
+      "commit": "c5998c46def33c18d51a2504e5a254b4308e21a2",
+      "committed_at": "2026-12-27T18:45:19+00:00",
+      "subject": "chore: refresh tracked source manifest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/maintenance/repo-cleanup-review",
+      "commit": "d08e1f0983f2336f3eddbace337032f65f0ec1e5",
+      "committed_at": "2026-12-08T18:53:26+02:00",
+      "subject": "docs: describe local-first AI chat accurately",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/perf/indexed-memory-search",
+      "commit": "030c5c6411b0ce3486eefb71871150fa121cb20a",
+      "committed_at": "2026-12-08T13:33:56+02:00",
+      "subject": "Correct indexed search ranking expectation",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/qa/real-canora-mfa-smoke-test",
+      "commit": "8efc65f727b56e9f99383ed6ce3667c61f3b2fbf",
+      "committed_at": "2026-12-09T18:04:44+02:00",
+      "subject": "Test voice pipeline smoke-test validation",
+      "kind": "remote_tracking",
+      "ancestor_of_main": true
+    },
+    {
+      "name": "origin/research/reference-anatomy-v2-catalog",
+      "commit": "f2b2292e59e596870d46ced6a68749688f5b6888",
+      "committed_at": "2026-12-15T07:16:39+02:00",
+      "subject": "docs: record repeat anatomy-v2 archive validation",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/research/visible-human-female-anatomy-source",
+      "commit": "43d5f43881172c44b38d184888ff10aaf2abcc50",
+      "committed_at": "2026-12-15T01:10:33+02:00",
+      "subject": "Correct BoneHub license status from dataset card evidence",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/test/complete-speech-turn-websocket",
+      "commit": "49bc49fa968f238229860581afd095635df926cd",
+      "committed_at": "2026-12-09T18:32:54+02:00",
+      "subject": "test: assert Unreal speech event dispatch and cleanup",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/test/ue-companion-contract-coverage",
+      "commit": "5344e42bd5a7dc6bd8e135ef6d1b907c83952628",
+      "committed_at": "2026-12-09T07:45:10+02:00",
+      "subject": "test: run Unreal companion contract checks in CTest",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/test/ue56-self-hosted-build",
+      "commit": "9af2e6f11202afe8099b7f99d39d8cb576403c76",
+      "committed_at": "2026-12-09T06:25:58+02:00",
+      "subject": "Document UE 5.6 self-hosted validation setup",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/ui/android-shared-theme-foundation",
+      "commit": "044899a3974f55eeb53ee3b3be7b322bd721203e",
+      "committed_at": "2026-12-20T15:12:20+02:00",
+      "subject": "Fix source manifest for Android shared theme files",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/ui/android-workstation-dashboard",
+      "commit": "892ea1d3c9df98a88522ce12e6d24cddbe0b0750",
+      "committed_at": "2026-12-20T15:41:13+02:00",
+      "subject": "Fix Android dashboard Kotlin import and send button syntax",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    },
+    {
+      "name": "origin/ui/automatic-conversation-emotions",
+      "commit": "4997863105579a4e998ecb4a72fdf9a8fca28cdf",
+      "committed_at": "2026-12-20T15:41:18+02:00",
+      "subject": "Align mood assertions with configured smoothing behavior",
+      "kind": "remote_tracking",
+      "ancestor_of_main": false
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "/home/admin/workspace/AutoMindAI-projects/AutoMindAI",
+      "head": "c70ca2873314e18313a0530a8a3f8952c0ffabcf",
+      "branch": "refs/heads/main",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-android-build-gate-20270101",
+      "head": "c9d7a096f6256084e22444a3a381943276d15f71",
+      "branch": "refs/heads/sandbox/android-build-gate-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-android-warning-sandbox-20270101",
+      "head": "c22e6944b3bb1a8bcac2638919af12e748bd34e0",
+      "branch": "refs/heads/sandbox/android-warning-cleanup-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-avatar-audit-20270101",
+      "head": "97036140e2f7eb971388073985517b7b245283b5",
+      "branch": "refs/heads/sandbox/avatar-audit-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": true,
+      "status": [
+        "M CMakeLists.txt",
+        " M Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md",
+        " M Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/AvatarFaceAnimationComponent.cpp",
+        " M Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/CompanionTestAvatar.cpp",
+        " M Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Private/MhrExpressionRuntimeComponent.cpp",
+        " M Unreal/AutoMindAICompanion/Source/AutoMindAICompanion/Public/CompanionTestAvatar.h",
+        " M android/app/src/main/java/com/automindai/MainActivity.kt",
+        " M docs/AVATAR_MAINLINE_GAP_REMEDIATION_2026-12-21.md",
+        " M docs/MHR126_EYES_TEETH_TONGUE_AUDIT_RU.md",
+        " M docs/MHR_FBX_GIT_LFS_STAGE4.md",
+        " M docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md",
+        " M qml/Avatar3D.qml",
+        " M qml/Main.qml",
+        " M src/gui/avatar_presentation_bridge.cpp",
+        " M src/gui/avatar_presentation_bridge.hpp",
+        " M src/gui/chat_controller.cpp",
+        "?? android/app/src/main/java/com/automindai/AvatarPortraitMotion.kt",
+        "?? android/app/src/main/java/com/automindai/AvatarPortraitView.kt",
+        "?? android/app/src/main/res/drawable-nodpi/",
+        "?? android/app/src/main/res/raw/",
+        "?? android/app/src/test/java/com/automindai/AvatarPortraitMotionTest.kt",
+        "?? assets/avatar/",
+        "?? tests/test_android_avatar_presentation_contract.py",
+        "?? tools/audit_mhr_fbx_visual_data.py",
+        "?? tools/build_mhr_glb_preview.py"
+      ]
+    },
+    {
+      "path": "/tmp/automindai-combined-sandbox-20270101",
+      "head": "cfc26e5d9154e9ce52f1e0ec64a308ee1ebab62c",
+      "branch": "refs/heads/integration/sandbox-verified-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-final-candidate-20270101",
+      "head": "b9fae0105c7ab6e3ecace1d06445ceae3802d558",
+      "branch": "refs/heads/integration/final-candidate-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": true,
+      "status": [
+        "M CMakeLists.txt",
+        "M  FILE_MANIFEST.txt",
+        "M  MHR_FBX_SHA256_MANIFEST.json",
+        "M  Unreal/AutoMindAICompanion/Content/Characters/MHR/README.md",
+        "UU docs/ANDROID_BUILD_RECONCILIATION_2027-01-01_RU.md",
+        "M  docs/AVATAR_MAINLINE_GAP_REMEDIATION_2026-12-21.md",
+        "M  docs/MHR126_EYES_TEETH_TONGUE_AUDIT_RU.md",
+        "M  docs/MHR_FBX_GIT_LFS_STAGE4.md",
+        "M  docs/MHR_NATIVE_RIG_IMPORT_STAGE3.md",
+        "A  docs/audits/MHR_LOD0_IMPORT_DATA_AUDIT_2027-01-01.json",
+        " M qml/Main.qml",
+        " M src/gui/avatar_presentation_bridge.cpp",
+        " M src/gui/chat_controller.cpp",
+        "A  tests/test_mhr_blender_visual_audit_tool.py",
+        "A  tools/audit_mhr_fbx_visual_data.py"
+      ]
+    },
+    {
+      "path": "/tmp/automindai-final-reconcile-20270101",
+      "head": "acfe6495d196362d5524d35931a3e5d458b7115b",
+      "branch": "refs/heads/integration/final-reconcile-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-integrate-main-20261231-191005",
+      "head": "c70ca2873314e18313a0530a8a3f8952c0ffabcf",
+      "branch": "refs/heads/integration/full-reconcile-20261231-191005",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-main-validation-20270101",
+      "head": "26fd923f6af46323c54510350a4a862ca5875a55",
+      "branch": "refs/heads/sandbox/main-unified-validation-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-qml-qt62-fix-20270101",
+      "head": "e8758898c623934a568810bf8a49c0d28f25bb99",
+      "branch": "refs/heads/sandbox/qml-qt62-dialog-compat-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-qml-qt62-fix-main-20270101",
+      "head": "e21e11254177355373e141a13e1cc9f70dc51ac7",
+      "branch": "refs/heads/sandbox/qml-qt62-dialog-compat-main-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-qt-fix-sandbox-20270101",
+      "head": "7147611d1c94f6f1da142f93ab826cbee0652c89",
+      "branch": "refs/heads/sandbox/qt-gui-build-fix-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": true,
+      "status": [
+        "M CMakeLists.txt",
+        " M qml/Main.qml",
+        " M src/gui/avatar_presentation_bridge.cpp",
+        " M src/gui/chat_controller.cpp"
+      ]
+    },
+    {
+      "path": "/tmp/automindai-stage46-parallel-integration-20270101",
+      "head": "95835c9fd7b39c70fda13b06d36bf587db507169",
+      "branch": "refs/heads/integration/stage46-parallel-devagent-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    },
+    {
+      "path": "/tmp/automindai-stage46-reliability-20270101",
+      "head": "502d20e52a2dbc9fe3ea9f3febdf764239b5bdfe",
+      "branch": "refs/heads/sandbox/stage46-reliability-20270101",
+      "detached": false,
+      "locked": false,
+      "prunable": false,
+      "dirty": false,
+      "status": []
+    }
+  ],
+  "unreachable_commits": [
+    {
+      "commit": "d6d356c041d0797c09e6a3b888677632c4441bdf",
+      "parents": [
+        "c5998c46def33c18d51a2504e5a254b4308e21a2"
+      ],
+      "date": "2027-01-01",
+      "subject": "chore(integration): reconcile server changes and preserve MHR assets",
+      "changed_against_main": 1618,
+      "change_types": {
+        "A": 0,
+        "M": 82,
+        "D": 1536,
+        "R": 0,
+        "other": 0
+      }
+    },
+    {
+      "commit": "07d7030f14f91dfe5806c27d568059f0dcede670",
+      "parents": [
+        "c5998c46def33c18d51a2504e5a254b4308e21a2"
+      ],
+      "date": "2027-01-01",
+      "subject": "chore(integration): reconcile server changes and preserve MHR assets",
+      "changed_against_main": 1618,
+      "change_types": {
+        "A": 0,
+        "M": 82,
+        "D": 1536,
+        "R": 0,
+        "other": 0
+      }
+    },
+    {
+      "commit": "00f513e59c2ea7501e57eab1fae05ea92dbde57f",
+      "parents": [
+        "c5998c46def33c18d51a2504e5a254b4308e21a2"
+      ],
+      "date": "2027-01-01",
+      "subject": "feat(android): integrate AutoMindAI 0.4.0 Stage44 source and server changes",
+      "changed_against_main": 67,
+      "change_types": {
+        "A": 0,
+        "M": 36,
+        "D": 31,
+        "R": 0,
+        "other": 0
+      }
+    }
+  ],
+  "limitations": [
+    "Remote-tracking refs are the local Git cache only; no fetch/network/hosting API was used.",
+    "Open/closed pull-request status cannot be inferred from local branch refs.",
+    "Unmerged historical refs are inventoried, not automatically merged; tree comparison is required to avoid reverting newer main content."
+  ]
+}
