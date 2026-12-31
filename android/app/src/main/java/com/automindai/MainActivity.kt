@@ -253,7 +253,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // thermal events. It is started/stopped with the Activity lifecycle.
         runtimeMonitor = AndroidRuntimeMonitor(this) { hardware ->
             if (!isFinishing && !isDestroyed) {
-                updateHardwareInfo(hardware, hardware.selectAndroidRuntimeProfile())
+                updateHardwareInfo(
+                    hardware,
+                    hardware.selectAndroidRuntimeProfile(
+                        avatar3DAvailable = avatarPortraitView?.hasThreeDimensionalGif == true
+                    )
+                )
             }
         }
     }
@@ -439,7 +444,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val portraitStyleButton = Button(this).apply {
             isAllCaps = false
-            text = "Стиль 2D: классический"
+            text = "Режим аватара: 2D фото"
             setOnClickListener {
                 val nextStyle = if (portrait.style == AvatarPortraitView.Style.CLASSIC) {
                     AvatarPortraitView.Style.TECH
@@ -448,10 +453,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
                 portrait.setPortraitStyle(nextStyle)
                 text = if (nextStyle == AvatarPortraitView.Style.CLASSIC) {
-                    "Стиль 2D: классический"
+                    "Режим аватара: 2D фото"
                 } else {
-                    "Стиль 2D: Tech"
+                    "Режим аватара: 3D GIF"
                 }
+                avatarPresentationStatus?.text = avatarModeDescription()
             }
         }
         assistant.addView(portraitStyleButton, LinearLayout.LayoutParams(
@@ -459,13 +465,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         ))
 
         avatarPresentationStatus = TextView(this).apply {
-            text = "2D-портрет работает локально. 3D-рендер выполняется отдельным UE5 companion после подключения relay."
+            text = avatarModeDescription()
             textSize = 12f
             setTextColor(muted)
             setPadding(0, 6, 0, 2)
         }
         assistant.addView(avatarPresentationStatus)
-        label(assistant, "Во время речи классический портрет анимирует рот. Tech-стиль использует встроенный GIF. Мобильный APK пока не содержит UE5 3D runtime.", 12f, muted)
+        label(assistant, "2D — фотография с анимацией рта при речи. 3D — предоставленный анимированный GIF. Полноценный UE5/MHR-меш и лицевой риг в мобильный APK пока не встроены.", 12f, muted)
         emotionStatus = TextView(this).apply {
             text = "Оценка настроения: ожидаю сообщение"
             textSize = 12f
@@ -817,7 +823,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         speak(reply.text)
                         if (!ttsReady) publishAvatarState("idle")
                     },
-                    { publishAvatarState("error") }
+                    {
+                        // A missing model/backend is not a portrait-rendering failure.
+                        // Keep the local 2D renderer usable and report the backend error
+                        // in the chat output above instead of painting the avatar as broken.
+                        setAvatarSubsystemError("Портрет работает; сервер ИИ недоступен или не настроен.")
+                    }
                 )
             }
         }
@@ -874,16 +885,37 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         publishAvatarState("thinking")
     }
 
+    private fun avatarModeDescription(): String {
+        val portrait = avatarPortraitView ?: return "Аватар ещё не инициализирован."
+        return when (portrait.style) {
+            AvatarPortraitView.Style.CLASSIC -> "2D фото загружено • локальный режим"
+            AvatarPortraitView.Style.TECH -> if (portrait.hasThreeDimensionalGif) {
+                "3D GIF загружен • локальная анимация"
+            } else {
+                "3D GIF не загружен • проверьте ресурс приложения"
+            }
+        }
+    }
+
+    private fun setAvatarSubsystemError(message: String) {
+        publishAvatarState("idle")
+        avatarPresentationStatus?.text = message.take(160)
+    }
+
     private fun publishAvatarState(activity: String) {
         val safeActivity = AvatarPortraitMotion.normalizeActivity(activity)
         avatarPortraitView?.activity = safeActivity
         avatarPresentationStatus?.text = when (safeActivity) {
-            "speaking" -> "2D-портрет: речь • локальная анимация рта"
-            "listening" -> "2D-портрет: слушаю"
-            "thinking" -> "2D-портрет: анализирую запрос"
-            "interrupted" -> "2D-портрет: речь прервана"
-            "error" -> "2D-портрет: ошибка взаимодействия"
-            else -> "2D-портрет активен • 3D-рендер доступен через UE5 companion relay"
+            "speaking" -> if (avatarPortraitView?.style == AvatarPortraitView.Style.CLASSIC) {
+                "2D фото: речь • локальная анимация рта"
+            } else {
+                "3D GIF: анимация локально • lip-sync с TTS не подключён"
+            }
+            "listening" -> "${avatarModeDescription()} • слушаю"
+            "thinking" -> "${avatarModeDescription()} • анализирую запрос"
+            "interrupted" -> "${avatarModeDescription()} • речь прервана"
+            "error" -> "Ошибка показа аватара"
+            else -> avatarModeDescription()
         }
         avatarRelay.sendState(safeActivity, lastMoodState)
         if (::federation.isInitialized) {
@@ -1006,7 +1038,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             },
             onError = { error ->
                 speechCaptureActive.set(false)
-                mainHandler.post { button.text = "Запись → Faster-Whisper"; button.isEnabled = true; output.text = error; publishAvatarState("error") }
+                mainHandler.post {
+                    button.text = "Запись → Faster-Whisper"
+                    button.isEnabled = true
+                    output.text = error
+                    setAvatarSubsystemError("Портрет работает; ошибка распознавания речи.")
+                }
             }
         )
         if (!started) {
@@ -1105,7 +1142,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     if (ttsReady && tts != null) voiceOutput.speak(text)
                     else {
                         output.text = "Qwen3-TTS недоступен: $it"
-                        publishAvatarState("error")
+                        setAvatarSubsystemError("Портрет работает; ошибка синтеза речи.")
                     }
                 }
             )
@@ -1194,6 +1231,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         try {
             modelLifecycleExecutor.execute {
                 val status = runCatching {
+                    // The installer commits its READY marker only after the pinned
+                    // size/SHA-256 check. Switch the manager to that verified GGUF
+                    // immediately, without requiring an Activity/process restart.
+                    val downloadedModel = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
+                    val legacyModel = java.io.File(filesDir, "models/automindai.gguf")
+                    if (::embeddedModelManager.isInitialized) {
+                        val selectedModel = downloadedModel.takeIf {
+                            QwenModelDownload.isInstalled(applicationContext)
+                        } ?: legacyModel
+                        embeddedModelManager.updateModelFile(selectedModel)
+                    }
                     val snapshot = QwenModelDownload.snapshot(applicationContext)
                     val error = getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE)
                         .getString(QwenModelDownload.KEY_ERROR, "неизвестна") ?: "неизвестна"

@@ -56,14 +56,32 @@ class DeviceNetworkActivity : Activity() {
         text(root, identity.getOrCreate(), 14f, true)
         text(root, "Маршруты подключения. Приоритет: DevAgent → прямой узел → relay.", 14f, false)
 
-        orchestratorEndpoint = field(root, "WSS DevAgent / основной Gateway", "orchestrator_endpoint")
-        orchestratorId = field(root, "Device ID основного Gateway", "orchestrator_id")
-        peerEndpoint = field(root, "WSS прямого узла (резерв)", "peer_endpoint")
-        peerId = field(root, "Device ID прямого узла", "peer_id")
-        relayEndpoint = field(root, "WSS резервного relay", "relay_endpoint")
-        relayId = field(root, "Device ID relay", DeviceFederationRuntime.KEY_RELAY_ID)
-        targetDeviceId = field(root, "Device ID целевого устройства для модулей", DeviceFederationRuntime.KEY_TARGET_DEVICE_ID)
-        targetDeviceId.hint = "например, desktop-office"
+        orchestratorEndpoint = field(
+            root, "WSS DevAgent / основной Gateway", "orchestrator_endpoint",
+            "wss://host:port/device-gateway/ws", uri = true
+        )
+        orchestratorId = field(
+            root, "Device ID основного Gateway", "orchestrator_id", "например, devagent-main"
+        )
+        peerEndpoint = field(
+            root, "WSS прямого узла (резерв)", "peer_endpoint",
+            "wss://host:port/device-gateway/ws", uri = true
+        )
+        peerId = field(
+            root, "Device ID прямого узла", "peer_id", "например, desktop-peer"
+        )
+        relayEndpoint = field(
+            root, "WSS резервного relay", "relay_endpoint",
+            "wss://host:port/device-gateway/ws", uri = true
+        )
+        relayId = field(
+            root, "Device ID relay", DeviceFederationRuntime.KEY_RELAY_ID,
+            "например, relay-eu"
+        )
+        targetDeviceId = field(
+            root, "Device ID целевого устройства для модулей",
+            DeviceFederationRuntime.KEY_TARGET_DEVICE_ID, "например, desktop-office"
+        )
         text(root, "Токен будет отправлен только на введённые WSS-адреса. Указывайте только доверенные Gateway.", 12f, false)
         tokenInput = EditText(this).apply {
             hint = "Токен pairing, выданный доверенным Gateway"
@@ -104,14 +122,24 @@ class DeviceNetworkActivity : Activity() {
         }
     }
 
-    private fun field(root: LinearLayout, label: String, key: String): EditText {
+    private fun field(
+        root: LinearLayout,
+        label: String,
+        key: String,
+        hint: String,
+        uri: Boolean = false
+    ): EditText {
         text(root, label, 13f, false)
         return EditText(this).apply {
-            hint = "wss://host:port/device-gateway/ws"
+            this.hint = hint
             setText(routePreferences.getString(key, ""))
             setTextColor(0xffffffff.toInt())
             setHintTextColor(0xff91a0b2.toInt())
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            inputType = if (uri) {
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            } else {
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_NORMAL
+            }
             root.addView(this, params())
         }
     }

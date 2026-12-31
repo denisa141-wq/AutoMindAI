@@ -20,7 +20,7 @@ interface LocalInferenceRuntime : AutoCloseable {
 }
 
 class EmbeddedLocalModelManager(
-    private val modelFile: File,
+    private var modelFile: File,
     private val runtimeFactory: () -> LocalInferenceRuntime
 ) : AutoCloseable {
     private var runtime: LocalInferenceRuntime? = null
@@ -49,6 +49,19 @@ class EmbeddedLocalModelManager(
         // Ignore small telemetry fluctuations. Unload only when admission is
         // revoked or the effective load plan (context/threads/budget) changes.
         if (policyChanged || (loadedPlan != null && loadedPlan != nextPlan)) unloadLocked()
+    }
+
+    /**
+     * Switch the GGUF source after a verified download completes while the
+     * Activity remains open. Keep the current device profile and unload only
+     * the old native runtime; the next request loads the new file.
+     */
+    @Synchronized
+    fun updateModelFile(nextModelFile: File) {
+        if (closed) return
+        if (modelFile.absoluteFile.normalize() == nextModelFile.absoluteFile.normalize()) return
+        modelFile = nextModelFile
+        unloadLocked()
     }
 
     /**
