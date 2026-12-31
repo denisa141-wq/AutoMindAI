@@ -43,13 +43,20 @@ byte identical outputs. The payload itself is deduplicated by its SHA-256 path.
 
 ## Automatic Android registration
 
-Before Gradle evaluates `assembleDebug`, `assembleRelease` or `bundleRelease`,
-a small dependency task reserves a ticket for that invocation. A task reported
-`UP-TO-DATE` is not registered again: its ticket is closed as `cancelled`, and
-an old file left in `build/outputs` is not presented as a newly produced
-artifact. A `FROM-CACHE` result is registered because Gradle restored the output
-into the current build directory; an actually executed task is registered as
-well. A failed assemble task closes its ticket as failed.
+The Android Gradle Plugin exposes assembleDebug, assembleRelease and
+bundleRelease as aggregate tasks. They have no outputs of their own and can
+report UP-TO-DATE even when the packaging dependency produced an APK/AAB in
+the same invocation. Therefore the build-ticket hooks are attached lazily to
+the output-producing tasks packageDebug, packageRelease and
+packageReleaseBundle, not to those aggregate tasks.
+
+The corresponding ticket is reserved before packaging. The finalizer inspects
+the packaging task state after it completes: an UP-TO-DATE packaging task is
+not registered again and its ticket is closed as cancelled, so an old file
+left in build/outputs is not presented as a newly produced artifact. A
+FROM-CACHE result is registered because Gradle restored the output into the
+current build directory; an actually executed packaging task is registered as
+well. A failed packaging task closes its ticket as failed.
 
 The `verifyAndPublishDebugApkArtifact`,
 `verifyAndPublishReleaseApkArtifact` and

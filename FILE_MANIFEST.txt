@@ -175,6 +175,8 @@ android/app/src/main/java/com/automindai/AndroidModuleInfoActivity.kt
 android/app/src/main/java/com/automindai/AndroidModuleRegistry.kt
 android/app/src/main/java/com/automindai/AndroidPcmAudioRecorder.kt
 android/app/src/main/java/com/automindai/AndroidSpeechPresentationContract.kt
+android/app/src/main/java/com/automindai/AvatarPortraitMotion.kt
+android/app/src/main/java/com/automindai/AvatarPortraitView.kt
 android/app/src/main/java/com/automindai/AvatarRelayClient.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
@@ -222,6 +224,10 @@ android/app/src/main/java/com/automindai/speech/SpeechEngineGateway.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageActivity.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageBackupCoordinator.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageManager.kt
+android/app/src/main/res/drawable-nodpi/assistant_portrait.jpg
+android/app/src/main/res/drawable-nodpi/assistant_portrait_speaking.jpg
+android/app/src/main/res/raw/assistant_portrait_tech.gif
+android/app/src/main/res/values-v27/styles.xml
 android/app/src/main/res/values/colors.xml
 android/app/src/main/res/values/ids.xml
 android/app/src/main/res/values/styles.xml
@@ -230,6 +236,7 @@ android/app/src/test/java/com/automindai/AndroidAudioIngressContractTest.kt
 android/app/src/test/java/com/automindai/AndroidModuleRegistryTest.kt
 android/app/src/test/java/com/automindai/AndroidPcmAudioRecorderTest.kt
 android/app/src/test/java/com/automindai/AndroidSpeechPresentationContractTest.kt
+android/app/src/test/java/com/automindai/AvatarPortraitMotionTest.kt
 android/app/src/test/java/com/automindai/AvatarRelayClientTest.kt
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
@@ -458,6 +465,7 @@ docs/ANDROID_AUDIT_2026-12-26.md
 docs/ANDROID_AVATAR_INTEGRATION_RU.md
 docs/ANDROID_BRANCH_RECONCILIATION_2026-12-26.md
 docs/ANDROID_BRIDGE_PLAN_RU.md
+docs/ANDROID_BUILD_RECONCILIATION_2027-01-01_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_EMBEDDED_LLAMA_CPP.md
 docs/ANDROID_FILE_INTEGRITY.md
@@ -650,6 +658,8 @@ docs/development/0.4.0/STAGE26-POSTGRES-QDRANT-RECONCILIATION-AUDIT.md
 docs/development/0.4.0/STAGE27-ANDROID-MEMORY-SYNC-RETRY-AUDIT.md
 docs/development/0.4.0/STAGE28-ANDROID-WORKMANAGER-SYNC-AUDIT.md
 docs/development/0.4.0/STAGE29-FULL-AUDIT-INVENTORY.md
+docs/development/0.4.0/STAGE46_PARALLEL_INTEGRATION_RU.md
+docs/development/0.4.0/STAGE46_SYNC_QUEUE_PATH_SECURITY_RU.md
 docs/github-integration/stage30-pr513/MERGE_READINESS_REPORT_RU.md
 docs/github-integration/stage30-pr513/PATCH_FILES.txt
 docs/github-integration/stage30-pr513/PATCH_SHA256.txt
@@ -1066,6 +1076,7 @@ tests/test_anatomical_auxiliary_bones_contract.py
 tests/test_anatomical_skeleton_206_inventory.py
 tests/test_anatomy_v2_archive_audit.py
 tests/test_android_audio_gateway.py
+tests/test_android_avatar_presentation_contract.py
 tests/test_android_avatar_relay_contract.py
 tests/test_android_build_contract.py
 tests/test_android_qml_theme_parity.py

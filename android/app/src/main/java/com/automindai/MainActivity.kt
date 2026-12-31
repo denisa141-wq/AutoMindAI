@@ -28,6 +28,7 @@ import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.ai.QwenModelDownload
+import com.automindai.ai.QwenDownloadPresentation
 import com.automindai.runtime.AndroidRuntimeMonitor
 import com.automindai.speech.SpeechEngineGateway
 import com.automindai.speech.Qwen3TtsPlayback
@@ -95,6 +96,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var runtimeMonitor: AndroidRuntimeMonitor
     private lateinit var diagnostics: TextView
     private lateinit var emotionStatus: TextView
+    private var avatarPortraitView: AvatarPortraitView? = null
+    private var avatarPresentationStatus: TextView? = null
     private var qwenStatusView: TextView? = null
     private var qwenDownloadButton: Button? = null
     private var fasterWhisperButton: Button? = null
@@ -386,7 +389,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             startActivity(Intent(this@MainActivity, com.automindai.knowledge.KnowledgeLibraryActivity::class.java))
                         AndroidModuleEntryPoint.AVATAR -> {
                             openSettingsPanel?.invoke()
-                            output.text = "3D-аватар\nПодключение выполняется через защищённый avatar relay.\n${module.description}"
+                            output.text = "2D-портрет работает локально.\n3D-рендер требует запущенного UE5 companion и авторизованного WSS relay.\n${module.description}"
                         }
                         AndroidModuleEntryPoint.DEVICE_NETWORK -> {
                             startActivity(Intent(this@MainActivity, DeviceNetworkActivity::class.java))
@@ -415,22 +418,52 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val assistant = card(root, 18)
         label(assistant, "ЦИФРОВОЙ АССИСТЕНТ", 12f, cyan, true)
-        val avatar = TextView(this).apply {
-            text = "AutoMindAI\n3D-АВАТАР\nRELAY НЕ ПОДКЛЮЧЁН"
-            gravity = Gravity.CENTER
-            textSize = 25f
-            setTextColor(white)
-            setPadding(12, 56, 12, 56)
+        val portrait = AvatarPortraitView(this).apply {
+            contentDescription = "2D-портрет цифрового ассистента AutoMindAI"
+            setPortraitStyle(AvatarPortraitView.Style.CLASSIC)
+            activity = AvatarPortraitMotion.IDLE
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(getColor(R.color.automind_surface))
                 setStroke(2, blue)
                 cornerRadius = 18f
             }
+            clipToOutline = true
         }
-        assistant.addView(avatar, LinearLayout.LayoutParams(
+        avatarPortraitView = portrait
+        assistant.addView(portrait, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            (220 * resources.displayMetrics.density).toInt()
+        ).apply { bottomMargin = (8 * resources.displayMetrics.density).toInt() })
+
+        val portraitStyleButton = Button(this).apply {
+            isAllCaps = false
+            text = "Стиль 2D: классический"
+            setOnClickListener {
+                val nextStyle = if (portrait.style == AvatarPortraitView.Style.CLASSIC) {
+                    AvatarPortraitView.Style.TECH
+                } else {
+                    AvatarPortraitView.Style.CLASSIC
+                }
+                portrait.setPortraitStyle(nextStyle)
+                text = if (nextStyle == AvatarPortraitView.Style.CLASSIC) {
+                    "Стиль 2D: классический"
+                } else {
+                    "Стиль 2D: Tech"
+                }
+            }
+        }
+        assistant.addView(portraitStyleButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
-        label(assistant, "В APK пока нет UE5 3D runtime. Для передачи эмоций и речи требуется авторизованный WSS relay; фактический рендер выполняется отдельным UE5 companion.", 12f, muted)
+
+        avatarPresentationStatus = TextView(this).apply {
+            text = "2D-портрет работает локально. 3D-рендер выполняется отдельным UE5 companion после подключения relay."
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(0, 6, 0, 2)
+        }
+        assistant.addView(avatarPresentationStatus)
+        label(assistant, "Во время речи классический портрет анимирует рот. Tech-стиль использует встроенный GIF. Мобильный APK пока не содержит UE5 3D runtime.", 12f, muted)
         emotionStatus = TextView(this).apply {
             text = "Оценка настроения: ожидаю сообщение"
             textSize = 12f
@@ -770,7 +803,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun publishAvatarState(activity: String) {
-        avatarRelay.sendState(activity, lastMoodState)
+        val safeActivity = AvatarPortraitMotion.normalizeActivity(activity)
+        avatarPortraitView?.activity = safeActivity
+        avatarPresentationStatus?.text = when (safeActivity) {
+            "speaking" -> "2D-портрет: речь • локальная анимация рта"
+            "listening" -> "2D-портрет: слушаю"
+            "thinking" -> "2D-портрет: анализирую запрос"
+            "interrupted" -> "2D-портрет: речь прервана"
+            "error" -> "2D-портрет: ошибка взаимодействия"
+            else -> "2D-портрет активен • 3D-рендер доступен через UE5 companion relay"
+        }
+        avatarRelay.sendState(safeActivity, lastMoodState)
         if (::federation.isInitialized) {
             federation.sendToConfiguredTarget(
                 DeviceFederationModule.AVATAR,

@@ -455,7 +455,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
             }
             val deleted = metadata != null &&
                 db.delete(TABLE_NOTES, "$COLUMN_ID = ?", arrayOf(id.toString())) == 1
-            if (deleted && metadata != null && metadata.first.isBlank() && metadata.second.isNotBlank()) {
+            if (deleted && metadata.first.isBlank() && metadata.second.isNotBlank()) {
                 enqueue(db, metadata.second, "delete", "", "", deletedAt)
             }
             db.setTransactionSuccessful()

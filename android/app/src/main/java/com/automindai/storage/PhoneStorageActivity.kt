@@ -63,8 +63,27 @@ class PhoneStorageActivity : Activity() {
         if (requestCode != REQUEST_PHONE_FOLDER || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         try {
-            val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-            contentResolver.takePersistableUriPermission(uri, flags)
+            val grantedFlags = data.flags
+            if (grantedFlags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION == 0) {
+                throw SecurityException("Поставщик папки не выдал постоянное разрешение")
+            }
+            val readGranted = grantedFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
+            val writeGranted = grantedFlags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0
+            when {
+                readGranted && writeGranted -> contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                readGranted -> contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                writeGranted -> contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                else -> throw SecurityException("Поставщик папки не выдал разрешение на чтение или запись")
+            }
             val preferences = getSharedPreferences(PhoneStorageManager.PREFERENCES, MODE_PRIVATE)
             check(preferences.edit().putString(PhoneStorageManager.KEY_TREE_URI, uri.toString()).commit()) {
                 "Не удалось сохранить разрешение на папку"
