@@ -62,3 +62,13 @@
 - Release APK/AAB, production signing и Play Store publication не выполнялись. Текущий APK подписан debug-ключом и предназначен для тестирования.
 
 Эта проверка подтверждает серверную сборку доступных targets и прохождение перечисленных тестов, но не объявляет Android 0.4.0 production-ready. Перед релизом нужны проверка на физическом устройстве, Qt/UE5 сборки в соответствующих SDK-средах и production signing.
+
+## Повторная проверка объединённой main на новом сервере
+
+Проверка выполнена после слияния candidate и Stage46 в локальную `main` (2026-12-31):
+
+- CMake Release/Ninja: configure успешен, сборка — 337/337 шагов.
+- CTest: 131/131 PASS, 0 failures; включая `durable_sync_queue_tests`, `automindai_runtime_control_tests` и остальные тесты DevAgent.
+- Qt GUI/Quick3D target на новом сервере не собран: CMake не обнаружил Qt 6.2+ с Qt Network и штатно отключил desktop GUI target. Это ограничение окружения, а не успешная проверка Qt runtime.
+- Python pytest-проверки на новом сервере не запускались: модуль `pytest` и исполняемый файл pytest в доступном окружении отсутствуют.
+- `python3 tools/update_file_manifest.py --check`: PASS; `git diff --check`: PASS.
