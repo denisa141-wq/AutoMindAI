@@ -50,4 +50,6 @@ private:
     TObjectPtr<class USkeletalMeshComponent> FaceMesh;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="AutoMindAI|Avatar", meta=(AllowPrivateAccess="true"))
     TObjectPtr<UAvatarFaceAnimationComponent> FaceAnimation;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="AutoMindAI|Avatar", meta=(AllowPrivateAccess="true"))
+    TObjectPtr<class UMhrExpressionRuntimeComponent> MhrExpressionRuntime;
 };
