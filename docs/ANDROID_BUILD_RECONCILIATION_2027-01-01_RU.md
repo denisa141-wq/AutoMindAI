@@ -20,6 +20,17 @@
 - MHR assets: все 7 исходных FBX LOD0–LOD6 присутствуют как обычные Git binary blobs (mode 100644), не LFS pointers; фактические размеры и SHA-256 сверены с `MHR_FBX_SHA256_MANIFEST.json` — 47,679,104 bytes суммарно. Статус хранения в JSON-манифесте и исторических отчётах исправлен. Дополнительно выполнен воспроизводимый Blender 3.0.1 import inventory: 1 mesh, 126-bone armature, 73,639 vertices, 147,274 polygons, 235 shape-key blocks и 117 пар `.001` с нулевой разницей координат; это version-specific finding, требует сравнения с Blender 5.3/UE5 и не доказывает дефект исходного FBX.
 - MHR preview pipeline: из FBX создан локальный GLB (219,778,832 bytes, build output ignored by Git); включён экспорт всех skin influences. Независимый FBX↔GLB audit — PASS: 126 bones, max 7 influences, 0 unmatched vertices, 0 weight mismatches, max weight delta 0.0, max position error 7.43e-7. JSON отчёт хранится в `docs/audits/MHR_LOD0_GLB_CORRESPONDENCE_2027-01-01.json`. GLB не считается production avatar до визуальной проверки в Qt/UE.
 
+## Причины исправленных дефектов Android и Stage46
+
+1. Gradle Kotlin DSL обращался к `assembleDebug` до регистрации Android variant tasks; регистрацию перевели на ленивую конфигурацию задач.
+2. `MainActivity.kt` использовал `QwenDownloadPresentation` без импорта из `com.automindai.ai`; импорт восстановлен.
+3. AGP `assembleDebug`, `assembleRelease` и `bundleRelease` являются агрегирующими задачами без собственных outputs. Проверку и публикацию артефактов привязали к реальным `packageDebug`, `packageRelease` и `packageReleaseBundle`.
+4. Вызов `PowerManager.removeThermalStatusListener` защищён проверкой API 29 при `minSdk=26`.
+5. `android:windowLightNavigationBar` вынесен в `values-v27/styles.xml`, поскольку атрибут требует API 27.
+6. `PhoneStorageActivity` проверяет persistable grant и допустимые READ/WRITE flags до вызова `takePersistableUriPermission`.
+7. Stage46: `DurableSyncQueue` проверяет symlink в предках пути, предотвращая перенаправление временного файла; DevAgent RuntimeControl отклоняет повторный goal ID с конфликтующими данными и не выполняет одинаковую задачу повторно.
+8. Android portrait использует локальные ресурсы и ограниченное время кадров; существующий WSS/UE5 relay для 3D-состояний не заменён.
+
 ## Результаты проверок
 
 - CMake Release/Ninja с Qt 6: полная сборка — 373/373 build steps; собраны automindai_gui, Qt Quick3D bridge, DevAgent control client и Qt test targets.
