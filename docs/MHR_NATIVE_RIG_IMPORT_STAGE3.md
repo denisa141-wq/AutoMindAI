@@ -14,6 +14,18 @@ Required names: `lod0.fbx` through `lod6.fbx`.
 
 Historical Stage3 note: this statement is superseded. In the 2027-01-01 server checkout, lod0.fbx through lod6.fbx are present as ordinary Git binary blobs (not LFS pointers). They remain unmodified source assets. Keep the original MHR license and attribution with the source assets; review the license before redistribution.
 
+## Preliminary read-only LOD0 inventory
+
+Before the full LOD import workflow, a version-specific FBX import inventory can be generated without saving or modifying source assets:
+
+```bash
+blender --background --factory-startup --python tools/audit_mhr_fbx_visual_data.py -- \
+  --fbx Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod0.fbx \
+  --output docs/audits/MHR_LOD0_IMPORT_DATA_AUDIT_2027-01-01.json
+```
+
+This records the imported mesh/armature, materials, UV layers and shape-key duplicate-name pairs. It is an inventory only, not a deformation or UE compatibility pass. Importer-version differences must be investigated before changing any source morph targets.
+
 ## Step 1 — Blender native import validation
 
 Run from the repository root with Blender 4.2+:

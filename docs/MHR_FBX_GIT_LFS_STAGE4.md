@@ -16,13 +16,9 @@ Verified in the current main checkout:
 
 Seven native FBX files (LOD0–LOD6) were extracted from the official Meta MHR v1.0.1 `assets.zip` archive. Their combined size is 47,679,104 bytes. Per-file byte sizes and SHA-256 digests are recorded in `MHR_FBX_SHA256_MANIFEST.json`.
 
-## Git LFS persistence status
+## Historical Git LFS persistence claim (superseded)
 
-All seven original FBX files are now stored in the repository as Git LFS objects at:
-
-`Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod0.fbx` through `lod6.fbx`.
-
-The directory also contains the upstream `LICENSE.txt`. The `.gitattributes` rule tracks the seven FBX files with Git LFS. The persistence workflow downloads the official archive, verifies every file's size and SHA-256 digest, checks LFS tracking, and commits the assets. The main-branch LFS pointers were checked against the manifest after the persistence change was merged.
+The original Stage4 record stated that all seven FBX files had been committed as Git LFS objects and that `.gitattributes` tracked them. That statement does not describe the current server checkout and must not be used as evidence of present storage. The current verified state is ordinary Git binary blobs (mode 100644), with no `filter=lfs` attribute and no entries from `git lfs ls-files`. See the superseding audit above and `MHR_FBX_SHA256_MANIFEST.json`. The source files themselves remain present and their byte sizes/SHA-256 digests match the manifest.
 
 ## Import and validation
 

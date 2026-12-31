@@ -121,3 +121,27 @@ CI workflow загружает именно официальный архив Me
 - Мышечная calibration workspace содержит 26 coarse bindings и 52 скрытых locator-а; размещённых и проверенных attachment points — 0. Production deformation выключена. Это шаблон для ручной анатомической калибровки, не готовая мышечная система.
 
 Эти результаты не разрешают менять исходные веса, исправлять короткие кости автоматически или включать production deformation без ручной проверки анатомических landmark-ов и тестов на disposable copies.
+
+
+## 10. Независимый import inventory в Blender 3.0.1 (2027-01-01)
+
+Дополнительно выполнен read-only импорт того же `lod0.fbx` в Blender 3.0.1 через `tools/audit_mhr_fbx_visual_data.py`. Полный машинный результат сохранён в `docs/audits/MHR_LOD0_IMPORT_DATA_AUDIT_2027-01-01.json`; SHA-256 исходного файла в отчёте совпадает с `MHR_FBX_SHA256_MANIFEST.json`.
+
+Результат именно этого импорта:
+- одна armature `body_world`, 126 костей;
+- один mesh `body_mesh`, 73 639 вершин и 147 274 polygons;
+- один UV layer `UVMap`, ноль material slots и ноль внешних/packed image assets, обнаруженных импортёром;
+- 235 shape-key blocks; найдены 117 пар имён `shape_0`…`shape_116` и `shape_0.001`…`shape_116.001`;
+- во всех 117 парах координаты вершин совпадают: maximum position delta `0.0`, changed vertices `0`.
+
+Это отличается от ранее сохранённого Blender 5.3.0 отчёта, в котором инвентаризировано 117 shape keys. Результат 3.0.1 фиксирует поведение конкретной версии FBX importer и не доказывает, что все исходные shape targets отсутствуют или что сам FBX повреждён. До выяснения причины не удалять `.001` блоки и не переименовывать morph targets автоматически. Нужна повторная проверка в Blender 5.3.0/поддерживаемой версии и в UE 5.6 с просмотром фактических shape-key curves и деформации нескольких контрольных коэффициентов.
+
+Команда для воспроизведения из корня репозитория:
+
+```bash
+blender --background --factory-startup --python tools/audit_mhr_fbx_visual_data.py -- \
+  --fbx Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod0.fbx \
+  --output docs/audits/MHR_LOD0_IMPORT_DATA_AUDIT_2027-01-01.json
+```
+
+Скрипт отказывается работать в интерактивной Blender-сессии, принимает явные пути FBX/output и не содержит абсолютных путей временной песочницы. Инвентаризация не доказывает внешний вид, корректность импорта в Unreal или качество facial deformation.
