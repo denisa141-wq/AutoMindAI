@@ -92,6 +92,31 @@ class EmbeddedLocalModelManagerTest {
     }
 
     @Test
+    fun modelFileCanBeSwitchedAfterDownloadWithoutLosingDeviceProfile() {
+        val oldFile = File.createTempFile("automindai-old-model", ".gguf")
+        val newFile = File.createTempFile("automindai-new-model", ".gguf")
+        oldFile.writeBytes(ByteArray(1024))
+        newFile.writeBytes(ByteArray(2048))
+        val runtimes = mutableListOf<FakeRuntime>()
+        try {
+            val manager = EmbeddedLocalModelManager(oldFile) {
+                FakeRuntime().also { runtimes += it }
+            }
+            manager.updateDeviceProfile(profile(), 4096L, 8)
+            assertNotNull(manager.generateOrNull("before download"))
+            manager.updateModelFile(newFile)
+            assertEquals(1, runtimes[0].closes)
+            assertNotNull(manager.generateOrNull("after download"))
+            assertEquals(2, runtimes.size)
+            manager.close()
+            assertEquals(1, runtimes[1].closes)
+        } finally {
+            oldFile.delete()
+            newFile.delete()
+        }
+    }
+
+    @Test
     fun failedNativeInitializationIsContainedAndCanBeRetried() {
         val file = File.createTempFile("automindai-model", ".gguf")
         file.writeBytes(ByteArray(1024))

@@ -56,13 +56,17 @@ class AvatarPortraitView @JvmOverloads constructor(
     var style: Style = Style.CLASSIC
         private set
 
+    /** True only when the bundled animated GIF has been decoded successfully. */
+    val hasThreeDimensionalGif: Boolean
+        get() = techMovie?.let { it.width() > 0 && it.height() > 0 } == true
+
     fun setPortraitStyle(next: Style) {
         if (style == next) return
         style = next
         animationStartedAt = SystemClock.uptimeMillis()
         contentDescription = when (next) {
-            Style.CLASSIC -> "Классический 2D-портрет AutoMindAI"
-            Style.TECH -> "Анимированный технологический 2D-портрет AutoMindAI"
+            Style.CLASSIC -> "2D-фотография AutoMindAI"
+            Style.TECH -> "3D-режим AutoMindAI — предоставленный анимированный GIF"
         }
         invalidate()
     }
@@ -72,9 +76,18 @@ class AvatarPortraitView @JvmOverloads constructor(
         if (width <= 0 || height <= 0) return
 
         val elapsed = (SystemClock.uptimeMillis() - animationStartedAt).coerceAtLeast(0L)
-        if (style == Style.TECH && techMovie != null) {
-            drawTechMovie(canvas, elapsed)
-            if (isShown) postInvalidateDelayed(33L)
+        if (style == Style.TECH) {
+            if (hasThreeDimensionalGif) {
+                drawTechMovie(canvas, elapsed)
+                if (isShown) postInvalidateDelayed(33L)
+            } else {
+                canvas.drawColor(0xff172333.toInt())
+                paint.color = 0xffffb86b.toInt()
+                paint.textAlign = Paint.Align.CENTER
+                paint.textSize = 14f * resources.displayMetrics.density
+                canvas.drawText("3D GIF не загружен", width / 2f, height / 2f, paint)
+                paint.color = android.graphics.Color.WHITE
+            }
             return
         }
 

@@ -49,7 +49,7 @@ class AndroidRuntimeProfileAdapterTest {
     fun balancedDeviceAllowsGuardedCpuHybridWithoutClaimingGpuInference() {
         val profile = snapshot().selectAndroidRuntimeProfile()
         assertEquals(AndroidPerformanceTier.BALANCED, profile.tier)
-        assertEquals(AndroidAvatarMode.THREE_DIMENSIONAL, profile.avatarMode)
+        assertEquals(AndroidAvatarMode.TWO_DIMENSIONAL, profile.avatarMode)
         assertEquals(AndroidInferenceMode.HYBRID, profile.inferenceMode)
         assertEquals(2, profile.maxParallelTasks)
         assertEquals(1365L, profile.maxLocalModelMemoryMb)
@@ -119,10 +119,26 @@ class AndroidRuntimeProfileAdapterTest {
     }
 
     @Test
-    fun unknownComponentTemperaturesDoNotInventThermalPressure() {
-        val profile = snapshot().selectAndroidRuntimeProfile()
-        assertEquals(AndroidAvatarMode.THREE_DIMENSIONAL, profile.avatarMode)
+    fun graphicsApiDoesNotClaimAThreeDimensionalAvatarRenderer() {
+        val profile = snapshot(graphics = true).selectAndroidRuntimeProfile()
+        assertEquals(AndroidAvatarMode.TWO_DIMENSIONAL, profile.avatarMode)
+
+        val withPackagedRenderer = snapshot(graphics = true)
+            .selectAndroidRuntimeProfile(avatar3DAvailable = true)
+        assertEquals(AndroidAvatarMode.THREE_DIMENSIONAL, withPackagedRenderer.avatarMode)
+
+        val withoutGraphics = snapshot(graphics = false)
+            .selectAndroidRuntimeProfile(avatar3DAvailable = true)
+        assertEquals(AndroidAvatarMode.TWO_DIMENSIONAL, withoutGraphics.avatarMode)
         assertFalse(profile.reduceAnimationRate)
+    }
+
+    @Test
+    fun unknownComponentTemperaturesDoNotInventThermalPressure() {
+        val profile = snapshot(gpuTemp = null, storageTemp = null).selectAndroidRuntimeProfile()
+        assertEquals(AndroidPerformanceTier.BALANCED, profile.tier)
+        assertFalse(profile.reduceAnimationRate)
+        assertEquals(AndroidAvatarMode.TWO_DIMENSIONAL, profile.avatarMode)
     }
 
     @Test

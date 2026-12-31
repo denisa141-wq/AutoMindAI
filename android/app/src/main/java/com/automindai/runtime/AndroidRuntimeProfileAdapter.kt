@@ -64,12 +64,14 @@ fun AndroidHardwareSnapshot.toSharedHardwareSnapshot(): SharedHardwareSnapshot =
     )
 
 /**
- * Deterministic Android port of select_runtime_profile() in
- * src/runtime/hardware_profile.cpp. Keep thresholds and fail-closed behavior
- * synchronized with that C++ implementation.
+ * Android port of the CPU/memory/thermal profile policy in
+ * src/runtime/hardware_profile.cpp. OpenGL/GLES is only a hardware signal; 3D mode
+ * also requires the app's bundled 3D presentation asset (the supplied GIF) to load.
  */
-fun AndroidHardwareSnapshot.selectAndroidRuntimeProfile(): AndroidRuntimeProfile =
-    toSharedHardwareSnapshot().selectSharedRuntimeProfile()
+fun AndroidHardwareSnapshot.selectAndroidRuntimeProfile(
+    avatar3DAvailable: Boolean = false
+): AndroidRuntimeProfile =
+    toSharedHardwareSnapshot().selectSharedRuntimeProfile(avatar3DAvailable)
 
 private fun maxThermalState(a: SharedThermalState, b: SharedThermalState): SharedThermalState {
     fun rank(state: SharedThermalState) = when (state) {
@@ -100,7 +102,9 @@ private fun componentThermalState(gpuC: Double?, storageC: Double?): SharedTherm
     return maxThermalState(gpu, storage)
 }
 
-fun SharedHardwareSnapshot.selectSharedRuntimeProfile(): AndroidRuntimeProfile {
+fun SharedHardwareSnapshot.selectSharedRuntimeProfile(
+    avatar3DAvailable: Boolean = false
+): AndroidRuntimeProfile {
     val memoryKnown = totalRamMb > 0L
     // Keep parity with C++: impossible available-RAM readings are treated as
     // constrained telemetry, not as evidence of extra capacity.
@@ -157,7 +161,8 @@ fun SharedHardwareSnapshot.selectSharedRuntimeProfile(): AndroidRuntimeProfile {
                 !batterySaverEnabled
             AndroidRuntimeProfile(
                 tier,
-                if (graphicsAdapterAvailable) AndroidAvatarMode.THREE_DIMENSIONAL
+                if (graphicsAdapterAvailable && avatar3DAvailable)
+                    AndroidAvatarMode.THREE_DIMENSIONAL
                 else AndroidAvatarMode.TWO_DIMENSIONAL,
                 if (localCpuEligible) AndroidInferenceMode.HYBRID
                 else AndroidInferenceMode.CLOUD_PREFERRED,
@@ -169,7 +174,8 @@ fun SharedHardwareSnapshot.selectSharedRuntimeProfile(): AndroidRuntimeProfile {
         }
         AndroidPerformanceTier.HIGH -> AndroidRuntimeProfile(
             tier,
-            if (graphicsAdapterAvailable) AndroidAvatarMode.THREE_DIMENSIONAL
+            if (graphicsAdapterAvailable && avatar3DAvailable)
+                AndroidAvatarMode.THREE_DIMENSIONAL
             else AndroidAvatarMode.TWO_DIMENSIONAL,
             AndroidInferenceMode.LOCAL_PREFERRED,
             (logicalCpuCores / 2).coerceIn(2, 8),
