@@ -288,6 +288,21 @@ std::optional<ScheduledTask> RuntimeSupervisor::find(const std::string& id) cons
     return instance_->scheduler->find(id);
 }
 
+std::vector<ScheduledTask> RuntimeSupervisor::quarantined_tasks() const {
+    std::lock_guard lock(mutex_);
+    if (state_ != State::Running || !instance_ || !instance_->scheduler) {
+        return {};
+    }
+    auto tasks = instance_->scheduler->snapshot();
+    tasks.erase(std::remove_if(tasks.begin(), tasks.end(), [](const ScheduledTask& task) {
+        return task.state != TaskState::Quarantined;
+    }), tasks.end());
+    std::sort(tasks.begin(), tasks.end(), [](const ScheduledTask& lhs, const ScheduledTask& rhs) {
+        return lhs.sequence < rhs.sequence;
+    });
+    return tasks;
+}
+
 bool RuntimeSupervisor::cancel_task(const std::string& id) {
     std::lock_guard lock(mutex_);
     return state_ == State::Running && instance_ && instance_->scheduler &&

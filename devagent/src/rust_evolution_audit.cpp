@@ -412,14 +412,21 @@ std::optional<AuditResult> inspect_workspace(
         return std::nullopt;
     }
     const auto root_status = std::filesystem::symlink_status(absolute, ec);
-    if (ec || std::filesystem::is_symlink(root_status) ||
+    if (ec) {
+        error = "Cannot inspect audit workspace root '" + absolute.string() +
+                "': " + ec.message() + " (code " + std::to_string(ec.value()) + ")";
+        return std::nullopt;
+    }
+    if (std::filesystem::is_symlink(root_status) ||
         !std::filesystem::is_directory(root_status)) {
-        error = "Audit workspace must be an existing real directory, not a symlink";
+        error = "Audit workspace must be an existing real directory, not a symlink: " +
+                absolute.string();
         return std::nullopt;
     }
     const auto root = std::filesystem::canonical(absolute, ec);
     if (ec) {
-        error = "Cannot canonicalize audit workspace";
+        error = "Cannot canonicalize audit workspace '" + absolute.string() +
+                "': " + ec.message() + " (code " + std::to_string(ec.value()) + ")";
         return std::nullopt;
     }
 
@@ -427,18 +434,24 @@ std::optional<AuditResult> inspect_workspace(
     std::filesystem::recursive_directory_iterator it(
         root, std::filesystem::directory_options::none, ec), end;
     if (ec) {
-        error = "Cannot enumerate audit workspace";
+        error = "Cannot enumerate audit workspace '" + root.string() +
+                "': " + ec.message() + " (code " + std::to_string(ec.value()) + ")";
         return std::nullopt;
     }
+    std::filesystem::path last_entry_path;
     for (; it != end; it.increment(ec)) {
         if (ec) {
-            error = "Workspace enumeration failed";
+            error = "Workspace enumeration failed after '" + last_entry_path.string() +
+                    "': " + ec.message() + " (code " + std::to_string(ec.value()) + ")";
             return std::nullopt;
         }
+        const auto entry_path = it->path();
+        last_entry_path = entry_path;
         if (!checkpoint(cancelled, pause, error)) return std::nullopt;
         const auto status = it->symlink_status(ec);
         if (ec) {
-            error = "Cannot inspect a workspace entry";
+            error = "Cannot inspect workspace entry '" + entry_path.string() +
+                    "': " + ec.message() + " (code " + std::to_string(ec.value()) + ")";
             return std::nullopt;
         }
         if (std::filesystem::is_symlink(status)) {
@@ -450,15 +463,17 @@ std::optional<AuditResult> inspect_workspace(
                 it.disable_recursion_pending();
             continue;
         }
-        if (!std::filesystem::is_regular_file(status)) continue;
-        files.push_back(it->path());
-        if (files.size() > kMaxFiles) {
-            error = "Workspace exceeds the 20000-file audit limit";
-            return std::nullopt;
+        if (std::filesystem::is_regular_file(status)) {
+            files.push_back(entry_path);
+            if (files.size() > kMaxFiles) {
+                error = "Workspace exceeds the 20000-file audit limit";
+                return std::nullopt;
+            }
         }
     }
     if (ec) {
-        error = "Workspace enumeration did not complete";
+        error = "Workspace enumeration did not complete after '" + last_entry_path.string() +
+                "': " + ec.message() + " (code " + std::to_string(ec.value()) + ")";
         return std::nullopt;
     }
     std::sort(files.begin(), files.end());

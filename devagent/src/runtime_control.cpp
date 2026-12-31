@@ -237,6 +237,7 @@ std::string task_state_name(const TaskState state) {
         case TaskState::Cancelled: return "Cancelled";
         case TaskState::Failed: return "Failed";
         case TaskState::CancelRequested: return "CancelRequested";
+        case TaskState::Quarantined: return "Quarantined";
     }
     return "Unknown";
 }
@@ -464,7 +465,8 @@ bool encode_request(
     } else if (request.command != RuntimeControlCommand::Status &&
                request.command != RuntimeControlCommand::ApsdsGoals &&
                request.command != RuntimeControlCommand::Restart &&
-               request.command != RuntimeControlCommand::Stop) {
+               request.command != RuntimeControlCommand::Stop &&
+               request.command != RuntimeControlCommand::QuarantinedTasks) {
         error = "Unknown runtime control command";
         return false;
     } else if (!request.id.empty() || !request.type.empty() || !request.payload.empty()) {
@@ -524,6 +526,24 @@ std::string apsds_goals_message(const std::vector<apsds::Goal>& goals) {
     }
     return result;
 }
+std::string quarantined_tasks_message(const std::vector<ScheduledTask>& tasks) {
+    constexpr std::size_t kMaxListedTasks = 16;
+    const auto listed = std::min(tasks.size(), kMaxListedTasks);
+    std::string result = "quarantined=" + std::to_string(tasks.size());
+    for (std::size_t index = 0; index < listed; ++index) {
+        const auto& task = tasks[index];
+        // Task identifiers reject control characters. Keep payloads out of this
+        // response so an operator query cannot disclose opaque task input or secrets.
+        result += "\ntask_id=" + task.id +
+                  "\nattempts=" + std::to_string(task.attempts) +
+                  "\npriority=" + priority_name(task.priority);
+    }
+    if (tasks.size() > listed) {
+        result += "\ntruncated=" + std::to_string(tasks.size() - listed);
+    }
+    return result;
+}
+
 
 #endif
 
@@ -576,6 +596,7 @@ std::string task_state_name(TaskState s) {
         case TaskState::Paused: return "Paused"; case TaskState::Completed: return "Completed";
         case TaskState::Cancelled: return "Cancelled"; case TaskState::Failed: return "Failed";
         case TaskState::CancelRequested: return "CancelRequested";
+        case TaskState::Quarantined: return "Quarantined";
     } return "Unknown";
 }
 std::string priority_name(TaskPriority p) {
@@ -622,6 +643,24 @@ std::string apsds_goals_message(const std::vector<apsds::Goal>& goals) {
     }
     return result;
 }
+std::string quarantined_tasks_message(const std::vector<ScheduledTask>& tasks) {
+    constexpr std::size_t kMaxListedTasks = 16;
+    const auto listed = std::min(tasks.size(), kMaxListedTasks);
+    std::string result = "quarantined=" + std::to_string(tasks.size());
+    for (std::size_t index = 0; index < listed; ++index) {
+        const auto& task = tasks[index];
+        // Task identifiers reject control characters. Keep payloads out of this
+        // response so an operator query cannot disclose opaque task input or secrets.
+        result += "\ntask_id=" + task.id +
+                  "\nattempts=" + std::to_string(task.attempts) +
+                  "\npriority=" + priority_name(task.priority);
+    }
+    if (tasks.size() > listed) {
+        result += "\ntruncated=" + std::to_string(tasks.size() - listed);
+    }
+    return result;
+}
+
 bool encode_request(const RuntimeControlRequest& r, std::vector<std::uint8_t>& h, std::string& error) {
     std::uint32_t il=0, tl=0, pl=0; std::uint8_t priority=0;
     if (r.command == RuntimeControlCommand::Enqueue) {
@@ -648,7 +687,8 @@ bool encode_request(const RuntimeControlRequest& r, std::vector<std::uint8_t>& h
         }
         il=static_cast<std::uint32_t>(r.id.size()); tl=static_cast<std::uint32_t>(r.type.size());
     } else if (r.command != RuntimeControlCommand::Status && r.command != RuntimeControlCommand::ApsdsGoals && r.command != RuntimeControlCommand::Restart &&
-               r.command != RuntimeControlCommand::Stop) {
+               r.command != RuntimeControlCommand::Stop &&
+               r.command != RuntimeControlCommand::QuarantinedTasks) {
         error="Unknown runtime control command"; return false;
     } else if (!r.id.empty() || !r.type.empty() || !r.payload.empty()) {
         error="Non-enqueue command must not contain task fields"; return false;
@@ -826,6 +866,10 @@ void handle_pipe_client(RuntimeHost& host, HANDLE pipe, std::stop_token stop) {
     bool submit_outcome_indeterminate = false;
     if(command==RuntimeControlCommand::Status && il+tl+pl==0 && priority==0) {
         response.success=true; response.message=status_message(host.status());
+    } else if(command==RuntimeControlCommand::QuarantinedTasks &&
+              il+tl+pl==0 && priority==0) {
+        response.success=true;
+        response.message=quarantined_tasks_message(host.quarantined_tasks());
     } else if(command==RuntimeControlCommand::ApsdsSubmitGoal && valid_type(type) &&
               valid_id_suffix(id) && priority==0) {
         apsds::Proposal proposal; std::string submit_error;
@@ -1294,6 +1338,10 @@ void RuntimeControlServer::handle_client(
         total == 0 && priority_value == 0) {
         response.success = true;
         response.message = status_message(host_.status());
+    } else if (command == RuntimeControlCommand::QuarantinedTasks &&
+               total == 0 && priority_value == 0) {
+        response.success = true;
+        response.message = quarantined_tasks_message(host_.quarantined_tasks());
     } else if (command == RuntimeControlCommand::ApsdsSubmitGoal &&
                valid_type(type) && valid_id_suffix(id) && priority_value == 0) {
         apsds::Proposal proposal;

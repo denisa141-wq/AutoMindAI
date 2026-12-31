@@ -25,7 +25,10 @@ bool valid_task_payload(const std::string& payload) {
 }
 bool valid_priority(TaskPriority p){return static_cast<std::uint8_t>(p)<=static_cast<std::uint8_t>(TaskPriority::Critical);}
 bool is_background(TaskPriority p){return p==TaskPriority::Low||p==TaskPriority::Normal;}
-bool terminal(TaskState s){return s==TaskState::Completed||s==TaskState::Cancelled||s==TaskState::Failed;}
+bool terminal(TaskState s){
+ return s==TaskState::Completed||s==TaskState::Cancelled||
+        s==TaskState::Failed||s==TaskState::Quarantined;
+}
 bool parse_next_sequence(const std::string& value, std::uint64_t& result){
  if(value.empty())return false;
  const auto [end,error]=std::from_chars(value.data(),value.data()+value.size(),result);
@@ -211,7 +214,8 @@ bool Scheduler::retry(const std::string& id,const std::chrono::milliseconds dela
 TaskFinalization Scheduler::finalize(const std::string& id,
                                                const bool succeeded,
                                                const bool retry_requested,
-                                               const std::chrono::milliseconds retry_delay) {
+                                               const std::chrono::milliseconds retry_delay,
+                                               const bool quarantine_on_exhaustion) {
  if (retry_delay < std::chrono::milliseconds::zero()) {
   return TaskFinalization::InvalidState;
  }
@@ -253,6 +257,9 @@ TaskFinalization Scheduler::finalize(const std::string& id,
   it->second.sequence = next_sequence_++;
   it->second.not_before_unix_ms = retry_delay.count() > 0 ? now + retry_delay.count() : 0;
   result = TaskFinalization::Retried;
+ } else if (quarantine_on_exhaustion) {
+  it->second.state = TaskState::Quarantined;
+  result = TaskFinalization::Quarantined;
  } else {
   it->second.state = TaskState::Failed;
  }
@@ -364,7 +371,7 @@ bool Scheduler::load(){
      static_cast<std::size_t>(id_bytes) > kMaxScheduledTaskIdBytes ||
      static_cast<std::size_t>(payload_bytes) > kMaxTaskPayloadBytes ||
      p < 0 || p > 3 || s < 0 ||
-     s > static_cast<sqlite3_int64>(TaskState::CancelRequested) || seq <= 0 ||
+     s > static_cast<sqlite3_int64>(TaskState::Quarantined) || seq <= 0 ||
      attempts < 0 || not_before < 0 ||
      attempts > static_cast<sqlite3_int64>(std::numeric_limits<std::uint32_t>::max())) {
   ok = false;

@@ -1,6 +1,7 @@
 #include "automindai/runtime_control.hpp"
 #include "automindai/adaptive_workspace.hpp"
 #include "automindai/build_test_engine.hpp"
+#include "automindai/compiler_toolchain.hpp"
 #include "automindai/systemd_notifier.hpp"
 #include "automindai/task_handler_registry.hpp"
 #include "automindai/restricted_process_executor.hpp"
@@ -28,9 +29,20 @@
 #include <thread>
 #include <utility>
 #include <vector>
+#if defined(__linux__)
+#include <linux/landlock.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
 
 #ifndef AUTOMINDAI_VERSION
 #define AUTOMINDAI_VERSION "0.1.0"
+#endif
+#ifndef AUTOMINDAI_DEFAULT_CXX_COMPILER
+#define AUTOMINDAI_DEFAULT_CXX_COMPILER "/usr/bin/g++"
+#endif
+#ifndef AUTOMINDAI_DEFAULT_CXX_COMPILER_ID
+#define AUTOMINDAI_DEFAULT_CXX_COMPILER_ID "GNU"
 #endif
 
 namespace {
@@ -68,6 +80,7 @@ void print_usage(std::ostream& output) {
            << "  automindai-devagent enqueue --type TYPE --id ID --payload TEXT "
               "[--priority low|normal|high|critical] [--data-dir PATH]\n"
            << "  automindai-devagent task --type TYPE --id ID [--data-dir PATH]\n"
+           << "  automindai-devagent quarantine [--data-dir PATH]\n"
            << "  automindai-devagent cancel --type TYPE --id ID [--data-dir PATH]\n"
            << "  automindai-devagent goals [--data-dir PATH]\n"
            << "  automindai-devagent authorize --id GOAL_ID --type STEP_ID [--data-dir PATH]\n"
@@ -253,21 +266,21 @@ int run_service(const Options& options) {
 #if defined(__linux__)
     {
         automindai::BuildTestEngineConfig build_config;
-        build_config.compiler = "/usr/bin/g++";
-        build_config.compiler_executables = {
-            "/usr/libexec/gcc/x86_64-linux-gnu/13/cc1plus",
-            "/usr/bin/x86_64-linux-gnu-as",
-            "/usr/libexec/gcc/x86_64-linux-gnu/13/collect2",
-            "/usr/bin/x86_64-linux-gnu-ld.bfd"
-        };
-        const bool toolchain_ready =
-            std::filesystem::is_regular_file(build_config.compiler) &&
-            std::all_of(build_config.compiler_executables.begin(),
-                        build_config.compiler_executables.end(),
-                        [](const std::filesystem::path& path) {
-                            return std::filesystem::is_regular_file(path);
-                        });
-        if (toolchain_ready) {
+        std::string toolchain_error;
+        const long landlock_abi = ::syscall(
+            SYS_landlock_create_ruleset, nullptr, 0, LANDLOCK_CREATE_RULESET_VERSION);
+        std::optional<automindai::GnuCppToolchain> toolchain;
+        if (landlock_abi < 1) {
+            toolchain_error = "Landlock kernel support is unavailable; Build/Test remains disabled";
+        } else if (std::string_view(AUTOMINDAI_DEFAULT_CXX_COMPILER_ID) == "GNU") {
+            toolchain = automindai::discover_gnu_cpp_toolchain(
+                AUTOMINDAI_DEFAULT_CXX_COMPILER, toolchain_error);
+        } else {
+            toolchain_error = "Build/Test Engine currently requires the GNU C++ compiler";
+        }
+        if (landlock_abi >= 1 && toolchain) {
+            build_config.compiler = toolchain->compiler;
+            build_config.compiler_executables = toolchain->helper_executables;
             automindai::BuildTestEngine build_test_engine(
                 adaptive_workspace, std::move(build_config));
             const bool build_handler_registered = registry.register_handler(
@@ -302,7 +315,8 @@ int run_service(const Options& options) {
             }
             std::cout << "Isolated C++ build/test handler: enabled\n";
         } else {
-            std::cerr << "Isolated C++ build/test handler: unavailable (compiler toolchain incomplete)\n";
+            std::cerr << "Isolated C++ build/test handler: unavailable ("
+                      << toolchain_error << ")\n";
         }
     }
 #endif
@@ -760,6 +774,13 @@ int main(const int argc, char** argv) {
     automindai::RuntimeControlRequest request;
     if (command == "status") {
         request.command = automindai::RuntimeControlCommand::Status;
+    } else if (command == "quarantine") {
+        if (!options.type.empty() || !options.id.empty() || !options.payload.empty() ||
+            options.priority != "normal") {
+            std::cerr << "quarantine accepts only --data-dir\n";
+            return 2;
+        }
+        request.command = automindai::RuntimeControlCommand::QuarantinedTasks;
     } else if (command == "restart") {
         request.command = automindai::RuntimeControlCommand::Restart;
     } else if (command == "stop") {

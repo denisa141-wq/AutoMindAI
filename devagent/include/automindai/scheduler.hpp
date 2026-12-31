@@ -17,7 +17,11 @@ inline constexpr std::size_t kMaxScheduledTaskIdBytes = 256;
 
 // Low/Normal are background work; High/Critical are interactive work.
 enum class TaskPriority : std::uint8_t { Low = 0, Normal = 1, High = 2, Critical = 3 };
-enum class TaskState : std::uint8_t { Pending, Running, Paused, Completed, Cancelled, Failed, CancelRequested };
+// Values are persisted in SQLite. Append new states; never renumber existing ones.
+enum class TaskState : std::uint8_t {
+    Pending = 0, Running = 1, Paused = 2, Completed = 3,
+    Cancelled = 4, Failed = 5, CancelRequested = 6, Quarantined = 7
+};
 
 struct ScheduledTask {
     std::string id;
@@ -30,7 +34,7 @@ struct ScheduledTask {
 };
 
 enum class TaskFinalization : std::uint8_t {
-    Completed, Cancelled, Retried, Failed, PersistenceFailure, InvalidState
+    Completed, Cancelled, Retried, Failed, Quarantined, PersistenceFailure, InvalidState
 };
 
 class Scheduler {
@@ -61,7 +65,8 @@ public:
     [[nodiscard]] TaskFinalization finalize(const std::string& id,
                                             bool succeeded,
                                             bool retry_requested,
-                                            std::chrono::milliseconds retry_delay = {});
+                                            std::chrono::milliseconds retry_delay = {},
+                                            bool quarantine_on_exhaustion = false);
     // Reconcile an externally committed completion after crash recovery.
     [[nodiscard]] bool reconcile_completed(const std::string& id);
 
