@@ -1081,6 +1081,7 @@ tests/test_android_audio_gateway.py
 tests/test_android_avatar_presentation_contract.py
 tests/test_android_avatar_relay_contract.py
 tests/test_android_build_contract.py
+tests/test_android_gradle_artifact_provenance_contract.py
 tests/test_android_qml_theme_parity.py
 tests/test_audio2face_ue_bridge_contract.py
 tests/test_audio_session_protocol.py
