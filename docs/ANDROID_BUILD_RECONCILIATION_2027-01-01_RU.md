@@ -13,6 +13,7 @@
 - Локальный Android 2D portrait: Classic portrait, анимация рта во время речи, Tech GIF, переключение стиля и связь с состояниями listening/thinking/speaking/error. Существующий WSS/UE5 relay для 3D-состояний сохранён.
 - Desktop Qt/QML avatar: bridge экспортирует pupil dilation и gaze yaw/pitch; основной и компактный 3D-виджеты получают eye, face и tongue channels. Исправлен знак вертикального gaze.
 - UE5 companion test avatar: добавлен `UMhrExpressionRuntimeComponent`, подключённый к существующему `AvatarFaceAnimationComponent`, с входом `CompanionMhr72` и режимом `MhrNativeShapeKeys`. Старые avatar-state/speech subscriptions сохранены. Face mesh остаётся назначаемым в Blueprint.
+- UE5 MHR safety: expression input и tick теперь отклоняют пустой `USkeletalMeshComponent` без назначенного SkeletalMesh asset; validation учитывает реальный asset, а не только pointer компонента.
 - Stage46 durable sync: защита путей очереди от symlink-ancestor traversal; retry/reconciliation контракты сохранены.
 - DevAgent: повторный Enqueue с одинаковыми ID/payload/priority идемпотентен; конфликтующие данные отклоняются.
 - Обновлены регрессионные контракты и `FILE_MANIFEST.txt` (2629 путей).
@@ -23,7 +24,7 @@
 
 - CMake Release/Ninja: полная сборка — 337/337 build steps.
 - CTest после окончательных изменений: 131/131 PASS, 0 failures.
-- Python: 830 passed, 2 warnings, 116 subtests passed. Предупреждения: установленная связка Starlette/httpx deprecated и тест намеренно создаёт ZIP с повторяющейся записью.
+- Python: 836 passed, 2 warnings, 116 subtests passed. Предупреждения: установленная связка Starlette/httpx deprecated и тест намеренно создаёт ZIP с повторяющейся записью.
 - Android Gradle `:app:verifyAndPublishDebugApkArtifact`: BUILD SUCCESSFUL.
 - Android `:app:testDebugUnitTest`: 144 tests, 0 failures, 0 errors, 0 skipped.
 - Android lint: 0 errors, 95 warnings. Среди предупреждений — локализация текстов (`SetTextI18n`) и устаревшие Android API; сборку они не блокируют.
