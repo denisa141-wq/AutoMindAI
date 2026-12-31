@@ -184,6 +184,18 @@ tasks.configureEach {
     if (name == "packageDebug") {
         dependsOn(reserveDebugApkBuildTicket)
         finalizedBy(registerDebugApkArtifact)
+
+        // Artifact verification must never relabel a pre-existing APK with the
+        // current source revision. Force the packaging task to execute in this
+        // invocation and prevent a stale package output from being restored from
+        // the Gradle build cache.
+        val verifyRequested = gradle.startParameter.taskNames.any {
+            it.substringAfterLast(':') == "verifyAndPublishDebugApkArtifact"
+        }
+        if (verifyRequested) {
+            outputs.upToDateWhen { false }
+            outputs.cacheIf("Verified debug APKs must be packaged in this invocation") { false }
+        }
     }
 }
 
@@ -242,8 +254,16 @@ tasks.register("verifyAndPublishDebugApkArtifact") {
     dependsOn("assembleDebug", "testDebugUnitTest", "lintDebug")
     doFirst { debugPublishBuildId = beginAutoMindAiBuild("debug-apk") }
     doLast {
+        val packaging = tasks.named("packageDebug").get().state
+        if (!taskProducedOrRestoredOutputs(packaging)) {
+            finishAutoMindAiBuild(debugPublishBuildId, "failed")
+            throw GradleException(
+                "Refusing to publish a debug APK: packageDebug did not create an APK in this verification invocation."
+            )
+        }
         if (!registerAutoMindAiArtifact(file("$buildDir/outputs/apk/debug/app-debug.apk"), "passed", "debug-apk", debugPublishBuildId)) {
-            logger.warn("Debug APK passed Gradle verification but was not published to the artifact registry.")
+            finishAutoMindAiBuild(debugPublishBuildId, "failed")
+            throw GradleException("Debug APK passed checks but could not be published to the artifact registry.")
         }
     }
 }
