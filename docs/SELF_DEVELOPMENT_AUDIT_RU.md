@@ -37,7 +37,7 @@
 
 ## Проверки
 
-- DevAgent C++ Release build + CTest: 26/26 тестов.
+- DevAgent C++ Release build + CTest после интеграции compiler discovery/runtime hardening: 28 тестов зарегистрировано, 26 прошли, 2 корректно пропущены (restricted executor и Build/Test Engine) из-за отсутствия Landlock syscall на серверном ядре; отдельный fail-closed тест прошёл. Компиляторные helper discovery и Rust evolution audit тесты прошли.
 - Rust: cargo fmt --all -- --check; cargo clippy --workspace --all-targets --locked -- -D warnings; cargo test --workspace --locked — 30/30 тестов; --self-check создал только симулированный fill; --backtest-self-check провёл детерминированный replay синтетических OHLCV с комиссией и slippage.
 - Android: :app:testDebugUnitTest — 163 теста, 0 failures, 0 errors, 0 skipped; :app:assembleDebug — BUILD SUCCESSFUL.
 - Android :app:lintDebug — BUILD SUCCESSFUL, 0 errors и 95 warnings (общее приложение; отдельные предупреждения, преимущественно существующие локализационные/плагинные, не являются ошибками).
@@ -57,7 +57,7 @@ SHA-256: c793b52c375254eb3b52a49f92ce6ff014f3a5a1c1d7330e72886f134e2ad318
 - Gateway mDNS publisher не включён в production автоматически; нужны рабочий identity/pairing provider, TLS certificate/key, приватный LAN адрес и deployment configuration.
 - Rust пока не имеет authenticated WSS client, live TLS pinning/handshake и устойчивого pairing/trust persistence.
 - Android discovery показывает кандидата, но не заменяет paired route и fingerprint enrollment.
-- C++ DevAgent ещё не получил собственный mDNS browser и Cargo-specific restricted build/test profile. Существующий DevAgent C++ QA проверен, но Rust workspace пока не запускается его штатным BuildTestEngine.
+- DevAgent получил hardened GCC toolchain discovery, изолированный C++ Build/Test profile и расширенный Rust Evolution Audit. Cargo-specific restricted build/test profile и собственный mDNS browser DevAgent ещё не реализованы. На текущем серверном ядре Landlock syscall отсутствует (ENOSYS), поэтому restricted Build/Test Engine правильно остаётся отключённым; нельзя подменять его небезопасным запуском.
 - Торговый агент не подключён к живому market feed, историческому data loader, broker/exchange adapter, portfolio persistence или внешнему реальному исполнению. Backtest core есть, но полноценная историческая выборка, out-of-sample/holdout evaluation и обучение торговой модели ещё не выполнены.
 - Supply-chain аудит через cargo-audit/cargo-deny и SBOM не выполнен: инструменты отсутствовали в доступном toolchain.
 - Перед повышением Android targetSdk до 37 требуется отдельно учесть local-network permission flow.
@@ -73,3 +73,13 @@ SHA-256: c793b52c375254eb3b52a49f92ce6ff014f3a5a1c1d7330e72886f134e2ad318
 - Android NSD official documentation: https://developer.android.com/develop/connectivity/wifi/use-nsd — local DNS-SD discovery contract.
 
 Only architectural ideas and interface patterns were adapted. No upstream source files were copied into the project. Upstream licenses must be reviewed separately before any future code-level reuse.
+
+## Дополнительное слияние DevAgent
+
+Коммит 8c19fed (hardening toolchain discovery, runtime retry/quarantine, Rust Evolution Audit) объединён без конфликтов в integration candidate 132d1b6. Сохранены отдельная рабочая копия Android phone-readiness и отдельная Rust ветка. Проверки выполнены в чистой integration worktree:
+- DevAgent CMake Release build: успешно.
+- CTest: 28 зарегистрировано, 26 прошло, 2 skipped из-за ENOSYS на landlock_create_ruleset; fail-closed поведение отдельно прошло.
+- Rust Debug/Release: 30/30 тестов в обоих профилях, Clippy -D warnings, оба CLI self-check.
+- Python Gateway/discovery/schema: 24 теста.
+- C++ Gateway protocol contract: успешно.
+- Git merge не затронул незакоммиченные Android изменения другого агента.
