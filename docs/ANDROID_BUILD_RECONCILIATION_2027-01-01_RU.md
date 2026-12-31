@@ -51,4 +51,4 @@
 - Desktop Qt GUI/Qt Quick target отключён в этой среде: Qt 6.2+ с Qt Network отсутствует. Дополнительные Qt eye-gaze bridge изменения остаются отдельным кандидатом до полноценной Qt сборки и тестов.
 - UE5 Editor/runtime integration и multi-day soak не проверены.
 
-Этот gate подтверждает локальную сборку Debug APK и серверные тесты, но не объявляет Android 0.4.0 production-ready. Не переносить изменения в release main до проверки физического устройства и оставшихся gate.
+Этот gate подтверждает локальную сборку Debug APK и серверные тесты, но не объявляет Android 0.4.0 production-ready. Fast-forward в локальную серверную main разрешён только как интеграция исходников для дальнейшей разработки; это не production deployment и не release. Не создавать release tag, не публиковать production APK/AAB и не включать production signing до проверки физического устройства, локального Qwen3 inference и остальных открытых gate.
