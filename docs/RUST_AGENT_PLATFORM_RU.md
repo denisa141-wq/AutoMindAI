@@ -55,7 +55,7 @@ NautilusTrader используется как ориентир по незав�
 - лимит количества позиции;
 - дневной лимит убытка.
 
-Paper execution рассчитывает цену исполнения с моделью проскальзывания и комиссией, используя Decimal. Проверка риска и симуляция отделены от будущих адаптеров бирж. Отказ risk gate не может быть обойдён стратегией.
+Paper execution рассчитывает цену исполнения с моделью проскальзывания и комиссией, используя Decimal. Проверка риска и симуляция отделены от будущих адаптеров бирж. Отказ risk gate не может быть обойдён стратегией.\n\nДобавлен детерминированный event-driven OHLCV backtest. Сигнал рассчитывается после закрытия свечи и исполняется не раньше открытия следующей свечи; комиссии и slippage учитываются в cash/equity. Результат включает return, max drawdown, equity curve, win rate, fees и сделки. Открытая на последней свече позиция маркируется по рынку, но не закрывается искусственно.
 
 Обучение торгового агента:
 1. Стратегия предлагает сигнал.
@@ -85,12 +85,12 @@ Live trading нельзя включить простым конфигураци
 ## 6. Ограничения текущей реализации
 
 - В исходном репозитории до данного инкремента не обнаружены файлы .rs, Cargo.toml или Cargo.lock. Имеются C++ Rust Evolution Audit/QA компоненты, которые умеют инвентаризировать Rust/Cargo файлы, но не заменяют Rust toolchain.
-- Rust workspace прошёл cargo fmt, cargo clippy с -D warnings, cargo test --workspace --locked и paper self-check; эти проверки включены в release workflow.
+- Rust workspace прошёл cargo fmt, cargo clippy с -D warnings, cargo test --workspace --locked и paper/backtest self-check; эти проверки включены в release workflow.
 - DevAgent Build/Test Engine сейчас ориентирован на C++20. Cargo build/test должен быть подключён отдельным фиксированным Rust profile, а не произвольной командой от модели.
 - Python Device Gateway получил опциональный mDNS publisher, Android NsdManager и Rust mdns-sd умеют находить сервисы; Rust WSS client, live TLS pinning/handshake и автоматическое создание trust route ещё не интегрированы.
 - Android/Kotlin обнаруживает сервис, но оставляет найденный узел кандидатом до pairing и проверки доверия. C++/Qt DevAgent пока не имеет mDNS browse adapter и Cargo-specific restricted build/test profile.
 - Allowlist протокола синхронно расширен в Python Gateway, C++, Kotlin и JSON Schema отдельными agent.collaboration/trading.paper event capabilities; межъязыковые contract tests прошли. Выдача этих capabilities конкретному устройству остаётся обязанностью pairing/identity provider.
-- Нет живого market-data adapter, backtest dataset, exchange adapter, live execution, portfolio persistence или обученного trading policy.
+- Нет живого market-data adapter, загрузчика реальных исторических datasets, exchange adapter, live execution, portfolio persistence или обученного trading policy. Backtest engine принимает уже проверенный OHLCV slice; self-check использует синтетические данные.
 - Нельзя считать обнаруженный mDNS узел доверенным и нельзя подключаться к нему до сверки fingerprint с локальным trusted-device registry.
 
 ## 7. Release gates

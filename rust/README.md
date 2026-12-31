@@ -6,7 +6,7 @@ for existing builds.
 
 Workspace members:
 - automindai-agent-runtime: local service discovery and peer trust contracts.
-- automindai-trading-agent: trading risk checks and deterministic paper execution.
+- automindai-trading-agent: trading risk checks, deterministic paper execution, and event-driven OHLCV backtesting.
 
 ## Toolchain
 
@@ -15,7 +15,7 @@ Install stable Rust with rustup, then run:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace --locked
-    cargo run -p automindai-trading-agent -- --self-check
+    cargo run -p automindai-trading-agent -- --self-check\n    cargo run -p automindai-trading-agent -- --backtest-self-check
 
 The workspace uses one Cargo.lock and a shared target directory.
 

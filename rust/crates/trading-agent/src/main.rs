@@ -1,7 +1,7 @@
 use automindai_agent_runtime::LocalAgentNetwork;
 use automindai_trading_agent::{
-    AccountSnapshot, MarketSnapshot, OrderIntent, OrderSide, PaperExecutionModel, RiskEngine,
-    RiskLimits, TradingRuntime,
+    AccountSnapshot, BacktestConfig, Candle, MarketSnapshot, MovingAverageCrossover, OrderIntent,
+    OrderSide, PaperExecutionModel, RiskEngine, RiskLimits, TradingRuntime, run_backtest,
 };
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
@@ -12,6 +12,7 @@ fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     match args.first().map(String::as_str) {
         Some("--self-check") => run_self_check(),
+        Some("--backtest-self-check") => run_backtest_self_check(),
         Some("--discover-once") => run_discovery(),
         Some("--help") | Some("-h") => print_help(),
         Some(other) => {
@@ -29,8 +30,9 @@ fn main() {
 
 fn print_help() {
     println!("AutoMindAI Trading Agent");
-    println!("  --self-check       Run a deterministic paper-trading self-check");
-    println!("  --discover-once    Find local AutoMindAI services via mDNS");
+    println!("  --self-check           Run a deterministic paper-trading self-check");
+    println!("  --backtest-self-check  Replay synthetic OHLCV through the strategy engine");
+    println!("  --discover-once        Find local AutoMindAI services via mDNS");
     println!("Default startup performs bounded local discovery; it never places live orders.");
 }
 
@@ -70,6 +72,62 @@ fn run_discovery() {
         Err(error) => {
             eprintln!("Local discovery unavailable: {error}");
             eprintln!("Agent remains available in local paper-only mode.");
+        }
+    }
+}
+
+fn run_backtest_self_check() {
+    let prices = [
+        100_i64, 98, 95, 96, 99, 104, 108, 105, 101, 96, 92, 95, 100, 105, 108,
+    ];
+    let candles = prices
+        .iter()
+        .enumerate()
+        .map(|(index, price)| {
+            let timestamp = (index as u64 + 1) * 60_000;
+            let value = Decimal::from(*price);
+            Candle {
+                symbol: "BTC-USD".into(),
+                sequence: index as u64 + 1,
+                opened_at_ms: timestamp,
+                closed_at_ms: timestamp + 59_999,
+                open: value,
+                high: value,
+                low: value,
+                close: value,
+                volume: Decimal::ONE,
+                source: "synthetic-self-check".into(),
+            }
+        })
+        .collect::<Vec<_>>();
+    let config = BacktestConfig {
+        initial_cash: Decimal::from(10_000),
+        order_quantity: Decimal::ONE,
+        fee_bps: 10,
+        slippage_bps: 5,
+    };
+    let mut strategy =
+        MovingAverageCrossover::new(2, 4).expect("static moving-average periods must be valid");
+    match run_backtest(&mut strategy, &candles, &config) {
+        Ok(result) => {
+            println!(
+                "BACKTEST SELF-CHECK PASSED: trades={} wins={} losses={} return={} max_drawdown={} fees={} open_qty={}",
+                result.closed_trades,
+                result.winning_trades,
+                result.losing_trades,
+                result.total_return,
+                result.max_drawdown,
+                result.total_fees,
+                result.open_position_quantity
+            );
+            if result.equity_curve.len() != candles.len() {
+                eprintln!("BACKTEST SELF-CHECK FAILED: equity curve length mismatch");
+                std::process::exit(1);
+            }
+        }
+        Err(error) => {
+            eprintln!("BACKTEST SELF-CHECK FAILED: {error}");
+            std::process::exit(1);
         }
     }
 }

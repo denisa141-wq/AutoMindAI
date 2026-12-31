@@ -38,7 +38,7 @@
 ## Проверки
 
 - DevAgent C++ Release build + CTest: 26/26 тестов.
-- Rust: cargo fmt --all -- --check; cargo clippy --workspace --all-targets --locked -- -D warnings; cargo test --workspace --locked — 24/24 тестов; trading-agent --self-check создал только симулированный fill.
+- Rust: cargo fmt --all -- --check; cargo clippy --workspace --all-targets --locked -- -D warnings; cargo test --workspace --locked — 30/30 тестов; --self-check создал только симулированный fill; --backtest-self-check провёл детерминированный replay синтетических OHLCV с комиссией и slippage.
 - Android: :app:testDebugUnitTest — 163 теста, 0 failures, 0 errors, 0 skipped; :app:assembleDebug — BUILD SUCCESSFUL.
 - Android :app:lintDebug — BUILD SUCCESSFUL, 0 errors и 95 warnings (общее приложение; отдельные предупреждения, преимущественно существующие локализационные/плагинные, не являются ошибками).
 - Python Device Gateway discovery: 9 тестов.
@@ -58,8 +58,18 @@ SHA-256: c793b52c375254eb3b52a49f92ce6ff014f3a5a1c1d7330e72886f134e2ad318
 - Rust пока не имеет authenticated WSS client, live TLS pinning/handshake и устойчивого pairing/trust persistence.
 - Android discovery показывает кандидата, но не заменяет paired route и fingerprint enrollment.
 - C++ DevAgent ещё не получил собственный mDNS browser и Cargo-specific restricted build/test profile. Существующий DevAgent C++ QA проверен, но Rust workspace пока не запускается его штатным BuildTestEngine.
-- Торговый агент не подключён к живому market feed, broker/exchange adapter, portfolio persistence или внешнему реальному исполнению. Не выполнены полноценный backtest, out-of-sample/holdout evaluation и обучение торговой модели.
+- Торговый агент не подключён к живому market feed, историческому data loader, broker/exchange adapter, portfolio persistence или внешнему реальному исполнению. Backtest core есть, но полноценная историческая выборка, out-of-sample/holdout evaluation и обучение торговой модели ещё не выполнены.
 - Supply-chain аудит через cargo-audit/cargo-deny и SBOM не выполнен: инструменты отсутствовали в доступном toolchain.
 - Перед повышением Android targetSdk до 37 требуется отдельно учесть local-network permission flow.
 
 Этот candidate является проверенным интеграционным фундаментом, но не готовым live-trading или production-федеративным релизом.
+
+## Внешние архитектурные источники, проверенные при адаптации
+
+- Barter Rust trading ecosystem: https://github.com/barter-rs/barter-rs — event-driven engine, Strategy/RiskManager separation, mock execution and statistics.
+- NautilusTrader architecture: https://nautilustrader.io/docs/latest/concepts/overview/ — shared research/simulation/live domain model, deterministic event processing, explicit backtest/live differences.
+- AutoAgents: https://github.com/liquidos-ai/AutoAgents — modular multi-agent coordination and typed tool interfaces.
+- Self-improving agent harness: https://github.com/superradiant-research/self-improving-agent-harness — experiment/feedback loop; adapted as isolated proposal and validation lifecycle, not as permission for autonomous production writes.
+- Android NSD official documentation: https://developer.android.com/develop/connectivity/wifi/use-nsd — local DNS-SD discovery contract.
+
+Only architectural ideas and interface patterns were adapted. No upstream source files were copied into the project. Upstream licenses must be reviewed separately before any future code-level reuse.
