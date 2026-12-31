@@ -82,8 +82,12 @@ automindai::apsds::Proposal make_proposal(const std::string& id) {
 
 int main() {
     using namespace automindai;
+    // Tests may run from several worktrees or CI agents at the same time.
+    // A fixed shared path lets one process remove another process's journal.
+    const auto run_id = std::to_string(
+        std::chrono::steady_clock::now().time_since_epoch().count());
     const auto root = std::filesystem::temp_directory_path() /
-        "automindai-developer-agent-test";
+        ("automindai-developer-agent-test-" + run_id);
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);
