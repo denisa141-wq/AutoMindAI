@@ -622,6 +622,7 @@ docs/anatomy/TMJ_PROVISIONAL_ASSEMBLY_RU.md
 docs/anatomy/TMJ_REAL_GEOMETRY_EXACT_WELD_RU.md
 docs/anatomy/TMJ_UNIFIED_WORKBENCH_RU.md
 docs/anatomy/skull-component-inventory.json
+docs/audits/MHR_LOD0_IMPORT_DATA_AUDIT_2027-01-01.json
 docs/ci/qt-build.yml
 docs/development/0.4.0/ANDROID_LOCAL_QWEN_RUNTIME.md
 docs/development/0.4.0/DEVELOPMENT_AUDIT_0.4.0_STAGE.md
@@ -1125,6 +1126,7 @@ tests/test_legacy_history_purge_workflow.py
 tests/test_mhr126_parent_chain_weights.py
 tests/test_mhr126_semantic_weight_review.py
 tests/test_mhr_126_deformation_inventory_contract.py
+tests/test_mhr_blender_visual_audit_tool.py
 tests/test_mhr_bone_name_catalog_contract.py
 tests/test_mhr_expression_transport.py
 tests/test_mhr_fbx_glb_correspondence_contract.py
@@ -2485,6 +2487,7 @@ tools/audit_legacy_66bone_history.py
 tools/audit_mhr_126_deformation_inventory.py
 tools/audit_mhr_bind_pose.py
 tools/audit_mhr_fbx_glb_correspondence.py
+tools/audit_mhr_fbx_visual_data.py
 tools/audit_mhr_morph_targets.py
 tools/audit_mhr_rig_compatibility.py
 tools/audit_mhr_short_bone_weights.py
