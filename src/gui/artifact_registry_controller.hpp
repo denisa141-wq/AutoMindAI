@@ -38,6 +38,7 @@ private:
     QString defaultRegistryDirectory() const;
 
     QString configPath_;
+    QString settingsPath_;
     QString registryDirectory_;
     QVariantList artifacts_;
     QString status_;

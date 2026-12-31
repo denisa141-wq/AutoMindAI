@@ -1,6 +1,10 @@
 #include "../src/gui/backup_controller.hpp"
+#include "../src/gui/artifact_registry_controller.hpp"
 
 #include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QEventLoop>
 #include <QTemporaryDir>
 #include <QStandardPaths>
@@ -18,6 +22,12 @@ static void write_file(const fs::path& path, const char* value) {
     std::ofstream output(path, std::ios::binary | std::ios::trunc);
     output << value;
     assert(output.good());
+}
+
+static QByteArray read_file(const fs::path& path) {
+    QFile input(QString::fromStdString(path.string()));
+    assert(input.open(QIODevice::ReadOnly));
+    return input.readAll();
 }
 
 static bool wait_for_snapshot_count(BackupController& controller, int count) {
@@ -40,7 +50,10 @@ static void startup_backup_captures_changes_made_while_app_was_closed() {
     const fs::path source = root / "source";
     const fs::path backups = root / "backups";
     const fs::path file = source / "data" / "state.bin";
-    const QString settingsPath = QString::fromStdString((root / "settings.ini").string());
+    const fs::path configFile = root / "settings.ini";
+    const QByteArray packagedDefaults("application.name = AutoMindAI backup test\n");
+    write_file(configFile, packagedDefaults.constData());
+    const QString settingsPath = QString::fromStdString(configFile.string());
     write_file(file, "state-v1");
 
     {
@@ -52,6 +65,7 @@ static void startup_backup_captures_changes_made_while_app_was_closed() {
         assert(first.addFiles(selected));
         assert(first.setAutoBackupEnabled(true));
         assert(wait_for_snapshot_count(first, 1));
+        assert(read_file(configFile) == packagedDefaults);
     }
 
     // Simulate an application being closed while one of its managed files changes.
@@ -66,7 +80,35 @@ static void startup_backup_captures_changes_made_while_app_was_closed() {
         const auto id = latest.value(QStringLiteral("id")).toString();
         assert(latest.value(QStringLiteral("valid")).toBool());
         assert(restarted.verifySnapshot(id));
+        assert(read_file(configFile) == packagedDefaults);
     }
+}
+
+static void artifact_registry_preferences_are_written_outside_packaged_defaults(const fs::path& root) {
+    const fs::path configFile = root / "artifact-defaults.ini";
+    const fs::path registry = root / "artifact-registry";
+    fs::create_directories(registry);
+    const fs::path baseRegistry = root / "base-artifact-registry";
+    fs::create_directories(baseRegistry);
+    const QByteArray packagedDefaults = QByteArray("application.name = AutoMindAI artifact test\nartifacts.registry_dir = ") +
+        QByteArray::fromStdString(baseRegistry.string()) + QByteArray("\n");
+    write_file(configFile, packagedDefaults.constData());
+    const auto previousOverride = qgetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
+    qunsetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
+    {
+        ArtifactRegistryController controller(QString::fromStdString(configFile.string()));
+        assert(QDir(controller.registryDirectory()).canonicalPath() ==
+               QDir(QString::fromStdString(baseRegistry.string())).canonicalPath());
+        assert(controller.setRegistryDirectory(QString::fromStdString(registry.string())));
+        assert(read_file(configFile) == packagedDefaults);
+    }
+    {
+        ArtifactRegistryController restored(QString::fromStdString(configFile.string()));
+        assert(QDir(restored.registryDirectory()).canonicalPath() ==
+               QDir(QString::fromStdString(registry.string())).canonicalPath());
+        assert(read_file(configFile) == packagedDefaults);
+    }
+    if (!previousOverride.isNull()) qputenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR", previousOverride);
 }
 
 int main(int argc, char** argv) {
@@ -74,6 +116,10 @@ int main(int argc, char** argv) {
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI-Test"));
     QCoreApplication::setApplicationName(QStringLiteral("BackupControllerTests"));
     QStandardPaths::setTestModeEnabled(true);
+    const QString testConfigDirectory = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    assert(!testConfigDirectory.isEmpty());
+    assert(QDir(testConfigDirectory).removeRecursively() || !QFileInfo::exists(testConfigDirectory));
+    assert(QDir().mkpath(testConfigDirectory));
     QTemporaryDir temporary;
     assert(temporary.isValid());
 
@@ -85,8 +131,11 @@ int main(int argc, char** argv) {
     write_file(first, "calibration-v1");
     write_file(second, "metadata-v1");
 
-    BackupController controller(
-        QString::fromStdString((root / "settings.ini").string()));
+    const fs::path configFile = root / "settings.ini";
+    const QByteArray packagedDefaults("application.name = AutoMindAI backup test\nbackup.keep_last = 23\n");
+    write_file(configFile, packagedDefaults.constData());
+    BackupController controller(QString::fromStdString(configFile.string()));
+    assert(controller.retentionCount() == 23); // Existing packaged defaults remain readable.
     assert(controller.includeApplicationData());
     assert(controller.files().contains(QStringLiteral("data/chat_history.json")));
     assert(controller.files().contains(QStringLiteral("data/memory.bin")));
@@ -125,6 +174,8 @@ int main(int argc, char** argv) {
     assert(!controller.createSnapshot());
     assert(controller.snapshots().size() == 2);
     assert(controller.status().contains(QStringLiteral("Все выбранные файлы отсутствуют")));
+    assert(read_file(configFile) == packagedDefaults);
+    artifact_registry_preferences_are_written_outside_packaged_defaults(root / "artifact-settings");
     startup_backup_captures_changes_made_while_app_was_closed();
     return 0;
 }

@@ -39,22 +39,30 @@ bool is_within(const fs::path& parent, const fs::path& child) {
 
 BackupController::BackupController(QString configPath, QObject* parent)
     : QObject(parent), configPath_(std::move(configPath)) {
-    QSettings settings(configPath_, QSettings::IniFormat);
+    QSettings defaults(configPath_, QSettings::IniFormat);
     QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     if (appData.isEmpty())
         appData = QDir(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)).filePath(QStringLiteral(".automindai-data"));
     const QString documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     const QString home = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
-    sourceRoot_ = settings.value(QStringLiteral("backup.source_root"), appData).toString();
-    backupRoot_ = settings.value(QStringLiteral("backup.root"),
-        QDir(documents.isEmpty() ? home : documents).filePath(QStringLiteral("AutoMindAI Backups"))).toString();
-    files_ = settings.value(QStringLiteral("backup.files")).toStringList();
-    autoBackupEnabled_ = settings.value(QStringLiteral("backup.auto_enabled"), false).toBool();
-    retentionCount_ = std::clamp(settings.value(QStringLiteral("backup.keep_last"), 10).toInt(), 1, 1000);
-
-    QDir().mkpath(sourceRoot_);
     QString appConfig = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     if (appConfig.isEmpty()) appConfig = appData;
+    if (appConfig.isEmpty()) appConfig = QDir::home().filePath(QStringLiteral(".config/AutoMindAI"));
+    if (!QDir().mkpath(appConfig))
+        setStatus(QStringLiteral("Не удалось создать каталог пользовательских настроек резервирования."));
+    settingsPath_ = QDir(appConfig).filePath(QStringLiteral("backup-settings.ini"));
+    QSettings settings(settingsPath_, QSettings::IniFormat);
+    const auto value = [&settings, &defaults](const QString& key, const QVariant& fallback = {}) {
+        return settings.contains(key) ? settings.value(key) : defaults.value(key, fallback);
+    };
+    sourceRoot_ = value(QStringLiteral("backup.source_root"), appData).toString();
+    backupRoot_ = value(QStringLiteral("backup.root"),
+        QDir(documents.isEmpty() ? home : documents).filePath(QStringLiteral("AutoMindAI Backups"))).toString();
+    files_ = value(QStringLiteral("backup.files")).toStringList();
+    autoBackupEnabled_ = value(QStringLiteral("backup.auto_enabled"), false).toBool();
+    retentionCount_ = std::clamp(value(QStringLiteral("backup.keep_last"), 10).toInt(), 1, 1000);
+
+    QDir().mkpath(sourceRoot_);
     const QString keyDirectory = appConfig + QStringLiteral("/backup");
     std::string keyError;
     auto key = keyStore_.load_or_create(to_path(keyDirectory + QStringLiteral("/master.key")), keyError);
@@ -110,7 +118,7 @@ void BackupController::setStatus(QString value) {
 }
 
 void BackupController::saveSettings() const {
-    QSettings settings(configPath_, QSettings::IniFormat);
+    QSettings settings(settingsPath_, QSettings::IniFormat);
     settings.setValue(QStringLiteral("backup.source_root"), sourceRoot_);
     settings.setValue(QStringLiteral("backup.root"), backupRoot_);
     settings.setValue(QStringLiteral("backup.files"), files_);

@@ -8,6 +8,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -16,8 +17,16 @@
 
 ArtifactRegistryController::ArtifactRegistryController(const QString& configPath, QObject* parent)
     : QObject(parent), configPath_(configPath) {
-    QSettings settings(configPath_, QSettings::IniFormat);
-    const QString configured = settings.value(QStringLiteral("artifacts.registry_dir")).toString().trimmed();
+    QSettings defaults(configPath_, QSettings::IniFormat);
+    QString appConfig = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if (appConfig.isEmpty()) appConfig = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (appConfig.isEmpty()) appConfig = QDir::home().filePath(QStringLiteral(".config/AutoMindAI"));
+    QDir().mkpath(appConfig);
+    settingsPath_ = QDir(appConfig).filePath(QStringLiteral("artifact-registry.ini"));
+    QSettings settings(settingsPath_, QSettings::IniFormat);
+    const QString configured = settings.value(
+        QStringLiteral("artifacts.registry_dir"),
+        defaults.value(QStringLiteral("artifacts.registry_dir"))).toString().trimmed();
     const QString fromEnvironment = qEnvironmentVariable("AUTOMINDAI_ARTIFACT_REGISTRY_DIR").trimmed();
     registryDirectory_ = !fromEnvironment.isEmpty() ? QDir(fromEnvironment).absolutePath()
         : (!configured.isEmpty() ? QDir(configured).absolutePath() : defaultRegistryDirectory());
@@ -63,7 +72,7 @@ void ArtifactRegistryController::setStatus(QString status) {
 }
 
 void ArtifactRegistryController::saveRegistryDirectory() const {
-    QSettings settings(configPath_, QSettings::IniFormat);
+    QSettings settings(settingsPath_, QSettings::IniFormat);
     settings.setValue(QStringLiteral("artifacts.registry_dir"), registryDirectory_);
     settings.sync();
 }

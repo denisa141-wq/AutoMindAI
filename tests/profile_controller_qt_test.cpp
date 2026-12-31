@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QFile>
+#include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -16,6 +17,10 @@ int main(int argc, char* argv[]) {
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
     QCoreApplication::setApplicationName(QStringLiteral("ProfileControllerTest"));
     QStandardPaths::setTestModeEnabled(true);
+    const QString testConfigDirectory = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if (testConfigDirectory.isEmpty()) return 1;
+    if (!QDir(testConfigDirectory).removeRecursively() && QFileInfo::exists(testConfigDirectory)) return 1;
+    if (!QDir().mkpath(testConfigDirectory)) return 1;
 
     QTemporaryDir directory;
     if (!directory.isValid()) {
@@ -47,8 +52,17 @@ int main(int argc, char* argv[]) {
 
     const auto configPath = std::filesystem::path(
         directory.filePath(QStringLiteral("profile.ini")).toStdString());
+    const QByteArray packagedDefaults("application.name = AutoMindAI\nassistant.name = Base Assistant\n");
+    QFile defaultsFile(QString::fromStdString(configPath.string()));
+    if (!defaultsFile.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    defaultsFile.write(packagedDefaults);
+    defaultsFile.close();
     {
         ProfileController profile(configPath);
+        if (profile.assistantName() != QStringLiteral("Base Assistant")) {
+            std::cerr << "Packaged profile defaults were not loaded\n";
+            return 1;
+        }
         if (!profile.importAvatarModel(QUrl::fromLocalFile(modelPath))) {
             std::cerr << "Local avatar model import failed: "
                       << profile.lastError().toStdString() << '\n';
@@ -59,11 +73,17 @@ int main(int argc, char* argv[]) {
             std::cerr << "Avatar model was not copied into app-private storage\n";
             return 1;
         }
+        profile.setAssistantName(QStringLiteral("Saved User Profile"));
         profile.setVoiceStyle(QStringLiteral("technical"));
         profile.setAvatarPortrait(QStringLiteral("cyber"));
         if (!profile.saveProfile()) {
             std::cerr << "Imported GLB model and technical voice style could not be saved: "
                       << profile.lastError().toStdString() << '\n';
+            return 1;
+        }
+        QFile unchangedDefaults(QString::fromStdString(configPath.string()));
+        if (!unchangedDefaults.open(QIODevice::ReadOnly) || unchangedDefaults.readAll() != packagedDefaults) {
+            std::cerr << "Saving the assistant profile modified packaged defaults\n";
             return 1;
         }
     }
@@ -73,6 +93,15 @@ int main(int argc, char* argv[]) {
         const QString restoredPath = reloaded.avatarModelUrl().toLocalFile();
         if (restoredPath.isEmpty() || !QFileInfo::exists(restoredPath)) {
             std::cerr << "Avatar model URL was not persisted and restored\n";
+            return 1;
+        }
+        QFile unchangedDefaults(QString::fromStdString(configPath.string()));
+        if (!unchangedDefaults.open(QIODevice::ReadOnly) || unchangedDefaults.readAll() != packagedDefaults) {
+            std::cerr << "Reloading the assistant profile modified packaged defaults\n";
+            return 1;
+        }
+        if (reloaded.assistantName() != QStringLiteral("Saved User Profile")) {
+            std::cerr << "Saved user profile did not override packaged profile defaults\n";
             return 1;
         }
         if (reloaded.voiceStyle() != QStringLiteral("technical")) {

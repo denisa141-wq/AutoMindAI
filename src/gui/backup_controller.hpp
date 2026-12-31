@@ -65,6 +65,7 @@ private:
     void pollChanges();
 
     QString configPath_;
+    QString settingsPath_;
     QString sourceRoot_;
     QString backupRoot_;
     QStringList files_;

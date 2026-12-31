@@ -56,6 +56,7 @@ private:
     void setError(QString message);
 
     std::filesystem::path configPath_;
+    QString settingsPath_;
     QString assistantName_{QStringLiteral("AutoMind")};
     QString language_{QStringLiteral("ru-RU")};
     QString avatarGender_{QStringLiteral("female")};
