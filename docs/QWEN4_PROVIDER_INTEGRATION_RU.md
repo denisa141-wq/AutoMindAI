@@ -38,7 +38,7 @@ qwen4-35b-a3b
 
 Workspace ID берётся в Model Studio Console → выбранный регион → значок информации в правом верхнем углу. Документированные примеры имеют префиксы `llm-` (Default Workspace) и `ws-` (sub-workspace); приложение проверяет этот формат перед созданием URL.
 
-API key создаётся в Model Studio именно для региона Singapore (`ap-southeast-1`). Ключи и base URL разных регионов не взаимозаменяемы. В Android Settings поле Workspace ID и кнопка «Применить профиль Qwen4 · Singapore» формируют endpoint; поле API key остаётся зашифрованным Android Keystore. Можно использовать другой OpenAI-compatible HTTPS endpoint, указав его base URL/model/key.
+API key создаётся в Model Studio именно для региона Singapore (`ap-southeast-1`). Ключи и base URL разных регионов не взаимозаменяемы. В Android Settings поле Workspace ID и кнопка «Применить профиль Qwen4 · Singapore» формируют endpoint; поле API key остаётся зашифрованным Android Keystore. На чистой установке cloud URL изначально пустой: локальная Qwen3 работает без Workspace ID и интернета; Qwen4 включается только после явного применения профиля. Для существующих установок со старым сохранённым cloud key прежний endpoint/model сохраняются до явного переключения. Можно использовать другой OpenAI-compatible HTTPS endpoint, указав его base URL/model/key.
 
 Не использовать устаревающий общий `dashscope-intl.aliyuncs.com` как новый production endpoint: Alibaba рекомендует переходить на workspace-specific domain; shared DashScope domain находится в maintenance mode с 30.09.2026.
 
