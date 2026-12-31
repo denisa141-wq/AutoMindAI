@@ -16,6 +16,7 @@
 - Stage46 durable sync: защита путей очереди от symlink-ancestor traversal; retry/reconciliation контракты сохранены.
 - DevAgent: повторный Enqueue с одинаковыми ID/payload/priority идемпотентен; конфликтующие данные отклоняются.
 - Обновлены регрессионные контракты и `FILE_MANIFEST.txt` (2629 путей).
+- MHR assets: все 7 исходных FBX LOD0–LOD6 присутствуют как обычные Git binary blobs (mode 100644), не LFS pointers; фактические размеры и SHA-256 сверены с `MHR_FBX_SHA256_MANIFEST.json` — 47,679,104 bytes суммарно. Статус хранения в JSON-манифесте и исторических отчётах исправлен.
 
 ## Результаты проверок
 
