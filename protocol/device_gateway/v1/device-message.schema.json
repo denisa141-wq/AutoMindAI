@@ -4,25 +4,125 @@
   "title": "AutoMindAI federated device message",
   "type": "object",
   "additionalProperties": false,
-  "required": ["protocol", "message_id", "idempotency_key", "source_device_id", "target_device_id", "kind", "type", "created_at", "expires_at", "sequence", "capability", "payload_encryption", "payload", "hop_count", "visited_devices"],
+  "required": [
+    "protocol",
+    "message_id",
+    "idempotency_key",
+    "source_device_id",
+    "target_device_id",
+    "kind",
+    "type",
+    "created_at",
+    "expires_at",
+    "sequence",
+    "capability",
+    "payload_encryption",
+    "payload",
+    "hop_count",
+    "visited_devices"
+  ],
   "properties": {
-    "protocol": {"const": 1},
-    "message_id": {"type": "string", "format": "uuid"},
-    "idempotency_key": {"type": "string", "format": "uuid"},
-    "source_device_id": {"$ref": "#/$defs/deviceId"},
-    "target_device_id": {"$ref": "#/$defs/deviceId"},
-    "kind": {"enum": ["event", "request", "response", "ack"]},
-    "type": {"enum": ["chat.message", "device.heartbeat", "device.capabilities", "service.health", "memory.note.upsert", "memory.note.tombstone", "memory.query", "avatar.state", "speech.started", "speech.ended", "model.infer.request", "model.infer.response", "message.ack"]},
-    "created_at": {"type": "integer", "minimum": 1},
-    "expires_at": {"type": "integer", "minimum": 2},
-    "sequence": {"type": "integer", "minimum": 1},
-    "capability": {"enum": ["chat.exchange", "device.presence", "memory.write", "memory.read", "avatar.present", "model.infer"]},
-    "payload_encryption": {"const": "transport-tls-v1"},
-    "payload": {"type": "object", "maxProperties": 4096},
-    "hop_count": {"type": "integer", "minimum": 0, "maximum": 4},
-    "visited_devices": {"type": "array", "maxItems": 5, "items": {"$ref": "#/$defs/deviceId"}, "uniqueItems": true}
+    "protocol": {
+      "const": 1
+    },
+    "message_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "source_device_id": {
+      "$ref": "#/$defs/deviceId"
+    },
+    "target_device_id": {
+      "$ref": "#/$defs/deviceId"
+    },
+    "kind": {
+      "enum": [
+        "event",
+        "request",
+        "response",
+        "ack"
+      ]
+    },
+    "type": {
+      "enum": [
+        "chat.message",
+        "device.heartbeat",
+        "device.capabilities",
+        "service.health",
+        "memory.note.upsert",
+        "memory.note.tombstone",
+        "memory.query",
+        "avatar.state",
+        "speech.started",
+        "speech.ended",
+        "model.infer.request",
+        "model.infer.response",
+        "message.ack",
+        "agent.status",
+        "agent.capabilities",
+        "agent.knowledge.proposal",
+        "agent.validation.result",
+        "trading.market.snapshot",
+        "trading.signal",
+        "trading.risk.decision",
+        "trading.paper.fill"
+      ]
+    },
+    "created_at": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "expires_at": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "capability": {
+      "enum": [
+        "chat.exchange",
+        "device.presence",
+        "memory.write",
+        "memory.read",
+        "avatar.present",
+        "model.infer",
+        "agent.collaboration",
+        "trading.paper"
+      ]
+    },
+    "payload_encryption": {
+      "const": "transport-tls-v1"
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 4096
+    },
+    "hop_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "visited_devices": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "$ref": "#/$defs/deviceId"
+      },
+      "uniqueItems": true
+    }
   },
   "$defs": {
-    "deviceId": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+$"}
+    "deviceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    }
   }
 }

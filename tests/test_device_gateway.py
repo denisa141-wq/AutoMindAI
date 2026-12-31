@@ -107,6 +107,32 @@ class DeviceGatewayTests(unittest.TestCase):
             self.assertIsNone(invalid)
             self.assertTrue(reason)
 
+    def test_agent_collaboration_and_paper_trading_events_are_capability_scoped(self):
+        cases = [
+            ("agent.status", "agent.collaboration"),
+            ("agent.capabilities", "agent.collaboration"),
+            ("agent.knowledge.proposal", "agent.collaboration"),
+            ("agent.validation.result", "agent.collaboration"),
+            ("trading.market.snapshot", "trading.paper"),
+            ("trading.signal", "trading.paper"),
+            ("trading.risk.decision", "trading.paper"),
+            ("trading.paper.fill", "trading.paper"),
+        ]
+        for message_type, capability in cases:
+            source = principal("agent-source", capabilities={capability})
+            value = envelope(
+                source="agent-source",
+                type=message_type,
+                capability=capability,
+                payload={"simulated": True} if capability == "trading.paper" else {"state": "ready"},
+            )
+            valid, error = gateway.validate_envelope(value, source)
+            self.assertIsNotNone(valid, (message_type, error))
+            wrong = dict(value, capability="device.presence")
+            rejected, reason = gateway.validate_envelope(wrong, source)
+            self.assertIsNone(rejected, message_type)
+            self.assertTrue(reason)
+
     def test_rejects_oversized_payload_and_unknown_command(self):
         source = principal("android-primary")
         invalid, reason = gateway.validate_envelope(

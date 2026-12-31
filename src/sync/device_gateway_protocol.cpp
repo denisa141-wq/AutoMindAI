@@ -38,6 +38,12 @@ bool known_pair(const std::string& type, const std::string& capability,
     if (type == "model.infer.request") return capability == "model.infer" && kind == "request";
     if (type == "model.infer.response") return capability == "model.infer" && kind == "response";
     if (type == "message.ack") return capability == "device.presence" && kind == "ack";
+    if (type == "agent.status" || type == "agent.capabilities" ||
+        type == "agent.knowledge.proposal" || type == "agent.validation.result")
+        return capability == "agent.collaboration" && kind == "event";
+    if (type == "trading.market.snapshot" || type == "trading.signal" ||
+        type == "trading.risk.decision" || type == "trading.paper.fill")
+        return capability == "trading.paper" && kind == "event";
     return false;
 }
 DeviceMessageValidation invalid(DeviceMessageStatus status, const char* reason) noexcept {

@@ -28,6 +28,8 @@ class DeviceFederationEventBusTest {
             "memory.query" -> "memory.read"
             "avatar.state", "speech.started", "speech.ended" -> "avatar.present"
             "model.infer.request", "model.infer.response" -> "model.infer"
+            "agent.status", "agent.capabilities", "agent.knowledge.proposal", "agent.validation.result" -> "agent.collaboration"
+            "trading.market.snapshot", "trading.signal", "trading.risk.decision", "trading.paper.fill" -> "trading.paper"
             else -> "device.presence"
         },
         payload = JSONObject().put("text", "hello")
@@ -59,6 +61,24 @@ class DeviceFederationEventBusTest {
         assertEquals(1, counts.getValue(DeviceFederationModule.VOICE))
         assertEquals(1, counts.getValue(DeviceFederationModule.MODEL))
         assertEquals(0, counts.getValue(DeviceFederationModule.CHAT))
+    }
+
+    @Test
+    fun routesAgentAndTradingEventsOnlyToTheirDedicatedModules() {
+        val bus = DeviceFederationEventBus()
+        val counts = DeviceFederationModule.values().associateWith { 0 }.toMutableMap()
+        DeviceFederationModule.values().forEach { module ->
+            bus.subscribe(module) { counts[module] = counts.getValue(module) + 1 }
+        }
+        bus.publish(event("agent.status"))
+        bus.publish(event("agent.knowledge.proposal"))
+        bus.publish(event("trading.signal"))
+        bus.publish(event("trading.paper.fill"))
+        assertEquals(2, counts.getValue(DeviceFederationModule.AGENTS))
+        assertEquals(2, counts.getValue(DeviceFederationModule.TRADING))
+        assertEquals(0, counts.getValue(DeviceFederationModule.CHAT))
+        assertEquals(0, counts.getValue(DeviceFederationModule.KNOWLEDGE))
+        assertEquals(0, counts.getValue(DeviceFederationModule.MODEL))
     }
 
     @Test

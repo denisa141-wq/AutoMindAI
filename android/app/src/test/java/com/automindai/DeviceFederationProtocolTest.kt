@@ -46,6 +46,31 @@ class DeviceFederationProtocolTest {
     }
 
     @Test
+    fun acceptsAgentCollaborationAndPaperTradingEventsWithExactCapabilities() {
+        val events = listOf(
+            "agent.status" to "agent.collaboration",
+            "agent.capabilities" to "agent.collaboration",
+            "agent.knowledge.proposal" to "agent.collaboration",
+            "agent.validation.result" to "agent.collaboration",
+            "trading.market.snapshot" to "trading.paper",
+            "trading.signal" to "trading.paper",
+            "trading.risk.decision" to "trading.paper",
+            "trading.paper.fill" to "trading.paper"
+        )
+        events.forEach { (type, capability) ->
+            assertNull(DeviceEnvelope.validationError(
+                message().copy(type = type, capability = capability), 1500
+            ))
+            assertTrue(DeviceEnvelope.validationError(
+                message().copy(type = type, capability = "device.presence"), 1500
+            ) != null)
+            assertTrue(DeviceEnvelope.validationError(
+                message().copy(type = type, capability = capability, kind = "request"), 1500
+            ) != null)
+        }
+    }
+
+    @Test
     fun rejectsExpiredOversizedAndCyclicMessages() {
         assertTrue(DeviceEnvelope.validationError(message().copy(expiresAtUnix = 1500), 1500) != null)
         assertTrue(DeviceEnvelope.validationError(message().copy(expiresAtUnix = 1000 + 25 * 60 * 60), 1500) != null)

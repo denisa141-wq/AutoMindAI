@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://automindai.local/protocol/trading-agent/v1/paper-event.schema.json",
+  "title": "AutoMindAI paper-trading event payloads",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "symbol",
+        "venue",
+        "bid",
+        "ask",
+        "observed_at_ms",
+        "sequence",
+        "source"
+      ],
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9._-]+$"
+        },
+        "venue": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "bid": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "ask": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "symbol",
+        "strategy_id",
+        "action",
+        "reference_close",
+        "candle_sequence",
+        "observed_at_ms"
+      ],
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9._-]+$"
+        },
+        "strategy_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "action": {
+          "enum": [
+            "hold",
+            "buy",
+            "sell"
+          ]
+        },
+        "reference_close": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "candle_sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "observed_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order_id",
+        "decision",
+        "reason_code",
+        "checked_at_ms",
+        "simulated"
+      ],
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        },
+        "reason_code": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "checked_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "simulated": {
+          "const": true
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order_id",
+        "symbol",
+        "side",
+        "quantity",
+        "fill_price",
+        "fee",
+        "filled_at_ms",
+        "simulated"
+      ],
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "symbol": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9._-]+$"
+        },
+        "side": {
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "quantity": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "fill_price": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "fee": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "filled_at_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "simulated": {
+          "const": true
+        }
+      }
+    }
+  ]
+}

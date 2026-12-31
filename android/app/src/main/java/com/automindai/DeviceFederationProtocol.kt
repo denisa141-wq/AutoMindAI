@@ -68,7 +68,15 @@ internal data class DeviceEnvelope(
             "speech.ended" to ("avatar.present" to "event"),
             "model.infer.request" to ("model.infer" to "request"),
             "model.infer.response" to ("model.infer" to "response"),
-            "message.ack" to ("device.presence" to "ack")
+            "message.ack" to ("device.presence" to "ack"),
+            "agent.status" to ("agent.collaboration" to "event"),
+            "agent.capabilities" to ("agent.collaboration" to "event"),
+            "agent.knowledge.proposal" to ("agent.collaboration" to "event"),
+            "agent.validation.result" to ("agent.collaboration" to "event"),
+            "trading.market.snapshot" to ("trading.paper" to "event"),
+            "trading.signal" to ("trading.paper" to "event"),
+            "trading.risk.decision" to ("trading.paper" to "event"),
+            "trading.paper.fill" to ("trading.paper" to "event")
         )
 
         fun fromJson(json: JSONObject): DeviceEnvelope? = runCatching {

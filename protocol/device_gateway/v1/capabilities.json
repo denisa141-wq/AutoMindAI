@@ -2,12 +2,50 @@
   "protocol": 1,
   "default_policy": "deny",
   "capabilities": {
-    "chat.exchange": ["chat.message"],
-    "device.presence": ["device.heartbeat", "device.capabilities", "service.health", "message.ack"],
-    "memory.write": ["memory.note.upsert", "memory.note.tombstone"],
-    "memory.read": ["memory.query"],
-    "avatar.present": ["avatar.state", "speech.started", "speech.ended"],
-    "model.infer": ["model.infer.request", "model.infer.response"]
+    "chat.exchange": [
+      "chat.message"
+    ],
+    "device.presence": [
+      "device.heartbeat",
+      "device.capabilities",
+      "service.health",
+      "message.ack"
+    ],
+    "memory.write": [
+      "memory.note.upsert",
+      "memory.note.tombstone"
+    ],
+    "memory.read": [
+      "memory.query"
+    ],
+    "avatar.present": [
+      "avatar.state",
+      "speech.started",
+      "speech.ended"
+    ],
+    "model.infer": [
+      "model.infer.request",
+      "model.infer.response"
+    ],
+    "agent.collaboration": [
+      "agent.status",
+      "agent.capabilities",
+      "agent.knowledge.proposal",
+      "agent.validation.result"
+    ],
+    "trading.paper": [
+      "trading.market.snapshot",
+      "trading.signal",
+      "trading.risk.decision",
+      "trading.paper.fill"
+    ]
   },
-  "explicitly_forbidden": ["shell.exec", "file.read.arbitrary", "file.write.arbitrary", "ecu.write", "ecu.flash", "code.execute"]
+  "explicitly_forbidden": [
+    "shell.exec",
+    "file.read.arbitrary",
+    "file.write.arbitrary",
+    "ecu.write",
+    "ecu.flash",
+    "code.execute"
+  ]
 }

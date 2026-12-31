@@ -1,11 +1,11 @@
 # Развёртывание AutoMindAI Device Gateway
 
-Статус: сервис и контракт реализованы; production deployment заблокирован отсутствием identity provider/pairing issuer и TLS-сертификата.
+Статус: сервис, контракт и opt-in DNS-SD/mDNS discovery publisher реализованы; production deployment заблокирован отсутствием identity provider/pairing issuer и TLS-сертификата.
 
 ## Компоненты
 
 - tools/device_gateway.py — FastAPI WebSocket relay.
-- tools/device_gateway_requirements.txt — runtime-зависимости.
+- tools/device_gateway_requirements.txt — runtime-зависимости. Опциональный DNS-SD/mDNS publisher — zeroconf 0.154.1 (LGPL-2.1-or-later).
 - protocol/device_gateway/v1/ — общий контракт Android/C++/Python.
 - Endpoint: wss://<host>:8766/v1/device-gateway/ws.
 
@@ -34,6 +34,11 @@ AUTOMINDAI_DEVICE_GATEWAY_NODE_ID=gateway-server
 AUTOMINDAI_DEVICE_GATEWAY_HOST=0.0.0.0
 AUTOMINDAI_DEVICE_GATEWAY_PORT=8766
 AUTOMINDAI_DEVICE_GATEWAY_MAX_CONNECTIONS=32
+
+# Необязательно: автоматическое обнаружение шлюза агентами в той же LAN.
+# Включать только при bind на LAN-интерфейс и корректном WSS/TLS сертификате.
+AUTOMINDAI_DEVICE_GATEWAY_MDNS_ENABLED=true
+AUTOMINDAI_DEVICE_GATEWAY_MDNS_ADDRESSES=192.168.1.20
 ~~~
 
 6. Запустить python tools/device_gateway.py под отдельным непривилегированным системным пользователем. Открыть firewall только на WSS endpoint. Private key и environment file должны читаться только сервисным пользователем.
@@ -54,3 +59,50 @@ AUTOMINDAI_DEVICE_GATEWAY_MAX_CONNECTIONS=32
 ## Проверки
 
 tests/test_device_gateway.py проверяет аутентификацию, TLS fail-closed, маршрутизацию, межаккаунтную изоляцию, дубли, replay/sequence, лимиты payload и route path через fake WebSocket/provider. Эти тесты не заменяют реальный TLS deployment, нагрузочные тесты или проверку на двух физических установках.
+
+## Локальное обнаружение агентов
+
+mDNS/DNS-SD по умолчанию выключен. Для включения установите
+AUTOMINDAI_DEVICE_GATEWAY_MDNS_ENABLED=true и перечислите конкретные приватные
+IPv4 интерфейсы в AUTOMINDAI_DEVICE_GATEWAY_MDNS_ADDRESSES. Loopback, link-local,
+multicast, unspecified и публичные адреса отвергаются. Gateway публикует только
+стабильный node/device ID, роль gateway, протокол 1, allowlisted capabilities,
+WSS endpoint path и SHA-256 отпечаток leaf TLS certificate. Токены, аккаунты,
+пароли и содержимое памяти не публикуются.
+
+Объявление создаётся только при жизненном цикле реально запущенного Gateway;
+на shutdown запись снимается. Это не включает анонимный доступ: Android/DevAgent
+всё равно должны пройти штатную pairing/authentication и target authorization
+через существующий gateway. mDNS сам по себе не является доверенным источником.
+Адреса/маршрутизаторы должны пропускать multicast DNS (UDP 5353) в соответствующем
+локальном сегменте. Обычный роутер не переносит mDNS через подсети.
+
+Новая служба использует общий контракт
+protocol/agent_discovery/v1/service-advertisement.schema.json. Rust scanner
+может найти объявление и показать endpoint, но не отправляет токен и не
+подключается к нему автоматически в этой версии. Android NsdManager и DevAgent
+должны быть подключены к этому же контракту, а discovered route допускается в
+клиент только после проверки сохранённого доверия и сертификата.
+
+## События DevAgent и торгового агента
+
+В protocol/device_gateway/v1 добавлены две capability, которые не выдаются
+автоматически:
+- agent.collaboration — agent.status, agent.capabilities,
+  agent.knowledge.proposal, agent.validation.result;
+- trading.paper — trading.market.snapshot, trading.signal,
+  trading.risk.decision, trading.paper.fill.
+
+Все эти сообщения принимаются только как event и должны проходить существующую
+проверку pairing, доверия, account boundary, target authorization, TTL,
+idempotency, sequence и rate limits. В v1 нет сообщения для live order placement,
+вывода средств, передачи API-ключей или shell/code execution.
+
+Payload-схемы:
+- protocol/agent_collaboration/v1/agent-event.schema.json
+- protocol/trading_agent/v1/paper-event.schema.json
+
+Добавление типов в общий протокол ещё не означает, что торговый агент уже
+подключён к WSS: Rust WSS client, получение market feed и обмен событиями будут
+отдельным этапом. Capability должна быть явно назначена pairing/identity
+provider только доверенным агентам.

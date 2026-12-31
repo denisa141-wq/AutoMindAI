@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://automindai.local/protocol/agent-discovery/v1/service-advertisement.schema.json",
+  "title": "AutoMindAI local agent service advertisement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "device_id",
+    "role",
+    "capabilities",
+    "transport",
+    "tls_sha256",
+    "endpoint_path"
+  ],
+  "properties": {
+    "protocol": {
+      "type": "integer",
+      "const": 1
+    },
+    "device_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "core",
+        "developer",
+        "trading",
+        "assistant",
+        "worker",
+        "android",
+        "gateway"
+      ]
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 32,
+        "pattern": "^[A-Za-z0-9._-]+$"
+      }
+    },
+    "transport": {
+      "type": "string",
+      "const": "tls-v1"
+    },
+    "tls_sha256": {
+      "type": "string",
+      "pattern": "^[A-Fa-f0-9]{64}$"
+    },
+    "endpoint_path": {
+      "type": "string",
+      "const": "/v1/device-gateway/ws"
+    }
+  }
+}

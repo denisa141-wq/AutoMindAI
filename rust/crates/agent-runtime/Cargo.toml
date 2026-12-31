@@ -1,0 +1,15 @@
+[package]
+name = "automindai-agent-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Shared local discovery and trust contracts for AutoMindAI agents"
+
+[dependencies]
+mdns-sd.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

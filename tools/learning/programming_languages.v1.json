@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "catalog_id": "automindai-programming-languages",
+  "policy": {
+    "purpose": "index official documentation, local source patterns, test vectors and quality gates for all project languages",
+    "knowledge_sources": ["official_language_documentation", "official_tool_documentation", "approved_standards", "first_party_source_and_tests"],
+    "record_required": ["source_url_or_repository_path", "retrieved_at", "version_or_commit", "license_or_terms", "content_sha256"],
+    "training_data_default": "synthetic_and_public_documentation_only",
+    "private_user_data_export": false,
+    "automatic_production_promotion": false,
+    "model_output_is_executable": false
+  },
+  "languages": [
+    {
+      "id": "cpp",
+      "display_name": "C++",
+      "role": "primary_application_core",
+      "source_globs": ["src/**/*.cpp", "src/**/*.hpp", "devagent/src/**/*.cpp", "devagent/include/**/*.hpp"],
+      "official_docs": ["https://en.cppreference.com/w/"],
+      "quality_gates": ["cmake_configure_pinned_profile", "cmake_build_allowlisted", "ctest", "clang_tidy_when_available"]
+    },
+    {
+      "id": "rust",
+      "display_name": "Rust",
+      "role": "specialized_agents_and_performance_modules",
+      "source_globs": ["rust/**/*.rs", "rust/**/Cargo.toml"],
+      "official_docs": ["https://doc.rust-lang.org/book/", "https://doc.rust-lang.org/cargo/"],
+      "quality_gates": ["cargo_fmt_check", "cargo_clippy_deny_warnings", "cargo_test_locked", "cargo_audit", "cargo_deny", "sbom"]
+    },
+    {
+      "id": "kotlin",
+      "display_name": "Kotlin",
+      "role": "android_platform_runtime",
+      "source_globs": ["android/**/*.kt", "android/**/*.kts"],
+      "official_docs": ["https://kotlinlang.org/docs/home.html", "https://developer.android.com/"],
+      "quality_gates": ["gradle_unit_tests", "gradle_lint", "android_debug_build", "device_federation_contract_tests"]
+    },
+    {
+      "id": "python",
+      "display_name": "Python",
+      "role": "research_training_and_data_workers",
+      "source_globs": ["**/*.py"],
+      "official_docs": ["https://docs.python.org/3/"],
+      "quality_gates": ["py_compile", "pytest", "ruff_when_pinned", "dependency_audit"]
+    },
+    {
+      "id": "qml",
+      "display_name": "QML",
+      "role": "desktop_user_interface",
+      "source_globs": ["qml/**/*.qml"],
+      "official_docs": ["https://doc.qt.io/qt-6/qtqml-index.html"],
+      "quality_gates": ["qml_lint", "qt_build", "qt_ui_regression_tests"]
+    },
+    {
+      "id": "build_and_protocol",
+      "display_name": "Build DSL and data contracts",
+      "role": "cross_platform_build_and_interoperability",
+      "source_globs": ["CMakeLists.txt", "**/*.cmake", "android/**/*.gradle.kts", "**/*.json", "**/*.yml", "**/*.yaml"],
+      "official_docs": ["https://cmake.org/cmake/help/latest/", "https://docs.gradle.org/", "https://json-schema.org/"],
+      "quality_gates": ["schema_validation", "build_configuration_validation", "cross_language_contract_tests"]
+    }
+  ],
+  "execution": {
+    "commands_are_symbolic_allowlist_ids_not_shell_strings": true,
+    "network_during_candidate_build": false,
+    "candidate_workspace_required": true,
+    "independent_review_required": true,
+    "promotion_requires_verification_evidence": true,
+    "rollback_reference_required": true
+  }
+}

@@ -9,6 +9,7 @@ filesystem, arbitrary code execution, or ECU write operations.
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 import importlib
 import json
 import os
@@ -46,6 +47,14 @@ TYPE_CAPABILITY_KIND = {
     "model.infer.request": ("model.infer", "request"),
     "model.infer.response": ("model.infer", "response"),
     "message.ack": ("device.presence", "ack"),
+    "agent.status": ("agent.collaboration", "event"),
+    "agent.capabilities": ("agent.collaboration", "event"),
+    "agent.knowledge.proposal": ("agent.collaboration", "event"),
+    "agent.validation.result": ("agent.collaboration", "event"),
+    "trading.market.snapshot": ("trading.paper", "event"),
+    "trading.signal": ("trading.paper", "event"),
+    "trading.risk.decision": ("trading.paper", "event"),
+    "trading.paper.fill": ("trading.paper", "event"),
 }
 
 
@@ -364,7 +373,52 @@ def create_app(verifier: DeviceTokenVerifier | None, node_id: str = "gateway-ser
         from fastapi import FastAPI, WebSocket
     except ImportError as exc:
         raise RuntimeError("Install tools/device_gateway_requirements.txt") from exc
-    app = FastAPI(title="AutoMindAI Device Gateway", docs_url=None, redoc_url=None)
+    @asynccontextmanager
+    async def lifespan(app):
+        advertiser = None
+        app.state.device_gateway_advertiser = None
+        enabled = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_MDNS_ENABLED", "").strip().lower()
+        if enabled == "true":
+            bind_host = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_HOST", "127.0.0.1")
+            bind_port = int(os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_PORT", "8766"))
+            certificate = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_TLS_CERT", "")
+            private_key = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_TLS_KEY", "")
+            if verifier is None or not callable(getattr(verifier, "verify", None)) or not callable(
+                getattr(verifier, "authorize_target", None)
+            ):
+                raise RuntimeError("mDNS requires an active DeviceTokenVerifier")
+            if (
+                not certificate or not private_key
+                or not os.path.isfile(certificate) or not os.path.isfile(private_key)
+            ):
+                raise RuntimeError("mDNS requires the active TLS certificate and private key files")
+            try:
+                from device_gateway_discovery import DeviceGatewayAdvertiser
+                advertiser = DeviceGatewayAdvertiser.from_environment(
+                    node_id=node_id,
+                    bind_host=bind_host,
+                    port=bind_port,
+                    certificate_path=certificate,
+                )
+                advertiser.start()
+            except Exception:
+                if advertiser is not None:
+                    advertiser.close()
+                raise
+            app.state.device_gateway_advertiser = advertiser
+        try:
+            yield
+        finally:
+            if advertiser is not None:
+                advertiser.close()
+            app.state.device_gateway_advertiser = None
+
+    app = FastAPI(
+        title="AutoMindAI Device Gateway",
+        docs_url=None,
+        redoc_url=None,
+        lifespan=lifespan,
+    )
     hub = DeviceGatewayHub(node_id)
     limiter = ConnectionLimiter(max_connections)
 

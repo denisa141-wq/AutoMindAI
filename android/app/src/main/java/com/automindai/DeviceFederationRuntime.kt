@@ -25,6 +25,12 @@ internal class DeviceFederationRuntime(context: Context) {
     private val errorListeners = linkedMapOf<Long, (String) -> Unit>()
     private var listenerId = 1L
     @Volatile private var lastStatus = "Федеративная сеть не подключена"
+    @Volatile private var lastDiscoveredGateway: LocalGatewayCandidate? = null
+    private val localDiscovery = LocalGatewayDiscovery(
+        appContext,
+        onCandidate = ::onLocalGatewayDiscovered,
+        onError = ::publishError
+    )
 
     private val client = DeviceFederationClient(
         onState = ::publishStatus,
@@ -71,9 +77,34 @@ internal class DeviceFederationRuntime(context: Context) {
 
     fun disconnect() = client.disconnect()
 
-    fun shutdown() = client.shutdown()
+    fun startLocalDiscovery() = localDiscovery.start()
+
+    fun lastLocalGatewayCandidate(): LocalGatewayCandidate? = lastDiscoveredGateway
+
+    fun shutdown() {
+        localDiscovery.close()
+        client.shutdown()
+    }
 
     fun isConnected(): Boolean = client.isConnected()
+
+    private fun onLocalGatewayDiscovered(candidate: LocalGatewayCandidate) {
+        lastDiscoveredGateway = candidate
+        if (candidate.identityConflict) {
+            publishError("Обнаружены конфликтующие объявления одного Device ID; локальный шлюз отклонён.")
+            publishStatus("Конфликт локальной идентичности шлюза; подключение запрещено")
+            return
+        }
+        // mDNS is discovery only. It never grants trust or injects a route.
+        val configured = configuredRoutes().any { route ->
+            route.deviceId == candidate.deviceId &&
+                route.endpoint.trimEnd('/') == candidate.endpoint.trimEnd('/')
+        }
+        publishStatus(
+            if (configured) "Локальный шлюз найден; требуется проверка сохранённого доверия и pairing"
+            else "Локальный шлюз найден (" + candidate.deviceId + "); требуется сопряжение"
+        )
+    }
 
     fun configuredTargetDeviceId(): String = routePreferences.getString(KEY_TARGET_DEVICE_ID, "")
         ?.trim().orEmpty().takeIf { DeviceEnvelope.isDeviceId(it) }.orEmpty()
@@ -159,7 +190,12 @@ internal class DeviceFederationRuntime(context: Context) {
 
     private fun messageSpec(type: String): Pair<String, String>? = when (type) {
         "chat.message" -> "event" to "chat.exchange"
-        "device.heartbeat", "device.capabilities", "service.health", "message.ack" -> "event" to "device.presence"
+        "device.heartbeat", "device.capabilities", "service.health" -> "event" to "device.presence"
+        "message.ack" -> "ack" to "device.presence"
+        "agent.status", "agent.capabilities", "agent.knowledge.proposal", "agent.validation.result" ->
+            "event" to "agent.collaboration"
+        "trading.market.snapshot", "trading.signal", "trading.risk.decision", "trading.paper.fill" ->
+            "event" to "trading.paper"
         "memory.note.upsert", "memory.note.tombstone" -> "event" to "memory.write"
         "memory.query" -> "request" to "memory.read"
         "avatar.state" -> "event" to "avatar.present"
@@ -210,6 +246,8 @@ class AutoMindAIApplication : android.app.Application(), Configuration.Provider 
         // Install persistent module consumers before restoring the network session.
         knowledgeFederation = KnowledgeFederationAdapter(this, deviceFederation, knowledgeNoteStore)
         MemorySyncWorkScheduler.onApplicationStart(this)
+        // Discover local services automatically. Discovery cannot create a trusted route.
+        deviceFederation.startLocalDiscovery()
         // Reconnect only when a user has already paired and explicitly configured routes.
         deviceFederation.connectFromStoredSettings()
     }

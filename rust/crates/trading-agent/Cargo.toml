@@ -1,0 +1,17 @@
+[package]
+name = "automindai-trading-agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Paper-only Rust trading agent core for AutoMindAI"
+
+[dependencies]
+automindai-agent-runtime = { path = "../agent-runtime" }
+rust_decimal.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

@@ -41,6 +41,26 @@ int main() {
     invalid_message = message;
     invalid_message.capability = "ecu.write";
     assert(validate_device_message(invalid_message, 1500, true, true, true).status == DeviceMessageStatus::InvalidKindOrType);
+
+    const std::vector<std::pair<std::string, std::string>> new_agent_events{
+        {"agent.status", "agent.collaboration"},
+        {"agent.capabilities", "agent.collaboration"},
+        {"agent.knowledge.proposal", "agent.collaboration"},
+        {"agent.validation.result", "agent.collaboration"},
+        {"trading.market.snapshot", "trading.paper"},
+        {"trading.signal", "trading.paper"},
+        {"trading.risk.decision", "trading.paper"},
+        {"trading.paper.fill", "trading.paper"}
+    };
+    for (const auto& [type, capability] : new_agent_events) {
+        auto typed = message;
+        typed.type = type;
+        typed.capability = capability;
+        assert(validate_device_message(typed, 1500, true, true, true));
+        typed.kind = "request";
+        assert(validate_device_message(typed, 1500, true, true, true).status ==
+               DeviceMessageStatus::InvalidKindOrType);
+    }
     invalid_message = message;
     invalid_message.expires_at_unix = 1500;
     assert(validate_device_message(invalid_message, 1500, true, true, true).status == DeviceMessageStatus::InvalidTimestamp);

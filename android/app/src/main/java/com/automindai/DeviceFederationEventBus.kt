@@ -11,7 +11,15 @@ internal enum class DeviceFederationModule(val inboundTypes: Set<String>, val ou
     VOICE(setOf("speech.started", "speech.ended"), setOf("speech.started", "speech.ended")),
     MODEL(setOf("model.infer.request", "model.infer.response"), setOf("model.infer.request", "model.infer.response")),
     SYSTEM(setOf("device.heartbeat", "device.capabilities", "service.health", "message.ack"),
-        setOf("device.heartbeat", "device.capabilities", "service.health", "message.ack"))
+        setOf("device.heartbeat", "device.capabilities", "service.health", "message.ack")),
+    AGENTS(
+        setOf("agent.status", "agent.capabilities", "agent.knowledge.proposal", "agent.validation.result"),
+        setOf("agent.status", "agent.capabilities", "agent.knowledge.proposal", "agent.validation.result")
+    ),
+    TRADING(
+        setOf("trading.market.snapshot", "trading.signal", "trading.risk.decision", "trading.paper.fill"),
+        setOf("trading.market.snapshot", "trading.signal", "trading.risk.decision", "trading.paper.fill")
+    )
 }
 
 /** A message can only reach modules explicitly authorized for its protocol type. */
