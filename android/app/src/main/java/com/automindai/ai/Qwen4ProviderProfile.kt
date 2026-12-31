@@ -1,6 +1,6 @@
 package com.automindai.ai
 
-/** Server/cloud profile for the current Qwen4 open-weight model. */
+/** Server/cloud profile for Qwen4-Max with an open-weight self-hosted alternative. */
 internal object Qwen4ProviderProfile {
     const val MODEL_ID = "qwen4-max"
     const val OPEN_MODEL_ID = "qwen4-35b-a3b"
