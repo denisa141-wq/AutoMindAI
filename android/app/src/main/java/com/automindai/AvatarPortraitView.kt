@@ -29,6 +29,11 @@ class AvatarPortraitView @JvmOverloads constructor(
     enum class Style { CLASSIC, TECH }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    // Reuse draw rectangles; allocating these on every animation frame creates
+    // avoidable GC pressure during 2D speech animation on lower-memory devices.
+    private val speakingSource = Rect()
+    private val portraitSource = Rect()
+    private val bitmapDestination = RectF()
     private val portrait: Bitmap? =
         BitmapFactory.decodeResource(resources, R.drawable.assistant_portrait)
     private val speakingStrip: Bitmap? =
@@ -77,15 +82,16 @@ class AvatarPortraitView @JvmOverloads constructor(
         if (activity == "speaking" && strip != null && strip.width >= 4) {
             val frameWidth = strip.width / FRAME_COUNT
             val frame = AvatarPortraitMotion.frameIndex(elapsed, FRAME_COUNT, FRAMES_PER_SECOND)
-            val source = Rect(frame * frameWidth, 0, (frame + 1) * frameWidth, strip.height)
-            drawBitmapCrop(canvas, strip, source)
+            speakingSource.set(frame * frameWidth, 0, (frame + 1) * frameWidth, strip.height)
+            drawBitmapCrop(canvas, strip, speakingSource)
             if (isShown) postInvalidateDelayed(FRAME_INTERVAL_MS)
             return
         }
 
         val still = portrait ?: speakingStrip
         if (still != null) {
-            drawBitmapCrop(canvas, still, Rect(0, 0, still.width, still.height))
+            portraitSource.set(0, 0, still.width, still.height)
+            drawBitmapCrop(canvas, still, portraitSource)
         } else {
             canvas.drawColor(0xff172333.toInt())
         }
@@ -118,7 +124,7 @@ class AvatarPortraitView @JvmOverloads constructor(
         val scale = max(width.toFloat() / sourceWidth, height.toFloat() / sourceHeight)
         val drawnWidth = sourceWidth * scale
         val drawnHeight = sourceHeight * scale
-        val destination = RectF(
+        bitmapDestination.set(
             (width - drawnWidth) / 2f,
             (height - drawnHeight) / 2f,
             (width + drawnWidth) / 2f,
@@ -126,7 +132,7 @@ class AvatarPortraitView @JvmOverloads constructor(
         )
         canvas.save()
         canvas.clipRect(0, 0, width, height)
-        canvas.drawBitmap(bitmap, source, destination, paint)
+        canvas.drawBitmap(bitmap, source, bitmapDestination, paint)
         canvas.restore()
     }
 

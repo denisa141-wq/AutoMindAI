@@ -1072,7 +1072,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (engine !== tts || isFinishing || isDestroyed) return
         ttsReady = status == TextToSpeech.SUCCESS
         if (!ttsReady) return
-        val language = engine.setLanguage(Locale("ru", "RU"))
+        val language = engine.setLanguage(Locale.Builder().setLanguage("ru").setRegion("RU").build())
         if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
             ttsReady = false
             output.text = "Русский голосовой пакет TTS недоступен. Установите русский голос в настройках Android."
@@ -1239,6 +1239,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onStop()
     }
 
+    // Keep the granular trim callback for API 26+ devices; no equivalent
+    // replacement signal exists for releasing the on-device model on pressure.
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= TRIM_MEMORY_RUNNING_LOW && ::embeddedModelManager.isInitialized) {
