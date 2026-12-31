@@ -16,19 +16,19 @@
 - Stage46 durable sync: защита путей очереди от symlink-ancestor traversal; retry/reconciliation контракты сохранены.
 - DevAgent: повторный Enqueue с одинаковыми ID/payload/priority идемпотентен; конфликтующие данные отклоняются.
 - Обновлены регрессионные контракты и `FILE_MANIFEST.txt` (2629 путей).
-- MHR assets: все 7 исходных FBX LOD0–LOD6 присутствуют как обычные Git binary blobs (mode 100644), не LFS pointers; фактические размеры и SHA-256 сверены с `MHR_FBX_SHA256_MANIFEST.json` — 47,679,104 bytes суммарно. Статус хранения в JSON-манифесте и исторических отчётах исправлен.
+- MHR assets: все 7 исходных FBX LOD0–LOD6 присутствуют как обычные Git binary blobs (mode 100644), не LFS pointers; фактические размеры и SHA-256 сверены с `MHR_FBX_SHA256_MANIFEST.json` — 47,679,104 bytes суммарно. Статус хранения в JSON-манифесте и исторических отчётах исправлен. Дополнительно выполнен воспроизводимый Blender 3.0.1 import inventory: 1 mesh, 126-bone armature, 73,639 vertices, 147,274 polygons, 235 shape-key blocks и 117 пар `.001` с нулевой разницей координат; это version-specific finding, требует сравнения с Blender 5.3/UE5 и не доказывает дефект исходного FBX.
 
 ## Результаты проверок
 
 - CMake Release/Ninja: полная сборка — 337/337 build steps.
 - CTest после окончательных изменений: 131/131 PASS, 0 failures.
-- Python: 828 passed, 2 warnings, 116 subtests passed. Предупреждения: установленная связка Starlette/httpx deprecated и тест намеренно создаёт ZIP с повторяющейся записью.
+- Python: 830 passed, 2 warnings, 116 subtests passed. Предупреждения: установленная связка Starlette/httpx deprecated и тест намеренно создаёт ZIP с повторяющейся записью.
 - Android Gradle `:app:verifyAndPublishDebugApkArtifact`: BUILD SUCCESSFUL.
 - Android `:app:testDebugUnitTest`: 144 tests, 0 failures, 0 errors, 0 skipped.
 - Android lint: 0 errors, 95 warnings. Среди предупреждений — локализация текстов (`SetTextI18n`) и устаревшие Android API; сборку они не блокируют.
 - Android APK packaging: `arm64-v8a` и `x86_64`; `tools/qa/check_apk.py` прошёл.
 - Android APK signature: `apksigner verify` — PASS, v2 debug signature.
-- `python3 tools/update_file_manifest.py --check`: PASS; `git diff --check`: PASS.
+- `python3 tools/update_file_manifest.py --check`: PASS; `git diff --check`: PASS. Новый `tools/audit_mhr_fbx_visual_data.py` повторно исполнен в Blender background mode; JSON inventory сохранён в `docs/audits/` и покрыт контрактными тестами.
 
 ## Android Debug APK 0.4.0
 
