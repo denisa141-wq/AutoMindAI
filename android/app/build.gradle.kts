@@ -177,9 +177,11 @@ val registerDebugApkArtifact = tasks.register("registerDebugApkArtifact") {
         registerAutoMindAiArtifact(file("$buildDir/outputs/apk/debug/app-debug.apk"), "pending", "debug-apk", debugApkBuildId)
     }
 }
-tasks.named("assembleDebug").configure {
-    dependsOn(reserveDebugApkBuildTicket)
-    finalizedBy(registerDebugApkArtifact)
+tasks.configureEach {
+    if (name == "assembleDebug") {
+        dependsOn(reserveDebugApkBuildTicket)
+        finalizedBy(registerDebugApkArtifact)
+    }
 }
 
 val registerReleaseApkArtifact = tasks.register("registerReleaseApkArtifact") {
@@ -198,9 +200,11 @@ val registerReleaseApkArtifact = tasks.register("registerReleaseApkArtifact") {
         registerAutoMindAiArtifact(file("$buildDir/outputs/apk/release/app-release.apk"), "pending", "release-apk", releaseApkBuildId)
     }
 }
-tasks.named("assembleRelease").configure {
-    dependsOn(reserveReleaseApkBuildTicket)
-    finalizedBy(registerReleaseApkArtifact)
+tasks.configureEach {
+    if (name == "assembleRelease") {
+        dependsOn(reserveReleaseApkBuildTicket)
+        finalizedBy(registerReleaseApkArtifact)
+    }
 }
 
 val registerReleaseAabArtifact = tasks.register("registerReleaseAabArtifact") {
@@ -219,9 +223,11 @@ val registerReleaseAabArtifact = tasks.register("registerReleaseAabArtifact") {
         registerAutoMindAiArtifact(file("$buildDir/outputs/bundle/release/app-release.aab"), "pending", "release-aab", releaseAabBuildId)
     }
 }
-tasks.named("bundleRelease").configure {
-    dependsOn(reserveReleaseAabBuildTicket)
-    finalizedBy(registerReleaseAabArtifact)
+tasks.configureEach {
+    if (name == "bundleRelease") {
+        dependsOn(reserveReleaseAabBuildTicket)
+        finalizedBy(registerReleaseAabArtifact)
+    }
 }
 
 // Verification tasks reserve their own ticket after all dependencies have passed.
