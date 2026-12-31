@@ -164,7 +164,10 @@ void AvatarPresentationBridge::setSynthesizing(bool active) {
 void AvatarPresentationBridge::setSpeaking(bool active) {
     if (speakingRequested_ == active) return;
     speakingRequested_ = active;
-    if (!active) controller_.set_speech_level(0.0F);
+    if (!active) {
+        // Reset to the neutral speech level when synthesis stops.
+        static_cast<void>(controller_.set_speech_level(0.0F));
+    }
     refreshActivity();
 }
 

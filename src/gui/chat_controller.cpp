@@ -459,6 +459,10 @@ ChatController::ChatController(QString configPath, QObject* parent)
 }
 
 void ChatController::initializeDevAgentApsdsIntegration() {
+    using automind::learning::BackgroundJobOutcome;
+    using automind::learning::LearningJob;
+    using automind::learning::LearningJobExecution;
+    using automind::learning::LearningJobKind;
     using namespace automind::learning::apsds;
     QSettings settings(configPath_, QSettings::IniFormat);
     const auto environment = QProcessEnvironment::systemEnvironment();
