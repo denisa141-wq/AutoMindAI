@@ -21,21 +21,6 @@ ApplicationWindow {
         nameFilters: ["Все файлы (*)"]
         onAccepted: backupController.addFiles(selectedFiles)
     }
-    FolderDialog {
-        id: backupSourceFolderDialog
-        title: "Выберите исходную папку данных"
-        onAccepted: backupController.setSourceRoot(selectedFolder.toLocalFile())
-    }
-    FolderDialog {
-        id: backupDestinationFolderDialog
-        title: "Выберите папку для резервных копий"
-        onAccepted: backupController.setBackupRoot(selectedFolder.toLocalFile())
-    }
-    FolderDialog {
-        id: artifactRegistryFolderDialog
-        title: "Выберите общую папку реестра установочных пакетов"
-        onAccepted: artifactRegistryController.setRegistryDirectory(selectedFolder.toLocalFile())
-    }
     FileDialog {
         id: trainingDatasetDialog
         title: "Выберите проверенный синтетический JSONL-набор"
@@ -43,12 +28,16 @@ ApplicationWindow {
         nameFilters: ["JSON Lines (*.jsonl)"]
         onAccepted: trainingDatasetPath.text = selectedFile.toLocalFile()
     }
-    MessageDialog {
+    Dialog {
         id: restoreConfirmDialog
         property string snapshotId: ""
+        width: 420
         title: "Подтверждение восстановления"
-        text: "Файлы из выбранной резервной копии заменят текущие файлы. Продолжить?"
-        buttons: MessageDialog.Yes | MessageDialog.No
+        contentItem: Label {
+            text: "Файлы из выбранной резервной копии заменят текущие файлы. Продолжить?"
+            wrapMode: Text.WordWrap
+        }
+        standardButtons: DialogButtonBox.Yes | DialogButtonBox.No
         onAccepted: backupController.restoreSnapshot(snapshotId, true)
     }
 
@@ -479,7 +468,6 @@ ApplicationWindow {
                                                 smooth: true
                                                 cache: true
                                                 playing: visible && !avatarController.reduceAnimationRate
-                                                loops: AnimatedImage.Infinite
                                                 visible: avatar3dLoader.status !== Loader.Ready &&
                                                          profileController.avatarGender === "female" &&
                                                          profileController.avatarPortrait === "cyber" &&
@@ -1979,7 +1967,6 @@ ApplicationWindow {
                             fillMode: Image.PreserveAspectCrop
                             smooth: true
                             playing: visible && !avatarController.reduceAnimationRate
-                            loops: AnimatedImage.Infinite
                             visible: window.agentPanelExpanded &&
                                 dockAvatarLoader.status !== Loader.Ready &&
                                 profileController.avatarGender === "female" &&
@@ -2228,7 +2215,6 @@ component AvatarChoice: Rectangle {
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 playing: visible && !avatarController.reduceAnimationRate
-                loops: AnimatedImage.Infinite
                 visible: choice.gender === "female" && profileController.avatarPortrait === "cyber"
             }
             Image {

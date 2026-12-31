@@ -565,6 +565,8 @@ if(AUTOMINDAI_QT_GUI_FOUND AND Qt6Network_FOUND)
         src/gui/backup_controller.hpp
         src/gui/artifact_registry_controller.cpp
         src/gui/artifact_registry_controller.hpp
+        src/gui/folder_dialog_adapter.cpp
+        src/gui/folder_dialog_adapter.hpp
         src/gui/learning_controller.cpp
         src/gui/learning_controller.hpp
         src/gui/avatar_presentation_bridge.cpp
@@ -1104,6 +1106,28 @@ if(BUILD_TESTING AND Qt6WebSockets_FOUND AND TARGET Qt6::Core)
 endif()
 
 if(BUILD_TESTING AND TARGET automindai_gui)
+    add_executable(folder_dialog_adapter_qt_test
+        tests/folder_dialog_adapter_qt_test.cpp
+        src/gui/folder_dialog_adapter.cpp
+        src/gui/folder_dialog_adapter.hpp
+    )
+    set_target_properties(folder_dialog_adapter_qt_test PROPERTIES AUTOMOC ON)
+    target_include_directories(folder_dialog_adapter_qt_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/gui
+    )
+    target_link_libraries(folder_dialog_adapter_qt_test PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    )
+    automindai_enable_warnings(folder_dialog_adapter_qt_test)
+    if(MSVC)
+        target_compile_options(folder_dialog_adapter_qt_test PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(folder_dialog_adapter_qt_test PRIVATE -UNDEBUG)
+    endif()
+    add_test(NAME folder_dialog_adapter_qt_test COMMAND folder_dialog_adapter_qt_test)
+    set_tests_properties(folder_dialog_adapter_qt_test PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
     add_executable(avatar_presentation_bridge_qt_test
         tests/avatar_presentation_bridge_qt_test.cpp
         src/gui/avatar_presentation_bridge.cpp

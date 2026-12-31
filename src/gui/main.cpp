@@ -4,6 +4,7 @@
 #include "tray_controller.hpp"
 #include "backup_controller.hpp"
 #include "artifact_registry_controller.hpp"
+#include "folder_dialog_adapter.hpp"
 #include "learning_controller.hpp"
 #include "runtime/hardware_sensor_worker.hpp"
 #include "runtime/hardware_telemetry_aggregator.hpp"
@@ -47,6 +48,7 @@ int main(int argc, char* argv[]) {
         qputenv("QT_QUICK_CONTROLS_STYLE", QByteArrayLiteral("Fusion"));
     }
     QApplication app(argc, argv);
+
     QCoreApplication::setApplicationName(QStringLiteral("AutoMindAI"));
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
 
@@ -220,10 +222,34 @@ int main(int argc, char* argv[]) {
     BackupController backupController(QString::fromStdString(configPath.string()));
     ArtifactRegistryController artifactRegistryController(QString::fromStdString(configPath.string()));
     LearningController learningController(QString::fromStdString(configPath.string()));
+
+    FolderDialogAdapter backupSourceFolderDialog;
+    backupSourceFolderDialog.setTitle(QStringLiteral("Выберите исходную папку данных"));
+    FolderDialogAdapter backupDestinationFolderDialog;
+    backupDestinationFolderDialog.setTitle(QStringLiteral("Выберите папку для резервных копий"));
+    FolderDialogAdapter artifactRegistryFolderDialog;
+    artifactRegistryFolderDialog.setTitle(QStringLiteral("Выберите общую папку реестра установочных пакетов"));
+
+    QObject::connect(&backupSourceFolderDialog, &FolderDialogAdapter::accepted,
+        &backupController, [&backupSourceFolderDialog, &backupController]() {
+            backupController.setSourceRoot(backupSourceFolderDialog.selectedFolder().toLocalFile());
+        });
+    QObject::connect(&backupDestinationFolderDialog, &FolderDialogAdapter::accepted,
+        &backupController, [&backupDestinationFolderDialog, &backupController]() {
+            backupController.setBackupRoot(backupDestinationFolderDialog.selectedFolder().toLocalFile());
+        });
+    QObject::connect(&artifactRegistryFolderDialog, &FolderDialogAdapter::accepted,
+        &artifactRegistryController, [&artifactRegistryFolderDialog, &artifactRegistryController]() {
+            artifactRegistryController.setRegistryDirectory(
+                artifactRegistryFolderDialog.selectedFolder().toLocalFile());
+        });
     engine.rootContext()->setContextProperty(QStringLiteral("trayController"), &trayController);
     engine.rootContext()->setContextProperty(QStringLiteral("backupController"), &backupController);
     engine.rootContext()->setContextProperty(QStringLiteral("artifactRegistryController"), &artifactRegistryController);
     engine.rootContext()->setContextProperty(QStringLiteral("learningController"), &learningController);
+    engine.rootContext()->setContextProperty(QStringLiteral("backupSourceFolderDialog"), &backupSourceFolderDialog);
+    engine.rootContext()->setContextProperty(QStringLiteral("backupDestinationFolderDialog"), &backupDestinationFolderDialog);
+    engine.rootContext()->setContextProperty(QStringLiteral("artifactRegistryFolderDialog"), &artifactRegistryFolderDialog);
     engine.rootContext()->setContextProperty(QStringLiteral("profileController"), &profile);
     engine.rootContext()->setContextProperty(QStringLiteral("chatController"), &chat);
     engine.rootContext()->setContextProperty(QStringLiteral("avatarController"), &avatar);

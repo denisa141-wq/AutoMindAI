@@ -580,6 +580,7 @@ docs/PLATFORM_COMPATIBILITY_STATUS.md
 docs/PLATFORM_FEATURE_PARITY.md
 docs/PLATFORM_INVENTORY_AUDIT_2026-12-27.md
 docs/QA-RESULTS-2026-12-24.md
+docs/QT62_DIALOG_COMPATIBILITY_2027-01-01_RU.md
 docs/README-INTEGRATION-RU.md
 docs/READY_MADE_SOLUTIONS_INTEGRATION_RU.md
 docs/RESOURCE_GOVERNOR.md
@@ -860,6 +861,8 @@ src/gui/chat_controller.cpp
 src/gui/chat_controller.hpp
 src/gui/devagent_control_client.cpp
 src/gui/devagent_control_client.hpp
+src/gui/folder_dialog_adapter.cpp
+src/gui/folder_dialog_adapter.hpp
 src/gui/learning_controller.cpp
 src/gui/learning_controller.hpp
 src/gui/main.cpp
@@ -1022,6 +1025,7 @@ tests/expect_cli_failure.cmake
 tests/eye_gaze_controller_tests.cpp
 tests/fake_canora_worker.py
 tests/fake_qwen3_tts_worker.py
+tests/folder_dialog_adapter_qt_test.cpp
 tests/glb_morph_adapter_tests.cpp
 tests/goal_discovery_tests.cpp
 tests/hardware_profile_tests.cpp
@@ -1152,6 +1156,7 @@ tests/test_opensim_mhr_anatomy_review_queue.py
 tests/test_opensim_muscle_path_import.py
 tests/test_provisional_attachment_runtime_contract.py
 tests/test_provisional_user_skull_attachment.py
+tests/test_qt62_qml_dialog_compatibility_contract.py
 tests/test_qt_avatar_speech_reset_contract.py
 tests/test_qwen3_tts_worker_contract.py
 tests/test_russian_forced_aligner.py
