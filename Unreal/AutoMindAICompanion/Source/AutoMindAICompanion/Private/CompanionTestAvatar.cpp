@@ -1,5 +1,6 @@
 #include "CompanionTestAvatar.h"
 #include "CompanionClientSubsystem.h"
+#include "MhrExpressionRuntimeComponent.h"
 #include "Engine/GameInstance.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -52,6 +53,15 @@ ACompanionTestAvatar::ACompanionTestAvatar()
 
     FaceAnimation = CreateDefaultSubobject<UAvatarFaceAnimationComponent>(TEXT("FaceAnimation"));
     FaceAnimation->FaceMesh = FaceMesh;
+
+    // Route the authenticated 72-channel MHR expression stream through the
+    // existing morph writer. A Blueprint must still assign an imported MHR
+    // skeletal face mesh to FaceMesh before visual output can be verified.
+    MhrExpressionRuntime = CreateDefaultSubobject<UMhrExpressionRuntimeComponent>(
+        TEXT("MhrExpressionRuntime"));
+    MhrExpressionRuntime->InputProvider = EMhrExpressionInput::CompanionMhr72;
+    MhrExpressionRuntime->OutputMode = EMhrExpressionOutput::MhrNativeShapeKeys;
+    MhrExpressionRuntime->AvatarFaceComponent = FaceAnimation;
 }
 
 void ACompanionTestAvatar::BeginPlay()

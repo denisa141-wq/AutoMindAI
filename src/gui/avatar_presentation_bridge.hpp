@@ -34,6 +34,9 @@ class AvatarPresentationBridge final : public QObject {
     Q_PROPERTY(float curiosity READ curiosity NOTIFY stateChanged)
     Q_PROPERTY(float eyeBlinkLeft READ eyeBlinkLeft NOTIFY stateChanged)
     Q_PROPERTY(float eyeBlinkRight READ eyeBlinkRight NOTIFY stateChanged)
+    Q_PROPERTY(float pupilDilate READ pupilDilate NOTIFY stateChanged)
+    Q_PROPERTY(float gazeYaw READ gazeYaw NOTIFY stateChanged)
+    Q_PROPERTY(float gazePitch READ gazePitch NOTIFY stateChanged)
     Q_PROPERTY(float browDownLeft READ browDownLeft NOTIFY stateChanged)
     Q_PROPERTY(float browDownRight READ browDownRight NOTIFY stateChanged)
     Q_PROPERTY(float browInnerUpLeft READ browInnerUpLeft NOTIFY stateChanged)
@@ -79,6 +82,9 @@ public:
     float curiosity() const;
     float eyeBlinkLeft() const;
     float eyeBlinkRight() const;
+    float pupilDilate() const;
+    float gazeYaw() const;
+    float gazePitch() const;
     float browDownLeft() const;
     float browDownRight() const;
     float browInnerUpLeft() const;
