@@ -5,11 +5,12 @@
 #include <fstream>
 #include <string>
 
+#include "test_temp_directory.hpp"
 int main() {
     namespace fs = std::filesystem;
     using automind::learning::SandboxManager;
 
-    const auto base = fs::temp_directory_path() / "automindai-sandbox-manager-tests";
+    const auto base = automindai::test_support::unique_temp_path("automindai-sandbox-manager-tests");
     std::error_code ec;
     fs::remove_all(base, ec);
 

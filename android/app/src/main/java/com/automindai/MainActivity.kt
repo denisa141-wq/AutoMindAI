@@ -29,6 +29,8 @@ import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.ai.QwenModelDownload
 import com.automindai.ai.QwenDownloadPresentation
+import com.automindai.ai.Qwen4ProviderProfile
+import com.automindai.ai.OpenAiChatEndpointPolicy
 import com.automindai.runtime.AndroidRuntimeMonitor
 import com.automindai.speech.SpeechEngineGateway
 import com.automindai.speech.Qwen3TtsPlayback
@@ -538,13 +540,79 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             settingsToggle.text = "Подключения и настройки ▴"
             scroll.post { scroll.smoothScrollTo(0, settingsPanel.top) }
         }
-        label(settingsContent, "Облачный и локальный ИИ", 16f, white, true)
-        cloudUrl = field(settingsContent, "Cloud HTTPS URL", "https://api.openai.com/v1")
-        cloudModel = field(settingsContent, "Cloud model", "gpt-4o-mini")
+        label(settingsContent, "Облачный Qwen4 и локальный Qwen3", 16f, white, true)
+        label(
+            settingsContent,
+            "Qwen4-Max работает через защищённый OpenAI-совместимый сервер. Qwen3 0.6B остаётся локальной офлайн-моделью Android.",
+            12f, muted
+        )
+        cloudUrl = field(settingsContent, "Qwen4 / Cloud HTTPS base URL", settings.readChatBaseUrl())
+        cloudModel = field(settingsContent, "Cloud model ID", settings.readChatModel())
+        val qwenWorkspaceId = field(settingsContent, "Qwen4 Workspace ID (Singapore / ap-southeast-1)", settings.readQwenWorkspaceId())
         apiKey = field(settingsContent, "Cloud API key (Android Keystore)", "")
         apiKey.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        localUrl = field(settingsContent, "Local OpenAI-compatible server", "http://127.0.0.1:11434/v1")
-        localModel = field(settingsContent, "Local model", "qwen3:0.6b")
+        action(settingsContent, "Применить профиль Qwen4 · Singapore") {
+            val workspaceId = qwenWorkspaceId.text.toString().trim()
+            val endpoint = Qwen4ProviderProfile.singaporeBaseUrl(workspaceId)
+            if (endpoint == null) {
+                output.text = "Введите корректный Workspace ID из Alibaba Cloud Model Studio. API-ключ должен быть создан в том же регионе Singapore."
+            } else {
+                cloudUrl.setText(endpoint)
+                cloudModel.setText(Qwen4ProviderProfile.MODEL_ID)
+                settings.saveQwenWorkspaceId(workspaceId)
+                settings.saveChatBaseUrl(endpoint)
+                settings.saveChatModel(Qwen4ProviderProfile.MODEL_ID)
+                output.text = "Профиль Qwen4 выбран. Добавьте API-ключ региона Singapore и сохраните настройки."
+            }
+        }
+        localUrl = field(settingsContent, "Local OpenAI-compatible server", settings.readLocalChatBaseUrl())
+        localModel = field(settingsContent, "Local model", settings.readLocalChatModel())
+        action(settingsContent, "Сохранить настройки ИИ") {
+            val cloudEndpoint = cloudUrl.text.toString().trim()
+            val cloudName = cloudModel.text.toString().trim()
+            val localEndpoint = localUrl.text.toString().trim()
+            val localName = localModel.text.toString().trim()
+            val cloudError = if (cloudEndpoint.isBlank()) null
+                else OpenAiChatEndpointPolicy.validateCloudBaseUrl(cloudEndpoint)
+            val localError = if (localEndpoint.isBlank()) null
+                else OpenAiChatEndpointPolicy.validateLocalBaseUrl(localEndpoint)
+            when {
+                cloudError != null -> output.text = cloudError
+                cloudEndpoint.isNotBlank() && cloudName.isBlank() -> output.text = "Укажите ID облачной модели."
+                localError != null -> output.text = localError
+                localEndpoint.isNotBlank() && localName.isBlank() -> output.text = "Укажите имя локальной модели."
+                else -> {
+                    settings.saveChatBaseUrl(cloudEndpoint)
+                    settings.saveChatModel(cloudName)
+                    settings.saveLocalChatBaseUrl(localEndpoint)
+                    settings.saveLocalChatModel(localName)
+                    settings.saveQwenWorkspaceId(qwenWorkspaceId.text.toString().trim())
+                    val secret = apiKey.text.toString()
+                    if (secret.isBlank()) {
+                        output.text = "Настройки endpoint/model сохранены. API-ключ не изменён; секрет хранится отдельно в Android Keystore."
+                    } else {
+                        val accepted = runtimeWorkloads.submitInteractive {
+                            runCatching { settings.saveApiKey(secret) }
+                                .onSuccess {
+                                    runOnUiThread {
+                                        apiKey.text.clear()
+                                        output.text = "Настройки и API-ключ сохранены. Ключ зашифрован Android Keystore."
+                                    }
+                                }
+                                .onFailure { error -> runOnUiThread {
+                                    output.text = "Не удалось сохранить API-ключ: ${error.message}"
+                                } }
+                        }
+                        if (!accepted) output.text = "Настройки endpoint/model сохранены, но очередь занята: API-ключ ещё не сохранён. Повторите сохранение позже."
+                    }
+                }
+            }
+        }
+        label(
+            settingsContent,
+            "Для Qwen4 укажите Workspace ID и API-ключ Model Studio одного региона. Для Singapore используется workspace-specific endpoint. Совместимый HTTPS endpoint другого провайдера тоже поддерживается.",
+            12f, muted
+        )
         label(settingsContent, "Локальный сервер распознавания речи Faster-Whisper", 14f, white, true)
         speechGatewayUrl = field(settingsContent, "Speech Gateway HTTPS URL", settings.readSpeechGatewayUrl())
         speechGatewayToken = field(settingsContent, "Speech Gateway bearer token (Android Keystore)", "")
@@ -708,6 +776,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val localName = localModel.text.toString().trim()
         val accepted = runtimeWorkloads.submitInteractive {
             val result = runCatching {
+                settings.saveChatBaseUrl(cloud)
+                settings.saveChatModel(model)
+                settings.saveLocalChatBaseUrl(local)
+                settings.saveLocalChatModel(localName)
                 if (key.isNotBlank()) settings.saveApiKey(key)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
                 // Retrieve bounded context from local SQLite first; optionally enrich it
@@ -737,7 +809,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     { error ->
                         "Не удалось получить ответ.\n\n${error.message ?: error.javaClass.simpleName}\n\n" +
                             "Проверка: установлена ли локальная Qwen3, достаточно ли свободной RAM, " +
-                            "и настроен ли облачный API-ключ для резервного канала."
+                            "а для Qwen4 — указан ли Workspace ID, HTTPS endpoint и API-ключ того же региона."
                     }
                 )
                 result.fold(

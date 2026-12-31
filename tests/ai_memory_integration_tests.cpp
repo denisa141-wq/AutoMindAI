@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 using namespace automind::ai;
 
 namespace {
@@ -95,7 +96,7 @@ bool contains(const std::vector<ChatMessage>& messages, const std::string& value
 }
 
 void integration_retrieves_memory_and_knowledge() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai-013-test";
+    const auto root = automindai::test_support::unique_temp_path("automindai-013-test");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     auto memory = std::make_shared<LocalKnowledgeStore>(root / "memory.db");
@@ -121,7 +122,7 @@ void integration_retrieves_memory_and_knowledge() {
 }
 
 void consent_is_required_and_memory_can_be_deleted() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai-013-consent";
+    const auto root = automindai::test_support::unique_temp_path("automindai-013-consent");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     auto memory = std::make_shared<LocalKnowledgeStore>(root / "memory.db");
@@ -220,7 +221,7 @@ void structured_repository_accepts_russian_text_up_to_8000_characters() {
 }
 
 void memory_can_be_disabled_for_model_context() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai-013-disabled";
+    const auto root = automindai::test_support::unique_temp_path("automindai-013-disabled");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     auto memory = std::make_shared<LocalKnowledgeStore>(root / "memory.db");

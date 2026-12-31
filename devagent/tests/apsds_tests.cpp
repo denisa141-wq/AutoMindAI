@@ -1,4 +1,5 @@
 #include "automindai/apsds.hpp"
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -19,7 +20,7 @@ public:
  }
 };
 void verify_completed_planning_step_reconciles_pending_scheduler_task() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_recovery_tests";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_recovery_tests");
  std::filesystem::remove_all(dir);
  automindai::apsds::Policy policy;
  policy.allowed_domains={"maintenance"};
@@ -61,7 +62,7 @@ void verify_completed_planning_step_reconciles_pending_scheduler_task() {
 }
 
 void verify_incomplete_step_with_terminal_scheduler_state_fails_closed() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_terminal_conflict";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_terminal_conflict");
  std::filesystem::remove_all(dir);
  automindai::apsds::Policy policy;
  policy.allowed_domains={"maintenance"};
@@ -98,7 +99,7 @@ void verify_incomplete_step_with_terminal_scheduler_state_fails_closed() {
 }
 
 void verify_corrupt_journal_is_rejected() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_corrupt_journal";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_corrupt_journal");
  std::filesystem::remove_all(dir);
  std::filesystem::create_directories(dir);
  {
@@ -122,7 +123,7 @@ void verify_corrupt_journal_is_rejected() {
 
 
 void verify_rejected_goal_cannot_resume_or_dispatch() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_rejected_goal";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_rejected_goal");
  std::filesystem::remove_all(dir);
  std::filesystem::create_directories(dir);
  {
@@ -162,7 +163,7 @@ void verify_rejected_goal_cannot_resume_or_dispatch() {
 }
 
 void verify_failed_restore_disables_dispatch() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_restore_fail_closed";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_restore_fail_closed");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -188,7 +189,7 @@ void verify_failed_restore_disables_dispatch() {
 }
 
 void verify_enqueue_failure_requires_restore() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_enqueue_failure";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_enqueue_failure");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -246,7 +247,7 @@ void verify_enqueue_failure_requires_restore() {
 }
 
 void verify_orphan_scheduler_task_blocks_restore() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_orphan_task";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_orphan_task");
  std::filesystem::remove_all(dir);
  {
   automindai::Scheduler scheduler(dir/"apsds_tasks.sqlite");
@@ -270,7 +271,7 @@ void verify_orphan_scheduler_task_blocks_restore() {
 }
 
 void verify_planning_journal_write_failure_disables_runtime() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_journal_write_failure";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_journal_write_failure");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -296,7 +297,7 @@ void verify_planning_journal_write_failure_disables_runtime() {
 }
 
 void verify_authorization_journal_failure_blocks_runtime_and_orphan_recovery() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_authorization_journal_failure";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_authorization_journal_failure");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -329,7 +330,7 @@ void verify_authorization_journal_failure_blocks_runtime_and_orphan_recovery() {
 }
 
 void verify_orphan_and_out_of_order_scheduler_tasks_fail_closed() {
- const auto orphan_dir=std::filesystem::temp_directory_path()/"automindai_apsds_orphan_task";
+ const auto orphan_dir=automindai::test_support::unique_temp_path("automindai_apsds_orphan_task");
  std::filesystem::remove_all(orphan_dir);
  {
   automindai::Scheduler scheduler(orphan_dir/"apsds_tasks.sqlite");
@@ -353,7 +354,7 @@ void verify_orphan_and_out_of_order_scheduler_tasks_fail_closed() {
  }
  std::filesystem::remove_all(orphan_dir);
 
- const auto order_dir=std::filesystem::temp_directory_path()/"automindai_apsds_out_of_order_task";
+ const auto order_dir=automindai::test_support::unique_temp_path("automindai_apsds_out_of_order_task");
  std::filesystem::remove_all(order_dir);
  automindai::apsds::Policy policy;
  policy.allowed_domains={"maintenance"};
@@ -390,7 +391,7 @@ void verify_orphan_and_out_of_order_scheduler_tasks_fail_closed() {
 }
 
 void verify_new_proposals_cannot_preapprove_steps() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_preapproved_proposal";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_preapproved_proposal");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -421,7 +422,7 @@ void verify_new_proposals_cannot_preapprove_steps() {
 }
 
 void verify_unapproved_protected_step_cannot_be_scheduled_on_recovery() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_unapproved_step";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_unapproved_step");
  std::filesystem::remove_all(dir);
  automindai::apsds::Policy policy;
  policy.allowed_domains={"maintenance"};
@@ -458,7 +459,7 @@ void verify_unapproved_protected_step_cannot_be_scheduled_on_recovery() {
 }
 
 void verify_scheduler_priority_must_match_planning_journal() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_priority_mismatch";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_priority_mismatch");
  std::filesystem::remove_all(dir);
  automindai::apsds::Policy policy;
  policy.allowed_domains={"maintenance"};
@@ -493,7 +494,7 @@ void verify_scheduler_priority_must_match_planning_journal() {
 }
 
 void verify_non_boolean_journal_flags_are_rejected() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_invalid_flags";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_invalid_flags");
  std::filesystem::remove_all(dir);
  std::filesystem::create_directories(dir);
  {
@@ -516,7 +517,7 @@ void verify_non_boolean_journal_flags_are_rejected() {
 }
 
 void verify_proposal_rejects_journal_control_characters() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_control_characters";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_control_characters");
  std::filesystem::remove_all(dir);
  std::filesystem::create_directories(dir);
  automindai::apsds::Policy policy;
@@ -566,7 +567,7 @@ void verify_proposal_rejects_journal_control_characters() {
 
 void verify_apsds_journal_goal_count_is_bounded() {
  constexpr std::size_t max_journal_goals=10000;
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_journal_goal_count";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_journal_goal_count");
  std::filesystem::remove_all(dir);
  std::filesystem::create_directories(dir);
  const auto journal=dir/"apsds_journal.log";
@@ -596,7 +597,7 @@ void verify_apsds_journal_goal_count_is_bounded() {
 
 void verify_apsds_journal_size_is_bounded() {
  constexpr std::uintmax_t max_journal_bytes=64ULL*1024ULL*1024ULL;
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_journal_size";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_journal_size");
  std::filesystem::remove_all(dir);
  std::filesystem::create_directories(dir);
  const auto journal=dir/"apsds_journal.log";
@@ -629,7 +630,7 @@ void verify_apsds_journal_size_is_bounded() {
 }
 
 void verify_generated_scheduler_task_id_limit_is_enforced() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_task_id_limit";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_task_id_limit");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -664,7 +665,7 @@ void verify_generated_scheduler_task_id_limit_is_enforced() {
  std::filesystem::remove_all(dir);
 }
 void verify_apsds_journal_symlinks_are_rejected() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_journal_symlink";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_journal_symlink");
  std::filesystem::remove_all(dir);
  std::filesystem::create_directories(dir);
  const auto outside=dir/"outside.log";
@@ -698,7 +699,7 @@ void verify_apsds_journal_symlinks_are_rejected() {
 }
 
 void verify_concurrent_apsds_journal_writers_are_serialized() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_journal_concurrent";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_journal_concurrent");
  std::filesystem::remove_all(dir);
  const auto journal=dir/"apsds_journal.log";
  constexpr int thread_count=4;
@@ -734,7 +735,7 @@ void verify_concurrent_apsds_journal_writers_are_serialized() {
 }
 
 void verify_running_apsds_task_is_requeued_after_process_restart() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_running_crash_recovery";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_running_crash_recovery");
  std::filesystem::remove_all(dir);
  automindai::apsds::Policy policy;
  policy.allowed_domains={"maintenance"};
@@ -778,7 +779,7 @@ void verify_running_apsds_task_is_requeued_after_process_restart() {
 }
 
 void verify_scheduler_completion_failure_recovers_in_same_runtime() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_same_runtime_recovery";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_same_runtime_recovery");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -826,7 +827,7 @@ void verify_scheduler_completion_failure_recovers_in_same_runtime() {
 }
 
 void verify_apsds_can_share_host_scheduler_and_dispatcher() {
- const auto dir = std::filesystem::temp_directory_path() / "automindai_apsds_shared_runtime";
+ const auto dir = automindai::test_support::unique_temp_path("automindai_apsds_shared_runtime");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -863,7 +864,7 @@ void verify_apsds_can_share_host_scheduler_and_dispatcher() {
 }
 
 void verify_blocked_goal_cancels_pending_task_and_recovers() {
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_blocked_goal_recovery";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_blocked_goal_recovery");
  std::filesystem::remove_all(dir);
  IdleTelemetry telemetry;
  automindai::ResourceMonitor monitor;
@@ -940,7 +941,7 @@ int main(){
  verify_incomplete_step_with_terminal_scheduler_state_fails_closed();
  verify_corrupt_journal_is_rejected();
  using namespace automindai::apsds;
- const auto dir=std::filesystem::temp_directory_path()/"automindai_apsds_tests";
+ const auto dir=automindai::test_support::unique_temp_path("automindai_apsds_tests");
  std::filesystem::remove_all(dir); IdleTelemetry telemetry; automindai::ResourceMonitor monitor;
  Policy policy; policy.allowed_domains={"maintenance","research"};
  ApsdsRuntime runtime(dir,telemetry,monitor,policy); std::string error;

@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <iostream>
 
+#include "test_temp_directory.hpp"
 using namespace automind::ai;
 
 int main() {
@@ -36,7 +37,7 @@ int main() {
     invalid.push_back({"bad", "", "fuel", "diesel", false, 1.0});
     assert(detector.detect(invalid).size() == 3);
 
-    const auto path = std::filesystem::temp_directory_path() / "automindai_021_store.bin";
+    const auto path = automindai::test_support::unique_temp_path("automindai_021_store.bin");
     std::error_code ec;
     std::filesystem::remove(path, ec);
     LocalKnowledgeStore store(path);

@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include "test_temp_directory.hpp"
 using namespace automind::backup;
 static void write_file(const std::filesystem::path& path, const char* text) {
     std::filesystem::create_directories(path.parent_path());
@@ -12,7 +13,7 @@ static void write_file(const std::filesystem::path& path, const char* text) {
 }
 int main() {
     namespace fs = std::filesystem;
-    const auto root = fs::temp_directory_path() / "automindai-change-watcher-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-change-watcher-tests");
     std::error_code ec;
     fs::remove_all(root, ec);
     write_file(root / "config" / "assistant.ini", "language=ru\n");

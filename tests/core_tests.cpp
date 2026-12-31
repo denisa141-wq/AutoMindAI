@@ -21,6 +21,7 @@
 #include <thread>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 namespace {
 
 int failures = 0;
@@ -80,7 +81,7 @@ private:
 };
 
 std::filesystem::path make_temp_file(const std::string& name, const std::string& text) {
-    const auto path = std::filesystem::temp_directory_path() / name;
+    const auto path = automindai::test_support::unique_temp_path(name);
     std::ofstream out(path);
     out << text;
     out.close();
@@ -129,7 +130,7 @@ void test_config_errors() {
     std::filesystem::remove(invalid_value);
 
     auto missing = automind::core::Config::load(
-        std::filesystem::temp_directory_path() / "automindai-does-not-exist.ini");
+        automindai::test_support::unique_temp_path("automindai-does-not-exist.ini"));
     CHECK(!missing);
     if (!missing) CHECK(missing.error().code == automind::common::ErrorCode::Io);
 }
@@ -353,8 +354,7 @@ void test_application_plugin_autoload() {
 
 
 void test_application_resolves_relative_plugin_directory_from_config() {
-    const auto temp_root = std::filesystem::temp_directory_path() /
-        "automindai-relative-plugin-path-test";
+    const auto temp_root = automindai::test_support::unique_temp_path("automindai-relative-plugin-path-test");
     const auto plugin_directory = temp_root / "modules";
     const auto unrelated_working_directory = temp_root / "elsewhere";
     std::error_code error;

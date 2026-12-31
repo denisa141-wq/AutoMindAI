@@ -5,6 +5,7 @@
 #include <fstream>
 #include <string>
 
+#include "test_temp_directory.hpp"
 #ifndef _WIN32
 #include <sys/stat.h>
 #endif
@@ -13,7 +14,7 @@ namespace fs = std::filesystem;
 using automind::backup::BackupRotationLock;
 
 int main() {
-    const auto root = fs::temp_directory_path() / "automindai-rotation-lock-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-rotation-lock-tests");
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root);

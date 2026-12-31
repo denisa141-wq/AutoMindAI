@@ -12,6 +12,7 @@
 #include <vector>
 #include <stop_token>
 
+#include "test_temp_directory.hpp"
 namespace {
 void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
@@ -43,8 +44,7 @@ public:
 
 void run() {
     using namespace automind::ai;
-    const auto root = std::filesystem::temp_directory_path() /
-        "automindai_conversation_hybrid_retrieval_tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai_conversation_hybrid_retrieval_tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);

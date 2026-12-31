@@ -1,6 +1,7 @@
 #include "automindai/runtime_host.hpp"
 #include "automindai/task_handler_registry.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -20,8 +21,7 @@
 namespace {
 
 void verify_runtime_host_wires_scheduler_audit_and_supervisor() {
-    const auto directory = std::filesystem::temp_directory_path() /
-                           "automindai_runtime_host_tests";
+    const auto directory = automindai::test_support::unique_temp_path("automindai_runtime_host_tests");
     std::filesystem::remove_all(directory);
 
     automindai::RuntimeHostConfig config;
@@ -189,8 +189,7 @@ void verify_runtime_host_wires_scheduler_audit_and_supervisor() {
 
 #if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__)
 void verify_runtime_host_secures_existing_data_directory() {
-    const auto directory = std::filesystem::temp_directory_path() /
-                           "automindai_runtime_host_private_directory";
+    const auto directory = automindai::test_support::unique_temp_path("automindai_runtime_host_private_directory");
     std::filesystem::remove_all(directory);
     std::filesystem::create_directories(directory);
     std::filesystem::permissions(
@@ -217,8 +216,7 @@ void verify_runtime_host_secures_existing_data_directory() {
 #endif
 
 void verify_runtime_host_rejects_invalid_worker_configuration() {
-    const auto directory = std::filesystem::temp_directory_path() /
-                           "automindai_runtime_host_invalid_tests";
+    const auto directory = automindai::test_support::unique_temp_path("automindai_runtime_host_invalid_tests");
     std::filesystem::remove_all(directory);
 
     automindai::RuntimeHostConfig config;

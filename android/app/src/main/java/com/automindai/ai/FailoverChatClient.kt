@@ -19,6 +19,11 @@ class FailoverChatClient(
     fun reply(userText: String): ChatReply {
         require(userText.isNotBlank()) { "Введите сообщение." }
         val messages = JSONArray()
+            .put(JSONObject().put("role", "system").put(
+                "content",
+                "Ты — AutoMindAI, русскоязычный технический ассистент по диагностике и ремонту автомобилей. " +
+                    "Отвечай по существу, отделяй измеренные данные от предположений и не выдумывай результаты проверок."
+            ))
             .put(JSONObject().put("role", "user").put("content", userText))
         val errors = mutableListOf<String>()
 
@@ -68,6 +73,23 @@ class FailoverChatClient(
         return error.message ?: "ошибка запроса"
     }
 
+    internal fun extractTextContent(content: Any?): String = when (content) {
+        is String -> content.trim()
+        is JSONArray -> buildString {
+            for (index in 0 until content.length()) {
+                val part = content.optJSONObject(index) ?: continue
+                if (part.optString("type") == "text") {
+                    val text = part.optString("text")
+                    if (text.isNotBlank()) {
+                        if (isNotEmpty()) append('\n')
+                        append(text)
+                    }
+                }
+            }
+        }.trim()
+        else -> ""
+    }
+
     private fun request(
         base: String,
         model: String,
@@ -76,20 +98,12 @@ class FailoverChatClient(
         local: Boolean
     ): String {
         val normalized = base.trim().trimEnd('/')
-        val parsed = runCatching { java.net.URI(normalized) }.getOrElse {
-            throw IllegalArgumentException("Некорректный URL backend.")
+        val endpointError = if (local) {
+            OpenAiChatEndpointPolicy.validateLocalBaseUrl(normalized)
+        } else {
+            OpenAiChatEndpointPolicy.validateCloudBaseUrl(normalized)
         }
-        require(parsed.userInfo == null && parsed.fragment == null && !parsed.host.isNullOrBlank()) {
-            "URL backend содержит недопустимые компоненты."
-        }
-        val isLoopback = parsed.scheme.equals("http", ignoreCase = true) &&
-            (parsed.host.equals("127.0.0.1", ignoreCase = true) ||
-                parsed.host.equals("localhost", ignoreCase = true))
-        val isSecureCloud = parsed.scheme.equals("https", ignoreCase = true)
-        require(if (local) isLoopback else isSecureCloud) {
-            if (local) "Локальный адрес должен использовать HTTP и точный loopback host (127.0.0.1/localhost)."
-            else "Облачный адрес должен использовать HTTPS."
-        }
+        require(endpointError == null) { endpointError ?: "Некорректный URL backend." }
         val endpoint = if (normalized.endsWith("/chat/completions")) normalized
             else "$normalized/chat/completions"
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -130,13 +144,18 @@ class FailoverChatClient(
                 }.getOrNull().orEmpty()
                 throw IllegalStateException("HTTP $status ${detail.ifBlank { "ошибка сервера" }}")
             }
-            val content = JSONObject(response)
+            val message = JSONObject(response)
                 .optJSONArray("choices")
                 ?.optJSONObject(0)
                 ?.optJSONObject("message")
-                ?.optString("content")
-                .orEmpty()
-            require(content.isNotBlank()) { "Сервер вернул пустой или неподдерживаемый ответ." }
+            val content = extractTextContent(message?.opt("content"))
+            require(content.isNotBlank()) {
+                if (message?.optJSONArray("tool_calls")?.length()?.let { it > 0 } == true) {
+                    "Модель вернула вызов инструмента, но этот клиент пока поддерживает только текстовый Chat Completions."
+                } else {
+                    "Сервер вернул пустой или неподдерживаемый ответ."
+                }
+            }
             return content
         } finally {
             connection.disconnect()

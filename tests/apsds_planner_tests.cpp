@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 
+#include "test_temp_directory.hpp"
 using namespace automind::learning::apsds;
 
 namespace {
@@ -26,7 +27,7 @@ Proposal proposal(std::string id = "goal-1", Risk risk = Risk::InternalReversibl
 }
 
 int main() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai_apsds_planner_tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai_apsds_planner_tests");
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root);
     const auto journal = root / "goals.log";

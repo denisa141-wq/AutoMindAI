@@ -1,13 +1,14 @@
 #include "backup/backup_key_store.hpp"
 #include <cassert>
 #include <filesystem>
+#include "test_temp_directory.hpp"
 #ifndef _WIN32
 #include <sys/stat.h>
 #endif
 
 using namespace automind::backup;
 int main() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai-key-store-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-key-store-tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     PlatformBackupKeyStore store;

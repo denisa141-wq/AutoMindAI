@@ -6,11 +6,12 @@
 #include <iterator>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 using namespace automind::backup;
 namespace fs=std::filesystem;
 
 int main(){
-    const auto root=fs::temp_directory_path()/"automindai-key-migration-tests";
+    const auto root=automindai::test_support::unique_temp_path("automindai-key-migration-tests");
     std::error_code ec;fs::remove_all(root,ec);fs::create_directories(root);
     PlatformCryptoProvider crypto;
     PlatformBackupKeyStore store;

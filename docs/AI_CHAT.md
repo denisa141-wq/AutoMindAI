@@ -17,15 +17,18 @@ The application checks the local model connection when the first request is sent
 
 ## Optional cloud provider
 
-The cloud provider is optional. Configure its endpoint and model in `config/default.ini`:
+The default new-install cloud profile targets Qwen4 through the OpenAI-compatible Chat Completions API. For Alibaba Cloud Model Studio in Singapore, replace `WorkspaceId` with the workspace ID from your account and create the API key in the same `ap-southeast-1` region:
 
 ```ini
-ai.cloud_base_url = https://api.openai.com/v1
-ai.cloud_model = gpt-4o-mini
+ai.cloud_provider = openai-compatible
+ai.cloud_base_url = https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1
+ai.cloud_model = qwen4-max
 ai.allow_cloud_fallback = false
 ```
 
-Set the API key in the environment of the process that launches AutoMindAI. Do not put the key in the INI file or commit it to source control.
+The API key is read from the environment of the process that launches AutoMindAI as `AUTOMINDAI_API_KEY`. Do not put the key in the INI file or commit it to source control. The default endpoint is a template, not a live endpoint; replace the workspace ID before enabling cloud fallback. Existing per-user INI settings are not overwritten by this new-install default.
+
+Qwen4 is a server/cloud profile. The desktop provider sends standard `model` and `messages` fields to `/chat/completions` and accepts text responses. The current desktop chat does not yet upload image/video content or execute model tool calls. Keep the existing local Ollama/ONNX provider enabled as the local-first path; cloud fallback remains opt-in.
 
 PowerShell:
 

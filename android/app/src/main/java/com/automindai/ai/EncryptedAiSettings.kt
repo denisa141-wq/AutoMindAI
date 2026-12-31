@@ -28,6 +28,42 @@ class EncryptedAiSettings(context: Context) {
             .apply()
     }
 
+    fun saveChatBaseUrl(value: String) =
+        preferences.edit().putString(CHAT_BASE_URL, value.trim().trimEnd('/')).apply()
+
+    fun readChatBaseUrl(): String {
+        preferences.getString(CHAT_BASE_URL, null)?.let { return it }
+        return if (preferences.contains(KEY_CIPHERTEXT)) LEGACY_CLOUD_BASE_URL
+            else Qwen4ProviderProfile.DEFAULT_BASE_URL
+    }
+
+    fun saveChatModel(value: String) =
+        preferences.edit().putString(CHAT_MODEL, value.trim()).apply()
+
+    fun readChatModel(): String {
+        preferences.getString(CHAT_MODEL, null)?.let { return it }
+        return if (preferences.contains(KEY_CIPHERTEXT)) LEGACY_CLOUD_MODEL
+            else Qwen4ProviderProfile.MODEL_ID
+    }
+
+    fun saveLocalChatBaseUrl(value: String) =
+        preferences.edit().putString(LOCAL_CHAT_BASE_URL, value.trim().trimEnd('/')).apply()
+
+    fun readLocalChatBaseUrl(): String =
+        preferences.getString(LOCAL_CHAT_BASE_URL, "http://127.0.0.1:11434/v1")
+            ?: "http://127.0.0.1:11434/v1"
+
+    fun saveLocalChatModel(value: String) =
+        preferences.edit().putString(LOCAL_CHAT_MODEL, value.trim()).apply()
+
+    fun readLocalChatModel(): String =
+        preferences.getString(LOCAL_CHAT_MODEL, "qwen3:0.6b") ?: "qwen3:0.6b"
+
+    fun saveQwenWorkspaceId(value: String) =
+        preferences.edit().putString(QWEN_WORKSPACE_ID, value.trim()).apply()
+
+    fun readQwenWorkspaceId(): String = preferences.getString(QWEN_WORKSPACE_ID, "") ?: ""
+
     fun readApiKey(): String {
         val ivValue = preferences.getString(KEY_IV, null) ?: return ""
         val encryptedValue = preferences.getString(KEY_CIPHERTEXT, null) ?: return ""
@@ -163,6 +199,13 @@ class EncryptedAiSettings(context: Context) {
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val KEY_IV = "api_key_iv"
         const val KEY_CIPHERTEXT = "api_key_ciphertext"
+        const val LEGACY_CLOUD_BASE_URL = "https://api.openai.com/v1"
+        const val LEGACY_CLOUD_MODEL = "gpt-4o-mini"
+        const val CHAT_BASE_URL = "chat_base_url"
+        const val CHAT_MODEL = "chat_model"
+        const val LOCAL_CHAT_BASE_URL = "local_chat_base_url"
+        const val LOCAL_CHAT_MODEL = "local_chat_model"
+        const val QWEN_WORKSPACE_ID = "qwen_workspace_id"
         const val AVATAR_TOKEN_IV = "avatar_relay_token_iv"
         const val AVATAR_TOKEN_CIPHERTEXT = "avatar_relay_token_ciphertext"
         const val GATEWAY_TOKEN_IV = "device_gateway_token_iv"

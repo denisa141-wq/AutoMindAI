@@ -1,6 +1,7 @@
 #include "automindai/runtime_control.hpp"
 #include "automindai/task_handler_registry.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -21,8 +22,7 @@
 namespace {
 
 void verify_local_control_status_enqueue_restart_and_stop() {
-    const auto directory = std::filesystem::temp_directory_path() /
-                           "automindai_runtime_control_tests";
+    const auto directory = automindai::test_support::unique_temp_path("automindai_runtime_control_tests");
     std::filesystem::remove_all(directory);
 
     automindai::RuntimeHostConfig config;
@@ -350,8 +350,7 @@ void verify_local_control_status_enqueue_restart_and_stop() {
 }
 
 void verify_control_cancel_requests_cooperative_handler_cancellation() {
-    const auto directory = std::filesystem::temp_directory_path() /
-                           "automindai_runtime_control_cancel_task";
+    const auto directory = automindai::test_support::unique_temp_path("automindai_runtime_control_cancel_task");
     std::filesystem::remove_all(directory);
 
     automindai::RuntimeHostConfig config;
@@ -451,8 +450,7 @@ void verify_control_cancel_requests_cooperative_handler_cancellation() {
 }
 
 void verify_control_server_recovers_stale_socket_after_crash() {
-    const auto directory = std::filesystem::temp_directory_path() /
-                           "automindai_runtime_control_stale_socket";
+    const auto directory = automindai::test_support::unique_temp_path("automindai_runtime_control_stale_socket");
     std::filesystem::remove_all(directory);
 
     automindai::RuntimeHostConfig config;
@@ -487,8 +485,7 @@ void verify_control_server_recovers_stale_socket_after_crash() {
 }
 
 void verify_control_server_refuses_active_socket_replacement() {
-    const auto directory = std::filesystem::temp_directory_path() /
-                           "automindai_runtime_control_active_socket";
+    const auto directory = automindai::test_support::unique_temp_path("automindai_runtime_control_active_socket");
     std::filesystem::remove_all(directory);
 
     automindai::RuntimeHostConfig config;
@@ -521,8 +518,7 @@ void verify_control_server_refuses_active_socket_replacement() {
 }
 
 void verify_control_server_refuses_regular_file_replacement() {
-    const auto directory = std::filesystem::temp_directory_path() /
-                           "automindai_runtime_control_regular_file";
+    const auto directory = automindai::test_support::unique_temp_path("automindai_runtime_control_regular_file");
     std::filesystem::remove_all(directory);
     std::filesystem::create_directories(directory / "host");
     const auto socket_path = directory / "host" / "control.sock";
@@ -560,7 +556,7 @@ int main() {
 }
 #elif defined(_WIN32)
 int main() {
-    const auto directory=std::filesystem::temp_directory_path()/"automindai_runtime_control_windows";
+    const auto directory=automindai::test_support::unique_temp_path("automindai_runtime_control_windows");
     std::filesystem::remove_all(directory);
     automindai::RuntimeHostConfig config;
     config.data_directory=directory;
@@ -602,7 +598,7 @@ int main() {
 int main() {
     automindai::RuntimeHostConfig config;
     config.data_directory =
-        std::filesystem::temp_directory_path() / "automindai_runtime_control_unsupported";
+        automindai::test_support::unique_temp_path("automindai_runtime_control_unsupported");
     automindai::RuntimeHost host(
         config,
         [](const automindai::ScheduledTask&,

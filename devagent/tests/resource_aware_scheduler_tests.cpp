@@ -1,5 +1,6 @@
 #include "automindai/resource_aware_scheduler.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -54,8 +55,7 @@ private:
 };
 
 void verify_telemetry_failure_requires_resume_thresholds() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_resource_aware_telemetry_hysteresis.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_resource_aware_telemetry_hysteresis.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -92,8 +92,7 @@ public:
 };
 
 void verify_telemetry_exceptions_fail_closed() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_resource_aware_telemetry_exception.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_resource_aware_telemetry_exception.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -123,8 +122,7 @@ void verify_telemetry_exceptions_fail_closed() {
 }
 
 void verify_operator_pause_survives_resource_refresh() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_operator_pause_resource_refresh.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_operator_pause_resource_refresh.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -162,8 +160,7 @@ int main() {
     verify_telemetry_failure_requires_resume_thresholds();
     verify_operator_pause_survives_resource_refresh();
     verify_telemetry_exceptions_fail_closed();
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_resource_aware_scheduler.state";
+    const auto path = automindai::test_support::unique_temp_path("automindai_resource_aware_scheduler.state");
     std::filesystem::remove(path);
 
     automindai::Scheduler scheduler(path);

@@ -5,6 +5,7 @@
 #include <iostream>
 #include <string>
 
+#include "test_temp_directory.hpp"
 namespace {
 
 bool write_file(const std::filesystem::path& path, const std::string& content) {
@@ -17,7 +18,7 @@ bool write_file(const std::filesystem::path& path, const std::string& content) {
 
 int main() {
     namespace fs = std::filesystem;
-    const auto root = fs::temp_directory_path() / "automindai-model-catalog-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-model-catalog-tests");
     std::error_code error;
     fs::remove_all(root, error);
     fs::create_directories(root / "valid-model", error);

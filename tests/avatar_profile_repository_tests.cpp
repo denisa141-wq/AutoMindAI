@@ -9,6 +9,7 @@
 #include <atomic>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 namespace {
 int failures = 0;
 #define CHECK(condition) do { if (!(condition)) { \
@@ -47,7 +48,7 @@ int main() {
     auto first = auth.authenticate("test", now);
     CHECK(first);
     TestProtector protector;
-    const auto root = std::filesystem::temp_directory_path() / "automindai-avatar-profile-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-avatar-profile-tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     AvatarProfileRepository repository(root, protector);

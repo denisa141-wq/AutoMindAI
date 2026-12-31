@@ -4,13 +4,14 @@
 #include <fstream>
 #include <iterator>
 #include <vector>
+#include "test_temp_directory.hpp"
 using namespace automind::backup;
 static std::string read_all(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(in), {});
 }
 int main() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai-aes-gcm-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-aes-gcm-tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);

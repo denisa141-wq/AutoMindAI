@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -53,7 +54,7 @@ using namespace automind::backup;
 namespace fs = std::filesystem;
 
 int main() {
-    const auto root = fs::temp_directory_path() / "automindai-rotation-journal-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-rotation-journal-tests");
     std::error_code ec;
     fs::remove_all(root, ec);
     fs::create_directories(root);

@@ -1,5 +1,6 @@
 #include "automindai/runtime_worker_pool.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -24,8 +25,7 @@ public:
 };
 
 void verify_reserved_worker_remains_available_during_background_work() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_worker_pool_tests.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_worker_pool_tests.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -130,8 +130,7 @@ void verify_reserved_worker_remains_available_during_background_work() {
 }
 
 void verify_worker_pool_rejects_invalid_capacity() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_worker_pool_invalid.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_worker_pool_invalid.sqlite");
     std::filesystem::remove(path);
     automindai::Scheduler scheduler(path);
     assert(scheduler.load());
@@ -167,8 +166,7 @@ void verify_worker_pool_rejects_invalid_capacity() {
 }
 
 void verify_cooperative_executor_constructor_and_checkpoint() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_worker_pool_cooperative.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_worker_pool_cooperative.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -215,8 +213,7 @@ void verify_cooperative_executor_constructor_and_checkpoint() {
 }
 
 void verify_reserved_interactive_worker_skips_background_only_tasks() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_worker_pool_interactive_only.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_worker_pool_interactive_only.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -260,8 +257,7 @@ void verify_reserved_interactive_worker_skips_background_only_tasks() {
 }
 
 void verify_stop_cancels_cooperative_background_worker() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_worker_pool_stop.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_worker_pool_stop.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -321,8 +317,7 @@ void verify_stop_cancels_cooperative_background_worker() {
 
 
 void verify_concurrent_stop_calls_join_workers_once() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_worker_pool_concurrent_stop.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_worker_pool_concurrent_stop.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -400,8 +395,7 @@ void verify_concurrent_stop_calls_join_workers_once() {
 
 
 void verify_stop_interrupts_join_already_owning_workers() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_worker_pool_join_stop_race.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_worker_pool_join_stop_race.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");

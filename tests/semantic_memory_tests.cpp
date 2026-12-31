@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 using namespace automind::ai;
 namespace {
 int failures = 0;
@@ -40,7 +41,7 @@ KnowledgeRecord make_memory(std::string id, std::string content) {
 }
 
 void semantic_search_ranks_related_memory() {
-    const auto path = std::filesystem::temp_directory_path() / "automindai-016.db";
+    const auto path = automindai::test_support::unique_temp_path("automindai-016.db");
     std::error_code ec; std::filesystem::remove(path, ec);
     LocalKnowledgeStore store(path);
     CHECK(store.load().success);
@@ -60,7 +61,7 @@ void semantic_search_ranks_related_memory() {
 }
 
 void marks_possible_conflicts_for_review_only() {
-    const auto path = std::filesystem::temp_directory_path() / "automindai-016-conflict.db";
+    const auto path = automindai::test_support::unique_temp_path("automindai-016-conflict.db");
     std::error_code ec; std::filesystem::remove(path, ec);
     LocalKnowledgeStore store(path);
     CHECK(store.load().success);
@@ -83,7 +84,7 @@ void rejects_bad_provider_vectors() {
             return {std::numeric_limits<float>::quiet_NaN()};
         }
     };
-    const auto path = std::filesystem::temp_directory_path() / "automindai-016-bad.db";
+    const auto path = automindai::test_support::unique_temp_path("automindai-016-bad.db");
     std::error_code ec; std::filesystem::remove(path, ec);
     LocalKnowledgeStore store(path);
     CHECK(store.load().success);

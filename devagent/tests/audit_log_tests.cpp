@@ -1,5 +1,6 @@
 #include "automindai/audit_log.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -9,8 +10,7 @@
 #include <string>
 
 int main() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_audit_log_tests.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_audit_log_tests.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");

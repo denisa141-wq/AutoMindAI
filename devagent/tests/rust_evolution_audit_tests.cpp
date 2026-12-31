@@ -1,5 +1,6 @@
 #include "automindai/rust_evolution_audit.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -25,10 +26,8 @@ int main() {
     const auto stage = [](const char* name) { std::cerr << "AUDIT_TEST_STAGE " << name << std::endl; };
     stage("start");
     namespace fs = std::filesystem;
-    const auto unique_suffix = std::to_string(
-        std::chrono::steady_clock::now().time_since_epoch().count());
-    const auto root = fs::temp_directory_path() /
-        ("automindai_rust_audit_tests_" + unique_suffix);
+    const auto root = automindai::test_support::unique_temp_path(
+        "automindai_rust_audit_tests");
     std::error_code ec;
     stage("cleanup");
     const auto workspace = root / "workspace";

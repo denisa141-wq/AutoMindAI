@@ -1,5 +1,6 @@
 #include "automindai/bubblewrap_sandbox_executor.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -13,8 +14,7 @@ namespace {
 using Sandbox = automindai::BubblewrapSandboxExecutor;
 
 std::filesystem::path make_root() {
-    const auto root = std::filesystem::temp_directory_path() /
-        "automindai_bubblewrap_sandbox_tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai_bubblewrap_sandbox_tests");
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root / "work");
     return root;
@@ -64,8 +64,7 @@ void verify_target_executable_must_be_allowlisted() {
 
 void verify_workspace_cannot_escape_sandbox_root() {
     const auto root = make_root();
-    const auto outside = std::filesystem::temp_directory_path() /
-        "automindai_bubblewrap_outside";
+    const auto outside = automindai::test_support::unique_temp_path("automindai_bubblewrap_outside");
     std::filesystem::create_directories(outside);
     Sandbox sandbox(make_config(root));
     Sandbox::Request request;

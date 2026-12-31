@@ -1,5 +1,6 @@
 #include "automindai/build_test_engine.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -15,8 +16,7 @@ namespace {
 using namespace automindai;
 
 std::filesystem::path make_root() {
-    const auto root = std::filesystem::temp_directory_path() /
-                      "automindai_build_test_engine_tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai_build_test_engine_tests");
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root);
     return root;

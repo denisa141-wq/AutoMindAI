@@ -160,6 +160,35 @@ void parses_nested_json_without_matching_decoy_text() {
     CHECK(result.content == "Line 1\nLine 2: \"quoted\"");
 }
 
+void supports_qwen4_max_workspace_specific_endpoint_and_model_id() {
+    auto transport = std::make_shared<FakeTransport>();
+    OpenAICompatibleSettings settings;
+    settings.base_url = "https://ws-auto-123.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1";
+    settings.api_key = "region-scoped-test-key";
+    settings.model = "qwen4-max";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::System, "Be precise"},
+                                           {MessageRole::User, "Check engine fault"}}, {});
+    CHECK(result.success);
+    CHECK(transport->request.url ==
+        "https://ws-auto-123.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions");
+    CHECK(transport->request.body.find("\"model\":\"qwen4-max\"") != std::string::npos);
+    CHECK(transport->request.headers[0].second == "Bearer region-scoped-test-key");
+}
+
+void extracts_text_from_typed_chat_content_parts() {
+    auto transport = std::make_shared<FakeTransport>();
+    transport->response = {200, R"({"choices":[{"message":{"content":[{"type":"text","text":"Qwen4 text"},{"type":"image_url","image_url":{"url":"omitted"}},{"type":"text","text":"second line"}]}}]})"};
+    OpenAICompatibleSettings settings;
+    settings.base_url = "https://workspace.example/compatible-mode/v1";
+    settings.api_key = "key";
+    settings.model = "qwen4-35b-a3b";
+    OpenAICompatibleProvider provider(transport, settings);
+    const auto result = provider.generate({{MessageRole::User, "Hi"}}, {});
+    CHECK(result.success);
+    CHECK(result.content == "Qwen4 text\nsecond line");
+}
+
 void rejects_invalid_json_and_non_string_content() {
     auto transport = std::make_shared<FakeTransport>();
     OpenAICompatibleSettings settings;
@@ -207,6 +236,8 @@ int main() {
     reports_api_errors_without_exposing_key();
     rejects_malformed_success_response();
     parses_nested_json_without_matching_decoy_text();
+    supports_qwen4_max_workspace_specific_endpoint_and_model_id();
+    extracts_text_from_typed_chat_content_parts();
     rejects_invalid_json_and_non_string_content();
     rejects_oversized_response();
     reports_transport_failure_without_http_status();

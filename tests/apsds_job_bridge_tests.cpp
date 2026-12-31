@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 
+#include "test_temp_directory.hpp"
 using namespace automind::learning;
 
 namespace automind::learning {
@@ -38,8 +39,7 @@ Proposal make_proposal(std::string id, Risk risk = Risk::InternalReversible) {
 }
 
 int main() {
-    const auto root = std::filesystem::temp_directory_path() /
-        "automindai-apsds-job-bridge-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-apsds-job-bridge-tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);

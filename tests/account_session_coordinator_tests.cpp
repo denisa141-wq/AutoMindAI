@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 namespace {
 int failures = 0;
 #define CHECK(condition) do { if (!(condition)) { \
@@ -71,7 +72,7 @@ int main() {
     TestProvider provider;
     HostAuthenticationService authentication(provider);
     TestProtector protector;
-    const auto root = std::filesystem::temp_directory_path() / "automindai-session-coordinator-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-session-coordinator-tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     AvatarProfileRepository profiles(root, protector);

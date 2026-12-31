@@ -1,5 +1,6 @@
 #include "automindai/restricted_process_executor.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -24,8 +25,7 @@ namespace {
 using Executor = automindai::RestrictedProcessExecutor;
 
 std::filesystem::path make_root() {
-    const auto root = std::filesystem::temp_directory_path() /
-                      "automindai_restricted_process_executor_tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai_restricted_process_executor_tests");
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root / "work");
     return root;
@@ -109,8 +109,7 @@ void verify_working_directory_cannot_escape_root() {
     Executor::Request request;
     request.executable = "/usr/bin/printf";
     request.arguments = {"ok"};
-    const auto outside = std::filesystem::temp_directory_path() /
-                         "automindai_restricted_process_executor_outside";
+    const auto outside = automindai::test_support::unique_temp_path("automindai_restricted_process_executor_outside");
     std::filesystem::remove_all(outside);
     std::filesystem::create_directories(outside);
     request.working_directory = outside;
@@ -120,7 +119,7 @@ void verify_working_directory_cannot_escape_root() {
     assert(result.output.empty());
     std::filesystem::remove_all(root);
     std::filesystem::remove_all(
-        std::filesystem::temp_directory_path() / "automindai_restricted_process_executor_outside");
+        automindai::test_support::unique_temp_path("automindai_restricted_process_executor_outside"));
 }
 
 void verify_environment_is_explicitly_allowlisted() {
@@ -470,8 +469,7 @@ int main() {
     verify_landlock_unavailable_fails_closed();
 #endif
 #else
-    const auto root = std::filesystem::temp_directory_path() /
-                      "automindai_restricted_process_executor_unsupported";
+    const auto root = automindai::test_support::unique_temp_path("automindai_restricted_process_executor_unsupported");
     Executor::Config config;
     config.sandbox_root = root;
     config.allowed_executables = {"not-launched-on-unsupported-platform"};

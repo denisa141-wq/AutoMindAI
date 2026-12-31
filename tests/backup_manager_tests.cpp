@@ -6,6 +6,7 @@
 #include <iterator>
 #include <sstream>
 #include <vector>
+#include "test_temp_directory.hpp"
 namespace fs=std::filesystem;
 using namespace automind::backup;
 class TestDigest final:public Sha256Provider{
@@ -42,7 +43,7 @@ static void write_file(const fs::path& path,const std::string& value){
  fs::create_directories(path.parent_path());std::ofstream out(path,std::ios::binary);out<<value;
 }
 int main(){
- const auto temp=fs::temp_directory_path()/"automindai-backup-manager-tests";fs::remove_all(temp);
+ const auto temp=automindai::test_support::unique_temp_path("automindai-backup-manager-tests");fs::remove_all(temp);
  const auto source=temp/"source";const auto backup=temp/"backups";fs::create_directories(source);
  write_file(source/"config"/"assistant.ini","voice=ru\n");write_file(source/"knowledge"/"notes.db","sample-data");
  TestDigest digest;const std::vector<std::uint8_t> manifest_key(32U,0x5aU);

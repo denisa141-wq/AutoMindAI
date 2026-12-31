@@ -1,6 +1,7 @@
 #include "automindai/rust_evolution_qa.hpp"
 #include "automindai/rust_evolution_source_qa.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -28,9 +29,7 @@ std::string read_file(const fs::path& path) {
 }
 
 int main() {
-    const auto suffix = std::to_string(
-        std::chrono::steady_clock::now().time_since_epoch().count());
-    const auto root = fs::temp_directory_path() / ("automindai_rust_qa_" + suffix);
+    const auto root = automindai::test_support::unique_temp_path("automindai_rust_qa");
     const auto workspace = root / "workspace";
     const auto reports = root / "reports";
     write_file(workspace / "CMakeLists.txt",

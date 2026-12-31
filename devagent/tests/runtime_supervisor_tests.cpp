@@ -1,3 +1,4 @@
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -56,8 +57,7 @@ void remove_database_files(const std::filesystem::path& path) {
 }
 
 void verify_supervisor_recovers_abandoned_running_task() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_supervisor_recovery.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_supervisor_recovery.sqlite");
     remove_database_files(path);
     {
         automindai::Scheduler abandoned(path);
@@ -107,8 +107,7 @@ void verify_supervisor_recovers_abandoned_running_task() {
 }
 
 void verify_supervisor_rebuilds_runtime_on_restart_request() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_supervisor_restart.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_supervisor_restart.sqlite");
     remove_database_files(path);
     FixedTelemetryProvider telemetry;
     automindai::ResourceMonitor monitor;
@@ -159,8 +158,7 @@ void verify_supervisor_rebuilds_runtime_on_restart_request() {
 }
 
 void verify_watchdog_detects_a_stalled_task() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_supervisor_stall_watchdog.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_supervisor_stall_watchdog.sqlite");
     remove_database_files(path);
     FixedTelemetryProvider telemetry;
     automindai::ResourceMonitor monitor;
@@ -254,8 +252,7 @@ void verify_watchdog_detects_a_stalled_task() {
 }
 
 void verify_subsystem_recovery_runs_after_scheduler_load_and_before_workers() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_supervisor_subsystem_recovery.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_supervisor_subsystem_recovery.sqlite");
     remove_database_files(path);
     FixedTelemetryProvider telemetry;
     automindai::ResourceMonitor monitor;
@@ -302,8 +299,7 @@ void verify_subsystem_recovery_runs_after_scheduler_load_and_before_workers() {
 }
 
 void verify_failed_subsystem_recovery_prevents_worker_start() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_supervisor_subsystem_recovery_failure.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_supervisor_subsystem_recovery_failure.sqlite");
     remove_database_files(path);
     FixedTelemetryProvider telemetry;
     automindai::ResourceMonitor monitor;

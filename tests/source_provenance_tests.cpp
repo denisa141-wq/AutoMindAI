@@ -3,10 +3,11 @@
 #include <iostream>
 #include <stdexcept>
 
+#include "test_temp_directory.hpp"
 namespace {
 void require(bool value,const char* message){if(!value) throw std::runtime_error(message);}
 void run(){
- const auto path=std::filesystem::temp_directory_path()/"automindai_source_provenance_test.bin";
+ const auto path=automindai::test_support::unique_temp_path("automindai_source_provenance_test.bin");
  std::error_code ec; std::filesystem::remove(path,ec);
  automind::ai::SourceProvenance provenance(path);
  automind::ai::KnowledgeSource source{"src-1","Service manual","document","file:///manual.pdf","OEM","2026-12-06T12:00:00Z","sha256:example","Imported for testing"};

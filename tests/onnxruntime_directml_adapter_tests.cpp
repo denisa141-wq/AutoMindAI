@@ -6,11 +6,12 @@
 #include <limits>
 #include <system_error>
 
+#include "test_temp_directory.hpp"
 using namespace automind::runtime;
 
 int main() {
     const auto model_path =
-        std::filesystem::temp_directory_path() / "automindai_directml_adapter_contract.onnx";
+        automindai::test_support::unique_temp_path("automindai_directml_adapter_contract.onnx");
     {
         std::ofstream model_file(model_path, std::ios::binary | std::ios::trunc);
         assert(model_file.good());

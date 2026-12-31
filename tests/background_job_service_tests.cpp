@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <thread>
 
+#include "test_temp_directory.hpp"
 using namespace automind::learning;
 
 namespace automind::learning {
@@ -25,8 +26,7 @@ using namespace automind::runtime;
 using namespace std::chrono_literals;
 
 int main() {
-    const auto root = std::filesystem::temp_directory_path() /
-        "automindai-background-job-service-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-background-job-service-tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);

@@ -267,10 +267,28 @@ bool extract_chat_content(const std::string& body, std::string& content) {
     if (!message) return false;
     const auto* content_value = object_field(*message, "content");
     if (!content_value) return false;
-    const auto* text = std::get_if<std::string>(&content_value->value);
-    if (!text || text->empty()) return false;
-    content = *text;
-    return true;
+    if (const auto* text = std::get_if<std::string>(&content_value->value)) {
+        if (text->empty()) return false;
+        content = *text;
+        return true;
+    }
+    // OpenAI-compatible multimodal responses may represent message content as
+    // typed parts. This text-only client extracts only explicit text blocks;
+    // image/audio/video payloads are intentionally not interpreted as text.
+    const auto* parts = std::get_if<JsonValue::Array>(&content_value->value);
+    if (!parts) return false;
+    content.clear();
+    for (const auto& part : *parts) {
+        const auto* type_value = object_field(part, "type");
+        const auto* type = type_value ? std::get_if<std::string>(&type_value->value) : nullptr;
+        if (!type || *type != "text") continue;
+        const auto* text_value = object_field(part, "text");
+        const auto* text = text_value ? std::get_if<std::string>(&text_value->value) : nullptr;
+        if (!text || text->empty()) continue;
+        if (!content.empty()) content.push_back('\n');
+        content += *text;
+    }
+    return !content.empty();
 }
 
 bool is_loopback_http_endpoint(const std::string& url) {

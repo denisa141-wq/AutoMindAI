@@ -1,5 +1,6 @@
 #include "automindai/developer_agent.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -82,12 +83,8 @@ automindai::apsds::Proposal make_proposal(const std::string& id) {
 
 int main() {
     using namespace automindai;
-    // Tests may run from several worktrees or CI agents at the same time.
-    // A fixed shared path lets one process remove another process's journal.
-    const auto run_id = std::to_string(
-        std::chrono::steady_clock::now().time_since_epoch().count());
-    const auto root = std::filesystem::temp_directory_path() /
-        ("automindai-developer-agent-test-" + run_id);
+    const auto root = automindai::test_support::unique_temp_path(
+        "automindai-developer-agent-test");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);

@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 
+#include "test_temp_directory.hpp"
 using namespace automind::ai;
 
 namespace {
@@ -19,7 +20,7 @@ void check(bool value, const char* expression, int line) {
 #define CHECK(...) check(static_cast<bool>((__VA_ARGS__)), #__VA_ARGS__, __LINE__)
 
 std::filesystem::path test_path(const std::string& name) {
-    auto path = std::filesystem::temp_directory_path() / ("automindai-" + name + ".db");
+    auto path = automindai::test_support::unique_temp_path("automindai-" + name + ".db");
     std::error_code ec;
     std::filesystem::remove(path, ec);
     return path;
@@ -125,7 +126,7 @@ void empty_path_rejected() {
 }
 
 void migration_handles_first_run_and_upgrade() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai-migration-upgrade";
+    const auto root = automindai::test_support::unique_temp_path("automindai-migration-upgrade");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     const auto legacy = root / "old" / "data" / "memory.bin";
@@ -149,7 +150,7 @@ void migration_handles_first_run_and_upgrade() {
 }
 
 void migration_never_overwrites_existing_target() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai-migration-conflict";
+    const auto root = automindai::test_support::unique_temp_path("automindai-migration-conflict");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     const auto legacy = root / "old.bin";
@@ -172,7 +173,7 @@ void migration_never_overwrites_existing_target() {
 }
 
 void migration_rejects_corrupt_legacy_and_preserves_source() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai-migration-corrupt";
+    const auto root = automindai::test_support::unique_temp_path("automindai-migration-corrupt");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     const auto legacy = root / "old.bin";

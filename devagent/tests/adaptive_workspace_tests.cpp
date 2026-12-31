@@ -1,5 +1,6 @@
 #include "automindai/adaptive_workspace.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -10,7 +11,7 @@
 
 int main() {
     namespace fs = std::filesystem;
-    const auto root = fs::temp_directory_path() / "automindai-adaptive-workspace-test";
+    const auto root = automindai::test_support::unique_temp_path("automindai-adaptive-workspace-test");
     std::error_code error;
     fs::remove_all(root, error);
     fs::create_directories(root);
@@ -93,8 +94,7 @@ int main() {
         promotion_error));
 
 #if defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__)
-    const auto external_verified = fs::temp_directory_path() /
-        "automindai-adaptive-workspace-verified-escape";
+    const auto external_verified = automindai::test_support::unique_temp_path("automindai-adaptive-workspace-verified-escape");
     fs::remove_all(external_verified, error);
     error.clear();
     fs::create_directories(external_verified, error);
@@ -158,8 +158,7 @@ int main() {
     fs::remove_all(external_verified, error);
     assert(!error);
 
-    const auto escaped_root = fs::temp_directory_path() /
-        "automindai-adaptive-workspace-root-escape";
+    const auto escaped_root = automindai::test_support::unique_temp_path("automindai-adaptive-workspace-root-escape");
     fs::remove_all(escaped_root, error);
     error.clear();
     fs::create_directories(escaped_root, error);

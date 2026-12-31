@@ -86,4 +86,24 @@ class FailoverChatClientTest {
         }
         assertTrue(error.message.orEmpty().contains("точный loopback host"))
     }
+
+    @Test
+    fun extractsTextFromOpenAiCompatibleMultimodalContentParts() {
+        val content = org.json.JSONArray()
+            .put(org.json.JSONObject().put("type", "text").put("text", "Qwen4 ответ"))
+            .put(org.json.JSONObject().put("type", "image_url").put("image_url", "ignored"))
+            .put(org.json.JSONObject().put("type", "text").put("text", "вторая строка"))
+        val client = FailoverChatClient("", "", "", "", "")
+
+        assertEquals("Qwen4 ответ\nвторая строка", client.extractTextContent(content))
+    }
+
+    @Test
+    fun doesNotExposeNonTextResponsePartsAsAssistantText() {
+        val content = org.json.JSONArray()
+            .put(org.json.JSONObject().put("type", "image_url").put("image_url", "ignored"))
+        val client = FailoverChatClient("", "", "", "", "")
+
+        assertEquals("", client.extractTextContent(content))
+    }
 }

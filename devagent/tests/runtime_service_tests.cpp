@@ -1,6 +1,7 @@
 #include "automindai/runtime_service.hpp"
 #include "automindai/resource_monitor.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -30,8 +31,7 @@ public:
 } // namespace
 
 void verify_successful_handler_is_not_retried_when_completion_write_fails() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_completion_persistence_failure.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_completion_persistence_failure.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -89,8 +89,7 @@ void verify_successful_handler_is_not_retried_when_completion_write_fails() {
 }
 
 void verify_stop_token_reaches_handler_when_cancel_persistence_fails() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_stop_cancel_persistence_failure.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_stop_cancel_persistence_failure.sqlite");
     std::filesystem::remove_all(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -143,8 +142,7 @@ void verify_stop_token_reaches_handler_when_cancel_persistence_fails() {
 }
 
 void verify_cooperative_background_pause_checkpoint() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_pause_checkpoint.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_pause_checkpoint.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -252,8 +250,7 @@ void verify_cooperative_background_pause_checkpoint() {
 }
 
 void verify_runtime_loop_uses_interactive_workload_probe() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_interactive_probe.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_interactive_probe.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -302,8 +299,7 @@ void verify_runtime_loop_uses_interactive_workload_probe() {
 }
 
 void verify_live_interactive_probe_pauses_running_cooperative_handler() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_live_interactive_pause.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_live_interactive_pause.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -368,8 +364,7 @@ void verify_live_interactive_probe_pauses_running_cooperative_handler() {
 }
 
 void verify_interactive_probe_exception_fails_closed() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_interactive_probe_exception.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_interactive_probe_exception.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -419,8 +414,7 @@ void verify_interactive_probe_exception_fails_closed() {
 }
 
 void verify_foreground_task_runs_while_background_worker_is_paused() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_foreground_while_paused.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_foreground_while_paused.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -497,8 +491,7 @@ void verify_foreground_task_runs_while_background_worker_is_paused() {
 }
 
 void verify_run_once_applies_live_interaction_probe_before_dispatch() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_run_once_interaction_probe.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_run_once_interaction_probe.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -582,8 +575,7 @@ void verify_run_once_applies_live_interaction_probe_before_dispatch() {
 }
 
 void verify_interactive_only_worker_never_takes_background_tasks() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_interactive_only_worker.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_interactive_only_worker.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -640,8 +632,7 @@ int main() {
     verify_cooperative_background_pause_checkpoint();
     verify_runtime_loop_uses_interactive_workload_probe();
     verify_successful_handler_is_not_retried_when_completion_write_fails();
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_runtime_service_tests.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_runtime_service_tests.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -763,8 +754,7 @@ int main() {
     assert(exhausted && exhausted->state == automindai::TaskState::Failed);
     assert(exhausted_service.stats().failed == 1);
 
-    const auto audit_path = std::filesystem::temp_directory_path() /
-                            "automindai_runtime_audit_tests.sqlite";
+    const auto audit_path = automindai::test_support::unique_temp_path("automindai_runtime_audit_tests.sqlite");
     std::filesystem::remove(audit_path);
     std::filesystem::remove(audit_path.string() + "-wal");
     std::filesystem::remove(audit_path.string() + "-shm");
@@ -794,8 +784,7 @@ int main() {
     sqlite3_finalize(audit_statement);
     assert(sqlite3_close(audit_database) == SQLITE_OK);
 
-    const auto blocked_root = std::filesystem::temp_directory_path() /
-                              "automindai_runtime_audit_blocked";
+    const auto blocked_root = automindai::test_support::unique_temp_path("automindai_runtime_audit_blocked");
     std::filesystem::remove_all(blocked_root);
     std::filesystem::create_directories(blocked_root.parent_path());
     {

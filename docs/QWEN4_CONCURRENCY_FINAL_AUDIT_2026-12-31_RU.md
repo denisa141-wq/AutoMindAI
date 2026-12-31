@@ -1,0 +1,63 @@
+# AutoMindAI — Qwen4 и аудит параллельной работы (31.12.2026)
+
+## Резервирование и исходная точка
+
+- Исходная проверенная main на момент Qwen4-аудита: `27ab6cb690fca34d3dd2e922a64253ef9ca2351f`.
+- Git bundle до Qwen4-профиля и исправлений main: `/home/admin/workspace/.automindai-safety/main-before-qwen4-provider-20261231.bundle`.
+- SHA-256: `5f49c24d38f1cf8abe6ec18c47c1864197839b71c7c21a693d7a6658bde0994c`.
+- Git bundle standalone DevAgent до полного аудита параллельных фикстур: `/home/admin/workspace/.automindai-safety/devagent-main-before-concurrency-audit-20261231.bundle`.
+- SHA-256: `77a45e6bc4d8c6c09dc45b18f5cf3277ddbc0cdb4866e87372a5a91d519486c8`.
+- GitHub network operations и Desktop Commander не использовались.
+- Незатронутый `.nfs00000000046751e200000003` не добавлялся в Git и не удалялся.
+
+## Выбор моделей
+
+- **Основная облачная модель:** `qwen4-max` через Alibaba Cloud Model Studio. Регион Singapore (`ap-southeast-1`), workspace-specific base URL: `https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1`.
+- **Открытая self-hosted альтернатива:** `qwen4-35b-a3b`. Официальная GGUF-конверсия требует llama.cpp с `qwen4_moe`; опубликованные квантизации имеют крупные размеры (около 27.9 GB Q2_K, 32.9 GB Q4_K_M и 49 GB Q8_0).
+- **Android offline:** закреплённая Qwen3 0.6B Q8_0 остаётся локальной моделью устройства, с прежней проверкой полного SHA-256. Qwen4 не помещается в APK и не заменяет автономную Android-модель.
+- **Речь:** Qwen3-TTS остаётся самостоятельным TTS backend, а не частью LLM-модели.
+
+## Изменения интеграции Qwen4
+
+- Добавлен профиль `Qwen4ProviderProfile` с `qwen4-max` по умолчанию и `qwen4-35b-a3b` как альтернативой.
+- Добавлен строгий валидатор OpenAI-compatible endpoints: HTTPS для cloud, только точный loopback HTTP для локального сервера, отбрасывание userinfo/query/fragment и незаполненного Workspace ID.
+- Android UI получает Workspace ID, формирует Singapore endpoint, сохраняет URL/model как настройки, а API key — в Android Keystore.
+- Для существующих установок с уже сохранённым API key сохраняется прежний cloud endpoint/model; для новых установок выбран Qwen4-Max. Настройки Qwen3 local endpoint/model сохраняются отдельно.
+- Android Chat Completions добавляет системную роль, понимает текстовые content parts; `tool_calls` не исполняются молча — отображается явное сообщение о пока не подключённом цикле инструментов.
+- Desktop `OpenAICompatibleProvider` поддерживает строковый и typed text-array `message.content`; `config/default.ini` задаёт Qwen4-Max для новых установок, cloud fallback остаётся выключенным до явного включения. Существующие user INI не перезаписываются.
+- DevAgent task runtime пока не содержит собственного permissioned LLM Gateway. Он остаётся контролируемым планировщиком/исполнителем; прямые вызовы Qwen4 из DevAgent ещё не подключены. Нельзя считать эту часть завершённой только из-за поддержки общего Chat Completions протокола Android/Qt.
+
+## Границы совместимости
+
+Текущая интеграция использует non-streaming OpenAI Chat Completions. Текстовый prompt и текстовые ответы совместимы между Android и Qt/Desktop. Передача image/video, Responses API conversation state, streaming, function calling/tool loop, model-managed web search и отдельная интеграция Qwen4 в permissioned DevAgent Gateway остаются отдельными задачами. Qwen4-Max поддерживает эти возможности на стороне сервиса, но приложения AutoMindAI ещё не реализуют все соответствующие клиентские протоколы.
+
+## Устранение гонок параллельных тестов
+
+### Основной AutoMindAI
+
+- Обнаружено и заменено 49 фиксированных temp path expressions в 36 C++ тестовых файлах, включая SQLite/ONNX/backup/scheduler/sync fixtures.
+- Добавлен `tests/test_temp_directory.hpp`: PID + steady-clock ticks + atomic sequence; сохранение файлового extension.
+- В C++ тестах больше нет фиксированных `std::filesystem::temp_directory_path() / "shared-name"` выражений.
+- Перед embedded DevAgent sync standalone test files были сверены: CMakeLists, src и основные runtime-файлы побайтно совпадали.
+
+### DevAgent standalone и embedded
+
+- Найдено 83 фиксированных временных пути в 17 тестовых файлах standalone DevAgent; они заменены тем же генератором уникальных путей.
+- Обновлены 18 файлов (17 tests + helper) в embedded `AutoMindAI/devagent/tests`; все test files теперь побайтно совпадают со standalone DevAgent.
+- Исправление первичной гонки: процесс с одним и тем же `/tmp/automindai-developer-agent-test` мог удалить SQLite journal другого процесса.
+- Отдельный DevAgent local main: `8b3c0ef` и `7e2f036`.
+
+## Подтверждённые проверки до слияния свежих параллельных веток
+
+- Python: **846 passed**, **116 subtests passed**, один ожидаемый `zipfile` warning для duplicate-name rejection fixture.
+- Основной AutoMindAI C++/Qt Release: **117/117 CTest**; два одновременно запущенных полных CTest набора завершились с кодом 0.
+- Standalone DevAgent Release: все 70 Ninja build steps прошли; **26/26 CTest**. Два одновременных полных CTest запуска прошли.
+- Embedded DevAgent Release: все 70 build steps прошли; **26/26 CTest**. Два параллельных CTest запуска стартовали после синхронизации, результаты фиксируются отдельно перед коммитом.
+- Android Qwen4 Kotlin unit tests/APK ещё не прошли Gradle gate на новой машине: предыдущий Gradle вызов остановился на отсутствии `ANDROID_HOME` в окружении. Gradle 9.9.4 уже скачан. SDK install/reinstall продолжается в отдельной агентской операции; не следует запускать второй sdkmanager в тот же `/opt/android-sdk` одновременно.
+- Реальный запрос Qwen4 не выполнялся: необходим пользовательский Workspace ID и API key Singapore. Секреты в репозитории и тестовых данных не создавались.
+- Физическая установка APK и проверка на реальном Android-устройстве не выполнены.
+
+## Ветки других агентов, ожидающие объединения
+
+- `integration/qt-user-settings-isolation-20270101` (`f54797f0`) переносит per-user Qt backup/profile/artifact registry overrides в `QStandardPaths::AppConfigLocation`, больше не переписывая packaged `config/default.ini`. Изменение проверено агентом отдельным Release build/Qt tests, но требует объединения и повторной проверки в текущей main.
+- Root mirror `local-mirror/main` содержит `2e74dcb4`, который закрывает streamed TemporaryFile handles в Termux inspector tests и проверяет предупреждение дублирующей ZIP-записи. В активной main эта ветка ещё не объединена; содержимое файлов проверяется/сливается без удаления агентской истории.

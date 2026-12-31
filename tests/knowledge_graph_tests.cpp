@@ -9,13 +9,14 @@
 #include <string>
 #include <stop_token>
 
+#include "test_temp_directory.hpp"
 namespace {
 void require(bool condition, const std::string& message) {
     if (!condition) throw std::runtime_error(message);
 }
 
 std::filesystem::path test_dir() {
-    auto path = std::filesystem::temp_directory_path() / "automindai_knowledge_graph_tests";
+    auto path = automindai::test_support::unique_temp_path("automindai_knowledge_graph_tests");
     std::error_code ec;
     std::filesystem::remove_all(path, ec);
     std::filesystem::create_directories(path, ec);

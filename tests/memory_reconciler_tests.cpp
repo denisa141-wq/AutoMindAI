@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 
+#include "test_temp_directory.hpp"
 using namespace automind::ai;
 namespace {
 int failures = 0;
@@ -22,7 +23,7 @@ KnowledgeRecord memory(std::string id, std::string content) {
 }
 
 void detects_duplicates_without_mutation() {
-    const auto base = std::filesystem::temp_directory_path() / "automindai-015-dup";
+    const auto base = automindai::test_support::unique_temp_path("automindai-015-dup");
     std::error_code ec; std::filesystem::remove(base, ec);
     LocalKnowledgeStore store(base);
     CHECK(store.load().success);
@@ -36,8 +37,8 @@ void detects_duplicates_without_mutation() {
 }
 
 void update_requires_approval_and_preserves_history() {
-    const auto base = std::filesystem::temp_directory_path() / "automindai-015-update.db";
-    const auto history_path = std::filesystem::temp_directory_path() / "automindai-015-history.log";
+    const auto base = automindai::test_support::unique_temp_path("automindai-015-update.db");
+    const auto history_path = automindai::test_support::unique_temp_path("automindai-015-history.log");
     std::error_code ec; std::filesystem::remove(base, ec); std::filesystem::remove(history_path, ec);
     LocalKnowledgeStore store(base);
     CHECK(store.load().success);
@@ -61,8 +62,8 @@ void update_requires_approval_and_preserves_history() {
 }
 
 void rejects_stale_proposals() {
-    const auto base = std::filesystem::temp_directory_path() / "automindai-015-stale.db";
-    const auto history_path = std::filesystem::temp_directory_path() / "automindai-015-stale.log";
+    const auto base = automindai::test_support::unique_temp_path("automindai-015-stale.db");
+    const auto history_path = automindai::test_support::unique_temp_path("automindai-015-stale.log");
     std::error_code ec; std::filesystem::remove(base, ec); std::filesystem::remove(history_path, ec);
     LocalKnowledgeStore store(base);
     CHECK(store.load().success);

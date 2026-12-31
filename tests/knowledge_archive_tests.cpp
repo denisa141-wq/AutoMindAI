@@ -5,10 +5,11 @@
 #include <fstream>
 #include <iostream>
 
+#include "test_temp_directory.hpp"
 using namespace automind::ai;
 
 int main() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai_022_tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai_022_tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     std::filesystem::create_directories(root);

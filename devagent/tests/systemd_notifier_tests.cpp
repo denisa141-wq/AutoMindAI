@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 
+#include "test_temp_directory.hpp"
 #if defined(__linux__)
 #include <cerrno>
 #include <cstring>
@@ -29,8 +30,8 @@ int main() {
     const std::string saved_pid = previous_pid == nullptr ? "" : previous_pid;
     const bool had_pid = previous_pid != nullptr;
 
-    const auto socket_path = std::filesystem::temp_directory_path() /
-        ("automindai-systemd-notify-" + std::to_string(::getpid()) + ".sock");
+    const auto socket_path = automindai::test_support::unique_temp_path(
+        "automindai-systemd-notify.sock");
     std::filesystem::remove(socket_path);
 
     const int listener = ::socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);

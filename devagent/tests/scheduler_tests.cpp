@@ -1,5 +1,6 @@
 #include "automindai/scheduler.hpp"
 
+#include "test_temp_directory.hpp"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -16,9 +17,8 @@
 namespace {
 void verify_cancel_and_handler_finalization_are_atomic() {
     for (int iteration = 0; iteration < 64; ++iteration) {
-        const auto path = std::filesystem::temp_directory_path() /
-                          ("automindai_scheduler_finalize_race_" +
-                           std::to_string(iteration) + ".sqlite");
+        const auto path = automindai::test_support::unique_temp_path(
+            "automindai_scheduler_finalize_race_" + std::to_string(iteration) + ".sqlite");
         std::filesystem::remove(path);
         std::filesystem::remove(path.string() + "-wal");
         std::filesystem::remove(path.string() + "-shm");
@@ -132,8 +132,7 @@ void verify_failed_enqueue_does_not_reuse_sequence(const std::filesystem::path& 
     std::filesystem::remove_all(root);
 }
 void verify_cancel_requested_background_task_keeps_resource_slot() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_scheduler_cancel_slot.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_cancel_slot.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -162,8 +161,7 @@ void verify_cancel_requested_background_task_keeps_resource_slot() {
     std::filesystem::remove(path.string() + "-shm");
 }
 void verify_scheduler_rejects_unpersistable_text() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_scheduler_text_validation.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_text_validation.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -198,8 +196,8 @@ void verify_scheduler_rejects_unpersistable_text() {
 
 void verify_scheduler_rejects_corrupt_persisted_text() {
     for (int field = 0; field < 2; ++field) {
-        const auto path = std::filesystem::temp_directory_path() /
-            ("automindai_scheduler_corrupt_text_" + std::to_string(field) + ".sqlite");
+        const auto path = automindai::test_support::unique_temp_path(
+            "automindai_scheduler_corrupt_text_" + std::to_string(field) + ".sqlite");
         std::filesystem::remove(path);
         std::filesystem::remove(path.string() + "-wal");
         std::filesystem::remove(path.string() + "-shm");
@@ -240,8 +238,7 @@ void verify_scheduler_rejects_corrupt_persisted_text() {
 } // namespace
 
 void verify_retry_requeues_behind_waiting_work() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_scheduler_retry_tests.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_retry_tests.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -266,8 +263,7 @@ void verify_retry_requeues_behind_waiting_work() {
 }
 
 void verify_delayed_retry_is_persisted_and_does_not_block_interactive() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_scheduler_delayed_retry.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_delayed_retry.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -306,8 +302,7 @@ void verify_delayed_retry_is_persisted_and_does_not_block_interactive() {
     std::filesystem::remove(path.string() + "-shm");
 }
 void verify_existing_scheduler_schema_migrates_retry_deadline() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_scheduler_schema_migration.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_schema_migration.sqlite");
     std::filesystem::remove(path);
     sqlite3* db = nullptr;
     assert(sqlite3_open(path.string().c_str(), &db) == SQLITE_OK);
@@ -335,8 +330,7 @@ void verify_existing_scheduler_schema_migrates_retry_deadline() {
 }
 
 void verify_load_refuses_reload_while_handler_is_active() {
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_scheduler_active_reload_guard.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_active_reload_guard.sqlite");
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
@@ -379,8 +373,7 @@ int main() {
     verify_delayed_retry_is_persisted_and_does_not_block_interactive();
     verify_retry_requeues_behind_waiting_work();
     verify_cancel_requested_background_task_keeps_resource_slot();
-    const auto path = std::filesystem::temp_directory_path() /
-                      "automindai_scheduler_tests.sqlite";
+    const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_tests.sqlite");
     std::filesystem::remove(path);
     verify_corrupt_metadata_is_rejected(path.string() + ".negative", "-1", "0");
     verify_corrupt_metadata_is_rejected(path.string() + ".suffix", "1junk", "0");
@@ -453,8 +446,7 @@ int main() {
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
 
-    const auto legacy_path = std::filesystem::temp_directory_path() /
-                             "automindai_scheduler_legacy.state";
+    const auto legacy_path = automindai::test_support::unique_temp_path("automindai_scheduler_legacy.state");
     auto legacy_backup = legacy_path;
     legacy_backup += ".legacy.bak";
     std::filesystem::remove(legacy_path);

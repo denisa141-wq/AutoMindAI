@@ -9,6 +9,7 @@
 #include <atomic>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 namespace {
 int failures = 0;
 #define CHECK(condition) do { if (!(condition)) { \
@@ -55,7 +56,7 @@ int main() {
     CHECK(owner);
     TestProtector protector;
     TestEnrollment enrollment;
-    const auto root = std::filesystem::temp_directory_path() / "automindai-owner-store-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-owner-store-tests");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     ProtectedOwnerAccountStore store(root / "owner.bin", protector);

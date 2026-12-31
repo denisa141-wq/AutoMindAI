@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 
+#include "test_temp_directory.hpp"
 using namespace automind::ai;
 namespace {
 int failures = 0;
@@ -24,7 +25,7 @@ void extracts_only_explicit_phrases() {
 }
 
 void requires_approval_and_persists_after_approval() {
-    const auto path = std::filesystem::temp_directory_path() / "automindai-014-memory.db";
+    const auto path = automindai::test_support::unique_temp_path("automindai-014-memory.db");
     std::error_code ec;
     std::filesystem::remove(path, ec);
     LocalKnowledgeStore store(path);

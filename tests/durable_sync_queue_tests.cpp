@@ -4,6 +4,7 @@
 #include <fstream>
 #include <memory>
 #include <string>
+#include "test_temp_directory.hpp"
 using namespace automind::sync;
 namespace {
 constexpr const char* payload = R"({"category":"diagnostic_case"})";
@@ -38,7 +39,7 @@ SyncEvent event(std::uint64_t sequence, const std::string& id) {
 }
 
 int main() {
-    const auto root = std::filesystem::temp_directory_path() / "automindai_sync_queue_test";
+    const auto root = automindai::test_support::unique_temp_path("automindai_sync_queue_test");
     std::error_code ec;
     std::filesystem::remove_all(root, ec);
     const auto path = root / "outbox.bin";
@@ -74,8 +75,7 @@ int main() {
     std::filesystem::remove_all(root, ec);
 
     // A pre-created predictable .tmp symlink must never redirect queue writes.
-    const auto symlink_root = std::filesystem::temp_directory_path() /
-                              "automindai_sync_queue_symlink_test";
+    const auto symlink_root = automindai::test_support::unique_temp_path("automindai_sync_queue_symlink_test");
     std::filesystem::remove_all(symlink_root, ec);
     std::filesystem::create_directories(symlink_root, ec);
     assert(!ec);
@@ -108,8 +108,7 @@ int main() {
     // A symlink in an ancestor directory must not redirect a queue write.
     // Checking only symlink_status(parent/subdirectory) follows the ancestor
     // and incorrectly reports the final directory as a regular directory.
-    const auto ancestor_root = std::filesystem::temp_directory_path() /
-                               "automindai_sync_queue_ancestor_symlink_test";
+    const auto ancestor_root = automindai::test_support::unique_temp_path("automindai_sync_queue_ancestor_symlink_test");
     std::filesystem::remove_all(ancestor_root, ec);
     std::filesystem::create_directories(ancestor_root / "real" / "existing", ec);
     assert(!ec);

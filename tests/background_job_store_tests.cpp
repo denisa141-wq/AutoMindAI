@@ -5,11 +5,12 @@
 #include <fstream>
 #include <string>
 
+#include "test_temp_directory.hpp"
 int main() {
     namespace fs = std::filesystem;
     using namespace automind::learning;
 
-    const auto root = fs::temp_directory_path() / "automindai-learning-job-store-tests";
+    const auto root = automindai::test_support::unique_temp_path("automindai-learning-job-store-tests");
     std::error_code ec;
     fs::remove_all(root, ec);
     const auto state_file = root / "state" / "jobs.dat";

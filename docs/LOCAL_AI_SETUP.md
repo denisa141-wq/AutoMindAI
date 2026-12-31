@@ -27,13 +27,15 @@ Cloud fallback is disabled by default. To make it available, set `AUTOMINDAI_API
 
 When enabled, local inference remains primary. If the local provider fails, the current request and conversation context may be sent to the configured cloud provider. Turning the switch off restores local-only behavior. API keys are not stored in the INI file.
 
-Default cloud settings:
+Default new-install cloud settings use Qwen4 through Model Studio (Singapore). Replace the workspace placeholder and use a key created in the same region:
 
 ```ini
-ai.cloud_base_url = https://api.openai.com/v1
-ai.cloud_model = gpt-4o-mini
+ai.cloud_base_url = https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1
+ai.cloud_model = qwen4-max
 ai.allow_cloud_fallback = false
 ```
+
+The key is still supplied as `AUTOMINDAI_API_KEY`, not stored in `default.ini`. Existing user configs are preserved. Qwen4 is not installed into the Android APK; Android keeps its separate Qwen3 0.6B offline fallback.
 
 ## Privacy and diagnostics
 

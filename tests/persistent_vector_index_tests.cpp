@@ -6,14 +6,14 @@
 #include <stdexcept>
 #include <vector>
 
+#include "test_temp_directory.hpp"
 namespace {
 void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
 
 void run() {
-    const auto path = std::filesystem::temp_directory_path() /
-        "automindai_vector_index_test.bin";
+    const auto path = automindai::test_support::unique_temp_path("automindai_vector_index_test.bin");
     std::error_code ec;
     std::filesystem::remove(path, ec);
 
