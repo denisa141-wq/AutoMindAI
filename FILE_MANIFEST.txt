@@ -379,12 +379,14 @@ devagent/docs/AGENT_OPERATING_RULES.md
 devagent/docs/APSDS_EXECUTION_RU.md
 devagent/docs/APSDS_LOCAL_AUDIT_2026-12-26.md
 devagent/docs/DEVAGENT_INVENTORY_AUDIT_2026-12-26.md
+devagent/docs/DEVAGENT_RECOVERY_AUDIT_2026-12-30_RU.md
 devagent/docs/architecture.md
 devagent/include/automindai/adaptive_workspace.hpp
 devagent/include/automindai/apsds.hpp
 devagent/include/automindai/audit_log.hpp
 devagent/include/automindai/bubblewrap_sandbox_executor.hpp
 devagent/include/automindai/build_test_engine.hpp
+devagent/include/automindai/compiler_toolchain.hpp
 devagent/include/automindai/developer_agent.hpp
 devagent/include/automindai/resource_aware_scheduler.hpp
 devagent/include/automindai/resource_monitor.hpp
@@ -408,6 +410,7 @@ devagent/src/apsds.cpp
 devagent/src/audit_log.cpp
 devagent/src/bubblewrap_sandbox_executor.cpp
 devagent/src/build_test_engine.cpp
+devagent/src/compiler_toolchain.cpp
 devagent/src/developer_agent.cpp
 devagent/src/main.cpp
 devagent/src/resource_aware_scheduler.cpp
@@ -432,6 +435,7 @@ devagent/tests/apsds_tests.cpp
 devagent/tests/audit_log_tests.cpp
 devagent/tests/bubblewrap_sandbox_executor_tests.cpp
 devagent/tests/build_test_engine_tests.cpp
+devagent/tests/compiler_toolchain_tests.cpp
 devagent/tests/developer_agent_tests.cpp
 devagent/tests/resource_aware_scheduler_tests.cpp
 devagent/tests/resource_monitor_tests.cpp
