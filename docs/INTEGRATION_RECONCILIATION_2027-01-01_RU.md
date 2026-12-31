@@ -95,3 +95,30 @@ Qwen3 model:
 - Не использовать Desktop Commander.
 - Не удалять старую серверную ветку, резервные bundles, MHR FBX или отдельный DevAgent.
 - Следующий релизный шаг: установить Android toolchain, выполнить Gradle unit tests и assembleDebug, проверить ABI и локальную генерацию на физическом устройстве.
+
+## Дополнение 2027-01-01 — сверка дополнительных рабочих копий и повторная проверка
+
+### Сверка исходников
+- Отдельная серверная копия /home/admin/workspace/AutoMindAI находилась на main commit 75e1de8 от 2026-12-26. Все 1408 отслеживаемых путей этой копии уже присутствуют в unified tree; уникальных отслеживаемых файлов, отсутствующих в unified tree, не обнаружено.
+- Для четырёх файлов, относящихся к защите загрузки зависимостей (artifact downloader и release resolver вместе с тестами), SHA-256 исходной копии и unified tree совпадают. В частности, исправление PR #512 уже присутствует; повторное наложение старого snapshot не требуется.
+- Отдельный DevAgent main на faebcac содержит 84 файла. Все 84 пути есть во встроенном devagent/; 82 файла совпадают побайтно. Два различия оставлены намеренно: встроенная версия добавляет compile-time UAPI-биты Landlock ABI v2/v3 и тестовый fail-closed guard для ядра без Landlock. Эти исправления не заменялись более старой версией.
+- Ветка sandbox/pr-513 содержала отдельный документ docs/ANDROID_QWEN3_MIGRATION_GATE_RU.md. Документ добавлен в unified branch без переноса старого snapshot-кода; он фиксирует проверяемые release gates Qwen3 и сохранение legacy Qwen2.5.
+
+### Повторные проверки на текущем unified tree
+- PYTHONPATH=. /tmp/automindai-stage44-venv/bin/python -m pytest -q training_engine/tests: **54 passed**, одно предупреждение Starlette/httpx deprecation.
+- Полный Python suite: **820 passed, 116 subtests passed**, два предупреждения (Starlette/httpx deprecation и намеренно дублирующаяся ZIP-запись в тесте).
+- CMake Release configure + build с AUTOMINDAI_BUILD_DEVAGENT=ON: **PASS**.
+- CTest на свежей сборке: **131/131 passed**.
+- При конфигурации не найден Qt 6.2+ с Qt Network, поэтому desktop GUI target отключён. ONNX Runtime GenAI provider не включался, так как optional SDK не запрашивался.
+
+### Оставшиеся ограничения
+- Android Gradle/APK build всё ещё не подтверждён: JDK/Android SDK/NDK не установлены; предыдущая попытка установки JDK 21 завершилась ошибкой Ubuntu mirror 404. Никакой APK не объявляется готовым.
+- Физический Android/Qwen inference, Android instrumentation на устройстве, Qt GUI runtime и Unreal Editor runtime не проверялись.
+- Настоящее обучение SFT/DPO на реальных данных и GPU не выполнялось. Training Engine contract/unit tests проходят; ML-зависимости и доступное CUDA-оборудование для реального обучения не подтверждены.
+- DurableSyncInbox остаётся security-gated candidate до production trust provider, pairing key и consent integration.
+
+### Итог объединения
+- Рабочая ветка: integration/unified-server-20270101.
+- Последовательность содержит Stage44 unified source overlay, сохранённые серверные DevAgent/Landlock fixes и Qwen3 migration gate documentation.
+- Все операции выполнены локально на сервере через Termalin. GitHub push/pull/PR/merge и Desktop Commander не использовались.
+- Перед окончательной упаковкой проверены manifest и чистота Git working tree.
