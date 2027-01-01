@@ -18,6 +18,7 @@ import com.google.android.filament.gltfio.FilamentAsset;
 import com.google.android.filament.utils.Float3;
 import com.google.android.filament.utils.Manipulator;
 import com.google.android.filament.utils.ModelViewer;
+import java.util.Arrays;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -60,6 +61,11 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     private boolean renderingEnabled;
     private boolean lifecycleActive;
     private boolean speaking;
+    private long speakingStartedNanos;
+    private float[] expressionCoefficients = new float[AvatarPresentationState.MHR_EXPRESSION_COUNT];
+    private float gazeX;
+    private float gazeY;
+    private float blink;
     private boolean frameScheduled;
     private boolean failed;
     private long loadStartedNanos;
@@ -186,7 +192,26 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         scheduleFrame();
     }
 
+    /** Apply the renderer-neutral face packet used by the 2D portrait and MHR renderer. */
+    public void setPresentationState(AvatarPresentationState state) {
+        if (state == null) return;
+        AvatarPresentationState normalized = state.normalized();
+        boolean nextSpeaking = "speaking".equals(normalized.getActivity());
+        if (nextSpeaking && !speaking) speakingStartedNanos = System.nanoTime();
+        if (!nextSpeaking) speakingStartedNanos = 0L;
+        speaking = nextSpeaking;
+        expressionCoefficients = Arrays.copyOf(
+                normalized.getMhrCoefficients(), AvatarPresentationState.MHR_EXPRESSION_COUNT
+        );
+        gazeX = normalized.getGazeX();
+        gazeY = normalized.getGazeY();
+        blink = normalized.getBlink();
+        scheduleFrame();
+    }
+
     public void setSpeaking(boolean value) {
+        if (value && !speaking) speakingStartedNanos = System.nanoTime();
+        if (!value) speakingStartedNanos = 0L;
         speaking = value;
         scheduleFrame();
     }
@@ -397,7 +422,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
                     lifecycleActive, modelReady, renderingEnabled)) {
                 // Upload while active; render the visible avatar only when selected.
                 if (modelReady) {
-                    updateJawMorph(frameTimeNanos);
+                    updateFaceMorphs(frameTimeNanos);
                 }
                 active.render(frameTimeNanos);
                 lastFrameNanos = frameTimeNanos;
@@ -440,14 +465,19 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         return validCount > 0;
     }
 
-    private void updateJawMorph(long frameTimeNanos) {
+    private void updateFaceMorphs(long frameTimeNanos) {
         if (morphWeights == null || morphWeights.length <= JAW_OPEN_MORPH_INDEX) return;
-        float jaw = 0.0f;
-        if (speaking) {
-            double seconds = frameTimeNanos / 1_000_000_000.0;
-            jaw = (float) (0.05 + 0.19 * Math.abs(Math.sin(seconds * 13.0)));
+        // Bevy and Filament share coefficient i -> shape_(45+i), preserving
+        // the canonical MHR catalog order across both renderers.
+        for (int coefficient = 0; coefficient < AvatarPresentationState.MHR_EXPRESSION_COUNT; coefficient++) {
+            int target = AvatarPresentationState.MHR_TARGET_OFFSET + coefficient;
+            if (target >= morphWeights.length) break;
+            morphWeights[target] = expressionCoefficients[coefficient];
         }
-        morphWeights[JAW_OPEN_MORPH_INDEX] = jaw;
+        long speechElapsedMs = speakingStartedNanos == 0L ? 0L :
+                Math.max(0L, (frameTimeNanos - speakingStartedNanos) / 1_000_000L);
+        morphWeights[JAW_OPEN_MORPH_INDEX] =
+                AvatarPresentationPolicy.speechMouthOpen(speechElapsedMs, speaking);
 
         RenderableManager manager = viewer.getEngine().getRenderableManager();
         for (int entity : renderableEntities) {
