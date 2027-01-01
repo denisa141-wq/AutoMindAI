@@ -418,6 +418,8 @@ int main() {
     verify_delayed_retry_is_persisted_and_does_not_block_interactive();
     verify_retry_requeues_behind_waiting_work();
     verify_cancel_requested_background_task_keeps_resource_slot();
+    verify_failed_enqueue_does_not_reuse_sequence(
+        automindai::test_support::unique_temp_path("automindai_scheduler_failed_enqueue"));
     const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_tests.sqlite");
     std::filesystem::remove(path);
     verify_corrupt_metadata_is_rejected(path.string() + ".negative", "-1", "0");
