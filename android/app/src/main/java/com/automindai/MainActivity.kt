@@ -108,6 +108,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var avatarPortraitView: AvatarPortraitView? = null
     private var mhrAvatar3DView: MhrAvatar3DView? = null
     private var avatarModeButton: Button? = null
+    private var avatar2DAnimationButton: Button? = null
     private var avatarPresentationStatus: TextView? = null
     private var latestAvatarProfile: AndroidRuntimeProfile? = null
     private var avatar3DReady = false
@@ -631,6 +632,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
+        val portraitAnimationButton = Button(this).apply {
+            isAllCaps = false
+            isEnabled = portrait.hasTechAnimation
+            text = "2D анимация лица: выключена"
+            setOnClickListener {
+                if (activeAvatar3D) {
+                    output.text = "Сначала переключите аватар в режим 2D."
+                    return@setOnClickListener
+                }
+                val nextStyle = if (portrait.style == AvatarPortraitView.Style.CLASSIC) {
+                    AvatarPortraitView.Style.TECH
+                } else {
+                    AvatarPortraitView.Style.CLASSIC
+                }
+                portrait.setPortraitStyle(nextStyle)
+                text = if (nextStyle == AvatarPortraitView.Style.TECH) {
+                    "2D анимация лица: включена"
+                } else {
+                    "2D анимация лица: выключена"
+                }
+            }
+        }
+        avatar2DAnimationButton = portraitAnimationButton
+        assistant.addView(portraitAnimationButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
         avatarPresentationStatus = TextView(this).apply {
             text = avatarModeDescription()
             textSize = 12f
@@ -1107,6 +1135,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         avatarPortraitView?.setReducedAnimationRate(profile.reduceAnimationRate)
         mhrAvatar3DView?.setRenderingEnabled(use3D)
         avatarPortraitView?.visibility = if (use3D) View.INVISIBLE else View.VISIBLE
+        avatar2DAnimationButton?.visibility = if (use3D) View.GONE else View.VISIBLE
         avatarModeButton?.text = if (use3D) {
             "Аватар: 3D MHR (нажмите для 2D)"
         } else if (hardwareAllows3D && avatar3DReady) {
