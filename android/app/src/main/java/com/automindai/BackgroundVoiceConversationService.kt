@@ -182,6 +182,7 @@ class BackgroundVoiceConversationService : Service() {
         }.onFailure {
             recognizer = null
             if (speechGatewayConfig() != null) {
+                forceGatewayStt = true
                 saveStatus("Android SpeechRecognizer недоступен; переключаюсь на Faster-Whisper.")
                 scheduleRecognitionRestart(300L)
             } else {
