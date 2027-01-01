@@ -461,6 +461,7 @@ devagent/tests/candidate_snapshot_engine_tests.cpp
 devagent/tests/code_proposal_engine_tests.cpp
 devagent/tests/compiler_toolchain_tests.cpp
 devagent/tests/developer_agent_tests.cpp
+devagent/tests/executor_test_helper.cpp
 devagent/tests/local_model_http_transport_tests.cpp
 devagent/tests/resource_aware_scheduler_tests.cpp
 devagent/tests/resource_monitor_tests.cpp
