@@ -67,10 +67,11 @@ jobs:
         run: echo "ANDROID_NDK_ROOT=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Build optional Bevy MHR Android native library
+        working-directory: tools/bevy-mhr-preview
         run: |
-          cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --manifest-path tools/bevy-mhr-preview/Cargo.toml --release --lib
-          test -s android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so
-          sha256sum android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so
+          cargo ndk -t arm64-v8a -P 26 -o "$GITHUB_WORKSPACE/android/app/src/main/jniLibs" build --release --lib
+          test -s "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so"
+          sha256sum "$GITHUB_WORKSPACE/android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so"
 
       - name: Verify Android and Qt theme token parity
         run: python3 tests/test_android_qml_theme_parity.py
