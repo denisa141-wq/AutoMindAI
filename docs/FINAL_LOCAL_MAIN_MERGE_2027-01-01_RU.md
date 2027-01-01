@@ -1,48 +1,83 @@
-# Итоговое локальное слияние AutoMindAI — 2027-01-01
+# Итоговый отчёт интеграции AutoMindAI — 2027-01-01
 
-## Результат
+## Текущая основа Git
 
-Локальная ветка `main` объединена с актуальными Android 0.4.0 / MHR / Bevy изменениями и последним документирующим commit DevAgent. Изменения сохранены отдельными атомарными commit; исходные рабочие деревья агентов не очищались и не переключались.
+- Репозиторий: https://github.com/denisa141-wq/AutoMindAI
+- Актуальный main на момент проверки: 850a664a9d773caaeef1b3ddb297d9ef27299e37.
+- Общая точка устаревшего PR #519: 4122f5c1414f9a41fd5fb6cecb4d0a9e2a28cbb0.
+- После неё main получил четыре commit: 42f52c7 (консолидированный handoff), cd9f10f (FILE_MANIFEST), 839c37e (ссылка на standalone DevAgent и CI findings), 850a664 (offline workspace paths и pending local edits).
+- PR #519 содержит один commit и один изменённый документ, но отстаёт от main на 4 commit. Трёхточечный diff затрагивает только docs/FINAL_LOCAL_MAIN_MERGE_2027-01-01_RU.md (+45/-27).
+- Новый перенос сделан отдельной веткой от текущего main. PR #519 не переписывается и не удаляется. Force push не выполнялся.
 
-Commits:
-- `133aba0` — MHR avatar / Bevy phone integration, обновлённые GLB LOD3/LOD6, корректный поиск body mesh по 117 morph targets, Android Filament renderer, 2D fallback и Bevy preview.
-- `a6fd803` — merge DevAgent autonomous coding recovery audit / manifest.
-- `2ac43e7` — исправлены два устаревших Python contract tests, выровнены ожидания с текущим UI и реальным portrait source.
-- `f512669` — подключены federated module channels, ограниченный локальный inference и ручной повтор LAN discovery без автоматического pairing.
-- `37e3e9d` — обновлены финальные результаты проверок и сведения о релизном APK.
+## Состав интеграции из локального отчёта
 
-Резервная ветка до интеграции: `backup/main-before-final-automerge-20270101-0900`.
-Архив исходного main до интеграции: `/mnt/workspace/AutoMindAI-sandbox/releases/merge-backups/AutoMindAI-main-before-final-automerge-20270101-0900.tar.gz`.
+- 133aba0 — MHR avatar / Bevy phone integration: GLB LOD3/LOD6, поиск body mesh по 117 morph targets, Android Filament renderer, 2D fallback и Bevy preview.
+- a6fd803 — DevAgent autonomous coding recovery audit / manifest.
+- 2ac43e7 — исправления двух устаревших Python contract tests.
+- f512669 — federated module channels, ограниченный локальный inference и ручной повтор LAN discovery без автоматического pairing.
+- 37e3e9d — результаты проверок и сведения о release APK.
+- 7903b8a — tracked source manifest.
+- 7d8294e — APK digest и Rust test environment status.
+- 4122f5c — Windows-совместимая проверка статуса APSDS IPC.
 
-## Android artifact
+Эти SHA и локальные результаты перенесены из прежнего handoff. В текущей GitHub-only среде локальный checkout недоступен, поэтому локальные сборки здесь повторно не заявляются.
 
-- APK: `/mnt/workspace/AutoMindAI-sandbox/releases/AutoMindAI-0.4.0-MAIN-MERGED-Bevy-MHR-debug.apk`
-- Package: `com.automindai`
-- Version: `0.4.0`, versionCode `4`
-- minSdk 26, targetSdk 36, compileSdk 37
-- Size: 117922827 bytes
-- SHA-256: `5958153f8daf1b0977c473b80af748d5ea16775d27f40674a0fd682486b3eadd`
-- APK signature v2 verified; zipalign check passed.
-- APK archive contains Bevy AArch64 JNI library, MHR LOD3 and LOD6 GLB assets, Filament JNI and existing native llama/ggml libraries.
-- Android CMake builds completed for arm64-v8a and x86_64; Bevy preview JNI is arm64-v8a only.
+## Android 0.4.0 / MHR / Bevy
 
-## Verification
+- Package: com.automindai; Version: 0.4.0; versionCode 4.
+- minSdk 26, targetSdk 36, compileSdk 37.
+- APK: AutoMindAI-0.4.0-MAIN-MERGED-Bevy-MHR-debug.apk; size 117922827 bytes (около 113 MiB).
+- SHA-256: 5958153f8daf1b0977c473b80af748d5ea16775d27f40674a0fd682486b3eadd.
+- По локальному отчёту: APK v2 signature и zipalign проверены; присутствуют Bevy AArch64 JNI, MHR LOD3/LOD6 GLB, Filament JNI и llama/ggml native libraries.
+- CMake: arm64-v8a и x86_64; Bevy preview JNI: arm64-v8a.
+- Бинарный APK в текущей сессии недоступен. Digest — контрольное значение, не доказательство наличия артефакта в GitHub.
 
-- Full Python suite: 865 passed, 128 subtests passed.
-- Android Gradle verification: `verifyAndPublishDebugApkArtifact` BUILD SUCCESSFUL; Android build/test/lint/assemble run also passed, 172 Kotlin/JVM tests, 0 failures.
-- Kotlin/JVM unit tests: 172 passed, 0 failures, 0 errors, 0 skipped.
-- Android lint: 146 warnings, 0 errors. Existing warnings include SDK duplicate package path and source-level lint warnings; no lint errors.
-- APK signature, alignment, package metadata and embedded Bevy/MHR assets verified.
-- Bevy Rust `cargo fmt --check` passed. The first host `cargo test --all-targets` attempt hit a Rust/NFS object-file mapping failure (`harfrust` zero-length object and `bevy_gltf` SIGSEGV); source was not changed. The same test suite is being rerun with the existing Cargo target cache copied to local `/tmp` storage to remove NFS from the compiler output path.
+## Локальные проверки (по прежнему отчёту, не текущий CI)
 
-## Deferred / intentionally not merged
+- Python: 865 passed, 128 subtests passed.
+- Android Gradle verifyAndPublishDebugApkArtifact: BUILD SUCCESSFUL.
+- Kotlin/JVM: 172 passed, 0 failures, 0 errors, 0 skipped.
+- Android lint: 146 warnings, 0 errors.
+- CMake: arm64-v8a и x86_64 собраны.
+- Bevy Rust: cargo fmt --all -- --check passed; cargo test --all-targets — 6 passed.
+- APSDS C++: сборка теста успешна; CTest 1/1 passed.
+- APK signature, alignment, package metadata и embedded assets проверены.
 
-Branch `sandbox/pr-513` was not merged wholesale. Its diff against current main deletes substantial tracked content, including third_party/llama.cpp, MHR source FBX files, current Android assets, tests and multiple project directories. That is a destructive stale branch, not a safe integration candidate. Its ChatML escaping and Qwen integrity improvements are already present in current main; the useful functionality was preserved without importing its deletions or older Qwen migration state.
+Физическое Android-устройство не проверялось. GPU rendering, thermal/memory behaviour, audio-linked lip-sync и запуск Bevy screen требуют отдельного device QA. APK debug-signed, не production release. Основной avatar renderer — Filament MHR с 2D fallback; Bevy preview — отдельный экспериментальный экран.
 
-No GitHub push, pull, PR, or remote merge was performed. No Desktop Commander operation was used.
+## Текущий GitHub CI AutoMindAI
 
-The local branch is 1 commit ahead of `origin/main` (final validation report only). No remote ref was changed by this integration session.
+Для commit 850a664 завершившиеся check-runs показывали success для Linux CMake Debug + tests, Windows MSVC x64, Windows MSVC Win32 core, PostgreSQL 16/libpq C++ integration и Android debug build.
+Для старой ветки PR #519 были запущены AutoMindAI CI и Qt build; при последнем чтении оба ещё выполнялись. Их финальные результаты необходимо проверить отдельно. Новая ветка получит собственные CI runs.
 
-## Runtime limitations
+## Standalone DevAgent
 
-The artifact is a debug-signed APK. No physical Android device was attached during this server-side validation, so actual phone installation, GPU rendering, thermal/memory behaviour, audio-linked lip-sync and Bevy screen launch still require on-device validation. The Bevy preview remains an experimental separate screen; primary avatar display uses Filament MHR with a 2D fallback.
+- Репозиторий: https://github.com/denisa141-wq/AutoMindAI-DevAgent
+- Актуальный main: 6c41c2b1ed77da62148c8a77252aa77807581629.
+- Последние commits включают fe63e202 (изоляция временных каталогов тестов) и 6c41c2b1 (CI handoff findings).
+- fe63e202 заменяет 94 фиксированных/динамических temp paths в 17 тестовых файлах уникальными per-invocation путями. Это тестовая изоляция; runtime API и поведение не менялись.
+- GitHub Actions run 479 для 6c41c2b1 завершился failure:
+- Linux: configure/build прошли, CTest 24/26. Два отказа связаны с Landlock/seccomp и недоступным компиляторным subprocess cc1plus (posix_spawn: Permission denied) в restricted executor / BuildTestEngine.
+- Windows: configure прошёл, build упал на POSIX-only elf.h и сигналах SIGXCPU, SIGXFSZ, SIGKILL без платформенных guards.
+- Не ослаблять fail-closed sandbox и не добавлять широкие права на /usr. Нужны узкий проверяемый toolchain allow-list для Linux тестового контракта и корректные Windows compile guards с явным UnsupportedPlatform там, где backend не реализован.
+- README и docs/SESSION_HANDOFF_2027-01-01_RU.md описывают APSDS, durable scheduler/recovery, restricted execution, supervisor, task registry, Build/Test Engine и ограничения. Source patching, произвольный shell и автономная публикация не включены.
+- AutoMindAI и standalone DevAgent остаются отдельными репозиториями/процессами. Embedded DevAgent tree нельзя заменять standalone деревом без ancestry/diff/compatibility audit.
+
+## Сохранение изменений и риски
+
+- sandbox/pr-513 не переносить целиком: исторический diff удаляет важные tracked components (llama.cpp, MHR source assets, Android assets, tests и проектные директории). Полезные Qwen integrity / ChatML escaping возможности, согласно прежнему аудиту, уже сохранены в основной интеграции.
+- Сохранять Android 0.4.0, Bevy/MHR, Qwen provider integration, федеративные каналы, peer fallback, identity/authorization и существующие модули.
+- Не выполнять массовую замену, reset, force push, удаление веток или слияние непроверенных PR.
+- Перед каждым новым изменением повторно читать актуальный HEAD и целевой file SHA; обновлять только узкий согласованный scope.
+
+## Артефакты и ограничения
+
+- Локальная резервная ветка: backup/main-before-final-automerge-20270101-0900.
+- Локальный архив и bundle создавались и проверялись в прежней среде, но бинарные файлы сейчас недоступны через GitHub API без сервера.
+- Bundle SHA-256: 28c3d063cd04f4a6b88af6cb9103af2e323ea2b731edfa2e003e93353382be0a.
+- APK SHA-256 указан выше.
+- Этот отчёт — документация состояния, не замена исходников, не release artifact и не разрешение на merge.
+
+## GitHub handoff
+
+Документ перенесён отдельной веткой, созданной непосредственно от main 850a664a9d773caaeef1b3ddb297d9ef27299e37. Новый PR должен содержать только этот документ относительно актуального main. PR #519 сохранён как историческая попытка переноса. Merge выполнять только после проверки diff, завершения CI и отдельной проверки DevAgent блокеров.
