@@ -66,3 +66,33 @@
 - `integration/qt-user-settings-isolation-20270101` (`f54797f0`) включена в `main` как родитель Qwen4-коммита `e2dc4cde`. Её изменения per-user Qt settings сохранены.
 - `local-mirror/main` с коммитом `2e74dcb4` объединена локально в `main` коммитом `112f1807`. Сохранены изменения Termux inspector temporary-file cleanup и ZIP duplicate warning assertion.
 - Root mirror `/home/admin/workspace/AutoMindAI` локально fast-forward до `112f1807`; commit и tree совпадают с основной рабочей копией. GitHub remote не использовался.
+
+
+---
+
+## Addendum — 2027-01-01 handoff reconciliation
+
+This addendum supersedes only the earlier Android gate status above; the earlier numbers remain as historical results from their original run.
+
+### Latest GitHub main and CI
+- GitHub main at this addendum: 4122f5c1414f9a41fd5fb6cecb4d0a9e2a28cbb0; parent: 7d8294eccc20503bd6f37136ac256a9270e51c01.
+- GitHub Actions AutoMindAI CI run 4599 for this main completed successfully. Linux ASan+UBSan, Windows MSVC x64, Windows Win32 core, PostgreSQL 16/libpq integration, Linux CMake Debug/tests and Android debug build/upload all concluded success.
+- Separate Qt 6.12.1 workflow run 3057: Linux configure/build/tests succeeded; Windows build succeeded but CTest had 2 failures out of 120: profile_controller_qt_test (canonical registry path expectation) and backup_controller_qt_tests (exit 0xc0000409). Windows Qt is not fully green until those are diagnosed.
+
+### Android Gradle gate in a separate Termalin workspace
+- At local workspace commit 8946dc53, :app:verifyAndPublishDebugApkArtifact completed BUILD SUCCESSFUL with 61 tasks executed.
+- Android unit tests: 155 tests, 0 failures, 0 errors, 0 skipped.
+- Lint: 101 warnings, 0 errors.
+- APK: 12,885,810 bytes, SHA-256 16bfc85cffeacfdbfb1310fd746e9ebf79a9da25dfa4956f4fb02159eb1dc6d7; apksigner verified APK Signature Scheme v2; check_apk.py passed. Included arm64-v8a/x86_64 llama JNI and 2D/GIF resources.
+- This is a separate, smaller workspace APK and is not the canonical 117,922,827-byte Bevy/MHR artifact listed in docs/FINAL_LOCAL_MAIN_MERGE_2027-01-01_RU.md. Do not replace the latter with the former without comparing complete source ancestry/tree and artifact intent.
+- The Termalin project server was offline at handoff; the local workspace at 8946dc53 also had uncommitted Android lint cleanup files. Its complete tree/ancestry could not be rechecked against this GitHub main. Reconnect Termalin before any attempt to merge or push those uncommitted changes.
+
+### Android SDK and Gradle memory
+- Pinned build components were restored and verified: API 37.0, Build Tools 37.0.0, NDK 27.2.12479018, CMake 3.22.1, Platform Tools 37.0.3 and Emulator 37.3.10.
+- Extra side-by-side installation (API 37.2, NDK 30.0.16248370, CMake 4.4.5, Command-line Tools 24 and Google APIs x86_64 image) was started but not confirmed complete.
+- Gradle Metaspace OOM was traced to the former 256 MiB cap. GitHub main already contains the 1 GiB heap / 768 MiB Metaspace / one-worker / non-parallel profile.
+
+### Clarification of offline Android and Qwen4
+- Qwen3 0.6B Android pin remains 639,446,688 bytes and SHA-256 9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031.
+- Qwen4-Max is the cloud/server profile. The Android/Qt implementation still uses text-only non-streaming Chat Completions; image/video, streaming and tool-call execution are not yet client-integrated.
+- No real Qwen4 credential or Workspace ID was used or committed.
