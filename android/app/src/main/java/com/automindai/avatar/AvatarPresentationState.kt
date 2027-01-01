@@ -86,29 +86,15 @@ data class AvatarPresentationState(
             val safeViseme = AvatarPresentationPolicy.normalizeViseme(viseme)
             val coefficients = FloatArray(MHR_EXPRESSION_COUNT)
 
-            // Emotion indices are the reviewed subset from mhr_expression_map_v1.json.
-            // Eye gaze indices 14..21 are taken directly from the MHR v1 catalog:
-            // down L/R, left L/R, right L/R, up L/R.
+            // Only MHR expression indices explicitly listed in
+            // assets/mhr_expression_map_v1.json are applied. Gaze is retained as
+            // normalized state metadata until its MHR channels are reviewed.
             coefficients[0] = s * 0.25f
             coefficients[1] = s * 0.25f
             coefficients[4] = j * 0.40f + e * 0.10f
             coefficients[5] = coefficients[4]
             coefficients[12] = b
             coefficients[13] = b
-            if (gx < 0f) {
-                coefficients[16] = -gx
-                coefficients[17] = -gx
-            } else {
-                coefficients[18] = gx
-                coefficients[19] = gx
-            }
-            if (gy > 0f) {
-                coefficients[14] = gy
-                coefficients[15] = gy
-            } else {
-                coefficients[20] = -gy
-                coefficients[21] = -gy
-            }
             coefficients[22] = (u * 0.55f + c * 0.20f).coerceAtMost(1f)
             coefficients[23] = coefficients[22]
             coefficients[30] = s * 0.45f
@@ -116,8 +102,8 @@ data class AvatarPresentationState(
             coefficients[32] = (j * 0.65f + e * 0.15f + m * 0.15f).coerceAtMost(1f)
             coefficients[33] = coefficients[32]
 
-            // Optional timestamped viseme packets can drive the reviewed MHR
-            // lip channels. No viseme is synthesized when alignment is absent.
+            // Only visemes backed by the reviewed MHR map write morph weights.
+            // Unmapped visemes remain metadata and do not guess target indices.
             when (safeViseme) {
                 "aa" -> coefficients[24] = 0.55f
                 "ee", "ih" -> {
@@ -129,18 +115,6 @@ data class AvatarPresentationState(
                     coefficients[24] = 0.20f
                     coefficients[40] = 0.40f
                     coefficients[41] = 0.40f
-                }
-                "mbp" -> {
-                    coefficients[38] = 0.45f
-                    coefficients[39] = 0.45f
-                }
-                "fv" -> {
-                    coefficients[48] = 0.25f
-                    coefficients[49] = 0.25f
-                }
-                "l", "th" -> {
-                    coefficients[70] = 0.18f
-                    coefficients[71] = 0.18f
                 }
             }
 

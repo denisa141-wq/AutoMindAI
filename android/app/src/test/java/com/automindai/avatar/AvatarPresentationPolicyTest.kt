@@ -75,13 +75,13 @@ class AvatarPresentationPolicyTest {
         assertEquals(-0.6f, state.gazeX, 0.0001f)
         assertEquals(0.4f, state.gazeY, 0.0001f)
 
-        val explicitlyMapped = setOf(0, 1, 4, 5, 12, 13, 14, 15, 16, 17, 22, 23, 30, 31, 32, 33)
+        val explicitlyMapped = setOf(0, 1, 4, 5, 12, 13, 22, 23, 30, 31, 32, 33)
         val activeCoefficients = state.mhrCoefficients.indices.filter {
             state.mhrCoefficients[it] != 0f
         }.toSet()
         assertEquals(true, explicitlyMapped.containsAll(activeCoefficients))
-        assertEquals(0.4f, state.mhrCoefficients[14], 0.0001f)
-        assertEquals(0.6f, state.mhrCoefficients[16], 0.0001f)
+        assertEquals(0f, state.mhrCoefficients[14], 0.0001f)
+        assertEquals(0f, state.mhrCoefficients[16], 0.0001f)
         assertEquals(0f, state.mhrCoefficients[28], 0.0001f)
         assertEquals(0f, state.mhrCoefficients[68], 0.0001f)
     }
@@ -106,14 +106,18 @@ class AvatarPresentationPolicyTest {
         assertEquals(0.40f, rounded.mhrCoefficients[40], 0.0001f)
         assertEquals(0.40f, rounded.mhrCoefficients[41], 0.0001f)
 
-        val closed = AvatarPresentationState.fromEmotion(
-            activity = "speaking",
-            joy = 0f, sadness = 0f, surprise = 0f, empathy = 0f,
-            interest = 0f, fatigue = 0f, motivation = 0f, curiosity = 0f,
-            viseme = "mbp"
-        )
-        assertEquals(0.45f, closed.mhrCoefficients[38], 0.0001f)
-        assertEquals(0.45f, closed.mhrCoefficients[39], 0.0001f)
+        val unmapped = listOf("mbp", "fv", "l", "th").map { viseme ->
+            AvatarPresentationState.fromEmotion(
+                activity = "speaking",
+                joy = 0f, sadness = 0f, surprise = 0f, empathy = 0f,
+                interest = 0f, fatigue = 0f, motivation = 0f, curiosity = 0f,
+                viseme = viseme
+            )
+        }
+        assertEquals(true, unmapped.all { state ->
+            state.viseme in setOf("mbp", "fv", "l", "th") &&
+                state.mhrCoefficients.all { it == 0f }
+        })
     }
 
 }
