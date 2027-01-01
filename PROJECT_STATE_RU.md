@@ -52,6 +52,7 @@
 - Это debug candidate, не production release.
 
 ### Проверка и исправление 2D/3D аватара — 2027-01-01
+- Полный root Python suite выявил ещё один устаревший source-contract в tests/test_android_network_pairing_form_contract.py: тест ожидал старую формулировку backend error, тогда как MainActivity уже корректно сообщает «Аватар доступен; модель ИИ не ответила». Обновлены оба backend/TTS status expectations без изменения runtime-поведения.
 
 - Повторная регрессия GitHub PR #574 выявила устаревший Python source-contract: он требовал прежнюю строку «тестовый morph челюсти» после перехода на jaw shape_69. Исправлен тест на текущую подпись и явное предупреждение, что точная фонемная/viseme синхронизация не заявляется.
 
