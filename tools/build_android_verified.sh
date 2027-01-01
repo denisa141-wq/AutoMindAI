@@ -16,7 +16,7 @@ if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
   exit 2
 fi
 
-REVISION="$(git rev-parse --short=12 HEAD)"
+REVISION="${FULL_REVISION:0:12}"
 FULL_REVISION="$(git rev-parse HEAD)"
 MAIN_REVISION="$(git rev-parse --verify 'origin/main^{commit}')"
 EXPECTED_SOURCE_REVISION="${AUTOMINDAI_EXPECTED_SOURCE_REVISION:-}"
