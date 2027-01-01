@@ -134,11 +134,21 @@ automind::ai::HttpResponse LocalModelHttpTransport::post_cancellable(
     // These options define the transport's security boundary. Do not proceed
     // when libcurl rejects any of them (including on allocation/configuration
     // failure), otherwise proxy or redirect restrictions could silently differ.
+#if LIBCURL_VERSION_NUM >= 0x075500
+    // libcurl 7.85+ deprecates the numeric protocol masks. The string options
+    // preserve the same HTTP-only boundary without triggering -Werror.
+    const bool protocol_policy_configured =
+        set_option(CURLOPT_PROTOCOLS_STR, "http") &&
+        set_option(CURLOPT_REDIR_PROTOCOLS_STR, "http");
+#else
+    const bool protocol_policy_configured =
+        set_option(CURLOPT_PROTOCOLS, CURLPROTO_HTTP) &&
+        set_option(CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP);
+#endif
     const bool configured =
         set_option(CURLOPT_ERRORBUFFER, error_buffer) &&
         set_option(CURLOPT_URL, request.url.c_str()) &&
-        set_option(CURLOPT_PROTOCOLS, CURLPROTO_HTTP) &&
-        set_option(CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP) &&
+        protocol_policy_configured &&
         set_option(CURLOPT_FOLLOWLOCATION, 0L) &&
         set_option(CURLOPT_MAXREDIRS, 0L) &&
         set_option(CURLOPT_PROXY, "") &&
