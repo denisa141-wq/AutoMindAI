@@ -60,10 +60,10 @@
 - Исправлен пробел audio → avatar: для Qwen3-TTS ответа в audio/wav разбирается RIFF/WAVE PCM и считается RMS в окнах 20 мс. По позиции MediaPlayer амплитуда обновляет общий mouthOpen для 2D speaking strip/Canvas и MHR jaw shape_69 (coefficient 24).
 - PCM callback обновляет только локальные renderers, а не avatar relay. MP3/OGG и системный Android TTS остаются на приблизительной анимации.
 - Это audio-energy mouth movement, не phoneme/viseme alignment. Реальные viseme timestamps и точная синхронизация артикуляции ещё не реализованы.
-- Проверки: Android unit tests 206/206 passed; :app:assembleDebug BUILD SUCCESSFUL; :app:lintDebug BUILD SUCCESSFUL (0 errors, 159 warnings); avatar/viseme CTest 8/8 passed; git diff --check passed.
+- Повторные проверки на актуальном PR head: Android unit tests 207/207 passed; полный root Python suite 884 passed, 2 warnings, 128 subtests; avatar/Android/MHR Python contract subset 50 passed; CMake/CTest 105/105 passed; :app:assembleDebug и :app:lintDebug BUILD SUCCESSFUL (0 lint errors, 159 warnings).
 - Эмулятор: APK установлен, MainActivity запущена, на экране подтверждён 2D-портрет. Профиль эмулятора MINIMAL (4 CPU, около 2.4 GB RAM), поэтому runtime policy корректно не допускает Filament 3D. Визуальный 3D/GPU тест на устройстве достаточного класса остаётся открытым.
-- Debug APK после чистой сборки: 34,806,526 bytes; SHA-256 8de890439682a39ec5f16ebd1048b22a1fe070e4d34d52cc2fcc232224c97054. Это локальный debug candidate, не release. Generated Bevy .so не включён, поскольку Rust/Cargo недоступен на build host; экспериментальный Bevy preview отдельно от основного Filament path.
-- Local commit: 9e3263b; GitHub mirror commit: 4fd294b. Локальное и удалённое Git-дерево совпадают (tree SHA fb36e602443eb1879c96fa6c90851a65923db4dd). Draft PR #574: https://github.com/denisa141-wq/AutoMindAI/pull/574; обязательные CI checks ожидают выполнения.
+- Debug APK после повторной чистой сборки: 34,806,782 bytes; SHA-256 40395288f02956957c2e60f7cd87b69200ba7f375f51ae36bea79382c7e9a5ac; zipalign и Signature Scheme v2 проверены. APK содержит ARM64 и x86_64 native libraries. Это локальный debug candidate, не release. Generated Bevy .so не включён; экспериментальный Bevy preview отдельно от основного Filament path.
+- GitHub PR #574 head: 99a6bfc3ca616da1856d8f6315c208f4d6f494b6; draft PR остаётся открытым. Локальные unit/build/contract проверки зелёные; GitHub Actions для точного head пока queued, instrumentation и физический GPU test не подтверждены.
 
 ## Chat и AI providers
 

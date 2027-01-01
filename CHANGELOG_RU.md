@@ -1,5 +1,13 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-01 — PR #574 повторная полная регрессия
+
+- Android unit tests: 207/207 passed; полный Python suite: 884 passed, 2 warnings, 128 subtests; avatar/Android/MHR contracts: 50 passed; CMake/CTest: 105/105 passed.
+- Android Gradle unit tests, assembleDebug и lintDebug завершились BUILD SUCCESSFUL; lint: 0 errors, 159 warnings.
+- Debug APK: 34,806,782 bytes; SHA-256 40395288f02956957c2e60f7cd87b69200ba7f375f51ae36bea79382c7e9a5ac; zipalign и Signature Scheme v2 проверены.
+- Актуальный GitHub PR head: 99a6bfc3ca616da1856d8f6315c208f4d6f494b6. Обязательные GitHub Actions ещё queued; instrumentation и физический 3D GPU test не подтверждены.
+
+
 ## 2027-01-01 — PR #574 avatar contract correction
 - Исправлен второй устаревший source-contract: backend failure status теперь проверяется по актуальному сообщению «Аватар доступен; модель ИИ не ответила», а также на два актуальных сообщения о недоступном Qwen3-TTS/системном русском голосе. Тест больше не требует удалённые строки, но сохраняет проверку, что локальный портрет остаётся доступным.
 
