@@ -21,8 +21,8 @@ class FailoverChatClient(
         val messages = JSONArray()
             .put(JSONObject().put("role", "system").put(
                 "content",
-                "Ты — AutoMindAI, русскоязычный технический ассистент по диагностике и ремонту автомобилей. " +
-                    "Отвечай по существу, отделяй измеренные данные от предположений и не выдумывай результаты проверок."
+                "Ты — AutoMindAI, русскоязычный универсальный ИИ-помощник. " +
+                    "Общайся естественно, учитывай предыдущие реплики диалога, объясняй понятно и не выдумывай факты."
             ))
             .put(JSONObject().put("role", "user").put("content", userText))
         val errors = mutableListOf<String>()
