@@ -87,7 +87,11 @@ class EmbeddedLocalModelManager(
                 )
             }
             val activeRuntime = runtime ?: return null
-            activeRuntime.generate(prompt, maxTokens)
+            val localPrompt = AndroidLocalModelPolicy.fitPromptToContext(
+                prompt, plan.contextSize, maxTokens
+            )
+            if (localPrompt.isBlank()) return null
+            activeRuntime.generate(localPrompt, maxTokens)
         } catch (_: Exception) {
             unloadLocked()
             null

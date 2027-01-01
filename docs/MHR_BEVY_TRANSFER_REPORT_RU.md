@@ -60,3 +60,11 @@ docs/audits/ANDROID_0.4.0_PHONE_RELEASE_20270101.md records a separately built a
 В раннем аудите мобильные GLB содержали основную сетку тела, скелет MHR и набор shape keys. В исходных вариантах отсутствовали отдельные меши зубов, языка и волос; LOD6 также не содержит отдельную eye assembly. Семьдесят два выражения лица используют технические имена shape_45..shape_116; готовых skeletal/facial animation clips в GLB нет. Тестовое движение челюсти не является полноценным phoneme/viseme lip-sync.
 
 Диагностические CPU-рендеры Blender в `docs/MHR_BEVY_MOBILE_LOD3_PREVIEW.png` и `docs/MHR_BEVY_MOBILE_LOD6_PREVIEW.png` являются проверкой геометрии/позы, а не доказательством живого GPU-рендера.
+
+## Runtime policy and Android presentation update
+
+- Runtime profile admission treats `avatar3DAvailable` as packaged backend/asset capability, not as the asynchronous `isModelReady()` state. The presentation switch still requires `avatar3DReady == true`, so the 2D portrait remains visible until Filament confirms the GLB and morph renderables are ready.
+- Android's existing `reduceAnimationRate` policy reaches both renderers: 2D speech-strip animation is reduced from 8 to 4 FPS; Filament render calls are reduced from 30 to 15 FPS. Normal rates are restored when the pressure clears.
+- The current Android facial driver remains a jaw-open smoke-test (`shape_69`) triggered by speech activity. It is not phoneme/viseme lip-sync and does not claim complete emotion, gaze or facial-channel playback.
+- The existing 2D assets, MHR LOD3/LOD6 GLBs, skeleton, Skin Weights and independent Bevy preview are preserved. No generated Bevy `.so` is committed; CI rebuilds it from tracked Rust source.
+- This session's server image does not include JDK/Android SDK; the Android Gradle build and physical-device GPU validation are therefore delegated to fresh GitHub Actions checks and device testing.

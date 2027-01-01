@@ -18,6 +18,7 @@ import com.google.android.filament.gltfio.FilamentAsset;
 import com.google.android.filament.utils.Float3;
 import com.google.android.filament.utils.Manipulator;
 import com.google.android.filament.utils.ModelViewer;
+import java.util.Arrays;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -42,6 +43,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
 
     private static final int JAW_OPEN_MORPH_INDEX = 69;
     private static final long FRAME_INTERVAL_NANOS = 33_333_333L;
+    private static final long REDUCED_FRAME_INTERVAL_NANOS = 66_666_666L;
     private static final long MODEL_LOAD_TIMEOUT_NANOS = 20_000_000_000L;
 
     private static boolean filamentInitialized;
@@ -57,11 +59,20 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     private boolean rendererAvailable;
     private boolean modelReady;
     private boolean renderingEnabled;
+    private boolean lifecycleActive;
     private boolean speaking;
+    private String lastActivity = "idle";
+    private String viseme = "rest";
+    private long speakingStartedNanos;
+    private long activityStartedNanos;
+    private float[] expressionCoefficients = new float[AvatarPresentationState.MHR_EXPRESSION_COUNT];
+    private float blink;
     private boolean frameScheduled;
     private boolean failed;
     private long loadStartedNanos;
+    private long loadPausedAtNanos;
     private long lastFrameNanos;
+    private long frameIntervalNanos = FRAME_INTERVAL_NANOS;
     private int[] renderableEntities = new int[0];
     private float[] morphWeights;
     private String failureDetail = "";
@@ -126,8 +137,9 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         renderableEntities = new int[0];
         morphWeights = null;
         notifyState();
-        if (isAttachedToWindow()) {
+        if (lifecycleActive && isAttachedToWindow()) {
             post(() -> {
+                if (!lifecycleActive || !isAttachedToWindow()) return;
                 if (viewer == null) {
                     initializeViewer();
                 } else {
@@ -139,18 +151,72 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
 
     public void setRenderingEnabled(boolean enabled) {
         renderingEnabled = enabled;
-        if (enabled || !modelReady) {
-            scheduleFrame();
-        } else {
+        scheduleFrame();
+    }
+
+    /**
+     * Gate all renderer work on the Activity lifecycle, independently from
+     * whether the 3D model is currently selected for presentation.
+     */
+    public void setLifecycleActive(boolean active) {
+        if (lifecycleActive == active) return;
+        lifecycleActive = active;
+        if (!active) {
+            if (!modelReady && loadStartedNanos > 0L && loadPausedAtNanos == 0L) {
+                loadPausedAtNanos = System.nanoTime();
+            }
             removeFrameCallback();
+            return;
+        }
+
+        if (loadPausedAtNanos > 0L) {
+            if (loadStartedNanos > 0L) {
+                loadStartedNanos += System.nanoTime() - loadPausedAtNanos;
+            }
+            loadPausedAtNanos = 0L;
+        }
+
+        if (!failed && !requestedModel.isEmpty() && isAttachedToWindow()) {
+            if (viewer == null) {
+                post(this::initializeViewer);
+            } else if (!requestedModel.equals(loadedModel)) {
+                post(this::loadRequestedModelIntoViewer);
+            } else {
+                scheduleFrame();
+            }
         }
     }
 
+    /** Reduce GPU render calls under battery-saver or thermal pressure. */
+    public void setReducedFrameRate(boolean reduced) {
+        frameIntervalNanos = reduced ? REDUCED_FRAME_INTERVAL_NANOS : FRAME_INTERVAL_NANOS;
+        scheduleFrame();
+    }
+
+    /** Apply the renderer-neutral face packet used by the 2D portrait and MHR renderer. */
+    public void setPresentationState(AvatarPresentationState state) {
+        if (state == null) return;
+        AvatarPresentationState normalized = state.normalized();
+        boolean nextSpeaking = "speaking".equals(normalized.getActivity());
+        long now = System.nanoTime();
+        if (!normalized.getActivity().equals(lastActivity)) activityStartedNanos = now;
+        lastActivity = normalized.getActivity();
+        if (nextSpeaking && !speaking) speakingStartedNanos = now;
+        if (!nextSpeaking) speakingStartedNanos = 0L;
+        speaking = nextSpeaking;
+        expressionCoefficients = Arrays.copyOf(
+                normalized.getMhrCoefficients(), AvatarPresentationState.MHR_EXPRESSION_COUNT
+        );
+        blink = normalized.getBlink();
+        viseme = normalized.getViseme();
+        scheduleFrame();
+    }
+
     public void setSpeaking(boolean value) {
+        if (value && !speaking) speakingStartedNanos = System.nanoTime();
+        if (!value) speakingStartedNanos = 0L;
         speaking = value;
-        if (renderingEnabled) {
-            scheduleFrame();
-        }
+        scheduleFrame();
     }
 
     public void releaseRenderer() {
@@ -161,6 +227,8 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         modelReady = false;
         renderableEntities = new int[0];
         morphWeights = null;
+        loadStartedNanos = 0L;
+        loadPausedAtNanos = 0L;
         if (old != null) {
             try {
                 old.destroy();
@@ -174,7 +242,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (!failed && !requestedModel.isEmpty()) {
+        if (lifecycleActive && !failed && !requestedModel.isEmpty()) {
             post(this::initializeViewer);
         }
     }
@@ -188,6 +256,8 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         modelReady = false;
         renderableEntities = new int[0];
         morphWeights = null;
+        loadStartedNanos = 0L;
+        loadPausedAtNanos = 0L;
         if (old != null) {
             try {
                 old.destroy();
@@ -199,7 +269,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     }
 
     private void initializeViewer() {
-        if (!isAttachedToWindow() || getWidth() <= 0 || getHeight() <= 0 ||
+        if (!lifecycleActive || !isAttachedToWindow() || getWidth() <= 0 || getHeight() <= 0 ||
                 viewer != null || failed || requestedModel.isEmpty()) {
             return;
         }
@@ -252,7 +322,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
 
     private void loadRequestedModelIntoViewer() {
         ModelViewer active = viewer;
-        if (active == null || failed) return;
+        if (active == null || failed || !lifecycleActive) return;
         try {
             modelReady = false;
             morphWeights = null;
@@ -314,7 +384,8 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     }
 
     private void scheduleFrame() {
-        if (viewer == null || frameScheduled || failed) return;
+        if (viewer == null || frameScheduled || failed ||
+                !AvatarLifecyclePolicy.shouldRunFrameLoop(lifecycleActive, modelReady, renderingEnabled)) return;
         frameScheduled = true;
         Choreographer.getInstance().postFrameCallback(this);
     }
@@ -329,12 +400,15 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     public void doFrame(long frameTimeNanos) {
         frameScheduled = false;
         ModelViewer active = viewer;
-        if (active == null || failed) return;
+        // A callback already queued before onStop must not inspect model state,
+        // advance load timeouts, mutate morphs, or issue GPU work in background.
+        if (active == null || failed || !lifecycleActive) return;
 
         try {
             boolean readyNow = active.getAsset() != null && active.getProgress() >= 1.0f;
             if (readyNow && !modelReady) {
                 modelReady = initializeMorphTargets(active.getAsset());
+                if (modelReady) loadPausedAtNanos = 0L;
                 if (!modelReady) {
                     throw new IllegalStateException("MHR GLB загружен, но skeletal/morph renderable не найден.");
                 }
@@ -345,14 +419,16 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
                 throw new IllegalStateException("Истекло время загрузки модели MHR.");
             }
 
-            if (modelReady && renderingEnabled &&
-                    (lastFrameNanos == 0L || frameTimeNanos - lastFrameNanos >= FRAME_INTERVAL_NANOS)) {
-                updateJawMorph(frameTimeNanos);
+            boolean renderDue = lastFrameNanos == 0L ||
+                    frameTimeNanos - lastFrameNanos >= frameIntervalNanos;
+            if (renderDue && AvatarLifecyclePolicy.shouldRunFrameLoop(
+                    lifecycleActive, modelReady, renderingEnabled)) {
+                // Upload while active; render the visible avatar only when selected.
+                if (modelReady) {
+                    updateFaceMorphs(frameTimeNanos);
+                }
                 active.render(frameTimeNanos);
                 lastFrameNanos = frameTimeNanos;
-            } else if (!modelReady) {
-                // Continue rendering while gltfio uploads buffers asynchronously.
-                active.render(frameTimeNanos);
             }
         } catch (Exception error) {
             fail("Ошибка рендера MHR: " + safeMessage(error));
@@ -365,7 +441,8 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
             return;
         }
 
-        if (!modelReady || renderingEnabled) {
+        if (AvatarLifecyclePolicy.shouldRunFrameLoop(
+                lifecycleActive, modelReady, renderingEnabled)) {
             scheduleFrame();
         }
     }
@@ -391,14 +468,25 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         return validCount > 0;
     }
 
-    private void updateJawMorph(long frameTimeNanos) {
+    private void updateFaceMorphs(long frameTimeNanos) {
         if (morphWeights == null || morphWeights.length <= JAW_OPEN_MORPH_INDEX) return;
-        float jaw = 0.0f;
-        if (speaking) {
-            double seconds = frameTimeNanos / 1_000_000_000.0;
-            jaw = (float) (0.05 + 0.19 * Math.abs(Math.sin(seconds * 13.0)));
+        // Bevy and Filament share coefficient i -> shape_(45+i), preserving
+        // the canonical MHR catalog order across both renderers.
+        for (int coefficient = 0; coefficient < AvatarPresentationState.MHR_EXPRESSION_COUNT; coefficient++) {
+            int target = AvatarPresentationState.MHR_TARGET_OFFSET + coefficient;
+            if (target >= morphWeights.length) break;
+            morphWeights[target] = expressionCoefficients[coefficient];
         }
-        morphWeights[JAW_OPEN_MORPH_INDEX] = jaw;
+        long speechElapsedMs = speakingStartedNanos == 0L ? 0L :
+                Math.max(0L, (frameTimeNanos - speakingStartedNanos) / 1_000_000L);
+        morphWeights[JAW_OPEN_MORPH_INDEX] = "rest".equals(viseme)
+                ? AvatarPresentationPolicy.speechMouthOpen(speechElapsedMs, speaking)
+                : expressionCoefficients[AvatarPresentationState.MHR_JAW_COEFFICIENT];
+        long activityElapsedMs = activityStartedNanos == 0L ? 0L :
+                Math.max(0L, (frameTimeNanos - activityStartedNanos) / 1_000_000L);
+        float blinkWeight = Math.max(blink, AvatarPresentationPolicy.blinkAt(activityElapsedMs));
+        morphWeights[AvatarPresentationState.MHR_TARGET_OFFSET + 12] = blinkWeight;
+        morphWeights[AvatarPresentationState.MHR_TARGET_OFFSET + 13] = blinkWeight;
 
         RenderableManager manager = viewer.getEngine().getRenderableManager();
         for (int entity : renderableEntities) {
@@ -420,6 +508,8 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         modelReady = false;
         renderableEntities = new int[0];
         morphWeights = null;
+        loadStartedNanos = 0L;
+        loadPausedAtNanos = 0L;
         if (old != null) {
             try {
                 old.destroy();

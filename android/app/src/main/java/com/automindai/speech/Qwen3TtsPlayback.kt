@@ -89,6 +89,15 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
         }
     }
 
+    /** Stop current playback and invalidate any in-flight synthesis result. */
+    fun stop() {
+        if (closed) return
+        generation.incrementAndGet()
+        main.post {
+            if (!closed) stopCurrent()
+        }
+    }
+
     private fun startPlayback(
         requestId: Long,
         file: File,

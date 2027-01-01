@@ -20,6 +20,14 @@ class AvatarPortraitMotionTest {
     }
 
     @Test
+    fun powerPolicyReducesSpeakingSpriteFromEightToFourFramesPerSecond() {
+        assertEquals(125L, AvatarPortraitMotion.frameIntervalMs(reducedAnimationRate = false))
+        assertEquals(250L, AvatarPortraitMotion.frameIntervalMs(reducedAnimationRate = true))
+        assertEquals(1, AvatarPortraitMotion.frameIndex(250L, framesPerSecond = AvatarPortraitMotion.framesPerSecond(true)))
+        assertEquals(0, AvatarPortraitMotion.frameIndex(1_000L, framesPerSecond = AvatarPortraitMotion.framesPerSecond(true)))
+    }
+
+    @Test
     fun speakingSpriteCyclesAtEightFramesPerSecond() {
         assertEquals(0, AvatarPortraitMotion.frameIndex(0L))
         assertEquals(1, AvatarPortraitMotion.frameIndex(125L))
