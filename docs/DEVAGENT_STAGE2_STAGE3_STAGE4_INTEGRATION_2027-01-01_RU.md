@@ -57,6 +57,17 @@ The toolchain preparer emits valid passwd/group files, smoke-tests source and ma
 
 This fallback is not equivalent to a VM or full user/mount/PID/network namespace container. It must remain opt-in and fail closed.
 
+### Ограничение запуска через systemd — отдельный release gate
+
+Проверка deployment unit выявила важное различие между root-run E2E и штатной службой:
+- `deploy/systemd/automindai-devagent.service` запускает процесс как `User=automindai`, `Group=automindai` и включает `NoNewPrivileges=true`.
+- Текущий `BuildTestEngine` и `prepare_chroot_workspace` явно требуют `geteuid() == 0`; `RestrictedProcessExecutor` также отклоняет chroot-режим при непривилегированном effective UID.
+- Поэтому положительный E2E, выполненный от root, подтверждает chroot backend только в привилегированном контексте. В штатной systemd-службе без отдельного привилегированного компонента ChrootSeccomp будет `SandboxUnavailable`; при доступном Landlock используется Landlock backend.
+
+**Не устранять это выдачей `CAP_SETUID` / `CAP_SETGID` долгоживущему DevAgent.** Такие capabilities позволили бы скомпрометированному процессу менять собственные UID/GID и существенно расширили бы последствия компрометации. Для production fallback нужен отдельный минимальный root-owned helper/service с узким аутентифицированным IPC, фиксированным протоколом заданий, строгой проверкой workspace/toolchain/UID/GID, лимитами и закрытием лишних файловых дескрипторов. Такой helper пока не реализован и не проверен.
+
+До его появления Stage 4 считается проверенным как root-run isolated E2E, но **не готовым к автоматическому включению в непривилегированном systemd runtime**. Это известное release-ограничение; не менять systemd User=automindai и не ослаблять privilege boundary ради включения fallback.
+
 ## Validation performed on 2027-01-01
 
 - Standalone DevAgent Release configure/build with AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM=ON: PASS.
