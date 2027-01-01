@@ -22,6 +22,7 @@
 - Ограничены request/response sizes, timeout и redirects; tool calls и streaming не включены.
 - **Проверки:** Chat Gateway 22/22; Memory Gateway 34/34; Speech Gateway 9/9; server/run_tests.py 65/65.
 - Live provider inference и production deployment не подтверждены.
+- Local smoke test с dummy credentials: `/health` 200, authenticated `/v1/status` 200, unauthenticated `/v1/status` 401; процесс остановлен, upstream inference не выполнялся.
 
 ## 2027-01-01 — PR #539 merged, main Android build перепроверен
 - **Merge commit:** `20fc3fa60a5c9878484359d864296c9c330cec41`.
