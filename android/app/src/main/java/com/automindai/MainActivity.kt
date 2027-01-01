@@ -121,13 +121,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var sendMessageButton: Button? = null
     private var voiceConversationButton: Button? = null
     private var voiceConversationRecognizer: SpeechRecognizer? = null
-    private var voiceConversationEnabled = false
+    @Volatile private var voiceConversationEnabled = false
     private var voiceConversationStartPending = false
     private var voiceConversationAwaitingReply = false
     private var voiceConversationFailures = 0
     private var voiceConversationGatewayMode = false
-    private var activeSpeechGatewayUrl = ""
-    private var activeSpeechGatewayToken = ""
+    @Volatile private var activeSpeechGatewayUrl = ""
+    @Volatile private var activeSpeechGatewayToken = ""
     private val activeSpeechGateway = AtomicReference<SpeechEngineGateway?>(null)
     private val conversationHistory = mutableListOf<ConversationTurn>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -1512,8 +1512,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         val gateway = runCatching { SpeechEngineGateway(endpoint, token) }.getOrNull()
                         val transcript = if (gateway == null) {
                             Result.failure<String>(IllegalStateException("Не удалось создать Speech Gateway"))
+                        } else if (!voiceConversationEnabled) {
+                            gateway.close()
+                            pcm.fill(0)
+                            return@execute
                         } else {
                             activeSpeechGateway.set(gateway)
+                            if (!voiceConversationEnabled) {
+                                activeSpeechGateway.compareAndSet(gateway, null)
+                                gateway.close()
+                                pcm.fill(0)
+                                return@execute
+                            }
                             runCatching { gateway.transcribePcm16(pcm) }.also {
                                 activeSpeechGateway.compareAndSet(gateway, null)
                                 gateway.close()
