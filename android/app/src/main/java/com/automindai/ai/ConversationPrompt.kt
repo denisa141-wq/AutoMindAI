@@ -28,8 +28,10 @@ internal object ConversationPrompt {
             if (recent.isNotEmpty()) {
                 appendLine("Краткий контекст предыдущего диалога:")
                 recent.forEach { turn ->
-                    val user = turn.userText.trim().takeLast(MAX_HISTORY_USER_CHARS).escapeMarkers()
-                    val assistant = turn.assistantText.trim().take(MAX_HISTORY_ASSISTANT_CHARS).escapeMarkers()
+                    val user = turn.userText.flattenHistoryText()
+                        .takeLast(MAX_HISTORY_USER_CHARS).escapeMarkers()
+                    val assistant = turn.assistantText.flattenHistoryText()
+                        .take(MAX_HISTORY_ASSISTANT_CHARS).escapeMarkers()
                     if (user.isNotBlank() && assistant.isNotBlank()) {
                         appendLine("Пользователь: $user")
                         appendLine("Ассистент: $assistant")
@@ -41,6 +43,9 @@ internal object ConversationPrompt {
             append(current.escapeMarkers())
         }
     }
+
+    private fun String.flattenHistoryText(): String =
+        replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ').trim()
 
     private fun String.escapeMarkers(): String = replace("<|", "< |")
 }

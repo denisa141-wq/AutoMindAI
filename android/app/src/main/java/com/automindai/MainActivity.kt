@@ -137,15 +137,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val voiceConversationRestart = Runnable { startVoiceRecognitionCycle() }
     private val voiceRecognitionListener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
-            if (!voiceConversationEnabled) return
-            voiceConversationFailures = 0
-            voiceConversationAwaitingReply = false
+            if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
             output.text = "Слушаю. Говорите после сигнала."
             publishAvatarState("listening")
         }
 
         override fun onBeginningOfSpeech() {
-            if (voiceConversationEnabled) {
+            if (voiceConversationEnabled && !voiceConversationAwaitingReply) {
                 output.text = "Слушаю вашу реплику…"
                 publishAvatarState("listening")
             }
@@ -155,14 +153,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         override fun onBufferReceived(buffer: ByteArray?) = Unit
 
         override fun onEndOfSpeech() {
-            if (voiceConversationEnabled) output.text = "Распознаю речь…"
+            if (voiceConversationEnabled && !voiceConversationAwaitingReply) {
+                output.text = "Распознаю речь…"
+            }
         }
 
         override fun onError(error: Int) {
-            if (!voiceConversationEnabled) return
+            if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
             if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                 output.text = "Нет разрешения на микрофон. Голосовой разговор остановлен."
                 stopVoiceConversation()
+                return
+            }
+            if (error == SpeechRecognizer.ERROR_NO_MATCH ||
+                error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                scheduleVoiceRecognitionRestart(350L)
                 return
             }
             voiceConversationFailures += 1
@@ -177,7 +182,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         override fun onResults(results: Bundle?) {
-            if (!voiceConversationEnabled) return
+            if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
             val recognized = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 ?.firstOrNull()
@@ -196,7 +201,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 sendToAi(send)
             } else {
                 output.text = "Поле отправки ещё не готово. Повторите реплику."
-                scheduleVoiceRecognitionRestart(1_000L)
+                onVoiceAssistantPlaybackFinished()
             }
         }
 
@@ -947,12 +952,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val text = message.text.toString().trim()
         if (text.isEmpty()) {
             output.text = "Введите сообщение."
-            if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(500L)
+            onVoiceAssistantPlaybackFinished()
             return
         }
         if (text.length > ConversationPrompt.MAX_CURRENT_TEXT_CHARS) {
             output.text = "Сообщение слишком длинное. Максимум — 4000 символов."
-            if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(500L)
+            onVoiceAssistantPlaybackFinished()
             return
         }
 
@@ -1017,7 +1022,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     { reply -> speak(reply.text) },
                     {
                         setAvatarSubsystemError("Аватар доступен; модель ИИ не ответила.")
-                        if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(1_000L)
+                        onVoiceAssistantPlaybackFinished()
                     }
                 )
             }
@@ -1025,7 +1030,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (!accepted) {
             send.isEnabled = true
             output.text = "Очередь задач занята. Повторите запрос позже."
-            if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(1_000L)
+            onVoiceAssistantPlaybackFinished()
         }
     }
 
@@ -1297,8 +1302,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             result.fold(
                                 { transcript ->
                                     message.setText(transcript)
-                                    output.text = "Речь распознана. Отправляю запрос в ИИ…"
-                                    sendMessageButton?.let(::sendToAi)
+                                    val durationSeconds = totalBytes / 32_000.0
+                                    output.text = "Распознано локальным Speech Gateway ($durationSeconds с). " +
+                                        "Проверьте текст и нажмите «Отправить»."
+                                    publishAvatarState("idle")
                                 },
                                 { error -> output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}" }
                             )
@@ -1474,11 +1481,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val recognized = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
             if (!recognized.isNullOrBlank()) {
                 message.setText(recognized.take(ConversationPrompt.MAX_CURRENT_TEXT_CHARS))
-                publishAvatarState("thinking")
-                sendMessageButton?.let(::sendToAi)
-            } else {
-                publishAvatarState("idle")
+                output.text = "Речь распознана. Проверьте текст и нажмите «Отправить»."
             }
+            publishAvatarState("idle")
         } else if (requestCode == SPEECH_REQUEST) {
             publishAvatarState("idle")
         }

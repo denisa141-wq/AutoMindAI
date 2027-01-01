@@ -126,6 +126,60 @@ def test_android_runtime_labels_do_not_claim_full_mhr_lipsync_or_facial_animatio
     assert "точная синхронизация губ не подключена" in activity
 
 
+def test_android_voice_conversation_recovers_after_errors_and_preserves_manual_review():
+    activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
+        encoding="utf-8"
+    )
+    listener_start = activity.index("private val voiceRecognitionListener")
+    listener_end = activity.index("private val moodAnalyzer", listener_start)
+    listener = activity[listener_start:listener_end]
+    send_start = activity.index("private fun sendToAi")
+    send_end = activity.index("private fun buildMemoryContext", send_start)
+    send = activity[send_start:send_end]
+    one_shot_start = activity.index("private fun toggleFasterWhisperCapture")
+    one_shot_end = activity.index("private fun startSpeechInput", one_shot_start)
+    one_shot = activity[one_shot_start:one_shot_end]
+    result_start = activity.index("override fun onActivityResult")
+    result_end = activity.index("override fun onInit", result_start)
+    one_phrase = activity[result_start:result_end]
+
+    assert "voiceConversationFailures = 0" not in listener.split("override fun onResults")[0]
+    assert "SpeechRecognizer.ERROR_NO_MATCH" in listener
+    assert "SpeechRecognizer.ERROR_SPEECH_TIMEOUT" in listener
+    assert "voiceConversationAwaitingReply) return" in listener
+    assert "onVoiceAssistantPlaybackFinished()" in send
+    assert "scheduleVoiceRecognitionRestart(1_000L)" not in send
+    assert "Проверьте текст и нажмите «Отправить»" in one_shot
+    assert "sendMessageButton?.let(::sendToAi)" not in one_shot
+    assert "Проверьте текст и нажмите «Отправить»" in one_phrase
+    assert "sendMessageButton?.let(::sendToAi)" not in one_phrase
+
+
+def test_android_chat_system_prompts_keep_automotive_expertise_and_general_chat():
+    sources = (
+        ROOT / "android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt",
+        ROOT / "android/app/src/main/java/com/automindai/ai/QwenChatPrompt.kt",
+        ROOT / "android/app/src/main/cpp/automindai_llama_jni.cpp",
+    )
+    for path in sources:
+        source = path.read_text(encoding="utf-8")
+        assert "автомобильной диагностике" in source, path
+        assert "подтверждённые измерения" in source, path
+        assert "Помогай и по другим темам" in source, path
+
+
+def test_android_conversation_history_sanitizes_line_breaks_before_prompt_insertion():
+    prompt = (ROOT / "android/app/src/main/java/com/automindai/ai/ConversationPrompt.kt").read_text(
+        encoding="utf-8"
+    )
+    tests = (ROOT / "android/app/src/test/java/com/automindai/ai/ConversationPromptTest.kt").read_text(
+        encoding="utf-8"
+    )
+    assert "flattenHistoryText()" in prompt
+    assert "replace(\"\\r\\n\", \" \")" in prompt
+    assert "flattensLineBreaksInsideHistorySoTheyCannotInjectSpeakerLines" in tests
+
+
 def test_android_mhr_frame_loop_stops_with_activity_and_resumes_model_upload():
     activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
