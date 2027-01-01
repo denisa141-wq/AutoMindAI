@@ -69,7 +69,9 @@ export AUTOMINDAI_EXPECTED_SOURCE_REVISION="$TARGET_SHA"
 
 echo "AutoMindAI APK source: $TARGET_SHA"
 echo "Isolated build worktree: $WORKTREE"
-bash "$WORKTREE/tools/build_android_verified.sh"
+cd "$WORKTREE"
+bash tools/build_android_verified.sh
+cd "$ROOT"
 
 git fetch --prune "$REMOTE" "$BRANCH"
 LATEST_MAIN="$(git rev-parse --verify "$REMOTE/$BRANCH^{commit}")"
