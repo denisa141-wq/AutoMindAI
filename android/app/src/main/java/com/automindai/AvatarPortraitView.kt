@@ -122,8 +122,16 @@ class AvatarPortraitView @JvmOverloads constructor(
         val strip = speakingStrip
         if (activity == "speaking" && strip != null && strip.width >= 4) {
             val frameWidth = strip.width / FRAME_COUNT
-            val mouthOpen = AvatarPresentationPolicy.speechMouthOpen(elapsed, speaking = true)
-            val frame = (mouthOpen * (FRAME_COUNT - 1) / 0.5f).toInt().coerceIn(0, FRAME_COUNT - 1)
+            val frame = when (presentationState.viseme) {
+                "mbp" -> 0
+                "fv" -> 1
+                "ee", "ih", "l", "th" -> 2
+                "aa", "oh", "ou" -> 3
+                else -> {
+                    val mouthOpen = AvatarPresentationPolicy.speechMouthOpen(elapsed, speaking = true)
+                    (mouthOpen * (FRAME_COUNT - 1) / 0.5f).toInt().coerceIn(0, FRAME_COUNT - 1)
+                }
+            }
             speakingSource.set(frame * frameWidth, 0, (frame + 1) * frameWidth, strip.height)
             drawBitmapCrop(canvas, strip, speakingSource)
             if (isShown) postInvalidateDelayed(AvatarPortraitMotion.frameIntervalMs(reducedAnimationRate))
