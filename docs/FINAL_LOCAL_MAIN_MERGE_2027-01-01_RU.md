@@ -9,6 +9,7 @@ Commits:
 - `a6fd803` — merge DevAgent autonomous coding recovery audit / manifest.
 - `2ac43e7` — исправлены два устаревших Python contract tests, выровнены ожидания с текущим UI и реальным portrait source.
 - `f512669` — подключены federated module channels, ограниченный локальный inference и ручной повтор LAN discovery без автоматического pairing.
+- `37e3e9d` — обновлены финальные результаты проверок и сведения о релизном APK.
 
 Резервная ветка до интеграции: `backup/main-before-final-automerge-20270101-0900`.
 Архив исходного main до интеграции: `/mnt/workspace/AutoMindAI-sandbox/releases/merge-backups/AutoMindAI-main-before-final-automerge-20270101-0900.tar.gz`.
@@ -20,7 +21,7 @@ Commits:
 - Version: `0.4.0`, versionCode `4`
 - minSdk 26, targetSdk 36, compileSdk 37
 - Size: 117922827 bytes
-- SHA-256: `dbeb71b15228b25897aef3865f6e06b56938363cfdf7dea55054b8a06cef92ee`
+- SHA-256: `5958153f8daf1b0977c473b80af748d5ea16775d27f40674a0fd682486b3eadd`
 - APK signature v2 verified; zipalign check passed.
 - APK archive contains Bevy AArch64 JNI library, MHR LOD3 and LOD6 GLB assets, Filament JNI and existing native llama/ggml libraries.
 - Android CMake builds completed for arm64-v8a and x86_64; Bevy preview JNI is arm64-v8a only.
@@ -32,7 +33,7 @@ Commits:
 - Kotlin/JVM unit tests: 172 passed, 0 failures, 0 errors, 0 skipped.
 - Android lint: 146 warnings, 0 errors. Existing warnings include SDK duplicate package path and source-level lint warnings; no lint errors.
 - APK signature, alignment, package metadata and embedded Bevy/MHR assets verified.
-- Bevy Rust `cargo fmt --check` and `cargo test --all-targets`: pending final validation addendum.
+- Bevy Rust `cargo fmt --check` passed. The first host `cargo test --all-targets` attempt hit a Rust/NFS object-file mapping failure (`harfrust` zero-length object and `bevy_gltf` SIGSEGV); source was not changed. The same test suite is being rerun with the existing Cargo target cache copied to local `/tmp` storage to remove NFS from the compiler output path.
 
 ## Deferred / intentionally not merged
 
@@ -40,7 +41,7 @@ Branch `sandbox/pr-513` was not merged wholesale. Its diff against current main 
 
 No GitHub push, pull, PR, or remote merge was performed. No Desktop Commander operation was used.
 
-The local branch is 6 commits ahead of `origin/main`; this is intentional local-only integration. No remote ref was changed.
+The local branch is 1 commit ahead of `origin/main` (final validation report only). No remote ref was changed by this integration session.
 
 ## Runtime limitations
 
