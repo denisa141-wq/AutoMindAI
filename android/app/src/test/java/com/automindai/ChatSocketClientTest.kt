@@ -92,9 +92,17 @@ class ChatSocketSecurityPolicyTest {
 
     @Test
     fun onlyNormalClosureSuppressesReconnect() {
-        org.junit.Assert.assertFalse(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1000))
-        org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1001))
-        org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1012))
-        org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1006))
+        listOf(1000, 1002, 1003, 1007, 1008, 1009, 1010).forEach { code ->
+            org.junit.Assert.assertFalse(
+                "Close code $code must not trigger reconnect",
+                ChatSocketReconnectPolicy.shouldReconnectAfterClose(code)
+            )
+        }
+        listOf(1001, 1011, 1012, 1013, 1006).forEach { code ->
+            org.junit.Assert.assertTrue(
+                "Transient close code $code should allow bounded reconnect",
+                ChatSocketReconnectPolicy.shouldReconnectAfterClose(code)
+            )
+        }
     }
 }
