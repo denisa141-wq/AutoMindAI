@@ -107,7 +107,6 @@ void verify_local_control_status_enqueue_restart_and_stop() {
         automindai::RuntimeControlServer server(host, socket_path, {static_cast<std::uint32_t>(::getuid())});
         std::string error;
         assert(server.start(error));
-    stage("pipe-server-started");
         assert(server.running());
         assert(std::filesystem::exists(socket_path));
 
@@ -379,7 +378,6 @@ void verify_local_control_status_enqueue_restart_and_stop() {
         const auto stopped = automindai::RuntimeControlClient::request(
             socket_path, stop_request, error);
         assert(stopped && stopped->success);
-    stage("stop-response");
 
         runner.join();
         assert(run_result.load(std::memory_order_acquire));
@@ -468,7 +466,6 @@ void verify_control_cancel_requests_cooperative_handler_cancellation() {
         const auto response = automindai::RuntimeControlClient::request(
             directory / "control.sock", cancel, error);
         assert(response && response->success);
-    stage("status-response");
         assert(response->message ==
                "cancellation accepted; query task status for final state");
 
@@ -620,6 +617,7 @@ int main() {
            const automindai::RuntimeService::CancellationProbe&,
            const automindai::RuntimeService::PauseCheckpoint&) { return true; });
     stage("start-host-thread");
+    stage("start-host-thread");
     std::jthread runner([&host](){ (void)host.run(); });
     bool healthy=false;
     for(int attempt=0;attempt<500;++attempt) {
@@ -628,11 +626,14 @@ int main() {
     }
     assert(healthy);
     stage("host-healthy");
+    stage("host-healthy");
     automindai::RuntimeControlServer server(host,directory/"control.sock");
     std::string error;
     assert(server.start(error));
+    stage("pipe-server-started");
     automindai::RuntimeControlRequest status;
     status.command=automindai::RuntimeControlCommand::Status;
+    stage("status-request");
     stage("status-request");
     const auto response=automindai::RuntimeControlClient::request(directory/"control.sock",status,error);
     if (!response || !response->success) {
@@ -640,12 +641,15 @@ int main() {
                   << (response ? response->message : error) << '\\n';
     }
     assert(response && response->success);
+    stage("status-response");
     assert(response->message.find("state=Running")!=std::string::npos);
     automindai::RuntimeControlRequest stop;
     stop.command=automindai::RuntimeControlCommand::Stop;
     stage("stop-request");
+    stage("stop-request");
     const auto stopped=automindai::RuntimeControlClient::request(directory/"control.sock",stop,error);
     assert(stopped && stopped->success);
+    stage("stop-response");
     stage("join-host");
     runner.join();
     stage("stop-pipe-server");
