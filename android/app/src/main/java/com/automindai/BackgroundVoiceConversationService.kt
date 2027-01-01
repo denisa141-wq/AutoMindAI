@@ -486,8 +486,9 @@ class BackgroundVoiceConversationService : Service() {
                     pcm.fill(0)
                     return@start
                 }
-                if (totalBytes <= 0 || pcm.isEmpty()) {
+                if (totalBytes <= 0 || pcm.isEmpty() || !speechDetected) {
                     pcm.fill(0)
+                    updateNotification("Речь не обнаружена. Продолжаю слушать.")
                     scheduleRecognitionRestart(350L)
                     return@start
                 }
