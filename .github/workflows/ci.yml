@@ -31,7 +31,7 @@ jobs:
             fi
           done
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev libsqlite3-dev libcurl4-openssl-dev
       - name: Install Python worker test dependency
         run: python -m pip install numpy pytest scipy cryptography packaging fastapi httpx httpx2
       - name: Validate source manifest
@@ -90,6 +90,19 @@ jobs:
         run: python -m pytest -q tests/test_termux_agent_worker.py
       - name: Run Termux Downloads and archive inspector tests
         run: python -m pytest -q tests/test_termux_file_inspector.py
+      - name: Configure guarded DevAgent proposal pipeline
+        if: hashFiles('devagent/src/local_model_http_transport.cpp') != ''
+        run: >-
+          cmake -S devagent -B build-devagent-local -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DAUTOMINDAI_BUILD_TESTS=ON
+          -DAUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM=ON
+      - name: Build guarded DevAgent proposal pipeline
+        if: hashFiles('devagent/src/local_model_http_transport.cpp') != ''
+        run: cmake --build build-devagent-local --parallel 2
+      - name: Test guarded DevAgent proposal pipeline
+        if: hashFiles('devagent/src/local_model_http_transport.cpp') != ''
+        run: ctest --test-dir build-devagent-local --output-on-failure
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
       - name: Build
@@ -159,18 +172,56 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools"
+      - name: Set up Rust toolchain for Android Bevy preview
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: rustfmt
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "9.9.4"
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Validate Bevy MHR preview Rust sources
+        working-directory: ${{ github.workspace }}
+        run: cargo fmt --manifest-path tools/bevy-mhr-preview/Cargo.toml --all -- --check
+      - name: Build Bevy MHR AArch64 native library
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?ANDROID_HOME is not set}}"
+          NDK_DIR="$SDK_ROOT/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$TOOLCHAIN/aarch64-linux-android26-clang"
+          export ANDROID_NDK_HOME="$NDK_DIR"
+          export ANDROID_NDK_ROOT="$NDK_DIR"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android26-clang"
+          export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android26-clang"
+          export CXX_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android26-clang++"
+          export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cargo build --locked --manifest-path tools/bevy-mhr-preview/Cargo.toml --lib --release --target aarch64-linux-android
+          LIB="tools/bevy-mhr-preview/target/aarch64-linux-android/release/libautomindai_bevy_mhr_preview.so"
+          test -s "$LIB"
+          "$TOOLCHAIN/llvm-strip" --strip-debug "$LIB"
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/build/outputs/native-libs
+          install -m 0644 "$LIB" android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so
+          sha256sum android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so > android/app/build/outputs/native-libs/libautomindai_bevy_mhr_preview.so.sha256
+          readelf -h android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so | grep -q AArch64
+          readelf -lW android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so | grep -q '0x4000'
       - name: Build
         run: gradle --no-daemon testDebugUnitTest && gradle --no-daemon assembleDebug
+      - name: Generate Android debug APK SHA-256
+        run: sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/outputs/apk/debug/app-debug.apk.sha256
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v7
         with:
           name: automindai-android-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/debug/*.sha256
+            android/app/build/outputs/native-libs/*.sha256
           if-no-files-found: error
           retention-days: 14
 
