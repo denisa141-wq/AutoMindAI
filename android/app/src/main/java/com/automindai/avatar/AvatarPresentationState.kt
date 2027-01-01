@@ -83,6 +83,7 @@ data class AvatarPresentationState(
             val gx = gazeX.safeSigned()
             val gy = gazeY.safeSigned()
             val b = blink.safeUnit()
+            val safeViseme = AvatarPresentationPolicy.normalizeViseme(viseme)
             val coefficients = FloatArray(MHR_EXPRESSION_COUNT)
 
             // Emotion indices are the reviewed subset from mhr_expression_map_v1.json.
@@ -115,6 +116,34 @@ data class AvatarPresentationState(
             coefficients[32] = (j * 0.65f + e * 0.15f + m * 0.15f).coerceAtMost(1f)
             coefficients[33] = coefficients[32]
 
+            // Optional timestamped viseme packets can drive the reviewed MHR
+            // lip channels. No viseme is synthesized when alignment is absent.
+            when (safeViseme) {
+                "aa" -> coefficients[24] = 0.55f
+                "ee", "ih" -> {
+                    coefficients[24] = 0.12f
+                    coefficients[42] = 0.35f
+                    coefficients[43] = 0.35f
+                }
+                "oh", "ou" -> {
+                    coefficients[24] = 0.20f
+                    coefficients[40] = 0.40f
+                    coefficients[41] = 0.40f
+                }
+                "mbp" -> {
+                    coefficients[38] = 0.45f
+                    coefficients[39] = 0.45f
+                }
+                "fv" -> {
+                    coefficients[48] = 0.25f
+                    coefficients[49] = 0.25f
+                }
+                "l", "th" -> {
+                    coefficients[70] = 0.18f
+                    coefficients[71] = 0.18f
+                }
+            }
+
             return AvatarPresentationState(
                 activity = activity,
                 joy = j,
@@ -128,7 +157,7 @@ data class AvatarPresentationState(
                 gazeX = gx,
                 gazeY = gy,
                 blink = b,
-                viseme = viseme,
+                viseme = safeViseme,
                 mhrCoefficients = coefficients
             ).normalized()
         }
