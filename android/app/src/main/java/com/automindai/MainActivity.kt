@@ -125,6 +125,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var voiceConversationStartPending = false
     private var voiceConversationAwaitingReply = false
     private var voiceConversationFailures = 0
+    private var voiceConversationGatewayMode = false
+    private val activeSpeechGateway = AtomicReference<SpeechEngineGateway?>(null)
     private val conversationHistory = mutableListOf<ConversationTurn>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val qwenStatusRefresh = object : Runnable {
@@ -1378,10 +1380,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         voiceConversationButton = button
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "На устройстве нет сервиса распознавания речи. Установите и включите голосовой сервис Android."
-            return
-        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             voiceConversationStartPending = true
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), AUDIO_PERMISSION_REQUEST)
@@ -1392,25 +1390,42 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun beginVoiceConversation() {
         voiceConversationStartPending = false
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "Сервис распознавания речи Android недоступен."
+        val gatewayUrl = if (::speechGatewayUrl.isInitialized) {
+            speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
+        } else settings.readSpeechGatewayUrl()
+        val gatewayToken = if (::speechGatewayToken.isInitialized) {
+            speechGatewayToken.text.toString().ifBlank {
+                runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
+            }
+        } else runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
+        voiceConversationGatewayMode =
+            SpeechEngineGateway.validateBaseUrl(gatewayUrl) == null && gatewayToken.isNotBlank()
+
+        if (!voiceConversationGatewayMode && !SpeechRecognizer.isRecognitionAvailable(this)) {
+            output.text = "Нет доступного STT. Настройте HTTPS Speech Gateway с Faster-Whisper и bearer-токеном либо установите системный сервис распознавания Android."
             return
         }
         voiceConversationEnabled = true
         voiceConversationAwaitingReply = false
         voiceConversationFailures = 0
         voiceConversationButton?.text = "Остановить голосовой разговор"
-        runCatching {
-            voiceConversationRecognizer?.destroy()
-            voiceConversationRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
-                it.setRecognitionListener(voiceRecognitionListener)
+        if (voiceConversationGatewayMode) {
+            voiceConversationRecognizer?.let { runCatching { it.destroy() } }
+            voiceConversationRecognizer = null
+            output.text = "Голосовой разговор через Faster-Whisper включён. Говорите после сигнала."
+        } else {
+            runCatching {
+                voiceConversationRecognizer?.destroy()
+                voiceConversationRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
+                    it.setRecognitionListener(voiceRecognitionListener)
+                }
+            }.onFailure {
+                output.text = "Не удалось создать распознаватель речи: ${it.message ?: "ошибка Android"}"
+                stopVoiceConversation()
+                return
             }
-        }.onFailure {
-            output.text = "Не удалось создать распознаватель речи: ${it.message ?: "ошибка Android"}"
-            stopVoiceConversation()
-            return
+            output.text = "Голосовой разговор Android STT включён. Для Faster-Whisper настройте Speech Gateway."
         }
-        output.text = "Голосовой разговор включён. Говорите — AutoMindAI отправит фразу в чат и ответит голосом."
         scheduleVoiceRecognitionRestart(150L)
     }
 
@@ -1419,6 +1434,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             output.text = "Разрешение на микрофон отозвано. Голосовой разговор остановлен."
             stopVoiceConversation()
+            return
+        }
+        if (voiceConversationGatewayMode) {
+            startGatewayVoiceCapture()
             return
         }
         val recognizer = voiceConversationRecognizer ?: run {
@@ -1442,6 +1461,98 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
     }
 
+    private fun startGatewayVoiceCapture() {
+        if (!voiceConversationEnabled || voiceConversationAwaitingReply || !speechCaptureActive.compareAndSet(false, true)) return
+        val audio = ByteArrayOutputStream(AndroidPcmAudioRecorder.MAX_AUDIO_BYTES)
+        output.text = "Слушаю через микрофон Android…"
+        publishAvatarState("listening")
+        val started = speechCapture.start(
+            onChunk = { chunk -> audio.write(chunk) },
+            onComplete = { totalBytes ->
+                speechCaptureActive.set(false)
+                val pcm = audio.toByteArray()
+                mainHandler.post {
+                    if (!voiceConversationEnabled || isFinishing || isDestroyed) {
+                        pcm.fill(0)
+                        return@post
+                    }
+                    voiceConversationAwaitingReply = true
+                    output.text = "Faster-Whisper распознаёт речь…"
+                }
+                val endpoint = settings.readSpeechGatewayUrl()
+                val token = runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
+                try {
+                    speechNetworkExecutor.execute {
+                        val gateway = runCatching { SpeechEngineGateway(endpoint, token) }.getOrNull()
+                        val transcript = if (gateway == null) {
+                            Result.failure(IllegalStateException("Не удалось создать Speech Gateway"))
+                        } else {
+                            activeSpeechGateway.set(gateway)
+                            runCatching { gateway.transcribePcm16(pcm) }.also {
+                                activeSpeechGateway.compareAndSet(gateway, null)
+                                gateway.close()
+                            }
+                        }
+                        pcm.fill(0)
+                        mainHandler.post {
+                            if (!voiceConversationEnabled || isFinishing || isDestroyed) return@post
+                            transcript.fold(
+                                { recognized ->
+                                    voiceConversationFailures = 0
+                                    message.setText(recognized.take(ConversationPrompt.MAX_CURRENT_TEXT_CHARS))
+                                    output.text = "Распознано Faster-Whisper. Отправляю запрос в ИИ…"
+                                    publishAvatarState("thinking")
+                                    sendMessageButton?.let(::sendToAi) ?: onVoiceAssistantPlaybackFinished()
+                                },
+                                { error ->
+                                    voiceConversationAwaitingReply = false
+                                    voiceConversationFailures++
+                                    output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}"
+                                    publishAvatarState("error")
+                                    scheduleVoiceRecognitionRestart(
+                                        (500L * voiceConversationFailures.coerceAtMost(8)).coerceAtMost(4_000L)
+                                    )
+                                }
+                            )
+                        }
+                    }
+                } catch (_: RejectedExecutionException) {
+                    pcm.fill(0)
+                    mainHandler.post {
+                        if (voiceConversationEnabled) {
+                            voiceConversationAwaitingReply = false
+                            output.text = "Очередь Speech Gateway занята."
+                            scheduleVoiceRecognitionRestart(1_500L)
+                        }
+                    }
+                }
+                if (totalBytes <= 0) audio.reset()
+            },
+            onCancelled = {
+                speechCaptureActive.set(false)
+                mainHandler.post {
+                    if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(300L)
+                }
+            },
+            onError = { error ->
+                speechCaptureActive.set(false)
+                mainHandler.post {
+                    if (voiceConversationEnabled) {
+                        output.text = "Запись микрофона: $error"
+                        voiceConversationFailures++
+                        scheduleVoiceRecognitionRestart(1_000L)
+                    }
+                }
+            },
+            silenceTimeoutMs = 1_100L
+        )
+        if (!started) {
+            speechCaptureActive.set(false)
+            output.text = "Не удалось запустить AudioRecord. Повторяю попытку…"
+            scheduleVoiceRecognitionRestart(1_000L)
+        }
+    }
+
     private fun scheduleVoiceRecognitionRestart(delayMs: Long) {
         if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
         mainHandler.removeCallbacks(voiceConversationRestart)
@@ -1458,6 +1569,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceConversationEnabled = false
         voiceConversationStartPending = false
         voiceConversationAwaitingReply = false
+        if (voiceConversationGatewayMode && speechCapture.isRecording()) speechCapture.cancel()
+        activeSpeechGateway.getAndSet(null)?.close()
+        speechCaptureActive.set(false)
+        voiceConversationGatewayMode = false
         mainHandler.removeCallbacks(voiceConversationRestart)
         voiceConversationRecognizer?.let { recognizer ->
             runCatching { recognizer.cancel() }
