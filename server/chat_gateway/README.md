@@ -31,7 +31,7 @@ set -a; . server/chat_gateway/.env; set +a
 uvicorn server.chat_gateway.app.main:app --host 127.0.0.1 --port 8767
 ```
 
-Bind to loopback behind the TLS reverse proxy. Do not expose the upstream provider key, this gateway's bearer token, or any database ports in public logs or repository files.
+Bind to loopback behind the TLS reverse proxy. The reverse proxy should enforce per-client request-rate limits as well as HTTPS. Do not expose the upstream provider key, this gateway's bearer token, or any database ports in public logs or repository files.
 
 For container deployment, create `server/chat_gateway/.env` from `.env.example` and run from the repository root:
 
