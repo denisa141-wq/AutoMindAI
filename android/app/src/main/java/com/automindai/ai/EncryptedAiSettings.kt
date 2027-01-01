@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -63,6 +64,36 @@ class EncryptedAiSettings(context: Context) {
         preferences.edit().putString(QWEN_WORKSPACE_ID, value.trim()).apply()
 
     fun readQwenWorkspaceId(): String = preferences.getString(QWEN_WORKSPACE_ID, "") ?: ""
+
+    /** Persist only the bounded recent chat context under its own Android Keystore alias. */
+    fun saveConversationHistory(turns: List<ConversationTurn>) {
+        val serialized = ConversationHistoryCodec.encode(turns)
+        if (serialized == "[]") {
+            clearConversationHistory()
+            return
+        }
+        saveEncryptedSecret(
+            CHAT_HISTORY_CIPHERTEXT,
+            CHAT_HISTORY_IV,
+            CHAT_HISTORY_ALIAS,
+            serialized
+        )
+    }
+
+    /** Corrupt or unavailable Keystore data is treated as an empty context, never as a crash. */
+    fun readConversationHistory(): List<ConversationTurn> {
+        val serialized = runCatching {
+            readEncryptedSecret(CHAT_HISTORY_CIPHERTEXT, CHAT_HISTORY_IV, CHAT_HISTORY_ALIAS)
+        }.getOrDefault("")
+        return ConversationHistoryCodec.decode(serialized)
+    }
+
+    fun clearConversationHistory() {
+        preferences.edit {
+            remove(CHAT_HISTORY_CIPHERTEXT)
+            remove(CHAT_HISTORY_IV)
+        }
+    }
 
     fun readApiKey(): String {
         val ivValue = preferences.getString(KEY_IV, null) ?: return ""
@@ -126,6 +157,18 @@ class EncryptedAiSettings(context: Context) {
             GCMParameterSpec(128, Base64.decode(ivValue, Base64.NO_WRAP)))
         return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
     }
+
+    fun saveChatGatewayUrl(value: String) =
+        preferences.edit().putString(CHAT_GATEWAY_URL, value.trim().trimEnd('/')).apply()
+
+    fun readChatGatewayUrl(): String = preferences.getString(CHAT_GATEWAY_URL, "") ?: ""
+
+    /** The Chat Gateway token is independent of provider API keys and stored under its own Keystore alias. */
+    fun saveChatGatewayToken(value: String) =
+        saveEncryptedSecret(CHAT_GATEWAY_TOKEN_CIPHERTEXT, CHAT_GATEWAY_TOKEN_IV, CHAT_GATEWAY_ALIAS, value)
+
+    fun readChatGatewayToken(): String =
+        readEncryptedSecret(CHAT_GATEWAY_TOKEN_CIPHERTEXT, CHAT_GATEWAY_TOKEN_IV, CHAT_GATEWAY_ALIAS)
 
     fun saveSpeechGatewayUrl(value: String) = preferences.edit().putString(SPEECH_GATEWAY_URL, value.trim()).apply()
 
@@ -210,6 +253,10 @@ class EncryptedAiSettings(context: Context) {
         const val AVATAR_TOKEN_CIPHERTEXT = "avatar_relay_token_ciphertext"
         const val GATEWAY_TOKEN_IV = "device_gateway_token_iv"
         const val GATEWAY_TOKEN_CIPHERTEXT = "device_gateway_token_ciphertext"
+        const val CHAT_GATEWAY_ALIAS = "com.automindai.chat.gateway.aes.v1"
+        const val CHAT_GATEWAY_URL = "chat_gateway_url"
+        const val CHAT_GATEWAY_TOKEN_IV = "chat_gateway_token_iv"
+        const val CHAT_GATEWAY_TOKEN_CIPHERTEXT = "chat_gateway_token_ciphertext"
         const val SPEECH_ALIAS = "com.automindai.speech.gateway.aes.v1"
         const val SPEECH_GATEWAY_URL = "speech_gateway_url"
         const val SPEECH_TOKEN_IV = "speech_gateway_token_iv"
@@ -218,6 +265,9 @@ class EncryptedAiSettings(context: Context) {
         const val MEMORY_GATEWAY_URL = "memory_gateway_url"
         const val MEMORY_TOKEN_IV = "memory_gateway_token_iv"
         const val MEMORY_TOKEN_CIPHERTEXT = "memory_gateway_token_ciphertext"
+        const val CHAT_HISTORY_ALIAS = "com.automindai.chat.history.aes.v1"
+        const val CHAT_HISTORY_IV = "chat_history_iv"
+        const val CHAT_HISTORY_CIPHERTEXT = "chat_history_ciphertext"
         val LOCK = Any()
     }
 }

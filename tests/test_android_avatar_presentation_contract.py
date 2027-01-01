@@ -151,7 +151,11 @@ def test_android_voice_conversation_recovers_after_errors_and_preserves_manual_r
     assert "voiceConversationAwaitingReply) return" in listener
     assert "onVoiceAssistantPlaybackFinished()" in send
     assert "scheduleVoiceRecognitionRestart(1_000L)" not in send
-    assert "Проверьте текст и нажмите «Отправить»" in one_shot
+    assert "R.string.speech_gateway_transcript_review" in one_shot
+    voice_strings = (ROOT / "android/app/src/main/res/values/strings.xml").read_text(
+        encoding="utf-8"
+    )
+    assert "Проверьте текст и нажмите «Отправить»" in voice_strings
     assert "sendMessageButton?.let(::sendToAi)" not in one_shot
     assert "Проверьте текст и нажмите «Отправить»" in one_phrase
     assert "sendMessageButton?.let(::sendToAi)" not in one_phrase
@@ -255,7 +259,7 @@ def test_android_voice_conversation_recovers_when_tts_reports_an_error():
     error_end = listener.index("\n        }", error_start)
     error_callback = listener[error_start:error_end]
     finish_start = activity.index("private fun finishAssistantSpeechTurn()")
-    finish_end = activity.index("private fun stopVoiceConversation()", finish_start)
+    finish_end = activity.index("private fun stopVoiceConversation(", finish_start)
     finish = activity[finish_start:finish_end]
 
     assert "mainHandler.post" in error_callback

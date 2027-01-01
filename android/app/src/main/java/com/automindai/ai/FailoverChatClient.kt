@@ -14,7 +14,9 @@ class FailoverChatClient(
     private val cloudModel: String,
     private val cloudApiKey: String,
     private val localBaseUrl: String,
-    private val localModel: String
+    private val localModel: String,
+    private val chatGatewayBaseUrl: String = "",
+    private val chatGatewayToken: String = ""
 ) {
     fun reply(userText: String): ChatReply {
         require(userText.isNotBlank()) { "Введите сообщение." }
@@ -45,6 +47,26 @@ class FailoverChatClient(
             errors += "Локальный ИИ: не заданы URL или модель"
         }
 
+        if (chatGatewayBaseUrl.isNotBlank() && chatGatewayToken.isNotBlank()) {
+            try {
+                return ChatReply(
+                    request(
+                        chatGatewayBaseUrl,
+                        CHAT_GATEWAY_MODEL_ID,
+                        chatGatewayToken,
+                        messages,
+                        local = false,
+                        gateway = true
+                    ),
+                    "Chat Gateway"
+                )
+            } catch (error: Exception) {
+                errors += "Chat Gateway: ${describeBackendError(error, local = false)}"
+            }
+        } else if (chatGatewayBaseUrl.isNotBlank() || chatGatewayToken.isNotBlank()) {
+            errors += "Chat Gateway: не заданы URL или bearer token"
+        }
+
         if (cloudBaseUrl.isNotBlank() && cloudModel.isNotBlank() && cloudApiKey.isNotBlank()) {
             try {
                 return ChatReply(
@@ -58,6 +80,10 @@ class FailoverChatClient(
             errors += "Облако: не заданы URL, модель или API-ключ"
         }
         throw IllegalStateException(errors.joinToString("\n"))
+    }
+
+    private companion object {
+        const val CHAT_GATEWAY_MODEL_ID = "automindai-gateway"
     }
 
     private fun describeBackendError(error: Exception, local: Boolean): String {
@@ -98,19 +124,21 @@ class FailoverChatClient(
         model: String,
         apiKey: String,
         messages: JSONArray,
-        local: Boolean
+        local: Boolean,
+        gateway: Boolean = false
     ): String {
         val normalized = base.trim().trimEnd('/')
-        val endpointError = if (local) {
-            OpenAiChatEndpointPolicy.validateLocalBaseUrl(normalized)
-        } else {
-            OpenAiChatEndpointPolicy.validateCloudBaseUrl(normalized)
+        val endpointError = when {
+            local -> OpenAiChatEndpointPolicy.validateLocalBaseUrl(normalized)
+            gateway -> OpenAiChatEndpointPolicy.validateGatewayBaseUrl(normalized)
+            else -> OpenAiChatEndpointPolicy.validateCloudBaseUrl(normalized)
         }
         require(endpointError == null) { endpointError ?: "Некорректный URL backend." }
         val endpoint = if (normalized.endsWith("/chat/completions")) normalized
             else "$normalized/chat/completions"
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
+            instanceFollowRedirects = false
             connectTimeout = 8_000
             readTimeout = 45_000
             doOutput = true
