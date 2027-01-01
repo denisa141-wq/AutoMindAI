@@ -20,7 +20,7 @@
 ## Состояние Android и APK
 | Направление | Статус | Подтверждённое состояние | Оставшаяся проверка |
 |---|---|---|---|
-| Android APK | Собирается локально | `:app:assembleDebug` успешно; CMake/NDK собрал arm64-v8a и x86_64; debug APK подписан (APK Signature v2) | GitHub CI точного head PR #558, затем smoke на физическом телефоне |
+| Android APK | Собирается локально | `:app:assembleDebug` успешно; CMake/NDK собрал arm64-v8a и x86_64; debug APK 34 MB, APK Signature v2, SHA-256 `5ff4762446c83ae3050f637c0f22ad334ea66ea863fda6af8b823e7f08736eeb` | GitHub CI точного head PR #558, затем smoke на физическом телефоне |
 | Android unit tests | Пройдены локально | 204/204, без failures/errors/skipped | GitHub CI на актуальном head |
 | Android instrumentation APK | Собран | `:app:assembleDebugAndroidTest` успешно | Фактический запуск на устройстве не завершён: TCG AVD нестабилен, PackageManager пропадает, установка APK падает `freeStorage`/`Broken pipe`; тестовые методы не запускались |
 | Android lint | Пройден | `:app:lintDebug` BUILD SUCCESSFUL, 0 errors / 153 warnings (102 SetTextI18n, 36 UseKtx, остальные dependency/target/resource notices) | Устранить постепенно; это warnings, не ошибки сборки |
