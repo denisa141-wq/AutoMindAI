@@ -7,7 +7,7 @@
 - Общий renderer-neutral presentation state связывает Canvas 2D и Filament MHR; есть emotion/gaze/blink/viseme inputs, lifecycle/power policy и reviewed morph mapping. Production phoneme timestamps и live Bevy transport пока отсутствуют.
 - Безопасные части PR #560 перенесены выборочно, без копирования его устаревшего `MainActivity.kt`: voice/status strings вынесены в Android resources, placeholders локализуемы; добавлен legacy `fullBackupContent` рядом с Android 12+ `dataExtractionRules`. `allowBackup=false` сохранён; все private domains исключены.
 - Source contracts обновлены: resource ID assertions и фактические сообщения статуса аватара. Полный Python suite — 744 passed + 128 subtests.
-- Android: `testDebugUnitTest` — 204/204; `assembleDebug`, `assembleDebugAndroidTest`, `lintDebug` завершились BUILD SUCCESSFUL; lint — 0 errors / 153 warnings. Debug APK signature v2 verified, SHA-256 `3a475a2cf70e1cf497d364f04f1cd5771c8410a9efecafa4f2eaace4d4b59ffa`.
+- Android: `testDebugUnitTest` — 204/204; `assembleDebug`, `assembleDebugAndroidTest`, `lintDebug` завершились BUILD SUCCESSFUL; lint — 0 errors / 153 warnings. Debug APK signature v2 verified, 34 MB, SHA-256 `5ff4762446c83ae3050f637c0f22ad334ea66ea863fda6af8b823e7f08736eeb`.
 - Connected Android instrumentation не засчитан: TCG AVD нестабилен, PackageManager пропадает, APK install завершался `freeStorage`/`Broken pipe`; ни один instrumentation assertion не запускался.
 
 ## 2027-01-01 — Backend Gateway
