@@ -28,7 +28,6 @@ import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.ai.QwenModelDownload
-import com.automindai.ai.GgufModelPolicy
 import com.automindai.ai.QwenDownloadPresentation
 import com.automindai.ai.Qwen4ProviderProfile
 import com.automindai.ai.OpenAiChatEndpointPolicy
@@ -43,8 +42,6 @@ import com.automindai.runtime.AndroidHardwareCollector
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.AndroidAvatarMode
 import com.automindai.avatar.MhrAvatar3DView
-import com.automindai.BevyAvatarActivity
-import com.automindai.avatar.MhrAvatarModelPolicy
 import com.automindai.ecu.EcuBinaryInspectorActivity
 import com.automindai.network.DeviceNetworkActivity
 import com.automindai.storage.PhoneStorageActivity
@@ -76,7 +73,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val modelUnloadScheduled = AtomicBoolean(false)
     // Coalesce the periodic DownloadManager status poll; never query it on the UI thread.
     private val qwenStatusRefreshScheduled = AtomicBoolean(false)
-    private val automaticQwenProvisioningAttempted = AtomicBoolean(false)
     private data class PendingModelProfile(
         val profile: AndroidRuntimeProfile,
         val availableRamMb: Long,
@@ -518,19 +514,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 6, 0, 2)
         }
         assistant.addView(avatarPresentationStatus)
-        label(assistant, "2D — фотография; при речи используется лёгкая 2D-анимация рта. 3D — настоящая MHR-модель с 126 костями, 117 исходными morph targets и добавленными глазными мешами; это отдельный Filament-рендерер, не GIF. При нехватке ресурсов остаётся 2D.", 12f, muted)
         action(assistant, "Проверить Bevy 3D (эксперимент, Rust)") {
             val bevyLibrary = java.io.File(
                 applicationInfo.nativeLibraryDir,
                 "libautomindai_bevy_mhr_preview.so"
             )
             if (!bevyLibrary.isFile) {
-                output.text = "Экспериментальный Bevy-рендерер пока не собран для этого APK. Основной Filament MHR 3D-аватар работает независимо."
+                output.text = "Экспериментальный Bevy-рендерер ещё не включён в этот APK. Основной Filament MHR 3D-аватар продолжает работать независимо."
                 return@action
             }
             startActivity(Intent(this@MainActivity, BevyAvatarActivity::class.java))
         }
-        label(assistant, "Bevy — отдельный экспериментальный Rust-экран. Основной Filament MHR 3D-аватар и 2D-фотография остаются независимыми режимами.", 12f, muted)
+        label(assistant, "Bevy — отдельный тестовый Rust-экран. Он запускается только при наличии встроенной native-библиотеки; основной Filament MHR-аватар остаётся независимым режимом.", 12f, muted)
+        label(assistant, "2D — фотографический портрет. 3D — настоящая MHR-модель с 126 костями и родными facial morph targets. При нехватке графики, памяти или при ошибке рендера приложение автоматически остаётся в 2D.", 12f, muted)
         emotionStatus = TextView(this).apply {
             text = "Оценка настроения: ожидаю сообщение"
             textSize = 12f
@@ -732,18 +728,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             12f, muted
         )
         label(settingsContent, "Встроенная локальная модель Qwen3 0.6B", 14f, white, true)
-        label(
-            settingsContent,
-            "Qwen3 автоматически загружается при первом запуске только по Wi-Fi. Загрузка и проверенная установка требуют около 1,4 ГБ свободного места; после установки локальный диалог работает без интернета.",
-            12f, muted
-        )
         val qwenStatus = TextView(this).apply {
             setTextColor(muted)
             textSize = 12f
         }
         qwenStatusView = qwenStatus
         settingsContent.addView(qwenStatus)
-        qwenDownloadButton = action(settingsContent, "Загрузить Qwen3 вручную") {
+        qwenDownloadButton = action(settingsContent, "Установить Qwen3 0.6B (около 610 МБ)") {
             when (QwenModelDownload.snapshot(this).state) {
                 QwenModelDownload.STATE_QUEUED -> {
                     AlertDialog.Builder(this)
@@ -1248,14 +1239,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             profile.tier != com.automindai.runtime.AndroidPerformanceTier.MINIMAL &&
             !severeThermal
         if (canAttempt3D) {
-            val highDetailDevice = MhrAvatarModelPolicy.selectAsset(
-                totalRamMb = hardware.totalRamMb,
-                availableRamMb = hardware.availableRamMb,
-                logicalCpuCores = hardware.logicalCpuCores,
-                batterySaverEnabled = hardware.batterySaverEnabled,
-                thermalConstrained = severeThermal
-            )
-            val assetPath = highDetailDevice
+            // LOD3 is the lowest exported tier that preserves the sculpted
+            // facial contours. Do not select the ultra-coarse LOD6 as a "3D"
+            // face; constrained devices remain on the 2D portrait instead.
+            val assetPath = "avatar/mhr_mobile_lod3.glb"
             if (avatar3DRequestedAsset != assetPath) {
                 avatar3DRequestedAsset = assetPath
                 mhrAvatar3DView?.loadModel(assetPath)
@@ -1335,44 +1322,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    /**
-     * First-launch offline model provisioning. DownloadManager is restricted to Wi-Fi;
-     * the verified installer removes its staging copy after committing the private GGUF.
-     * FAILED/CANCELLED states are not silently retried: the user can explicitly retry.
-     */
-    private fun maybeStartAutomaticQwenProvisioning() {
-        if (!automaticQwenProvisioningAttempted.compareAndSet(false, true)) return
-        try {
-            modelLifecycleExecutor.execute {
-                try {
-                    if (isFinishing || isDestroyed || QwenModelDownload.isInstalled(applicationContext)) return@execute
-                    val legacyModel = java.io.File(filesDir, "models/automindai.gguf")
-                    if (legacyModel.isFile && GgufModelPolicy.hasValidHeader(legacyModel)) return@execute
-                    val snapshot = QwenModelDownload.snapshot(applicationContext)
-                    if (snapshot.state != QwenModelDownload.STATE_IDLE) return@execute
-
-                    val available = android.os.StatFs(filesDir.absolutePath).availableBytes
-                    if (!QwenModelDownload.hasEnoughFreeBytesToDownload(available)) {
-                        val message = "Освободите не менее 1,4 ГБ для автоматической установки Qwen3."
-                        getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE).edit()
-                            .putString(QwenModelDownload.KEY_ERROR, message).commit()
-                        mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
-                        return@execute
-                    }
-                    QwenModelDownload.enqueue(applicationContext)
-                    mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
-                } catch (error: Exception) {
-                    val message = error.message ?: "Не удалось запустить автоматическую загрузку Qwen3."
-                    getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE).edit()
-                        .putString(QwenModelDownload.KEY_ERROR, message).commit()
-                    mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
-                }
-            }
-        } catch (_: RejectedExecutionException) {
-            automaticQwenProvisioningAttempted.set(false)
-        }
-    }
-
     private fun refreshQwenDownloadStatus() {
         if (qwenStatusView == null || !qwenStatusRefreshScheduled.compareAndSet(false, true)) return
         try {
@@ -1427,7 +1376,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         mhrAvatar3DView?.setRenderingEnabled(activeAvatar3D)
         mainHandler.removeCallbacks(qwenStatusRefresh)
         mainHandler.post(qwenStatusRefresh)
-        maybeStartAutomaticQwenProvisioning()
     }
 
     override fun onStop() {

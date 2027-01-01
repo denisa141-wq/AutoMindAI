@@ -53,10 +53,8 @@ def remove_exact_duplicate_shape_keys(mesh):
             raise RuntimeError(
                 f"Shape key {key.name} differs from {base_name}: max delta {max_delta}"
             )
-        removed_name = key.name
         mesh.shape_key_remove(key)
-        # Blender invalidates the removed ShapeKey RNA handle immediately.
-        removed.append({"name": removed_name, "duplicate_of": base_name, "max_delta": max_delta})
+        removed.append({"name": key.name, "duplicate_of": base_name, "max_delta": max_delta})
     names = [block.name for block in mesh.data.shape_keys.key_blocks if block.name != "Basis"]
     expected = [f"shape_{index}" for index in range(117)]
     if names != expected:
@@ -78,7 +76,7 @@ def make_material(name, color, roughness, metallic=0.0):
 
 def append_uv_sphere(vertices, faces, materials, face_materials, vertex_groups,
                      center, radii, material_index, group_name,
-                     segments=24, rings=16):
+                     segments=32, rings=20):
     """Append a smooth ellipsoid in MHR armature-local centimetre units.
 
     MHR's local axes are X lateral, Y vertical and +Z anterior (face-forward).
@@ -117,7 +115,7 @@ def add_eye_assemblies(rig):
     material_list = [
         make_material("AutoMindAI_Eye_Sclera", (0.91, 0.91, 0.88), 0.28),
         make_material("AutoMindAI_Eye_LimbalRing", (0.16, 0.24, 0.31), 0.32),
-        make_material("AutoMindAI_Eye_Iris_GreyBlue", (0.27, 0.43, 0.53), 0.24),
+        make_material("AutoMindAI_Eye_Iris_GreyBlue", (0.561, 0.686, 0.769), 0.24),
         make_material("AutoMindAI_Eye_Pupil", (0.012, 0.018, 0.026), 0.18),
         make_material("AutoMindAI_Eye_CornealHighlight", (0.96, 0.98, 1.0), 0.08),
     ]
@@ -135,11 +133,14 @@ def add_eye_assemblies(rig):
         # now expressed relative to the actual MHR eye-bone pivot, not the old
         # procedural head's origin.
         components = [
-            ("sclera", (1.30, 0.90, 0.86), (0.0, 0.0, 0.00), 0),
-            ("limbal_ring", (0.56, 0.56, 0.105), (0.0, 0.0, 0.80), 1),
-            ("iris", (0.49, 0.49, 0.12), (0.0, 0.0, 0.84), 2),
-            ("pupil", (0.17, 0.19, 0.075), (0.0, 0.0, 0.93), 3),
-            ("catchlight", (0.075, 0.10, 0.045), (-0.15, 0.17, 0.98), 4),
+            # Eye pivot to front skin surface is 1.54 cm (measured by a
+            # BVH ray against the original LOD3 mesh). The sclera is moved
+            # forward so its anterior cap clears the sculpted eye opening.
+            ("sclera", (1.30, 0.90, 0.86), (0.0, 0.0, 1.18), 0),
+            ("limbal_ring", (0.56, 0.56, 0.105), (0.0, 0.0, 2.04), 1),
+            ("iris", (0.49, 0.49, 0.12), (0.0, 0.0, 2.05), 2),
+            ("pupil", (0.17, 0.19, 0.075), (0.0, 0.0, 2.15), 3),
+            ("catchlight", (0.075, 0.10, 0.045), (-0.15, 0.17, 2.20), 4),
         ]
         for component_name, radii, offset, material_index in components:
             local_center = center + Vector(offset)
@@ -196,7 +197,7 @@ def add_eye_assemblies(rig):
 def render_review(mesh, rig, eye_obj, output_path: Path):
     """Write quick front/back inspection renders for the MHR eye placement."""
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE"
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.render.resolution_x = 768
     scene.render.resolution_y = 768
     scene.render.resolution_percentage = 100
@@ -209,27 +210,22 @@ def render_review(mesh, rig, eye_obj, output_path: Path):
 
     if not mesh.data.materials:
         mesh.data.materials.append(
-            make_material("AutoMindAI_MHR_Preview_Skin", (0.58, 0.45, 0.40), 0.58)
+            make_material("AutoMindAI_MHR_Preview_Skin", (0.64, 0.47, 0.42), 0.62)
         )
 
-    eye_bones = [rig.data.bones.get(name) for name in ("l_eye", "r_eye")]
-    if any(bone is None for bone in eye_bones):
-        raise RuntimeError("Both MHR eye bones are required for preview rendering")
-    target_local = (eye_bones[0].head_local + eye_bones[1].head_local) * 0.5
-    target = rig.matrix_world @ target_local
-    bpy.ops.object.camera_add(location=target + Vector((0.0, 0.0, 28.0)))
+    target = Vector((0.0, 0.0, 1.63))
+    bpy.ops.object.camera_add(location=(0.0, -1.60, 1.63))
     camera = bpy.context.object
     camera.name = "MHR_EyeReview_Camera"
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 32.0
+    camera.data.ortho_scale = 0.24
     scene.camera = camera
 
     lights = []
-    for offset, energy, size in [
-        ((-12.0, 8.0, 18.0), 520, 8.0),
-        ((10.0, -6.0, 14.0), 260, 7.0),
+    for location, energy, size in [
+        ((-0.45, -0.9, 2.0), 520, 0.8),
+        ((0.55, -0.65, 1.75), 90, 0.7),
     ]:
-        location = target + Vector(offset)
         bpy.ops.object.light_add(type="AREA", location=location)
         light = bpy.context.object
         light.data.energy = energy
@@ -238,11 +234,11 @@ def render_review(mesh, rig, eye_obj, output_path: Path):
         lights.append(light)
 
     images = []
-    for view_name, forward in (("front", 1.0), ("back", -1.0)):
-        camera.location = target + Vector((0.0, 0.0, 28.0 * forward))
+    for view_name, camera_y in (("from_minus_y", -1.60), ("from_plus_y", 1.60)):
+        camera.location = (0.0, camera_y, 1.63)
         camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
-        for light, offset in zip(lights, [(-12.0, 8.0, 18.0), (10.0, -6.0, 14.0)]):
-            light.location = target + Vector((offset[0], offset[1], offset[2] * forward))
+        for light, (x, y, z) in zip(lights, [(-0.45, camera_y * 0.6, 2.0), (0.55, camera_y * 0.4, 1.75)]):
+            light.location = (x, y, z)
             light.rotation_euler = (target - light.location).to_track_quat("-Z", "Y").to_euler()
         image_path = output_path.with_name(f"{output_path.stem}_{view_name}.png")
         scene.render.filepath = str(image_path)
@@ -289,7 +285,7 @@ def main():
         raise RuntimeError(f"Expected 117 MHR shape keys, got {len(morph_names)}")
 
     if len(body.data.materials) == 0:
-        skin = make_material("AutoMindAI_MHR_Preview_NeutralSkin", (0.58, 0.45, 0.40), 0.58)
+        skin = make_material("AutoMindAI_MHR_Preview_NeutralSkin", (0.64, 0.47, 0.42), 0.62)
         body.data.materials.append(skin)
 
     eyes, eye_report = add_eye_assemblies(rig)
@@ -317,12 +313,19 @@ def main():
     if "FINISHED" not in result or not output.is_file() or output.stat().st_size <= 0:
         raise RuntimeError(f"glTF export failed: {result}")
 
+    repo_root = Path(__file__).resolve().parents[1]
+    def report_path(value: Path) -> str:
+        try:
+            return value.relative_to(repo_root).as_posix()
+        except ValueError:
+            return value.name
+
     report = {
         "schema_version": 1,
         "status": "MOBILE_MHR_WITH_EYE_ASSEMBLIES_EXPORTED",
-        "source_fbx": str(source),
+        "source_fbx": report_path(source),
         "source_fbx_sha256": source_hash,
-        "output_glb": str(output),
+        "output_glb": report_path(output),
         "output_glb_sha256": sha256(output),
         "output_bytes": output.stat().st_size,
         "blender_version": bpy.app.version_string,
@@ -340,7 +343,7 @@ def main():
         "eye_meshes_attached_to": ["l_eye", "r_eye"],
         "eye_material_identity_color": "#8FAFC4",
         "no_animation_clips_exported": True,
-        "review_renders": review_images,
+        "review_renders": [Path(item).name for item in review_images],
         "limitations": [
             "The original MHR FBX body mesh is retained; no source vertices or skin weights are transferred.",
             "Nose, eyelid contours, lips, jaw and ears remain the sculpted continuous MHR body mesh.",

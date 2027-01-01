@@ -34,7 +34,25 @@ fn assert_mhr_contract(relative_path: &str) {
         .expect("MHR skin joints missing");
     assert_eq!(joints.len(), 126, "MHR rig bone count changed");
 
-    let primitive = &gltf["meshes"][0]["primitives"][0];
+    // LOD3 inserts a separate eye-assembly mesh before the MHR body mesh.
+    // Locate the body by its native 117 morph targets rather than assuming
+    // that the body is always meshes[0].
+    let meshes = gltf["meshes"].as_array().expect("MHR meshes missing");
+    let body_meshes: Vec<_> = meshes
+        .iter()
+        .filter(|mesh| {
+            let target_count = mesh["primitives"][0]["targets"].as_array().map(Vec::len);
+            let target_name_count = mesh["extras"]["targetNames"].as_array().map(Vec::len);
+            target_count == Some(117) && target_name_count == Some(117)
+        })
+        .collect();
+    assert_eq!(
+        body_meshes.len(),
+        1,
+        "expected one MHR body mesh with 117 morph targets"
+    );
+    let body_mesh = body_meshes[0];
+    let primitive = &body_mesh["primitives"][0];
     let targets = primitive["targets"]
         .as_array()
         .expect("MHR morph targets missing");
@@ -63,7 +81,7 @@ fn assert_mhr_contract(relative_path: &str) {
         Some(0.0)
     );
 
-    let names = gltf["meshes"][0]["extras"]["targetNames"]
+    let names = body_mesh["extras"]["targetNames"]
         .as_array()
         .expect("MHR morph target names missing");
     assert_eq!(names.len(), 117);

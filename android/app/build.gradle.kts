@@ -133,8 +133,10 @@ dependencies {
     testImplementation("org.json:json:20261213")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("androidx.documentfile:documentfile:1.0.1")
-    // Bevy's optional GameActivity superclass is not declared as a transitive AppCompat dependency.
+    // GameActivity 4.4.0 declares AppCompatActivity as its superclass in its AAR,
+    // but does not publish AppCompat as a Maven transitive dependency.
     implementation("androidx.appcompat:appcompat:1.8.0")
+    // Optional Bevy/Rust avatar preview Activity; the main Kotlin/Filament screen remains the fallback.
     implementation("androidx.games:games-activity:4.4.0")
     // Native Android 3D avatar renderer. The GLB assets keep the canonical
     // Meta MHR skeleton, skin weights and native facial morph targets.

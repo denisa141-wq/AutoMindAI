@@ -2,9 +2,9 @@ package com.automindai.avatar;
 
 import android.content.Context;
 import android.graphics.PixelFormat;
-import android.opengl.GLES30;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.AttributeSet;
 import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
@@ -28,9 +28,8 @@ import java.nio.ByteOrder;
 /**
  * Native 3D renderer for the supplied Meta MHR avatar.
  *
- * The view intentionally uses the project's original MHR GLB exports:
- * - lod6: compact renderer for balanced/low-memory supported phones.
- * - lod3: higher-detail renderer for stronger phones.
+ * The view uses the calibrated mobile MHR LOD3 GLB. Devices that cannot
+ * support the renderer stay on the native 2D portrait fallback.
  *
  * Facial shape keys retain their native shape_0..shape_116 names. In the
  * reviewed mapping, MHR jawDrop / jawOpen is shape_69 (coefficient index 24).
@@ -47,11 +46,11 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
 
     private static boolean filamentInitialized;
 
-    private final SurfaceView surfaceView;
+    private final AvatarSurfaceView surfaceView;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Listener listener;
-    // Hardware admission must explicitly request a model; do not allocate a Filament
-    // engine just because a SurfaceView was attached on a low-memory/thermal device.
+    // Hardware admission in MainActivity must explicitly select an asset.
+    // Attaching the view alone never starts a GPU-heavy renderer.
     private String requestedModel = "";
     private String loadedModel;
     private ModelViewer viewer;
@@ -67,14 +66,30 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     private float[] morphWeights;
     private String failureDetail = "";
 
+    public MhrAvatar3DView(Context context) {
+        this(context, null, 0, null);
+    }
+
+    public MhrAvatar3DView(Context context, AttributeSet attrs) {
+        this(context, attrs, 0, null);
+    }
+
+    public MhrAvatar3DView(Context context, AttributeSet attrs, int defStyleAttr) {
+        this(context, attrs, defStyleAttr, null);
+    }
+
     public MhrAvatar3DView(Context context, Listener listener) {
-        super(context);
+        this(context, null, 0, listener);
+    }
+
+    public MhrAvatar3DView(Context context, AttributeSet attrs, int defStyleAttr, Listener listener) {
+        super(context, attrs, defStyleAttr);
         this.listener = listener;
         setClipChildren(true);
         setClipToPadding(true);
         setBackgroundColor(0xff111a26);
 
-        surfaceView = new SurfaceView(context);
+        surfaceView = new AvatarSurfaceView(context);
         surfaceView.setZOrderOnTop(false);
         surfaceView.getHolder().setFormat(PixelFormat.OPAQUE);
         addView(surfaceView, new FrameLayout.LayoutParams(
@@ -214,6 +229,9 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
                 ModelViewer active = viewer;
                 if (active == null) return false;
                 active.onTouchEvent(event);
+                if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                    view.performClick();
+                }
                 return true;
             });
 
@@ -262,6 +280,18 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
             fail("Ошибка загрузчика GLB: " + safeMessage(error));
         } catch (OutOfMemoryError error) {
             fail("Недостаточно памяти для загрузки MHR 3D.");
+        }
+    }
+
+    private static final class AvatarSurfaceView extends SurfaceView {
+        AvatarSurfaceView(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
         }
     }
 

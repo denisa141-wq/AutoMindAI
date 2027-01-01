@@ -1,18 +1,17 @@
 {
-  "schema_version": 1,
-  "status": "MOBILE_MHR_WITH_EYE_ASSEMBLIES_EXPORTED",
-  "source_fbx": "/mnt/workspace/AutoMindAI-phone-build/Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod6.fbx",
+  "status": "PREVIEW_EXPORTED",
+  "source_fbx": "Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod6.fbx",
   "source_fbx_sha256": "a2b26d205bfc4664079f43b4d722b7923124cfbbd0476e972ed45fb2ff5b6c72",
-  "output_glb": "/mnt/workspace/AutoMindAI-phone-build/android/app/src/main/assets/avatar/mhr_mobile_lod6.glb",
-  "output_glb_sha256": "6f790aba8edd46ae00ca68f87400741d55075991f3e021377e3988b2bd2ab53a",
-  "output_bytes": 2529004,
-  "blender_version": "3.0.1",
-  "body_mesh_name": "body_mesh",
-  "body_mesh_vertex_count": 595,
-  "body_mesh_polygon_count": 1186,
+  "output_glb": "android/app/src/main/assets/avatar/mhr_mobile_lod6.glb",
+  "output_glb_sha256": "6b7bb339ec8b0396532adb81c7273e0a3c2a2d8773b4e6448e0423f3440a1c27",
+  "output_bytes": 1521640,
+  "blender_version": "4.2.23 LTS",
+  "mesh_name": "body_mesh",
+  "vertex_count": 595,
+  "polygon_count": 1186,
   "bone_count": 126,
-  "mhr_morph_target_count": 117,
-  "mhr_morph_target_names": [
+  "unique_morph_target_count": 117,
+  "morph_target_names": [
     "shape_0",
     "shape_1",
     "shape_2",
@@ -131,207 +130,607 @@
     "shape_115",
     "shape_116"
   ],
-  "body_mesh_source_geometry_modified": false,
-  "eye_object_name": "AutoMindAI_MHR_Eye_Assemblies",
-  "eye_object_vertex_count": 4080,
-  "eye_object_polygon_count": 3840,
-  "eye_components": [
+  "morph_target_deltas_vs_basis": [
     {
-      "side": "l",
-      "bone": "l_eye",
-      "component": "sclera",
-      "vertex_start": 0,
-      "vertex_end": 408,
-      "material": "AutoMindAI_Eye_Sclera",
-      "center_armature_local": [
-        3.208,
-        162.532013,
-        10.533006
-      ],
-      "radii_armature_local": [
-        1.3,
-        0.9,
-        0.86
-      ]
+      "name": "shape_0",
+      "max_basis_delta": 3.2168673242847485,
+      "changed_vertices": 282
     },
     {
-      "side": "l",
-      "bone": "l_eye",
-      "component": "limbal_ring",
-      "vertex_start": 408,
-      "vertex_end": 816,
-      "material": "AutoMindAI_Eye_LimbalRing",
-      "center_armature_local": [
-        3.208,
-        162.532013,
-        11.333006
-      ],
-      "radii_armature_local": [
-        0.56,
-        0.56,
-        0.105
-      ]
+      "name": "shape_1",
+      "max_basis_delta": 1.05696225369671,
+      "changed_vertices": 282
     },
     {
-      "side": "l",
-      "bone": "l_eye",
-      "component": "iris",
-      "vertex_start": 816,
-      "vertex_end": 1224,
-      "material": "AutoMindAI_Eye_Iris_GreyBlue",
-      "center_armature_local": [
-        3.208,
-        162.532013,
-        11.373006
-      ],
-      "radii_armature_local": [
-        0.49,
-        0.49,
-        0.12
-      ]
+      "name": "shape_2",
+      "max_basis_delta": 0.8563837205407752,
+      "changed_vertices": 280
     },
     {
-      "side": "l",
-      "bone": "l_eye",
-      "component": "pupil",
-      "vertex_start": 1224,
-      "vertex_end": 1632,
-      "material": "AutoMindAI_Eye_Pupil",
-      "center_armature_local": [
-        3.208,
-        162.532013,
-        11.463006
-      ],
-      "radii_armature_local": [
-        0.17,
-        0.19,
-        0.075
-      ]
+      "name": "shape_3",
+      "max_basis_delta": 0.3878345815936158,
+      "changed_vertices": 280
     },
     {
-      "side": "l",
-      "bone": "l_eye",
-      "component": "catchlight",
-      "vertex_start": 1632,
-      "vertex_end": 2040,
-      "material": "AutoMindAI_Eye_CornealHighlight",
-      "center_armature_local": [
-        3.058,
-        162.702011,
-        11.513006
-      ],
-      "radii_armature_local": [
-        0.075,
-        0.1,
-        0.045
-      ]
+      "name": "shape_4",
+      "max_basis_delta": 0.4005795777298202,
+      "changed_vertices": 280
     },
     {
-      "side": "r",
-      "bone": "r_eye",
-      "component": "sclera",
-      "vertex_start": 2040,
-      "vertex_end": 2448,
-      "material": "AutoMindAI_Eye_Sclera",
-      "center_armature_local": [
-        -3.207805,
-        162.532013,
-        10.532653
-      ],
-      "radii_armature_local": [
-        1.3,
-        0.9,
-        0.86
-      ]
+      "name": "shape_5",
+      "max_basis_delta": 0.45892913567118115,
+      "changed_vertices": 280
     },
     {
-      "side": "r",
-      "bone": "r_eye",
-      "component": "limbal_ring",
-      "vertex_start": 2448,
-      "vertex_end": 2856,
-      "material": "AutoMindAI_Eye_LimbalRing",
-      "center_armature_local": [
-        -3.207805,
-        162.532013,
-        11.332653
-      ],
-      "radii_armature_local": [
-        0.56,
-        0.56,
-        0.105
-      ]
+      "name": "shape_6",
+      "max_basis_delta": 0.26639610624997956,
+      "changed_vertices": 280
     },
     {
-      "side": "r",
-      "bone": "r_eye",
-      "component": "iris",
-      "vertex_start": 2856,
-      "vertex_end": 3264,
-      "material": "AutoMindAI_Eye_Iris_GreyBlue",
-      "center_armature_local": [
-        -3.207805,
-        162.532013,
-        11.372653
-      ],
-      "radii_armature_local": [
-        0.49,
-        0.49,
-        0.12
-      ]
+      "name": "shape_7",
+      "max_basis_delta": 0.35773731341287435,
+      "changed_vertices": 278
     },
     {
-      "side": "r",
-      "bone": "r_eye",
-      "component": "pupil",
-      "vertex_start": 3264,
-      "vertex_end": 3672,
-      "material": "AutoMindAI_Eye_Pupil",
-      "center_armature_local": [
-        -3.207805,
-        162.532013,
-        11.462653
-      ],
-      "radii_armature_local": [
-        0.17,
-        0.19,
-        0.075
-      ]
+      "name": "shape_8",
+      "max_basis_delta": 0.20351993756201237,
+      "changed_vertices": 280
     },
     {
-      "side": "r",
-      "bone": "r_eye",
-      "component": "catchlight",
-      "vertex_start": 3672,
-      "vertex_end": 4080,
-      "material": "AutoMindAI_Eye_CornealHighlight",
-      "center_armature_local": [
-        -3.357805,
-        162.702011,
-        11.512653
-      ],
-      "radii_armature_local": [
-        0.075,
-        0.1,
-        0.045
-      ]
+      "name": "shape_9",
+      "max_basis_delta": 0.1779803111138978,
+      "changed_vertices": 280
+    },
+    {
+      "name": "shape_10",
+      "max_basis_delta": 0.13306934707235737,
+      "changed_vertices": 276
+    },
+    {
+      "name": "shape_11",
+      "max_basis_delta": 0.37068451351351683,
+      "changed_vertices": 278
+    },
+    {
+      "name": "shape_12",
+      "max_basis_delta": 0.14096392743236227,
+      "changed_vertices": 278
+    },
+    {
+      "name": "shape_13",
+      "max_basis_delta": 0.29249987911995046,
+      "changed_vertices": 276
+    },
+    {
+      "name": "shape_14",
+      "max_basis_delta": 0.1541842648766829,
+      "changed_vertices": 278
+    },
+    {
+      "name": "shape_15",
+      "max_basis_delta": 0.222005512242565,
+      "changed_vertices": 278
+    },
+    {
+      "name": "shape_16",
+      "max_basis_delta": 0.09980811833570791,
+      "changed_vertices": 278
+    },
+    {
+      "name": "shape_17",
+      "max_basis_delta": 0.117036938805172,
+      "changed_vertices": 278
+    },
+    {
+      "name": "shape_18",
+      "max_basis_delta": 0.09803436273549399,
+      "changed_vertices": 278
+    },
+    {
+      "name": "shape_19",
+      "max_basis_delta": 0.09316095743363051,
+      "changed_vertices": 280
+    },
+    {
+      "name": "shape_20",
+      "max_basis_delta": 0.9806693582367112,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_21",
+      "max_basis_delta": 0.5681891989499492,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_22",
+      "max_basis_delta": 0.31942059039405407,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_23",
+      "max_basis_delta": 0.39199788593584706,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_24",
+      "max_basis_delta": 0.25953305560465145,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_25",
+      "max_basis_delta": 0.28656106609455817,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_26",
+      "max_basis_delta": 0.2396433113680007,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_27",
+      "max_basis_delta": 0.19527080329221883,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_28",
+      "max_basis_delta": 0.18486351737618417,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_29",
+      "max_basis_delta": 0.1739996428229314,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_30",
+      "max_basis_delta": 0.18288907361371795,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_31",
+      "max_basis_delta": 0.19872366872490801,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_32",
+      "max_basis_delta": 0.15052692627592976,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_33",
+      "max_basis_delta": 0.11215992283947465,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_34",
+      "max_basis_delta": 0.1668892537596373,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_35",
+      "max_basis_delta": 0.15967304326665205,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_36",
+      "max_basis_delta": 0.1297054011309653,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_37",
+      "max_basis_delta": 0.14204349123570698,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_38",
+      "max_basis_delta": 0.1239069256516182,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_39",
+      "max_basis_delta": 0.0970151288658342,
+      "changed_vertices": 163
+    },
+    {
+      "name": "shape_40",
+      "max_basis_delta": 0.23560235948004382,
+      "changed_vertices": 212
+    },
+    {
+      "name": "shape_41",
+      "max_basis_delta": 0.11590472442379741,
+      "changed_vertices": 212
+    },
+    {
+      "name": "shape_42",
+      "max_basis_delta": 0.06901999623302327,
+      "changed_vertices": 210
+    },
+    {
+      "name": "shape_43",
+      "max_basis_delta": 0.05544857616159714,
+      "changed_vertices": 212
+    },
+    {
+      "name": "shape_44",
+      "max_basis_delta": 0.05363679938507881,
+      "changed_vertices": 212
+    },
+    {
+      "name": "shape_45",
+      "max_basis_delta": 0.9461060416874528,
+      "changed_vertices": 77
+    },
+    {
+      "name": "shape_46",
+      "max_basis_delta": 0.9461058841875345,
+      "changed_vertices": 78
+    },
+    {
+      "name": "shape_47",
+      "max_basis_delta": 1.053212573317543,
+      "changed_vertices": 111
+    },
+    {
+      "name": "shape_48",
+      "max_basis_delta": 1.0448473970662742,
+      "changed_vertices": 111
+    },
+    {
+      "name": "shape_49",
+      "max_basis_delta": 0.7282492506039407,
+      "changed_vertices": 124
+    },
+    {
+      "name": "shape_50",
+      "max_basis_delta": 0.7282491534112278,
+      "changed_vertices": 124
+    },
+    {
+      "name": "shape_51",
+      "max_basis_delta": 0.5350624371185373,
+      "changed_vertices": 102
+    },
+    {
+      "name": "shape_52",
+      "max_basis_delta": 0.5437124102989304,
+      "changed_vertices": 99
+    },
+    {
+      "name": "shape_53",
+      "max_basis_delta": 1.0124402285766312,
+      "changed_vertices": 43
+    },
+    {
+      "name": "shape_54",
+      "max_basis_delta": 0.6041005697277549,
+      "changed_vertices": 54
+    },
+    {
+      "name": "shape_55",
+      "max_basis_delta": 1.2899174831487277,
+      "changed_vertices": 107
+    },
+    {
+      "name": "shape_56",
+      "max_basis_delta": 1.2900169769175418,
+      "changed_vertices": 107
+    },
+    {
+      "name": "shape_57",
+      "max_basis_delta": 0.9521713779815901,
+      "changed_vertices": 122
+    },
+    {
+      "name": "shape_58",
+      "max_basis_delta": 0.9428027319362616,
+      "changed_vertices": 122
+    },
+    {
+      "name": "shape_59",
+      "max_basis_delta": 1.061373307403945,
+      "changed_vertices": 42
+    },
+    {
+      "name": "shape_60",
+      "max_basis_delta": 1.0986328502231169,
+      "changed_vertices": 39
+    },
+    {
+      "name": "shape_61",
+      "max_basis_delta": 0.3307470563370465,
+      "changed_vertices": 54
+    },
+    {
+      "name": "shape_62",
+      "max_basis_delta": 0.2665096078963784,
+      "changed_vertices": 49
+    },
+    {
+      "name": "shape_63",
+      "max_basis_delta": 0.26591589895697415,
+      "changed_vertices": 49
+    },
+    {
+      "name": "shape_64",
+      "max_basis_delta": 0.3310391132663579,
+      "changed_vertices": 51
+    },
+    {
+      "name": "shape_65",
+      "max_basis_delta": 0.7592364990956173,
+      "changed_vertices": 46
+    },
+    {
+      "name": "shape_66",
+      "max_basis_delta": 0.7483631695486928,
+      "changed_vertices": 49
+    },
+    {
+      "name": "shape_67",
+      "max_basis_delta": 0.8292051109953273,
+      "changed_vertices": 79
+    },
+    {
+      "name": "shape_68",
+      "max_basis_delta": 0.8415185979106486,
+      "changed_vertices": 80
+    },
+    {
+      "name": "shape_69",
+      "max_basis_delta": 3.9595497759046805,
+      "changed_vertices": 131
+    },
+    {
+      "name": "shape_70",
+      "max_basis_delta": 0.8681768839074947,
+      "changed_vertices": 153
+    },
+    {
+      "name": "shape_71",
+      "max_basis_delta": 0.8555483825898214,
+      "changed_vertices": 153
+    },
+    {
+      "name": "shape_72",
+      "max_basis_delta": 1.052376578265704,
+      "changed_vertices": 153
+    },
+    {
+      "name": "shape_73",
+      "max_basis_delta": 0.445336408140628,
+      "changed_vertices": 120
+    },
+    {
+      "name": "shape_74",
+      "max_basis_delta": 0.45967055628582953,
+      "changed_vertices": 120
+    },
+    {
+      "name": "shape_75",
+      "max_basis_delta": 0.5742834567247489,
+      "changed_vertices": 59
+    },
+    {
+      "name": "shape_76",
+      "max_basis_delta": 0.5546057063227358,
+      "changed_vertices": 61
+    },
+    {
+      "name": "shape_77",
+      "max_basis_delta": 1.846899397764728,
+      "changed_vertices": 122
+    },
+    {
+      "name": "shape_78",
+      "max_basis_delta": 1.857729672702283,
+      "changed_vertices": 121
+    },
+    {
+      "name": "shape_79",
+      "max_basis_delta": 0.8582191563510134,
+      "changed_vertices": 48
+    },
+    {
+      "name": "shape_80",
+      "max_basis_delta": 0.7930387954666862,
+      "changed_vertices": 80
+    },
+    {
+      "name": "shape_81",
+      "max_basis_delta": 0.8764063047873891,
+      "changed_vertices": 48
+    },
+    {
+      "name": "shape_82",
+      "max_basis_delta": 0.7954116268624422,
+      "changed_vertices": 78
+    },
+    {
+      "name": "shape_83",
+      "max_basis_delta": 0.32425638671240314,
+      "changed_vertices": 121
+    },
+    {
+      "name": "shape_84",
+      "max_basis_delta": 0.3189910298696063,
+      "changed_vertices": 121
+    },
+    {
+      "name": "shape_85",
+      "max_basis_delta": 1.594720850955899,
+      "changed_vertices": 66
+    },
+    {
+      "name": "shape_86",
+      "max_basis_delta": 1.600233503528699,
+      "changed_vertices": 65
+    },
+    {
+      "name": "shape_87",
+      "max_basis_delta": 1.0904614396949583,
+      "changed_vertices": 122
+    },
+    {
+      "name": "shape_88",
+      "max_basis_delta": 1.094902888721004,
+      "changed_vertices": 122
+    },
+    {
+      "name": "shape_89",
+      "max_basis_delta": 0.9982368410691652,
+      "changed_vertices": 47
+    },
+    {
+      "name": "shape_90",
+      "max_basis_delta": 0.894855106310466,
+      "changed_vertices": 84
+    },
+    {
+      "name": "shape_91",
+      "max_basis_delta": 1.0021352667455108,
+      "changed_vertices": 47
+    },
+    {
+      "name": "shape_92",
+      "max_basis_delta": 0.8925732958368762,
+      "changed_vertices": 84
+    },
+    {
+      "name": "shape_93",
+      "max_basis_delta": 0.3150302983298854,
+      "changed_vertices": 53
+    },
+    {
+      "name": "shape_94",
+      "max_basis_delta": 0.3225669232643382,
+      "changed_vertices": 52
+    },
+    {
+      "name": "shape_95",
+      "max_basis_delta": 1.630295804401188,
+      "changed_vertices": 32
+    },
+    {
+      "name": "shape_96",
+      "max_basis_delta": 1.0320403744065363,
+      "changed_vertices": 35
+    },
+    {
+      "name": "shape_97",
+      "max_basis_delta": 1.631940412929423,
+      "changed_vertices": 32
+    },
+    {
+      "name": "shape_98",
+      "max_basis_delta": 1.0371490540969026,
+      "changed_vertices": 35
+    },
+    {
+      "name": "shape_99",
+      "max_basis_delta": 0.7072442600613832,
+      "changed_vertices": 82
+    },
+    {
+      "name": "shape_100",
+      "max_basis_delta": 0.7095916448736546,
+      "changed_vertices": 80
+    },
+    {
+      "name": "shape_101",
+      "max_basis_delta": 1.8604571335041349,
+      "changed_vertices": 101
+    },
+    {
+      "name": "shape_102",
+      "max_basis_delta": 1.8603658663082157,
+      "changed_vertices": 99
+    },
+    {
+      "name": "shape_103",
+      "max_basis_delta": 0.2953512322164545,
+      "changed_vertices": 103
+    },
+    {
+      "name": "shape_104",
+      "max_basis_delta": 0.2995197234127323,
+      "changed_vertices": 104
+    },
+    {
+      "name": "shape_105",
+      "max_basis_delta": 0.8708094097512947,
+      "changed_vertices": 88
+    },
+    {
+      "name": "shape_106",
+      "max_basis_delta": 0.9405346046383746,
+      "changed_vertices": 88
+    },
+    {
+      "name": "shape_107",
+      "max_basis_delta": 0.13303698364252908,
+      "changed_vertices": 91
+    },
+    {
+      "name": "shape_108",
+      "max_basis_delta": 0.13388831419198177,
+      "changed_vertices": 91
+    },
+    {
+      "name": "shape_109",
+      "max_basis_delta": 0.1375230580877102,
+      "changed_vertices": 93
+    },
+    {
+      "name": "shape_110",
+      "max_basis_delta": 0.14014560890575553,
+      "changed_vertices": 97
+    },
+    {
+      "name": "shape_111",
+      "max_basis_delta": 0.9126499045638528,
+      "changed_vertices": 75
+    },
+    {
+      "name": "shape_112",
+      "max_basis_delta": 0.9144808042235218,
+      "changed_vertices": 74
+    },
+    {
+      "name": "shape_113",
+      "max_basis_delta": 0.38077552799766073,
+      "changed_vertices": 90
+    },
+    {
+      "name": "shape_114",
+      "max_basis_delta": 0.37137349346477583,
+      "changed_vertices": 93
+    },
+    {
+      "name": "shape_115",
+      "max_basis_delta": 0.7041730910540475,
+      "changed_vertices": 99
+    },
+    {
+      "name": "shape_116",
+      "max_basis_delta": 0.7065894685640581,
+      "changed_vertices": 104
     }
   ],
-  "eye_meshes_attached_to": [
-    "l_eye",
-    "r_eye"
-  ],
-  "eye_material_identity_color": "#8FAFC4",
-  "no_animation_clips_exported": true,
-  "review_renders": [],
+  "nonzero_morph_target_count": 117,
+  "gaze_targets_59_to_66_nonzero": true,
+  "removed_exact_duplicate_shape_keys": [],
+  "preview_material": "AutoMindAI_MHR_Preview_NeutralSkin",
+  "preview_material_is_synthetic": true,
+  "source_modified": false,
+  "preview_generated": true,
   "limitations": [
-    "The original MHR FBX body mesh is retained; no source vertices or skin weights are transferred.",
-    "Nose, eyelid contours, lips, jaw and ears remain the sculpted continuous MHR body mesh.",
-    "Sclera, limbal rings, grey-blue irises, pupils and catchlights are derived from AutoMindAI's existing QML eye proxy, attached to MHR l_eye/r_eye joints.",
-    "Eye gaze and pupil dilation controls are not yet driven by Android runtime; eye assemblies follow their MHR joints when animated.",
-    "The source MHR face/body has no separate teeth, gums, tongue or hair meshes.",
-    "Materials are local preview materials, not upstream Meta textures.",
-    "No facial or body animation clip is fabricated.",
-    "The output needs visual review and on-device Filament verification before production approval."
+    "The GLB contains the source body mesh only: no separate eye, teeth, tongue or hair meshes.",
+    "The five tongue bones are present in the skeleton but have no vertex-group weights in the source body mesh.",
+    "MHR 72 facial expression keys remain generic shape_45..shape_116; the GLB is not wired to AutoMindAI semantic facial controls.",
+    "No facial animation clip was fabricated or exported.",
+    "The neutral preview material is generated locally and is not an upstream Meta material or texture.",
+    "Only .001 shape-key duplicates with identical vertex coordinates are removed from the export copy; source FBX is never modified.",
+    "Unreal Engine import, bind pose, visual deformations, groom, physics and device rendering still require target-runtime validation."
   ]
 }

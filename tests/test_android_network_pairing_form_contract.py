@@ -33,6 +33,8 @@ def test_android_reports_2d_photo_separately_from_real_3d_mhr_model():
     assert "MhrAvatar3DView(this" in activity
     assert "mhrAvatar3DView?.setRenderingEnabled(use3D)" in activity
     assert "avatar3DReady" in activity
+    assert "never treated as a 3D model" in portrait
+    assert "true 3D rendering is provided by MhrAvatar3DView" in portrait
     assert "3D GIF" not in activity
     assert "hasThreeDimensionalGif" not in activity
 
