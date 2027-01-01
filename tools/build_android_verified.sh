@@ -19,6 +19,34 @@ fi
 REVISION="$(git rev-parse --short=12 HEAD)"
 FULL_REVISION="$(git rev-parse HEAD)"
 MAIN_REVISION="$(git rev-parse --verify 'origin/main^{commit}')"
+EXPECTED_SOURCE_REVISION="${AUTOMINDAI_EXPECTED_SOURCE_REVISION:-}"
+if [[ -n "$EXPECTED_SOURCE_REVISION" && "$FULL_REVISION" != "$EXPECTED_SOURCE_REVISION" ]]; then
+  echo "ERROR: checkout revision does not match AUTOMINDAI_EXPECTED_SOURCE_REVISION." >&2
+  echo "Expected: $EXPECTED_SOURCE_REVISION" >&2
+  echo "Actual:   $FULL_REVISION" >&2
+  exit 2
+fi
+
+REQUIRE_MAIN="${AUTOMINDAI_REQUIRE_MAIN:-0}"
+if [[ "$REQUIRE_MAIN" != "0" && "$REQUIRE_MAIN" != "1" ]]; then
+  echo "ERROR: AUTOMINDAI_REQUIRE_MAIN must be 0 or 1." >&2
+  exit 2
+fi
+if [[ "$REQUIRE_MAIN" == "1" ]]; then
+  if [[ "$FULL_REVISION" != "$MAIN_REVISION" ]]; then
+    echo "ERROR: refusing to build an APK from a commit that is not origin/main." >&2
+    echo "origin/main: $MAIN_REVISION" >&2
+    echo "checkout:    $FULL_REVISION" >&2
+    exit 2
+  fi
+  REMOTE_MAIN_REVISION="$(git ls-remote --exit-code origin refs/heads/main | awk 'NR == 1 {print $1}')"
+  if [[ "$REMOTE_MAIN_REVISION" != "$FULL_REVISION" ]]; then
+    echo "ERROR: origin/main advanced or the fetched main ref is stale; refusing this APK." >&2
+    echo "remote main: $REMOTE_MAIN_REVISION" >&2
+    echo "checkout:    $FULL_REVISION" >&2
+    exit 2
+  fi
+fi
 BASE_VERSION="$(sed -n 's/^val autoMindAiVersionName = "\([^"]*\)"/\1/p' android/app/build.gradle.kts)"
 if [[ "$FULL_REVISION" == "$MAIN_REVISION" ]]; then
   VERSION_CODE="$(git rev-list --count HEAD)"
@@ -27,7 +55,7 @@ else
   VERSION_CODE="$(( $(git rev-list --count origin/main) + 1 ))"
   VERSION_BASE="next-mainline"
 fi
-VERSION_NAME="${BASE_VERSION}+$(git rev-parse --short HEAD)"
+VERSION_NAME="${BASE_VERSION}+${REVISION}"
 ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [[ -z "$ANDROID_HOME" ]]; then
   echo "ERROR: set ANDROID_HOME or ANDROID_SDK_ROOT." >&2
@@ -42,8 +70,18 @@ for tool in "$AAPT" "$APKSIGNER" "$ZIPALIGN"; do
 done
 
 export AUTOMINDAI_SOURCE_REVISION="$FULL_REVISION"
-"$ROOT/android/gradlew" -p "$ROOT/android" --no-daemon clean \
-  :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+"$ROOT/android/gradlew" -p "$ROOT/android" --no-daemon --no-build-cache clean \
+  :app:verifyAndPublishDebugApkArtifact
+
+if [[ "$REQUIRE_MAIN" == "1" ]]; then
+  REMOTE_MAIN_AFTER_BUILD="$(git ls-remote --exit-code origin refs/heads/main | awk 'NR == 1 {print $1}')"
+  if [[ "$REMOTE_MAIN_AFTER_BUILD" != "$FULL_REVISION" ]]; then
+    echo "ERROR: main advanced while this APK was building; refusing to publish the artifact." >&2
+    echo "remote main: $REMOTE_MAIN_AFTER_BUILD" >&2
+    echo "built from:  $FULL_REVISION" >&2
+    exit 3
+  fi
+fi
 
 SOURCE_APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 [[ -s "$SOURCE_APK" ]] || { echo "ERROR: Gradle did not produce the debug APK." >&2; exit 1; }
@@ -90,7 +128,7 @@ Version code base: $VERSION_BASE
 Artifact: $ARTIFACT
 SHA-256: $SHA256
 Unit tests: $TEST_SUMMARY
-Validation: Gradle clean + unit tests + assembleDebug + lintDebug; aapt identity; zipalign; apksigner
+Validation: Gradle clean + --no-build-cache verifyAndPublishDebugApkArtifact (unit tests + assembleDebug + lintDebug); aapt identity; zipalign; apksigner
 EOF
 printf '
 VERIFIED APK: %s
