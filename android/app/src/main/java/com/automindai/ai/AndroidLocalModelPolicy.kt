@@ -20,6 +20,29 @@ data class AndroidLocalModelLoadPlan(
 object AndroidLocalModelPolicy {
     private const val MIN_AVAILABLE_RAM_MB = 1536L
     private const val MAX_CONTEXT = 2048
+    private const val SYSTEM_PROMPT_RESERVE_TOKENS = 96
+    private const val ESTIMATED_CHARS_PER_TOKEN = 1.1
+
+    /**
+     * Bound local-only input to the loaded llama.cpp context window.
+     * The estimate is deliberately conservative for Russian prompts; remote
+     * providers still receive the complete prompt. Old memory/history is
+     * discarded first because the current user turn is appended last.
+     */
+    fun fitPromptToContext(prompt: String, contextSize: Int, maxTokens: Int): String {
+        require(contextSize in 256..4096) { "Context size must be between 256 and 4096." }
+        require(maxTokens in 1..256) { "maxTokens must be between 1 and 256." }
+        val availableTokens = (contextSize - maxTokens - SYSTEM_PROMPT_RESERVE_TOKENS).coerceAtLeast(0)
+        val maxChars = (availableTokens * ESTIMATED_CHARS_PER_TOKEN).toInt()
+        if (prompt.length <= maxChars) return prompt
+        if (maxChars <= 0) return ""
+        val marker = "[Начало контекста сокращено из-за лимита локальной модели]\\n"
+        val tailBudget = maxChars - marker.length
+        if (tailBudget <= 0) return prompt.takeLast(maxChars)
+        var tail = prompt.takeLast(tailBudget)
+        if (tail.isNotEmpty() && tail.first().isLowSurrogate()) tail = tail.drop(1)
+        return marker + tail
+    }
 
     fun createPlan(
         profile: AndroidRuntimeProfile,

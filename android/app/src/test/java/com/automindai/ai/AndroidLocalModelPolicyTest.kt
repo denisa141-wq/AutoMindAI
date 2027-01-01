@@ -56,6 +56,32 @@ class AndroidLocalModelPolicyTest {
     }
 
     @Test
+    fun localPromptBudgetReservesSystemAndGenerationTokens() {
+        val small = AndroidLocalModelPolicy.fitPromptToContext("x".repeat(4_000), 512, 128)
+        val medium = AndroidLocalModelPolicy.fitPromptToContext("x".repeat(4_000), 1024, 128)
+        val large = AndroidLocalModelPolicy.fitPromptToContext("x".repeat(4_000), 2048, 128)
+        assertTrue(small.length < medium.length)
+        assertTrue(medium.length < large.length)
+        assertTrue(small.length <= 316)
+        assertTrue(medium.length <= 879)
+        assertTrue(large.length <= 2_006)
+    }
+
+    @Test
+    fun localPromptDropsOldMemoryButKeepsNewestTurn() {
+        val prompt = "old memory and history\\n".repeat(300) + "Текущая реплика пользователя:\\nзамена датчика давления"
+        val bounded = AndroidLocalModelPolicy.fitPromptToContext(prompt, 512, 128)
+        assertTrue(bounded.contains("Начало контекста сокращено"))
+        assertTrue(bounded.endsWith("замена датчика давления"))
+    }
+
+    @Test
+    fun localPromptIsUnchangedWhenItFits() {
+        val prompt = "Текущая реплика пользователя:\\nПроверь коррекции форсунок"
+        assertEquals(prompt, AndroidLocalModelPolicy.fitPromptToContext(prompt, 2048, 128))
+    }
+
+    @Test
     fun rejectsModelLargerThanBudget() {
         val model = File.createTempFile("automindai-policy", ".gguf")
         try {
