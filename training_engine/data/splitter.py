@@ -14,20 +14,36 @@ def split_jsonl(source: Path, output_dir: Path, train=0.8, validation=0.1, test=
     # repeated in a different conversation must not land in another split.
     groups = {}
     parents = {}
+    component_sizes = {}
     prompt_owner = {}
 
     def find(group):
-        parents.setdefault(group, group)
-        if parents[group] != group:
-            parents[group] = find(parents[group])
-        return parents[group]
+        # Iterative path compression avoids Python recursion limits even when
+        # input order would otherwise create a long parent chain.
+        if group not in parents:
+            parents[group] = group
+            component_sizes[group] = 1
+        root = group
+        while parents[root] != root:
+            root = parents[root]
+        while parents[group] != group:
+            parent = parents[group]
+            parents[group] = root
+            group = parent
+        return root
 
     def union(left, right):
         left_root, right_root = find(left), find(right)
         if left_root == right_root:
             return
-        first, second = sorted((left_root, right_root))
-        parents[second] = first
+        # Union by size keeps the forest height logarithmic. Lexical tie-break
+        # makes split output deterministic for the same input and seed.
+        if (component_sizes[left_root] < component_sizes[right_root]
+                or (component_sizes[left_root] == component_sizes[right_root]
+                    and left_root > right_root)):
+            left_root, right_root = right_root, left_root
+        parents[right_root] = left_root
+        component_sizes[left_root] += component_sizes.pop(right_root)
 
     with Path(source).open("r", encoding="utf-8") as stream:
         for line in stream:
