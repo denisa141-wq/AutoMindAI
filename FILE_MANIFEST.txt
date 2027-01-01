@@ -198,6 +198,7 @@ android/app/src/main/java/com/automindai/DeviceFederationEventBus.kt
 android/app/src/main/java/com/automindai/DeviceFederationProtocol.kt
 android/app/src/main/java/com/automindai/DeviceFederationRuntime.kt
 android/app/src/main/java/com/automindai/LocalGatewayDiscovery.kt
+android/app/src/main/java/com/automindai/LocalSpeechRecognition.kt
 android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage17-async-status.bak
 android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage18-qwen-presentation.bak
