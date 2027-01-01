@@ -1062,7 +1062,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
             }.getOrDefault(emptyList())
         } else emptyList()
-        return (remoteContext + localContext).distinct().take(8).joinToString("\\n")
+        return (remoteContext + localContext).distinct().take(8).joinToString("\n")
             .take(8_000)
     }
 
