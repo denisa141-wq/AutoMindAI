@@ -49,7 +49,10 @@ internal object ChatSocketReconnectPolicy {
 
     fun isAuthenticationFailure(httpCode: Int?): Boolean = httpCode == 401 || httpCode == 403
 
-    fun shouldReconnectAfterClose(webSocketCode: Int): Boolean = webSocketCode != 1000
+    // Protocol, payload, and policy violations are terminal. Reconnecting with
+    // the same configuration cannot repair them and only creates noisy retries.
+    fun shouldReconnectAfterClose(webSocketCode: Int): Boolean =
+        webSocketCode !in setOf(1000, 1002, 1003, 1007, 1008, 1009, 1010)
 }
 
 class ChatSocketClient(
