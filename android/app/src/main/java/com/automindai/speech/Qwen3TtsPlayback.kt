@@ -40,12 +40,13 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     ) {
         if (closed || text.isBlank()) return
         val requestId = generation.incrementAndGet()
+        activeGateway.getAndSet(null)?.close()
         stopCurrent()
         try {
             worker.execute {
                 val gateway = runCatching { SpeechEngineGateway(baseUrl, token) }.getOrNull()
                 val result = if (gateway == null) {
-                    Result.failure(IllegalStateException("Не удалось создать Speech Gateway"))
+                    Result.failure<SpeechEngineGateway.SpeechResult>(IllegalStateException("Не удалось создать Speech Gateway"))
                 } else {
                     activeGateway.set(gateway)
                     runCatching { gateway.synthesize(text) }.also {
