@@ -90,8 +90,13 @@ static void artifact_registry_preferences_are_written_outside_packaged_defaults(
     fs::create_directories(registry);
     const fs::path baseRegistry = root / "base-artifact-registry";
     fs::create_directories(baseRegistry);
-    const QByteArray packagedDefaults = QByteArray("application.name = AutoMindAI artifact test\nartifacts.registry_dir = ") +
-        QByteArray::fromStdString(baseRegistry.string()) + QByteArray("\n");
+    // QSettings::IniFormat expects forward slashes in path values. A native
+    // Windows path contains backslashes, which are escape characters in INI data.
+    const QByteArray baseRegistryIniPath =
+        QDir::fromNativeSeparators(QString::fromStdString(baseRegistry.string())).toUtf8();
+    const QByteArray packagedDefaults =
+        QByteArray("application.name = AutoMindAI artifact test\nartifacts.registry_dir = ") +
+        baseRegistryIniPath + QByteArray("\n");
     write_file(configFile, packagedDefaults.constData());
     const auto previousOverride = qgetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
     qunsetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
