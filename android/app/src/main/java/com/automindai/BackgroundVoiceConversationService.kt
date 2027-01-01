@@ -112,11 +112,11 @@ class BackgroundVoiceConversationService : Service() {
             return START_NOT_STICKY
         }
 
-        val cloudUrl = settings.readChatBaseUrl()
-        val cloudModel = settings.readChatModel()
+        val cloudUrl = runCatching { settings.readChatBaseUrl() }.getOrDefault("")
+        val cloudModel = runCatching { settings.readChatModel() }.getOrDefault("")
         val cloudKey = runCatching { settings.readApiKey() }.getOrDefault("")
-        val localUrl = settings.readLocalChatBaseUrl()
-        val localModel = settings.readLocalChatModel()
+        val localUrl = runCatching { settings.readLocalChatBaseUrl() }.getOrDefault("")
+        val localModel = runCatching { settings.readLocalChatModel() }.getOrDefault("")
         if (!BackgroundVoiceProviderPolicy.hasConfiguredProvider(
                 cloudUrl, cloudModel, cloudKey, localUrl, localModel
             )) {
@@ -318,7 +318,7 @@ class BackgroundVoiceConversationService : Service() {
             finishPlayback()
             return
         }
-        val endpoint = settings.readSpeechGatewayUrl()
+        val endpoint = runCatching { settings.readSpeechGatewayUrl() }.getOrDefault("")
         val token = runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
         if (SpeechEngineGateway.validateBaseUrl(endpoint) == null && token.isNotBlank()) {
             qwenTts.speak(
