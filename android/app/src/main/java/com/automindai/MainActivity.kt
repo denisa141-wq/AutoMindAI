@@ -647,7 +647,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     AvatarPortraitView.Style.CLASSIC
                 }
                 portrait.setPortraitStyle(nextStyle)
-                text = if (nextStyle == AvatarPortraitView.Style.TECH) {
+                this@apply.text = if (nextStyle == AvatarPortraitView.Style.TECH) {
                     "2D анимация лица: включена"
                 } else {
                     "2D анимация лица: выключена"
