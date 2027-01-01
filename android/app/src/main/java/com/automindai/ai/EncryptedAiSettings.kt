@@ -158,6 +158,18 @@ class EncryptedAiSettings(context: Context) {
         return String(cipher.doFinal(Base64.decode(encryptedValue, Base64.NO_WRAP)), Charsets.UTF_8)
     }
 
+    fun saveChatGatewayUrl(value: String) =
+        preferences.edit().putString(CHAT_GATEWAY_URL, value.trim().trimEnd('/')).apply()
+
+    fun readChatGatewayUrl(): String = preferences.getString(CHAT_GATEWAY_URL, "") ?: ""
+
+    /** The Chat Gateway token is independent of provider API keys and stored under its own Keystore alias. */
+    fun saveChatGatewayToken(value: String) =
+        saveEncryptedSecret(CHAT_GATEWAY_TOKEN_CIPHERTEXT, CHAT_GATEWAY_TOKEN_IV, CHAT_GATEWAY_ALIAS, value)
+
+    fun readChatGatewayToken(): String =
+        readEncryptedSecret(CHAT_GATEWAY_TOKEN_CIPHERTEXT, CHAT_GATEWAY_TOKEN_IV, CHAT_GATEWAY_ALIAS)
+
     fun saveSpeechGatewayUrl(value: String) = preferences.edit().putString(SPEECH_GATEWAY_URL, value.trim()).apply()
 
     fun readSpeechGatewayUrl(): String = preferences.getString(SPEECH_GATEWAY_URL, "") ?: ""
@@ -241,6 +253,10 @@ class EncryptedAiSettings(context: Context) {
         const val AVATAR_TOKEN_CIPHERTEXT = "avatar_relay_token_ciphertext"
         const val GATEWAY_TOKEN_IV = "device_gateway_token_iv"
         const val GATEWAY_TOKEN_CIPHERTEXT = "device_gateway_token_ciphertext"
+        const val CHAT_GATEWAY_ALIAS = "com.automindai.chat.gateway.aes.v1"
+        const val CHAT_GATEWAY_URL = "chat_gateway_url"
+        const val CHAT_GATEWAY_TOKEN_IV = "chat_gateway_token_iv"
+        const val CHAT_GATEWAY_TOKEN_CIPHERTEXT = "chat_gateway_token_ciphertext"
         const val SPEECH_ALIAS = "com.automindai.speech.gateway.aes.v1"
         const val SPEECH_GATEWAY_URL = "speech_gateway_url"
         const val SPEECH_TOKEN_IV = "speech_gateway_token_iv"
