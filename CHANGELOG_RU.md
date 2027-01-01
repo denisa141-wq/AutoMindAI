@@ -1,5 +1,15 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — PR #574 merged: Qwen3-TTS PCM mouth envelope в main
+
+- PR #574 merged в main коммитом a2f530b2666c4a1965429a54680ccceff326542a; базовый PR #570 уже merged коммитом 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c.
+- В main добавлены PCM/WAV RMS envelope Qwen3-TTS playback, 2D portrait/Canvas и Filament MHR jaw shape_69, с сохранением приоритета явных viseme poses и fallback для MP3/OGG/Android TTS.
+- Совместная локальная проверка на базе main: Android JUnit 230/230; clean Gradle build, APK и AndroidTest APK successful (93 tasks); CMake arm64-v8a и x86_64; lint 0 errors/154 warnings.
+- Root Python suite: 895 passed, 2 warnings, 128 subtests. Gateway: Speech 9/9, Memory 34/34, Chat 22/22 — 65/65.
+- Debug APK: 34,851,779 bytes; SHA-256 2f6cc42bf8e54a8086c042ac969d5c0ab2d88fe154969de4698b5e3f9b2cf726; zipalign и APK Signature Scheme v2 verified. Это debug candidate, не production release.
+- Повторная connected instrumentation попытка на combined tree была остановлена из-за зависания PackageManager в software TCG AVD до завершения install; это не записано как PASS. На merged #570 отдельно прошли 10/10 instrumentation tests, включая тот же MainActivitySmokeTest и voice service manifest.
+- Остались отдельные проверки: физический 3D GPU, microphone/STT/TTS E2E, live provider, screen-off/interruption и phoneme/viseme lip-sync.
+
 ## 2027-01-02 — PR #574 перенесён на main после merge #570
 
 - Main после merge PR #570: 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c. PR #574 и его avatar PCM envelope повторно объединены с этой базой; conflicts были только в документах, кодовые изменения MainActivitySmokeTest применены автоматически.
