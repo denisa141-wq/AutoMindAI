@@ -20,7 +20,7 @@
 - 7d8294e — APK digest и Rust test environment status.
 - 4122f5c — Windows-совместимая проверка статуса APSDS IPC.
 
-Эти SHA и локальные результаты перенесены из прежнего handoff. В текущей GitHub-only среде локальный checkout недоступен, поэтому локальные сборки здесь повторно не заявляются.
+Эти SHA и результаты прежней локальной проверки перенесены из handoff. 1 января 2027 серверное соединение восстановлено; рабочие каталоги и отдельные Git worktree доступны. Для безопасного переноса созданы резервные bundle и patch snapshots до правок. Новые серверные проверки DevAgent и APK описаны ниже.
 
 ## Android 0.4.0 / MHR / Bevy
 
@@ -30,7 +30,7 @@
 - SHA-256: 5958153f8daf1b0977c473b80af748d5ea16775d27f40674a0fd682486b3eadd.
 - По локальному отчёту: APK v2 signature и zipalign проверены; присутствуют Bevy AArch64 JNI, MHR LOD3/LOD6 GLB, Filament JNI и llama/ggml native libraries.
 - CMake: arm64-v8a и x86_64; Bevy preview JNI: arm64-v8a.
-- Бинарный APK в текущей сессии недоступен. Digest — контрольное значение, не доказательство наличия артефакта в GitHub.
+- После восстановления сервера найдены дополнительные debug APK: ARM64 AutoMindAI-0.4.0-arm64-debug.apk, 90 MiB, SHA-256 7d35aaaf731dc5db16c594a221e1e74f3b908ecf5a8c804fa094110a0d0b1803; universal backup AutoMindAI-0.4.0-universal-debug.apk, 102 MiB, SHA-256 5b8eded645f8880edace335a699a82a34bf07b4d0ffc8877fee4c96ed669e1a0. Это серверные debug artifacts, не подписанный production release.
 
 ## Локальные проверки (по прежнему отчёту, не текущий CI)
 
@@ -73,7 +73,7 @@
 ## Артефакты и ограничения
 
 - Локальная резервная ветка: backup/main-before-final-automerge-20270101-0900.
-- Локальный архив и bundle создавались и проверялись в прежней среде, но бинарные файлы сейчас недоступны через GitHub API без сервера.
+- При восстановлении сервера сохранены backups трёх изменённых рабочих деревьев (main, phone-build, Qwen/federation) и отдельного активного MHR/Bevy branch. Patch/index/untracked snapshots и Git bundles проверены; SHA-256 манифесты приложены рядом с каждой копией. Существующие рабочие деревья не переключались, не сбрасывались и не очищались.
 - Bundle SHA-256: 28c3d063cd04f4a6b88af6cb9103af2e323ea2b731edfa2e003e93353382be0a.
 - APK SHA-256 указан выше.
 - Этот отчёт — документация состояния, не замена исходников, не release artifact и не разрешение на merge.
@@ -91,3 +91,32 @@
 - APSDS C++ job bridge: 91/91 build steps passed; CTest `apsds_job_bridge_tests` 1/1 passed.
 
 Это дополнение фиксирует результаты серверной проверки и не меняет исходники, Android artifacts или статус CI на GitHub.
+
+## Дополнение после восстановления сервера — 2027-01-01 (GitHub transfer)
+
+### Проверенные серверные артефакты и тесты
+
+- ARM64 debug APK: 90 MiB, SHA-256 7d35aaaf731dc5db16c594a221e1e74f3b908ecf5a8c804fa094110a0d0b1803.
+- Universal debug backup APK: 102 MiB, SHA-256 5b8eded645f8880edace335a699a82a34bf07b4d0ffc8877fee4c96ed669e1a0.
+- Bevy MHR AArch64 native library из Gradle merged JNI output: 80 MiB, SHA-256 61adae405c24f589c366c883705452ea89fe76465b2c8b58516c5f8f1029de47.
+- Восстановленный server-built APK содержит Bevy AArch64, Filament JNI, llama/ggml и MHR LOD3/LOD6. В GitHub source tree бинарная .so не помещается: PR #523 добавляет воспроизводимую сборку из tracked Rust crate через NDK 27.2.12479018 и сохранение SHA-256 в workflow artifacts.
+- Standalone DevAgent PR #529 head fc7528f321e8876e51d88cd9ddb6f5d7666fb430: отдельный Release CMake build с local model pipeline, chroot toolchain GCC 11 и полный CTest. Результат: 30 passed, 1 platform-dependent test skipped, 0 failed. Дополнительно automindai_build_test_engine_tests прошёл с реальной компиляцией и запуском candidate test runner внутри ChrootSeccomp от UID/GID 62001.
+- Для chroot E2E создан отдельный root-owned immutable toolchain /opt/automindai/devagent-gcc11-chroot-20270101: 23,580 files, 384,821,027 bytes, no symlinks. Manifest SHA-256 415746da214a7516423ec64a7112b75f19bc8c5f3601af5303d5298298b6e8f1. Это тестовый runtime image, не часть приложения/репозитория.
+- PR #529 устранил найденную причину GCC helper lookup: pinned executable открывается по FD, но GCC получает in-chroot argv[0], поэтому находит cc1plus внутри chroot, не выходя из изоляции.
+
+### GitHub transfer PRs (no main merge performed)
+
+- AutoMindAI #523 — Windows Qt fixture portability, audit/manifest, reproducible Bevy AArch64 Android native build and SHA artifacts. Qt 6.12.1 Linux + Windows green on the tracked head at the time of check; current AutoMindAI CI Android job is compiling the Bevy native library. Full current-head CI is not yet complete.
+- AutoMindAI #524 — MHR/Bevy 3D profile readiness gate and Android 0.4.0 phone release audit; earlier Android APK, instrumentation and AutoMindAI CI passed; Qt rerun is blocked by Windows fixture issue now addressed in #523.
+- AutoMindAI #529 — embedded DevAgent local proposal/candidate snapshot pipeline and optional ChrootSeccomp fallback. Server-side Release build and CTest 30/1 skipped/0 failed on head above. GitHub CI/Qt/MHR workflows still need successful current-head completion.
+- AutoMindAI #520 — this report updated after server restoration.
+- Standalone DevAgent #84 — platform guards, deterministic test helper, compiler toolchain allowlist and Linux sandbox CI repairs; latest current-head CI remains pending/has earlier failing attempts. Do not mark ready until fresh Linux and Windows CI pass.
+- Standalone DevAgent #86 — RuntimeControl enqueue idempotency. Only acknowledge replay when ID, payload, priority and not-before timestamp match; conflicts reject. It depends on baseline platform/sandbox fixes in #84; its earlier CI run against old standalone main failed on those independent baseline defects, so rerun after #84 is integrated.
+
+### Worktrees deliberately not transferred wholesale
+
+- The old Qwen/federation worktree is 28 commits behind current main and contains changes which remove/disable working Filament/Bevy dependencies, federation events/discovery and weaken Qwen storage/download handling. Those stale destructive changes were not applied.
+- The separate phone-build tree is 16 commits behind; its only local Rust contract test was byte-identical to current main, and phone release audit is already carried in #524. No duplicate changes were pushed.
+- sandbox/pr-513 remains excluded because its historical diff deletes important tracked modules/assets/tests.
+
+All PR branches remain separate and preserved. No force push, branch deletion, reset, or main merge was performed. Current GitHub CI completion is still required; server-side tests are reported separately from hosted CI.
