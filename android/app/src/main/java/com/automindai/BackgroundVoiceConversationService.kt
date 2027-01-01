@@ -113,8 +113,13 @@ class BackgroundVoiceConversationService : Service() {
         }
 
         val systemSpeechAvailable = SpeechRecognizer.isRecognitionAvailable(this)
+        val speechConfig = speechGatewayConfig()
         forceGatewayStt = !systemSpeechAvailable
-        if (!systemSpeechAvailable && speechGatewayConfig() == null) {
+        if (!BackgroundVoiceProviderPolicy.hasSpeechInput(
+                systemSpeechAvailable,
+                speechConfig?.first.orEmpty(),
+                speechConfig?.second.orEmpty()
+            )) {
             rejectStart(
                 startId,
                 "Нет системного распознавания речи и не настроен HTTPS Faster-Whisper Speech Gateway."
@@ -691,6 +696,16 @@ class BackgroundVoiceConversationService : Service() {
 
 /** A background session needs a provider that remains available after Activity stops. */
 internal object BackgroundVoiceProviderPolicy {
+    fun hasSpeechInput(
+        systemSpeechRecognizerAvailable: Boolean,
+        speechGatewayUrl: String,
+        speechGatewayToken: String
+    ): Boolean {
+        val gatewayReady = speechGatewayToken.isNotBlank() &&
+            SpeechEngineGateway.validateBaseUrl(speechGatewayUrl) == null
+        return systemSpeechRecognizerAvailable || gatewayReady
+    }
+
     fun hasConfiguredProvider(
         cloudUrl: String,
         cloudModel: String,
