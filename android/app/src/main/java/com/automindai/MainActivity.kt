@@ -1890,6 +1890,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onStop() {
         mainHandler.removeCallbacks(qwenStatusRefresh)
         if (voiceConversationEnabled || voiceConversationStartPending) stopVoiceConversation()
+        // The one-shot Faster-Whisper recorder is also foreground-only; never
+        // leave AudioRecord capturing after this Activity stops.
+        if (speechCaptureActive.get()) {
+            speechCapture.cancel()
+            speechCaptureActive.set(false)
+        }
         mhrAvatar3DView?.setLifecycleActive(false)
         if (::runtimeMonitor.isInitialized) runtimeMonitor.stop()
         super.onStop()
