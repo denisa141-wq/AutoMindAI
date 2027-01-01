@@ -24,6 +24,7 @@
 | AM-016 | Integration | Согласовать версии Android, Speech, Memory, Avatar Relay и DevAgent contracts | P1 | Открыта | — | После runtime проверки сервисов |
 | AM-017 | GitHub | Дождаться CI PR #539 и закрыть найденные regressions | P0 | На проверке | PR #539 | Не сливать до зелёных обязательных checks |
 | AM-018 | Server | Сохранить резервные копии и не терять незакоммиченные изменения | P0 | В работе | Termalin recovery-snapshots | Snapshot patch/archive созданы; исходные рабочие деревья не очищены |
+| AM-019 | Docs | Добавить актуальные PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | На проверке | PR #547 | Документационные файлы добавлены; ждут CI/review |
 
 ## Правила ведения
 
