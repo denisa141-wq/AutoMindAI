@@ -186,22 +186,27 @@ if(AUTOMINDAI_BUILD_TESTS)
     # large virtual address range which conflicts with the executor's RLIMIT_AS.
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         set(AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH
-            "${CMAKE_CURRENT_BINARY_DIR}/automindai_executor_test_helper")
+            "${CMAKE_CURRENT_BINARY_DIR}/executor_test_helper/automindai_executor_test_helper")
         add_custom_command(
             OUTPUT "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
+            COMMAND "${CMAKE_COMMAND}" -E make_directory
+                    "${CMAKE_CURRENT_BINARY_DIR}/executor_test_helper"
             COMMAND "${CMAKE_CXX_COMPILER}" -std=c++20 -O0
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/executor_test_helper.cpp"
                     -o "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
             DEPENDS tests/executor_test_helper.cpp
             VERBATIM
         )
-        add_custom_target(automindai_executor_test_helper
+        add_custom_target(automindai_executor_test_helper_build
             DEPENDS "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}")
+        set(AUTOMINDAI_EXECUTOR_TEST_HELPER_TARGET automindai_executor_test_helper_build)
     else()
         add_executable(automindai_executor_test_helper tests/executor_test_helper.cpp)
         set(AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH "$<TARGET_FILE:automindai_executor_test_helper>")
+        set(AUTOMINDAI_EXECUTOR_TEST_HELPER_TARGET automindai_executor_test_helper)
     endif()
-    add_dependencies(automindai_restricted_process_executor_tests automindai_executor_test_helper)
+    add_dependencies(automindai_restricted_process_executor_tests
+        ${AUTOMINDAI_EXECUTOR_TEST_HELPER_TARGET})
     target_compile_definitions(automindai_restricted_process_executor_tests PRIVATE
         AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH="${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
     )
