@@ -1,0 +1,48 @@
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+
+
+def test_voice_status_strings_are_android_resources():
+    resources_path = ROOT / "android/app/src/main/res/values/strings.xml"
+    resources = ET.parse(resources_path).getroot()
+    names = {node.attrib["name"] for node in resources.findall("string")}
+    required = {
+        "voice_recognition_repeated_error",
+        "voice_service_unavailable_retry",
+        "avatar_switch_to_2d_first",
+        "chat_message_too_long",
+        "mood_status_local",
+        "speech_gateway_transcript_review",
+        "voice_recognition_service_not_installed",
+        "voice_recognizer_unavailable",
+        "voice_create_recognizer_failed",
+        "android_error_fallback",
+        "voice_conversation_enabled",
+        "voice_start_listening_failed",
+        "qwen3_tts_unavailable",
+        "voice_tts_not_ready",
+    }
+    assert required <= names
+
+    activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
+        encoding="utf-8"
+    )
+    for name in required:
+        assert f"R.string.{name}" in activity
+
+
+def test_legacy_and_modern_backup_rules_both_exclude_private_data():
+    manifest = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
+    application = manifest.find("application")
+    assert application is not None
+    assert application.attrib[ANDROID_NS + "allowBackup"] == "false"
+    assert application.attrib[ANDROID_NS + "dataExtractionRules"] == "@xml/data_extraction_rules"
+    assert application.attrib[ANDROID_NS + "fullBackupContent"] == "@xml/full_backup_content"
+
+    rules = ET.parse(ROOT / "android/app/src/main/res/xml/full_backup_content.xml").getroot()
+    domains = {node.attrib["domain"] for node in rules.findall("exclude")}
+    assert domains == {"root", "file", "database", "sharedpref", "external"}
