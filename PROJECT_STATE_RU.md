@@ -8,7 +8,7 @@
 - Базовая ветка Android-интеграции: `fix/avatar-profile-lifecycle-and-docs-20270101` — `9e49efff98822ad30ba2773473dc2c38f310038f`.
 - Рабочая ветка: `feat/android-faster-whisper-continuous-voice-v2-20270101`.
 - PR: https://github.com/denisa141-wq/AutoMindAI/pull/546
-- Последний проверенный коммит рабочей ветки: `3ecc642995dc2c517d374a2ed0f3cf16c424fadd`.
+- Последний проверенный коммит рабочей ветки: `0dd0fdd047060e970e320ccb14af53ba215a5c82`.
 
 ## Текущий статус
 | Направление | Статус | Подтверждённое состояние | Следующий шаг |
