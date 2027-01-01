@@ -69,8 +69,8 @@ class FailoverChatClientTest {
                 localModel = "qwen-local"
             ).reply("test")
         }
-        assertTrue(error.message.orEmpty().contains("сервер не запущен или недоступен"))
-        assertTrue(error.message.orEmpty().contains("11434"))
+        assertTrue(error.message.orEmpty().contains("по указанному адресу"))
+        assertTrue(error.message.orEmpty().contains("действительно запущен"))
     }
 
     @Test

@@ -60,8 +60,8 @@ class FailoverChatClient(
     private fun describeBackendError(error: Exception, local: Boolean): String {
         val causes = generateSequence(error as Throwable?) { it.cause }.toList()
         if (local && causes.any { it is ConnectException }) {
-            return "сервер не запущен или недоступен. Запустите OpenAI-совместимый " +
-                "llama-server/Ollama на этом телефоне и проверьте адрес и порт 11434."
+            return "сервер по указанному адресу не запущен или недоступен. " +
+                "Проверьте адрес и убедитесь, что настроенный OpenAI-совместимый сервер действительно запущен."
         }
         if (causes.any { it is SocketTimeoutException }) {
             return if (local) {
