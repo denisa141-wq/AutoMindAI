@@ -1541,12 +1541,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                     sendMessageButton?.let(::sendToAi) ?: onVoiceAssistantPlaybackFinished()
                                 },
                                 { error ->
-                                    voiceConversationAwaitingReply = false
-                                    voiceConversationFailures++
-                                    output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}"
-                                    publishAvatarState("error")
-                                    scheduleVoiceRecognitionRestart(
-                                        (500L * voiceConversationFailures.coerceAtMost(8)).coerceAtMost(4_000L)
+                                    handleVoiceGatewayFailure(
+                                        "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}"
                                     )
                                 }
                             )
@@ -1556,9 +1552,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     pcm.fill(0)
                     mainHandler.post {
                         if (voiceConversationEnabled) {
-                            voiceConversationAwaitingReply = false
-                            output.text = "Очередь Speech Gateway занята."
-                            scheduleVoiceRecognitionRestart(1_500L)
+                            handleVoiceGatewayFailure("Очередь Speech Gateway занята.")
                         }
                     }
                 }
@@ -1574,9 +1568,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 speechCaptureActive.set(false)
                 mainHandler.post {
                     if (voiceConversationEnabled) {
-                        output.text = "Запись микрофона: $error"
-                        voiceConversationFailures++
-                        scheduleVoiceRecognitionRestart(1_000L)
+                        handleVoiceGatewayFailure("Запись микрофона: $error")
                     }
                 }
             },
@@ -1584,9 +1576,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         )
         if (!started) {
             speechCaptureActive.set(false)
-            output.text = "Не удалось запустить AudioRecord. Повторяю попытку…"
-            scheduleVoiceRecognitionRestart(1_000L)
+            handleVoiceGatewayFailure("Не удалось запустить AudioRecord.")
         }
+    }
+
+    private fun handleVoiceGatewayFailure(reason: String) {
+        if (!voiceConversationEnabled) return
+        voiceConversationAwaitingReply = false
+        voiceConversationFailures++
+        publishAvatarState("error")
+        if (voiceConversationFailures >= 8) {
+            stopVoiceConversation()
+            output.text = "$reason Голосовой режим остановлен после 8 последовательных ошибок."
+            return
+        }
+        output.text = "$reason Повторная попытка ${voiceConversationFailures}/8…"
+        val delay = (500L * (1L shl (voiceConversationFailures - 1).coerceIn(0, 3)))
+            .coerceAtMost(4_000L)
+        scheduleVoiceRecognitionRestart(delay)
     }
 
     private fun scheduleVoiceRecognitionRestart(delayMs: Long) {
