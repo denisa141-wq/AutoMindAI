@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_recognition_repeated_error">Распознавание несколько раз завершилось с ошибкой. Проверьте голосовой сервис Android и запустите разговор снова.</string>
+    <string name="voice_service_unavailable_retry">Голосовой сервис временно недоступен (код %1$d). Повторяю прослушивание…</string>
+    <string name="avatar_switch_to_2d_first">Сначала переключите аватар в режим 2D.</string>
+    <string name="chat_message_too_long">Сообщение слишком длинное. Максимум — %1$d символов.</string>
+    <string name="mood_status_local">Оценка настроения: %1$s • локальный анализ</string>
+    <string name="speech_gateway_transcript_review">Распознано локальным Speech Gateway (%1$.1f с). Проверьте текст и нажмите «Отправить».</string>
+    <string name="voice_recognition_service_not_installed">На устройстве нет сервиса распознавания речи. Установите и включите голосовой сервис Android.</string>
+    <string name="voice_recognizer_unavailable">Сервис распознавания речи Android недоступен.</string>
+    <string name="voice_create_recognizer_failed">Не удалось создать распознаватель речи: %1$s</string>
+    <string name="android_error_fallback">ошибка Android</string>
+    <string name="voice_conversation_enabled">Голосовой разговор включён. Говорите — AutoMindAI отправит фразу в чат и ответит голосом.</string>
+    <string name="voice_start_listening_failed">Не удалось начать прослушивание: %1$s</string>
+    <string name="qwen3_tts_unavailable">Qwen3-TTS недоступен: %1$s. Установите русский голос Android для автономного озвучивания.</string>
+    <string name="voice_tts_not_ready">Ответ получен, но русский TextToSpeech не готов. Установите русский голос в настройках Android.</string>
+</resources>
