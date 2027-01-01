@@ -263,8 +263,8 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeGenerate(
     // arbitrary Jinja), so render the verified system/user/generation subset
     // used by this single-turn JNI interface. Tool routing is not exposed here.
     const std::string system_text =
-        "Ты — AutoMindAI, русскоязычный технический ассистент. "
-        "Отвечай точно, по существу и не выдумывай результаты проверок.";
+        "Ты — AutoMindAI, русскоязычный универсальный ИИ-помощник. "
+        "Общайся естественно, учитывай контекст диалога и не выдумывай факты.";
     const std::string prompt =
         "<|im_start|>system\n" + system_text + "<|im_end|>\n" +
         "<|im_start|>user\n" + user_text + "<|im_end|>\n" +
