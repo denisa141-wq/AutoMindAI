@@ -128,33 +128,49 @@ automind::ai::HttpResponse LocalModelHttpTransport::post_cancellable(
     std::string response_body;
     TransferContext context{&response_body, cancellation, false};
     char error_buffer[CURL_ERROR_SIZE]{};
-    curl_easy_setopt(handle, CURLOPT_ERRORBUFFER, error_buffer);
-    curl_easy_setopt(handle, CURLOPT_URL, request.url.c_str());
-    curl_easy_setopt(handle, CURLOPT_PROTOCOLS, CURLPROTO_HTTP);
-    curl_easy_setopt(handle, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP);
-    curl_easy_setopt(handle, CURLOPT_FOLLOWLOCATION, 0L);
-    curl_easy_setopt(handle, CURLOPT_MAXREDIRS, 0L);
-    curl_easy_setopt(handle, CURLOPT_PROXY, "");
-    curl_easy_setopt(handle, CURLOPT_NOPROXY, "*");
-    curl_easy_setopt(handle, CURLOPT_NOSIGNAL, 1L);
-    curl_easy_setopt(handle, CURLOPT_CONNECTTIMEOUT_MS,
-                     static_cast<long>(std::min<std::int64_t>(request.timeout.count(), 5000)));
-    curl_easy_setopt(handle, CURLOPT_TIMEOUT_MS, static_cast<long>(request.timeout.count()));
-    curl_easy_setopt(handle, CURLOPT_POST, 1L);
-    curl_easy_setopt(handle, CURLOPT_POSTFIELDS, request.body.data());
-    curl_easy_setopt(handle, CURLOPT_POSTFIELDSIZE_LARGE,
-                     static_cast<curl_off_t>(request.body.size()));
-    curl_easy_setopt(handle, CURLOPT_HTTPHEADER, header_list);
-    curl_easy_setopt(handle, CURLOPT_WRITEFUNCTION, receive_body);
-    curl_easy_setopt(handle, CURLOPT_WRITEDATA, &context);
-    curl_easy_setopt(handle, CURLOPT_XFERINFOFUNCTION, progress_callback);
-    curl_easy_setopt(handle, CURLOPT_XFERINFODATA, &context);
-    curl_easy_setopt(handle, CURLOPT_NOPROGRESS, 0L);
+    const auto set_option = [&](const CURLoption option, const auto value) {
+        return curl_easy_setopt(handle, option, value) == CURLE_OK;
+    };
+    // These options define the transport's security boundary. Do not proceed
+    // when libcurl rejects any of them (including on allocation/configuration
+    // failure), otherwise proxy or redirect restrictions could silently differ.
+    const bool configured =
+        set_option(CURLOPT_ERRORBUFFER, error_buffer) &&
+        set_option(CURLOPT_URL, request.url.c_str()) &&
+        set_option(CURLOPT_PROTOCOLS, CURLPROTO_HTTP) &&
+        set_option(CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP) &&
+        set_option(CURLOPT_FOLLOWLOCATION, 0L) &&
+        set_option(CURLOPT_MAXREDIRS, 0L) &&
+        set_option(CURLOPT_PROXY, "") &&
+        set_option(CURLOPT_NOPROXY, "*") &&
+        set_option(CURLOPT_NOSIGNAL, 1L) &&
+        set_option(CURLOPT_CONNECTTIMEOUT_MS,
+                   static_cast<long>(std::min<std::int64_t>(request.timeout.count(), 5000))) &&
+        set_option(CURLOPT_TIMEOUT_MS, static_cast<long>(request.timeout.count())) &&
+        set_option(CURLOPT_POST, 1L) &&
+        set_option(CURLOPT_POSTFIELDS, request.body.data()) &&
+        set_option(CURLOPT_POSTFIELDSIZE_LARGE,
+                   static_cast<curl_off_t>(request.body.size())) &&
+        set_option(CURLOPT_HTTPHEADER, header_list) &&
+        set_option(CURLOPT_WRITEFUNCTION, receive_body) &&
+        set_option(CURLOPT_WRITEDATA, &context) &&
+        set_option(CURLOPT_XFERINFOFUNCTION, progress_callback) &&
+        set_option(CURLOPT_XFERINFODATA, &context) &&
+        set_option(CURLOPT_NOPROGRESS, 0L);
+    if (!configured) {
+        curl_slist_free_all(header_list);
+        curl_easy_cleanup(handle);
+        return {0, {}, "Unable to apply required local model HTTP transport policy"};
+    }
 
     const CURLcode result = curl_easy_perform(handle);
     long status = 0;
-    curl_easy_getinfo(handle, CURLINFO_RESPONSE_CODE, &status);
+    const CURLcode info_result = curl_easy_getinfo(handle, CURLINFO_RESPONSE_CODE, &status);
     std::string error;
+    if (info_result != CURLE_OK) {
+        status = 0;
+        error = "Unable to read local model HTTP response status";
+    }
     if (result != CURLE_OK) {
         if (cancellation.stop_requested() || result == CURLE_ABORTED_BY_CALLBACK) {
             error = "HTTP request cancelled";

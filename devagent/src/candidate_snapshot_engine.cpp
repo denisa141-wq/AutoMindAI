@@ -3,6 +3,7 @@
 #include "automindai/git_patch_verifier.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <array>
 #include <cerrno>
 #include <cctype>
@@ -167,29 +168,60 @@ bool read_bounded_text(const std::filesystem::path& path,
                        const std::size_t maximum_bytes,
                        std::string& content,
                        std::string& error) {
-    std::error_code fs_error;
-    const auto status = std::filesystem::symlink_status(path, fs_error);
-    if (fs_error || std::filesystem::is_symlink(status) ||
-        !std::filesystem::is_regular_file(status)) {
-        error = "Candidate artifact is not a regular file";
+    const int descriptor = ::open(
+        path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (descriptor < 0) {
+        error = "Unable to open candidate artifact without following symlinks";
         return false;
     }
-    const auto size = std::filesystem::file_size(path, fs_error);
-    if (fs_error || size > maximum_bytes) {
-        error = "Candidate artifact exceeds its size limit";
+
+    struct stat before {};
+    if (::fstat(descriptor, &before) != 0 || !S_ISREG(before.st_mode) ||
+        before.st_size < 0 ||
+        static_cast<std::uintmax_t>(before.st_size) > maximum_bytes) {
+        (void)::close(descriptor);
+        error = "Candidate artifact is not a bounded regular file";
         return false;
     }
-    std::ifstream input(path, std::ios::binary);
-    if (!input) {
-        error = "Unable to read candidate artifact";
+
+    std::string loaded;
+    loaded.reserve(static_cast<std::size_t>(before.st_size));
+    std::array<char, 8192> buffer{};
+    bool read_ok = true;
+    for (;;) {
+        const ssize_t count = ::read(descriptor, buffer.data(), buffer.size());
+        if (count == 0) break;
+        if (count < 0) {
+            if (errno == EINTR) continue;
+            read_ok = false;
+            break;
+        }
+        const auto bytes = static_cast<std::size_t>(count);
+        if (bytes > maximum_bytes - std::min(loaded.size(), maximum_bytes)) {
+            read_ok = false;
+            break;
+        }
+        loaded.append(buffer.data(), bytes);
+    }
+
+    struct stat after {};
+    const bool stable = ::fstat(descriptor, &after) == 0 &&
+        S_ISREG(after.st_mode) && before.st_dev == after.st_dev &&
+        before.st_ino == after.st_ino && before.st_size == after.st_size &&
+        before.st_mtim.tv_sec == after.st_mtim.tv_sec &&
+        before.st_mtim.tv_nsec == after.st_mtim.tv_nsec &&
+        before.st_ctim.tv_sec == after.st_ctim.tv_sec &&
+        before.st_ctim.tv_nsec == after.st_ctim.tv_nsec;
+    const bool closed = ::close(descriptor) == 0;
+    if (!read_ok || !stable || !closed) {
+        error = "Candidate artifact changed during bounded read or could not be read";
         return false;
     }
-    content.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
-    if (input.bad() || content.size() > maximum_bytes ||
-        content.find('\0') != std::string::npos) {
-        error = "Candidate artifact is not bounded UTF-8 text";
+    if (loaded.find('\0') != std::string::npos) {
+        error = "Candidate artifact contains binary data";
         return false;
     }
+    content = std::move(loaded);
     return true;
 }
 
@@ -556,6 +588,7 @@ bool fingerprint_tree(const std::filesystem::path& root,
     }
     std::sort(files.begin(), files.end());
     std::uint64_t hash = kFnvOffset;
+    std::uint64_t verified_total_bytes = 0;
     std::array<char, 8192> buffer{};
     for (const auto& file : files) {
         if (cancellation_requested && cancellation_requested()) {
@@ -567,24 +600,61 @@ bool fingerprint_tree(const std::filesystem::path& root,
             error = "Unable to derive candidate relative path";
             return false;
         }
+        const int descriptor = ::open(
+            file.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+        if (descriptor < 0) {
+            error = "Unable to open candidate file without following symlinks";
+            return false;
+        }
+        struct stat before {};
+        if (::fstat(descriptor, &before) != 0 || !S_ISREG(before.st_mode) ||
+            before.st_size < 0 ||
+            static_cast<std::uint64_t>(before.st_size) >
+                maximum_bytes - std::min(verified_total_bytes, maximum_bytes)) {
+            (void)::close(descriptor);
+            error = "Candidate file is not a bounded regular file";
+            return false;
+        }
+
         fnv_update(hash, relative);
         const char separator = '\0';
         fnv_update(hash, &separator, 1);
-        std::ifstream input(file, std::ios::binary);
-        if (!input) {
-            error = "Unable to read candidate file for fingerprint";
+        std::uint64_t file_bytes = 0;
+        bool read_ok = true;
+        for (;;) {
+            const ssize_t count = ::read(descriptor, buffer.data(), buffer.size());
+            if (count == 0) break;
+            if (count < 0) {
+                if (errno == EINTR) continue;
+                read_ok = false;
+                break;
+            }
+            const auto bytes = static_cast<std::size_t>(count);
+            if (bytes > maximum_bytes -
+                std::min(verified_total_bytes + file_bytes, maximum_bytes)) {
+                read_ok = false;
+                break;
+            }
+            file_bytes += bytes;
+            fnv_update(hash, buffer.data(), bytes);
+        }
+        struct stat after {};
+        const bool stable = ::fstat(descriptor, &after) == 0 &&
+            S_ISREG(after.st_mode) && before.st_dev == after.st_dev &&
+            before.st_ino == after.st_ino && before.st_size == after.st_size &&
+            before.st_mtim.tv_sec == after.st_mtim.tv_sec &&
+            before.st_mtim.tv_nsec == after.st_mtim.tv_nsec &&
+            before.st_ctim.tv_sec == after.st_ctim.tv_sec &&
+            before.st_ctim.tv_nsec == after.st_ctim.tv_nsec;
+        const bool closed = ::close(descriptor) == 0;
+        if (!read_ok || !stable || !closed ||
+            file_bytes != static_cast<std::uint64_t>(before.st_size)) {
+            error = "Candidate file changed during bounded fingerprint read";
             return false;
         }
-        while (input) {
-            input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-            const auto count = input.gcount();
-            if (count > 0) fnv_update(hash, buffer.data(), static_cast<std::size_t>(count));
-        }
-        if (!input.eof()) {
-            error = "Unable to finish candidate fingerprint read";
-            return false;
-        }
+        verified_total_bytes += file_bytes;
     }
+    total_bytes = verified_total_bytes;
     fingerprint = hex_fingerprint(hash);
     return true;
 }
