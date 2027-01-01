@@ -1485,7 +1485,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     speechNetworkExecutor.execute {
                         val gateway = runCatching { SpeechEngineGateway(endpoint, token) }.getOrNull()
                         val transcript = if (gateway == null) {
-                            Result.failure(IllegalStateException("Не удалось создать Speech Gateway"))
+                            Result.failure<String>(IllegalStateException("Не удалось создать Speech Gateway"))
                         } else {
                             activeSpeechGateway.set(gateway)
                             runCatching { gateway.transcribePcm16(pcm) }.also {
