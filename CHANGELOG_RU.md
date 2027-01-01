@@ -2,6 +2,12 @@
 
 Записи отражают проверенные изменения. Непроверенные runtime функции отмечаются отдельно.
 
+## 2027-01-01 — PR #571: проектная документация merged
+- **Merge commit:** `e726a23da83ddca4729e8a1fc4ef27eb327389d2`.
+- Обновлены PROJECT_STATE_RU.md, TASKS_RU.md и CHANGELOG_RU.md.
+- Документы отражают Chat Gateway, Android candidate PR #570, gateway test suites, DevAgent и сохранность Termalin worktrees.
+- Это docs-only merge; Android PR #570 остаётся открытым и ожидает обязательные CI checks.
+
 ## 2027-01-01 — PR #570: Android voice/chat/Chat Gateway integration (ожидает CI)
 - **PR:** https://github.com/denisa141-wq/AutoMindAI/pull/570
 - **Head:** `91d2fb5674586b2556794dbab4a5b8bae524d597`.
@@ -40,7 +46,7 @@
 
 ## 2027-01-01 — Termalin audit и резервирование
 - Termalin host восстановлен; проверены GitHub main и серверные рабочие деревья.
-- Основной checkout отставал на 62 commits и содержал 13 modified tracked files + 14 untracked entries; изменения не сбрасывались.
+- Основной checkout отставал на 63 commits и содержал 13 modified tracked files + 14 untracked entries; изменения не сбрасывались.
 - systemd не запущен как PID 1, поэтому `systemctl` не может управлять сервисами; Docker и Podman отсутствуют. Termalin connector остаётся доступен.
 - Созданы patch/archive snapshots и три Git bundles; каждый bundle прошёл `git bundle verify`.
 - Daily backup draft keep_last=7 создан, но не активирован до подтверждения владельцем.
