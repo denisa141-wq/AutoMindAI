@@ -133,6 +133,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var backgroundVoiceStartPending = false
     private var foregroundMicHandoffPending = false
     private var voiceConversationRecognizer: SpeechRecognizer? = null
+    private var singleShotRecognizer: SpeechRecognizer? = null
     private var voiceConversationRecognizerSessionActive = false
     private var voiceStopBarrier: MicrophoneReleaseBarrier? = null
     private val voiceStopCallbacks = mutableListOf<() -> Unit>()
@@ -814,13 +815,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             settingsToggle.text = "Подключения и настройки ▴"
             scroll.post { scroll.smoothScrollTo(0, settingsPanel.top) }
         }
-        label(settingsContent, "Облачный Qwen4 и локальный Qwen3", 16f, white, true)
+        label(settingsContent, "Локальный ИИ AutoMindAI", 16f, white, true)
         label(
             settingsContent,
-            "Qwen4-Max работает через защищённый OpenAI-совместимый сервер. Qwen3 0.6B остаётся локальной офлайн-моделью Android.",
+            "Основной чат работает на телефоне через Qwen3 0.6B GGUF. Успешные диалоги автоматически сохраняются в приватную SQLite-память и используются в следующих ответах. После установки модели чат и память работают без интернета.",
             12f, muted
         )
-        cloudUrl = field(settingsContent, "Qwen4 / Cloud HTTPS base URL", settings.readChatBaseUrl())
+        label(settingsContent, "Дополнительные сетевые подключения (не используются локальным чатом)", 13f, muted, true)
+        cloudUrl = field(settingsContent, "Дополнительный Cloud HTTPS base URL", settings.readChatBaseUrl())
         cloudModel = field(settingsContent, "Cloud model ID", settings.readChatModel())
         val qwenWorkspaceId = field(settingsContent, "Qwen4 Workspace ID (Singapore / ap-southeast-1)", settings.readQwenWorkspaceId())
         apiKey = field(settingsContent, "Cloud API key (Android Keystore)", "")
@@ -1082,52 +1084,31 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val historySnapshot = conversationHistory.toList()
         send.isEnabled = false
         output.text = "Обрабатываю запрос…"
-        val cloud = cloudUrl.text.toString().trim()
-        val model = cloudModel.text.toString().trim()
-        val key = apiKey.text.toString()
-        val local = localUrl.text.toString().trim()
-        val localName = localModel.text.toString().trim()
-        val gateway = chatGatewayUrl.text.toString().trim()
-        val gatewayTokenInput = chatGatewayToken.text.toString()
         val accepted = runtimeWorkloads.submitInteractive {
             val result = runCatching {
-                settings.saveChatBaseUrl(cloud)
-                settings.saveChatModel(model)
-                settings.saveLocalChatBaseUrl(local)
-                settings.saveLocalChatModel(localName)
-                settings.saveChatGatewayUrl(gateway)
-                if (key.isNotBlank()) settings.saveApiKey(key)
-                if (gatewayTokenInput.isNotBlank()) settings.saveChatGatewayToken(gatewayTokenInput)
-                val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
-                val savedGatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")
+                // Local-first is a hard requirement: chat context is assembled from
+                // on-device SQLite only and inference never calls a remote endpoint.
                 val context = buildMemoryContext(text)
                 val conversation = ConversationPrompt.compose(historySnapshot, text)
                 val prompt = if (context.isBlank()) conversation else
                     "Релевантные заметки из памяти AutoMindAI (используй только если относятся к запросу):\n" +
                         context + "\n\n" + conversation
 
-                // Use the on-device GGUF first. HTTP/local and cloud providers remain fallbacks.
+                // Strict on-device inference. Never fall back to a server or cloud.
                 val embeddedText = localModelExecutor.submit<String?> {
                     embeddedModelManager.generateOrNull(prompt)
                 }.get()
-                if (!embeddedText.isNullOrBlank()) {
-                    com.automindai.ai.ChatReply(embeddedText, "Локальная модель")
-                } else {
-                    FailoverChatClient(
-                        cloud,
-                        model,
-                        if (key.isNotBlank()) key else savedKey,
-                        local,
-                        localName,
-                        chatGatewayBaseUrl = gateway,
-                        chatGatewayToken = if (gatewayTokenInput.isNotBlank()) gatewayTokenInput else savedGatewayToken
-                    ).reply(prompt)
+                if (embeddedText.isNullOrBlank()) {
+                    throw IllegalStateException(
+                        "Локальная модель Qwen3 не установлена или запуск запрещён профилем устройства. " +
+                            "Откройте «Подключения и настройки» и установите Qwen3 0.6B (около 640 МБ). " +
+                            "Для загрузки требуется Wi-Fi и примерно 1,4 ГБ свободного места."
+                    )
                 }
+                com.automindai.ai.ChatReply(embeddedText, "Локальная Qwen3 0.6B · устройство")
             }
             runOnUiThread {
                 send.isEnabled = true
-                if (key.isNotBlank()) apiKey.text.clear()
-                if (gatewayTokenInput.isNotBlank()) chatGatewayToken.text.clear()
                 result.onSuccess { reply ->
                     conversationHistory += ConversationTurn(text, reply.text)
                     while (conversationHistory.size > ConversationPrompt.MAX_HISTORY_TURNS) {
@@ -1141,13 +1122,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                 it
                             )
                         }
+                    // Persist each successful exchange in the app-private SQLite
+                    // knowledge store so later local prompts can retrieve it offline.
+                    runCatching {
+                        val app = application as AutoMindAIApplication
+                        val title = "Диалог: ${text.replace(Regex("\\s+"), " ").take(96)}"
+                        val body = "Пользователь: $text\nAutoMindAI: ${reply.text}"
+                        app.knowledgeNoteStore.save(title.take(120), body.take(20_000))
+                    }.onFailure {
+                        android.util.Log.w("AutoMindAI", "Could not persist local conversation memory", it)
+                    }
                 }
                 output.text = result.fold(
                     { "Модель: ${it.backend}\n\n${it.text}" },
                     { error ->
-                        "Не удалось получить ответ.\n\n${error.message ?: error.javaClass.simpleName}\n\n" +
-                            "Проверьте, установлена ли локальная Qwen3 и достаточно ли памяти. " +
-                            "Для облачной модели нужны HTTPS endpoint, Workspace ID и API-ключ."
+                        "ИИ не ответил.\n\n${error.message ?: error.javaClass.simpleName}\n\n" +
+                            "Чат AutoMindAI работает локально. Проверьте, что Qwen3 0.6B установлена в «Подключения и настройки», " +
+                            "памяти телефона достаточно и устройство не перегрето. Сетевые подключения для ответа не используются."
                     }
                 )
                 result.fold(
@@ -1167,8 +1158,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     /**
-     * SQLite is the offline source of truth. Remote semantic search is optional,
-     * authenticated and bounded; failures degrade to local keyword matches.
+     * SQLite is the only memory source used by the local chat. No network calls.
      */
     private fun buildMemoryContext(query: String): String {
         val app = application as? AutoMindAIApplication ?: return ""
@@ -1186,21 +1176,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val localContext = localNotes.map {
             "[Локальная заметка] ${it.title}: ${it.body.take(1_200)}"
         }
-        val endpoint = settings.readMemoryGatewayUrl()
-        val token = runCatching { settings.readMemoryGatewayToken() }.getOrDefault("")
-        val remoteContext = if (
-            RemoteSemanticMemoryGateway.validateBaseUrl(endpoint) == null && token.isNotBlank()
-        ) {
-            runCatching {
-                RemoteSemanticMemoryGateway(endpoint, token).use { gateway ->
-                    gateway.search(query, 5).map { hit ->
-                        "[Семантическая память] ${hit.title}: ${hit.body.take(1_200)}"
-                    }
-                }
-            }.getOrDefault(emptyList())
-        } else emptyList()
-        return (remoteContext + localContext).distinct().take(8).joinToString("\n")
-            .take(8_000)
+        return localContext.distinct().take(8).joinToString("\n").take(8_000)
     }
 
     /** Estimate conversational tone locally; publish only bounded presentation hints to the authenticated relay. */
@@ -1548,8 +1524,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (!canAcquireMicrophone()) return
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "На устройстве нет доступного сервиса распознавания речи."
+        if (!LocalSpeechRecognition.isAvailable(this)) {
+            output.text = getString(R.string.voice_recognition_service_not_installed)
             return
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -1557,13 +1533,50 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         publishAvatarState("listening")
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите")
+        runCatching {
+            singleShotRecognizer?.destroy()
+            singleShotRecognizer = LocalSpeechRecognition.create(this)
+                ?: error("Локальный распознаватель речи недоступен")
+            singleShotRecognizer?.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) { output.text = "Говорите. Распознавание выполняется на устройстве." }
+                override fun onBeginningOfSpeech() { output.text = "Слушаю…" }
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() { output.text = "Обрабатываю речь локально…" }
+                override fun onError(error: Int) {
+                    singleShotRecognizer?.destroy()
+                    singleShotRecognizer = null
+                    output.text = "Локальное распознавание не выполнено (код $error). Проверьте офлайн-пакет русского языка Android."
+                    publishAvatarState("idle")
+                }
+                override fun onResults(results: Bundle?) {
+                    val recognized = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                    singleShotRecognizer?.destroy()
+                    singleShotRecognizer = null
+                    if (recognized.isNotBlank()) {
+                        message.setText(recognized.take(ConversationPrompt.MAX_CURRENT_TEXT_CHARS))
+                        output.text = "Речь распознана локально. Проверьте текст и нажмите «Отправить»."
+                    } else output.text = "Локальный распознаватель не вернул текст."
+                    publishAvatarState("idle")
+                }
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите")
+            }
+            singleShotRecognizer?.startListening(intent)
+        }.onFailure {
+            singleShotRecognizer?.destroy()
+            singleShotRecognizer = null
+            output.text = "Не удалось запустить локальное распознавание: ${it.message}"
+            publishAvatarState("idle")
         }
-        runCatching { startActivityForResult(intent, SPEECH_REQUEST) }
-            .onFailure { output.text = "Не удалось запустить распознавание речи." }
     }
 
     /**
@@ -1626,6 +1639,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun toggleBackgroundVoice() {
+        output.text = "Фоновый голосовой режим временно отключён: его отдельный сервис ещё не переведён на общий локальный Qwen3 runtime. Основной голосовой разговор в открытом приложении использует локальную модель и локальное распознавание."
+        return
         if (foregroundMicHandoffPending) {
             output.text = "Ожидаю завершения переключения микрофона."
             return
@@ -1733,7 +1748,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         if (!canAcquireMicrophone()) return
         voiceConversationButton = button
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+        if (!LocalSpeechRecognition.isAvailable(this)) {
             output.text = getString(R.string.voice_recognition_service_not_installed)
             return
         }
@@ -1748,8 +1763,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun beginVoiceConversation() {
         voiceConversationStartPending = false
         if (!canAcquireMicrophone()) return
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+        if (!LocalSpeechRecognition.isAvailable(this)) {
             output.text = getString(R.string.voice_recognizer_unavailable)
+            stopVoiceConversation()
             return
         }
         voiceConversationEnabled = true
@@ -1758,7 +1774,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceConversationButton?.text = "Остановить голосовой разговор"
         runCatching {
             voiceConversationRecognizer?.destroy()
-            voiceConversationRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
+            voiceConversationRecognizer = (LocalSpeechRecognition.create(this)
+                ?: error("Локальный распознаватель речи недоступен" )).also {
                 it.setRecognitionListener(voiceRecognitionListener)
             }
         }.onFailure {
@@ -1793,6 +1810,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите")
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         }
         voiceConversationAwaitingReply = false
         runCatching {
@@ -2245,6 +2263,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceConversationEnabled = false
         voiceConversationStartPending = false
         mainHandler.removeCallbacks(voiceConversationRestart)
+        singleShotRecognizer?.let { recognizer ->
+            runCatching { recognizer.cancel() }
+            runCatching { recognizer.destroy() }
+        }
+        singleShotRecognizer = null
         voiceConversationRecognizer?.let { recognizer ->
             runCatching { recognizer.cancel() }
             runCatching { recognizer.destroy() }

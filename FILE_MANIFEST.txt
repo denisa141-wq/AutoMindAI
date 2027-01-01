@@ -198,6 +198,7 @@ android/app/src/main/java/com/automindai/DeviceFederationEventBus.kt
 android/app/src/main/java/com/automindai/DeviceFederationProtocol.kt
 android/app/src/main/java/com/automindai/DeviceFederationRuntime.kt
 android/app/src/main/java/com/automindai/LocalGatewayDiscovery.kt
+android/app/src/main/java/com/automindai/LocalSpeechRecognition.kt
 android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage17-async-status.bak
 android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage18-qwen-presentation.bak
@@ -252,8 +253,8 @@ android/app/src/main/java/com/automindai/storage/PhoneStorageManager.kt
 android/app/src/main/res/drawable-nodpi/assistant_portrait.jpg
 android/app/src/main/res/drawable-nodpi/assistant_portrait_speaking.jpg
 android/app/src/main/res/drawable/ic_launcher_foreground.xml
-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+android/app/src/main/res/mipmap-anydpi/ic_launcher.xml
+android/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml
 android/app/src/main/res/raw/assistant_portrait_tech.gif
 android/app/src/main/res/values-v27/styles.xml
 android/app/src/main/res/values/colors.xml

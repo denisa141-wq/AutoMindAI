@@ -125,3 +125,14 @@
 - systemd не запущен как PID 1, поэтому `systemctl` не может управлять сервисами; Docker и Podman отсутствуют. Termalin connector остаётся доступен.
 - Созданы patch/archive snapshots и три Git bundles; каждый bundle прошёл `git bundle verify`.
 - Daily backup draft keep_last=7 создан, но не активирован до подтверждения владельцем.
+
+## 2027-01-01 — APK и синхронизация PR #577 (локальный голос и память)
+
+- Проверены server worktrees, GitHub main и активные ветки. Уникальных серверных изменений поверх GitHub для ветки local voice/memory не найдено; GitHub содержал более свежий on-device recognizer commit, он сохранён в интеграции. Основное старое checkout и резервные .bak/patch/bundle не переписывались.
+- Серверная рабочая копия и GitHub PR #577 совпадают по tree SHA `4904ebdec7c1da246e3c78b6c57d885c7c3a03d7`; head `fec766f311817282471c5edeaa52661c6ba9a07a`, base main `3b0265e7311f41827376a5d8f07202931847b98b`.
+- Исправлены загрязнённые terminal EOF в Kotlin sources, пропуск нового LocalSpeechRecognition в FILE_MANIFEST, Android API 31 lint guard без изменения minSdk 26 и resource strings локального распознавания.
+- Android JUnit **230/230**; Python **895 passed, 2 warnings, 128 subtests**; Gradle clean/test/assembleDebug/assembleDebugAndroidTest/lintDebug — BUILD SUCCESSFUL; CMake arm64-v8a и x86_64; lint **0 errors / 11 warnings**; FILE_MANIFEST/theme parity — passed.
+- Debug APK: **35,176,558 bytes**; SHA-256 `bfffb534eee9963a06d8ea30b74a7f16ef361ff1caf83f60a4ca04dd008d70f1`; zipalign и APK Signature Scheme v2 проверены. APK не является production release.
+- Основной мобильный чат — strict local Qwen3 0.6B с локальной памятью, без сетевого fallback; STT — Android on-device SpeechRecognizer (API 31+) с офлайн-пакетом русского языка, сетевой fallback выключен. Background voice service остаётся gated до интеграции local Qwen runtime.
+- GitHub Actions на точном head при последней проверке queued/pending; PR #577 открыт, merge в main не выполнен. Финальный instrumentation и физический audio E2E не заявляются как пройденные.
+- Создана резервная копия всех git refs перед синхронизацией: `/mnt/data/automindai-backups/pre-sync-20270102.bundle`; SHA-256 `5ef84e2ac582bfc656529cecf9d669d2125558ec66e7775c3c778b39afe6c71c`.

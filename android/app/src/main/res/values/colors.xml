@@ -10,4 +10,8 @@
     <color name="automind_text_secondary">#A9BAD0</color>
     <color name="automind_success">#22D45E</color>
     <color name="automind_warning">#FFBF47</color>
+    <color name="automind_border_strong">#168CFF</color>
+    <color name="automind_text_muted">#71849D</color>
+    <color name="automind_danger">#FF5268</color>
 </resources>
+

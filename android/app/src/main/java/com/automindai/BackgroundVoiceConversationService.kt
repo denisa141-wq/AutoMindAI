@@ -146,17 +146,12 @@ class BackgroundVoiceConversationService : Service() {
             return START_NOT_STICKY
         }
 
-        val systemSpeechAvailable = SpeechRecognizer.isRecognitionAvailable(this)
-        val speechConfig = speechGatewayConfig()
-        forceGatewayStt = !systemSpeechAvailable
-        if (!BackgroundVoiceProviderPolicy.hasSpeechInput(
-                systemSpeechAvailable,
-                speechConfig?.first.orEmpty(),
-                speechConfig?.second.orEmpty()
-            )) {
+        val systemSpeechAvailable = LocalSpeechRecognition.isAvailable(this)
+        forceGatewayStt = false
+        if (!systemSpeechAvailable) {
             rejectStart(
                 startId,
-                "Нет системного распознавания речи и не настроен HTTPS Faster-Whisper Speech Gateway."
+                "Локальное распознавание речи недоступно. Нужен Android 12+ и установленный офлайн-пакет русского языка. Сетевой Speech Gateway не запускается."
             )
             return START_NOT_STICKY
         }
@@ -214,7 +209,8 @@ class BackgroundVoiceConversationService : Service() {
     private fun initializeRecognizer() {
         runCatching {
             recognizer?.let { runCatching { it.cancel() }; runCatching { it.destroy() } }
-            recognizer = SpeechRecognizer.createSpeechRecognizer(applicationContext).also {
+            recognizer = (LocalSpeechRecognition.create(applicationContext)
+                ?: error("Локальный распознаватель речи недоступен")).also {
                 it.setRecognitionListener(recognitionListener)
             }
             recognizerListening = false
@@ -222,14 +218,8 @@ class BackgroundVoiceConversationService : Service() {
             recognitionFailures = 0
         }.onFailure {
             recognizer = null
-            if (speechGatewayConfig() != null) {
-                forceGatewayStt = true
-                saveStatus("Android SpeechRecognizer недоступен; переключаюсь на Faster-Whisper.")
-                scheduleRecognitionRestart(300L)
-            } else {
-                saveStatus("Не удалось создать системный распознаватель речи: ${it.message}")
-                stopSession { _ -> stopSelf() }
-            }
+            saveStatus("Не удалось создать локальный распознаватель речи: ${it.message}")
+            stopSession { _ -> stopSelf() }
         }
     }
 
@@ -267,24 +257,11 @@ class BackgroundVoiceConversationService : Service() {
             }
             if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
                 error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
-                if (speechGatewayConfig() != null) {
-                    recognizer?.let { runCatching { it.cancel() }; runCatching { it.destroy() } }
-                    recognizer = null
-                    forceGatewayStt = true
-                    saveStatus("Русский язык недоступен в Android SpeechRecognizer; переключаюсь на Faster-Whisper.")
-                    scheduleRecognitionRestart(300L)
-                    return
-                }
-            }
-            recognitionFailures += 1
-            if (recognitionFailures >= 3 && speechGatewayConfig() != null) {
-                recognizer?.let { runCatching { it.cancel() }; runCatching { it.destroy() } }
-                recognizer = null
-                forceGatewayStt = true
-                saveStatus("Android SpeechRecognizer не отвечает; переключаюсь на Faster-Whisper.")
-                scheduleRecognitionRestart(300L)
+                saveStatus("Офлайн-пакет русского языка недоступен. Установите его в настройках распознавания Android.")
+                stopSession { _ -> stopSelf() }
                 return
             }
+            recognitionFailures += 1
             if (recognitionFailures >= MAX_RECOGNITION_FAILURES) {
                 saveStatus("Системный распознаватель многократно завершался с ошибкой. Голосовой режим остановлен.")
                 stopSession { stopSelf() }
@@ -484,8 +461,11 @@ class BackgroundVoiceConversationService : Service() {
         }
         val speechRecognizer = recognizer
         if (speechRecognizer == null) {
-            if (!forceGatewayStt && SpeechRecognizer.isRecognitionAvailable(this)) initializeRecognizer()
-            else startGatewayCapture()
+            if (LocalSpeechRecognition.isAvailable(this)) initializeRecognizer()
+            else {
+                saveStatus("Локальное распознавание речи недоступно; сетевой fallback отключён.")
+                stopSession { _ -> stopSelf() }
+            }
             return
         }
         val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {

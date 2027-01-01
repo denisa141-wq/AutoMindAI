@@ -6,8 +6,8 @@
     <string name="chat_message_too_long">Сообщение слишком длинное. Максимум — %1$d символов.</string>
     <string name="mood_status_local">Оценка настроения: %1$s • локальный анализ</string>
     <string name="speech_gateway_transcript_review">Распознано локальным Speech Gateway (%1$.1f с). Проверьте текст и нажмите «Отправить».</string>
-    <string name="voice_recognition_service_not_installed">На устройстве нет сервиса распознавания речи. Установите и включите голосовой сервис Android.</string>
-    <string name="voice_recognizer_unavailable">Сервис распознавания речи Android недоступен.</string>
+    <string name="voice_recognition_service_not_installed">Локальное распознавание речи недоступно. Нужен Android 12+ и установленный системный офлайн-пакет русского языка. Сетевой распознаватель не используется.</string>
+    <string name="voice_recognizer_unavailable">Локальный распознаватель речи недоступен. Голосовой режим остановлен без обращения к сети.</string>
     <string name="voice_create_recognizer_failed">Не удалось создать распознаватель речи: %1$s</string>
     <string name="android_error_fallback">ошибка Android</string>
     <string name="voice_conversation_enabled">Голосовой разговор включён. Говорите — AutoMindAI отправит фразу в чат и ответит голосом.</string>
