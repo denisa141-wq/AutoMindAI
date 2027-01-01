@@ -180,6 +180,27 @@ def test_android_conversation_history_sanitizes_line_breaks_before_prompt_insert
     assert "flattensLineBreaksInsideHistorySoTheyCannotInjectSpeakerLines" in tests
 
 
+def test_android_emotion_mapping_uses_only_explicit_mhr_catalog_indices():
+    import json
+    import re
+
+    state = (
+        ROOT / "android/app/src/main/java/com/automindai/avatar/AvatarPresentationState.kt"
+    ).read_text(encoding="utf-8")
+    catalog = json.loads(
+        (ROOT / "assets/mhr_expression_map_v1.json").read_text(encoding="utf-8")
+    )
+    approved = {
+        index
+        for channel in catalog["channels"].values()
+        for index in channel.get("indices", [])
+    }
+    block = state.split("fun fromEmotion(", 1)[1].split("return AvatarPresentationState(", 1)[0]
+    assigned = {int(value) for value in re.findall(r"coefficients\\[(\\d+)\\]\\s*=", block)}
+    assert assigned <= approved, f"Unmapped MHR expression indices: {sorted(assigned - approved)}"
+    assert assigned, "Expected explicit MHR channels to remain mapped"
+
+
 def test_android_mhr_frame_loop_stops_with_activity_and_resumes_model_upload():
     activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"

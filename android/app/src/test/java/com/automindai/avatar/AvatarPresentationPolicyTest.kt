@@ -52,27 +52,38 @@ class AvatarPresentationPolicyTest {
         assertEquals(0.08f, values.first(), 0.0001f)
     }
     @Test
-    fun emotionPresetDrivesReviewedMhrSmileFrownBrowAndGazeChannels() {
+    fun emotionPresetWritesOnlyExplicitlyMappedMhrChannels() {
         val state = AvatarPresentationState.fromEmotion(
             activity = "speaking",
             joy = 1f,
             sadness = 0.5f,
             surprise = 0.75f,
             empathy = 0f,
-            interest = 0f,
-            fatigue = 0f,
-            motivation = 0f,
-            curiosity = 0f,
+            interest = 1f,
+            fatigue = 1f,
+            motivation = 1f,
+            curiosity = 1f,
             gazeX = -0.6f,
             gazeY = 0.4f,
             blink = 0.8f
         )
         assertEquals(0.4f, state.mhrCoefficients[4], 0.0001f)
         assertEquals(0.225f, state.mhrCoefficients[30], 0.0001f)
-        assertEquals(0.6f, state.mhrCoefficients[16], 0.0001f)
-        assertEquals(0.4f, state.mhrCoefficients[14], 0.0001f)
         assertEquals(0.8f, state.mhrCoefficients[12], 0.0001f)
+        assertEquals(0.4125f, state.mhrCoefficients[22], 0.0001f)
         assertEquals(0.65f, state.mhrCoefficients[32], 0.0001f)
+        assertEquals(-0.6f, state.gazeX, 0.0001f)
+        assertEquals(0.4f, state.gazeY, 0.0001f)
+
+        val explicitlyMapped = setOf(0, 1, 4, 5, 12, 13, 22, 23, 30, 31, 32, 33)
+        val activeCoefficients = state.mhrCoefficients.indices.filter {
+            state.mhrCoefficients[it] != 0f
+        }.toSet()
+        assertEquals(true, explicitlyMapped.containsAll(activeCoefficients))
+        assertEquals(0f, state.mhrCoefficients[14], 0.0001f)
+        assertEquals(0f, state.mhrCoefficients[16], 0.0001f)
+        assertEquals(0f, state.mhrCoefficients[28], 0.0001f)
+        assertEquals(0f, state.mhrCoefficients[68], 0.0001f)
     }
 
     @Test

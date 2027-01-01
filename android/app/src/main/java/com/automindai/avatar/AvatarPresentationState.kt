@@ -85,37 +85,21 @@ data class AvatarPresentationState(
             val b = blink.safeUnit()
             val coefficients = FloatArray(MHR_EXPRESSION_COUNT)
 
-            // Semantic indices verified against the repository's MHR catalog.
+            // Only indices explicitly named by assets/mhr_expression_map_v1.json
+            // are sent to the rig. Gaze/fatigue/interest remain metadata until a
+            // reviewed MHR semantic mapping exists for those controls.
             coefficients[0] = s * 0.25f
             coefficients[1] = s * 0.25f
             coefficients[4] = j * 0.40f + e * 0.10f
             coefficients[5] = coefficients[4]
             coefficients[12] = b
             coefficients[13] = b
-            if (gx < 0f) {
-                coefficients[16] = -gx
-                coefficients[17] = -gx
-            } else {
-                coefficients[18] = gx
-                coefficients[19] = gx
-            }
-            if (gy > 0f) {
-                coefficients[14] = gy
-                coefficients[15] = gy
-            } else {
-                coefficients[20] = -gy
-                coefficients[21] = -gy
-            }
             coefficients[22] = (u * 0.55f + c * 0.20f).coerceAtMost(1f)
             coefficients[23] = coefficients[22]
-            coefficients[28] = f * 0.25f
-            coefficients[29] = coefficients[28]
             coefficients[30] = s * 0.45f
             coefficients[31] = coefficients[30]
             coefficients[32] = (j * 0.65f + e * 0.15f + m * 0.15f).coerceAtMost(1f)
             coefficients[33] = coefficients[32]
-            coefficients[68] = (u * 0.45f + i * 0.15f + c * 0.20f).coerceAtMost(1f)
-            coefficients[69] = coefficients[68]
 
             return AvatarPresentationState(
                 activity = activity,
