@@ -8,7 +8,7 @@
 | AM-002 | APK | Проверить cold start, permissions, process death и reboot на устройстве | P0 | Заблокирована | — | Нет физического Android; Termalin без KVM |
 | AM-003 | Chat | Подключить Android к authenticated Chat Gateway | P0 | На проверке | PR #570 | Local → gateway → direct cloud fallback; 207 Android tests; live provider ещё не развёрнут |
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | На проверке | PR #570 | Android Keystore AES-GCM; codec tests passed |
-| AM-005 | Voice | Проверить микрофон → STT → AI → TTS → playback | P0 | Открыта | PR #570 / main | Process-scoped fail-closed microphone gate и release barrier добавлены; реальный audio E2E не выполнен |
+| AM-005 | Voice | Проверить микрофон → STT → AI → TTS → playback | P0 | Открыта | PR #570 / main | Process-scoped release gate обрабатывает поздний ResultReceiver после Activity teardown; реальный audio E2E не выполнен |
 | AM-006 | Voice | Реальное потоковое TTS, cancellation и backpressure | P1 | Открыта | — | Qwen worker сейчас возвращает полную waveform до playback |
 | AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | На проверке | PR #570 | Static/unit tests passed; device UI runtime pending |
 | AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Открыта | main | Компиляция подтверждена; физический GPU test отсутствует |
@@ -33,7 +33,7 @@
 | AM-027 | Integration | Сверить локальную MHR/Bevy ветку с актуальным main | P1 | Готова | integration/android-mhr3d-bevy-on-main-20270101 | После replay на актуальный main исходники совпали; единственный лишний файл — generated `.so`, оставлен вне Git по текущей CI policy; отдельный PR не нужен |
 | AM-028 | Android | Повторно выполнить unit tests, APK build и lint на Termalin | P0 | Готова | Termalin | 216 Android unit tests passed; assembleDebug successful; lint 150 warnings / 0 errors; APK zipalign/signature verified |
 
-| AM-029 | Voice | Добавить foreground background-voice service с безопасным mic handoff и уведомлением STOP | P0 | На проверке | PR #570 | Release barrier waits for active SpeechRecognizer callback and AudioRecord.release(); timeout fails closed after 2.5 s; 4 barrier unit tests added; current GitHub CI pending; physical device audio E2E required |
+| AM-029 | Voice | Добавить foreground background-voice service с безопасным mic handoff и уведомлением STOP | P0 | На проверке | PR #570 | Release barrier waits for SpeechRecognizer callback and AudioRecord.release(); timeout fails closed after 2.5 s; late ResultReceiver updates process gate before Activity lifecycle exit; GitHub CI pending; physical device audio E2E required |
 
 ## Правила ведения
 

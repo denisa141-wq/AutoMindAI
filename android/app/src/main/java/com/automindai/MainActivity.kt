@@ -1546,13 +1546,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
                 if (!foregroundMicHandoffPending) return
                 foregroundMicHandoffPending = false
-                if (isFinishing || isDestroyed) return
-                backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
-                if (resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED) {
+                // Update the process-scoped gate before checking this Activity's
+                // lifecycle. The ResultReceiver may arrive after Activity teardown;
+                // a successful release must still reopen the gate for its successor.
+                val microphoneReleased =
+                    resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED
+                if (microphoneReleased) {
                     ProcessMicrophoneReleaseGate.confirmRelease()
-                    onStopped()
                 } else {
                     ProcessMicrophoneReleaseGate.block()
+                }
+                if (isFinishing || isDestroyed) return
+                backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+                if (microphoneReleased) {
+                    onStopped()
+                } else {
                     output.text = "Сервис не подтвердил освобождение микрофона. Перезапустите AutoMindAI перед новым захватом."
                 }
             }

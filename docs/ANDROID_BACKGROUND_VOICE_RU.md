@@ -14,6 +14,7 @@
 - Только когда требуемые release-сигналы получены, service очищает running state и отправляет RESULT_MICROPHONE_RELEASED.
 - Если SpeechRecognizer не подтверждает остановку за 2,5 секунды, service отправляет RESULT_MICROPHONE_RELEASE_FAILED; Activity не запускает новый microphone client.
 - При начале handoff общая process-scoped ProcessMicrophoneReleaseGate блокирует новые захваты до получения callback подтверждения. Она переживает пересоздание Activity; при успешном освобождении gate открывается, при тайм-ауте/ошибке остаётся заблокированной до перезапуска процесса.
+- ResultReceiver фонового сервиса обновляет process gate до проверки Activity lifecycle. Поэтому callback, пришедший после уничтожения Activity, всё равно открывает gate после подтверждённого release либо оставляет её в BLOCKED при ошибке.
 - Foreground Faster-Whisper PCM capture отменяется при Activity.onStop(); gate остаётся закрытым до callback, который выполняется только после AudioRecord.release(). Это исключает повторное открытие микрофона поверх capture из уходящей в фон Activity.
 - Это fail-closed handoff; автоматическое предположение об освобождении микрофона не используется.
 

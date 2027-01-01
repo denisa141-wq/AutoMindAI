@@ -4,6 +4,7 @@
 
 - Исправлена гонка handoff при пересоздании Activity: process-scoped ProcessMicrophoneReleaseGate блокирует новые захваты на всём интервале ожидания release callback; успешный callback открывает gate, тайм-аут/ошибка блокирует до перезапуска процесса.
 - Foreground Faster-Whisper запись теперь отменяется при Activity.onStop(); повторный захват разрешается только после фактического AudioRecord.release() callback.
+- Исправлена гонка позднего ResultReceiver при background → foreground handoff: process gate теперь открывается/блокируется до проверки isFinishing/isDestroyed. Уничтоженная Activity больше не оставляет gate в RELEASING после успешного release сервиса.
 - Исправлены устаревшие background-voice Python contracts: проверяется динамический RESULT_MICROPHONE_RELEASED/FAILED и актуальная release barrier, а не удалённая форма вызова.
 
 - Добавлен BackgroundVoiceConversationService с foreground microphone service, постоянным уведомлением STOP, exported=false и разрешениями Android 13+.

@@ -94,3 +94,21 @@ def test_unconfirmed_microphone_release_is_latched_for_the_entire_process():
     assert "ProcessMicrophoneReleaseGate.block()" in activity
     assert "private var microphoneReleaseUnconfirmed" not in activity
     assert "private var microphoneReleaseUnconfirmed" not in service
+
+
+def test_background_stop_result_updates_process_gate_before_activity_teardown_check():
+    activity = read("android/app/src/main/java/com/automindai/MainActivity.kt")
+    start = activity.index("private fun stopBackgroundVoiceForForegroundInput(")
+    end = activity.index("private fun toggleBackgroundVoice()", start)
+    handoff = activity[start:end]
+    receiver = handoff.index("override fun onReceiveResult(")
+    callback = handoff[receiver:]
+
+    lifecycle_guard = callback.index("if (isFinishing || isDestroyed) return")
+    release_confirmation = callback.index("ProcessMicrophoneReleaseGate.confirmRelease()")
+    release_failure = callback.index("ProcessMicrophoneReleaseGate.block()")
+
+    assert release_confirmation < lifecycle_guard
+    assert release_failure < lifecycle_guard
+    assert "if (microphoneReleased) {" in callback
+    assert callback.index("onStopped()") > lifecycle_guard
