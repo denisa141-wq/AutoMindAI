@@ -1,4 +1,3 @@
-from pathlib import Path
 import trimesh
 from tools.audit_stl_component_significance import inspect_stl
 

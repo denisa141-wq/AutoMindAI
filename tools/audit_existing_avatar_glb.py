@@ -82,7 +82,6 @@ def accessor_values(document: dict[str, Any], binary: bytes, accessor_index: int
     if component is None or width is None or type(count) is not int or count < 0:
         raise AuditError(f"accessor {accessor_index} has unsupported component/type/count")
     fmt, component_size = component
-    element_size = width * component_size
 
     def decode_view(
         view_index: Any, row_width: int, row_count: int, byte_offset: Any,

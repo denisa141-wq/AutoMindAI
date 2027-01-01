@@ -3,7 +3,6 @@ import io
 import os
 import threading
 import wave
-from typing import Optional
 
 class EngineUnavailable(RuntimeError):
     pass
