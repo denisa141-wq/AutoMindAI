@@ -17,11 +17,19 @@
 
 namespace fs = std::filesystem;
 
-static QString path_to_qstring(const fs::path& path) {
+static fs::path native_path(const QString& value) {
 #ifdef _WIN32
-    return QDir::fromNativeSeparators(QString::fromStdWString(path.wstring()));
+    return fs::path(value.toStdWString());
 #else
-    return QDir::fromNativeSeparators(QString::fromStdString(path.string()));
+    return fs::path(value.toStdString());
+#endif
+}
+
+static QString qt_path(const fs::path& value) {
+#ifdef _WIN32
+    return QString::fromStdWString(value.wstring());
+#else
+    return QString::fromStdString(value.string());
 #endif
 }
 
@@ -33,7 +41,7 @@ static void write_file(const fs::path& path, const char* value) {
 }
 
 static QByteArray read_file(const fs::path& path) {
-    QFile input(QString::fromStdString(path.string()));
+    QFile input(qt_path(path));
     assert(input.open(QIODevice::ReadOnly));
     return input.readAll();
 }
@@ -54,22 +62,22 @@ static bool wait_for_snapshot_count(BackupController& controller, int count) {
 static void startup_backup_captures_changes_made_while_app_was_closed() {
     QTemporaryDir temporary;
     assert(temporary.isValid());
-    const fs::path root = temporary.path().toStdString();
+    const fs::path root = native_path(temporary.path());
     const fs::path source = root / "source";
     const fs::path backups = root / "backups";
     const fs::path file = source / "data" / "state.bin";
     const fs::path configFile = root / "settings.ini";
     const QByteArray packagedDefaults("application.name = AutoMindAI backup test\n");
     write_file(configFile, packagedDefaults.constData());
-    const QString settingsPath = QString::fromStdString(configFile.string());
+    const QString settingsPath = qt_path(configFile);
     write_file(file, "state-v1");
 
     {
         BackupController first(settingsPath);
-        assert(first.setSourceRoot(QString::fromStdString(source.string())));
-        assert(first.setBackupRoot(QString::fromStdString(backups.string())));
+        assert(first.setSourceRoot(qt_path(source)));
+        assert(first.setBackupRoot(qt_path(backups)));
         QVariantList selected;
-        selected.push_back(QString::fromStdString(file.string()));
+        selected.push_back(qt_path(file));
         assert(first.addFiles(selected));
         assert(first.setAutoBackupEnabled(true));
         assert(wait_for_snapshot_count(first, 1));
@@ -98,23 +106,23 @@ static void artifact_registry_preferences_are_written_outside_packaged_defaults(
     fs::create_directories(registry);
     const fs::path baseRegistry = root / "base-artifact-registry";
     fs::create_directories(baseRegistry);
-    const QString baseRegistryPath = path_to_qstring(baseRegistry);
+    const QString baseRegistryPath = QDir::fromNativeSeparators(qt_path(baseRegistry));
     const QByteArray packagedDefaults = QByteArray("application.name = AutoMindAI artifact test\nartifacts.registry_dir = ") +
         baseRegistryPath.toUtf8() + QByteArray("\n");
     write_file(configFile, packagedDefaults.constData());
     const auto previousOverride = qgetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
     qunsetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
     {
-        ArtifactRegistryController controller(QString::fromStdString(configFile.string()));
+        ArtifactRegistryController controller(qt_path(configFile));
         assert(QDir(controller.registryDirectory()).canonicalPath() ==
                QDir(baseRegistryPath).canonicalPath());
-        assert(controller.setRegistryDirectory(path_to_qstring(registry)));
+        assert(controller.setRegistryDirectory(qt_path(registry)));
         assert(read_file(configFile) == packagedDefaults);
     }
     {
-        ArtifactRegistryController restored(QString::fromStdString(configFile.string()));
+        ArtifactRegistryController restored(qt_path(configFile));
         assert(QDir(restored.registryDirectory()).canonicalPath() ==
-               QDir(path_to_qstring(registry)).canonicalPath());
+               QDir(qt_path(registry)).canonicalPath());
         assert(read_file(configFile) == packagedDefaults);
     }
     if (!previousOverride.isNull()) qputenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR", previousOverride);
@@ -132,7 +140,7 @@ int main(int argc, char** argv) {
     QTemporaryDir temporary;
     assert(temporary.isValid());
 
-    const fs::path root = temporary.path().toStdString();
+    const fs::path root = native_path(temporary.path());
     const fs::path source = root / "source";
     const fs::path backups = root / "backups";
     const fs::path first = source / "engine" / "calibration.bin";
@@ -143,19 +151,19 @@ int main(int argc, char** argv) {
     const fs::path configFile = root / "settings.ini";
     const QByteArray packagedDefaults("application.name = AutoMindAI backup test\nbackup.keep_last = 23\n");
     write_file(configFile, packagedDefaults.constData());
-    BackupController controller(QString::fromStdString(configFile.string()));
+    BackupController controller(qt_path(configFile));
     assert(controller.retentionCount() == 23); // Existing packaged defaults remain readable.
     assert(controller.includeApplicationData());
     assert(controller.files().contains(QStringLiteral("data/chat_history.json")));
     assert(controller.files().contains(QStringLiteral("data/memory.bin")));
     assert(controller.files().contains(QStringLiteral("avatar_models/assistant_avatar.glb")));
     assert(!controller.autoBackupEnabled()); // Seeding the list must not silently enable writes.
-    assert(controller.setSourceRoot(QString::fromStdString(source.string())));
-    assert(controller.setBackupRoot(QString::fromStdString(backups.string())));
+    assert(controller.setSourceRoot(qt_path(source)));
+    assert(controller.setBackupRoot(qt_path(backups)));
 
     QVariantList selected;
-    selected.push_back(QString::fromStdString(first.string()));
-    selected.push_back(QString::fromStdString(second.string()));
+    selected.push_back(qt_path(first));
+    selected.push_back(qt_path(second));
     assert(controller.addFiles(selected));
     assert(controller.createSnapshot());
     const auto baseline = controller.snapshots();
