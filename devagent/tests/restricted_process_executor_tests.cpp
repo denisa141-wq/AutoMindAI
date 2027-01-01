@@ -81,7 +81,7 @@ void verify_allowlisted_execution_does_not_invoke_a_shell() {
                   << " exit=" << result.exit_code
                   << " signal=" << result.signal_number
                   << " error=" << result.error
-                  << " output=" << result.output << '\\n';
+                  << " output=" << result.output << '\n';
     }
     assert(result.status == Executor::Status::Exited);
     assert(result.exit_code == 0);
