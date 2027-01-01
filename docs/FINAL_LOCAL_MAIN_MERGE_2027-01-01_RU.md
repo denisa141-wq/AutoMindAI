@@ -81,3 +81,13 @@
 ## GitHub handoff
 
 Документ перенесён отдельной веткой, созданной непосредственно от main 850a664a9d773caaeef1b3ddb297d9ef27299e37. Новый PR должен содержать только этот документ относительно актуального main. PR #519 сохранён как историческая попытка переноса. Merge выполнять только после проверки diff, завершения CI и отдельной проверки DevAgent блокеров.
+
+
+## Дополнение после восстановления сервера — 2027-01-01
+
+Серверная рабочая копия отчёта содержала дополнительную финализацию, которая не входила в первоначальную GitHub-only редакцию PR:
+- `4122f5c` — Windows-совместимый статус APSDS IPC test; C++ target собран, CTest прошёл.
+- Bevy Rust `cargo fmt --all -- --check` прошёл; `cargo test --all-targets` успешно повторён с локальным `/tmp` target cache: 3 unit tests + 3 GLB asset-contract tests, всего 6 passed, 0 failed. Предыдущий сбой NFS object-file mapping был устранён переносом Cargo target cache на локальную файловую систему; исходники не менялись.
+- APSDS C++ job bridge: 91/91 build steps passed; CTest `apsds_job_bridge_tests` 1/1 passed.
+
+Это дополнение фиксирует результаты серверной проверки и не меняет исходники, Android artifacts или статус CI на GitHub.
