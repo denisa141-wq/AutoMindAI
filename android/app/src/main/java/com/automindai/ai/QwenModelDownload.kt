@@ -43,7 +43,14 @@ object QwenModelDownload {
     private const val KEY_VERIFIED_MODIFIED = "verified_model_modified"
     private const val KEY_VERIFIED_HASH = "verified_model_hash"
     const val EXPECTED_SHA256 = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
-    private const val MIN_FREE_BYTES = EXPECTED_BYTES + 128L * 1024L * 1024L
+    private const val INSTALL_RESERVE_BYTES = 128L * 1024L * 1024L
+    private const val MIN_FREE_BYTES_FOR_INSTALL = EXPECTED_BYTES + INSTALL_RESERVE_BYTES
+    // DownloadManager keeps the downloaded GGUF while the verified installer
+    // stages a second copy in app-private storage. Reserve both copies plus headroom.
+    const val MIN_FREE_BYTES_FOR_DOWNLOAD = EXPECTED_BYTES * 2L + INSTALL_RESERVE_BYTES
+
+    internal fun hasEnoughFreeBytesToDownload(availableBytes: Long): Boolean =
+        availableBytes >= MIN_FREE_BYTES_FOR_DOWNLOAD
     private const val URL =
         "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf?download=true"
 
@@ -202,6 +209,10 @@ object QwenModelDownload {
         check(!isInstalled(context)) { "Локальная модель уже установлена." }
         val current = snapshot(context)
         check(current.state != STATE_QUEUED) { "Загрузка модели уже выполняется." }
+        val availableBytes = StatFs(context.filesDir.absolutePath).availableBytes
+        check(hasEnoughFreeBytesToDownload(availableBytes)) {
+            "Для загрузки и безопасной установки Qwen3 требуется около 1,4 ГБ свободного места."
+        }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val oldId = prefs.getLong(KEY_ID, -1L)
         val manager = context.getSystemService(DownloadManager::class.java)
@@ -258,7 +269,9 @@ object QwenModelDownload {
         try {
             recoverInstallState(modelsDir)
             val stat = StatFs(context.filesDir.absolutePath)
-            require(stat.availableBytes >= MIN_FREE_BYTES) { "Недостаточно свободного места для установки модели." }
+            require(stat.availableBytes >= MIN_FREE_BYTES_FOR_INSTALL) {
+                "Недостаточно свободного места для установки модели после загрузки."
+            }
             if (!modelsDir.exists()) require(modelsDir.mkdirs()) { "Cannot create model directory." }
             temp.delete()
             val digest = MessageDigest.getInstance("SHA-256")
@@ -307,8 +320,12 @@ object QwenModelDownload {
             prefs.edit().putLong(KEY_VERIFIED_LENGTH, target.length())
                 .putLong(KEY_VERIFIED_MODIFIED, target.lastModified()).putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
                 .putString(KEY_STATE, STATE_READY).remove(KEY_ERROR).commit()
+            // The private verified copy is now committed. Remove the DownloadManager
+            // copy so the phone does not keep two 610 MB model files permanently.
+            runCatching { manager.remove(id) }
         } catch (error: Exception) {
             temp.delete()
+            runCatching { manager.remove(id) }
             prefs.edit().putString(KEY_STATE, STATE_FAILED)
                 .putString(KEY_ERROR, error.message ?: "Model installation failed").commit()
         }

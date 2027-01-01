@@ -1,0 +1,21 @@
+[package]
+name = "automindai-bevy-mhr-preview"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Bevy 0.20 preview and validation harness for the AutoMindAI Meta MHR avatar"
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["3d_bevy_render", "scene", "default_app", "std", "multi_threaded", "bevy_winit", "x11", "android-game-activity"] }
+
+[dev-dependencies]
+serde_json = "1"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

@@ -94,4 +94,13 @@ class QwenModelDownloadTest {
         } finally { file.delete() }
     }
 
+    @Test
+    fun automaticProvisioningReservesDownloadAndInstallCopiesPlusHeadroom() {
+        val required = QwenModelDownload.MIN_FREE_BYTES_FOR_DOWNLOAD
+        assertTrue(required > QwenModelDownload.EXPECTED_BYTES * 2L)
+        assertTrue(QwenModelDownload.hasEnoughFreeBytesToDownload(required))
+        assertTrue(!QwenModelDownload.hasEnoughFreeBytesToDownload(required - 1L))
+        assertEquals(1_413_111_104L, required)
+    }
+
 }

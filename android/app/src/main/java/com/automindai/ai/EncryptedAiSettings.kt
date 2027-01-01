@@ -51,8 +51,7 @@ class EncryptedAiSettings(context: Context) {
         preferences.edit().putString(LOCAL_CHAT_BASE_URL, value.trim().trimEnd('/')).apply()
 
     fun readLocalChatBaseUrl(): String =
-        preferences.getString(LOCAL_CHAT_BASE_URL, "http://127.0.0.1:11434/v1")
-            ?: "http://127.0.0.1:11434/v1"
+        LocalChatEndpointMigration.normalize(preferences.getString(LOCAL_CHAT_BASE_URL, ""))
 
     fun saveLocalChatModel(value: String) =
         preferences.edit().putString(LOCAL_CHAT_MODEL, value.trim()).apply()
@@ -220,5 +219,15 @@ class EncryptedAiSettings(context: Context) {
         const val MEMORY_TOKEN_IV = "memory_gateway_token_iv"
         const val MEMORY_TOKEN_CIPHERTEXT = "memory_gateway_token_ciphertext"
         val LOCK = Any()
+    }
+}
+
+/** Removes the old placeholder HTTP endpoint; embedded llama.cpp does not need it. */
+internal object LocalChatEndpointMigration {
+    const val LEGACY_DEFAULT_LOCAL_CHAT_BASE_URL = "http://127.0.0.1:11434/v1"
+
+    fun normalize(savedEndpoint: String?): String {
+        val value = savedEndpoint.orEmpty().trim().trimEnd('/')
+        return if (value == LEGACY_DEFAULT_LOCAL_CHAT_BASE_URL) "" else value
     }
 }

@@ -167,6 +167,10 @@ android/app/build.gradle.kts
 android/app/src/androidTest/java/com/automindai/MainActivitySmokeTest.kt
 android/app/src/androidTest/java/com/automindai/knowledge/KnowledgeNoteDeleteTransactionTest.kt
 android/app/src/main/AndroidManifest.xml
+android/app/src/main/assets/avatar/mhr_mobile_lod3.glb
+android/app/src/main/assets/avatar/mhr_mobile_lod3.report.json
+android/app/src/main/assets/avatar/mhr_mobile_lod6.glb
+android/app/src/main/assets/avatar/mhr_mobile_lod6.report.json
 android/app/src/main/cpp/CMakeLists.txt
 android/app/src/main/cpp/automindai_llama_jni.cpp
 android/app/src/main/cpp/automindai_llama_jni.cpp.pre-portable-log.bak
@@ -179,6 +183,7 @@ android/app/src/main/java/com/automindai/AndroidSpeechPresentationContract.kt
 android/app/src/main/java/com/automindai/AvatarPortraitMotion.kt
 android/app/src/main/java/com/automindai/AvatarPortraitView.kt
 android/app/src/main/java/com/automindai/AvatarRelayClient.kt
+android/app/src/main/java/com/automindai/BevyAvatarActivity.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
 android/app/src/main/java/com/automindai/DeviceFederationClient.kt
@@ -205,6 +210,8 @@ android/app/src/main/java/com/automindai/ai/QwenDownloadPresentation.kt
 android/app/src/main/java/com/automindai/ai/QwenModelDownload.kt
 android/app/src/main/java/com/automindai/ai/QwenModelDownload.kt.pre-stage15-integrity-fix.bak
 android/app/src/main/java/com/automindai/ai/QwenModelDownload.kt.pre-stage16-state-fix.bak
+android/app/src/main/java/com/automindai/avatar/MhrAvatar3DView.java
+android/app/src/main/java/com/automindai/avatar/MhrAvatarModelPolicy.kt
 android/app/src/main/java/com/automindai/ecu/EcuBinaryInspector.java
 android/app/src/main/java/com/automindai/ecu/EcuBinaryInspectorActivity.kt
 android/app/src/main/java/com/automindai/ecu/EcuTableView.java
@@ -258,6 +265,7 @@ android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
 android/app/src/test/java/com/automindai/ai/EmbeddedLocalModelManagerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
 android/app/src/test/java/com/automindai/ai/GgufModelPolicyTest.kt
+android/app/src/test/java/com/automindai/ai/LocalChatEndpointMigrationContractTest.kt
 android/app/src/test/java/com/automindai/ai/OpenAiChatEndpointPolicyTest.kt
 android/app/src/test/java/com/automindai/ai/Qwen4ProviderProfileTest.kt
 android/app/src/test/java/com/automindai/ai/QwenChatPromptTest.kt
@@ -265,6 +273,7 @@ android/app/src/test/java/com/automindai/ai/QwenDownloadPresentationTest.kt
 android/app/src/test/java/com/automindai/ai/QwenModelDownloadTest.kt
 android/app/src/test/java/com/automindai/ai/QwenModelDownloadTest.kt.pre-stage15-integrity-fix.bak
 android/app/src/test/java/com/automindai/ai/QwenModelDownloadTest.kt.pre-stage16-state-fix.bak
+android/app/src/test/java/com/automindai/avatar/MhrAvatarModelPolicyTest.kt
 android/app/src/test/java/com/automindai/ecu/EcuBinaryInspectorTest.java
 android/app/src/test/java/com/automindai/knowledge/KnowledgeNotePolicyTest.kt
 android/app/src/test/java/com/automindai/knowledge/MemorySyncWorkPolicyTest.kt
@@ -579,6 +588,9 @@ docs/MHR_126_TO_HUMAN_206_ANATOMY_AUDIT_RU.md
 docs/MHR_ADDITIONAL_BONES_LOCATION_DIMENSIONS_RU.md
 docs/MHR_ANATOMICAL_LANDMARK_CALIBRATION.md
 docs/MHR_ARCHIVE_MUSCLE_TENDON_COMPATIBILITY_AUDIT_RU.md
+docs/MHR_BEVY_MOBILE_LOD3_PREVIEW.png
+docs/MHR_BEVY_MOBILE_LOD6_PREVIEW.png
+docs/MHR_BEVY_TRANSFER_REPORT_RU.md
 docs/MHR_BONE_NAME_BINDING_V2.md
 docs/MHR_FBX_GIT_LFS_STAGE4.md
 docs/MHR_LEGACY_ANATOMY_STAGING.md
@@ -652,6 +664,8 @@ docs/anatomy/skull-component-inventory.json
 docs/audits/GIT_BRANCH_INVENTORY_2027-01-01.json
 docs/audits/MHR_LOD0_GLB_CORRESPONDENCE_2027-01-01.json
 docs/audits/MHR_LOD0_IMPORT_DATA_AUDIT_2027-01-01.json
+docs/audits/MHR_MOBILE_EYE_LOD3_AUDIT_20270101.json
+docs/audits/MHR_MOBILE_EYE_LOD3_EXPORT_20270101.json
 docs/ci/qt-build.yml
 docs/development/0.4.0/ANDROID_LOCAL_QWEN_RUNTIME.md
 docs/development/0.4.0/DEVELOPMENT_AUDIT_0.4.0_STAGE.md
@@ -1131,6 +1145,7 @@ tests/test_anatomy_v2_archive_audit.py
 tests/test_android_audio_gateway.py
 tests/test_android_avatar_presentation_contract.py
 tests/test_android_avatar_relay_contract.py
+tests/test_android_bevy_mhr_preview_contract.py
 tests/test_android_build_contract.py
 tests/test_android_gradle_artifact_provenance_contract.py
 tests/test_android_network_pairing_form_contract.py
@@ -2550,6 +2565,7 @@ tools/audit_mhr_126_deformation_inventory.py
 tools/audit_mhr_bind_pose.py
 tools/audit_mhr_fbx_glb_correspondence.py
 tools/audit_mhr_fbx_visual_data.py
+tools/audit_mhr_mobile_eye_glb.py
 tools/audit_mhr_morph_targets.py
 tools/audit_mhr_rig_compatibility.py
 tools/audit_mhr_short_bone_weights.py
@@ -2564,13 +2580,24 @@ tools/avatar/validate_rig.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
+tools/bevy-mhr-preview/.gitignore
+tools/bevy-mhr-preview/Cargo.lock
+tools/bevy-mhr-preview/Cargo.toml
+tools/bevy-mhr-preview/README.md
+tools/bevy-mhr-preview/src/lib.rs
+tools/bevy-mhr-preview/src/main.rs
+tools/bevy-mhr-preview/src/mhr_expression.rs
+tools/bevy-mhr-preview/src/preview_app.rs
+tools/bevy-mhr-preview/tests/avatar_asset_contract.rs
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
 tools/build_anatomical_auxiliary_armature.py
+tools/build_android_with_bevy.sh
 tools/build_balsam_avatar.py
 tools/build_female_soft_tissue_calibration_workspace.py
 tools/build_mhr126_semantic_weight_review.py
 tools/build_mhr_glb_preview.py
+tools/build_mhr_mobile_avatar.py
 tools/build_mhr_muscle_surface_calibration_workspace.py
 tools/build_opensim_mhr_anatomy_review_queue.py
 tools/build_skull_mhr_calibration_scene.py

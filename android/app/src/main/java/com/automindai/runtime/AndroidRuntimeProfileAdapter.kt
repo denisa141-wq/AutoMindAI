@@ -66,7 +66,7 @@ fun AndroidHardwareSnapshot.toSharedHardwareSnapshot(): SharedHardwareSnapshot =
 /**
  * Android port of the CPU/memory/thermal profile policy in
  * src/runtime/hardware_profile.cpp. OpenGL/GLES is only a hardware signal; 3D mode
- * also requires the app's bundled 3D presentation asset (the supplied GIF) to load.
+ * also requires the bundled MHR GLB model and Filament renderer to load.
  */
 fun AndroidHardwareSnapshot.selectAndroidRuntimeProfile(
     avatar3DAvailable: Boolean = false

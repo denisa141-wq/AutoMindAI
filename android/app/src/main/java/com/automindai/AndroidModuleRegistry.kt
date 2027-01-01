@@ -82,7 +82,7 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "avatar",
             title = "3D-аватар",
-            description = "Мобильный клиент avatar relay передаёт состояние, эмоции и события речи. Серверный relay и рендер UE5 на Android ещё не подключены.",
+            description = "Android воспроизводит настоящую MHR GLB-модель через Filament при поддержке GPU и памяти; иначе показывает локальную 2D-фотографию. Дополнительный WSS relay синхронизирует состояние с другими устройствами.",
             state = AndroidModuleState.PARTIAL,
             entryPoint = AndroidModuleEntryPoint.AVATAR
         ),

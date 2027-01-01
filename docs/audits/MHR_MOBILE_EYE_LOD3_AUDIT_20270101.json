@@ -1,0 +1,67 @@
+{
+  "status": "PASS",
+  "glb": "/home/admin/workspace/AutoMindAI/android/app/src/main/assets/avatar/mhr_mobile_lod3.glb",
+  "bytes": 10232112,
+  "sha256": "05dfaf89a26804988144171ebbfcb0d756f15108066d64e68781db73c98844c4",
+  "mhr_bone_count": 126,
+  "mhr_morph_count": 117,
+  "body_mesh_node_parent": "body_world",
+  "eye_mesh_node_parent": "body_world",
+  "eye_vertex_count": 6720,
+  "eye_vertex_weights": {
+    "l_eye": 3360,
+    "r_eye": 3360
+  },
+  "eye_primitives": [
+    {
+      "primitive": 0,
+      "material": 0,
+      "vertex_count": 1344,
+      "weights": {
+        "l_eye": 672,
+        "r_eye": 672
+      }
+    },
+    {
+      "primitive": 1,
+      "material": 1,
+      "vertex_count": 1344,
+      "weights": {
+        "l_eye": 672,
+        "r_eye": 672
+      }
+    },
+    {
+      "primitive": 2,
+      "material": 2,
+      "vertex_count": 1344,
+      "weights": {
+        "l_eye": 672,
+        "r_eye": 672
+      }
+    },
+    {
+      "primitive": 3,
+      "material": 3,
+      "vertex_count": 1344,
+      "weights": {
+        "l_eye": 672,
+        "r_eye": 672
+      }
+    },
+    {
+      "primitive": 4,
+      "material": 4,
+      "vertex_count": 1344,
+      "weights": {
+        "l_eye": 672,
+        "r_eye": 672
+      }
+    }
+  ],
+  "eye_skin_names": [
+    "l_eye",
+    "r_eye"
+  ],
+  "source_body_mesh_modified": false
+}

@@ -1,0 +1,337 @@
+{
+  "schema_version": 1,
+  "status": "MOBILE_MHR_WITH_EYE_ASSEMBLIES_EXPORTED",
+  "source_fbx": "/mnt/workspace/AutoMindAI-phone-build/Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/lod6.fbx",
+  "source_fbx_sha256": "a2b26d205bfc4664079f43b4d722b7923124cfbbd0476e972ed45fb2ff5b6c72",
+  "output_glb": "/mnt/workspace/AutoMindAI-phone-build/android/app/src/main/assets/avatar/mhr_mobile_lod6.glb",
+  "output_glb_sha256": "6f790aba8edd46ae00ca68f87400741d55075991f3e021377e3988b2bd2ab53a",
+  "output_bytes": 2529004,
+  "blender_version": "3.0.1",
+  "body_mesh_name": "body_mesh",
+  "body_mesh_vertex_count": 595,
+  "body_mesh_polygon_count": 1186,
+  "bone_count": 126,
+  "mhr_morph_target_count": 117,
+  "mhr_morph_target_names": [
+    "shape_0",
+    "shape_1",
+    "shape_2",
+    "shape_3",
+    "shape_4",
+    "shape_5",
+    "shape_6",
+    "shape_7",
+    "shape_8",
+    "shape_9",
+    "shape_10",
+    "shape_11",
+    "shape_12",
+    "shape_13",
+    "shape_14",
+    "shape_15",
+    "shape_16",
+    "shape_17",
+    "shape_18",
+    "shape_19",
+    "shape_20",
+    "shape_21",
+    "shape_22",
+    "shape_23",
+    "shape_24",
+    "shape_25",
+    "shape_26",
+    "shape_27",
+    "shape_28",
+    "shape_29",
+    "shape_30",
+    "shape_31",
+    "shape_32",
+    "shape_33",
+    "shape_34",
+    "shape_35",
+    "shape_36",
+    "shape_37",
+    "shape_38",
+    "shape_39",
+    "shape_40",
+    "shape_41",
+    "shape_42",
+    "shape_43",
+    "shape_44",
+    "shape_45",
+    "shape_46",
+    "shape_47",
+    "shape_48",
+    "shape_49",
+    "shape_50",
+    "shape_51",
+    "shape_52",
+    "shape_53",
+    "shape_54",
+    "shape_55",
+    "shape_56",
+    "shape_57",
+    "shape_58",
+    "shape_59",
+    "shape_60",
+    "shape_61",
+    "shape_62",
+    "shape_63",
+    "shape_64",
+    "shape_65",
+    "shape_66",
+    "shape_67",
+    "shape_68",
+    "shape_69",
+    "shape_70",
+    "shape_71",
+    "shape_72",
+    "shape_73",
+    "shape_74",
+    "shape_75",
+    "shape_76",
+    "shape_77",
+    "shape_78",
+    "shape_79",
+    "shape_80",
+    "shape_81",
+    "shape_82",
+    "shape_83",
+    "shape_84",
+    "shape_85",
+    "shape_86",
+    "shape_87",
+    "shape_88",
+    "shape_89",
+    "shape_90",
+    "shape_91",
+    "shape_92",
+    "shape_93",
+    "shape_94",
+    "shape_95",
+    "shape_96",
+    "shape_97",
+    "shape_98",
+    "shape_99",
+    "shape_100",
+    "shape_101",
+    "shape_102",
+    "shape_103",
+    "shape_104",
+    "shape_105",
+    "shape_106",
+    "shape_107",
+    "shape_108",
+    "shape_109",
+    "shape_110",
+    "shape_111",
+    "shape_112",
+    "shape_113",
+    "shape_114",
+    "shape_115",
+    "shape_116"
+  ],
+  "body_mesh_source_geometry_modified": false,
+  "eye_object_name": "AutoMindAI_MHR_Eye_Assemblies",
+  "eye_object_vertex_count": 4080,
+  "eye_object_polygon_count": 3840,
+  "eye_components": [
+    {
+      "side": "l",
+      "bone": "l_eye",
+      "component": "sclera",
+      "vertex_start": 0,
+      "vertex_end": 408,
+      "material": "AutoMindAI_Eye_Sclera",
+      "center_armature_local": [
+        3.208,
+        162.532013,
+        10.533006
+      ],
+      "radii_armature_local": [
+        1.3,
+        0.9,
+        0.86
+      ]
+    },
+    {
+      "side": "l",
+      "bone": "l_eye",
+      "component": "limbal_ring",
+      "vertex_start": 408,
+      "vertex_end": 816,
+      "material": "AutoMindAI_Eye_LimbalRing",
+      "center_armature_local": [
+        3.208,
+        162.532013,
+        11.333006
+      ],
+      "radii_armature_local": [
+        0.56,
+        0.56,
+        0.105
+      ]
+    },
+    {
+      "side": "l",
+      "bone": "l_eye",
+      "component": "iris",
+      "vertex_start": 816,
+      "vertex_end": 1224,
+      "material": "AutoMindAI_Eye_Iris_GreyBlue",
+      "center_armature_local": [
+        3.208,
+        162.532013,
+        11.373006
+      ],
+      "radii_armature_local": [
+        0.49,
+        0.49,
+        0.12
+      ]
+    },
+    {
+      "side": "l",
+      "bone": "l_eye",
+      "component": "pupil",
+      "vertex_start": 1224,
+      "vertex_end": 1632,
+      "material": "AutoMindAI_Eye_Pupil",
+      "center_armature_local": [
+        3.208,
+        162.532013,
+        11.463006
+      ],
+      "radii_armature_local": [
+        0.17,
+        0.19,
+        0.075
+      ]
+    },
+    {
+      "side": "l",
+      "bone": "l_eye",
+      "component": "catchlight",
+      "vertex_start": 1632,
+      "vertex_end": 2040,
+      "material": "AutoMindAI_Eye_CornealHighlight",
+      "center_armature_local": [
+        3.058,
+        162.702011,
+        11.513006
+      ],
+      "radii_armature_local": [
+        0.075,
+        0.1,
+        0.045
+      ]
+    },
+    {
+      "side": "r",
+      "bone": "r_eye",
+      "component": "sclera",
+      "vertex_start": 2040,
+      "vertex_end": 2448,
+      "material": "AutoMindAI_Eye_Sclera",
+      "center_armature_local": [
+        -3.207805,
+        162.532013,
+        10.532653
+      ],
+      "radii_armature_local": [
+        1.3,
+        0.9,
+        0.86
+      ]
+    },
+    {
+      "side": "r",
+      "bone": "r_eye",
+      "component": "limbal_ring",
+      "vertex_start": 2448,
+      "vertex_end": 2856,
+      "material": "AutoMindAI_Eye_LimbalRing",
+      "center_armature_local": [
+        -3.207805,
+        162.532013,
+        11.332653
+      ],
+      "radii_armature_local": [
+        0.56,
+        0.56,
+        0.105
+      ]
+    },
+    {
+      "side": "r",
+      "bone": "r_eye",
+      "component": "iris",
+      "vertex_start": 2856,
+      "vertex_end": 3264,
+      "material": "AutoMindAI_Eye_Iris_GreyBlue",
+      "center_armature_local": [
+        -3.207805,
+        162.532013,
+        11.372653
+      ],
+      "radii_armature_local": [
+        0.49,
+        0.49,
+        0.12
+      ]
+    },
+    {
+      "side": "r",
+      "bone": "r_eye",
+      "component": "pupil",
+      "vertex_start": 3264,
+      "vertex_end": 3672,
+      "material": "AutoMindAI_Eye_Pupil",
+      "center_armature_local": [
+        -3.207805,
+        162.532013,
+        11.462653
+      ],
+      "radii_armature_local": [
+        0.17,
+        0.19,
+        0.075
+      ]
+    },
+    {
+      "side": "r",
+      "bone": "r_eye",
+      "component": "catchlight",
+      "vertex_start": 3672,
+      "vertex_end": 4080,
+      "material": "AutoMindAI_Eye_CornealHighlight",
+      "center_armature_local": [
+        -3.357805,
+        162.702011,
+        11.512653
+      ],
+      "radii_armature_local": [
+        0.075,
+        0.1,
+        0.045
+      ]
+    }
+  ],
+  "eye_meshes_attached_to": [
+    "l_eye",
+    "r_eye"
+  ],
+  "eye_material_identity_color": "#8FAFC4",
+  "no_animation_clips_exported": true,
+  "review_renders": [],
+  "limitations": [
+    "The original MHR FBX body mesh is retained; no source vertices or skin weights are transferred.",
+    "Nose, eyelid contours, lips, jaw and ears remain the sculpted continuous MHR body mesh.",
+    "Sclera, limbal rings, grey-blue irises, pupils and catchlights are derived from AutoMindAI's existing QML eye proxy, attached to MHR l_eye/r_eye joints.",
+    "Eye gaze and pupil dilation controls are not yet driven by Android runtime; eye assemblies follow their MHR joints when animated.",
+    "The source MHR face/body has no separate teeth, gums, tongue or hair meshes.",
+    "Materials are local preview materials, not upstream Meta textures.",
+    "No facial or body animation clip is fabricated.",
+    "The output needs visual review and on-device Filament verification before production approval."
+  ]
+}

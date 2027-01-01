@@ -24,19 +24,17 @@ def test_avatar_backend_failures_do_not_mark_the_local_portrait_as_broken():
     assert 'setAvatarSubsystemError("Портрет работает; ошибка синтеза речи.")' in source
 
 
-def test_user_defined_2d_photo_and_3d_gif_modes_are_reported_truthfully():
+def test_android_reports_2d_photo_separately_from_real_3d_mhr_model():
     activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
     )
-    portrait = (ROOT / "android/app/src/main/java/com/automindai/AvatarPortraitView.kt").read_text(
-        encoding="utf-8"
-    )
-    assert '"Режим аватара: 2D фото"' in activity
-    assert '"Режим аватара: 3D GIF"' in activity
-    assert "avatar3DAvailable = avatarPortraitView?.hasThreeDimensionalGif == true" in activity
-    assert "val hasThreeDimensionalGif" in portrait
-    assert "drawTechMovie(canvas, elapsed)" in portrait
-    assert "UE5/MHR-меш" in activity
+    assert "2D фото" in activity
+    assert "3D MHR" in activity
+    assert "MhrAvatar3DView(this" in activity
+    assert "mhrAvatar3DView?.setRenderingEnabled(use3D)" in activity
+    assert "avatar3DReady" in activity
+    assert "3D GIF" not in activity
+    assert "hasThreeDimensionalGif" not in activity
 
 
 def test_verified_qwen_download_switches_embedded_runtime_model_without_restart():

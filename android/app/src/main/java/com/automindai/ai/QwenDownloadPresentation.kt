@@ -20,14 +20,18 @@ internal data class QwenDownloadPresentation(
                     "Ошибка загрузки/установки модели. Причина: $error"
                 QwenModelDownload.STATE_CANCELLED ->
                     "Загрузка отменена. Можно запустить повторно."
-                else -> "Локальная модель не установлена."
+                else -> if (error.isNotBlank() && error != "неизвестна") {
+                    "Автоматическая загрузка Qwen3 не запущена: $error"
+                } else {
+                    "Qwen3 0.6B автоматически загружается по Wi-Fi при первом запуске. После установки модель работает без интернета."
+                }
             }
             val buttonText = when (snapshot.state) {
                 QwenModelDownload.STATE_READY -> "Модель установлена"
                 QwenModelDownload.STATE_QUEUED -> "Отменить загрузку"
                 QwenModelDownload.STATE_FAILED, QwenModelDownload.STATE_CANCELLED ->
                     "Повторить загрузку"
-                else -> "Установить Qwen3 0.6B (около 610 МБ)"
+                else -> "Загрузить Qwen3 вручную"
             }
             return QwenDownloadPresentation(
                 statusText = statusText,

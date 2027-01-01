@@ -48,12 +48,26 @@ class QwenDownloadPresentationTest {
     }
 
     @Test
+    fun idleStateExplainsAutomaticWifiProvisioningAndStorageFailure() {
+        val automatic = QwenDownloadPresentation.from(
+            QwenModelDownload.Snapshot(QwenModelDownload.STATE_IDLE), "неизвестна"
+        )
+        assertTrue(automatic.statusText.contains("автоматически загружается по Wi-Fi"))
+        assertEquals("Загрузить Qwen3 вручную", automatic.buttonText)
+
+        val noSpace = QwenDownloadPresentation.from(
+            QwenModelDownload.Snapshot(QwenModelDownload.STATE_IDLE), "Освободите 1,4 ГБ"
+        )
+        assertTrue(noSpace.statusText.contains("Освободите 1,4 ГБ"))
+    }
+
+    @Test
     fun unknownStateOffersInstallAction() {
         val result = QwenDownloadPresentation.from(
             QwenModelDownload.Snapshot("unknown"), ""
         )
         assertTrue(result.downloadEnabled)
-        assertEquals("Установить Qwen3 0.6B (около 610 МБ)", result.buttonText)
-        assertEquals("Локальная модель не установлена.", result.statusText)
+        assertEquals("Загрузить Qwen3 вручную", result.buttonText)
+        assertTrue(result.statusText.contains("автоматически загружается по Wi-Fi"))
     }
 }

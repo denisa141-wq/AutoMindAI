@@ -133,6 +133,14 @@ dependencies {
     testImplementation("org.json:json:20261213")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("androidx.documentfile:documentfile:1.0.1")
+    // Bevy's optional GameActivity superclass is not declared as a transitive AppCompat dependency.
+    implementation("androidx.appcompat:appcompat:1.8.0")
+    implementation("androidx.games:games-activity:4.4.0")
+    // Native Android 3D avatar renderer. The GLB assets keep the canonical
+    // Meta MHR skeleton, skin weights and native facial morph targets.
+    implementation("com.google.android.filament:filament-android:1.75.0")
+    implementation("com.google.android.filament:gltfio-android:1.75.0")
+    implementation("com.google.android.filament:filament-utils-android:1.75.0")
 // AutoMindAI Stage29 integration: WorkManager runtime
     implementation("androidx.work:work-runtime:2.12.0")
     androidTestImplementation("androidx.test:runner:1.6.2")

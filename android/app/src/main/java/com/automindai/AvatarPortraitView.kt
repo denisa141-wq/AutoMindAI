@@ -17,8 +17,8 @@ import kotlin.math.max
  * Local Android 2D avatar renderer.
  *
  * Classic style uses the supplied portrait and a four-frame mouth sprite while
- * speaking. Tech style plays the supplied looping GIF. No network or 3D runtime
- * is required for this fallback renderer.
+ * speaking. Tech style plays a supplied 2D looping GIF animation. That GIF is
+ * never treated as a 3D model; true 3D rendering is provided by MhrAvatar3DView.
  */
 class AvatarPortraitView @JvmOverloads constructor(
     context: Context,
@@ -56,8 +56,8 @@ class AvatarPortraitView @JvmOverloads constructor(
     var style: Style = Style.CLASSIC
         private set
 
-    /** True only when the bundled animated GIF has been decoded successfully. */
-    val hasThreeDimensionalGif: Boolean
+    /** True only when the optional 2D tech-animation GIF was decoded successfully. */
+    val hasTechAnimation: Boolean
         get() = techMovie?.let { it.width() > 0 && it.height() > 0 } == true
 
     fun setPortraitStyle(next: Style) {
@@ -66,7 +66,7 @@ class AvatarPortraitView @JvmOverloads constructor(
         animationStartedAt = SystemClock.uptimeMillis()
         contentDescription = when (next) {
             Style.CLASSIC -> "2D-фотография AutoMindAI"
-            Style.TECH -> "3D-режим AutoMindAI — предоставленный анимированный GIF"
+            Style.TECH -> "2D GIF-анимация AutoMindAI; не является 3D-моделью"
         }
         invalidate()
     }
@@ -77,7 +77,7 @@ class AvatarPortraitView @JvmOverloads constructor(
 
         val elapsed = (SystemClock.uptimeMillis() - animationStartedAt).coerceAtLeast(0L)
         if (style == Style.TECH) {
-            if (hasThreeDimensionalGif) {
+            if (hasTechAnimation) {
                 drawTechMovie(canvas, elapsed)
                 if (isShown) postInvalidateDelayed(33L)
             } else {
@@ -85,7 +85,7 @@ class AvatarPortraitView @JvmOverloads constructor(
                 paint.color = 0xffffb86b.toInt()
                 paint.textAlign = Paint.Align.CENTER
                 paint.textSize = 14f * resources.displayMetrics.density
-                canvas.drawText("3D GIF не загружен", width / 2f, height / 2f, paint)
+                canvas.drawText("2D GIF-анимация недоступна", width / 2f, height / 2f, paint)
                 paint.color = android.graphics.Color.WHITE
             }
             return

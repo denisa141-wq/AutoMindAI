@@ -49,6 +49,15 @@
             android:name=".ecu.EcuBinaryInspectorActivity"
             android:exported="false" />
         <activity
+            android:name=".BevyAvatarActivity"
+            android:exported="false"
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|density|locale|layoutDirection|fontScale|screenLayout|uiMode"
+            android:theme="@style/AutoMindBevyTheme">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="automindai_bevy_mhr_preview" />
+        </activity>
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>

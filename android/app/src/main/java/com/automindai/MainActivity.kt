@@ -28,6 +28,7 @@ import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.ai.QwenModelDownload
+import com.automindai.ai.GgufModelPolicy
 import com.automindai.ai.QwenDownloadPresentation
 import com.automindai.ai.Qwen4ProviderProfile
 import com.automindai.ai.OpenAiChatEndpointPolicy
@@ -38,7 +39,12 @@ import com.automindai.knowledge.RemoteSemanticMemoryGateway
 import com.automindai.knowledge.MemorySyncWorkScheduler
 import com.automindai.runtime.AndroidRuntimeWorkloadController
 import com.automindai.runtime.AndroidHardwareSnapshot
+import com.automindai.runtime.AndroidHardwareCollector
 import com.automindai.runtime.AndroidRuntimeProfile
+import com.automindai.runtime.AndroidAvatarMode
+import com.automindai.avatar.MhrAvatar3DView
+import com.automindai.BevyAvatarActivity
+import com.automindai.avatar.MhrAvatarModelPolicy
 import com.automindai.ecu.EcuBinaryInspectorActivity
 import com.automindai.network.DeviceNetworkActivity
 import com.automindai.storage.PhoneStorageActivity
@@ -70,6 +76,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val modelUnloadScheduled = AtomicBoolean(false)
     // Coalesce the periodic DownloadManager status poll; never query it on the UI thread.
     private val qwenStatusRefreshScheduled = AtomicBoolean(false)
+    private val automaticQwenProvisioningAttempted = AtomicBoolean(false)
     private data class PendingModelProfile(
         val profile: AndroidRuntimeProfile,
         val availableRamMb: Long,
@@ -99,7 +106,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var diagnostics: TextView
     private lateinit var emotionStatus: TextView
     private var avatarPortraitView: AvatarPortraitView? = null
+    private var mhrAvatar3DView: MhrAvatar3DView? = null
+    private var avatarModeButton: Button? = null
     private var avatarPresentationStatus: TextView? = null
+    private var latestAvatarProfile: AndroidRuntimeProfile? = null
+    private var avatar3DReady = false
+    private var activeAvatar3D = false
+    private var manualAvatar3D: Boolean? = null
+    private var avatar3DRequestedAsset: String? = null
+    private var avatar3DLoadError: String = ""
     private var qwenStatusView: TextView? = null
     private var qwenDownloadButton: Button? = null
     private var fasterWhisperButton: Button? = null
@@ -256,7 +271,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 updateHardwareInfo(
                     hardware,
                     hardware.selectAndroidRuntimeProfile(
-                        avatar3DAvailable = avatarPortraitView?.hasThreeDimensionalGif == true
+                        avatar3DAvailable = mhrAvatar3DView?.isModelReady() == true
                     )
                 )
             }
@@ -396,7 +411,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             startActivity(Intent(this@MainActivity, com.automindai.knowledge.KnowledgeLibraryActivity::class.java))
                         AndroidModuleEntryPoint.AVATAR -> {
                             openSettingsPanel?.invoke()
-                            output.text = "2D-портрет работает локально.\n3D-рендер требует запущенного UE5 companion и авторизованного WSS relay.\n${module.description}"
+                            output.text = "На поддерживаемом устройстве используется локальная MHR 3D-модель. Если Filament или GPU не поддерживаются — остаётся 2D-фотография.\n${module.description}"
                         }
                         AndroidModuleEntryPoint.DEVICE_NETWORK -> {
                             startActivity(Intent(this@MainActivity, DeviceNetworkActivity::class.java))
@@ -425,8 +440,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val assistant = card(root, 18)
         label(assistant, "ЦИФРОВОЙ АССИСТЕНТ", 12f, cyan, true)
+        val avatarFrame = android.widget.FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.automind_surface))
+                setStroke(2, blue)
+                cornerRadius = 18f
+            }
+            clipToOutline = true
+        }
+        val mhr3D = MhrAvatar3DView(this, object : MhrAvatar3DView.Listener {
+            override fun onModelState(rendererAvailable: Boolean, modelReady: Boolean, detail: String) {
+                avatar3DReady = modelReady
+                avatar3DLoadError = detail
+                if (::runtimeMonitor.isInitialized && !isFinishing && !isDestroyed) {
+                    runtimeMonitor.refresh()
+                } else {
+                    latestAvatarProfile?.let(::applyAvatarPresentationMode)
+                }
+            }
+        })
+        mhrAvatar3DView = mhr3D
+        // Keep the 3D SurfaceView attached behind the photo. The model is loaded
+        // only after hardware admission; 2D remains visible until GLB and Filament
+        // are both ready.
+        avatarFrame.addView(mhr3D, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
         val portrait = AvatarPortraitView(this).apply {
-            contentDescription = "2D-портрет цифрового ассистента AutoMindAI"
+            contentDescription = "2D-фотография цифрового ассистента AutoMindAI"
             setPortraitStyle(AvatarPortraitView.Style.CLASSIC)
             activity = AvatarPortraitMotion.IDLE
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -437,29 +480,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             clipToOutline = true
         }
         avatarPortraitView = portrait
-        assistant.addView(portrait, LinearLayout.LayoutParams(
+        avatarFrame.addView(portrait, android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+            android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        assistant.addView(avatarFrame, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            (220 * resources.displayMetrics.density).toInt()
+            (240 * resources.displayMetrics.density).toInt()
         ).apply { bottomMargin = (8 * resources.displayMetrics.density).toInt() })
 
         val portraitStyleButton = Button(this).apply {
             isAllCaps = false
-            text = "Режим аватара: 2D фото"
+            text = "Аватар: 2D фото"
             setOnClickListener {
-                val nextStyle = if (portrait.style == AvatarPortraitView.Style.CLASSIC) {
-                    AvatarPortraitView.Style.TECH
+                val canUse3D = latestAvatarProfile?.avatarMode == AndroidAvatarMode.THREE_DIMENSIONAL &&
+                    avatar3DReady
+                if (activeAvatar3D) {
+                    manualAvatar3D = false
+                } else if (canUse3D) {
+                    manualAvatar3D = true
                 } else {
-                    AvatarPortraitView.Style.CLASSIC
+                    output.text = "3D MHR недоступен на текущем профиле устройства. Оставлен режим 2D фото."
+                    return@setOnClickListener
                 }
-                portrait.setPortraitStyle(nextStyle)
-                text = if (nextStyle == AvatarPortraitView.Style.CLASSIC) {
-                    "Режим аватара: 2D фото"
-                } else {
-                    "Режим аватара: 3D GIF"
-                }
-                avatarPresentationStatus?.text = avatarModeDescription()
+                latestAvatarProfile?.let(::applyAvatarPresentationMode)
             }
         }
+        avatarModeButton = portraitStyleButton
         assistant.addView(portraitStyleButton, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
@@ -471,7 +518,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 6, 0, 2)
         }
         assistant.addView(avatarPresentationStatus)
-        label(assistant, "2D — фотография с анимацией рта при речи. 3D — предоставленный анимированный GIF. Полноценный UE5/MHR-меш и лицевой риг в мобильный APK пока не встроены.", 12f, muted)
+        label(assistant, "2D — фотографический портрет с отдельной 2D GIF-анимацией. 3D — MHR-модель с 126 костями, 117 исходными morph targets и добавленными глазными мешами; это отдельный Filament-рендерер, не GIF. При нехватке ресурсов остаётся 2D.", 12f, muted)
+        action(assistant, "Проверить Bevy 3D (эксперимент, Rust)") {
+            val bevyLibrary = java.io.File(
+                applicationInfo.nativeLibraryDir,
+                "libautomindai_bevy_mhr_preview.so"
+            )
+            if (!bevyLibrary.isFile) {
+                output.text = "Экспериментальный Bevy-рендерер пока не собран для этого APK. Основной Filament MHR 3D-аватар работает независимо."
+                return@action
+            }
+            startActivity(Intent(this@MainActivity, BevyAvatarActivity::class.java))
+        }
+        label(assistant, "Bevy — отдельный экспериментальный Rust-экран. Основной Filament MHR 3D-аватар и 2D-фотография остаются независимыми режимами.", 12f, muted)
         emotionStatus = TextView(this).apply {
             text = "Оценка настроения: ожидаю сообщение"
             textSize = 12f
@@ -673,13 +732,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             12f, muted
         )
         label(settingsContent, "Встроенная локальная модель Qwen3 0.6B", 14f, white, true)
+        label(
+            settingsContent,
+            "Qwen3 автоматически загружается при первом запуске только по Wi-Fi. Загрузка и проверенная установка требуют около 1,37 ГБ свободного места; после установки локальный диалог работает без интернета.",
+            12f, muted
+        )
         val qwenStatus = TextView(this).apply {
             setTextColor(muted)
             textSize = 12f
         }
         qwenStatusView = qwenStatus
         settingsContent.addView(qwenStatus)
-        qwenDownloadButton = action(settingsContent, "Установить Qwen3 0.6B (около 610 МБ)") {
+        qwenDownloadButton = action(settingsContent, "Загрузить Qwen3 вручную") {
             when (QwenModelDownload.snapshot(this).state) {
                 QwenModelDownload.STATE_QUEUED -> {
                     AlertDialog.Builder(this)
@@ -886,15 +950,35 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun avatarModeDescription(): String {
-        val portrait = avatarPortraitView ?: return "Аватар ещё не инициализирован."
-        return when (portrait.style) {
-            AvatarPortraitView.Style.CLASSIC -> "2D фото загружено • локальный режим"
-            AvatarPortraitView.Style.TECH -> if (portrait.hasThreeDimensionalGif) {
-                "3D GIF загружен • локальная анимация"
-            } else {
-                "3D GIF не загружен • проверьте ресурс приложения"
-            }
+        if (activeAvatar3D && avatar3DReady) {
+            val model = avatar3DRequestedAsset?.substringAfterLast('/') ?: "MHR"
+            return "3D MHR активен • $model • 126 костей • нативная мимика"
         }
+        if (avatar3DLoadError.isNotBlank()) {
+            return "2D фото активно • 3D MHR недоступен: ${avatar3DLoadError.take(120)}"
+        }
+        if (avatar3DReady && manualAvatar3D == false) {
+            return "2D фото выбрано вручную • 3D MHR готов к включению"
+        }
+        return "2D фото активно • проверка возможностей Filament/MHR для 3D"
+    }
+
+    private fun applyAvatarPresentationMode(profile: AndroidRuntimeProfile) {
+        latestAvatarProfile = profile
+        val hardwareAllows3D = profile.avatarMode == AndroidAvatarMode.THREE_DIMENSIONAL
+        val desired3D = manualAvatar3D ?: hardwareAllows3D
+        val use3D = hardwareAllows3D && avatar3DReady && desired3D
+        activeAvatar3D = use3D
+        mhrAvatar3DView?.setRenderingEnabled(use3D)
+        avatarPortraitView?.visibility = if (use3D) View.INVISIBLE else View.VISIBLE
+        avatarModeButton?.text = if (use3D) {
+            "Аватар: 3D MHR (нажмите для 2D)"
+        } else if (hardwareAllows3D && avatar3DReady) {
+            "Аватар: 2D фото (нажмите для 3D)"
+        } else {
+            "Аватар: 2D фото"
+        }
+        avatarPresentationStatus?.text = avatarModeDescription()
     }
 
     private fun setAvatarSubsystemError(message: String) {
@@ -905,16 +989,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun publishAvatarState(activity: String) {
         val safeActivity = AvatarPortraitMotion.normalizeActivity(activity)
         avatarPortraitView?.activity = safeActivity
+        mhrAvatar3DView?.setSpeaking(safeActivity == "speaking")
+        val mode = if (activeAvatar3D) "3D MHR" else "2D фото"
         avatarPresentationStatus?.text = when (safeActivity) {
-            "speaking" -> if (avatarPortraitView?.style == AvatarPortraitView.Style.CLASSIC) {
-                "2D фото: речь • локальная анимация рта"
+            "speaking" -> if (activeAvatar3D) {
+                "$mode: jawOpen morph animируется вместе с речью"
             } else {
-                "3D GIF: анимация локально • lip-sync с TTS не подключён"
+                "$mode: локальная анимация рта"
             }
-            "listening" -> "${avatarModeDescription()} • слушаю"
-            "thinking" -> "${avatarModeDescription()} • анализирую запрос"
-            "interrupted" -> "${avatarModeDescription()} • речь прервана"
-            "error" -> "Ошибка показа аватара"
+            "listening" -> "$mode • слушаю"
+            "thinking" -> "$mode • анализирую запрос"
+            "interrupted" -> "$mode • речь прервана"
+            "error" -> "$mode • ошибка взаимодействия"
             else -> avatarModeDescription()
         }
         avatarRelay.sendState(safeActivity, lastMoodState)
@@ -1155,6 +1241,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         hardware: AndroidHardwareSnapshot,
         profile: AndroidRuntimeProfile
     ) {
+        latestAvatarProfile = profile
+        val severeThermal = hardware.thermalState == AndroidHardwareCollector.THERMAL_HOT ||
+            hardware.thermalState == AndroidHardwareCollector.THERMAL_CRITICAL
+        val canAttempt3D = hardware.graphicsApiAvailable &&
+            profile.tier != com.automindai.runtime.AndroidPerformanceTier.MINIMAL &&
+            !severeThermal
+        if (canAttempt3D) {
+            val highDetailDevice = MhrAvatarModelPolicy.selectAsset(
+                totalRamMb = hardware.totalRamMb,
+                availableRamMb = hardware.availableRamMb,
+                logicalCpuCores = hardware.logicalCpuCores,
+                batterySaverEnabled = hardware.batterySaverEnabled,
+                thermalConstrained = severeThermal
+            )
+            val assetPath = highDetailDevice
+            if (avatar3DRequestedAsset != assetPath) {
+                avatar3DRequestedAsset = assetPath
+                mhrAvatar3DView?.loadModel(assetPath)
+            }
+        } else {
+            mhrAvatar3DView?.setRenderingEnabled(false)
+        }
+        applyAvatarPresentationMode(profile)
         runtimeWorkloads.updateProfile(profile)
         val appliedProfile = runtimeWorkloads.currentProfile()
         scheduleModelProfileUpdate(
@@ -1226,6 +1335,44 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
+    /**
+     * First-launch offline model provisioning. DownloadManager is restricted to Wi-Fi;
+     * the verified installer removes its staging copy after committing the private GGUF.
+     * FAILED/CANCELLED states are not silently retried: the user can explicitly retry.
+     */
+    private fun maybeStartAutomaticQwenProvisioning() {
+        if (!automaticQwenProvisioningAttempted.compareAndSet(false, true)) return
+        try {
+            modelLifecycleExecutor.execute {
+                try {
+                    if (isFinishing || isDestroyed || QwenModelDownload.isInstalled(applicationContext)) return@execute
+                    val legacyModel = java.io.File(filesDir, "models/automindai.gguf")
+                    if (legacyModel.isFile && GgufModelPolicy.hasValidHeader(legacyModel)) return@execute
+                    val snapshot = QwenModelDownload.snapshot(applicationContext)
+                    if (snapshot.state != QwenModelDownload.STATE_IDLE) return@execute
+
+                    val available = android.os.StatFs(filesDir.absolutePath).availableBytes
+                    if (!QwenModelDownload.hasEnoughFreeBytesToDownload(available)) {
+                        val message = "Освободите не менее 1,4 ГБ для автоматической установки Qwen3."
+                        getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE).edit()
+                            .putString(QwenModelDownload.KEY_ERROR, message).commit()
+                        mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
+                        return@execute
+                    }
+                    QwenModelDownload.enqueue(applicationContext)
+                    mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
+                } catch (error: Exception) {
+                    val message = error.message ?: "Не удалось запустить автоматическую загрузку Qwen3."
+                    getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE).edit()
+                        .putString(QwenModelDownload.KEY_ERROR, message).commit()
+                    mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            automaticQwenProvisioningAttempted.set(false)
+        }
+    }
+
     private fun refreshQwenDownloadStatus() {
         if (qwenStatusView == null || !qwenStatusRefreshScheduled.compareAndSet(false, true)) return
         try {
@@ -1277,12 +1424,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onStart() {
         super.onStart()
         if (::runtimeMonitor.isInitialized) runtimeMonitor.start()
+        mhrAvatar3DView?.setRenderingEnabled(activeAvatar3D)
         mainHandler.removeCallbacks(qwenStatusRefresh)
         mainHandler.post(qwenStatusRefresh)
+        maybeStartAutomaticQwenProvisioning()
     }
 
     override fun onStop() {
         mainHandler.removeCallbacks(qwenStatusRefresh)
+        mhrAvatar3DView?.setRenderingEnabled(false)
         if (::runtimeMonitor.isInitialized) runtimeMonitor.stop()
         super.onStop()
     }
@@ -1300,6 +1450,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         if (::runtimeMonitor.isInitialized) runtimeMonitor.close()
+        mhrAvatar3DView?.releaseRenderer()
         federationSubscriptions.forEach { runCatching { it.close() } }
         federationSubscriptions.clear()
         if (::socket.isInitialized) socket.disconnect()

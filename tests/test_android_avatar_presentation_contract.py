@@ -22,16 +22,20 @@ def test_android_speaking_sprite_matches_the_canonical_decodable_asset():
     assert len(data) > 8_000
 
 
-def test_android_main_activity_uses_a_local_2d_avatar_and_state_updates():
+def test_android_main_activity_uses_local_2d_fallback_and_real_3d_mode_switch():
     source = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
     )
     assert "AvatarPortraitView(this)" in source
+    assert "MhrAvatar3DView(this" in source
     assert "val safeActivity = AvatarPortraitMotion.normalizeActivity(activity)" in source
     assert "avatarPortraitView?.activity = safeActivity" in source
     assert "setPortraitStyle(AvatarPortraitView.Style.CLASSIC)" in source
-    assert "AvatarPortraitView.Style.TECH" in source
-    assert "portrait.setPortraitStyle(nextStyle)" in source
+    assert "avatarModeButton = portraitStyleButton" in source
+    assert "manualAvatar3D = false" in source
+    assert "manualAvatar3D = true" in source
+    assert "mhrAvatar3DView?.setRenderingEnabled(use3D)" in source
+    assert "avatarPortraitView?.visibility = if (use3D) View.INVISIBLE else View.VISIBLE" in source
     assert "3D-АВАТАР\\nRELAY НЕ ПОДКЛЮЧЁН" not in source
 
 
