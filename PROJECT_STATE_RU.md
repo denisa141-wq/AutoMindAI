@@ -1,113 +1,112 @@
 # AutoMindAI — текущее состояние проекта
 
-> Обновлено 2027-01-01 по фактической проверке GitHub и Termalin. Статусы ниже не заменяют проверки на целевом Android-устройстве.
+> Обновлено 2027-01-01 по фактической проверке GitHub и Termalin. Статусы не заменяют тесты на целевом Android-устройстве.
 
 ## Основная информация
 
 - GitHub: https://github.com/denisa141-wq/AutoMindAI
-- Основная ветка: `main`
-- Подтверждённый HEAD main: `ff4bd5a3443d76258ffea607772d4c38f5b8461e`
+- Текущий GitHub main: `c9ddc7a65b6f7d60dd529f7198ac0906c879c47c`.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
-- Termalin host: `dsw-612782-c6746645-m66vg` (Ubuntu 22.04, Singapore, Full access)
-- Открытый интеграционный PR: [#539](https://github.com/denisa141-wq/AutoMindAI/pull/539)
-- Открытый PR проектной документации: [#547](https://github.com/denisa141-wq/AutoMindAI/pull/547)
-- PR #539 head после текущих исправлений: `c3f2957593fc92ebb93232f77d35092bdd3d0b3b`
-- Автомобильная диагностика в текущий план разработки не входит.
+- Termalin host: `dsw-612782-c6746645-m66vg` (Ubuntu 22.04, Singapore, Full access).
+- PR #539 был слит 2027-01-01 в 15:14 UTC; merge commit: `20fc3fa60a5c9878484359d864296c9c330cec41`. Слияние выполнил внешний участник/процесс, не эта сессия.
+- Открытый PR #560: [Android voice lint cleanup](https://github.com/denisa141-wq/AutoMindAI/pull/560), head `95171f8167aa4a2b73872967a831158ecd8d4ed8`.
+- Открытый PR #547: [project state handoff docs](https://github.com/denisa141-wq/AutoMindAI/pull/547).
+- Автомобильная диагностика исключена из текущего плана.
 
-## Подтверждённые результаты
+## Android — проверенный результат
 
-- Основной AutoMindAI CI для main: run 4767 — success.
-- Qt build для main: run 3185 — success.
-- DevAgent C++ CI: run 545 — success.
-- PR #539 открыт, mergeable=true; на текущем head c3f2957 Android APK, instrumentation, AutoMindAI CI, avatar contract, Qt и MHR jobs стоят в очереди. Не сливать до успешного обязательного CI.
-- В PR #539 исправлен сценарий завершения голосового хода при ошибке Android TTS: сбрасывается состояние речи/аватара и возобновляется прослушивание. Исправлена устаревшая проверка контракта 2D/3D аватара.
-- Локальная ручная проверка всех функций файла `tests/test_android_avatar_presentation_contract.py`: 15/15 passed. Python syntax и `git diff --check` passed.
-- Основной Python suite на чистом worktree main: 865 passed, 1 warning, 128 subtests passed.
-- Memory Gateway unit suite: 34 passed, 1 warning. Speech Gateway unit suite: 9 passed, 1 warning.
-- DevAgent local CMake build: success; CTest: 26/26 passed.
-- Android Gradle: `:app:testDebugUnitTest` и `:app:assembleDebug` прошли; 193 Kotlin/JVM unit tests passed.
-- `verifyAndPublishDebugApkArtifact` прошёл. APK 0.4.0, 34,790,734 bytes, SHA-256 `58f7503610e75290bb51762fdbad467e6dcd60f367c2e4f7fc38badaeb149ac4`; signature v2 и zipalign проверены. Artifact registry current source revision — PR #539 head `c3f2957`.
-- Android lint: 0 errors, 158 warnings; main baseline — 145. 13 дополнительных SetTextI18n warnings связаны с русскими строками новых voice UI; отдельно запланировать локализацию/cleanup.
-- Локальная instrumentation попытка заблокирована средой: CPU/host не поддерживает KVM (нет vmx/svm); TCG emulator не завершил boot и Gradle увидел Unknown API Level. GitHub Actions instrumentation остаётся обязательной проверкой.
-- Эти unit/static проверки не заменяют Android Gradle build, instrumentation, живой backend с PostgreSQL/Qdrant и тест на физическом устройстве.
+- После PR #539 на чистом main выполнены `:app:testDebugUnitTest`, `:app:assembleDebug` и `:app:assembleDebugAndroidTest`.
+- Android unit tests: 198 passed, 0 failures.
+- `verifyAndPublishDebugApkArtifact`: BUILD SUCCESSFUL.
+- APK 0.4.0: 34,790,798 bytes; SHA-256 `17f48d18ba1534bbddab665649ffce17183b759ef4715523092bc4d4050be738`.
+- APK Signature v2 и zipalign проверены. Instrumentation APK собран, но connected instrumentation на устройстве не выполнен.
+- Lint main после PR #539: 0 errors, 159 warnings. До PR было 145 warnings; добавились предупреждения hardcoded voice UI strings и backup-rule warning.
+- В PR #560 добавлены Android string resources, явные legacy backup exclusions и обновлены stale contract tests. На его рабочей копии: Android unit tests 198 passed; root Python suite 876 passed; lint 0 errors, 141 warnings. PR ещё не слит.
+- Текущий main root Python suite после PR #539: 874 passed, 2 failed, 1 warning, 128 subtests. Обе ошибки — устаревшие source-contract assertions; PR #560 их исправляет.
 
-## Сверка Termalin и GitHub
+## GitHub CI
+
+- Main после PR #539: Android APK, instrumentation, AutoMindAI CI, avatar contract, Qt и MHR jobs были в очереди на момент последней проверки.
+- PR #560: AutoMindAI CI, Android APK, instrumentation, avatar contract, Qt и MHR checks ожидают runner.
+- Не объявлять CI успешным до получения завершённых runs с conclusion=success.
+- Не сливать PR #560 до успешных обязательных checks.
+
+## DevAgent
+
+- GitHub main: последний обнаруженный commit `009d58c030d7c174cbc8d7dab34b10d5bad65a20`; C++ CI run 545 — success.
+- Локальный Termalin checkout: HEAD `7e2f036`, 3 commit ahead от сохранённого `origin/main` `faebcac`.
+- GitHub main уже содержит более новые аналогичные исправления idempotency и test isolation. Приватный git fetch из Termalin не авторизован; локальные commits не отправлялись и не перезаписывались.
+- Локальная CMake build прошла, CTest 26/26 passed.
+- Не переносить локальные commits целиком без проверки diff против текущего GitHub main.
+
+## Gateway и backend
+
+- Memory Gateway unit suite: 34 passed, 1 warning.
+- Speech Gateway unit suite: 9 passed, 1 warning.
+- Эти тесты используют mock/runtime fakes и не подтверждают live deployment.
+- На текущем Termalin host не обнаружены работающие процессы/systemd units AutoMindAI, DevAgent, Speech Gateway, Memory Gateway, PostgreSQL или Qdrant.
+- Docker отсутствует. Реальные PostgreSQL/Qdrant/Speech services не подтверждены.
+- API, WebSocket, TLS и production auth требуют отдельной live проверки.
+
+## Termalin и сохранность данных
 
 ### Основной рабочий каталог
 
 Путь: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI`
 
 - Локальный HEAD: `8946dc53`.
-- Ветка `main` отстаёт от `origin/main` на 61 commit.
+- Ветка main отстаёт от origin/main на 61 commit.
 - Сохранено 13 изменённых tracked-файлов и 14 untracked entries.
-- Незакоммиченные Android-изменения не сбрасывались и не переносились автоматически.
-- Резервные снимки находятся вне репозитория в `/home/admin/workspace/recovery-snapshots/`:
+- Незакоммиченные изменения не сбрасывались и не переносились автоматически.
+- Snapshot patch/archive:
   - `AutoMindAI-main-8946dc5-working-tree-20270101T145500Z.patch`
   - `AutoMindAI-main-8946dc5-index-20270101T145500Z.patch`
   - `AutoMindAI-main-8946dc5-untracked-20270101T145500Z.tar.gz`
 - SHA-256 working-tree patch: `c2559c52c077c126d4580e303eec2559303d670ab3ac5fb3b96c204f1c88de63`.
 - SHA-256 untracked archive: `cc6b622d648bf057128ca3e3aca296517b7d21f8330e0ccfacf2d926edc3a864`.
-- Созданы и проверены три Git bundle:
-  - `AutoMindAI-canonical-main-8946dc53.bundle` — SHA-256 `c6b269a646b6a6bdf4c7780037c776a7bf7bafb9b341f84665a87fedce6e1f27`.
-  - `AutoMindAI-mhr3d-integration-31b3fcc.bundle` — SHA-256 `40b8f0032f1cbee24523f9ab207e809b905b9e7454329549fd7a2ef2b6f48ffb`.
-  - `AutoMindAI-DevAgent-local-main-7e2f036.bundle` — SHA-256 `1bda48efaf497a02c11f299fa74ba7e303a72cbe356ac04a453a86a28425d53b`.
-- Untracked backup-файлы зеркала дополнительно сохранены в `AutoMindAI-mirror-untracked-backups-20270101.tar.gz`.
-- Общий размер recovery snapshots: около 182 MB.
-- Создан проект резервного копирования Termalin (daily, keep 7) как draft. Он не активен до подтверждения владельцем: [подтвердить backup job](https://termal.in/account#backup-draft=03a0c2db-3216-4c5b-81cc-871ed1cae924).
 
 ### Локальное зеркало AutoMindAI
 
 Путь: `/home/admin/workspace/AutoMindAI`
 
 - Ветка `integration/android-mhr3d-bevy-on-main-20270101`.
-- На момент проверки: 3 commit ahead / 33 behind относительно origin/main.
-- 17 untracked backup-файлов.
-- Ветка не объединялась: сначала требуется отдельное сравнение с актуальным main и проверка крупных бинарных ресурсов.
+- На момент аудита: 3 commit ahead / 33 behind относительно origin/main.
+- 17 untracked backup-файлов сохранены отдельным архивом.
 
-### DevAgent
+### Git bundles
 
-Путь: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI-DevAgent`
+Три bundle созданы и проверены через `git bundle verify`:
+- `AutoMindAI-canonical-main-8946dc53.bundle` — SHA-256 `c6b269a646b6a6bdf4c7780037c776a7bf7bafb9b341f84665a87fedce6e1f27`.
+- `AutoMindAI-mhr3d-integration-31b3fcc.bundle` — SHA-256 `40b8f0032f1cbee24523f9ab207e809b905b9e7454329549fd7a2ef2b6f48ffb`.
+- `AutoMindAI-DevAgent-local-main-7e2f036.bundle` — SHA-256 `1bda48efaf497a02c11f299fa74ba7e303a72cbe356ac04a453a86a28425d53b`.
 
-- Локальный HEAD: `7e2f036`, локальная ветка на 3 commit впереди сохранённого `origin/main` `faebcac`.
-- GitHub main содержит более позднюю историю; последний обнаруженный commit: `009d58c030d7c174cbc8d7dab34b10d5bad65a20`.
-- C++ CI для этого GitHub commit: run 545 — success.
-- Обновление приватного Git remote из Termalin не прошло из-за отсутствия GitHub-авторизации. Локальные 3 commit не отправлялись и не перезаписывались. Перед синхронизацией требуется сравнить их с текущим GitHub main.
+### Build environment
 
-## Инфраструктурные ограничения
+- JDK 17 установлен в `/usr/lib/jvm/java-17-openjdk-amd64`.
+- Android SDK 37, NDK 27.2.12479018 и CMake 3.22.1 установлены в `/opt/android-sdk`.
+- Cargo и Docker отсутствуют.
+- Хост не поддерживает KVM/VMX/SVM. Программный TCG emulator не завершил boot; connected instrumentation локально не подтверждён.
+- Физическое Android-устройство не подключено.
 
-- Termalin доступен. JDK 17 установлен в `/usr/lib/jvm/java-17-openjdk-amd64`, Android SDK 37/NDK 27.2/CMake 3.22.1 — в `/opt/android-sdk`.
-- Cargo и Docker отсутствуют. На хосте нет KVM/VMX/SVM; Android emulator TCG не смог завершить boot, поэтому connected instrumentation локально не подтверждён.
-- Не обнаружены процессы и systemd units с именами AutoMindAI, DevAgent, Speech Gateway, Memory Gateway, PostgreSQL или Qdrant.
-- Наличие слушающих портов само по себе не подтверждает работу сервисов AutoMindAI.
-- Поэтому серверные Speech/Memory Gateway, базы, модели и production API пока не считаются запущенными или проверенными.
-- Серверный каталог и незакоммиченные файлы сохраняются до отдельного безопасного переноса.
+### Автоматические backups
 
-## Статус направлений
+- Snapshot и Git bundles созданы вручную.
+- Создан daily Termalin backup draft, keep_last=7. Он не активен до подтверждения владельцем: [подтвердить backup job](https://termal.in/account#backup-draft=03a0c2db-3216-4c5b-81cc-871ed1cae924).
 
-| Направление | Статус | Подтверждение | Следующий шаг |
-|---|---|---|---|
-| Android APK | APK собран и проверен; runtime на устройстве не подтверждён | 193 unit tests; verifyAndPublish success; SHA-256 и signature v2 verified; lint 0 errors | Дождаться GitHub instrumentation и проверить физическое устройство |
-| AI Chat | Реализация есть, runtime не подтверждён | Android ChatController, local GGUF и provider fallback в коде | Проверить Android unit tests и реальный запрос на устройстве |
-| Voice | На проверке | SpeechRecognizer, Faster-Whisper capture, Qwen3 TTS gateway и Android TTS fallback в коде | Проверить полный audio E2E и отказоустойчивость |
-| 2D/3D Avatar | На проверке | 2D portrait, Filament MHR и экспериментальный Bevy preview | Проверить Android GPU/GLB и физическое устройство |
-| DevAgent | CI успешен, серверная синхронизация заблокирована | GitHub C++ CI run 545 | Сверить локальные 3 commit с GitHub main |
-| Memory Gateway | Unit tests пройдены, runtime не подтверждён | 34/34 passed; PostgreSQL/Qdrant не запущены/не проверены | Проверить развёртывание, auth, outbox и retrieval |
-| Backend/API | Не подтверждён runtime | Исходники gateway и протоколов есть | Подготовить среду и выполнить health/auth tests |
+## Последние выполненные задачи
 
-## Последняя выполненная работа
-
-- Проведён повторный аудит GitHub и Termalin.
-- Сохранены незакоммиченные изменения основного серверного checkout.
-- В PR #539 добавлено восстановление голосового диалога после ошибки TTS.
-- Обновлён устаревший static contract test для общего AvatarPresentationState.
-- Ручная проверка: 15/15 contract tests passed; Python syntax и diff hygiene passed.
-- Изменения находятся в PR #539, в main не слиты.
+1. Повторно проверены GitHub и Termalin; сохранены незакоммиченные изменения и локальные ветки.
+2. Исправлен TTS error recovery в PR #539; PR слит внешним участником.
+3. Main Android build и 198 unit tests подтверждены локально; APK и instrumentation APK собраны.
+4. Обнаружены 2 stale Python contract tests и lint regression после PR #539.
+5. В PR #560 исправлены эти тесты, 13 voice UI string warnings и backup-rule warning; root Python suite 876 passed, lint 141 warnings.
+6. DevAgent build/CTest 26/26, Memory Gateway 34/34 и Speech Gateway 9/9 прошли.
 
 ## Правила продолжения
 
-1. Не очищать основной серверный checkout и не применять к нему reset/stash.
-2. Создавать чистые worktree от актуального origin/main.
-3. Переносить изменения из старых worktree только после проверки diff и происхождения.
-4. DevAgent не синхронизировать force push; сначала сравнить расхождение.
-5. Не заявлять о работающем APK, аудио или backend без соответствующего runtime evidence.
-6. Сливать PR только после обязательных успешных проверок.
+- Не очищать основной серверный checkout; не выполнять reset/stash на его рабочем дереве.
+- Создавать чистые worktree от актуального origin/main.
+- Переносить старые изменения только после проверки происхождения и diff.
+- Не выполнять force push.
+- Не считать APK, голос или backend полностью работающими без runtime evidence.
+- PR #560 сливать только после зелёных обязательных checks.
