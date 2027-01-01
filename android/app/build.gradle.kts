@@ -132,7 +132,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20261213")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
-    implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation("androidx.documentfile:documentfile:1.1.0")
     // GameActivity 4.4.0 declares AppCompatActivity as its superclass in its AAR,
     // but does not publish AppCompat as a Maven transitive dependency.
     implementation("androidx.appcompat:appcompat:1.8.0")
