@@ -13,4 +13,5 @@
 
 - Подготовлены Speech и Memory Gateway contract tests для отдельного GitHub Actions workflow.
 - Sentence Transformers загружается только при первом реальном embedding inference, а не при импорте API.
-- Изменения опубликованы в PR #550; merge не выполнялся.
+- PR #550 закрыт как дублирующий; единый PR #553 включает CI, Chat Gateway и lazy-load fix.
+- PR #553 перебазирован на актуальный `main`; GitHub Actions запущены, результаты ещё ожидаются.

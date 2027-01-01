@@ -26,5 +26,6 @@
 
 ## GitHub
 
-- PR #550 содержит Backend Gateway CI и lazy-load fix для sentence-transformers; PR открыт, `main` не изменялся.
-- Chat Gateway реализуется отдельно в ветке `feat/backend-chat-gateway-20270101`.
+- PR #550 закрыт как дублирующий и заменён PR #553.
+- PR #553 содержит Chat Gateway, Backend Gateway CI, lazy-load fix для Sentence Transformers и документацию; открыт, ожидает GitHub Actions.
+- Ветка `feat/backend-chat-gateway-20270101` перебазирована на актуальный `main` (`20fc3fa`); конфликтов с актуальной основной веткой не осталось.

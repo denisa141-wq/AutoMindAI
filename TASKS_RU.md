@@ -6,7 +6,7 @@
 - [x] Убрать обязательную загрузку Sentence Transformers при импорте Memory Gateway.
 - [x] Реализовать Chat Gateway с серверным хранением upstream API key.
 - [x] Добавить тесты авторизации, валидации, проксирования, лимитов, ошибок и timeout.
-- [ ] Опубликовать Chat Gateway PR и дождаться GitHub Actions.
+- [x] Опубликовать Chat Gateway PR #553; дождаться результатов GitHub Actions.
 - [ ] Проверить Chat Gateway с реальным OpenAI-compatible provider и тестовым ключом, не помещая ключ в Git.
 - [ ] Развернуть PostgreSQL и Qdrant на подтверждённом сервере, проверить миграции, outbox и backup/restore.
 - [ ] Развернуть Speech Gateway на совместимом hardware; проверить реальные Whisper STT и Qwen3-TTS inference.
