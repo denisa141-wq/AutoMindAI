@@ -453,12 +453,12 @@ int run_service(const Options& options) {
             std::getenv("AUTOMINDAI_DEVAGENT_SANDBOX_UID"), build_config.sandbox_uid);
         build_config.sandbox_gid = parse_sandbox_id(
             std::getenv("AUTOMINDAI_DEVAGENT_SANDBOX_GID"), build_config.sandbox_gid);
-        automindai::BuildTestEngine build_test_engine(
+        auto build_test_engine = std::make_shared<automindai::BuildTestEngine>(
             adaptive_workspace, std::move(build_config));
-        if (build_test_engine.available()) {
+        if (build_test_engine->available()) {
             const bool build_handler_registered = registry.register_handler(
                 "build_test.run",
-                [&adaptive_workspace, &build_test_engine](
+                [&adaptive_workspace, build_test_engine](
                     const automindai::ScheduledTask& task,
                     const automindai::RuntimeService::CancellationProbe& cancelled,
                     const automindai::RuntimeService::PauseCheckpoint& pause) {
@@ -475,7 +475,7 @@ int run_service(const Options& options) {
                     if (request.cancellation_requested()) return false;
                     constexpr std::uint64_t minimum_budget = 64ULL * 1024ULL * 1024ULL;
                     if (!adaptive_workspace.can_allocate(minimum_budget)) return false;
-                    const auto result = build_test_engine.run(request);
+                    const auto result = build_test_engine->run(request);
                     // A completed validation attempt is a completed task even when
                     // the build/tests are rejected; the durable artifact records the verdict.
                     return !result.retained_directory.empty() &&
@@ -494,7 +494,7 @@ int run_service(const Options& options) {
                         adaptive_workspace, std::move(candidate_config));
                     const bool candidate_verify_registered = registry.register_handler(
                         "code.verify_candidate",
-                        [&adaptive_workspace, &build_test_engine, candidate_verifier](
+                        [&adaptive_workspace, build_test_engine, candidate_verifier](
                             const automindai::ScheduledTask& task,
                             const automindai::RuntimeService::CancellationProbe& cancelled,
                             const automindai::RuntimeService::PauseCheckpoint& pause) {
@@ -520,7 +520,7 @@ int run_service(const Options& options) {
                             if (request.cancellation_requested()) return false;
                             constexpr std::uint64_t minimum_budget = 64ULL * 1024ULL * 1024ULL;
                             if (!adaptive_workspace.can_allocate(minimum_budget)) return false;
-                            const auto result = build_test_engine.run(request);
+                            const auto result = build_test_engine->run(request);
                             return !result.retained_directory.empty() &&
                                    std::filesystem::exists(result.retained_directory /
                                                            "build-test-result.txt");
@@ -536,10 +536,10 @@ int run_service(const Options& options) {
                 }
             }
             std::cout << "Isolated C++ build/test handler: enabled ("
-                      << build_test_engine.backend_name() << ")\n";
+                      << build_test_engine->backend_name() << ")\n";
         } else {
-            const auto reason = build_test_engine.unavailable_reason().empty()
-                ? toolchain_error : build_test_engine.unavailable_reason();
+            const auto reason = build_test_engine->unavailable_reason().empty()
+                ? toolchain_error : build_test_engine->unavailable_reason();
             std::cerr << "Isolated C++ build/test handler: unavailable ("
                       << reason << ")\n";
         }
