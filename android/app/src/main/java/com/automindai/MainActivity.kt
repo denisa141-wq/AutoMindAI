@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.ResultReceiver
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.RecognitionListener
@@ -123,6 +124,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var fasterWhisperButton: Button? = null
     private var sendMessageButton: Button? = null
     private var voiceConversationButton: Button? = null
+    private var backgroundVoiceButton: Button? = null
+    private var backgroundVoiceStartPending = false
+    private var foregroundMicHandoffPending = false
     private var voiceConversationRecognizer: SpeechRecognizer? = null
     private var voiceConversationEnabled = false
     private var voiceConversationStartPending = false
@@ -276,6 +280,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         private const val AUDIO_PERMISSION_REQUEST = 410
         private const val SPEECH_REQUEST = 411
         private const val FASTER_WHISPER_PERMISSION_REQUEST = 412
+        private const val BACKGROUND_VOICE_NOTIFICATION_PERMISSION_REQUEST = 413
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -727,6 +732,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceConversationButton = action(composer, "Начать голосовой разговор") {
             voiceConversationButton?.let(::toggleVoiceConversation)
         }
+        backgroundVoiceButton = action(composer, "Запустить фоновый голосовой режим") {
+            toggleBackgroundVoice()
+        }
+        label(
+            composer,
+            "Фоновый голос продолжает работу через системное уведомление с кнопкой остановки. " +
+                "Требуются разрешения микрофона и уведомлений, а также настроенный Chat Gateway, облачный API или локальный OpenAI-совместимый сервер.",
+            12f, muted
+        )
         fasterWhisperButton = action(composer, "Запись → Faster-Whisper") { }
         fasterWhisperButton?.setOnClickListener { button ->
             (button as? Button)?.let { toggleFasterWhisperCapture(it) }
@@ -1382,6 +1396,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = "Завершение записи…"
             return
         }
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения переключения микрофона."
+            return
+        }
+        if (BackgroundVoiceConversationService.isRunning(this)) {
+            stopBackgroundVoiceForForegroundInput {
+                fasterWhisperButton?.let(::toggleFasterWhisperCapture)
+            }
+            return
+        }
         val endpoint = speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
         val token = speechGatewayToken.text.toString().ifBlank {
             runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
@@ -1451,6 +1475,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startSpeechInput() {
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения переключения микрофона."
+            return
+        }
+        if (BackgroundVoiceConversationService.isRunning(this)) {
+            stopBackgroundVoiceForForegroundInput { startSpeechInput() }
+            return
+        }
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = "На устройстве нет доступного сервиса распознавания речи."
             return
@@ -1469,9 +1501,151 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .onFailure { output.text = "Не удалось запустить распознавание речи." }
     }
 
+    /**
+     * Serializes microphone ownership: foreground input starts only after the
+     * service confirms AudioRecord.release(), not merely after ACTION_STOP.
+     */
+    private fun stopBackgroundVoiceForForegroundInput(onStopped: () -> Unit) {
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения предыдущего переключения микрофона."
+            return
+        }
+        if (!BackgroundVoiceConversationService.isRunning(this)) {
+            onStopped()
+            return
+        }
+
+        foregroundMicHandoffPending = true
+        val receiver = object : ResultReceiver(mainHandler) {
+            override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+                if (!foregroundMicHandoffPending) return
+                foregroundMicHandoffPending = false
+                if (isFinishing || isDestroyed) return
+                backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+                if (resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED) {
+                    onStopped()
+                } else {
+                    output.text = "Сервис не подтвердил освобождение микрофона. Повторите попытку."
+                }
+            }
+        }
+        try {
+            startService(
+                Intent(this, BackgroundVoiceConversationService::class.java)
+                    .setAction(BackgroundVoiceConversationService.ACTION_STOP)
+                    .putExtra(BackgroundVoiceConversationService.EXTRA_STOP_RECEIVER, receiver)
+            )
+            output.text = "Останавливаю фоновый микрофон перед переключением…"
+            mainHandler.postDelayed({
+                if (foregroundMicHandoffPending && !isFinishing && !isDestroyed) {
+                    output.text = "Фоновый сервис ещё не подтвердил освобождение микрофона. Новый захват не запускаю."
+                }
+            }, 4_000L)
+        } catch (error: RuntimeException) {
+            foregroundMicHandoffPending = false
+            output.text = "Не удалось безопасно переключить микрофон: " + (error.message ?: error.javaClass.simpleName)
+        }
+    }
+
+    private fun toggleBackgroundVoice() {
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения переключения микрофона."
+            return
+        }
+        if (BackgroundVoiceConversationService.isRunning(this)) {
+            stopBackgroundVoiceForForegroundInput {
+                output.text = "Фоновый голосовой режим остановлен."
+            }
+            return
+        }
+        if (voiceConversationEnabled || voiceConversationStartPending) {
+            stopVoiceConversation { beginBackgroundVoiceAfterForegroundStop() }
+            return
+        }
+        beginBackgroundVoiceAfterForegroundStop()
+    }
+
+    private fun beginBackgroundVoiceAfterForegroundStop() {
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю освобождения микрофона перед запуском фонового режима."
+            return
+        }
+        if (speechCapture.isRecording()) {
+            output.text = "Сначала завершите текущую запись Faster-Whisper, затем включите фоновый голос."
+            return
+        }
+        backgroundVoiceStartPending = true
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), AUDIO_PERMISSION_REQUEST)
+            return
+        }
+        requestBackgroundVoiceNotificationPermissionThenStart()
+    }
+
+    private fun requestBackgroundVoiceNotificationPermissionThenStart() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                BACKGROUND_VOICE_NOTIFICATION_PERMISSION_REQUEST
+            )
+            return
+        }
+
+        val cloudEndpoint = runCatching { settings.readChatBaseUrl() }.getOrDefault("")
+        val cloudName = runCatching { settings.readChatModel() }.getOrDefault("")
+        val cloudKey = runCatching { settings.readApiKey() }.getOrDefault("")
+        val localEndpoint = runCatching { settings.readLocalChatBaseUrl() }.getOrDefault("")
+        val localName = runCatching { settings.readLocalChatModel() }.getOrDefault("")
+        val gatewayEndpoint = runCatching { settings.readChatGatewayUrl() }.getOrDefault("")
+        val gatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")
+        if (!BackgroundVoiceProviderPolicy.hasConfiguredProvider(
+                cloudEndpoint, cloudName, cloudKey, localEndpoint, localName, gatewayEndpoint, gatewayToken
+            )) {
+            backgroundVoiceStartPending = false
+            output.text = "Сохраните Chat Gateway с bearer token, облачный API либо локальный OpenAI-совместимый endpoint/model."
+            return
+        }
+
+        backgroundVoiceStartPending = false
+        try {
+            startForegroundService(
+                Intent(this, BackgroundVoiceConversationService::class.java)
+                    .setAction(BackgroundVoiceConversationService.ACTION_START)
+            )
+            backgroundVoiceButton?.text = "Остановить фоновый голосовой режим"
+            output.text = "Запускаю фоновый голосовой режим. Управление будет доступно в системном уведомлении."
+            mainHandler.postDelayed({
+                if (!isFinishing && !isDestroyed &&
+                    !BackgroundVoiceConversationService.isRunning(this)) {
+                    backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+                    output.text = BackgroundVoiceConversationService.lastStatus(this).ifBlank {
+                        "Фоновый голосовой сервис не запустился. Проверьте системные разрешения и Speech Gateway."
+                    }
+                }
+            }, 1_500L)
+        } catch (error: SecurityException) {
+            backgroundVoiceStartPending = false
+            backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+            output.text = "Android запретил запуск фонового микрофона: " + (error.message ?: "проверьте разрешения")
+        } catch (error: RuntimeException) {
+            backgroundVoiceStartPending = false
+            backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+            output.text = "Не удалось запустить фоновый голос: " + (error.message ?: error.javaClass.simpleName)
+        }
+    }
+
     private fun toggleVoiceConversation(button: Button) {
         if (voiceConversationEnabled || voiceConversationStartPending) {
             stopVoiceConversation()
+            return
+        }
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения переключения микрофона."
+            return
+        }
+        if (BackgroundVoiceConversationService.isRunning(this)) {
+            stopBackgroundVoiceForForegroundInput { toggleVoiceConversation(button) }
             return
         }
         voiceConversationButton = button
@@ -1562,7 +1736,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         onVoiceAssistantPlaybackFinished()
     }
 
-    private fun stopVoiceConversation() {
+    private fun stopVoiceConversation(onMicrophoneReleased: () -> Unit = {}) {
         voiceConversationEnabled = false
         voiceConversationStartPending = false
         voiceConversationAwaitingReply = false
@@ -1577,6 +1751,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (::qwen3TtsPlayback.isInitialized) qwen3TtsPlayback.stop()
         if (::emotionStatus.isInitialized) publishAvatarState("idle")
         if (::output.isInitialized && !isFinishing) output.text = "Голосовой разговор остановлен."
+
+        // Do not hand over a live AudioRecord to another microphone client.
+        if (speechCapture.isRecording()) {
+            foregroundMicHandoffPending = true
+            speechCapture.cancel {
+                mainHandler.post {
+                    foregroundMicHandoffPending = false
+                    if (!isFinishing && !isDestroyed) onMicrophoneReleased()
+                }
+            }
+        } else {
+            onMicrophoneReleased()
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -1585,11 +1772,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == AUDIO_PERMISSION_REQUEST) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-                if (voiceConversationStartPending) beginVoiceConversation()
+                if (backgroundVoiceStartPending) requestBackgroundVoiceNotificationPermissionThenStart()
+                else if (voiceConversationStartPending) beginVoiceConversation()
                 else startSpeechInput()
             } else {
+                backgroundVoiceStartPending = false
                 voiceConversationStartPending = false
                 output.text = "Разрешение на микрофон не предоставлено."
+            }
+        } else if (requestCode == BACKGROUND_VOICE_NOTIFICATION_PERMISSION_REQUEST) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                requestBackgroundVoiceNotificationPermissionThenStart()
+            } else {
+                backgroundVoiceStartPending = false
+                output.text = "Разрешение на уведомления не предоставлено. Фоновый голос не запущен."
             }
         } else if (requestCode == FASTER_WHISPER_PERMISSION_REQUEST &&
             grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
@@ -1829,6 +2025,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onStart() {
         super.onStart()
         if (::runtimeMonitor.isInitialized) runtimeMonitor.start()
+        backgroundVoiceButton?.text = if (BackgroundVoiceConversationService.isRunning(this)) {
+            "Остановить фоновый голосовой режим"
+        } else {
+            "Запустить фоновый голосовой режим"
+        }
         mhrAvatar3DView?.setLifecycleActive(true)
         mhrAvatar3DView?.setRenderingEnabled(activeAvatar3D)
         mainHandler.removeCallbacks(qwenStatusRefresh)

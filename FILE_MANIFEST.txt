@@ -168,6 +168,7 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/Compani
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
 android/BUILDING.md
 android/app/build.gradle.kts
+android/app/src/androidTest/java/com/automindai/BackgroundVoiceServiceManifestTest.kt
 android/app/src/androidTest/java/com/automindai/MainActivitySmokeTest.kt
 android/app/src/androidTest/java/com/automindai/knowledge/KnowledgeNoteDeleteTransactionTest.kt
 android/app/src/main/AndroidManifest.xml
@@ -188,6 +189,7 @@ android/app/src/main/java/com/automindai/AvatarPortraitMotion.kt
 android/app/src/main/java/com/automindai/AvatarPortraitRigPolicy.kt
 android/app/src/main/java/com/automindai/AvatarPortraitView.kt
 android/app/src/main/java/com/automindai/AvatarRelayClient.kt
+android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt
 android/app/src/main/java/com/automindai/BevyAvatarActivity.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
@@ -266,6 +268,8 @@ android/app/src/test/java/com/automindai/AndroidWorkManagerConfigurationTest.kt
 android/app/src/test/java/com/automindai/AvatarPortraitMotionTest.kt
 android/app/src/test/java/com/automindai/AvatarPortraitRigPolicyTest.kt
 android/app/src/test/java/com/automindai/AvatarRelayClientTest.kt
+android/app/src/test/java/com/automindai/BackgroundVoiceProviderPolicyTest.kt
+android/app/src/test/java/com/automindai/CaptureStopCallbacksTest.kt
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
 android/app/src/test/java/com/automindai/DeviceFederationEventBusTest.kt
@@ -521,6 +525,7 @@ docs/ANDROID_AUDIO_GATEWAY_DEPLOYMENT_RU.md
 docs/ANDROID_AUDIO_PROTOCOL_V1.md
 docs/ANDROID_AUDIT_2026-12-26.md
 docs/ANDROID_AVATAR_INTEGRATION_RU.md
+docs/ANDROID_BACKGROUND_VOICE_RU.md
 docs/ANDROID_BRANCH_RECONCILIATION_2026-12-26.md
 docs/ANDROID_BRIDGE_PLAN_RU.md
 docs/ANDROID_BUILD_RECONCILIATION_2027-01-01_RU.md
@@ -1202,6 +1207,7 @@ tests/test_anatomy_v2_archive_audit.py
 tests/test_android_audio_gateway.py
 tests/test_android_avatar_presentation_contract.py
 tests/test_android_avatar_relay_contract.py
+tests/test_android_background_voice_contract.py
 tests/test_android_bevy_mhr_preview_contract.py
 tests/test_android_build_contract.py
 tests/test_android_chat_gateway_contract.py

@@ -1,17 +1,73 @@
-# История изменений AutoMindAI
+# AutoMindAI — журнал изменений
 
-## 2027-01-01 — Backend Gateway
+## 2027-01-01 — PR #570: Android background voice и исправление компиляции
 
-- Добавлен Chat Gateway с OpenAI-compatible endpoint `/v1/chat/completions`.
-- Provider API key и upstream model хранятся на серверной стороне; Android использует отдельный bearer token.
-- Добавлены HTTPS-only upstream policy, запрет redirects, ограничения запросов/ответов/токенов и sanitization upstream errors.
-- Добавлено 22 теста Chat Gateway; общий локальный набор Speech + Memory + Chat: 65/65 passed.
-- Общий runner `server/run_tests.py` расширен на три gateway.
-- Добавлена документация Backend и Android connection contract.
+- Добавлен BackgroundVoiceConversationService с foreground microphone service, постоянным уведомлением STOP, exported=false и разрешениями Android 13+.
+- Сервис маршрутизирует SpeechRecognizer/Faster-Whisper → Chat Gateway/cloud/local provider → Qwen3-TTS/Android TTS; история использует EncryptedAiSettings.
+- Микрофон передаётся между сервисом и Activity только после callback, подтверждающего AudioRecord.release(); тайм-аут не запускает второй microphone client.
+- Исправлен Kotlin compile blocker: удалён дублирующий orphan-фрагмент stopVoiceConversation() с лишним }) { и ссылками на отсутствующие поля.
+- Добавлены service manifest instrumentation test, policy/release callback unit tests, Python source-contract tests и docs/ANDROID_BACKGROUND_VOICE_RU.md.
+- Кодовый commit: 8f53451; актуальный origin/main (1cbaabd) объединён в PR branch commit 3027cb8 без конфликтов.
+- Проверки: Android 216/216 unit tests; assembleDebug и lintDebug успешны (0 lint errors, 150 warnings); root Python 892 passed + 128 subtests; Android/chat/voice contract subset 31 passed; Chat Gateway 22/22, Speech Gateway 9/9.
+- Debug APK: 35,017,542 bytes, SHA-256 84ccf89dde319862add4eca31347963cc66c1805747576cc00a1c24adf715abf; zipalign и Signature Scheme v2 подтверждены.
+- FILE_MANIFEST.txt обновлён и проверен. Connected instrumentation начат на software AVD, но результат ещё не подтверждён; live provider и физический audio E2E остаются вне локально подтверждённых проверок.
 
-## 2027-01-01 — Backend CI
+Записи отражают проверенные изменения. Непроверенные runtime функции отмечаются отдельно.
 
-- Подготовлены Speech и Memory Gateway contract tests для отдельного GitHub Actions workflow.
-- Sentence Transformers загружается только при первом реальном embedding inference, а не при импорте API.
-- PR #550 закрыт как дублирующий; единый PR #553 включает CI, Chat Gateway и lazy-load fix.
-- PR #553 перебазирован на актуальный `main`; GitHub Actions запущены, результаты ещё ожидаются.
+## 2027-01-01 — Termalin повторная проверка Android и аудит MHR/Bevy ветки
+- Проверена актуальная GitHub main: `145621291cc6023e3d6ff956c79f3822ad2f0271`.
+- Локальная ветка `integration/android-mhr3d-bevy-on-main-20270101` была на 42 commits позади и на 3 commits впереди. После безопасного replay на актуальный main исходные изменения уже присутствовали в main; новый code PR не создавался.
+- Generated Bevy AArch64 `.so` (83,133,904 bytes) не оставлен в Git: текущий `.gitignore` и CI workflow собирают его из Rust source. Резервные `.bak` файлы исходного checkout сохранены без изменений.
+- Termalin: `:app:testDebugUnitTest --rerun-tasks` — 172 passed, 0 failures/errors/skipped; `:app:assembleDebug` — BUILD SUCCESSFUL; `:app:lintDebug` — BUILD SUCCESSFUL, 146 warnings, 0 errors.
+- Локальный debug APK: 119,553,160 bytes; SHA-256 `c6b0c99d7ed38cf9a30f2cc9967023103064717f7f2931ff7f915271ecdceef1`. APK включает экспериментальную Bevy native library; это не production release.
+- `git diff --check` и `FILE_MANIFEST.txt --check` прошли. Root Python suite не запускался: `pytest` отсутствует в активном Termalin Python environment.
+- PR #570 остаётся открытым: обязательные GitHub workflow (включая CI run 5161, Gateway run 29, APK run 333 и instrumentation run 286) всё ещё queued; merge не выполнялся.
+
+## 2027-01-01 — PR #571: проектная документация merged
+- **Merge commit:** `e726a23da83ddca4729e8a1fc4ef27eb327389d2`.
+- Обновлены PROJECT_STATE_RU.md, TASKS_RU.md и CHANGELOG_RU.md.
+- Документы отражают Chat Gateway, Android candidate PR #570, gateway test suites, DevAgent и сохранность Termalin worktrees.
+- Это docs-only merge; Android PR #570 остаётся открытым и ожидает обязательные CI checks.
+
+## 2027-01-01 — PR #570: Android voice/chat/Chat Gateway integration (ожидает CI)
+- **PR:** https://github.com/denisa141-wq/AutoMindAI/pull/570
+- **Head:** `91d2fb5674586b2556794dbab4a5b8bae524d597`.
+- Объединены voice UI resource fixes, legacy backup rules, encrypted conversation context, Chat Gateway integration и deterministic DPO preflight test fixtures.
+- Android Chat Gateway: отдельный URL и bearer token; token хранится в Android Keystore. Маршрут local-first → Chat Gateway → direct cloud fallback.
+- Добавлена endpoint policy: HTTPS для remote, HTTP только loopback, обязательный /v1 path, redirects disabled.
+- Добавлена зашифрованная история последних двух завершённых turns и очистка контекста.
+- **Проверки:** root Python 888 passed; Android 207 passed; assembleDebug/assembleDebugAndroidTest/verifyAndPublishDebugApkArtifact successful; lint 0 errors, 141 warnings; Chat Gateway 22/22; Memory 34/34; Speech 9/9; server/run_tests.py 65/65.
+- **APK:** 34,819,199 bytes; SHA-256 `303c74764212382abbb0e77fdf7bfee0890dcf9b7dab70a430aa2867aac309bd`; APK Signature v2 и zipalign verified; artifact registry current/validated.
+- **Ограничения:** GitHub CI ещё queued/pending; физическое устройство и connected instrumentation не проверены; Chat Gateway live provider не развёрнут.
+- **Следующий шаг:** дождаться обязательных CI, затем проверить device instrumentation и live gateway.
+
+## 2027-01-01 — Chat Gateway backend в main
+- **Main commit:** `d736704474254f7e5e61681dd522dc291bc64c6e`.
+- Добавлен отдельный authenticated OpenAI-compatible Chat Gateway.
+- API: `POST /v1/chat/completions`, `GET /health`, `GET /v1/status`.
+- Server-side provider key остаётся на сервере; Android использует отдельный bearer token.
+- Ограничены request/response sizes, timeout и redirects; tool calls и streaming не включены.
+- **Проверки:** Chat Gateway 22/22; Memory Gateway 34/34; Speech Gateway 9/9; server/run_tests.py 65/65.
+- Live provider inference и production deployment не подтверждены.
+- Local smoke test с dummy credentials: `/health` 200, authenticated `/v1/status` 200, unauthenticated `/v1/status` 401; процесс остановлен, upstream inference не выполнялся.
+
+## 2027-01-01 — PR #539 merged, main Android build перепроверен
+- **Merge commit:** `20fc3fa60a5c9878484359d864296c9c330cec41`.
+- Android unit tests: 198 passed; assembleDebug и assembleDebugAndroidTest successful.
+- APK 0.4.0: 34,790,798 bytes; SHA-256 `17f48d18ba1534bbddab665649ffce17183b759ef4715523092bc4d4050be738`.
+- Signature v2 и zipalign verified.
+- Connected instrumentation и physical-device checks не выполнены.
+- На main обнаружены 3 root Python test failures (stale Android contract + два DPO preflight test fixtures); все исправления включены в PR #570.
+
+## 2027-01-01 — DevAgent и gateway unit suites
+- DevAgent CMake build successful; CTest 26/26 passed.
+- Memory Gateway 34 passed; Speech Gateway 9 passed; Chat Gateway 22 passed.
+- Server gateway runner 65/65 passed.
+- Эти проверки не доказывают live PostgreSQL/Qdrant, STT/TTS model loading или external provider inference.
+
+## 2027-01-01 — Termalin audit и резервирование
+- Termalin host восстановлен; проверены GitHub main и серверные рабочие деревья.
+- Основной checkout отставал на 63 commits и содержал 13 modified tracked files + 14 untracked entries; изменения не сбрасывались.
+- systemd не запущен как PID 1, поэтому `systemctl` не может управлять сервисами; Docker и Podman отсутствуют. Termalin connector остаётся доступен.
+- Созданы patch/archive snapshots и три Git bundles; каждый bundle прошёл `git bundle verify`.
+- Daily backup draft keep_last=7 создан, но не активирован до подтверждения владельцем.

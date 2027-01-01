@@ -3,6 +3,7 @@ package com.automindai
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -15,6 +16,21 @@ import java.util.concurrent.atomic.AtomicReference
  * writes microphone data to persistent storage. The caller owns permission
  * checks, authenticated transport and lifecycle cancellation.
  */
+internal class CaptureStopCallbacks {
+    private val callbacks = ConcurrentLinkedQueue<() -> Unit>()
+
+    fun add(callback: () -> Unit) {
+        callbacks.add(callback)
+    }
+
+    fun drain() {
+        while (true) {
+            val callback = callbacks.poll() ?: return
+            runCatching { callback() }
+        }
+    }
+}
+
 internal class AndroidPcmAudioRecorder {
     companion object {
         const val SAMPLE_RATE_HZ = 16_000
@@ -36,6 +52,7 @@ internal class AndroidPcmAudioRecorder {
     private val cancelled = AtomicBoolean(false)
     private val stopRequested = AtomicBoolean(false)
     private val activeRecorder = AtomicReference<AudioRecord?>(null)
+    private val afterCaptureCallbacks = CaptureStopCallbacks()
 
     /**
      * Starts one bounded capture. All callbacks execute on the capture thread.
@@ -67,12 +84,19 @@ internal class AndroidPcmAudioRecorder {
         activeRecorder.get()?.let { recorder -> runCatching { recorder.stop() } }
     }
 
-    /** Cancels an active read and discards its partial recording. */
-    fun cancel() {
-        cancelled.set(true)
-        activeRecorder.get()?.let { recorder ->
-            runCatching { recorder.stop() }
+    /**
+     * Cancels an active read and discards its partial recording.
+     * [onStopped] runs only after AudioRecord.release() completed.
+     */
+    fun cancel(onStopped: () -> Unit = {}) {
+        if (!recording.get()) {
+            runCatching { onStopped() }
+            return
         }
+        afterCaptureCallbacks.add(onStopped)
+        cancelled.set(true)
+        activeRecorder.get()?.let { recorder -> runCatching { recorder.stop() } }
+        if (!recording.get()) afterCaptureCallbacks.drain()
     }
 
     fun isRecording(): Boolean = recording.get()
@@ -149,6 +173,7 @@ internal class AndroidPcmAudioRecorder {
             activeRecorder.set(null)
             recorder?.let { runCatching { it.release() } }
             recording.set(false)
+            afterCaptureCallbacks.drain()
         }
     }
 

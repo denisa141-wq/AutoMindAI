@@ -258,7 +258,7 @@ def test_android_voice_conversation_recovers_when_tts_reports_an_error():
     error_end = listener.index("\n        }", error_start)
     error_callback = listener[error_start:error_end]
     finish_start = activity.index("private fun finishAssistantSpeechTurn()")
-    finish_end = activity.index("private fun stopVoiceConversation()", finish_start)
+    finish_end = activity.index("private fun stopVoiceConversation(", finish_start)
     finish = activity[finish_start:finish_end]
 
     assert "mainHandler.post" in error_callback
