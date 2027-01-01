@@ -8,7 +8,7 @@
 - Базовая ветка Android-интеграции: `fix/avatar-profile-lifecycle-and-docs-20270101` — `9e49efff98822ad30ba2773473dc2c38f310038f`.
 - Рабочая ветка: `feat/android-faster-whisper-continuous-voice-v2-20270101`.
 - PR: https://github.com/denisa141-wq/AutoMindAI/pull/546
-- Последний коммит рабочей ветки: `d2fcb509cbb6adbd44ecfd220be41de002802c9d`.
+- Последний проверенный коммит рабочей ветки: `3ecc642995dc2c517d374a2ed0f3cf16c424fadd`.
 
 ## Текущий статус
 | Направление | Статус | Подтверждённое состояние | Следующий шаг |
@@ -34,7 +34,7 @@
 7. Остановка голосового режима отменяет запись, текущий HTTP STT запрос и синтез TTS.
 
 ## Ограничения и непроверенные пункты
-- CI status checks для PR #546 на момент обновления не возвращены; Android build/unit tests не подтверждены.
+- GitHub Actions для последнего head запущены и ожидают выполнения: Android APK, Android instrumentation, AutoMindAI CI и Qt build. Успешный результат пока не получен.
 - Реальный тест требует работающего HTTPS gateway, bearer token, загруженных Faster-Whisper/Qwen3-TTS моделей и физического Android устройства.
 - HTTP Speech Gateway — half-duplex request/response, не streaming realtime.
 - Точная фонемная синхронизация губ не реализована: 3D jaw morph остаётся тестовым.
