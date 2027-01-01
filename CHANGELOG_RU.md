@@ -1,15 +1,30 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — PR #574 перенесён на main после merge #570
+
+- Main после merge PR #570: 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c. PR #574 и его avatar PCM envelope повторно объединены с этой базой; conflicts были только в документах, кодовые изменения MainActivitySmokeTest применены автоматически.
+- На точном rebased tree: Android JUnit 230/230, 0 failures/errors/skipped; clean Gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug :app:assembleDebugAndroidTest — BUILD SUCCESSFUL, 93 tasks; CMake arm64-v8a и x86_64; lint 0 errors/154 warnings.
+- Root Python suite: 895 passed, 2 warnings, 128 subtests. Gateway: Speech 9/9, Memory 34/34, Chat 22/22 — 65/65. FILE_MANIFEST --check и git diff --cached --check passed.
+- Debug APK: 34,851,779 bytes; SHA-256 2f6cc42bf8e54a8086c042ac969d5c0ab2d88fe154969de4698b5e3f9b2cf726; zipalign и APK Signature Scheme v2 verified.
+- Повторный connectedDebugAndroidTest для combined tree был остановлен после длительной блокировки PackageManager в software TCG AVD: install APK/test package не завершился, тестовые результаты не появились. Это не отмечено как PASS. На merged PR #570 code head ранее успешно прошли 10/10 connected tests с тем же MainActivitySmokeTest lifecycle fix.
+- Физический 3D GPU, live provider, microphone/STT/TTS E2E и физический Android остаются непроверенными. Debug APK не является production release.
+
+## 2027-01-02 — PR #570: connected Android instrumentation исправлен и слит
+
+- MainActivitySmokeTest переведён с ненадёжного Instrumentation.ActivityMonitor на ActivityLifecycleMonitorRegistry, callback и latch; ожидание CREATED/STARTED/RESUMED до 90 секунд, очистка callback в finally.
+- Android 15/API 35 Google APIs x86_64 AVD (software TCG): connectedDebugAndroidTest — BUILD SUCCESSFUL, 10 tests, 0 failures, 0 errors, 0 skipped.
+- PR #570 merged в main: commit 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c. Physical-device audio E2E, screen-off/interruption, live provider и физический GPU остаются отдельными проверками.
+
 ## 2027-01-02 — PR #574: повторная проверка и интеграция с PR #570
 
 - Актуальный PR #574 head: a8fe8715e74d624b0bd01ae402b95c8f7f4214eb; кодовая база, проверенная локально: e4ec6419debceddbd51c67cf49a35e0c86590049 (верхний commit содержит только документацию).
-- PR #570 head: 22cc44072e172d684270ace07ebe218516adea86; последний кодовый parent локально проверенной ревизии: 3cd23e2f41ad8c8cefb481d8d2de923a5979320a (верхний commit содержит только документацию).
+- PR #570 после успешной проверки Android instrumentation слит в main коммитом 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c; code fix ada66980f8b795f036b80f4d1dc8d0f3017cb4db исправляет ожидание lifecycle в MainActivitySmokeTest.
 - Проверка точных кодовых ревизий: PR #574 — Android JUnit 207/207, Python 884 passed, Gateway 65/65, DevAgent CTest 27 passed / 2 skipped; APK 34,806,830 bytes, zipalign и APK v2 signature verified. PR #570 — Android JUnit 221/221, Python 895 passed, focused contracts 34/34, Gateway 65/65; APK 34,851,763 bytes, zipalign и APK v2 signature verified.
 - При первой сборке объединённого кода обнаружена API-регрессия: BackgroundVoiceConversationService не передавал новые обязательные onAmplitudeAvailability/onAmplitude параметры Qwen3TtsPlayback. Добавлены явные no-op callbacks: фоновый сервис не связан с UI-рендерером; локальная амплитуда остаётся в foreground Activity. Повторная сборка прошла.
 - Совмещённая точная сборка: clean :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon — BUILD SUCCESSFUL, 63 tasks; Android JUnit 230/230, 0 failures/errors/skipped; native CMake arm64-v8a и x86_64; lint 0 errors, 154 warnings.
 - Полный Python suite объединённой ветки: 895 passed, 2 warnings, 128 subtests. Gateway suites: Speech 9/9, Memory 34/34, Chat 22/22 — 65/65. FILE_MANIFEST.txt --check и git diff --cached --check проходят после повторной генерации manifest уже с отслеживаемыми merge-файлами.
 - Итоговый debug APK: 34,851,747 bytes; SHA-256 44d7095eea6fafd5b5aa89d92550b1c6ad924d2ec6748b3017dc18988c678793; zipalign verification successful; APK Signature Scheme v2 verified. Это debug candidate, не production release.
-- GitHub Actions для исходных точных PR heads всё ещё queued/pending; ни один runner не был назначен. PR #570 открыт; #574 остаётся Draft и будет stacked поверх #570. Не сливать в main и не обходить pending CI/device gates.
+- PR #570 закрыт как merged в main (merge commit 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c). PR #574 перенесён поверх актуального main; локальная интеграционная проверка повторяется на новом head. GitHub Actions для исходного PR #574 ранее были queued/pending без runner.
 - Физический 3D GPU/runtime, microphone handoff и live-provider audio E2E не подтверждены на физическом устройстве. RMS envelope управляет раскрытием рта по энергии PCM, но не обеспечивает phoneme/viseme alignment.
 
 ## 2027-01-01 — PR #570 exact head 3cd23e2: исправление контракта и повторная полная проверка

@@ -1,6 +1,5 @@
 package com.automindai
 
-import android.app.Instrumentation
 import android.content.Intent
 import android.view.View
 import android.view.ViewGroup
@@ -8,6 +7,12 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -20,21 +25,33 @@ class MainActivitySmokeTest {
     @Test
     fun mainScreenDiagnosticsAndSecureEndpointValidationWorkInOneSession() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val monitor = Instrumentation.ActivityMonitor(MainActivity::class.java.name, null, false)
-        instrumentation.addMonitor(monitor)
+        val lifecycleMonitor = ActivityLifecycleMonitorRegistry.getInstance()
+        val activityReady = CountDownLatch(1)
+        val launchedActivity = AtomicReference<MainActivity?>()
+        val lifecycleCallback = ActivityLifecycleCallback { candidate, stage ->
+            if (candidate is MainActivity && stage in setOf(Stage.CREATED, Stage.STARTED, Stage.RESUMED)) {
+                if (launchedActivity.compareAndSet(null, candidate)) {
+                    activityReady.countDown()
+                }
+            }
+        }
+        lifecycleMonitor.addLifecycleCallback(lifecycleCallback)
 
         var activity: MainActivity? = null
         try {
-            // startActivitySync() waits for the main looper to become completely idle.
-            // That is unreliable on the headless CI emulator while Android services
-            // and hardware telemetry are initializing. The monitor observes Activity
-            // creation directly and lets the test proceed without an idle-queue wait.
+            // Observe AndroidX lifecycle events directly. ActivityMonitor can miss
+            // starts initiated through targetContext on slow headless/TCG devices:
+            // PRE_ON_CREATE is emitted but waitForActivityWithTimeout may still return
+            // null even though the Activity is subsequently created and resumed.
             val launchIntent = Intent(instrumentation.targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             instrumentation.targetContext.startActivity(launchIntent)
-            val launched = monitor.waitForActivityWithTimeout(45_000)
-            assertNotNull("MainActivity was not created by the emulator", launched)
-            activity = launched as MainActivity
+            assertTrue(
+                "MainActivity did not reach CREATED/STARTED/RESUMED",
+                activityReady.await(90, TimeUnit.SECONDS)
+            )
+            activity = launchedActivity.get()
+            assertNotNull("MainActivity lifecycle callback returned no Activity", activity)
 
             instrumentation.runOnMainSync {
                 val current = activity!!
@@ -85,7 +102,7 @@ class MainActivitySmokeTest {
                 )
             }
         } finally {
-            instrumentation.removeMonitor(monitor)
+            lifecycleMonitor.removeLifecycleCallback(lifecycleCallback)
             activity?.runOnUiThread { activity?.finish() }
         }
     }

@@ -1,19 +1,18 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 по повторной проверке PR #570/#574 и восстановленного Termalin. Исторические результаты ниже сохраняются; актуальные состояния веток указаны в сводке.
+Обновлено: 2027-01-02 после merge PR #570 и переноса PR #574 на актуальный main.
 
 ## Текущая интеграционная сводка — 2027-01-02
 
-- GitHub main: 1cbaabd1b96be543f9706ea369c0a07f28afa998.
-- PR #570 открыт, не слит; текущий head 22cc44072e172d684270ace07ebe218516adea86. До интеграции локально проверены Android 221/221 и Python 895 passed.
-- PR #574 (Draft) интегрирован в отдельной worktree поверх exact PR #570 head 22cc440. Совместная сборка выявила и исправила пропущенные callbacks Qwen3TtsPlayback в BackgroundVoiceConversationService.
-- Объединённая проверка: Android 230/230; clean :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon BUILD SUCCESSFUL (63 tasks); CMake arm64-v8a + x86_64; lint 0 errors/154 warnings; Python 895 passed, 2 warnings, 128 subtests; Gateway 65/65. APK 34,851,747 bytes, SHA-256 44d7095eea6fafd5b5aa89d92550b1c6ad924d2ec6748b3017dc18988c678793; zipalign и APK Signature v2 verified.
-- Документы трёх конфликтных файлов объединены; FILE_MANIFEST.txt --check и staged git diff --check проходят.
-- После push PR #574 будет переведён на base branch PR #570 (stacked PR) и останется Draft до физической 3D GPU/runtime проверки. Не обходить CI и не объявлять физические device/audio проверки пройденными.
-- GitHub Actions исходных heads обоих PR на последнем опросе queued/pending без назначенных runners; слияние в main пока заблокировано CI/instrumentation/device acceptance.
-- Восстановленный Termalin host dsw-612912-66d667b4cf-p7q8w онлайн; проверка и интеграция выполняются в отдельной worktree. Основной checkout и резервные .bak файлы не изменялись.
+- GitHub main: 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c — PR #570 уже merged.
+- PR #570 включил Android foreground voice service, Chat Gateway, encrypted chat history и исправление connected smoke test. Android JUnit 221/221, connected instrumentation 10/10, Python 895 passed, Gateway 65/65; merge commit 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c.
+- PR #574 сохраняет avatar PCM/RMS lip movement: ограниченный RIFF/WAVE parser, Qwen3-TTS playback envelope, 2D portrait и Filament jaw shape_69. Его текущий head пока нужно пересобрать поверх нового main; PR оставлен Draft до завершения этой проверки.
+- На предыдущей объединённой базе #570 + #574 устранена compile regression: background voice service передаёт no-op amplitude callbacks, UI amplitude остаётся в foreground Activity. Последняя проверенная совместная ревизия: Android 230/230, Python 895 passed, Gateway 65/65, lint 0 errors/154 warnings, APK 34,851,747 bytes.
+- PR #574 перенесён поверх актуального main 37be72a. Новое локальное combined tree: Android JUnit 230/230; Gradle clean/unit/APK/lint/AndroidTest APK BUILD SUCCESSFUL; native arm64-v8a + x86_64; lint 0 errors/154 warnings; Python 895 passed; Gateway 65/65. Debug APK 34,851,779 bytes; SHA-256 2f6cc42bf8e54a8086c042ac969d5c0ab2d88fe154969de4698b5e3f9b2cf726; zipalign + Signature v2 verified.
+- Повторный connectedDebugAndroidTest на combined tree не завершился: software TCG emulator завис при install через PackageManager, APK/test package не были установлены; запуск был остановлен без фиксации PASS. PR #570 отдельно прошёл 10/10 connected tests на той же версии AVD после исправления MainActivitySmokeTest.
+- PR #574 остаётся Draft до публикации этого rebased head и проверки GitHub Actions. Не объявлять live provider, физический voice E2E или 3D GPU проверенными без фактического теста.
 
-Обновлено: 2027-01-01 по фактическим проверкам GitHub и Termalin. Статусы сборки не означают, что приложение проверено на физическом Android.
+Обновлено: 2027-01-01 по фактическим проверкам GitHub, Termalin и Android API 35 AVD. Статусы эмулятора не означают завершённый физический device/audio E2E.
 
 ## GitHub
 
@@ -22,18 +21,19 @@
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
-  - Head: `3cd23e2f41ad8c8cefb481d8d2de923a5979320a` (`fix/android-voice-chat-gateway-combined-20270101`); base main: `1cbaabd1b96be543f9706ea369c0a07f28afa998`.
+  - Code head: `ada66980f8b795f036b80f4d1dc8d0f3017cb4db` (`fix/android-voice-chat-gateway-combined-20270101`); base main: `1cbaabd1b96be543f9706ea369c0a07f28afa998`.
   - Foreground Activity и background Service используют общую ProcessMicrophoneReleaseGate: во время handoff gate удерживается закрытым; успешный release callback открывает его, неподтверждённый release оставляет процесс fail-closed. Faster-Whisper PCM capture отменяется при Activity.onStop() и ждёт AudioRecord.release().
   - ResultReceiver обновляет process gate до проверки isFinishing/isDestroyed. Поздний callback после уничтожения Activity не оставляет gate в RELEASING.
-  - Последний тестовый commit `3cd23e2` исправляет устаревший source-contract: проверяется вычисление `microphoneReleased`, а не прежняя прямая форма `if (resultCode == ...)`.
+  - Commit `3cd23e2` исправил устаревший source-contract для `microphoneReleased`. Commit `ada6698` исправил connected smoke test: вместо ненадёжного `Instrumentation.ActivityMonitor` используется `ActivityLifecycleMonitorRegistry` с `CountDownLatch`, ожиданием CREATED/STARTED/RESUMED до 90 секунд и гарантированным удалением callback в finally.
   - Локальная проверка точного head на Termalin: Python 895 passed, 2 warnings, 128 subtests; 34/34 Android/chat/voice source contracts; Speech/Memory/Chat Gateway suites 9/9 + 34/34 + 22/22 = 65/65.
-  - Android exact-head validation: 221/221 JUnit, 0 failures/errors/skipped; `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` — BUILD SUCCESSFUL; native CMake build arm64-v8a и x86_64; lint 0 errors, 154 warnings.
+  - Android validation: 221/221 JUnit, 0 failures/errors/skipped; `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` — BUILD SUCCESSFUL; native CMake build arm64-v8a и x86_64; lint 0 errors, 154 warnings.
+  - Connected instrumentation на Android 15/API 35 Google APIs AVD (x86_64, software TCG, без KVM): `:app:connectedDebugAndroidTest` — BUILD SUCCESSFUL; **10 тестов, 0 failures, 0 errors, 0 skipped**. Прошли `BackgroundVoiceServiceManifestTest`, `MainActivitySmokeTest` и 8 `KnowledgeNoteDeleteTransactionTest`; smoke test занял 74.320 сек. Это эмуляторная проверка, не физический аудио тест.
   - Debug APK: 34,851,763 bytes; SHA-256 `c26675a9c3e9718a20c16596f3d50a677f1ad19c79917923cb1a6ef2a1b82943`; zipalign и APK Signature Scheme v2 verified. Это debug candidate, не production release.
   - FILE_MANIFEST current; `git diff --check` passed.
-  - Для exact head GitHub создал девять workflow: Qt #3365, MHR FBX #1609, Training Engine #182, Legacy inventory #1315, Server Gateway #52, Avatar contract #1803, Android APK #350, Android instrumentation #303, AutoMindAI CI #5208. На момент проверки все queued/pending, runner не назначен; завершённых результатов пока нет.
+  - Для предыдущей PR-ревизии GitHub создал девять workflow (Qt, MHR FBX, Training Engine, Legacy inventory, Server Gateway, Avatar contract, Android APK, Android instrumentation, AutoMindAI CI); на момент локальной проверки runner не был назначен. После commit `ada6698` проверки нужно сверить для нового head; локальные Python/Gradle/instrumentation проверки зелёные.
   - PR #574 (`e4ec6419debceddbd51c67cf49a35e0c86590049`) переведён в Draft: PCM-driven mouth movement требует rebase поверх PR #570 и повторной проверки; физический GPU/runtime test не выполнен.
   - PR #565 содержит отдельную функцию WSS bearer-auth/reconnect, не включённую в PR #570; не закрывать как дубликат до отдельной интеграции.
-  - PR #570 mergeable=true, но main не защищён branch rules. Не выполнять merge в обход pending CI и не считать instrumentation/device gate пройденным.
+  - PR #570 mergeable=true; `main` без branch protection и required checks. Локальные Python, Android unit/build/lint и connected instrumentation пройдены. GitHub Actions для нового head должны быть перепроверены перед merge. Физический microphone/audio E2E остаётся отдельным блокером.
 
 ## Android APK
 
@@ -46,7 +46,7 @@
 - SHA-256: `17f48d18ba1534bbddab665649ffce17183b759ef4715523092bc4d4050be738`.
 - APK Signature v2 и zipalign проверены.
 - Lint: 0 errors, 159 warnings.
-- Instrumentation APK собран, но connected instrumentation не выполнен.
+- Для основного `main` instrumentation ранее не выполнялся. PR #570 теперь прошёл локальный connected instrumentation 10/10 на Android 15/API 35 TCG AVD; main не изменён.
 
 ### Повторная локальная проверка Termalin (debug candidate, не release)
 
@@ -149,13 +149,13 @@
 - Debug APK: 35,017,542 bytes; SHA-256 84ccf89dde319862add4eca31347963cc66c1805747576cc00a1c24adf715abf; zipalign и APK Signature Scheme v2 verified.
 - Root Python suite: 892 passed, 2 warnings, 128 subtests; Android/chat/voice contract subset: 31 passed. Chat Gateway: 22/22; Speech Gateway: 9/9.
 - FILE_MANIFEST.txt regenerated and python tools/update_file_manifest.py --check passed.
-- connectedDebugAndroidTest на Android 35 Google APIs AVD: BackgroundVoiceServiceManifestTest прошёл, MainActivitySmokeTest завершился status -1; лог фиксирует остановку процесса PackageManager во время параллельного installPackageLI. Изолированный повтор завис из-за системных ANR. На отдельном AOSP Android 15 AVD без Google APIs установка APK завершилась NPE в PackageManagerInternal.freeStorage(). KVM отсутствует, AVD работали в TCG. Connected instrumentation в локальной среде остаётся неподтверждённым.
-- Результаты unit/build/manifest не заменяют успешный MainActivitySmokeTest и реальный аудио E2E. Live gateway/provider, микрофон, экран-off, voice interruption и lip-sync остаются непроверенными.
+- Исторические первые попытки connectedDebugAndroidTest на AVD падали/задерживались из-за PackageManager и ActivityMonitor под TCG. Причина smoke-test была подтверждена: ActivityMonitor не возвращал MainActivity, хотя AndroidX LifecycleMonitor видел PRE_ON_CREATE, а Activity позже переходила в RESUMED. После commit `ada6698` тест переведён на ActivityLifecycleMonitorRegistry. Повторный запуск `:app:connectedDebugAndroidTest` на Android 15/API 35 Google APIs AVD прошёл: **10/10, 0 failures/errors/skipped**, BUILD SUCCESSFUL.
+- Connected instrumentation теперь успешно проверяет MainActivity UI и service manifest; это не заменяет физический аудио E2E. Live gateway/provider inference, реальный микрофон STT/TTS, screen-off, voice interruption и физический GPU/lip-sync остаются непроверенными.
 
 ## Следующие действия
 
-1. Дождаться CI PR #570; не сливать до зелёных обязательных checks.
-2. После merge проверить Android connected instrumentation и установить APK на физическое устройство.
+1. Повторно проверить Android + Python + Gateway для PR #574 поверх текущего main; затем слить после зелёной интеграционной проверки.
+2. После merge установить APK на физическое устройство и проверить microphone/STT/TTS, экран-off и аудио прерывания.
 3. Развернуть Chat/Speech/Memory Gateway за TLS reverse proxy с реальными credentials и проверить live inference.
 4. Проверить microphone → STT → AI Gateway → TTS → playback и 2D/3D lip-sync.
 5. Сверить DevAgent локальные commits с актуальным GitHub main.
