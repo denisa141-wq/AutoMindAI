@@ -112,16 +112,16 @@ static void artifact_registry_preferences_are_written_outside_packaged_defaults(
     const auto previousOverride = qgetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
     qunsetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
     {
-        ArtifactRegistryController controller(QString::fromStdString(configFile.string()));
+        ArtifactRegistryController controller(qt_path(configFile));
         assert(QDir(controller.registryDirectory()).canonicalPath() ==
-               QDir(QString::fromStdString(baseRegistry.string())).canonicalPath());
-        assert(controller.setRegistryDirectory(QString::fromStdString(registry.string())));
+               QDir(qt_path(baseRegistry)).canonicalPath());
+        assert(controller.setRegistryDirectory(qt_path(registry)));
         assert(read_file(configFile) == packagedDefaults);
     }
     {
-        ArtifactRegistryController restored(QString::fromStdString(configFile.string()));
+        ArtifactRegistryController restored(qt_path(configFile));
         assert(QDir(restored.registryDirectory()).canonicalPath() ==
-               QDir(QString::fromStdString(registry.string())).canonicalPath());
+               QDir(qt_path(registry)).canonicalPath());
         assert(read_file(configFile) == packagedDefaults);
     }
     if (!previousOverride.isNull()) qputenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR", previousOverride);
@@ -139,7 +139,7 @@ int main(int argc, char** argv) {
     QTemporaryDir temporary;
     assert(temporary.isValid());
 
-    const fs::path root = temporary.path().toStdString();
+    const fs::path root = native_path(temporary.path());
     const fs::path source = root / "source";
     const fs::path backups = root / "backups";
     const fs::path first = source / "engine" / "calibration.bin";
@@ -150,15 +150,15 @@ int main(int argc, char** argv) {
     const fs::path configFile = root / "settings.ini";
     const QByteArray packagedDefaults("application.name = AutoMindAI backup test\nbackup.keep_last = 23\n");
     write_file(configFile, packagedDefaults.constData());
-    BackupController controller(QString::fromStdString(configFile.string()));
+    BackupController controller(qt_path(configFile));
     assert(controller.retentionCount() == 23); // Existing packaged defaults remain readable.
     assert(controller.includeApplicationData());
     assert(controller.files().contains(QStringLiteral("data/chat_history.json")));
     assert(controller.files().contains(QStringLiteral("data/memory.bin")));
     assert(controller.files().contains(QStringLiteral("avatar_models/assistant_avatar.glb")));
     assert(!controller.autoBackupEnabled()); // Seeding the list must not silently enable writes.
-    assert(controller.setSourceRoot(QString::fromStdString(source.string())));
-    assert(controller.setBackupRoot(QString::fromStdString(backups.string())));
+    assert(controller.setSourceRoot(qt_path(source)));
+    assert(controller.setBackupRoot(qt_path(backups)));
 
     QVariantList selected;
     selected.push_back(qt_path(first));
