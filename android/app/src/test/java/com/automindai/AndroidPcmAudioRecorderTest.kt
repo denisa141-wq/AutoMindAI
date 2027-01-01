@@ -32,6 +32,15 @@ class AndroidPcmAudioRecorderTest {
     }
 
     @Test
+    fun silenceEndpointingRequiresDetectedSpeechAndElapsedTimeout() {
+        assertTrue(!AndroidPcmAudioRecorder.shouldEndAfterSilence(false, 2_000, 0, 1_100))
+        assertTrue(!AndroidPcmAudioRecorder.shouldEndAfterSilence(true, 1_099, 0, 1_100))
+        assertTrue(AndroidPcmAudioRecorder.shouldEndAfterSilence(true, 1_100, 0, 1_100))
+        assertTrue(!AndroidPcmAudioRecorder.shouldEndAfterSilence(true, 2_000, 0, 0))
+        assertTrue(!AndroidPcmAudioRecorder.shouldEndAfterSilence(true, 999, 1_000, 1_100))
+    }
+
+    @Test
     fun thirtySecondPcm16MonoLimitIsEvenAndChunkBounded() {
         val maximum = AndroidPcmAudioRecorder.MAX_AUDIO_BYTES
         assertEquals(0, maximum % 2)
