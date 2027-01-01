@@ -89,3 +89,44 @@ This fallback is not equivalent to a VM or full user/mount/PID/network namespace
 ## Release status
 
 Stages 2 and 3 build and their unit-test targets pass. Stage 4's positive chroot+seccomp Build/Test Engine E2E now passes with the prepared GCC 11 toolchain. One Landlock-only executor test is skipped on this kernel because Landlock is not exposed. The branch is ready for code review, but it is not yet a production release; current-head GitHub CI remains a required gate.
+
+
+---
+
+## Последующая проверка GitHub и интеграции — 2027-01-01, 12:20 UTC
+
+### Подтверждённые слияния в основной репозиторий
+
+- PR #529 — Stage 2/3 и opt-in Stage 4 integration; ранее прошёл основной набор проверок.
+- PR #534 — устранён use-after-scope: обработчики Build/Test теперь удерживают `BuildTestEngine` через `std::shared_ptr`; PR влит commit `d113bb23b84ed36d430456843066c61cb0e8ea4d`. Полная Linux/Windows/Android/Qt CI-матрица PR прошла.
+- PR #532 — обновления workflow/dependencies; влит commit `90ba6a4bfa163869caef4b996323caae95debc68`; проверки PR прошли.
+- PR #535 — read-only audit семи официальных MHR FBX blobs; влит commit `cd7382ef10afd0780efa5571e5c5334f36bade06`. PR CI прошёл: Linux CMake/tests, ASan/UBSan, PostgreSQL, GCC 11 chroot+seccomp E2E, Windows x64/Win32, Android AArch64/Gradle, Qt Linux/Windows и отдельный MHR audit.
+- После слияния PR #535 push-triggered MHR audit `53137443740` завершился успешно.
+
+### Устаревшие ветки и предотвращённый регресс
+
+- PR #531 закрыт без слияния как superseded. Сравнение blob SHA подтвердило, что candidate/proposal headers, engines, tests, local-model scripts и большая часть документов уже находятся в `main`. Старые версии `main.cpp`, CMake и CI отставали на 26 commits; прямое слияние могло вернуть ссылочный захват `BuildTestEngine` и удалить актуальную Stage 4 CI-проверку.
+- PR #533 закрыт без слияния как superseded; его единственное изменение перенесено без старой истории в PR #535 на актуальной базе.
+- Ветки и commits superseded PR не удалялись; существующая функциональность не удалялась и не перезаписывалась.
+
+### Standalone DevAgent — отдельный статус, не смешивать с embedded DevAgent
+
+Проверенный standalone `denisa141-wq/AutoMindAI-DevAgent` main: `c12e6078378636fe486f8f95a189b082f3688fca`; C++ CI run `53131679017` прошёл. Однако этот репозиторий пока не имеет parity с embedded `AutoMindAI/devagent`:
+- в standalone отсутствуют candidate/proposal engines, local-model HTTP transport и соответствующие тесты/скрипты;
+- standalone Build/Test Engine пока требует Linux Landlock и не содержит GCC 11 chroot+seccomp backend;
+- напрямую копировать весь embedded `devagent/` нельзя: standalone имеет собственные RuntimeControl/Scheduler/RuntimeSupervisor и executor изменения;
+- local proposal engine сейчас зависит от AI-provider интерфейсов основного AutoMindAI. Для standalone требуется отдельный согласованный provider adapter/interface, затем выборочный перенос и отдельный Linux/Windows CI.
+
+Это открытая работа по parity; успешный standalone C++ CI не является проверкой отсутствующих Stage 2/3/4 возможностей.
+
+### Release/security gates
+
+- Root-run GCC 11 chroot E2E подтверждает работу backend в привилегированном тестовом контексте, но не подтверждает запуск из штатного systemd unit (`User=automindai`, `NoNewPrivileges=true`). Не выдавать долгоживущей службе `CAP_SETUID`/`CAP_SETGID`. Production fallback требует отдельного минимального root-owned helper с узким аутентифицированным IPC; он пока не реализован и не проверен.
+- GitHub `main` на момент проверки не защищён branch protection/rulesets (API `branches/main` вернул `protected=false`). Следует включить required status checks и защиту от прямого push отдельно через GitHub settings; это нельзя считать выполненным данным кодовым PR.
+- Qwen3 migration PR #513 остаётся открытым и не готов к слиянию: указанные в PR runtime gates (GGUF ChatML template compatibility и проверка на реальном Android-устройстве с измерениями) не закрыты.
+- Документационные draft PR #520/#521 ссылаются на старую базу `850a664...`; их нельзя сливать без переноса на актуальный main и повторной проверки.
+
+### CI после merge PR #535
+
+- На merge commit `cd7382ef10afd0780efa5571e5c5334f36bade06` отдельный MHR audit `53137443740` — PASS.
+- Post-merge Qt run `53137443732` и основной CI run `53137443651` были запущены; на момент этой записи Qt jobs ещё выполнялись, а основной CI ожидал старта. Финальный post-merge статус должен быть сверён по GitHub Actions перед объявлением зелёного релиза.
