@@ -180,18 +180,30 @@ if(AUTOMINDAI_BUILD_TESTS)
 
     add_executable(automindai_restricted_process_executor_tests tests/restricted_process_executor_tests.cpp)
     target_link_libraries(automindai_restricted_process_executor_tests PRIVATE automindai_core)
-    add_executable(automindai_executor_test_helper tests/executor_test_helper.cpp)
-    # This tiny child process is executed under a deliberately strict RLIMIT_AS.
-    # ASan reserves large virtual shadow ranges, so instrumenting the helper
-    # itself makes the sandboxed child fail before the test can exercise policy.
-    # Keep sanitizers enabled for the executor and its test; only the helper is plain.
+    # Build the sandbox child with a standalone compiler invocation. Global
+    # sanitizer linker flags otherwise still inject ASan into the helper even
+    # when target-level -fno-sanitize options are supplied. ASan reserves a
+    # large virtual address range which conflicts with the executor's RLIMIT_AS.
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(automindai_executor_test_helper PRIVATE -fno-sanitize=all)
-        target_link_options(automindai_executor_test_helper PRIVATE -fno-sanitize=all)
+        set(AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH
+            "${CMAKE_CURRENT_BINARY_DIR}/automindai_executor_test_helper")
+        add_custom_command(
+            OUTPUT "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
+            COMMAND "${CMAKE_CXX_COMPILER}" -std=c++20 -O0
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/executor_test_helper.cpp"
+                    -o "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
+            DEPENDS tests/executor_test_helper.cpp
+            VERBATIM
+        )
+        add_custom_target(automindai_executor_test_helper
+            DEPENDS "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}")
+    else()
+        add_executable(automindai_executor_test_helper tests/executor_test_helper.cpp)
+        set(AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH "$<TARGET_FILE:automindai_executor_test_helper>")
     endif()
     add_dependencies(automindai_restricted_process_executor_tests automindai_executor_test_helper)
     target_compile_definitions(automindai_restricted_process_executor_tests PRIVATE
-        AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH="$<TARGET_FILE:automindai_executor_test_helper>"
+        AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH="${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
     )
     add_test(NAME automindai_restricted_process_executor_tests COMMAND automindai_restricted_process_executor_tests)
     set_tests_properties(automindai_restricted_process_executor_tests PROPERTIES SKIP_RETURN_CODE 77)
