@@ -43,6 +43,13 @@
   - `AutoMindAI-main-8946dc5-untracked-20270101T145500Z.tar.gz`
 - SHA-256 working-tree patch: `c2559c52c077c126d4580e303eec2559303d670ab3ac5fb3b96c204f1c88de63`.
 - SHA-256 untracked archive: `cc6b622d648bf057128ca3e3aca296517b7d21f8330e0ccfacf2d926edc3a864`.
+- Созданы и проверены три Git bundle:
+  - `AutoMindAI-canonical-main-8946dc53.bundle` — SHA-256 `c6b269a646b6a6bdf4c7780037c776a7bf7bafb9b341f84665a87fedce6e1f27`.
+  - `AutoMindAI-mhr3d-integration-31b3fcc.bundle` — SHA-256 `40b8f0032f1cbee24523f9ab207e809b905b9e7454329549fd7a2ef2b6f48ffb`.
+  - `AutoMindAI-DevAgent-local-main-7e2f036.bundle` — SHA-256 `1bda48efaf497a02c11f299fa74ba7e303a72cbe356ac04a453a86a28425d53b`.
+- Untracked backup-файлы зеркала дополнительно сохранены в `AutoMindAI-mirror-untracked-backups-20270101.tar.gz`.
+- Общий размер recovery snapshots: около 182 MB.
+- Создан проект резервного копирования Termalin (daily, keep 7) как draft. Он не активен до подтверждения владельцем: [подтвердить backup job](https://termal.in/account#backup-draft=03a0c2db-3216-4c5b-81cc-871ed1cae924).
 
 ### Локальное зеркало AutoMindAI
 
