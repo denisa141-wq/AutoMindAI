@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.ResultReceiver
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.RecognitionListener
@@ -89,6 +90,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var apiKey: EditText
     private lateinit var localUrl: EditText
     private lateinit var localModel: EditText
+    private lateinit var chatGatewayUrl: EditText
+    private lateinit var chatGatewayToken: EditText
     private lateinit var speechGatewayUrl: EditText
     private lateinit var speechGatewayToken: EditText
     private lateinit var memoryGatewayUrl: EditText
@@ -121,7 +124,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var fasterWhisperButton: Button? = null
     private var sendMessageButton: Button? = null
     private var voiceConversationButton: Button? = null
+    private var backgroundVoiceButton: Button? = null
+    private var backgroundVoiceStartPending = false
+    private var foregroundMicHandoffPending = false
     private var voiceConversationRecognizer: SpeechRecognizer? = null
+    private var voiceConversationRecognizerSessionActive = false
+    private var voiceStopBarrier: MicrophoneReleaseBarrier? = null
+    private val voiceStopCallbacks = mutableListOf<() -> Unit>()
     private var voiceConversationEnabled = false
     private var voiceConversationStartPending = false
     private var voiceConversationAwaitingReply = false
@@ -137,6 +146,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
     private val voiceConversationRestart = Runnable { startVoiceRecognitionCycle() }
+    private val voiceRecognizerReleaseTimeout = Runnable {
+        val barrier = voiceStopBarrier ?: return@Runnable
+        if (barrier.isSpeechRecognizerReleased()) return@Runnable
+        runCatching { voiceConversationRecognizer?.destroy() }
+        voiceConversationRecognizer = null
+        voiceConversationRecognizerSessionActive = false
+        barrier.markSpeechRecognizerReleaseUnconfirmed()
+        finishVoiceStopIfReady()
+    }
     private val voiceRecognitionListener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
             if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
@@ -161,6 +179,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         override fun onError(error: Int) {
+            voiceConversationRecognizerSessionActive = false
+            if (voiceStopBarrier != null) {
+                acknowledgeVoiceRecognizerStopped()
+                return
+            }
             if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
             if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                 output.text = "Нет разрешения на микрофон. Голосовой разговор остановлен."
@@ -174,16 +197,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             voiceConversationFailures += 1
             if (voiceConversationFailures >= 8) {
-                output.text = "Распознавание несколько раз завершилось с ошибкой. Проверьте голосовой сервис Android и запустите разговор снова."
+                output.text = getString(R.string.voice_recognition_repeated_error)
                 stopVoiceConversation()
                 return
             }
             val delayMs = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1_200L else 500L
-            output.text = "Голосовой сервис временно недоступен (код $error). Повторяю прослушивание…"
+            output.text = getString(R.string.voice_service_unavailable_retry, error)
             scheduleVoiceRecognitionRestart(delayMs)
         }
 
         override fun onResults(results: Bundle?) {
+            voiceConversationRecognizerSessionActive = false
+            if (voiceStopBarrier != null) {
+                acknowledgeVoiceRecognizerStopped()
+                return
+            }
             if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
             val recognized = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -274,11 +302,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         private const val AUDIO_PERMISSION_REQUEST = 410
         private const val SPEECH_REQUEST = 411
         private const val FASTER_WHISPER_PERMISSION_REQUEST = 412
+        private const val BACKGROUND_VOICE_NOTIFICATION_PERMISSION_REQUEST = 413
+        private const val VOICE_RECOGNIZER_RELEASE_TIMEOUT_MS = 2_500L
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
+        conversationHistory += settings.readConversationHistory()
         qwen3TtsPlayback = Qwen3TtsPlayback(this)
         val qwen3Model = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
         val legacyQwen25Model = java.io.File(filesDir, "models/automindai.gguf")
@@ -636,7 +667,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "2D режим: фото"
             setOnClickListener {
                 if (activeAvatar3D) {
-                    output.text = "Сначала переключите аватар в режим 2D."
+                    output.text = getString(R.string.avatar_switch_to_2d_first)
                     return@setOnClickListener
                 }
                 val nextStyle = when (portrait.style) {
@@ -724,6 +755,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceConversationButton = action(composer, "Начать голосовой разговор") {
             voiceConversationButton?.let(::toggleVoiceConversation)
         }
+        backgroundVoiceButton = action(composer, "Запустить фоновый голосовой режим") {
+            toggleBackgroundVoice()
+        }
+        label(
+            composer,
+            "Фоновый голос продолжает работу через системное уведомление с кнопкой остановки. " +
+                "Требуются разрешения микрофона и уведомлений, а также настроенный Chat Gateway, облачный API или локальный OpenAI-совместимый сервер.",
+            12f, muted
+        )
         fasterWhisperButton = action(composer, "Запись → Faster-Whisper") { }
         fasterWhisperButton?.setOnClickListener { button ->
             (button as? Button)?.let { toggleFasterWhisperCapture(it) }
@@ -731,6 +771,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val send = action(composer, "Отправить") { }.apply { id = R.id.send_message }
         sendMessageButton = send
         send.setOnClickListener { sendToAi(send) }
+        action(composer, getString(R.string.chat_clear_history_button)) {
+            conversationHistory.clear()
+            runCatching { settings.clearConversationHistory() }
+                .onSuccess {
+                    output.text = getString(R.string.chat_history_cleared)
+                }
+                .onFailure {
+                    output.text = getString(R.string.chat_history_clear_failed, it.message ?: getString(R.string.android_error_fallback))
+                }
+        }
         output = TextView(this).apply {
             id = R.id.assistant_output
             text = "Ответы ассистента появятся здесь."
@@ -787,11 +837,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         localUrl = field(settingsContent, "Local OpenAI-compatible server", settings.readLocalChatBaseUrl())
         localModel = field(settingsContent, "Local model", settings.readLocalChatModel())
+        label(settingsContent, getString(R.string.chat_gateway_section_title), 14f, white, true)
+        label(settingsContent, getString(R.string.chat_gateway_description), 12f, muted)
+        chatGatewayUrl = field(
+            settingsContent,
+            getString(R.string.chat_gateway_url_label),
+            settings.readChatGatewayUrl()
+        )
+        chatGatewayToken = field(settingsContent, getString(R.string.chat_gateway_token_label), "")
+        chatGatewayToken.inputType =
+            android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        action(settingsContent, getString(R.string.chat_gateway_remove_token)) {
+            settings.saveChatGatewayToken("")
+            chatGatewayToken.text.clear()
+            output.text = getString(R.string.chat_gateway_token_removed)
+        }
         action(settingsContent, "Сохранить настройки ИИ") {
             val cloudEndpoint = cloudUrl.text.toString().trim()
             val cloudName = cloudModel.text.toString().trim()
             val localEndpoint = localUrl.text.toString().trim()
             val localName = localModel.text.toString().trim()
+            val gatewayEndpoint = chatGatewayUrl.text.toString().trim()
+            val gatewayError = if (gatewayEndpoint.isBlank()) null
+                else OpenAiChatEndpointPolicy.validateGatewayBaseUrl(gatewayEndpoint)
             val cloudError = if (cloudEndpoint.isBlank()) null
                 else OpenAiChatEndpointPolicy.validateCloudBaseUrl(cloudEndpoint)
             val localError = if (localEndpoint.isBlank()) null
@@ -799,6 +867,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             when {
                 cloudError != null -> output.text = cloudError
                 cloudEndpoint.isNotBlank() && cloudName.isBlank() -> output.text = "Укажите ID облачной модели."
+                gatewayError != null -> output.text = gatewayError
                 localError != null -> output.text = localError
                 localEndpoint.isNotBlank() && localName.isBlank() -> output.text = "Укажите имя локальной модели."
                 else -> {
@@ -806,24 +875,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     settings.saveChatModel(cloudName)
                     settings.saveLocalChatBaseUrl(localEndpoint)
                     settings.saveLocalChatModel(localName)
+                    settings.saveChatGatewayUrl(gatewayEndpoint)
                     settings.saveQwenWorkspaceId(qwenWorkspaceId.text.toString().trim())
                     val secret = apiKey.text.toString()
-                    if (secret.isBlank()) {
-                        output.text = "Настройки endpoint/model сохранены. API-ключ не изменён; секрет хранится отдельно в Android Keystore."
+                    val gatewaySecret = chatGatewayToken.text.toString()
+                    if (secret.isBlank() && gatewaySecret.isBlank()) {
+                        output.text = "Настройки endpoint/model сохранены. Секреты не изменены; токены защищены Android Keystore."
                     } else {
                         val accepted = runtimeWorkloads.submitInteractive {
-                            runCatching { settings.saveApiKey(secret) }
+                            runCatching {
+                                if (secret.isNotBlank()) settings.saveApiKey(secret)
+                                if (gatewaySecret.isNotBlank()) settings.saveChatGatewayToken(gatewaySecret)
+                            }
                                 .onSuccess {
                                     runOnUiThread {
                                         apiKey.text.clear()
-                                        output.text = "Настройки и API-ключ сохранены. Ключ зашифрован Android Keystore."
+                                        chatGatewayToken.text.clear()
+                                        output.text = "Настройки и секреты сохранены. Ключи зашифрованы Android Keystore."
                                     }
                                 }
                                 .onFailure { error -> runOnUiThread {
-                                    output.text = "Не удалось сохранить API-ключ: ${error.message}"
+                                    output.text = "Не удалось сохранить секреты: ${error.message}"
                                 } }
                         }
-                        if (!accepted) output.text = "Настройки endpoint/model сохранены, но очередь занята: API-ключ ещё не сохранён. Повторите сохранение позже."
+                        if (!accepted) output.text = "Настройки endpoint/model сохранены, но очередь занята: секреты ещё не сохранены. Повторите сохранение позже."
                     }
                 }
             }
@@ -988,7 +1063,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (text.length > ConversationPrompt.MAX_CURRENT_TEXT_CHARS) {
-            output.text = "Сообщение слишком длинное. Максимум — 4000 символов."
+            output.text = getString(R.string.chat_message_too_long, ConversationPrompt.MAX_CURRENT_TEXT_CHARS)
             onVoiceAssistantPlaybackFinished()
             return
         }
@@ -1008,14 +1083,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val key = apiKey.text.toString()
         val local = localUrl.text.toString().trim()
         val localName = localModel.text.toString().trim()
+        val gateway = chatGatewayUrl.text.toString().trim()
+        val gatewayTokenInput = chatGatewayToken.text.toString()
         val accepted = runtimeWorkloads.submitInteractive {
             val result = runCatching {
                 settings.saveChatBaseUrl(cloud)
                 settings.saveChatModel(model)
                 settings.saveLocalChatBaseUrl(local)
                 settings.saveLocalChatModel(localName)
+                settings.saveChatGatewayUrl(gateway)
                 if (key.isNotBlank()) settings.saveApiKey(key)
+                if (gatewayTokenInput.isNotBlank()) settings.saveChatGatewayToken(gatewayTokenInput)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
+                val savedGatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")
                 val context = buildMemoryContext(text)
                 val conversation = ConversationPrompt.compose(historySnapshot, text)
                 val prompt = if (context.isBlank()) conversation else
@@ -1030,17 +1110,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     com.automindai.ai.ChatReply(embeddedText, "Локальная модель")
                 } else {
                     FailoverChatClient(
-                        cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
+                        cloud,
+                        model,
+                        if (key.isNotBlank()) key else savedKey,
+                        local,
+                        localName,
+                        chatGatewayBaseUrl = gateway,
+                        chatGatewayToken = if (gatewayTokenInput.isNotBlank()) gatewayTokenInput else savedGatewayToken
                     ).reply(prompt)
                 }
             }
             runOnUiThread {
                 send.isEnabled = true
+                if (key.isNotBlank()) apiKey.text.clear()
+                if (gatewayTokenInput.isNotBlank()) chatGatewayToken.text.clear()
                 result.onSuccess { reply ->
                     conversationHistory += ConversationTurn(text, reply.text)
                     while (conversationHistory.size > ConversationPrompt.MAX_HISTORY_TURNS) {
                         conversationHistory.removeAt(0)
                     }
+                    runCatching { settings.saveConversationHistory(conversationHistory) }
+                        .onFailure {
+                            android.util.Log.w(
+                                "AutoMindAI",
+                                "Could not persist encrypted chat context",
+                                it
+                            )
+                        }
                 }
                 output.text = result.fold(
                     { "Модель: ${it.backend}\n\n${it.text}" },
@@ -1108,7 +1204,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val state = moodAnalyzer.update(userText)
         lastMoodState = state
         if (::emotionStatus.isInitialized) {
-            emotionStatus.text = "Оценка настроения: ${state.dominant()} • локальный анализ"
+            emotionStatus.text = getString(R.string.mood_status_local, state.dominant())
         }
         publishAvatarState("thinking")
     }
@@ -1323,6 +1419,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = "Завершение записи…"
             return
         }
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения переключения микрофона."
+            return
+        }
+        if (BackgroundVoiceConversationService.isRunning(this)) {
+            stopBackgroundVoiceForForegroundInput {
+                fasterWhisperButton?.let(::toggleFasterWhisperCapture)
+            }
+            return
+        }
+        if (!canAcquireMicrophone()) return
         val endpoint = speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
         val token = speechGatewayToken.text.toString().ifBlank {
             runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
@@ -1357,8 +1464,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                 { transcript ->
                                     message.setText(transcript)
                                     val durationSeconds = totalBytes / 32_000.0
-                                    output.text = "Распознано локальным Speech Gateway ($durationSeconds с). " +
-                                        "Проверьте текст и нажмите «Отправить»."
+                                    output.text = getString(R.string.speech_gateway_transcript_review, durationSeconds)
                                     publishAvatarState("idle")
                                 },
                                 { error -> output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}" }
@@ -1393,6 +1499,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startSpeechInput() {
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения переключения микрофона."
+            return
+        }
+        if (BackgroundVoiceConversationService.isRunning(this)) {
+            stopBackgroundVoiceForForegroundInput { startSpeechInput() }
+            return
+        }
+        if (!canAcquireMicrophone()) return
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = "На устройстве нет доступного сервиса распознавания речи."
             return
@@ -1411,14 +1526,175 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .onFailure { output.text = "Не удалось запустить распознавание речи." }
     }
 
+    /**
+     * Serializes microphone ownership: foreground input starts only after the
+     * service confirms AudioRecord.release(), not merely after ACTION_STOP.
+     */
+    private fun stopBackgroundVoiceForForegroundInput(onStopped: () -> Unit) {
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения предыдущего переключения микрофона."
+            return
+        }
+        if (!BackgroundVoiceConversationService.isRunning(this)) {
+            onStopped()
+            return
+        }
+
+        foregroundMicHandoffPending = true
+        ProcessMicrophoneReleaseGate.beginRelease()
+        val receiver = object : ResultReceiver(mainHandler) {
+            override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+                if (!foregroundMicHandoffPending) return
+                foregroundMicHandoffPending = false
+                // Update the process-scoped gate before checking this Activity's
+                // lifecycle. The ResultReceiver may arrive after Activity teardown;
+                // a successful release must still reopen the gate for its successor.
+                val microphoneReleased =
+                    resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED
+                if (microphoneReleased) {
+                    ProcessMicrophoneReleaseGate.confirmRelease()
+                } else {
+                    ProcessMicrophoneReleaseGate.block()
+                }
+                if (isFinishing || isDestroyed) return
+                backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+                if (microphoneReleased) {
+                    onStopped()
+                } else {
+                    output.text = "Сервис не подтвердил освобождение микрофона. Перезапустите AutoMindAI перед новым захватом."
+                }
+            }
+        }
+        try {
+            startService(
+                Intent(this, BackgroundVoiceConversationService::class.java)
+                    .setAction(BackgroundVoiceConversationService.ACTION_STOP)
+                    .putExtra(BackgroundVoiceConversationService.EXTRA_STOP_RECEIVER, receiver)
+            )
+            output.text = "Останавливаю фоновый микрофон перед переключением…"
+            mainHandler.postDelayed({
+                if (foregroundMicHandoffPending && !isFinishing && !isDestroyed) {
+                    ProcessMicrophoneReleaseGate.block()
+                    output.text = "Фоновый сервис ещё не подтвердил освобождение микрофона. Новый захват не запускаю."
+                }
+            }, 4_000L)
+        } catch (error: RuntimeException) {
+            foregroundMicHandoffPending = false
+            ProcessMicrophoneReleaseGate.block()
+            output.text = "Не удалось безопасно переключить микрофон: " + (error.message ?: error.javaClass.simpleName)
+        }
+    }
+
+    private fun toggleBackgroundVoice() {
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения переключения микрофона."
+            return
+        }
+        if (BackgroundVoiceConversationService.isRunning(this)) {
+            stopBackgroundVoiceForForegroundInput {
+                output.text = "Фоновый голосовой режим остановлен."
+            }
+            return
+        }
+        if (voiceConversationEnabled || voiceConversationStartPending) {
+            stopVoiceConversation { beginBackgroundVoiceAfterForegroundStop() }
+            return
+        }
+        beginBackgroundVoiceAfterForegroundStop()
+    }
+
+    private fun beginBackgroundVoiceAfterForegroundStop() {
+        if (!canAcquireMicrophone()) return
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю освобождения микрофона перед запуском фонового режима."
+            return
+        }
+        if (speechCapture.isRecording()) {
+            output.text = "Сначала завершите текущую запись Faster-Whisper, затем включите фоновый голос."
+            return
+        }
+        backgroundVoiceStartPending = true
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), AUDIO_PERMISSION_REQUEST)
+            return
+        }
+        requestBackgroundVoiceNotificationPermissionThenStart()
+    }
+
+    private fun requestBackgroundVoiceNotificationPermissionThenStart() {
+        if (!canAcquireMicrophone()) {
+            backgroundVoiceStartPending = false
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                BACKGROUND_VOICE_NOTIFICATION_PERMISSION_REQUEST
+            )
+            return
+        }
+
+        val cloudEndpoint = runCatching { settings.readChatBaseUrl() }.getOrDefault("")
+        val cloudName = runCatching { settings.readChatModel() }.getOrDefault("")
+        val cloudKey = runCatching { settings.readApiKey() }.getOrDefault("")
+        val localEndpoint = runCatching { settings.readLocalChatBaseUrl() }.getOrDefault("")
+        val localName = runCatching { settings.readLocalChatModel() }.getOrDefault("")
+        val gatewayEndpoint = runCatching { settings.readChatGatewayUrl() }.getOrDefault("")
+        val gatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")
+        if (!BackgroundVoiceProviderPolicy.hasConfiguredProvider(
+                cloudEndpoint, cloudName, cloudKey, localEndpoint, localName, gatewayEndpoint, gatewayToken
+            )) {
+            backgroundVoiceStartPending = false
+            output.text = "Сохраните Chat Gateway с bearer token, облачный API либо локальный OpenAI-совместимый endpoint/model."
+            return
+        }
+
+        backgroundVoiceStartPending = false
+        try {
+            startForegroundService(
+                Intent(this, BackgroundVoiceConversationService::class.java)
+                    .setAction(BackgroundVoiceConversationService.ACTION_START)
+            )
+            backgroundVoiceButton?.text = "Остановить фоновый голосовой режим"
+            output.text = "Запускаю фоновый голосовой режим. Управление будет доступно в системном уведомлении."
+            mainHandler.postDelayed({
+                if (!isFinishing && !isDestroyed &&
+                    !BackgroundVoiceConversationService.isRunning(this)) {
+                    backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+                    output.text = BackgroundVoiceConversationService.lastStatus(this).ifBlank {
+                        "Фоновый голосовой сервис не запустился. Проверьте системные разрешения и Speech Gateway."
+                    }
+                }
+            }, 1_500L)
+        } catch (error: SecurityException) {
+            backgroundVoiceStartPending = false
+            backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+            output.text = "Android запретил запуск фонового микрофона: " + (error.message ?: "проверьте разрешения")
+        } catch (error: RuntimeException) {
+            backgroundVoiceStartPending = false
+            backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+            output.text = "Не удалось запустить фоновый голос: " + (error.message ?: error.javaClass.simpleName)
+        }
+    }
+
     private fun toggleVoiceConversation(button: Button) {
         if (voiceConversationEnabled || voiceConversationStartPending) {
             stopVoiceConversation()
             return
         }
+        if (foregroundMicHandoffPending) {
+            output.text = "Ожидаю завершения переключения микрофона."
+            return
+        }
+        if (BackgroundVoiceConversationService.isRunning(this)) {
+            stopBackgroundVoiceForForegroundInput { toggleVoiceConversation(button) }
+            return
+        }
+        if (!canAcquireMicrophone()) return
         voiceConversationButton = button
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "На устройстве нет сервиса распознавания речи. Установите и включите голосовой сервис Android."
+            output.text = getString(R.string.voice_recognition_service_not_installed)
             return
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -1431,8 +1707,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun beginVoiceConversation() {
         voiceConversationStartPending = false
+        if (!canAcquireMicrophone()) return
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "Сервис распознавания речи Android недоступен."
+            output.text = getString(R.string.voice_recognizer_unavailable)
             return
         }
         voiceConversationEnabled = true
@@ -1445,16 +1722,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 it.setRecognitionListener(voiceRecognitionListener)
             }
         }.onFailure {
-            output.text = "Не удалось создать распознаватель речи: ${it.message ?: "ошибка Android"}"
+            output.text = getString(R.string.voice_create_recognizer_failed, it.message ?: getString(R.string.android_error_fallback))
             stopVoiceConversation()
             return
         }
-        output.text = "Голосовой разговор включён. Говорите — AutoMindAI отправит фразу в чат и ответит голосом."
+        output.text = getString(R.string.voice_conversation_enabled)
         scheduleVoiceRecognitionRestart(150L)
     }
 
     private fun startVoiceRecognitionCycle() {
         if (!voiceConversationEnabled || voiceConversationAwaitingReply || isFinishing || isDestroyed) return
+        if (!canAcquireMicrophone()) {
+            stopVoiceConversation()
+            return
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             output.text = "Разрешение на микрофон отозвано. Голосовой разговор остановлен."
             stopVoiceConversation()
@@ -1474,11 +1755,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите")
         }
         voiceConversationAwaitingReply = false
-        runCatching { recognizer.startListening(intent) }
-            .onFailure {
-                output.text = "Не удалось начать прослушивание: ${it.message ?: "ошибка Android"}"
-                scheduleVoiceRecognitionRestart(1_000L)
-            }
+        runCatching {
+            voiceConversationRecognizerSessionActive = true
+            recognizer.startListening(intent)
+        }.onFailure {
+            voiceConversationRecognizerSessionActive = false
+            output.text = getString(R.string.voice_start_listening_failed, it.message ?: getString(R.string.android_error_fallback))
+            scheduleVoiceRecognitionRestart(1_000L)
+        }
     }
 
     private fun scheduleVoiceRecognitionRestart(delayMs: Long) {
@@ -1504,21 +1788,100 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         onVoiceAssistantPlaybackFinished()
     }
 
-    private fun stopVoiceConversation() {
+    private fun canAcquireMicrophone(): Boolean {
+        if (!ProcessMicrophoneReleaseGate.isBlocked()) return true
+        if (::output.isInitialized && !isFinishing && !isDestroyed) {
+            output.text = "Предыдущая сессия не подтвердила освобождение микрофона. Перезапустите AutoMindAI перед новой записью."
+        }
+        return false
+    }
+
+    private fun stopVoiceConversation(onMicrophoneReleased: () -> Unit = {}) {
+        if (voiceStopBarrier != null) {
+            voiceStopCallbacks += onMicrophoneReleased
+            return
+        }
+
         voiceConversationEnabled = false
         voiceConversationStartPending = false
         voiceConversationAwaitingReply = false
         mainHandler.removeCallbacks(voiceConversationRestart)
-        voiceConversationRecognizer?.let { recognizer ->
-            runCatching { recognizer.cancel() }
-            runCatching { recognizer.destroy() }
+
+        // Android's SpeechRecognizer.cancel() is asynchronous. A live session
+        // must report onError/onResults before another microphone owner starts.
+        val waitForRecognizer = voiceConversationRecognizer != null &&
+            voiceConversationRecognizerSessionActive
+        val barrier = MicrophoneReleaseBarrier(
+            expectsSpeechRecognizer = waitForRecognizer,
+            expectsAudioRecord = speechCapture.isRecording()
+        )
+        voiceStopBarrier = barrier
+        ProcessMicrophoneReleaseGate.beginRelease()
+        voiceStopCallbacks += onMicrophoneReleased
+        foregroundMicHandoffPending = true
+
+        if (waitForRecognizer) {
+            mainHandler.postDelayed(voiceRecognizerReleaseTimeout, VOICE_RECOGNIZER_RELEASE_TIMEOUT_MS)
+            runCatching { voiceConversationRecognizer?.cancel() }.onFailure {
+                runCatching { voiceConversationRecognizer?.destroy() }
+                voiceConversationRecognizer = null
+                voiceConversationRecognizerSessionActive = false
+                barrier.markSpeechRecognizerReleaseUnconfirmed()
+            }
+        } else {
+            runCatching { voiceConversationRecognizer?.destroy() }
+            voiceConversationRecognizer = null
+            voiceConversationRecognizerSessionActive = false
         }
-        voiceConversationRecognizer = null
+
         voiceConversationButton?.text = "Начать голосовой разговор"
         runCatching { voiceOutput.stop() }
         if (::qwen3TtsPlayback.isInitialized) qwen3TtsPlayback.stop()
         if (::emotionStatus.isInitialized) publishAvatarState("idle")
         if (::output.isInitialized && !isFinishing) output.text = "Голосовой разговор остановлен."
+
+        // The PCM recorder acknowledges cancellation only after AudioRecord.release().
+        speechCapture.cancel {
+            mainHandler.post {
+                barrier.markAudioRecordReleased()
+                finishVoiceStopIfReady()
+            }
+        }
+    }
+
+    private fun acknowledgeVoiceRecognizerStopped() {
+        val barrier = voiceStopBarrier ?: return
+        if (barrier.isSpeechRecognizerReleased()) return
+        mainHandler.removeCallbacks(voiceRecognizerReleaseTimeout)
+        runCatching { voiceConversationRecognizer?.destroy() }
+        voiceConversationRecognizer = null
+        voiceConversationRecognizerSessionActive = false
+        barrier.markSpeechRecognizerReleased()
+        finishVoiceStopIfReady()
+    }
+
+    private fun finishVoiceStopIfReady() {
+        val barrier = voiceStopBarrier ?: return
+        if (!barrier.isReady()) return
+
+        mainHandler.removeCallbacks(voiceRecognizerReleaseTimeout)
+        val confirmed = barrier.isReleaseConfirmed()
+        voiceStopBarrier = null
+        foregroundMicHandoffPending = false
+        val callbacks = voiceStopCallbacks.toList()
+        voiceStopCallbacks.clear()
+
+        if (!confirmed) {
+            ProcessMicrophoneReleaseGate.block()
+            if (!isFinishing && !isDestroyed) {
+                output.text = "Android SpeechRecognizer не подтвердил освобождение микрофона. Фоновый режим не запущен; перезапустите AutoMindAI."
+            }
+            return
+        }
+        ProcessMicrophoneReleaseGate.confirmRelease()
+        if (!isFinishing && !isDestroyed) {
+            callbacks.forEach { callback -> runCatching { callback() } }
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -1527,11 +1890,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == AUDIO_PERMISSION_REQUEST) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-                if (voiceConversationStartPending) beginVoiceConversation()
+                if (backgroundVoiceStartPending) requestBackgroundVoiceNotificationPermissionThenStart()
+                else if (voiceConversationStartPending) beginVoiceConversation()
                 else startSpeechInput()
             } else {
+                backgroundVoiceStartPending = false
                 voiceConversationStartPending = false
                 output.text = "Разрешение на микрофон не предоставлено."
+            }
+        } else if (requestCode == BACKGROUND_VOICE_NOTIFICATION_PERMISSION_REQUEST) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                requestBackgroundVoiceNotificationPermissionThenStart()
+            } else {
+                backgroundVoiceStartPending = false
+                output.text = "Разрешение на уведомления не предоставлено. Фоновый голос не запущен."
             }
         } else if (requestCode == FASTER_WHISPER_PERMISSION_REQUEST &&
             grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
@@ -1611,7 +1983,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     if (ttsReady && tts != null) {
                         voiceOutput.speak(text)
                     } else {
-                        output.text = "Qwen3-TTS недоступен: $it. Установите русский голос Android для автономного озвучивания."
+                        output.text = getString(R.string.qwen3_tts_unavailable, it)
                         setAvatarSubsystemError("Аватар доступен; синтез речи не настроен.")
                         onVoiceAssistantPlaybackFinished()
                     }
@@ -1620,7 +1992,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else if (ttsReady && tts != null) {
             voiceOutput.speak(text)
         } else {
-            output.text = "Ответ получен, но русский TextToSpeech не готов. Установите русский голос в настройках Android."
+            output.text = getString(R.string.voice_tts_not_ready)
             setAvatarSubsystemError("Аватар доступен; русский голос TTS не установлен.")
             onVoiceAssistantPlaybackFinished()
         }
@@ -1771,15 +2143,39 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onStart() {
         super.onStart()
         if (::runtimeMonitor.isInitialized) runtimeMonitor.start()
+        backgroundVoiceButton?.text = if (BackgroundVoiceConversationService.isRunning(this)) {
+            "Остановить фоновый голосовой режим"
+        } else {
+            "Запустить фоновый голосовой режим"
+        }
         mhrAvatar3DView?.setLifecycleActive(true)
         mhrAvatar3DView?.setRenderingEnabled(activeAvatar3D)
         mainHandler.removeCallbacks(qwenStatusRefresh)
         mainHandler.post(qwenStatusRefresh)
     }
 
+    private fun cancelForegroundPcmCaptureForLifecycle() {
+        if (!speechCapture.isRecording()) return
+        ProcessMicrophoneReleaseGate.beginRelease()
+        speechCapture.cancel {
+            mainHandler.post {
+                ProcessMicrophoneReleaseGate.confirmRelease()
+                speechCaptureActive.set(false)
+                if (!isFinishing && !isDestroyed) {
+                    fasterWhisperButton?.apply {
+                        text = "Запись → Faster-Whisper"
+                        isEnabled = true
+                    }
+                    if (::output.isInitialized) output.text = "Запись отменена: приложение перешло в фон."
+                }
+            }
+        }
+    }
+
     override fun onStop() {
         mainHandler.removeCallbacks(qwenStatusRefresh)
         if (voiceConversationEnabled || voiceConversationStartPending) stopVoiceConversation()
+        else cancelForegroundPcmCaptureForLifecycle()
         mhrAvatar3DView?.setLifecycleActive(false)
         if (::runtimeMonitor.isInitialized) runtimeMonitor.stop()
         super.onStop()

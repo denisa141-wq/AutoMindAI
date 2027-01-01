@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_recognition_repeated_error">Распознавание несколько раз завершилось с ошибкой. Проверьте голосовой сервис Android и запустите разговор снова.</string>
+    <string name="voice_service_unavailable_retry">Голосовой сервис временно недоступен (код %1$d). Повторяю прослушивание…</string>
+    <string name="avatar_switch_to_2d_first">Сначала переключите аватар в режим 2D.</string>
+    <string name="chat_message_too_long">Сообщение слишком длинное. Максимум — %1$d символов.</string>
+    <string name="mood_status_local">Оценка настроения: %1$s • локальный анализ</string>
+    <string name="speech_gateway_transcript_review">Распознано локальным Speech Gateway (%1$.1f с). Проверьте текст и нажмите «Отправить».</string>
+    <string name="voice_recognition_service_not_installed">На устройстве нет сервиса распознавания речи. Установите и включите голосовой сервис Android.</string>
+    <string name="voice_recognizer_unavailable">Сервис распознавания речи Android недоступен.</string>
+    <string name="voice_create_recognizer_failed">Не удалось создать распознаватель речи: %1$s</string>
+    <string name="android_error_fallback">ошибка Android</string>
+    <string name="voice_conversation_enabled">Голосовой разговор включён. Говорите — AutoMindAI отправит фразу в чат и ответит голосом.</string>
+    <string name="voice_start_listening_failed">Не удалось начать прослушивание: %1$s</string>
+    <string name="qwen3_tts_unavailable">Qwen3-TTS недоступен: %1$s. Установите русский голос Android для автономного озвучивания.</string>
+    <string name="voice_tts_not_ready">Ответ получен, но русский TextToSpeech не готов. Установите русский голос в настройках Android.</string>
+    <string name="chat_clear_history_button">Очистить контекст диалога</string>
+    <string name="chat_history_cleared">Сохранённый контекст диалога очищен.</string>
+    <string name="chat_history_clear_failed">Не удалось очистить контекст диалога: %1$s</string>
+    <string name="chat_gateway_section_title">Серверный AI Gateway</string>
+    <string name="chat_gateway_description">Запросы отправляются на ваш AutoMindAI Chat Gateway. Ключ внешнего AI-провайдера остаётся на сервере; Android хранит только отдельный bearer token.</string>
+    <string name="chat_gateway_url_label">Chat Gateway HTTPS base URL (например, https://server.example/v1)</string>
+    <string name="chat_gateway_token_label">Chat Gateway bearer token (Android Keystore)</string>
+    <string name="chat_gateway_remove_token">Удалить сохранённый Chat Gateway token</string>
+    <string name="chat_gateway_token_removed">Chat Gateway token удалён из Android Keystore storage.</string>
+</resources>

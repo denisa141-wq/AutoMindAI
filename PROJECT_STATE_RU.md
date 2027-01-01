@@ -1,23 +1,27 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-01 по фактическим проверкам GitHub и Termalin. Статусы сборки не означают, что приложение проверено на физическом Android.
+Обновлено: 2027-01-01 по фактическим проверкам GitHub, Termalin и Android API 35 AVD. Статусы эмулятора не означают завершённый физический device/audio E2E.
 
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: `145621291cc6023e3d6ff956c79f3822ad2f0271` (последний docs-only commit после PR #571); последний code baseline: `d736704474254f7e5e61681dd522dc291bc64c6e`.
+- Текущий main: `1cbaabd1b96be543f9706ea369c0a07f28afa998` (последний docs-only commit); последний code baseline: `d736704474254f7e5e61681dd522dc291bc64c6e`.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
+- DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
-  - Head: `91d2fb5674586b2556794dbab4a5b8bae524d597`.
-  - Base: main; mergeable=true.
-  - На head `91d2fb5`: AutoMindAI CI run 5161, Server Gateway Tests run 29, Android APK run 333, Android instrumentation run 286 и остальные обязательные workflow — queued. Merge не выполнять до завершения обязательных checks.
-  - Не сливать до успешных обязательных CI.
-- PR #564 и #569 закрыты без слияния как superseded PR #570.
-- PR #560 закрыт без слияния; его voice/backup fixes включены в #570.
-- PR #567 закрыт как дубликат; его DPO test isolation включён в #570.
-- PR #547 закрыт без слияния; PR #571 с PROJECT_STATE/TASKS/CHANGELOG успешно слит commit `e726a23`.
-- Автомобильная диагностика не входит в текущий план.
-- Аудит локальной ветки `integration/android-mhr3d-bevy-on-main-20270101`: она отставала от origin/main на 42 commits и имела 3 локальных commits. После переноса на актуальный main исходный код совпал с main; единственным отличием был generated Bevy `.so` размером 83,133,904 bytes. Артефакт оставлен вне Git: `.gitignore` и CI workflow уже предусматривают сборку из Rust source. Новая PR для дублирующих исходных изменений не требуется.
+  - Code head: `ada66980f8b795f036b80f4d1dc8d0f3017cb4db` (`fix/android-voice-chat-gateway-combined-20270101`); base main: `1cbaabd1b96be543f9706ea369c0a07f28afa998`.
+  - Foreground Activity и background Service используют общую ProcessMicrophoneReleaseGate: во время handoff gate удерживается закрытым; успешный release callback открывает его, неподтверждённый release оставляет процесс fail-closed. Faster-Whisper PCM capture отменяется при Activity.onStop() и ждёт AudioRecord.release().
+  - ResultReceiver обновляет process gate до проверки isFinishing/isDestroyed. Поздний callback после уничтожения Activity не оставляет gate в RELEASING.
+  - Commit `3cd23e2` исправил устаревший source-contract для `microphoneReleased`. Commit `ada6698` исправил connected smoke test: вместо ненадёжного `Instrumentation.ActivityMonitor` используется `ActivityLifecycleMonitorRegistry` с `CountDownLatch`, ожиданием CREATED/STARTED/RESUMED до 90 секунд и гарантированным удалением callback в finally.
+  - Локальная проверка точного head на Termalin: Python 895 passed, 2 warnings, 128 subtests; 34/34 Android/chat/voice source contracts; Speech/Memory/Chat Gateway suites 9/9 + 34/34 + 22/22 = 65/65.
+  - Android validation: 221/221 JUnit, 0 failures/errors/skipped; `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` — BUILD SUCCESSFUL; native CMake build arm64-v8a и x86_64; lint 0 errors, 154 warnings.
+  - Connected instrumentation на Android 15/API 35 Google APIs AVD (x86_64, software TCG, без KVM): `:app:connectedDebugAndroidTest` — BUILD SUCCESSFUL; **10 тестов, 0 failures, 0 errors, 0 skipped**. Прошли `BackgroundVoiceServiceManifestTest`, `MainActivitySmokeTest` и 8 `KnowledgeNoteDeleteTransactionTest`; smoke test занял 74.320 сек. Это эмуляторная проверка, не физический аудио тест.
+  - Debug APK: 34,851,763 bytes; SHA-256 `c26675a9c3e9718a20c16596f3d50a677f1ad19c79917923cb1a6ef2a1b82943`; zipalign и APK Signature Scheme v2 verified. Это debug candidate, не production release.
+  - FILE_MANIFEST current; `git diff --check` passed.
+  - Для предыдущей PR-ревизии GitHub создал девять workflow (Qt, MHR FBX, Training Engine, Legacy inventory, Server Gateway, Avatar contract, Android APK, Android instrumentation, AutoMindAI CI); на момент локальной проверки runner не был назначен. После commit `ada6698` проверки нужно сверить для нового head; локальные Python/Gradle/instrumentation проверки зелёные.
+  - PR #574 (`e4ec6419debceddbd51c67cf49a35e0c86590049`) переведён в Draft: PCM-driven mouth movement требует rebase поверх PR #570 и повторной проверки; физический GPU/runtime test не выполнен.
+  - PR #565 содержит отдельную функцию WSS bearer-auth/reconnect, не включённую в PR #570; не закрывать как дубликат до отдельной интеграции.
+  - PR #570 mergeable=true; `main` без branch protection и required checks. Локальные Python, Android unit/build/lint и connected instrumentation пройдены. GitHub Actions для нового head должны быть перепроверены перед merge. Физический microphone/audio E2E остаётся отдельным блокером.
 
 ## Android APK
 
@@ -30,7 +34,7 @@
 - SHA-256: `17f48d18ba1534bbddab665649ffce17183b759ef4715523092bc4d4050be738`.
 - APK Signature v2 и zipalign проверены.
 - Lint: 0 errors, 159 warnings.
-- Instrumentation APK собран, но connected instrumentation не выполнен.
+- Для основного `main` instrumentation ранее не выполнялся. PR #570 теперь прошёл локальный connected instrumentation 10/10 на Android 15/API 35 TCG AVD; main не изменён.
 
 ### Повторная локальная проверка Termalin (debug candidate, не release)
 
@@ -38,7 +42,7 @@
 - `:app:assembleDebug`: BUILD SUCCESSFUL.
 - Debug APK из локального integration checkout: 119,553,160 bytes; SHA-256 `c6b0c99d7ed38cf9a30f2cc9967023103064717f7f2931ff7f915271ecdceef1`. Этот APK содержит экспериментальную Bevy AArch64 native library и не является production release.
 - `:app:lintDebug`: BUILD SUCCESSFUL; 146 warnings, 0 errors.
-- Root Python suite в этом Termalin environment не запускался: `pytest` отсутствует. GitHub CI для PR #570 остаётся queued.
+- Это историческая проверка старого Termalin checkout. На восстановленном Termalin root Python suite запущен на точном PR #570 head: 895 passed, 2 warnings, 128 subtests; GitHub Actions для текущей ревизии пока queued/pending.
 
 ### Кандидат PR #570
 
@@ -50,6 +54,13 @@
 - SHA-256: `303c74764212382abbb0e77fdf7bfee0890dcf9b7dab70a430aa2867aac309bd`.
 - Signature v2 и zipalign проверены; artifact registry помечает точный head PR #570 как current/validated.
 - Это debug candidate, не production release.
+
+### Background voice microphone handoff
+
+- Foreground → background and background → foreground handoff use a release barrier for active Android SpeechRecognizer and direct AudioRecord capture.
+- When Android SpeechRecognizer is actively listening, stop waits for its cancellation/result callback before destroying it. Direct PCM capture waits for AudioRecord.release().
+- If SpeechRecognizer does not confirm stop within 2.5 seconds, the service returns RESULT_MICROPHONE_RELEASE_FAILED; MainActivity does not start another microphone client.
+- Added four MicrophoneReleaseBarrier unit tests. Exact PR #570 GitHub Actions for head `68013a9` are still queued/pending; physical-device handoff tests remain required.
 
 ## Chat и AI providers
 
@@ -92,14 +103,15 @@
 
 ## Termalin и сохранность
 
-- Host: `dsw-612782-c6746645-m66vg`, Ubuntu 22.04, Singapore.
-- JDK 17, Android SDK 37, NDK 27.2.12479018 и CMake 3.22.1 установлены.
+- Активный Host: `dsw-612912-66d667b4cf-p7q8w`, Ubuntu 22.04, Singapore; Termalin Connector online.
+- JDK 17, Android SDK Platform 37, Build Tools 37.0.0, NDK 27.2.12479018, CMake 3.22.1 и platform-tools установлены; локальная Android сборка exact PR #570 head прошла.
 - Cargo, Docker и Podman отсутствуют; KVM нет, TCG emulator не завершил boot. systemd не является PID 1, поэтому `systemctl` не может управлять сервисами; Termalin connector при этом доступен.
 - Физическое Android-устройство не подключено.
 - Основной checkout: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI`.
   - Последний локальный HEAD на момент аудита: `8946dc53`.
   - Отставание от origin/main: 63 commits.
   - 13 modified tracked files и 14 untracked entries сохранены.
+  - Recovery snapshot: `/home/admin/workspace/backup/automindai-server-recovery-20270101T1905Z`; patch и untracked archive проверены по SHA256SUMS, архив содержит 14 entries.
   - Незакоммиченные файлы не сбрасывались и не переносились автоматически.
 - Snapshot patch/archive:
   - `AutoMindAI-main-8946dc5-working-tree-20270101T145500Z.patch`
@@ -113,10 +125,25 @@
   - DevAgent: `1bda48efaf497a02c11f299fa74ba7e303a72cbe356ac04a453a86a28425d53b`.
 - Daily backup draft создан с keep_last=7, но не активен до подтверждения владельцем: https://termal.in/account#backup-draft=03a0c2db-3216-4c5b-81cc-871ed1cae924.
 
+## Повторная локальная проверка PR #570 — фоновый голосовой режим (2027-01-01)
+
+- В PR #570 добавлен BackgroundVoiceConversationService: пользовательский microphone foreground service с постоянным системным уведомлением и явной кнопкой остановки; exported=false, START_NOT_STICKY.
+- Добавлены permissions FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE, POST_NOTIFICATIONS; старт сервиса блокируется без RECORD_AUDIO/доступного STT/настроенного chat provider.
+- Сервис использует Android SpeechRecognizer или HTTPS Faster-Whisper gateway, FailoverChatClient, зашифрованную историю EncryptedAiSettings, Qwen3-TTS либо Android TTS. Реальный внешний provider inference не проверялся.
+- Перед передачей микрофона Activity и service ждут callback после AudioRecord.release(); stop acknowledgement передаётся через ResultReceiver. Добавлены unit и source-contract tests.
+- Удалён дублирующий orphan-фрагмент stopVoiceConversation() в MainActivity.kt, который ломал Kotlin compile; дополнительно устранены 2 lint предупреждения в новом сервисе.
+- Ветка feat/android-background-voice-on-pr570-20270101 содержит feature commit 8f53451 и merge актуального origin/main (1cbaabd), merge commit 3027cb8; конфликтов при обновлении base не было.
+- Android: testDebugUnitTest, assembleDebug, lintDebug — BUILD SUCCESSFUL; 216 unit tests, 0 failures/errors/skipped; lint 0 errors, 150 warnings.
+- Debug APK: 35,017,542 bytes; SHA-256 84ccf89dde319862add4eca31347963cc66c1805747576cc00a1c24adf715abf; zipalign и APK Signature Scheme v2 verified.
+- Root Python suite: 892 passed, 2 warnings, 128 subtests; Android/chat/voice contract subset: 31 passed. Chat Gateway: 22/22; Speech Gateway: 9/9.
+- FILE_MANIFEST.txt regenerated and python tools/update_file_manifest.py --check passed.
+- Исторические первые попытки connectedDebugAndroidTest на AVD падали/задерживались из-за PackageManager и ActivityMonitor под TCG. Причина smoke-test была подтверждена: ActivityMonitor не возвращал MainActivity, хотя AndroidX LifecycleMonitor видел PRE_ON_CREATE, а Activity позже переходила в RESUMED. После commit `ada6698` тест переведён на ActivityLifecycleMonitorRegistry. Повторный запуск `:app:connectedDebugAndroidTest` на Android 15/API 35 Google APIs AVD прошёл: **10/10, 0 failures/errors/skipped**, BUILD SUCCESSFUL.
+- Connected instrumentation теперь успешно проверяет MainActivity UI и service manifest; это не заменяет физический аудио E2E. Live gateway/provider inference, реальный микрофон STT/TTS, screen-off, voice interruption и физический GPU/lip-sync остаются непроверенными.
+
 ## Следующие действия
 
-1. Дождаться CI PR #570; не сливать до зелёных обязательных checks.
-2. После merge проверить Android connected instrumentation и установить APK на физическое устройство.
+1. Проверить статусы всех GitHub Actions для нового PR #570 head; выполнить merge после подтверждения условий репозитория и актуальных checks.
+2. После merge установить APK на физическое устройство и проверить microphone/STT/TTS, экран-off и аудио прерывания.
 3. Развернуть Chat/Speech/Memory Gateway за TLS reverse proxy с реальными credentials и проверить live inference.
 4. Проверить microphone → STT → AI Gateway → TTS → playback и 2D/3D lip-sync.
 5. Сверить DevAgent локальные commits с актуальным GitHub main.
