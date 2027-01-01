@@ -157,19 +157,27 @@ def test_android_voice_conversation_recovers_after_errors_and_preserves_manual_r
 
 
 def test_android_chat_system_prompts_are_general_purpose_not_automotive_specialized():
-    sources = (
-        ROOT / "android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt",
-        ROOT / "android/app/src/main/java/com/automindai/ai/QwenChatPrompt.kt",
-        ROOT / "android/app/src/main/cpp/automindai_llama_jni.cpp",
-    )
-    failover, qwen, jni = (path.read_text(encoding="utf-8") for path in sources)
-    assert "AutoMindAiSystemPrompt.GENERAL" in failover
-    assert "универсальный русскоязычный ИИ-помощник" in failover
-    assert "AutoMindAiSystemPrompt.GENERAL" in qwen
-    assert "универсальный русскоязычный ИИ-помощник" in jni
-    for path, source in zip(sources, (failover, qwen, jni)):
-        assert "автомобильной диагностике" not in source, path
-        assert "специализацией по" not in source, path
+    cloud = (
+        ROOT / "android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt"
+    ).read_text(encoding="utf-8")
+    local = (
+        ROOT / "android/app/src/main/java/com/automindai/ai/QwenChatPrompt.kt"
+    ).read_text(encoding="utf-8")
+    native = (
+        ROOT / "android/app/src/main/cpp/automindai_llama_jni.cpp"
+    ).read_text(encoding="utf-8")
+
+    for source in (cloud, local, native):
+        assert "автомобильной диагностике" not in source
+        assert "ремонту двигателей" not in source
+        assert "автоэлектрике и ECU" not in source
+
+    # Kotlin cloud and local clients must share one prompt source so the two
+    # inference paths cannot silently drift back to different product roles.
+    assert "AutoMindAiSystemPrompt.GENERAL" in cloud
+    assert "AutoMindAiSystemPrompt.GENERAL" in local
+    assert "универсальный русскоязычный ИИ-помощник" in cloud
+    assert "универсальный русскоязычный ИИ-помощник" in native
 
 
 def test_android_conversation_history_sanitizes_line_breaks_before_prompt_insertion():
