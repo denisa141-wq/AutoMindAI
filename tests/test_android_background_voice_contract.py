@@ -23,7 +23,8 @@ def test_background_stop_waits_until_audio_record_is_released():
     assert "val resultCode = if (released) RESULT_MICROPHONE_RELEASED" in service
     assert "receiver?.send(resultCode, Bundle())" in service
     assert "ResultReceiver(mainHandler)" in activity
-    assert "if (resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED)" in activity
+    assert "val microphoneReleased =" in activity
+    assert "resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED" in activity
 
 
 def test_foreground_to_background_waits_for_capture_release():
