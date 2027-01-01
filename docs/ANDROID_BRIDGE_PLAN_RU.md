@@ -175,6 +175,12 @@ Acceptance: all mandatory CI checks pass and real device matrix is recorded. Sta
 6. Do not claim offline autonomy until local chat, local durable state, queued writes and restart recovery pass device tests.
 7. Do not claim a mobile 3D avatar or lip sync from serialization contracts alone.
 
+## 4.1. WebSocket chat transport hardening
+
+Android ChatSocketClient now sends a bearer token in the Authorization header, stores that credential under a dedicated Android Keystore alias, and retries transient failures at most five times with 1/2/4/8/16-second backoff. HTTP 401/403 stops retry to avoid replaying a rejected credential. Manual disconnect invalidates pending retries and stale callbacks. The implementation and remaining server-side identity contract are documented in `docs/ANDROID_CHAT_WEBSOCKET_AUTH_RU.md`.
+
+This does not create a production chat WebSocket backend. The audio and device gateways have different protocols and must not be reused as a generic chat endpoint. Production remains blocked on a real identity-provider adapter and a server chat endpoint that binds conversations to the authenticated principal.
+
 ## 5. Verification snapshot
 - File/config/source inspection: performed for Android module, audio gateway docs, protocol, compatibility and worker/test file inventory.
 - Relevant Android unit test source files: present.

@@ -91,6 +91,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var memoryGatewayToken: EditText
     private lateinit var message: EditText
     private lateinit var wsEndpoint: EditText
+    private lateinit var wsToken: EditText
     private lateinit var wsMessage: EditText
     private lateinit var wsStatus: TextView
     private lateinit var avatarRelayEndpoint: EditText
@@ -800,6 +801,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         wsEndpoint = field(settingsContent, "Защищённый адрес сервера", "")
         wsEndpoint.id = R.id.websocket_endpoint
         wsEndpoint.hint = "wss://адрес-сервера/ws"
+        wsToken = field(settingsContent, "Bearer-токен WebSocket (хранится в Android Keystore)", "")
+        wsToken.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        wsToken.hint = "Токен, выданный сервером"
         wsStatus = TextView(this).apply { text = "Отключено"; setTextColor(muted) }
         settingsContent.addView(wsStatus)
         val wsButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1127,11 +1131,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun connectToServer() {
         val endpoint = wsEndpoint.text.toString().trim()
-        if (!endpoint.startsWith("wss://", ignoreCase = true)) {
-            output.text = "Для защиты соединения используется только wss://. Настройте TLS на сервере."
+        val enteredToken = wsToken.text.toString()
+        val token = if (enteredToken.isNotBlank()) enteredToken else
+            runCatching { settings.readChatWebSocketToken() }.getOrDefault("")
+        if (validateWebSocketEndpoint(endpoint) != null) {
+            output.text = validateWebSocketEndpoint(endpoint)
             return
         }
-        socket.connect(endpoint)
+        if (!ChatSocketClient.isValidBearerToken(token)) {
+            output.text = "Для подключения нужен действующий bearer-токен, выданный сервером WebSocket."
+            return
+        }
+        if (enteredToken.isNotBlank()) {
+            runCatching { settings.saveChatWebSocketToken(enteredToken) }
+                .onFailure { output.text = "Не удалось сохранить токен WebSocket в Android Keystore."; return }
+            wsToken.text.clear()
+        }
+        socket.connect(endpoint, token)
     }
 
     private fun sendToSocket() {
@@ -1490,7 +1506,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         mhrAvatar3DView?.releaseRenderer()
         federationSubscriptions.forEach { runCatching { it.close() } }
         federationSubscriptions.clear()
-        if (::socket.isInitialized) socket.disconnect()
+        if (::socket.isInitialized) socket.close()
         avatarRelay.disconnect()
         ttsReady = false
         voiceOutput.close()
