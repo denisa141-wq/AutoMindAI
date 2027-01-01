@@ -10,6 +10,23 @@
 #include <QtEndian>
 
 #include <filesystem>
+
+namespace {
+std::filesystem::path native_path(const QString& value) {
+#ifdef _WIN32
+    return std::filesystem::path(value.toStdWString());
+#else
+    return std::filesystem::path(value.toStdString());
+#endif
+}
+QString qt_path(const std::filesystem::path& value) {
+#ifdef _WIN32
+    return QString::fromStdWString(value.wstring());
+#else
+    return QString::fromStdString(value.string());
+#endif
+}
+}
 #include <iostream>
 
 int main(int argc, char* argv[]) {
@@ -51,9 +68,9 @@ int main(int argc, char* argv[]) {
     model.close();
 
     const auto configPath = std::filesystem::path(
-        directory.filePath(QStringLiteral("profile.ini")).toStdString());
+        native_path(directory.filePath(QStringLiteral("profile.ini"))));
     const QByteArray packagedDefaults("application.name = AutoMindAI\nassistant.name = Base Assistant\n");
-    QFile defaultsFile(QString::fromStdString(configPath.string()));
+    QFile defaultsFile(qt_path(configPath));
     if (!defaultsFile.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
     defaultsFile.write(packagedDefaults);
     defaultsFile.close();
