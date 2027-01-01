@@ -1,50 +1,62 @@
-# Перенос Meta MHR-аватара в Bevy — отчёт
+# Перенос Meta MHR-аватара в Android и Bevy — актуальный отчёт
 
-Дата проверки: 1 января 2027 г.
+Дата актуализации: 1 января 2027 г.
 
-## Что сделано
+## Текущая интеграция
 
-- Установлен Blender 3.0.1 на доступном Ubuntu 22.04 окружении; добавлен системный пакет Python NumPy, необходимый импортёру glTF этого Blender.
-- Проверены оба мобильных GLB-экспорта MHR. Blender успешно импортирует LOD3 и LOD6. Созданы контрольные CPU-рендеры в docs/MHR_BEVY_MOBILE_LOD3_PREVIEW.png и docs/MHR_BEVY_MOBILE_LOD6_PREVIEW.png. Рендеры используют временный диагностический материал, не изменяя исходные GLB.
-- Создан изолированный Rust-проект предпросмотра tools/bevy-mhr-preview на Bevy 0.20.1.
-- Предпросмотр использует те же GLB-файлы, которые уже находятся в Android assets. Вторые копии моделей не создаются.
-- Добавлена проверка контракта GLB: GLB 2.0, 126 суставов, 117 morph targets; проверяется порядок всех 72 каналов shape_45..shape_116.
-- Добавлен публичный Rust-модуль mhr_expression в библиотеке Bevy-просмотрщика с адаптером 72 коэффициентов MHR: coefficient i -> morph target shape_(45+i), с clamping [-1, 1], безопасной обработкой NaN/Inf и защитой при нехватке морфов.
-- Тестовый драйвер jaw morph: удержание SPACE задаёт тестовый коэффициент 24 (jawDrop -> shape_69); стрелки LEFT/RIGHT поворачивают корневой объект. Это smoke-test, а не аудио lip-sync.
+- Основной Android avatar surface использует Filament MhrAvatar3DView и загружает MHR LOD3 GLB из APK assets.
+- Android выбирает 3D только при допустимом hardware/runtime profile. До успешной загрузки модели виден 2D portrait; при ошибке, недостатке памяти, ограничениях GPU или сильном нагреве остаётся 2D fallback.
+- Отдельный BevyAvatarActivity подключён как экспериментальный Android GameActivity экран. Он не заменяет основной Filament renderer и запускается только при наличии native library.
+- Bevy Rust preview остаётся отдельным проектом tools/bevy-mhr-preview и использует общие Android GLB assets напрямую.
+- Desktop Qt и UE5 companion не заменяются и не удаляются.
 
-## Проверенные исходные данные
+## Проверенные мобильные GLB
 
-| Файл | Размер | Риг | Morph targets | Анимационные клипы |
-|---|---:|---:|---:|---:|
-| mhr_mobile_lod6.glb | 1,521,640 байт | 126 костей | 117 | 0 |
-| mhr_mobile_lod3.glb | 9,915,880 байт | 126 костей | 117 | 0 |
+| Файл | Размер | SHA-256 | Риг | Morph targets | Глаза |
+|---|---:|---|---:|---:|---|
+| mhr_mobile_lod3.glb | 10,232,112 bytes | 05dfaf89a26804988144171ebbfcb0d756f15108066d64e68781db73c98844c4 | 126 bones | 117 | отдельная eye assembly |
+| mhr_mobile_lod6.glb | 1,521,640 bytes | 6b7bb339ec8b0396532adb81c7273e0a3c2a2d8773b4e6448e0423f3440a1c27 | 126 bones | 117 | отдельной eye assembly нет |
 
-SHA-256:
-- LOD6: 6b7bb339ec8b0396532adb81c7273e0a3c2a2d8773b4e6448e0423f3440a1c27
-- LOD3: e169256367b2096a6446608628d9e56f58a316f07e62ac203f7adbff104e424e
+LOD3 экспорт содержит отдельную eye assembly на 6,720 vertices, привязанную к l_eye и r_eye. Исходная геометрия body mesh не изменялась. Проверки экспорта и структуры находятся в:
 
-## Важные ограничения исходного экспорта
+- docs/audits/MHR_MOBILE_EYE_LOD3_EXPORT_20270101.json
+- docs/audits/MHR_MOBILE_EYE_LOD3_AUDIT_20270101.json
+- tools/audit_mhr_mobile_eye_glb.py
 
-Оба мобильных GLB содержат тело/основную сетку, скелет MHR и набор shape keys. В этих GLB нет отдельных мешей глаз, зубов, языка и волос. Семьдесят два выражения лица остаются с техническими именами shape_45..shape_116; полноценная семантическая таблица для эмоций и viseme ещё не подготовлена. Готовых skeletal/facial animation clips в GLB нет. Нельзя выдавать тестовую анимацию челюсти за lip-sync или считать анимацию тела готовой.
+LOD6 сохраняется как облегчённый fallback asset; отсутствие eye assembly в нём не следует описывать как наличие полноценной геометрии глаз.
 
-Материал мобильного превью синтетический нейтральный; он не является исходным материалом/текстурами Meta MHR. На контрольном кадре видна целая фигура в T-pose; это диагностический рендер, а не работающий Bevy-кадр и не финальный внешний вид аватара.
+## MHR expression mapping
 
-## Границы изменений
+src/mhr_expression.rs содержит адаптер 72 коэффициентов MHR: coefficient i maps to shape_(45+i). Значения ограничиваются [-1, 1]; NaN/Inf заменяются нулём; отсутствующие target indices пропускаются безопасно.
 
-- Исходные FBX в Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX не изменялись.
-- Android-рендерер Filament и текущий Kotlin-интерфейс не заменялись.
-- Bevy-проект изолирован в tools/bevy-mhr-preview.
-- Bevy-предпросмотр пока является desktop harness. Перевод Android UI на Bevy требует отдельной проверки способа встраивания Bevy в существующий Kotlin Activity и сборки Android native library; до этого Filament остаётся безопасным работающим fallback.
+Тестовый jaw driver использует coefficient 24 (jawDrop), соответствующий GLB target shape_69. Android Filament renderer устанавливает target index 69. Текущая анимация jaw основана на состоянии speaking и синусоидальном тестовом движении; это не phoneme/viseme lip-sync и не полноценная аудиосинхронизация.
 
-## Проверка на сервере
+## Bevy Android preview
 
-На сервере нет доступного /dev/dri или /dev/nvidia*, а также нет X11/Wayland display. Поэтому можно выполнять компиляцию и структурные тесты, но нельзя подтвердить живой графический кадр на этом сервере. Для визуальной проверки нужен компьютер/устройство с доступным GPU и графической сессией.
+- Rust project: tools/bevy-mhr-preview.
+- Android entry point: BevyAvatarActivity.
+- Native library: android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so.
+- Native library is generated by tools/build_android_with_bevy.sh using cargo-ndk and the installed Android NDK.
+- The generated .so is a build artifact and is intentionally not committed to Git; the script writes it to android/app/src/main/jniLibs/arm64-v8a before Gradle packaging.
+- The current script targets arm64-v8a; do not advertise x86_64 Bevy preview support.
+- The Bevy preview is optional and separate from the primary Filament avatar surface.
 
-Профиль Cargo использует Bevy 0.20.1 с выборочными 3D/glTF/X11-функциями без Wayland и без лишних 2D/UI/audio-модулей. Первая компиляция Bevy 0.20.1 создаёт крупный debug-кэш; на момент проверки он занимает около 5,6 ГБ.
+The Bevy asset contract locates the body mesh by its 117 morph targets instead of assuming it is meshes[0], because LOD3 places the eye assembly first.
 
-Команды из каталога tools/bevy-mhr-preview:
+## Historical verified phone APK
 
-    cargo fmt --all -- --check
-    cargo test --all-targets
-    cargo run --release
-    cargo run --release -- --lod3
+docs/audits/ANDROID_0.4.0_PHONE_RELEASE_20270101.md records a separately built arm64 debug APK and its exact checksums. That artifact was produced from the AutoMindAI-phone-build worktree and contains the earlier 15,871,712-byte LOD3 GLB and 72,999,296-byte Bevy library. It is a historical, independently verified artifact and must not be presented as containing the newer LOD3 export or native library listed above.
+
+## Ограничения и обязательная проверка
+
+- GLB files do not contain ready-to-play skeletal/facial animation clips.
+- The current Android renderer exposes a real MHR 3D model and jaw movement, but full facial channel binding, phoneme/viseme lip-sync, eye gaze and expression blending remain separate implementation work.
+- Successful static GLB/native-library audits do not prove live GPU rendering.
+- Physical Android installation, Filament rendering, optional Bevy Activity startup, lifecycle recovery, thermal/memory behaviour and voice-linked avatar motion still require on-device validation.
+- The current server image has no JDK/Android SDK installed, so a fresh Gradle build cannot be claimed from this session. GitHub Actions must provide the clean Android build gate for the PR.
+
+## Исторические результаты исходного экспорта
+
+В раннем аудите мобильные GLB содержали основную сетку тела, скелет MHR и набор shape keys. В исходных вариантах отсутствовали отдельные меши зубов, языка и волос; LOD6 также не содержит отдельную eye assembly. Семьдесят два выражения лица используют технические имена shape_45..shape_116; готовых skeletal/facial animation clips в GLB нет. Тестовое движение челюсти не является полноценным phoneme/viseme lip-sync.
+
+Диагностические CPU-рендеры Blender в `docs/MHR_BEVY_MOBILE_LOD3_PREVIEW.png` и `docs/MHR_BEVY_MOBILE_LOD6_PREVIEW.png` являются проверкой геометрии/позы, а не доказательством живого GPU-рендера.
