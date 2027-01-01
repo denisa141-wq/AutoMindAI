@@ -826,6 +826,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }.onFailure { output.text = "Не удалось сохранить настройки: ${it.message}" }
             }
         }
+        action(settingsContent, "Проверить Speech Gateway и авторизацию") {
+            val endpoint = speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
+            val entered = speechGatewayToken.text.toString()
+            val token = entered.ifBlank { runCatching { settings.readSpeechGatewayToken() }.getOrDefault("") }
+            val validation = SpeechEngineGateway.validateBaseUrl(endpoint)
+            if (validation != null || token.isBlank()) {
+                output.text = validation ?: "Введите или сохраните bearer-токен Speech Gateway."
+            } else {
+                output.text = "Проверяю HTTPS, bearer-токен и статус моделей…"
+                Thread({
+                    val result = runCatching { SpeechEngineGateway(endpoint, token).use { it.status() } }
+                    runOnUiThread {
+                        result.fold(
+                            { status ->
+                                output.text = "Speech Gateway авторизован. Faster-Whisper: ${status.optString("faster_whisper", "unknown")}; Qwen3-TTS: ${status.optString("qwen3_tts", "unknown")}; устройство TTS: ${status.optString("tts_device", "unknown")}."
+                            },
+                            { error -> output.text = "Проверка Speech Gateway не пройдена: ${error.message ?: error.javaClass.simpleName}" }
+                        )
+                    }
+                }, "AutoMindAI-SpeechGatewayProbe").start()
+            }
+        }
         label(
             settingsContent,
             "Qwen3-TTS используется автоматически через этот же HTTPS Gateway. Если сервер недоступен или TTS не настроен, приложение переключается на Android TextToSpeech.",
