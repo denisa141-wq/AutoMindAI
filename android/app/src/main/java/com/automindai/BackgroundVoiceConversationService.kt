@@ -61,6 +61,7 @@ class BackgroundVoiceConversationService : Service() {
     @Volatile private var awaitingReply = false
     @Volatile private var gatewayCaptureActive = false
     private var recognitionFailures = 0
+    private var forceGatewayStt = false
 
     private val restartRecognition = Runnable { startRecognition() }
 
@@ -112,6 +113,7 @@ class BackgroundVoiceConversationService : Service() {
         }
 
         val systemSpeechAvailable = SpeechRecognizer.isRecognitionAvailable(this)
+        forceGatewayStt = !systemSpeechAvailable
         if (!systemSpeechAvailable && speechGatewayConfig() == null) {
             rejectStart(
                 startId,
@@ -175,6 +177,8 @@ class BackgroundVoiceConversationService : Service() {
             recognizer = SpeechRecognizer.createSpeechRecognizer(applicationContext).also {
                 it.setRecognitionListener(recognitionListener)
             }
+            forceGatewayStt = false
+            recognitionFailures = 0
         }.onFailure {
             recognizer = null
             if (speechGatewayConfig() != null) {
@@ -217,6 +221,7 @@ class BackgroundVoiceConversationService : Service() {
                 if (speechGatewayConfig() != null) {
                     recognizer?.let { runCatching { it.cancel() }; runCatching { it.destroy() } }
                     recognizer = null
+                    forceGatewayStt = true
                     saveStatus("Русский язык недоступен в Android SpeechRecognizer; переключаюсь на Faster-Whisper.")
                     scheduleRecognitionRestart(300L)
                     return
@@ -226,6 +231,7 @@ class BackgroundVoiceConversationService : Service() {
             if (recognitionFailures >= 3 && speechGatewayConfig() != null) {
                 recognizer?.let { runCatching { it.cancel() }; runCatching { it.destroy() } }
                 recognizer = null
+                forceGatewayStt = true
                 saveStatus("Android SpeechRecognizer не отвечает; переключаюсь на Faster-Whisper.")
                 scheduleRecognitionRestart(300L)
                 return
@@ -416,7 +422,7 @@ class BackgroundVoiceConversationService : Service() {
         }
         val speechRecognizer = recognizer
         if (speechRecognizer == null) {
-            if (SpeechRecognizer.isRecognitionAvailable(this)) initializeRecognizer()
+            if (!forceGatewayStt && SpeechRecognizer.isRecognitionAvailable(this)) initializeRecognizer()
             else startGatewayCapture()
             return
         }
