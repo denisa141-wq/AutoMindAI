@@ -79,6 +79,14 @@ int main(int argc, char** argv) {
         return 15;
     }
 #endif
+    if (argc == 1) {
+        // This helper copy is deliberately not in the executor allowlist. If
+        // Landlock incorrectly permits its execution, it leaves a marker in
+        // the writable workspace so the parent test can detect the violation.
+        std::FILE* output = std::fopen("unlisted-child-ran.txt", "wb");
+        if (output == nullptr) return 17;
+        return std::fclose(output) == 0 ? 0 : 18;
+    }
     if (argc == 3 && std::strcmp(argv[1], "printf") == 0) {
         const std::size_t length = std::strlen(argv[2]);
         return std::fwrite(argv[2], 1, length, stdout) == length ? 0 : 16;
