@@ -705,6 +705,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val send = action(composer, "Отправить") { }.apply { id = R.id.send_message }
         sendMessageButton = send
         send.setOnClickListener { sendToAi(send) }
+        action(composer, "История разговоров") { showConversationHistory() }
         output = TextView(this).apply {
             id = R.id.assistant_output
             text = "Ответы ассистента появятся здесь."
@@ -952,6 +953,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         label(root, "AutoMindAI • единая визуальная система Windows / Android", 10f, muted)
         setContentView(scroll)
+    }
+
+
+    private fun showConversationHistory() {
+        val turns = runCatching { conversationHistoryStore.allRecentTurns(50) }
+            .getOrDefault(emptyList())
+        val content = if (turns.isEmpty()) {
+            "Сохранённых разговоров пока нет."
+        } else {
+            turns.mapIndexed { index, turn ->
+                "Диалог ${index + 1}\nВы: ${turn.userText}\nAutoMindAI: ${turn.assistantText}"
+            }.joinToString("\n\n────────────────────\n\n")
+        }
+        val transcript = TextView(this).apply {
+            text = content
+            textSize = 14f
+            setTextColor(getColor(R.color.automind_text_primary))
+            setPadding(20, 12, 20, 12)
+        }
+        val scroll = ScrollView(this).apply {
+            addView(transcript, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("История разговоров")
+            .setView(scroll)
+            .setPositiveButton("Закрыть", null)
+            .show()
     }
 
     private fun sendToAi(send: Button) {
