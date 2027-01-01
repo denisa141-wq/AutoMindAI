@@ -36,6 +36,16 @@ class SpeechEngineGateway(
         require(bearerToken.isNotBlank()) { "Speech gateway token is required" }
     }
 
+    /** Authenticated liveness/model status used by the Android connection test. */
+    fun status(): JSONObject {
+        val response = execute(request("$baseUrl/v1/status").get().build())
+        response.use {
+            val body = it.body?.string().orEmpty()
+            check(it.isSuccessful) { safeError(it, body) }
+            return JSONObject(body)
+        }
+    }
+
     /** Wrap the recorder's mono PCM16LE 16 kHz bytes as WAV and submit to Faster-Whisper. */
     fun transcribePcm16(pcmBytes: ByteArray): String {
         require(pcmBytes.isNotEmpty() && pcmBytes.size <= MAX_PCM_BYTES && pcmBytes.size % 2 == 0) {
