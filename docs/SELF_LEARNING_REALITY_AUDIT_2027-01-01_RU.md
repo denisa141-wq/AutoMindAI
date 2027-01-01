@@ -91,3 +91,14 @@
 - журнал действий scheduler/DevAgent без несанкционированного исполнения.
 
 До выполнения этих критериев статус — **«инфраструктура и контракты реализованы частично; реальное автономное самообучение не подтверждено»**.
+
+## Дополнение после объединения training pipeline в main
+
+После исходного аудита PR #554 был слит в main (merge commit c17c79df19665a489e2dc7bfae19e1bbd8fce2d7). В него вошли исправления group-aware holdout split, защиты от prompt leakage и preflight фактической готовности DPO runtime.
+
+На последующей проверке актуального main (854e8a809462e63b30162431d36cacfa8e8797ee) выполнены:
+- python -m compileall -q training_engine — успешно;
+- python -m pytest -q training_engine/tests tests/test_synthetic_trajectory_factory.py — 71 passed, 5 subtests passed;
+- python tools/update_file_manifest.py --check — успешно.
+
+Это подтверждает прохождение тестов и проверок контрактов, но не реальный завершённый SFT/DPO training run, не получение production model artifact и не автономное изменение модели в рабочем приложении. Основной вывод исходного аудита остаётся в силе.
