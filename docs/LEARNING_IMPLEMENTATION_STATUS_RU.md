@@ -214,3 +214,12 @@
 - Реальные локальные smoke-запуски на случайной миниатюрной Qwen2-модели (не production-модели): SFT завершён, 4 train/2 holdout, изменены 14 из 14 LoRA tensors, baseline holdout loss 3.5878 → candidate 3.5821; DPO завершён, 4 preference pairs, изменены 7 LoRA tensors, train loss 0.6931, candidate holdout loss 3.5875. Adapter artifacts сохранены только в /tmp, в registry проекта не регистрировались и не активировались.
 - Read-only preflight системного хоста: Python 3.11.11, PyTorch 2.9.1+cpu; CPU SFT dependencies найдены; CUDA/GPU отсутствует, QLoRA недоступна. Системный TRL 0.28 несовместим с установленным Transformers 5.3 для DPO; отдельное overlay-окружение TRL 0.29 прошло импорт и smoke-run. Production base model / полный реальный dataset / production training не проверялись.
 - Новая рабочая ветка: fix/training-holdout-prompt-leakage-20270101; изменения ожидают commit/PR и CI.
+
+---
+
+# Дополнение — ограничение сложности group-aware splitter (01.01.2027)
+
+- Заменён рекурсивный поиск корня DSU на итеративный path compression и объединение компонент по размеру с детерминированным tie-break.
+- Причина: вход с тысячами повторяющихся prompt в обратном порядке conversation_id мог формировать длинную цепочку родителей и привести к RecursionError или квадратичному поведению.
+- Добавлен стресс-тест на 2 500 повторяющихся prompt из разных conversation ID плюс независимые группы; все повторения должны оставаться в одном split.
+- Полный набор training-engine workflow-команд на Termalin: 71 passed, 5 subtests passed; compileall и FILE_MANIFEST check — PASS.

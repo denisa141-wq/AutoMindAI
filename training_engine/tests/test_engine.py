@@ -702,3 +702,41 @@ def test_gateway_dpo_preflight_checks_trainer_import_not_only_package_presence(m
     assert not ready
     assert "DPO API unavailable" in reason
     assert "RuntimeError" in reason
+
+
+def test_splitter_handles_thousands_of_duplicate_prompts_without_recursive_find(tmp_path):
+    duplicate_count = 2500
+    rows = [
+        {
+            "conversation_id": f"{duplicate_count - index:032x}",
+            "instruction": "system",
+            "input": "the same repeated synthetic prompt",
+            "output": f"synthetic answer {index}",
+        }
+        for index in range(duplicate_count)
+    ]
+    rows.extend({
+        "conversation_id": f"{0x10000 + index:032x}",
+        "instruction": "system",
+        "input": f"independent synthetic prompt {index}",
+        "output": f"independent answer {index}",
+    } for index in range(3))
+
+    source = DatasetBuilder(tmp_path / "source")._write(
+        rows, "all.jsonl", classification="synthetic",
+        source="agent_lightning_trajectory_export")
+    split_dir = tmp_path / "splits"
+    stats = split_jsonl(source, split_dir)
+    assert all(stats[name] > 0 for name in ("train", "validation", "test"))
+
+    duplicate_splits = set()
+    duplicate_rows = 0
+    for split_name in ("train", "validation", "test"):
+        path = split_dir / f"{split_name}.jsonl"
+        for line in path.read_text(encoding="utf-8").splitlines():
+            row = json.loads(line)
+            if row["input"] == "the same repeated synthetic prompt":
+                duplicate_splits.add(split_name)
+                duplicate_rows += 1
+    assert duplicate_rows == duplicate_count
+    assert len(duplicate_splits) == 1
