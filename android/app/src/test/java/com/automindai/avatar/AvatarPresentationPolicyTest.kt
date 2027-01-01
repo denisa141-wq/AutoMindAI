@@ -93,4 +93,27 @@ class AvatarPresentationPolicyTest {
         assertEquals(0f, AvatarPresentationPolicy.blinkAt(4_200L), 0.0001f)
     }
 
+    @Test
+    fun visemePacketSelectsReviewedMhrLipChannels() {
+        val rounded = AvatarPresentationState.fromEmotion(
+            activity = "speaking",
+            joy = 0f, sadness = 0f, surprise = 0f, empathy = 0f,
+            interest = 0f, fatigue = 0f, motivation = 0f, curiosity = 0f,
+            viseme = "oh"
+        )
+        assertEquals("oh", rounded.viseme)
+        assertEquals(0.20f, rounded.mhrCoefficients[24], 0.0001f)
+        assertEquals(0.40f, rounded.mhrCoefficients[40], 0.0001f)
+        assertEquals(0.40f, rounded.mhrCoefficients[41], 0.0001f)
+
+        val closed = AvatarPresentationState.fromEmotion(
+            activity = "speaking",
+            joy = 0f, sadness = 0f, surprise = 0f, empathy = 0f,
+            interest = 0f, fatigue = 0f, motivation = 0f, curiosity = 0f,
+            viseme = "mbp"
+        )
+        assertEquals(0.45f, closed.mhrCoefficients[38], 0.0001f)
+        assertEquals(0.45f, closed.mhrCoefficients[39], 0.0001f)
+    }
+
 }
