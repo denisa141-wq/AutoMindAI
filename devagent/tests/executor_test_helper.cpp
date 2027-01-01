@@ -72,11 +72,10 @@ int main(int argc, char** argv) {
         return std::ferror(stdout) == 0 ? 0 : 14;
     }
 #if !defined(_WIN32)
-    if (argc == 2 && std::strcmp(argv[1], "exec-unlisted") == 0) {
-        char executable[] = "/usr/bin/id";
-        char* const arguments[] = {executable, nullptr};
+    if (argc == 3 && std::strcmp(argv[1], "exec-unlisted") == 0) {
+        char* const arguments[] = {argv[2], nullptr};
         char* const environment[] = {nullptr};
-        ::execve(executable, arguments, environment);
+        ::execve(argv[2], arguments, environment);
         return 15;
     }
 #endif
