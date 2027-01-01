@@ -75,9 +75,9 @@ public:
     void request_restart() noexcept;
     void request_stop() noexcept;
 
-    // Idempotent for a previously accepted task with the same id, payload and
-    // priority. This makes retries safe when a RuntimeControl response is lost.
-    // Reusing an id with different content is rejected.
+    // Idempotent for a previously accepted task with the same id, payload,
+    // priority and not-before timestamp. Reusing an id for different work or
+    // scheduling is rejected so a lost response can be safely retried.
     [[nodiscard]] bool enqueue(ScheduledTask task);
     [[nodiscard]] std::optional<ScheduledTask> find(const std::string& id) const;
     [[nodiscard]] std::vector<ScheduledTask> quarantined_tasks() const;
