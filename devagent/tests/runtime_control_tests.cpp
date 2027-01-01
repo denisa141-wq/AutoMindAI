@@ -107,6 +107,7 @@ void verify_local_control_status_enqueue_restart_and_stop() {
         automindai::RuntimeControlServer server(host, socket_path, {static_cast<std::uint32_t>(::getuid())});
         std::string error;
         assert(server.start(error));
+    stage("pipe-server-started");
         assert(server.running());
         assert(std::filesystem::exists(socket_path));
 
@@ -378,6 +379,7 @@ void verify_local_control_status_enqueue_restart_and_stop() {
         const auto stopped = automindai::RuntimeControlClient::request(
             socket_path, stop_request, error);
         assert(stopped && stopped->success);
+    stage("stop-response");
 
         runner.join();
         assert(run_result.load(std::memory_order_acquire));
@@ -466,6 +468,7 @@ void verify_control_cancel_requests_cooperative_handler_cancellation() {
         const auto response = automindai::RuntimeControlClient::request(
             directory / "control.sock", cancel, error);
         assert(response && response->success);
+    stage("status-response");
         assert(response->message ==
                "cancellation accepted; query task status for final state");
 
@@ -599,6 +602,10 @@ int main() {
 }
 #elif defined(_WIN32)
 int main() {
+    const auto stage = [](const char* name) {
+        std::cerr << "RUNTIME_CONTROL_WINDOWS_STAGE " << name << std::endl;
+    };
+    stage("create-host");
     const auto directory=automindai::test_support::unique_temp_path("automindai_runtime_control_windows");
     std::filesystem::remove_all(directory);
     automindai::RuntimeHostConfig config;
@@ -612,6 +619,7 @@ int main() {
         [](const automindai::ScheduledTask&,
            const automindai::RuntimeService::CancellationProbe&,
            const automindai::RuntimeService::PauseCheckpoint&) { return true; });
+    stage("start-host-thread");
     std::jthread runner([&host](){ (void)host.run(); });
     bool healthy=false;
     for(int attempt=0;attempt<500;++attempt) {
@@ -619,11 +627,13 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
     assert(healthy);
+    stage("host-healthy");
     automindai::RuntimeControlServer server(host,directory/"control.sock");
     std::string error;
     assert(server.start(error));
     automindai::RuntimeControlRequest status;
     status.command=automindai::RuntimeControlCommand::Status;
+    stage("status-request");
     const auto response=automindai::RuntimeControlClient::request(directory/"control.sock",status,error);
     if (!response || !response->success) {
         std::cerr << "Windows RuntimeControl Status request failed: "
@@ -633,11 +643,15 @@ int main() {
     assert(response->message.find("state=Running")!=std::string::npos);
     automindai::RuntimeControlRequest stop;
     stop.command=automindai::RuntimeControlCommand::Stop;
+    stage("stop-request");
     const auto stopped=automindai::RuntimeControlClient::request(directory/"control.sock",stop,error);
     assert(stopped && stopped->success);
+    stage("join-host");
     runner.join();
+    stage("stop-pipe-server");
     server.stop();
     assert(!server.running());
+    stage("server-stopped");
     std::filesystem::remove_all(directory);
     return 0;
 }
