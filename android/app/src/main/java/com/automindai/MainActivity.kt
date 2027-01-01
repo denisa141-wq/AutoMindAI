@@ -1327,6 +1327,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = "Завершение записи…"
             return
         }
+        stopBackgroundVoiceForForegroundInput()
         val endpoint = speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
         val token = speechGatewayToken.text.toString().ifBlank {
             runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
@@ -1397,6 +1398,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startSpeechInput() {
+        stopBackgroundVoiceForForegroundInput()
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = "На устройстве нет доступного сервиса распознавания речи."
             return
@@ -1415,6 +1417,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .onFailure { output.text = "Не удалось запустить распознавание речи." }
     }
 
+    private fun stopBackgroundVoiceForForegroundInput() {
+        if (!BackgroundVoiceConversationService.isRunning(this)) return
+        runCatching {
+            startService(
+                Intent(this, BackgroundVoiceConversationService::class.java)
+                    .setAction(BackgroundVoiceConversationService.ACTION_STOP)
+            )
+        }.onFailure {
+            output.text = "Не удалось переключить микрофонный режим: ${it.message ?: "ошибка Android"}"
+        }
+        backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
+    }
+
     private fun toggleBackgroundVoice() {
         if (BackgroundVoiceConversationService.isRunning(this)) {
             runCatching {
@@ -1427,6 +1442,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
             output.text = "Останавливаю фоновый голосовой режим…"
+            return
+        }
+
+        if (voiceConversationEnabled || voiceConversationStartPending) {
+            stopVoiceConversation()
+        }
+        if (speechCaptureActive.get()) {
+            output.text = "Сначала завершите текущую запись Faster-Whisper, затем включите фоновый голос."
             return
         }
 
@@ -1497,6 +1520,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             stopVoiceConversation()
             return
         }
+        stopBackgroundVoiceForForegroundInput()
         voiceConversationButton = button
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = "На устройстве нет сервиса распознавания речи. Установите и включите голосовой сервис Android."
@@ -1849,6 +1873,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onStart() {
         super.onStart()
+        runCatching {
+            conversationHistory.clear()
+            conversationHistory += conversationHistoryStore.recentTurns(ConversationPrompt.MAX_HISTORY_TURNS)
+        }
         backgroundVoiceButton?.text = if (BackgroundVoiceConversationService.isRunning(this))
             "Остановить фоновый голосовой режим" else "Запустить фоновый голосовой режим"
         if (::runtimeMonitor.isInitialized) runtimeMonitor.start()
