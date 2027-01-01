@@ -6,8 +6,8 @@
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка/PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
-| AM-001 | APK | Завершить Android APK CI, проверить APK artifact, подпись, ABI и установку | P0 | На проверке | PR #539 | Android APK run 283 ожидает результата; физическое устройство не проверено |
-| AM-002 | APK | Проверить cold start, навигацию, process death, permissions и восстановление | P0 | Открыта | main / PR #539 | Нужен emulator или физический Android |
+| AM-001 | APK | Завершить Android APK CI, проверить APK artifact, подпись, ABI и установку | P0 | На проверке | PR #539 | Локальный Gradle build и 193 unit tests passed; APK signature v2/zipalign passed; ждём CI instrumentation |
+| AM-002 | APK | Проверить cold start, навигацию, process death, permissions и восстановление | P0 | Заблокирована | PR #539 | Нет физического Android; на Termalin отсутствует KVM, TCG emulator не завершил boot |
 | AM-003 | Chat | Проверить локальный GGUF runtime и fallback AI providers | P0 | Открыта | PR #539 | Нужны Gradle unit tests и реальный Android запрос |
 | AM-004 | Chat | Проверить историю диалога, отмену, тайм-ауты и ошибки провайдера | P0 | Открыта | PR #539 | Нужны Android tests |
 | AM-005 | Voice | Проверить цепочку микрофон → STT → AI → TTS → playback | P0 | На проверке | PR #539 | В коде есть SpeechRecognizer, Faster-Whisper gateway и Qwen3/Android TTS; реальный E2E не подтверждён |
@@ -22,11 +22,14 @@
 | AM-014 | Memory | Проверить PostgreSQL, Qdrant, outbox retries, reconciliation и retrieval | P1 | Заблокирована | — | Unit suite 34/34 passed; PostgreSQL/Qdrant runtime не подтверждён |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | — | Нужны доступные backend services |
 | AM-016 | Integration | Согласовать версии Android, Speech, Memory, Avatar Relay и DevAgent contracts | P1 | Открыта | — | После runtime проверки сервисов |
-| AM-017 | GitHub | Дождаться CI PR #539 и закрыть найденные regressions | P0 | На проверке | PR #539 | Android APK, instrumentation, avatar contract, Qt и MHR jobs в очереди; не сливать до зелёных checks |
+| AM-017 | GitHub | Дождаться CI PR #539 и закрыть найденные regressions | P0 | На проверке | PR #539 | Локальный APK build успешен; GitHub Android APK/instrumentation/avatar/Qt/MHR jobs ожидают runner; не сливать до зелёных checks |
 | AM-018 | Server | Сохранить резервные копии и не терять незакоммиченные изменения | P0 | На проверке | Termalin recovery-snapshots | 3 git bundle прошли verify, patch/archive сохранены; daily backup draft ожидает подтверждения владельца |
 | AM-019 | Docs | Добавить актуальные PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | На проверке | PR #547 | Документационные файлы добавлены; ждут CI/review |
 | AM-020 | Tests | Выполнить основной Python suite на чистом main worktree | P1 | Готова | main ff4bd5a | 865 passed, 1 warning, 128 subtests passed |
 | AM-021 | Tests | Выполнить Memory/Speech Gateway unit suites | P1 | Готова | main ff4bd5a | Memory 34/34, Speech 9/9 passed; runtime integration остаётся открытой |
+| AM-022 | Android | Устранить 13 новых SetTextI18n lint warnings в voice UI | P2 | Открыта | PR #539 | Lint прошёл без ошибок, но PR имеет 158 warnings против 145 на main; вынести строки в resources |
+| AM-023 | Android | Выполнить connectedDebugAndroidTest на совместимом runner | P0 | На проверке | PR #539 | Локальный emulator не загрузился без KVM; GitHub Actions instrumentation ожидает runner |
+| AM-024 | Android | Проверить установку и реальный голосовой/аватарный E2E на физическом устройстве | P0 | Заблокирована | — | Требуется физический Android с микрофоном, аудиовыходом и GPU |
 
 ## Правила ведения
 
