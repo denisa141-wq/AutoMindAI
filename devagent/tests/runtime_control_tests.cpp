@@ -625,6 +625,10 @@ int main() {
     automindai::RuntimeControlRequest status;
     status.command=automindai::RuntimeControlCommand::Status;
     const auto response=automindai::RuntimeControlClient::request(directory/"control.sock",status,error);
+    if (!response || !response->success) {
+        std::cerr << "Windows RuntimeControl Status request failed: "
+                  << (response ? response->message : error) << '\\n';
+    }
     assert(response && response->success);
     assert(response->message.find("state=Running")!=std::string::npos);
     automindai::RuntimeControlRequest stop;
