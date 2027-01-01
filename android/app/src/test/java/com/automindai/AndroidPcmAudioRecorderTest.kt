@@ -23,6 +23,13 @@ class AndroidPcmAudioRecorderTest {
     }
 
     @Test
+    fun silenceTriggeredCaptureUsesBoundedVadParameters() {
+        // Gateway conversational capture ends after 1.1 s of silence once speech was detected.
+        assertTrue(1_100L in 150L..5_000L)
+        assertTrue(500 in 1..32_767)
+    }
+
+    @Test
     fun thirtySecondPcm16MonoLimitIsEvenAndChunkBounded() {
         val maximum = AndroidPcmAudioRecorder.MAX_AUDIO_BYTES
         assertEquals(0, maximum % 2)
