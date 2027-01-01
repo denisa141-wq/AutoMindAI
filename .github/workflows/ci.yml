@@ -152,14 +152,14 @@ jobs:
           ln -s "$(command -v gcc-11)" "$tool_bin/gcc"
           ln -s "$(command -v as)" "$tool_bin/as"
           ln -s "$(command -v ld)" "$tool_bin/ld"
-          sudo install -d -o root -g root -m 0700 /opt/automindai-chroot-scratch
-          sudo env PATH="$tool_bin:/usr/sbin:/usr/bin:/sbin:/bin" python3 devagent/tools/prepare-chroot-toolchain.py /opt/automindai-gcc11-chroot --sandbox-uid 62001 --sandbox-gid 62001
+          sudo install -d -o root -g root -m 0700 /root/automindai-gcc11-parent /root/automindai-gcc11-parent/scratch
+          sudo env PATH="$tool_bin:/usr/sbin:/usr/bin:/sbin:/bin" python3 devagent/tools/prepare-chroot-toolchain.py /root/automindai-gcc11-parent/toolchain --sandbox-uid 62001 --sandbox-gid 62001
       - name: Run privileged chroot and seccomp end-to-end test
         shell: bash
         run: |
           sudo env \
-            AUTOMINDAI_DEVAGENT_CHROOT_TOOLCHAIN_ROOT=/opt/automindai-gcc11-chroot \
-            AUTOMINDAI_DEVAGENT_CHROOT_SCRATCH=/opt/automindai-chroot-scratch \
+            AUTOMINDAI_DEVAGENT_CHROOT_TOOLCHAIN_ROOT=/root/automindai-gcc11-parent/toolchain \
+            AUTOMINDAI_DEVAGENT_CHROOT_SCRATCH=/root/automindai-gcc11-parent/scratch \
             AUTOMINDAI_DEVAGENT_SANDBOX_UID=62001 \
             AUTOMINDAI_DEVAGENT_SANDBOX_GID=62001 \
             ctest --test-dir build-devagent-chroot --output-on-failure -R '^automindai_build_test_engine_tests$'
