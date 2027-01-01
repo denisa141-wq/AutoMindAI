@@ -1,5 +1,15 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-01 — PR #570: исправлен connected Android smoke test
+
+- Исправлена причина повторяемого падения `MainActivitySmokeTest`: `Instrumentation.ActivityMonitor.waitForActivityWithTimeout()` пропускал Activity, запущенную через `targetContext.startActivity()`, несмотря на последующий AndroidX lifecycle callback и фактический RESUMED.
+- Вместо ActivityMonitor теперь используется `ActivityLifecycleMonitorRegistry`, `ActivityLifecycleCallback` и `CountDownLatch`; ожидание завершается на CREATED/STARTED/RESUMED, timeout увеличен до 90 секунд для software TCG. Callback снимается в `finally`, запущенная Activity закрывается.
+- Code commit: `ada66980f8b795f036b80f4d1dc8d0f3017cb4db`.
+- Android 15/API 35 Google APIs x86_64 AVD (TCG, без KVM): `:app:connectedDebugAndroidTest` — **BUILD SUCCESSFUL**, **10 tests, 0 failures, 0 errors, 0 skipped**. Manifest, MainActivity UI smoke и 8 KnowledgeNoteDeleteTransaction tests passed.
+- Root Python suite: **895 passed, 2 warnings, 128 subtests**. FILE_MANIFEST current; `git diff --check` passed.
+- APK production source не менялся в этом test-only commit: debug APK 34,851,763 bytes, SHA-256 `c26675a9c3e9718a20c16596f3d50a677f1ad19c79917923cb1a6ef2a1b82943`; zipalign и APK Signature Scheme v2 verified.
+- Успешный connected test на эмуляторе не заменяет физический microphone/STT/TTS E2E, screen-off/interruptions, GPU/lip-sync и live gateway/provider. GitHub Actions для актуального PR head требуется перепроверить отдельно.
+
 ## 2027-01-01 — PR #570 exact head 3cd23e2: исправление контракта и повторная полная проверка
 
 - Исправлен устаревший Python source-contract для background → foreground microphone handoff: тест проверяет вычисление `microphoneReleased` и текущий release result, а не удалённую форму прямого `if (resultCode == ...)`.
