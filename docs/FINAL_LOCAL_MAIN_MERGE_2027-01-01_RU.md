@@ -8,6 +8,7 @@ Commits:
 - `133aba0` — MHR avatar / Bevy phone integration, обновлённые GLB LOD3/LOD6, корректный поиск body mesh по 117 morph targets, Android Filament renderer, 2D fallback и Bevy preview.
 - `a6fd803` — merge DevAgent autonomous coding recovery audit / manifest.
 - `2ac43e7` — исправлены два устаревших Python contract tests, выровнены ожидания с текущим UI и реальным portrait source.
+- `f512669` — подключены federated module channels, ограниченный локальный inference и ручной повтор LAN discovery без автоматического pairing.
 
 Резервная ветка до интеграции: `backup/main-before-final-automerge-20270101-0900`.
 Архив исходного main до интеграции: `/mnt/workspace/AutoMindAI-sandbox/releases/merge-backups/AutoMindAI-main-before-final-automerge-20270101-0900.tar.gz`.
@@ -26,10 +27,10 @@ Commits:
 
 ## Verification
 
-- Full Python suite: 862 passed, 128 subtests passed.
-- Android Gradle verification: `verifyAndPublishDebugApkArtifact` BUILD SUCCESSFUL, 61 actionable tasks.
+- Full Python suite: 865 passed, 128 subtests passed.
+- Android Gradle verification: `verifyAndPublishDebugApkArtifact` BUILD SUCCESSFUL; Android build/test/lint/assemble run also passed, 172 Kotlin/JVM tests, 0 failures.
 - Kotlin/JVM unit tests: 172 passed, 0 failures, 0 errors, 0 skipped.
-- Android lint: 136 warnings, 0 errors. Existing warnings include SDK duplicate package path and source-level lint warnings; no lint errors.
+- Android lint: 146 warnings, 0 errors. Existing warnings include SDK duplicate package path and source-level lint warnings; no lint errors.
 - APK signature, alignment, package metadata and embedded Bevy/MHR assets verified.
 - Bevy Rust `cargo fmt --check` and `cargo test --all-targets`: pending final validation addendum.
 
@@ -38,6 +39,8 @@ Commits:
 Branch `sandbox/pr-513` was not merged wholesale. Its diff against current main deletes substantial tracked content, including third_party/llama.cpp, MHR source FBX files, current Android assets, tests and multiple project directories. That is a destructive stale branch, not a safe integration candidate. Its ChatML escaping and Qwen integrity improvements are already present in current main; the useful functionality was preserved without importing its deletions or older Qwen migration state.
 
 No GitHub push, pull, PR, or remote merge was performed. No Desktop Commander operation was used.
+
+The local branch is 6 commits ahead of `origin/main`; this is intentional local-only integration. No remote ref was changed.
 
 ## Runtime limitations
 
