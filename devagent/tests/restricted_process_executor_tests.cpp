@@ -33,7 +33,6 @@ std::filesystem::path make_root() {
     return root;
 }
 
-#if defined(__linux__)
 std::filesystem::path install_test_helper(
     const std::filesystem::path& root, Executor::Config& config) {
     const auto source = std::filesystem::path(AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH);
@@ -47,7 +46,6 @@ std::filesystem::path install_test_helper(
     config.allowed_executables.push_back(target);
     return target;
 }
-#endif
 
 Executor::Config make_config(const std::filesystem::path& root) {
     Executor::Config config;
@@ -67,7 +65,8 @@ Executor::Config make_config(const std::filesystem::path& root) {
 
 void verify_allowlisted_execution_does_not_invoke_a_shell() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -99,7 +98,8 @@ void verify_non_allowlisted_binary_is_rejected() {
 
 void verify_nonzero_exit_status_is_preserved() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -115,7 +115,8 @@ void verify_nonzero_exit_status_is_preserved() {
 
 void verify_working_directory_cannot_escape_root() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -136,7 +137,8 @@ void verify_working_directory_cannot_escape_root() {
 
 void verify_environment_is_explicitly_allowlisted() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -152,7 +154,8 @@ void verify_environment_is_explicitly_allowlisted() {
 
 void verify_allowlisted_environment_is_passed_without_host_environment() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -170,7 +173,8 @@ void verify_allowlisted_environment_is_passed_without_host_environment() {
 
 void verify_embedded_nul_arguments_are_rejected() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -186,7 +190,8 @@ void verify_embedded_nul_arguments_are_rejected() {
 
 void verify_prelaunch_cancellation_does_not_start_a_process() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -203,7 +208,8 @@ void verify_prelaunch_cancellation_does_not_start_a_process() {
 
 void verify_cancellation_terminates_a_running_process() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     int cancellation_checks = 0;
@@ -224,7 +230,8 @@ void verify_cancellation_terminates_a_running_process() {
 
 void verify_cancellation_probe_exception_fails_closed() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -244,7 +251,8 @@ void verify_cancellation_probe_exception_fails_closed() {
 void verify_timeout_terminates_the_process_group() {
     const auto root = make_root();
     auto config = make_config(root);
-    config.timeout = std::chrono::milliseconds(100);    const auto helper = install_test_helper(root, config);
+    config.timeout = std::chrono::milliseconds(100);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
@@ -260,7 +268,8 @@ void verify_timeout_terminates_the_process_group() {
 
 void verify_child_cannot_execute_an_unallowlisted_binary() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
     const auto outside = root / "work" / "must-not-be-created.txt";
 
@@ -277,7 +286,8 @@ void verify_child_cannot_execute_an_unallowlisted_binary() {
 
 void verify_workspace_is_the_only_writable_location() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request inside;
@@ -309,7 +319,8 @@ void verify_workspace_is_the_only_writable_location() {
 
 void verify_symlink_cannot_escape_workspace() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
     const auto outside = root / "symlink-target-outside-workspace.txt";
     std::filesystem::remove(outside);
@@ -328,7 +339,8 @@ void verify_symlink_cannot_escape_workspace() {
 
 void verify_reads_outside_workspace_are_denied() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
     const auto outside = root / "outside-readable.txt";
     {
@@ -350,7 +362,8 @@ void verify_reads_outside_workspace_are_denied() {
 
 void verify_system_directories_are_read_only() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request read_request;
@@ -405,7 +418,8 @@ void verify_landlock_unavailable_fails_closed() {
 
 void verify_aggregate_workspace_disk_limit_is_enforced() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     config.max_workspace_bytes = 1024;
     config.file_size_limit_bytes = 1024 * 1024;
     Executor executor(config);
@@ -423,7 +437,8 @@ void verify_aggregate_workspace_disk_limit_is_enforced() {
 
 void verify_output_limit_terminates_chatty_process() {
     const auto root = make_root();
-    auto config = make_config(root);    const auto helper = install_test_helper(root, config);
+    auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     config.max_output_bytes = 64;
     Executor executor(config);
 
