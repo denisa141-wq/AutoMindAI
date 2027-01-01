@@ -217,3 +217,24 @@ DevAgent — отдельный C++20 процесс:
 ## 11. Стартовая фраза для нового чата
 
 Продолжаем AutoMindAI. Прочитай docs/CHAT_HANDOFF_2027-01-01_RU.md, docs/FINAL_LOCAL_MAIN_MERGE_2027-01-01_RU.md и docs/QWEN4_PROVIDER_INTEGRATION_RU.md. Сначала сверь актуальный GitHub main и доступные рабочие деревья/ветки агентов; восстанови Termalin, когда сервер будет online. Не потеряй локальные незакоммиченные правки и standalone DevAgent 7e2f036. Продолжай интеграцию и проверки, сохраняя Android как основную платформу, Qt/UE5/DevAgent как подключённые компоненты.
+
+
+---
+
+## Latest standalone DevAgent GitHub state (2027-01-01)
+
+- Standalone repository: https://github.com/denisa141-wq/AutoMindAI-DevAgent
+- GitHub main at the latest handoff check: `6c41c2b1ed77da62148c8a77252aa77807581629`.
+- Commit `fe63e20253467f4543599e8b57fdd2226207fcdf` adds `tests/test_temp_directory.hpp`, converts 94 fixed/dynamic temporary paths across 17 test files to unique per-invocation paths, and adds a standalone DevAgent handoff.
+- Every one of the 17 remote test files was re-fetched after the update: all include the helper and all have zero remaining `temp_directory_path()` calls.
+- New GitHub Actions run 478:
+  - Linux: configure/build passed; CTest 24/26. Failures are existing sandbox/toolchain tests where Landlock/seccomp blocks the system `cc1plus` compiler subprocess (`posix_spawn: Permission denied`).
+  - Windows: CMake configure passed; build fails in unchanged POSIX-only sources because `restricted_process_executor.cpp` includes `elf.h` and `build_test_engine.cpp` references `SIGXCPU/SIGXFSZ/SIGKILL` without Windows guards.
+- These failures are recorded in `AutoMindAI-DevAgent/docs/SESSION_HANDOFF_2027-01-01_RU.md`. Do not declare standalone DevAgent CI green until these platform/sandbox issues are resolved without relaxing fail-closed security.
+- Previous local offline Termalin runs passed standalone and embedded DevAgent CTest 26/26 twice in parallel; this local success does not replace the new GitHub Actions result.
+
+## Main repository update after this handoff was first uploaded
+
+- AutoMindAI GitHub main now points to `cd9f10f0da483a3fd6b00f74c7a8a4beccb8a3a8`; this includes the handoff document and its FILE_MANIFEST entry.
+- CI for that manifest-fix commit is running in GitHub Actions at the time of this note. Re-check run 4607 (AutoMindAI CI) and run 3061 (Qt build) before claiming success.
+- The previous run 4606 correctly exposed the missing `docs/CHAT_HANDOFF_2027-01-01_RU.md` manifest entry; a follow-up commit added it in the canonical UTF-8 byte-sorted position.
