@@ -1,23 +1,30 @@
-# AutoMindAI — общий список задач
+# AutoMindAI — задачи и приоритеты
 
-Статусы: `Открыта`, `В работе`, `На проверке`, `Заблокирована`, `Готова`.
+Статусы: `[x]` подтверждено, `[ ]` требует выполнения или независимой проверки.
 
-| ID | Направление | Задача | Приоритет | Статус | PR / ветка | Следующий шаг |
-|---|---|---|---|---|---|---|
-| AM-001 | GitHub | Интегрировать Android avatar, voice, general chat и persistent history поверх актуального main | Критический | На проверке | PR #558 | Объединение с manifest mainline выполнено локально; опубликовать новый head, дождаться всех CI checks и только затем merge |
-| AM-002 | APK | Собрать рабочий APK | Критический | На проверке | PR #558 | 204 unit tests, assembleDebug и instrumentation APK успешно; device instrumentation заблокирован незавершённой загрузкой PackageManager в TCG AVD |
-| AM-003 | Chat | Универсальный текстовый диалог с локальным и облачным ИИ | Высокий | В работе | PR #555 включён в #558 | Общий system prompt и SQLite history; проверить живой провайдер и сохранение истории на телефоне |
-| AM-004 | Voice | Сквозной AudioRecord → STT → AI → TTS → playback | Критический | В работе | PR #546 включён в #558 | Unit/build успешны; проверить Speech Gateway, TLS, токен, микрофон, playback и повторный цикл на устройстве |
-| AM-005 | Avatar | Согласовать 2D и 3D presentation state | Высокий | В работе | PR #539 слит | Реальный GPU и визуальный smoke test; не выдавать test morph за production lip-sync |
-| AM-006 | Avatar | Подключить production phoneme/viseme alignment для MHR 3D | Высокий | Открыта | — | Подключить реальные alignment timestamps от STT/TTS и проверить sync с mouth channels |
-| AM-007 | DevAgent | Интегрировать Candidate Snapshot/Patch Verifier | Высокий | Готова | DevAgent PR #98 слит | Linux/Windows CI прошли; проверить end-to-end workflow на актуальном runtime |
-| AM-008 | Backend | Ввести Chat Gateway | Высокий | На проверке | PR #553 | 65 локальных mock tests прошли; дождаться GitHub CI, затем настроить безопасный production deployment и секреты вне Git |
-| AM-009 | Backend | Проверить Speech и Memory Gateway runtime, модели, TLS, PostgreSQL и Qdrant | Критический | Заблокирована | PR #553 / backend | Источники и mock tests есть; production server, credentials и модели не подтверждены |
-| AM-010 | WebSocket | Проверить bearer auth и bounded reconnect | Средний | На проверке | PR #549 | Клиентская часть есть; нужен совместимый серверный WebSocket endpoint и identity/revocation adapter |
-| AM-011 | Background voice | Отдельный microphone foreground service | Средний | Открыта | Draft PR #559 | Проверить Android permissions, Stop notification и отсутствие двух конкурирующих AudioRecord |
+## Android / APK / ИИ
+- [ ] Довести PR #558: voice + general chat + history + resources + backup rules поверх backend main; дождаться GitHub Actions exact-head и merge только после зелёных required checks.
+- [ ] Проверить APK на физическом Android устройстве: микрофон, permission flow, STT → Chat Gateway → TTS, повторный цикл и stop/background lifecycle.
+- [ ] Проверить сохранение ConversationHistoryStore между перезапусками, bounded prompt и удаление/очистку истории.
+- [ ] Проверить 2D Canvas и 3D MHR/Filament на физическом GPU; production phoneme/viseme alignment timestamps ещё не подключены.
+- [ ] Устранить lint warnings постепенно; последний локальный lint: 0 errors / 153 warnings.
+- [ ] Проверить Android WSS PR #549 только после появления совместимого backend endpoint и identity/revocation adapter.
+- [ ] Проверить draft PR #559 background voice: permissions, foreground notification Stop, microphone ownership и lifecycle.
 
-## Правила ведения
-- Не закрывать задачу без тестов или фактической проверки.
-- В каждой задаче указывать ветку/PR и конкретный результат проверки.
-- Не хранить секреты в GitHub; bearer tokens должны храниться в Android Keystore или серверном secret store.
+## Backend / ИИ
+- [x] Speech Gateway: Faster-Whisper STT и Qwen3-TTS endpoint contracts.
+- [x] Memory Gateway: PostgreSQL/Qdrant/outbox/reconciliation contracts.
+- [x] Chat Gateway PR #553 слит в main: OpenAI-compatible proxy, server-side provider secrets, отдельный Android bearer token и bounded upstream.
+- [ ] Проверить Chat Gateway с реальным OpenAI-compatible provider и тестовым ключом, не помещая ключ в Git.
+- [ ] Развернуть PostgreSQL и Qdrant на подтверждённом сервере; проверить миграции, outbox, backup/restore.
+- [ ] Развернуть Speech Gateway на совместимом hardware; проверить реальные Whisper STT и Qwen3-TTS inference.
+- [ ] Подключить Android к публичным HTTPS endpoints и выполнить end-to-end тест текста/голоса.
+- [ ] Настроить TLS reverse proxy, отдельные secrets, monitoring, auto-restart и проверку восстановления.
+
+## DevAgent
+- [x] Candidate Snapshot/Patch Verifier интегрирован PR #98; Linux/Windows CI прошли.
+- [ ] Выполнить end-to-end DevAgent workflow на актуальном runtime и проверить safe patch pipeline.
+
+## Общие ограничения
+- [ ] Connected instrumentation остаётся непроверенным: Termalin TCG AVD не завершает стабильный boot, PackageManager install падает; нужен hosted emulator или физическое устройство.
 - Автомобильную диагностику не включать в текущий этап.

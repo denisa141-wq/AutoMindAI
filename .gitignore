@@ -15,6 +15,7 @@
 .idea/
 .vscode/
 __pycache__/
+/.venv/
 *.pyc
 /data/
 

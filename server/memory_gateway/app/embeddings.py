@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 from threading import Lock
-from typing import Sequence
+from typing import TYPE_CHECKING
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
+
+if TYPE_CHECKING:
+    from sentence_transformers import SentenceTransformer
 
 
 class EmbeddingEngine:
@@ -21,10 +23,14 @@ class EmbeddingEngine:
         # to multiply peak memory use on the small server.
         self._encode_lock = Lock()
 
-    def _get_model(self) -> SentenceTransformer:
+    def _get_model(self):
         if self._model is None:
             with self._lock:
                 if self._model is None:
+                    # Keep API import and contract tests lightweight; PyTorch and
+                    # sentence-transformers are needed only for real inference.
+                    from sentence_transformers import SentenceTransformer
+
                     model = SentenceTransformer(
                         self.model_name,
                         device="cpu",

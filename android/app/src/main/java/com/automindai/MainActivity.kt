@@ -181,12 +181,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             voiceConversationFailures += 1
             if (voiceConversationFailures >= 8) {
-                output.text = "Распознавание несколько раз завершилось с ошибкой. Проверьте голосовой сервис Android и запустите разговор снова."
+                output.text = getString(R.string.voice_recognition_repeated_error)
                 stopVoiceConversation()
                 return
             }
             val delayMs = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1_200L else 500L
-            output.text = "Голосовой сервис временно недоступен (код $error). Повторяю прослушивание…"
+            output.text = getString(R.string.voice_service_unavailable_retry, error)
             scheduleVoiceRecognitionRestart(delayMs)
         }
 
@@ -647,7 +647,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "2D режим: фото"
             setOnClickListener {
                 if (activeAvatar3D) {
-                    output.text = "Сначала переключите аватар в режим 2D."
+                    output.text = getString(R.string.avatar_switch_to_2d_first)
                     return@setOnClickListener
                 }
                 val nextStyle = when (portrait.style) {
@@ -1054,7 +1054,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (text.length > ConversationPrompt.MAX_CURRENT_TEXT_CHARS) {
-            output.text = "Сообщение слишком длинное. Максимум — 4000 символов."
+            output.text = getString(R.string.chat_message_too_long, ConversationPrompt.MAX_CURRENT_TEXT_CHARS)
             onVoiceAssistantPlaybackFinished()
             return
         }
@@ -1179,7 +1179,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val state = moodAnalyzer.update(userText)
         lastMoodState = state
         if (::emotionStatus.isInitialized) {
-            emotionStatus.text = "Оценка настроения: ${state.dominant()} • локальный анализ"
+            emotionStatus.text = getString(R.string.mood_status_local, state.dominant())
         }
         publishAvatarState("thinking")
     }
@@ -1428,8 +1428,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                 { transcript ->
                                     message.setText(transcript)
                                     val durationSeconds = totalBytes / 32_000.0
-                                    output.text = "Распознано локальным Speech Gateway ($durationSeconds с). " +
-                                        "Проверьте текст и нажмите «Отправить»."
+                                    output.text = getString(R.string.speech_gateway_transcript_review, durationSeconds)
                                     publishAvatarState("idle")
                                 },
                                 { error -> output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}" }
@@ -1512,7 +1511,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         activeSpeechGatewayToken = if (voiceConversationGatewayMode) gatewayToken else ""
 
         if (!voiceConversationGatewayMode && !SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "Нет доступного STT. Настройте HTTPS Speech Gateway с Faster-Whisper и bearer-токеном либо установите системный сервис распознавания Android."
+            output.text = getString(R.string.voice_recognition_service_not_installed)
             return
         }
         voiceConversationEnabled = true
@@ -1522,7 +1521,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (voiceConversationGatewayMode) {
             voiceConversationRecognizer?.let { runCatching { it.destroy() } }
             voiceConversationRecognizer = null
-            output.text = "Голосовой разговор через Faster-Whisper включён. Говорите после сигнала."
+            output.text = getString(R.string.voice_conversation_enabled)
         } else {
             runCatching {
                 voiceConversationRecognizer?.destroy()
@@ -1530,11 +1529,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     it.setRecognitionListener(voiceRecognitionListener)
                 }
             }.onFailure {
-                output.text = "Не удалось создать распознаватель речи: ${it.message ?: "ошибка Android"}"
+                output.text = getString(R.string.voice_create_recognizer_failed, it.message ?: getString(R.string.android_error_fallback))
                 stopVoiceConversation()
                 return
             }
-            output.text = "Голосовой разговор Android STT включён. Для Faster-Whisper настройте Speech Gateway."
+            output.text = getString(R.string.voice_conversation_enabled)
         }
         scheduleVoiceRecognitionRestart(150L)
     }
@@ -1551,7 +1550,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         val recognizer = voiceConversationRecognizer ?: run {
-            output.text = "Голосовой распознаватель не создан. Запустите разговор снова."
+            output.text = getString(R.string.voice_recognizer_unavailable)
             stopVoiceConversation()
             return
         }
@@ -1566,7 +1565,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceConversationAwaitingReply = false
         runCatching { recognizer.startListening(intent) }
             .onFailure {
-                output.text = "Не удалось начать прослушивание: ${it.message ?: "ошибка Android"}"
+                output.text = getString(R.string.voice_start_listening_failed, it.message ?: getString(R.string.android_error_fallback))
                 scheduleVoiceRecognitionRestart(1_000L)
             }
     }
@@ -1816,7 +1815,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     if (ttsReady && tts != null) {
                         voiceOutput.speak(text)
                     } else {
-                        output.text = "Qwen3-TTS недоступен: $it. Установите русский голос Android для автономного озвучивания."
+                        output.text = getString(R.string.qwen3_tts_unavailable, it)
                         setAvatarSubsystemError("Аватар доступен; синтез речи не настроен.")
                         onVoiceAssistantPlaybackFinished()
                     }
@@ -1825,7 +1824,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else if (ttsReady && tts != null) {
             voiceOutput.speak(text)
         } else {
-            output.text = "Ответ получен, но русский TextToSpeech не готов. Установите русский голос в настройках Android."
+            output.text = getString(R.string.voice_tts_not_ready)
             setAvatarSubsystemError("Аватар доступен; русский голос TTS не установлен.")
             onVoiceAssistantPlaybackFinished()
         }
