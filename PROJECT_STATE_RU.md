@@ -10,6 +10,7 @@
 - Termalin host: `dsw-612782-c6746645-m66vg` (Ubuntu 22.04, Singapore, Full access).
 - PR #539 был слит 2027-01-01 в 15:14 UTC; merge commit: `20fc3fa60a5c9878484359d864296c9c330cec41`. Слияние выполнил внешний участник/процесс, не эта сессия.
 - Открытый PR #560: [Android voice lint cleanup](https://github.com/denisa141-wq/AutoMindAI/pull/560), head `95171f8167aa4a2b73872967a831158ecd8d4ed8`.
+- PR #560 candidate APK: 34,798,651 bytes, SHA-256 `e15f99a58c152245430a88bd8981b15f97ecc319e498b63aefaa60c2b9e4a69f`; artifact registry validation passed for exact PR head.
 - Открытый PR #547: [project state handoff docs](https://github.com/denisa141-wq/AutoMindAI/pull/547).
 - Автомобильная диагностика исключена из текущего плана.
 
