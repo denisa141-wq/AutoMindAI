@@ -23,10 +23,12 @@ class AndroidPcmAudioRecorderTest {
     }
 
     @Test
-    fun silenceTriggeredCaptureUsesBoundedVadParameters() {
-        // Gateway conversational capture ends after 1.1 s of silence once speech was detected.
-        assertTrue(1_100L in 150L..5_000L)
-        assertTrue(500 in 1..32_767)
+    fun voiceActivityThresholdRejectsSilenceAndAcceptsSpeech() {
+        assertTrue(!AndroidPcmAudioRecorder.isSpeechLevel(0, 500))
+        assertTrue(!AndroidPcmAudioRecorder.isSpeechLevel(499, 500))
+        assertTrue(AndroidPcmAudioRecorder.isSpeechLevel(500, 500))
+        assertTrue(AndroidPcmAudioRecorder.isSpeechLevel(2_000, 500))
+        assertTrue(!AndroidPcmAudioRecorder.isSpeechLevel(32_767, 0))
     }
 
     @Test
