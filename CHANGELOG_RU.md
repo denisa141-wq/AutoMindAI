@@ -1,17 +1,44 @@
-# История изменений AutoMindAI
+# AutoMindAI — журнал изменений
 
-## 2027-01-01 — Backend Gateway
+Записи отражают проверенные изменения. Непроверенные runtime функции отмечаются отдельно.
 
-- Добавлен Chat Gateway с OpenAI-compatible endpoint `/v1/chat/completions`.
-- Provider API key и upstream model хранятся на серверной стороне; Android использует отдельный bearer token.
-- Добавлены HTTPS-only upstream policy, запрет redirects, ограничения запросов/ответов/токенов и sanitization upstream errors.
-- Добавлено 22 теста Chat Gateway; общий локальный набор Speech + Memory + Chat: 65/65 passed.
-- Общий runner `server/run_tests.py` расширен на три gateway.
-- Добавлена документация Backend и Android connection contract.
+## 2027-01-01 — PR #570: Android voice/chat/Chat Gateway integration (ожидает CI)
+- **PR:** https://github.com/denisa141-wq/AutoMindAI/pull/570
+- **Head:** `91d2fb5674586b2556794dbab4a5b8bae524d597`.
+- Объединены voice UI resource fixes, legacy backup rules, encrypted conversation context, Chat Gateway integration и deterministic DPO preflight test fixtures.
+- Android Chat Gateway: отдельный URL и bearer token; token хранится в Android Keystore. Маршрут local-first → Chat Gateway → direct cloud fallback.
+- Добавлена endpoint policy: HTTPS для remote, HTTP только loopback, обязательный /v1 path, redirects disabled.
+- Добавлена зашифрованная история последних двух завершённых turns и очистка контекста.
+- **Проверки:** root Python 888 passed; Android 207 passed; assembleDebug/assembleDebugAndroidTest/verifyAndPublishDebugApkArtifact successful; lint 0 errors, 141 warnings; Chat Gateway 22/22; Memory 34/34; Speech 9/9; server/run_tests.py 65/65.
+- **APK:** 34,819,199 bytes; SHA-256 `303c74764212382abbb0e77fdf7bfee0890dcf9b7dab70a430aa2867aac309bd`; APK Signature v2 и zipalign verified; artifact registry current/validated.
+- **Ограничения:** GitHub CI ещё queued/pending; физическое устройство и connected instrumentation не проверены; Chat Gateway live provider не развёрнут.
+- **Следующий шаг:** дождаться обязательных CI, затем проверить device instrumentation и live gateway.
 
-## 2027-01-01 — Backend CI
+## 2027-01-01 — Chat Gateway backend в main
+- **Main commit:** `d736704474254f7e5e61681dd522dc291bc64c6e`.
+- Добавлен отдельный authenticated OpenAI-compatible Chat Gateway.
+- API: `POST /v1/chat/completions`, `GET /health`, `GET /v1/status`.
+- Server-side provider key остаётся на сервере; Android использует отдельный bearer token.
+- Ограничены request/response sizes, timeout и redirects; tool calls и streaming не включены.
+- **Проверки:** Chat Gateway 22/22; Memory Gateway 34/34; Speech Gateway 9/9; server/run_tests.py 65/65.
+- Live provider inference и production deployment не подтверждены.
 
-- Подготовлены Speech и Memory Gateway contract tests для отдельного GitHub Actions workflow.
-- Sentence Transformers загружается только при первом реальном embedding inference, а не при импорте API.
-- PR #550 закрыт как дублирующий; единый PR #553 включает CI, Chat Gateway и lazy-load fix.
-- PR #553 перебазирован на актуальный `main`; GitHub Actions запущены, результаты ещё ожидаются.
+## 2027-01-01 — PR #539 merged, main Android build перепроверен
+- **Merge commit:** `20fc3fa60a5c9878484359d864296c9c330cec41`.
+- Android unit tests: 198 passed; assembleDebug и assembleDebugAndroidTest successful.
+- APK 0.4.0: 34,790,798 bytes; SHA-256 `17f48d18ba1534bbddab665649ffce17183b759ef4715523092bc4d4050be738`.
+- Signature v2 и zipalign verified.
+- Connected instrumentation и physical-device checks не выполнены.
+- На main обнаружены 3 root Python test failures (stale Android contract + два DPO preflight test fixtures); все исправления включены в PR #570.
+
+## 2027-01-01 — DevAgent и gateway unit suites
+- DevAgent CMake build successful; CTest 26/26 passed.
+- Memory Gateway 34 passed; Speech Gateway 9 passed; Chat Gateway 22 passed.
+- Server gateway runner 65/65 passed.
+- Эти проверки не доказывают live PostgreSQL/Qdrant, STT/TTS model loading или external provider inference.
+
+## 2027-01-01 — Termalin audit и резервирование
+- Termalin host восстановлен; проверены GitHub main и серверные рабочие деревья.
+- Основной checkout отставал на 61 commit и содержал 13 modified tracked files + 14 untracked entries; изменения не сбрасывались.
+- Созданы patch/archive snapshots и три Git bundles; каждый bundle прошёл `git bundle verify`.
+- Daily backup draft keep_last=7 создан, но не активирован до подтверждения владельцем.
