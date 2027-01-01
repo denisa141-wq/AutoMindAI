@@ -1133,7 +1133,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             interest = lastMoodState.interest,
             fatigue = lastMoodState.fatigue,
             motivation = lastMoodState.motivation,
-            curiosity = lastMoodState.curiosity
+            curiosity = lastMoodState.curiosity,
+            // A small, bounded thinking gaze; listening/speaking remain camera-facing.
+            gazeX = if (safeActivity == "thinking") -0.16f else 0f,
+            gazeY = if (safeActivity == "thinking") -0.10f else 0f
         )
         avatarPortraitView?.setPresentationState(faceState)
         mhrAvatar3DView?.setPresentationState(faceState)
