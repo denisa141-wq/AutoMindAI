@@ -10,9 +10,9 @@
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | На проверке | PR #570 | Android Keystore AES-GCM; codec tests passed |
 | AM-005 | Voice | Проверить микрофон → STT → AI → TTS → playback | P0 | Открыта | PR #570 / main | Unit/build tests есть; реальный audio E2E не выполнен |
 | AM-006 | Voice | Реальное потоковое TTS, cancellation и backpressure | P1 | Открыта | — | Qwen worker сейчас возвращает полную waveform до playback |
-| AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | На проверке | fix/android-avatar-runtime-20270101 | 206 Android tests passed; 2D portrait подтверждён на emulator; физическое устройство ещё требуется |
-| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Заблокирована | fix/android-avatar-runtime-20270101 | Эмулятор MINIMAL (4 CPU, ~2.4 GB RAM) корректно оставляет 2D; нужен телефон достаточного класса для 3D GPU runtime |
-| AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | fix/android-avatar-runtime-20270101 | Qwen3-TTS WAV RMS mouth envelope подключён к 2D/3D; точный phoneme/viseme alignment и физический audio E2E ещё нужны |
+| AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | На проверке | fix/android-avatar-runtime-20270101 / PR #574 | 206 Android tests passed; 2D portrait подтверждён на emulator; физическое устройство ещё требуется |
+| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Заблокирована | fix/android-avatar-runtime-20270101 / PR #574 | Эмулятор MINIMAL (4 CPU, ~2.4 GB RAM) корректно оставляет 2D; нужен телефон достаточного класса для 3D GPU runtime |
+| AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | fix/android-avatar-runtime-20270101 / PR #574 | Qwen3-TTS WAV RMS mouth envelope подключён к 2D/3D; точный phoneme/viseme alignment и физический audio E2E ещё нужны |
 | AM-010 | Avatar | Проверить Bevy preview и общий state contract | P1 | Открыта | main | Bevy preview остаётся отдельным экспериментальным экраном |
 | AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main | P1 | Открыта | AutoMindAI-DevAgent | CMake/CTest 26/26 passed; local HEAD 7e2f036, GitHub main 009d58; требуется safe ancestry/content comparison |
 | AM-012 | DevAgent | Продолжить read-only Rust Evolution audit pipeline | P1 | Открыта | Issue #54 | Source mutation gated до trust/QA/approval |

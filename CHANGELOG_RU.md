@@ -13,7 +13,7 @@
 - Avatar/viseme CTest: 8/8 passed; assembleDebug и lintDebug: BUILD SUCCESSFUL; lint: 159 warnings, 0 errors.
 - Emulator install/launch и 2D portrait display подтверждены. Эмулятор сообщает MINIMAL hardware profile, поэтому Filament 3D корректно не допускается; физический 3D GPU test не выполнен.
 - Локальный clean debug APK: 34,806,526 bytes; SHA-256 8de890439682a39ec5f16ebd1048b22a1fe070e4d34d52cc2fcc232224c97054. APK Signature v2 и zipalign verified; generated Bevy .so не включён, потому что Cargo недоступен на build host. Не является production release.
-- Commit и PR фиксируются после фактического сохранения/push; force push и destructive sync не выполнялись.
+- Local commit: 9e3263b. GitHub mirror commit: 4fd294b, его tree SHA совпадает с локальным tree fb36e602443eb1879c96fa6c90851a65923db4dd. Draft PR #574: https://github.com/denisa141-wq/AutoMindAI/pull/574. Обязательные CI checks ожидают запуска/завершения; merge не выполнялся.
 
 ## 2027-01-01 — Termalin повторная проверка Android и аудит MHR/Bevy ветки
 - Проверена актуальная GitHub main: `145621291cc6023e3d6ff956c79f3822ad2f0271`.

@@ -60,7 +60,7 @@
 - Проверки: Android unit tests 206/206 passed; :app:assembleDebug BUILD SUCCESSFUL; :app:lintDebug BUILD SUCCESSFUL (0 errors, 159 warnings); avatar/viseme CTest 8/8 passed; git diff --check passed.
 - Эмулятор: APK установлен, MainActivity запущена, на экране подтверждён 2D-портрет. Профиль эмулятора MINIMAL (4 CPU, около 2.4 GB RAM), поэтому runtime policy корректно не допускает Filament 3D. Визуальный 3D/GPU тест на устройстве достаточного класса остаётся открытым.
 - Debug APK после чистой сборки: 34,806,526 bytes; SHA-256 8de890439682a39ec5f16ebd1048b22a1fe070e4d34d52cc2fcc232224c97054. Это локальный debug candidate, не release. Generated Bevy .so не включён, поскольку Rust/Cargo недоступен на build host; экспериментальный Bevy preview отдельно от основного Filament path.
-- На момент обновления docs исправления ещё не были закоммичены/отправлены в GitHub; commit/PR записать после фактического push.
+- Local commit: 9e3263b; GitHub mirror commit: 4fd294b. Локальное и удалённое Git-дерево совпадают (tree SHA fb36e602443eb1879c96fa6c90851a65923db4dd). Draft PR #574: https://github.com/denisa141-wq/AutoMindAI/pull/574; обязательные CI checks ожидают выполнения.
 
 ## Chat и AI providers
 
