@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 /**
  * Durable, app-private transcript storage. The prompt layer reads only the most
- * recent turns; older entries remain available for the history screen and search.
+ * recent turns; older entries remain available in the history viewer.
  */
 internal class ConversationHistoryStore(context: Context) : SQLiteOpenHelper(
     context.applicationContext,
