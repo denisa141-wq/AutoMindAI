@@ -9,6 +9,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import java.io.ByteArrayOutputStream
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -30,6 +31,7 @@ import com.automindai.speech.SpeechEngineGateway
 import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import kotlin.math.sqrt
 
 /**
  * User-started microphone foreground service for voice conversations that must
@@ -46,6 +48,7 @@ class BackgroundVoiceConversationService : Service() {
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread(task, "AutoMindAI-BackgroundVoice").apply { isDaemon = true }
     }
+    private val gatewayRecorder = AndroidPcmAudioRecorder()
     private lateinit var settings: EncryptedAiSettings
     private lateinit var history: ConversationHistoryStore
     private lateinit var qwenTts: Qwen3TtsPlayback
@@ -56,6 +59,7 @@ class BackgroundVoiceConversationService : Service() {
     private var pendingSpeech: String? = null
     @Volatile private var active = false
     @Volatile private var awaitingReply = false
+    @Volatile private var gatewayCaptureActive = false
     private var recognitionFailures = 0
 
     private val restartRecognition = Runnable { startRecognition() }
@@ -107,8 +111,12 @@ class BackgroundVoiceConversationService : Service() {
             return START_NOT_STICKY
         }
 
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            rejectStart(startId, "Системный сервис распознавания речи Android недоступен.")
+        val systemSpeechAvailable = SpeechRecognizer.isRecognitionAvailable(this)
+        if (!systemSpeechAvailable && speechGatewayConfig() == null) {
+            rejectStart(
+                startId,
+                "Нет системного распознавания речи и не настроен HTTPS Faster-Whisper Speech Gateway."
+            )
             return START_NOT_STICKY
         }
 
@@ -134,8 +142,11 @@ class BackgroundVoiceConversationService : Service() {
         getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
             .putBoolean(KEY_ACTIVE, true)
             .apply()
-        initializeRecognizer()
-        updateNotification("Слушаю. Чтобы остановить, нажмите кнопку в уведомлении.")
+        if (systemSpeechAvailable) initializeRecognizer() else recognizer = null
+        updateNotification(
+            if (systemSpeechAvailable) "Слушаю через Android SpeechRecognizer."
+            else "Слушаю через Faster-Whisper Speech Gateway."
+        )
         main.post(restartRecognition)
         return START_NOT_STICKY
     }
@@ -165,9 +176,15 @@ class BackgroundVoiceConversationService : Service() {
                 it.setRecognitionListener(recognitionListener)
             }
         }.onFailure {
-            saveStatus("Не удалось создать системный распознаватель речи: ${it.message}")
-            stopSession()
-            stopSelf()
+            recognizer = null
+            if (speechGatewayConfig() != null) {
+                saveStatus("Android SpeechRecognizer недоступен; переключаюсь на Faster-Whisper.")
+                scheduleRecognitionRestart(300L)
+            } else {
+                saveStatus("Не удалось создать системный распознаватель речи: ${it.message}")
+                stopSession()
+                stopSelf()
+            }
         }
     }
 
@@ -195,7 +212,24 @@ class BackgroundVoiceConversationService : Service() {
                 scheduleRecognitionRestart(350L)
                 return
             }
+            if (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) {
+                if (speechGatewayConfig() != null) {
+                    recognizer?.let { runCatching { it.cancel() }; runCatching { it.destroy() } }
+                    recognizer = null
+                    saveStatus("Русский язык недоступен в Android SpeechRecognizer; переключаюсь на Faster-Whisper.")
+                    scheduleRecognitionRestart(300L)
+                    return
+                }
+            }
             recognitionFailures += 1
+            if (recognitionFailures >= 3 && speechGatewayConfig() != null) {
+                recognizer?.let { runCatching { it.cancel() }; runCatching { it.destroy() } }
+                recognizer = null
+                saveStatus("Android SpeechRecognizer не отвечает; переключаюсь на Faster-Whisper.")
+                scheduleRecognitionRestart(300L)
+                return
+            }
             if (recognitionFailures >= MAX_RECOGNITION_FAILURES) {
                 saveStatus("Системный распознаватель многократно завершался с ошибкой. Голосовой режим остановлен.")
                 stopSession()
@@ -382,7 +416,8 @@ class BackgroundVoiceConversationService : Service() {
         }
         val speechRecognizer = recognizer
         if (speechRecognizer == null) {
-            initializeRecognizer()
+            if (SpeechRecognizer.isRecognitionAvailable(this)) initializeRecognizer()
+            else startGatewayCapture()
             return
         }
         val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -395,6 +430,125 @@ class BackgroundVoiceConversationService : Service() {
         }
         runCatching { speechRecognizer.startListening(request) }
             .onFailure { scheduleRecognitionRestart(1_000L) }
+    }
+
+    private fun speechGatewayConfig(): Pair<String, String>? {
+        val endpoint = runCatching { settings.readSpeechGatewayUrl() }.getOrDefault("")
+        val token = runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
+        if (token.isBlank() || SpeechEngineGateway.validateBaseUrl(endpoint) != null) return null
+        return endpoint to token
+    }
+
+    /**
+     * Fallback STT path for devices without a working Android SpeechRecognizer.
+     * PCM16LE is held in memory only and sent over HTTPS after speech plus a
+     * bounded silence interval, or at the recorder's 30-second hard limit.
+     */
+    private fun startGatewayCapture() {
+        if (!active || awaitingReply || gatewayCaptureActive) return
+        val (endpoint, token) = speechGatewayConfig() ?: run {
+            saveStatus("Faster-Whisper URL/token не настроены.")
+            updateNotification("Нет доступного сервиса распознавания речи.")
+            stopSession()
+            stopSelf()
+            return
+        }
+
+        val audio = ByteArrayOutputStream(AndroidPcmAudioRecorder.MAX_AUDIO_BYTES)
+        var speechDetected = false
+        var trailingSilenceBytes = 0
+        gatewayCaptureActive = true
+        val started = gatewayRecorder.start(
+            onChunk = { chunk ->
+                audio.write(chunk)
+                val rms = pcmRms(chunk)
+                if (rms >= SPEECH_RMS_THRESHOLD) {
+                    speechDetected = true
+                    trailingSilenceBytes = 0
+                } else if (speechDetected) {
+                    trailingSilenceBytes += chunk.size
+                    if (trailingSilenceBytes >= TRAILING_SILENCE_BYTES) {
+                        gatewayRecorder.stop()
+                    }
+                }
+            },
+            onComplete = { totalBytes ->
+                gatewayCaptureActive = false
+                val pcm = audio.toByteArray()
+                if (!active) {
+                    pcm.fill(0)
+                    return@start
+                }
+                if (totalBytes <= 0 || pcm.isEmpty()) {
+                    pcm.fill(0)
+                    scheduleRecognitionRestart(350L)
+                    return@start
+                }
+                updateNotification("Аудио записано. Распознаю речь через Faster-Whisper…")
+                try {
+                    worker.execute {
+                        val transcript = runCatching {
+                            SpeechEngineGateway(endpoint, token).use { it.transcribePcm16(pcm) }
+                        }
+                        pcm.fill(0)
+                        main.post {
+                            if (!active) return@post
+                            transcript.fold(
+                                { text ->
+                                    recognitionFailures = 0
+                                    awaitingReply = true
+                                    updateNotification("Речь распознана. Формирую ответ…")
+                                    processTurn(text.take(ConversationPrompt.MAX_CURRENT_TEXT_CHARS))
+                                },
+                                { error ->
+                                    saveStatus("Faster-Whisper: ${error.message ?: error.javaClass.simpleName}")
+                                    updateNotification("Не удалось распознать фразу. Продолжаю слушать.")
+                                    scheduleRecognitionRestart(700L)
+                                }
+                            )
+                        }
+                    }
+                } catch (_: RejectedExecutionException) {
+                    pcm.fill(0)
+                    updateNotification("Очередь распознавания занята. Продолжаю слушать.")
+                    scheduleRecognitionRestart(700L)
+                }
+            },
+            onCancelled = {
+                gatewayCaptureActive = false
+                if (active) scheduleRecognitionRestart(500L)
+            },
+            onError = { error ->
+                gatewayCaptureActive = false
+                if (active) {
+                    saveStatus("Faster-Whisper запись: ${error.take(240)}")
+                    updateNotification("Ошибка микрофона. Повторяю запуск…")
+                    scheduleRecognitionRestart(1_000L)
+                }
+            }
+        )
+        if (!started) {
+            gatewayCaptureActive = false
+            updateNotification("Не удалось запустить PCM-запись. Повторяю…")
+            scheduleRecognitionRestart(1_000L)
+        } else {
+            updateNotification("Слушаю через Faster-Whisper. Максимальная длительность фразы — 30 секунд.")
+        }
+    }
+
+    private fun pcmRms(pcm: ByteArray): Int {
+        var energy = 0L
+        var samples = 0
+        var index = 0
+        while (index + 1 < pcm.size) {
+            val value = (pcm[index].toInt() and 0xff) or (pcm[index + 1].toInt() shl 8)
+            val sample = value.toShort().toInt()
+            energy += sample.toLong() * sample.toLong()
+            samples += 1
+            index += 2
+        }
+        if (samples == 0) return 0
+        return sqrt(energy.toDouble() / samples).toInt()
     }
 
     private fun scheduleRecognitionRestart(delayMs: Long) {
@@ -414,6 +568,8 @@ class BackgroundVoiceConversationService : Service() {
             runCatching { it.destroy() }
         }
         recognizer = null
+        gatewayCaptureActive = false
+        gatewayRecorder.cancel()
         qwenTts.stop()
         runCatching { androidTts?.stop() }
         pendingSpeech = null
@@ -488,6 +644,7 @@ class BackgroundVoiceConversationService : Service() {
     override fun onDestroy() {
         stopSession()
         worker.shutdownNow()
+        gatewayRecorder.close()
         runCatching { recognizer?.destroy() }
         recognizer = null
         runCatching { qwenTts.close() }
@@ -510,6 +667,8 @@ class BackgroundVoiceConversationService : Service() {
         private const val REQUEST_STOP_SERVICE = 8403
         private const val TTS_UTTERANCE_ID = "automindai_background_voice_response"
         private const val MAX_RECOGNITION_FAILURES = 8
+        private const val SPEECH_RMS_THRESHOLD = 500
+        private const val TRAILING_SILENCE_BYTES = 48_000
         @Volatile private var runningInstance = false
 
         fun isRunning(context: Context): Boolean =
