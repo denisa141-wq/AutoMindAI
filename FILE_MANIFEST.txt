@@ -198,6 +198,7 @@ android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage18-qwen-presen
 android/app/src/main/java/com/automindai/SpeechText.java
 android/app/src/main/java/com/automindai/VoiceOutput.java
 android/app/src/main/java/com/automindai/ai/AndroidLocalModelPolicy.kt
+android/app/src/main/java/com/automindai/ai/ConversationHistoryCodec.kt
 android/app/src/main/java/com/automindai/ai/ConversationPrompt.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt.pre-stage15-integrity-fix.bak
@@ -269,6 +270,7 @@ android/app/src/test/java/com/automindai/DeviceFederationReconnectPolicyTest.kt
 android/app/src/test/java/com/automindai/LocalGatewayDiscoveryTest.kt
 android/app/src/test/java/com/automindai/SpeechTextTest.java
 android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
+android/app/src/test/java/com/automindai/ai/ConversationHistoryCodecTest.kt
 android/app/src/test/java/com/automindai/ai/ConversationPromptTest.kt
 android/app/src/test/java/com/automindai/ai/EmbeddedLocalModelManagerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
@@ -1187,6 +1189,7 @@ tests/test_android_avatar_presentation_contract.py
 tests/test_android_avatar_relay_contract.py
 tests/test_android_bevy_mhr_preview_contract.py
 tests/test_android_build_contract.py
+tests/test_android_chat_history_contract.py
 tests/test_android_gradle_artifact_provenance_contract.py
 tests/test_android_network_pairing_form_contract.py
 tests/test_android_qml_theme_parity.py
