@@ -19,7 +19,7 @@ Copy `.env.example` to a protected environment file and configure:
 - `AUTOMINDAI_CHAT_UPSTREAM_KEY`: provider credential; never put it in Android settings or source control.
 - `AUTOMINDAI_CHAT_UPSTREAM_MODEL`: exact model identifier accepted by the selected provider endpoint.
 
-The upstream must use HTTPS. HTTP is accepted only for an explicitly enabled loopback development endpoint. Redirects are disabled so provider credentials cannot be forwarded to another host. Request/response size, token count and timeout are bounded. Upstream error bodies are not returned to clients.
+The upstream must use HTTPS. HTTP is accepted only for an explicitly enabled loopback development endpoint. Redirects are disabled so provider credentials cannot be forwarded to another host. Inbound JSON bodies are capped at 256 KiB; request/response size, token count and timeout are bounded. Upstream error bodies are not returned to clients.
 
 ## Run
 
