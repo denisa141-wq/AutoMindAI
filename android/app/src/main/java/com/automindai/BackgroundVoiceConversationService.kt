@@ -8,7 +8,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
@@ -95,9 +94,20 @@ class BackgroundVoiceConversationService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            saveStatus("Системный сервис распознавания речи Android недоступен.")
+        try {
+            startForegroundWithMicrophoneType(buildNotification("Проверяю распознавание речи и подключения…"))
+        } catch (error: SecurityException) {
+            saveStatus("Android запретил запуск фонового микрофона: ${error.message ?: "проверьте разрешения"}")
             stopSelf(startId)
+            return START_NOT_STICKY
+        } catch (error: RuntimeException) {
+            saveStatus("Не удалось запустить foreground service: ${error.message ?: error.javaClass.simpleName}")
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            rejectStart(startId, "Системный сервис распознавания речи Android недоступен.")
             return START_NOT_STICKY
         }
 
@@ -109,27 +119,16 @@ class BackgroundVoiceConversationService : Service() {
         if (!BackgroundVoiceProviderPolicy.hasConfiguredProvider(
                 cloudUrl, cloudModel, cloudKey, localUrl, localModel
             )) {
-            saveStatus(
+            rejectStart(
+                startId,
                 "Фоновый голос требует настроенного облачного API или локального OpenAI-совместимого сервера. " +
                     "Встроенная GGUF-модель пока работает в основном экране."
             )
-            stopSelf(startId)
-            return START_NOT_STICKY
-        }
-
-        try {
-            startForegroundWithMicrophoneType(buildNotification("Подготовка голосового режима…"))
-        } catch (error: SecurityException) {
-            saveStatus("Android запретил запуск фонового микрофона: ${error.message ?: "проверьте разрешения"}")
-            stopSelf(startId)
-            return START_NOT_STICKY
-        } catch (error: RuntimeException) {
-            saveStatus("Не удалось запустить foreground service: ${error.message ?: error.javaClass.simpleName}")
-            stopSelf(startId)
             return START_NOT_STICKY
         }
 
         active = true
+        runningInstance = true
         saveStatus("Фоновый голосовой режим запущен.")
         getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
             .putBoolean(KEY_ACTIVE, true)
@@ -138,6 +137,12 @@ class BackgroundVoiceConversationService : Service() {
         updateNotification("Слушаю. Чтобы остановить, нажмите кнопку в уведомлении.")
         main.post(restartRecognition)
         return START_NOT_STICKY
+    }
+
+    private fun rejectStart(startId: Int, status: String) {
+        saveStatus(status)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf(startId)
     }
 
     private fun startForegroundWithMicrophoneType(notification: Notification) {
@@ -247,6 +252,10 @@ class BackgroundVoiceConversationService : Service() {
                             pendingSpeech = null
                             speakWithAndroidTts(it)
                         }
+                    } else if (pendingSpeech != null) {
+                        pendingSpeech = null
+                        updateNotification("Русский Android TTS недоступен; продолжаю прослушивание.")
+                        finishPlayback()
                     }
                 }
             }
@@ -381,6 +390,7 @@ class BackgroundVoiceConversationService : Service() {
     private fun stopSession() {
         if (!active) return
         active = false
+        runningInstance = false
         awaitingReply = false
         main.removeCallbacks(restartRecognition)
         recognizer?.let {
@@ -484,9 +494,10 @@ class BackgroundVoiceConversationService : Service() {
         private const val REQUEST_STOP_SERVICE = 8403
         private const val TTS_UTTERANCE_ID = "automindai_background_voice_response"
         private const val MAX_RECOGNITION_FAILURES = 8
+        @Volatile private var runningInstance = false
 
         fun isRunning(context: Context): Boolean =
-            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            runningInstance && context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
                 .getBoolean(KEY_ACTIVE, false)
 
         fun lastStatus(context: Context): String =
