@@ -25,11 +25,26 @@ def test_preflight_checks_declared_gateway_dependencies_only(monkeypatch):
 
 
 def test_preflight_does_not_confuse_installed_trl_with_usable_dpo_api(monkeypatch):
+    import sys
+    import types
     import training_engine.preflight as preflight
 
     original_find_spec = preflight.importlib.util.find_spec
-    monkeypatch.setattr(preflight.importlib.util, "find_spec",
-                        lambda name: object() if name == "bitsandbytes" else original_find_spec(name))
+    available_packages = {
+        "fastapi", "uvicorn", "pydantic", "filelock", "httpx",
+        "torch", "transformers", "peft", "trl", "accelerate",
+        "datasets", "bitsandbytes", "safetensors",
+    }
+    monkeypatch.setattr(
+        preflight.importlib.util,
+        "find_spec",
+        lambda name: object() if name in available_packages else original_find_spec(name),
+    )
+    fake_torch = types.ModuleType("torch")
+    fake_torch.__version__ = "test"
+    fake_torch.version = types.SimpleNamespace(cuda=None)
+    fake_torch.cuda = types.SimpleNamespace(is_available=lambda: False)
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
     monkeypatch.setattr(preflight, "_check_dpo_api",
                         lambda: (False, "RuntimeError: incompatible optional dependency"))
     report = preflight.collect_report()
