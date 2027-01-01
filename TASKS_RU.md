@@ -25,7 +25,7 @@
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | На проверке | PR #547 | Документационные файлы добавлены, PR mergeable |
 | AM-020 | Tests | Выполнить основной Python suite на актуальном main | P1 | В работе | main c9ddc7a | На main 874 passed / 2 stale contract failures; PR #560 исправляет |
 | AM-021 | Tests | Выполнить Memory/Speech Gateway unit suites | P1 | Готова | main | Memory 34/34, Speech 9/9 passed; live runtime остаётся открытым |
-| AM-022 | Android | Устранить voice UI lint regressions и добавить legacy backup rules | P1 | На проверке | PR #560 | 141 warnings против 159 на main, 0 errors; CI ожидает |
+| AM-022 | Android | Устранить voice UI lint regressions и добавить legacy backup rules | P1 | На проверке | PR #560 | Candidate APK registry validation passed; 141 warnings против 159 на main, 0 errors; CI ожидает |
 | AM-023 | Android | Выполнить connectedDebugAndroidTest на совместимом runner | P0 | На проверке | PR #560 | Instrumentation APK собран; локальный emulator не загрузился без KVM; GitHub CI ожидает |
 | AM-024 | Android | Проверить установку и реальный голосовой/аватарный E2E на физическом устройстве | P0 | Заблокирована | — | Требуется Android с микрофоном, аудиовыходом и GPU |
 
