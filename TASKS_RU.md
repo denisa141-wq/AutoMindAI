@@ -16,15 +16,17 @@
 | AM-008 | Avatar | Проверить Filament MHR загрузку, morph targets, lifecycle и thermal throttling | P0 | На проверке | PR #539 | Нужны Android APK/instrumentation и устройство с GPU |
 | AM-009 | Avatar | Подключить реальные phoneme/viseme timestamps к lip-sync | P1 | Открыта | — | Сейчас есть ограниченный morph/speech envelope; точный lip-sync не подтверждён |
 | AM-010 | Avatar | Проверить Bevy preview и его интеграцию с общим состоянием | P1 | Открыта | — | Bevy остаётся экспериментальным отдельным экраном |
-| AM-011 | DevAgent | Сверить локальные 3 commit с актуальным GitHub main и подготовить безопасный перенос | P1 | Заблокирована | AutoMindAI-DevAgent | Приватный git fetch из Termalin не авторизован; GitHub main новее локального origin |
+| AM-011 | DevAgent | Сверить локальные 3 commit с актуальным GitHub main и подготовить безопасный перенос | P1 | Заблокирована | AutoMindAI-DevAgent | Локальная CMake build и CTest 26/26 passed; приватный git fetch не авторизован, удалённая ветка содержит более новые похожие изменения |
 | AM-012 | DevAgent | Продолжить runtime Rust Evolution audit pipeline | P1 | Открыта | Issue #54 | Сначала read-only audit, source mutation остаётся gated |
-| AM-013 | Backend | Подготовить среду для Speech Gateway и проверить health/auth/STT/TTS | P1 | Заблокирована | — | На текущем Termalin host не обнаружены Docker и нужные runtime tools/services |
-| AM-014 | Memory | Проверить PostgreSQL, Qdrant, outbox retries, reconciliation и retrieval | P1 | Заблокирована | — | Реальное развёртывание/доступность не подтверждены |
+| AM-013 | Backend | Подготовить среду для Speech Gateway и проверить health/auth/STT/TTS | P1 | Заблокирована | — | Unit suite 9/9 passed; на Termalin нет Docker и runtime service, реальный STT/TTS не запущен |
+| AM-014 | Memory | Проверить PostgreSQL, Qdrant, outbox retries, reconciliation и retrieval | P1 | Заблокирована | — | Unit suite 34/34 passed; PostgreSQL/Qdrant runtime не подтверждён |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | — | Нужны доступные backend services |
 | AM-016 | Integration | Согласовать версии Android, Speech, Memory, Avatar Relay и DevAgent contracts | P1 | Открыта | — | После runtime проверки сервисов |
-| AM-017 | GitHub | Дождаться CI PR #539 и закрыть найденные regressions | P0 | На проверке | PR #539 | Не сливать до зелёных обязательных checks |
+| AM-017 | GitHub | Дождаться CI PR #539 и закрыть найденные regressions | P0 | На проверке | PR #539 | Android APK, instrumentation, avatar contract, Qt и MHR jobs в очереди; не сливать до зелёных checks |
 | AM-018 | Server | Сохранить резервные копии и не терять незакоммиченные изменения | P0 | В работе | Termalin recovery-snapshots | Snapshot patch/archive созданы; исходные рабочие деревья не очищены |
 | AM-019 | Docs | Добавить актуальные PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | На проверке | PR #547 | Документационные файлы добавлены; ждут CI/review |
+| AM-020 | Tests | Выполнить основной Python suite на чистом main worktree | P1 | Готова | main ff4bd5a | 865 passed, 1 warning, 128 subtests passed |
+| AM-021 | Tests | Выполнить Memory/Speech Gateway unit suites | P1 | Готова | main ff4bd5a | Memory 34/34, Speech 9/9 passed; runtime integration остаётся открытой |
 
 ## Правила ведения
 
