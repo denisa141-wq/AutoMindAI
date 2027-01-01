@@ -14,11 +14,13 @@ class QwenChatPromptTest {
     }
 
     @Test
-    fun retainsAutoMindAiAutomotiveExpertiseAlongsideGeneralChat() {
-        val prompt = QwenChatPrompt.format("Привет")
-        assertTrue(prompt.contains("автомобильной диагностике"))
-        assertTrue(prompt.contains("подтверждённые измерения"))
-        assertTrue(prompt.contains("Помогай и по другим темам"))
+    fun localQwenPromptUsesGeneralPurposeAssistantWithoutAutomotiveSpecialization() {
+        val prompt = QwenChatPrompt.format("Привет").lowercase()
+        assertTrue(prompt.contains("универсальный"))
+        assertFalse(prompt.contains("автомобиль"))
+        assertFalse(prompt.contains("двигател"))
+        assertFalse(prompt.contains("ecu"))
+        assertTrue(prompt.contains("если данных недостаточно"))
     }
 
     @Test

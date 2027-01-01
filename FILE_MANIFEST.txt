@@ -169,6 +169,7 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.c
 android/BUILDING.md
 android/app/build.gradle.kts
 android/app/src/androidTest/java/com/automindai/MainActivitySmokeTest.kt
+android/app/src/androidTest/java/com/automindai/ai/ConversationHistoryStoreInstrumentedTest.kt
 android/app/src/androidTest/java/com/automindai/knowledge/KnowledgeNoteDeleteTransactionTest.kt
 android/app/src/main/AndroidManifest.xml
 android/app/src/main/assets/avatar/mhr_mobile_lod3.glb
@@ -202,6 +203,7 @@ android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage18-qwen-presen
 android/app/src/main/java/com/automindai/SpeechText.java
 android/app/src/main/java/com/automindai/VoiceOutput.java
 android/app/src/main/java/com/automindai/ai/AndroidLocalModelPolicy.kt
+android/app/src/main/java/com/automindai/ai/ConversationHistoryStore.kt
 android/app/src/main/java/com/automindai/ai/ConversationPrompt.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt
 android/app/src/main/java/com/automindai/ai/EmbeddedLlamaRuntime.kt.pre-stage15-integrity-fix.bak
@@ -271,6 +273,7 @@ android/app/src/test/java/com/automindai/DeviceFederationReconnectPolicyTest.kt
 android/app/src/test/java/com/automindai/LocalGatewayDiscoveryTest.kt
 android/app/src/test/java/com/automindai/SpeechTextTest.java
 android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
+android/app/src/test/java/com/automindai/ai/ConversationHistoryPolicyTest.kt
 android/app/src/test/java/com/automindai/ai/ConversationPromptTest.kt
 android/app/src/test/java/com/automindai/ai/EmbeddedLocalModelManagerTest.kt
 android/app/src/test/java/com/automindai/ai/FailoverChatClientTest.kt
@@ -521,6 +524,7 @@ docs/ANDROID_BRANCH_RECONCILIATION_2026-12-26.md
 docs/ANDROID_BRIDGE_PLAN_RU.md
 docs/ANDROID_BUILD_RECONCILIATION_2027-01-01_RU.md
 docs/ANDROID_CHAT_VOICE_AND_AVATAR_RU.md
+docs/ANDROID_CHAT_WEBSOCKET_AUTH_RU.md
 docs/ANDROID_COMPATIBILITY.md
 docs/ANDROID_EMBEDDED_LLAMA_CPP.md
 docs/ANDROID_FILE_INTEGRITY.md
@@ -528,6 +532,7 @@ docs/ANDROID_HARDWARE_TELEMETRY.md
 docs/ANDROID_NAVIGATION_ROLLBACK_2026-12-26.md
 docs/ANDROID_PRIMARY_HOME_ARCHITECTURE_RU.md
 docs/ANDROID_PROGRESS_2026-12-26.md
+docs/ANDROID_PROGRESS_2027-01-01_RU.md
 docs/ANDROID_QWEN3_MIGRATION_GATE_RU.md
 docs/ANDROID_RUNTIME_PROFILE.md
 docs/ANDROID_TTS_HARDENING.md

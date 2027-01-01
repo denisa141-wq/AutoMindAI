@@ -8,6 +8,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Optional remote Qwen3-TTS playback.
@@ -23,6 +24,7 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
         Thread(task, "AutoMindAI-Qwen3TTS").apply { isDaemon = true }
     }
     private val generation = AtomicLong(0)
+    private val activeGateway = AtomicReference<SpeechEngineGateway?>(null)
     private val lock = Any()
     private var player: MediaPlayer? = null
     private var audioFile: File? = null
@@ -38,11 +40,28 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     ) {
         if (closed || text.isBlank()) return
         val requestId = generation.incrementAndGet()
+        activeGateway.getAndSet(null)?.close()
         stopCurrent()
         try {
             worker.execute {
-                val result = runCatching {
-                    SpeechEngineGateway(baseUrl, token).use { it.synthesize(text) }
+                if (closed || generation.get() != requestId) return@execute
+                val gateway = runCatching { SpeechEngineGateway(baseUrl, token) }.getOrNull()
+                val result = if (gateway == null) {
+                    Result.failure<SpeechEngineGateway.SpeechResult>(IllegalStateException("Не удалось создать Speech Gateway"))
+                } else if (closed || generation.get() != requestId) {
+                    gateway.close()
+                    return@execute
+                } else {
+                    activeGateway.set(gateway)
+                    if (closed || generation.get() != requestId) {
+                        activeGateway.compareAndSet(gateway, null)
+                        gateway.close()
+                        return@execute
+                    }
+                    runCatching { gateway.synthesize(text) }.also {
+                        activeGateway.compareAndSet(gateway, null)
+                        gateway.close()
+                    }
                 }
                 if (closed || generation.get() != requestId) return@execute
                 result.fold(
@@ -93,6 +112,7 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     fun stop() {
         if (closed) return
         generation.incrementAndGet()
+        activeGateway.getAndSet(null)?.close()
         main.post {
             if (!closed) stopCurrent()
         }
@@ -173,6 +193,7 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
         if (closed) return
         closed = true
         generation.incrementAndGet()
+        activeGateway.getAndSet(null)?.close()
         stopCurrent()
         worker.shutdownNow()
     }

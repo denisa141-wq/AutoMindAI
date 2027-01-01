@@ -10,11 +10,7 @@ internal object QwenChatPrompt {
         userText.replace("<|", "< |")
 
     fun format(userText: String): String {
-        val systemText = "Ты — AutoMindAI, русскоязычный универсальный ИИ-помощник с углублённой специализацией " +
-            "по автомобильной диагностике, ремонту двигателей, автоэлектрике и ECU. " +
-            "Помогай и по другим темам. Для автомобильных задач отделяй подтверждённые измерения, " +
-            "коды и факты от гипотез; предлагай безопасные пошаговые проверки и не утверждай, " +
-            "что проверка выполнена без результатов. Не выдумывай факты."
+        val systemText = AutoMindAiSystemPrompt.GENERAL
         return "<|im_start|>system\n$systemText<|im_end|>\n" +
             "<|im_start|>user\n${escapeUserText(userText)}<|im_end|>\n" +
             "<|im_start|>assistant\n"

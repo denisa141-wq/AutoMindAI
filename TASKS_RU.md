@@ -1,25 +1,27 @@
-# AutoMindAI — задачи и приоритеты
+# AutoMindAI — общий список задач
 
-## Backend / ИИ
+Обновлено: 2027-01-01. Статус `Готова` означает завершённую проверку указанного объёма, а не обязательно production readiness.
 
-- [x] Добавить отдельный CI workflow для серверных gateway.
-- [x] Убрать обязательную загрузку Sentence Transformers при импорте Memory Gateway.
-- [x] Реализовать Chat Gateway с серверным хранением upstream API key.
-- [x] Добавить тесты авторизации, валидации, проксирования, лимитов, ошибок и timeout.
-- [x] Опубликовать Chat Gateway PR #553; дождаться результатов GitHub Actions.
-- [ ] Проверить Chat Gateway с реальным OpenAI-compatible provider и тестовым ключом, не помещая ключ в Git.
-- [ ] Развернуть PostgreSQL и Qdrant на подтверждённом сервере, проверить миграции, outbox и backup/restore.
-- [ ] Развернуть Speech Gateway на совместимом hardware; проверить реальные Whisper STT и Qwen3-TTS inference.
-- [ ] Подключить Android к публичным HTTPS endpoints и выполнить end-to-end тест текста/голоса.
+| ID | Направление | Задача | Приоритет | Статус | Критерий завершения / следующий шаг |
+|---|---|---|---|---|---|
+| AM-001 | APK / Android | Интегрировать voice, general chat, history и WSS auth поверх актуального main | P0 | В работе | Новый branch/PR от main d736704; 208 unit tests и 16 avatar contract tests прошли локально; повторить APK/instrumentation и GitHub CI на опубликованном head |
+| AM-002 | APK | Собрать воспроизводимый debug/release APK | P0 | Частично готова | Debug APK и AndroidTest APK собраны на #558, подпись v2 проверена; требуется финальная сборка на итоговом head, connected instrumentation и физическое устройство |
+| AM-003 | Chat | Текстовый общий AI chat и история | P0 | В работе | Shared general prompt и SQLite history в интеграционной ветке; проверить live provider, восстановление истории и Chat Gateway endpoint на устройстве |
+| AM-004 | Voice | Сквозной микрофон → STT → AI → TTS → playback | P0 | В работе | Код Android STT/TTS fallback есть; нужны production HTTPS Speech Gateway, credentials/models и успешная проверка физического микрофона/динамика |
+| AM-005 | Avatar | Согласовать 2D/3D avatar state и renderer lifecycle | P1 | На проверке | 16/16 Python avatar contract tests; нужен visual/device/GPU smoke |
+| AM-006 | Avatar | Подключить точные production phoneme/viseme timestamps | P1 | Открыта | Передать реальные timing/alignment от TTS к 2D/3D mouth channels; не подменять waveform envelope точной phoneme sync |
+| AM-007 | WebSocket | Реальный server-side WSS endpoint, identity, token validation/revocation | P1 | Заблокирована | Android-клиент реализован в кандидате; требуется совместимый Gateway endpoint и end-to-end auth тест |
+| AM-008 | Backend | Chat Gateway | P1 | Готова (код/тесты) | PR #553 слит; 65 локальных gateway tests passed; следующий шаг — production HTTPS deployment и реальный provider test |
+| AM-009 | Backend | Speech/Memory runtime, PostgreSQL, Qdrant, persistence | P0 | Заблокирована | На доступном DSW runtime сервисов нет; требуется постоянный хост, secrets, volumes, health/readiness и restore drill |
+| AM-010 | Learning | Holdout leakage, DPO runtime readiness, training preflight | P1 | Готова (код/локальные тесты) | PR #554 слит; актуальный main: 71 passed + 5 subtests; затем мониторить dataset/reproducibility и real training run |
+| AM-011 | DevAgent | Candidate Snapshot/Patch Verifier | P1 | Готова (базовый PR) | DevAgent PR #98 слит, Linux/Windows checks passed; требуется end-to-end integration с актуальным main |
+| AM-012 | Background voice | Служба микрофона в фоне / Android foreground service | P2 | Открыта | PR #559 закрыт без merge как устаревшая stacked ветка; повторно перебазировать и проверить permissions, notification Stop и single AudioRecord owner |
+| AM-013 | Infrastructure | Активировать Termalin backup и проверить restore | P0 | Заблокирована | Draft требует подтверждения владельца; после активации выполнить архив + restore drill |
+| AM-014 | Release | Выполнить физический device acceptance и подготовить release APK | P0 | Открыта | Установка, permissions, chat, voice, history, avatar, crash-free restart и подпись на финальном commit |
 
-## Android / аватары
-
-- [ ] Сверить текущие GitHub CI APK и avatar-contract результаты после завершения workflow.
-- [ ] Проверить полный сценарий: микрофон → STT → Chat Gateway → TTS → playback → lip sync.
-- [ ] Проверить 2D и 3D avatar lifecycle и синхронизацию речи.
-
-## Безопасность и эксплуатация
-
-- [ ] Подготовить TLS reverse proxy и отдельные секреты для каждого gateway.
-- [ ] Настроить мониторинг, автоперезапуск, резервное копирование и проверку восстановления.
-- [ ] Не включать автомобильную диагностику до отдельного решения о возобновлении этого направления.
+## Правила интеграции
+- Сливать только актуальный PR head без конфликтов и после успешных обязательных CI checks; повторно читать main и PR перед merge.
+- Сохранять исходные ветки и локальные worktree; не выполнять destructive reset/clean.
+- Секреты и production `.env` не помещать в GitHub; provider API key хранить только в server-side secret store.
+- Не считать mock tests или собранный instrumentation APK доказательством live runtime/device readiness.
+- Автомобильную диагностику не разрабатывать в текущем этапе.
