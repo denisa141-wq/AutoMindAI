@@ -101,7 +101,7 @@ Scheduler::Scheduler(std::filesystem::path file):persistence_file_(std::move(fil
 void Scheduler::queue_locked(const ScheduledTask& t){ready_.push({t.priority,t.sequence,t.id});}
 bool Scheduler::enqueue(ScheduledTask task){
  if (!valid_task_id(task.id) || !valid_task_payload(task.payload) ||
-     !valid_priority(task.priority)) {
+     !valid_priority(task.priority) || task.not_before_unix_ms < 0) {
   return false;
  }
  std::lock_guard lock(mutex_);
@@ -110,7 +110,7 @@ bool Scheduler::enqueue(ScheduledTask task){
   return false;
  }
  const auto previous_next_sequence=next_sequence_;
- task.state=TaskState::Pending;task.sequence=next_sequence_++;task.attempts=0;task.not_before_unix_ms=0;
+ task.state=TaskState::Pending;task.sequence=next_sequence_++;task.attempts=0;
  auto [it,inserted]=tasks_.emplace(task.id,std::move(task));
  if(!inserted){next_sequence_=previous_next_sequence;return false;}
  if(!save_locked()){
