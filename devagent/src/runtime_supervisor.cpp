@@ -271,11 +271,12 @@ bool RuntimeSupervisor::enqueue(ScheduledTask task) {
     }
 
     // RuntimeControl clients may retry after a response is lost even though the
-    // scheduler committed the original request. Treat an identical task as an
-    // already accepted operation; never reinterpret an id collision as success.
+    // scheduler committed the original request. A replay is acknowledged only
+    // when every caller-controlled submission field still matches.
     if (const auto existing = instance_->scheduler->find(task.id)) {
         return existing->payload == task.payload &&
-               existing->priority == task.priority;
+               existing->priority == task.priority &&
+               existing->not_before_unix_ms == task.not_before_unix_ms;
     }
     return instance_->scheduler->enqueue(std::move(task));
 }
