@@ -18,6 +18,17 @@ def _finite_positive_number(value, name, maximum=None):
         raise ValueError(f"{name} must be finite, positive{bound}")
 
 
+def _device_precision_options(torch_module):
+    """Select explicit CPU/GPU and precision flags for Transformers 5 TrainingArguments."""
+    cuda_available = bool(torch_module.cuda.is_available())
+    bf16_available = bool(cuda_available and torch_module.cuda.is_bf16_supported())
+    return {
+        "use_cpu": not cuda_available,
+        "fp16": bool(cuda_available and not bf16_available),
+        "bf16": bf16_available,
+    }
+
+
 def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5-0.5B-Instruct",
               beta=0.1, epochs=1, lr=5e-5, lora_r=16):
     # Reject invalid configuration before importing heavyweight ML dependencies.
@@ -50,9 +61,12 @@ def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5-
         {"tokenizer": tokenizer} if "tokenizer" in parameters else None)
     if tokenizer_arg is None:
         raise RuntimeError("installed TRL DPOTrainer API is unsupported")
+    # Transformers 5 requires an explicit CPU selection on CPU-only hosts.
+    # Preserve mixed precision only when an actual CUDA device supports it.
     config = DPOConfig(output_dir=str(output_dir), beta=beta, per_device_train_batch_size=1,
         gradient_accumulation_steps=4, num_train_epochs=epochs, learning_rate=lr,
-        logging_steps=5, save_strategy="no", report_to="none", remove_unused_columns=False)
+        logging_steps=5, save_strategy="no", report_to="none", remove_unused_columns=False,
+        **_device_precision_options(torch))
     trainer = DPOTrainer(model=model, args=config, train_dataset=dataset, **tokenizer_arg)
     result = trainer.train()
     loss = float(result.training_loss)

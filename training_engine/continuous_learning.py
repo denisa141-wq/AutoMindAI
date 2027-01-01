@@ -2,6 +2,7 @@
 import argparse, hashlib, json, math, time
 from pathlib import Path
 from training_engine.data.builder import validate_synthetic_manifest
+from training_engine.data.leakage import assert_no_prompt_overlap
 from training_engine.eval.evaluator import evaluate
 from training_engine.trainers.sft_trainer import train_lora
 from training_engine.registry.checkpoint_manager import CheckpointManager
@@ -19,11 +20,8 @@ def run_cycle(training_file: Path, holdout_file: Path, model_id: str,
     validate_synthetic_manifest(holdout_file, "sft")
     if hashlib.sha256(training_file.read_bytes()).digest() == hashlib.sha256(holdout_file.read_bytes()).digest():
         raise RuntimeError("training and holdout datasets must be independent")
-    training_rows = [json.loads(line) for line in training_file.read_text(encoding="utf-8").splitlines() if line.strip()]
     holdout = [json.loads(line) for line in holdout_file.read_text(encoding="utf-8").splitlines() if line.strip()]
-    if {(row["input"], row["output"]) for row in training_rows}.intersection(
-            (row["input"], row["output"]) for row in holdout):
-        raise RuntimeError("training and holdout contain overlapping synthetic samples")
+    assert_no_prompt_overlap(training_file, holdout, training_prompt_key="input")
     # Evaluator owns response-only tokenization and requires structured SFT rows.
     baseline = evaluate(model_id, None, holdout)
     adapter = train_lora(str(training_file), str(output / f"run_{int(time.time())}"), use_qlora, model_id)

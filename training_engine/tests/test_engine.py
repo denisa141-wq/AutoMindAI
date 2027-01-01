@@ -520,3 +520,185 @@ def test_train_request_accepts_only_rooted_local_model_directories(monkeypatch, 
             "mode":"sft", "dataset_path":str(tmp_path / "train.jsonl"),
             "base_model":str(outside), "use_qlora":False
         })
+
+
+def test_sft_holdout_rejects_same_prompt_with_a_different_answer(tmp_path):
+    from training_engine.data.leakage import assert_no_prompt_overlap
+
+    training = tmp_path / "train.jsonl"
+    training.write_text(json.dumps({
+        "instruction": "system",
+        "input": "  What is the correct torque? ",
+        "output": "Answer A",
+    }) + "\n", encoding="utf-8")
+    holdout = [{
+        "instruction": "system",
+        "input": "WHAT   IS THE CORRECT TORQUE?",
+        "output": "Answer B",
+    }]
+    with pytest.raises(ValueError, match="overlapping prompt"):
+        assert_no_prompt_overlap(training, holdout, training_prompt_key="input")
+
+
+def test_dpo_holdout_rejects_prompt_overlap_with_sft_eval_input(tmp_path):
+    from training_engine.data.leakage import assert_no_prompt_overlap
+
+    training = tmp_path / "dpo.jsonl"
+    training.write_text(json.dumps({
+        "prompt": "Explain the simulated sensor value.",
+        "chosen": "A bounded explanation.",
+        "rejected": "An invented diagnosis.",
+    }) + "\n", encoding="utf-8")
+    holdout = [{
+        "instruction": "system",
+        "input": "  EXPLAIN   THE SIMULATED SENSOR VALUE. ",
+        "output": "A separate held-out response.",
+    }]
+    with pytest.raises(ValueError, match="overlapping prompt"):
+        assert_no_prompt_overlap(training, holdout, training_prompt_key="prompt")
+
+
+@pytest.mark.parametrize("mode", ["sft", "dpo"])
+def test_gateway_blocks_prompt_leakage_before_training(mode, monkeypatch, tmp_path, caplog):
+    import shutil
+    import training_engine.gateway.app as gateway
+
+    datasets = tmp_path / "datasets"
+    jobs = tmp_path / "jobs"
+    output = tmp_path / "output"
+    registry = tmp_path / "registry"
+    for directory in (datasets, jobs, output, registry):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    eval_path = DatasetBuilder(datasets)._write([{
+        "conversation_id": "1" * 32,
+        "instruction": "system",
+        "input": "Explain the simulated sensor value.",
+        "output": "Held-out explanation.",
+    }], "eval.jsonl", classification="synthetic",
+        source="agent_lightning_trajectory_export")
+
+    if mode == "sft":
+        source = DatasetBuilder(datasets)._write([{
+            "conversation_id": "2" * 32,
+            "instruction": "system",
+            "input": "  EXPLAIN THE SIMULATED SENSOR VALUE.  ",
+            "output": "A different answer must not bypass the holdout gate.",
+        }], "train.jsonl", classification="synthetic",
+            source="agent_lightning_trajectory_export")
+    else:
+        source = DPOBuilder(datasets).build([{
+            "prompt": "Explain the simulated sensor value.",
+            "chosen": "A bounded explanation.",
+            "rejected": "An invented diagnosis.",
+        }], "dpo.jsonl", classification="synthetic",
+            source="automindai_synthetic_dpo_factory")
+
+    job_id = "a" * 16
+    staged = jobs / f"{job_id}.dataset.jsonl"
+    shutil.copyfile(source, staged)
+    shutil.copyfile(Path(str(source) + ".manifest.json"),
+                    Path(str(staged) + ".manifest.json"))
+
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    monkeypatch.setattr(gateway, "JOBS", jobs)
+    monkeypatch.setattr(gateway, "OUTPUT", output)
+    monkeypatch.setattr(gateway, "REGISTRY", registry)
+    request = gateway.TrainRequest(mode=mode, dataset_path=str(staged))
+
+    gateway._run_job(job_id, request)
+
+    state = json.loads((jobs / f"{job_id}.json").read_text(encoding="utf-8"))
+    assert state["status"] == "failed"
+    assert "overlapping prompt" in caplog.text.lower()
+    assert not list(registry.glob("v*"))
+
+
+def test_splitter_keeps_duplicate_prompts_in_one_split(tmp_path):
+    rows = []
+    for index in range(6):
+        rows.append({
+            "conversation_id": f"{index + 1:032x}",
+            "instruction": "system",
+            "input": f"independent synthetic prompt {index}",
+            "output": f"synthetic answer {index}",
+        })
+    rows[0]["input"] = "What should the synthetic agent do?"
+    rows[4]["input"] = "  WHAT   SHOULD THE SYNTHETIC AGENT DO? "
+
+    source = DatasetBuilder(tmp_path / "source")._write(
+        rows, "all.jsonl", classification="synthetic",
+        source="agent_lightning_trajectory_export")
+    split_dir = tmp_path / "splits"
+    stats = split_jsonl(source, split_dir)
+    assert all(stats[name] > 0 for name in ("train", "validation", "test"))
+
+    assignments = {}
+    for split_name in ("train", "validation", "test"):
+        path = split_dir / f"{split_name}.jsonl"
+        for line in path.read_text(encoding="utf-8").splitlines():
+            row = json.loads(line)
+            assignments[row["conversation_id"]] = split_name
+
+    assert assignments[f"{1:032x}"] == assignments[f"{5:032x}"]
+
+
+def test_splitter_does_not_merge_distinct_instruction_only_rows(tmp_path):
+    rows = [{
+        "conversation_id": f"{index + 1:032x}",
+        "instruction": f"distinct system instruction {index}",
+        "input": "",
+        "output": f"synthetic answer {index}",
+    } for index in range(5)]
+    source = DatasetBuilder(tmp_path / "source")._write(
+        rows, "all.jsonl", classification="synthetic",
+        source="agent_lightning_trajectory_export")
+    stats = split_jsonl(source, tmp_path / "splits")
+    assert all(stats[name] > 0 for name in ("train", "validation", "test"))
+
+
+def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
+    from types import SimpleNamespace
+    from training_engine.trainers.dpo_trainer import _device_precision_options
+
+    cpu = SimpleNamespace(cuda=SimpleNamespace(
+        is_available=lambda: False,
+        is_bf16_supported=lambda: False,
+    ))
+    assert _device_precision_options(cpu) == {
+        "use_cpu": True, "fp16": False, "bf16": False
+    }
+
+    cuda_fp16 = SimpleNamespace(cuda=SimpleNamespace(
+        is_available=lambda: True,
+        is_bf16_supported=lambda: False,
+    ))
+    assert _device_precision_options(cuda_fp16) == {
+        "use_cpu": False, "fp16": True, "bf16": False
+    }
+
+    cuda_bf16 = SimpleNamespace(cuda=SimpleNamespace(
+        is_available=lambda: True,
+        is_bf16_supported=lambda: True,
+    ))
+    assert _device_precision_options(cuda_bf16) == {
+        "use_cpu": False, "fp16": False, "bf16": True
+    }
+
+
+def test_gateway_dpo_preflight_checks_trainer_import_not_only_package_presence(monkeypatch):
+    import builtins
+    import training_engine.gateway.app as gateway
+
+    original_import = builtins.__import__
+
+    def broken_trl_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "trl":
+            raise RuntimeError("simulated TRL optional import incompatibility")
+        return original_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", broken_trl_import)
+    ready, reason = gateway._ml_ready(False, "dpo")
+    assert not ready
+    assert "DPO API unavailable" in reason
+    assert "RuntimeError" in reason
