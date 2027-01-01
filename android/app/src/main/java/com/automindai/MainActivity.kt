@@ -982,8 +982,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val context = buildMemoryContext(text)
                 val conversation = ConversationPrompt.compose(historySnapshot, text)
                 val prompt = if (context.isBlank()) conversation else
-                    "Релевантные заметки из памяти AutoMindAI (используй только если относятся к запросу):\\n" +
-                        context + "\\n\\n" + conversation
+                    "Релевантные заметки из памяти AutoMindAI (используй только если относятся к запросу):\n" +
+                        context + "\n\n" + conversation
 
                 // Use the on-device GGUF first. HTTP/local and cloud providers remain fallbacks.
                 val embeddedText = localModelExecutor.submit<String?> {
@@ -1006,9 +1006,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     }
                 }
                 output.text = result.fold(
-                    { "Модель: ${it.backend}\\n\\n${it.text}" },
+                    { "Модель: ${it.backend}\n\n${it.text}" },
                     { error ->
-                        "Не удалось получить ответ.\\n\\n${error.message ?: error.javaClass.simpleName}\\n\\n" +
+                        "Не удалось получить ответ.\n\n${error.message ?: error.javaClass.simpleName}\n\n" +
                             "Проверьте, установлена ли локальная Qwen3 и достаточно ли памяти. " +
                             "Для облачной модели нужны HTTPS endpoint, Workspace ID и API-ключ."
                     }
