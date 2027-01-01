@@ -61,6 +61,7 @@ class BackgroundVoiceConversationService : Service() {
     @Volatile private var awaitingReply = false
     @Volatile private var gatewayCaptureActive = false
     private var recognitionFailures = 0
+    private var gatewayFailureCount = 0
     private var forceGatewayStt = false
 
     private val restartRecognition = Runnable { startRecognition() }
@@ -509,14 +510,22 @@ class BackgroundVoiceConversationService : Service() {
                             transcript.fold(
                                 { text ->
                                     recognitionFailures = 0
+                                    gatewayFailureCount = 0
                                     awaitingReply = true
                                     updateNotification("Речь распознана. Формирую ответ…")
                                     processTurn(text.take(ConversationPrompt.MAX_CURRENT_TEXT_CHARS))
                                 },
                                 { error ->
+                                    gatewayFailureCount += 1
                                     saveStatus("Faster-Whisper: ${error.message ?: error.javaClass.simpleName}")
-                                    updateNotification("Не удалось распознать фразу. Продолжаю слушать.")
-                                    scheduleRecognitionRestart(700L)
+                                    if (gatewayFailureCount >= MAX_GATEWAY_FAILURES) {
+                                        saveStatus("Faster-Whisper завершился с ошибками $gatewayFailureCount раз. Фоновый режим остановлен.")
+                                        stopSession()
+                                        stopSelf()
+                                    } else {
+                                        updateNotification("Ошибка Faster-Whisper ($gatewayFailureCount/$MAX_GATEWAY_FAILURES). Повторяю…")
+                                        scheduleRecognitionRestart(700L)
+                                    }
                                 }
                             )
                         }
@@ -534,16 +543,30 @@ class BackgroundVoiceConversationService : Service() {
             onError = { error ->
                 gatewayCaptureActive = false
                 if (active) {
+                    gatewayFailureCount += 1
                     saveStatus("Faster-Whisper запись: ${error.take(240)}")
-                    updateNotification("Ошибка микрофона. Повторяю запуск…")
-                    scheduleRecognitionRestart(1_000L)
+                    if (gatewayFailureCount >= MAX_GATEWAY_FAILURES) {
+                        saveStatus("Ошибка микрофона повторилась $gatewayFailureCount раз. Фоновый режим остановлен.")
+                        stopSession()
+                        stopSelf()
+                    } else {
+                        updateNotification("Ошибка микрофона ($gatewayFailureCount/$MAX_GATEWAY_FAILURES). Повторяю запуск…")
+                        scheduleRecognitionRestart(1_000L)
+                    }
                 }
             }
         )
         if (!started) {
             gatewayCaptureActive = false
-            updateNotification("Не удалось запустить PCM-запись. Повторяю…")
-            scheduleRecognitionRestart(1_000L)
+            gatewayFailureCount += 1
+            if (gatewayFailureCount >= MAX_GATEWAY_FAILURES) {
+                saveStatus("Не удалось запустить микрофон $gatewayFailureCount раз. Фоновый режим остановлен.")
+                stopSession()
+                stopSelf()
+            } else {
+                updateNotification("Не удалось запустить PCM-запись ($gatewayFailureCount/$MAX_GATEWAY_FAILURES). Повторяю…")
+                scheduleRecognitionRestart(1_000L)
+            }
         } else {
             updateNotification("Слушаю через Faster-Whisper. Максимальная длительность фразы — 30 секунд.")
         }
@@ -680,6 +703,7 @@ class BackgroundVoiceConversationService : Service() {
         private const val REQUEST_STOP_SERVICE = 8403
         private const val TTS_UTTERANCE_ID = "automindai_background_voice_response"
         private const val MAX_RECOGNITION_FAILURES = 8
+        private const val MAX_GATEWAY_FAILURES = 5
         private const val SPEECH_RMS_THRESHOLD = 500
         private const val TRAILING_SILENCE_BYTES = 48_000
         @Volatile private var runningInstance = false
