@@ -2653,7 +2653,6 @@ tools/avatar/validate_rig.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
-tools/build_android_verified.sh
 tools/bevy-mhr-preview/.gitignore
 tools/bevy-mhr-preview/Cargo.lock
 tools/bevy-mhr-preview/Cargo.toml
@@ -2666,6 +2665,7 @@ tools/bevy-mhr-preview/tests/avatar_asset_contract.rs
 tools/bind_balsam_avatar_morphs.py
 tools/blender_import_mhr_fbx.py
 tools/build_anatomical_auxiliary_armature.py
+tools/build_android_verified.sh
 tools/build_android_with_bevy.sh
 tools/build_balsam_avatar.py
 tools/build_female_soft_tissue_calibration_workspace.py
