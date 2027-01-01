@@ -39,7 +39,7 @@ Bevy source contract: coefficient i maps to GLB morph target shape_(45+i). Andro
 
 - Speech envelope — это синтетическое движение челюсти, а не фонемная синхронизация с аудио. Typed viseme presets готовы к приёму временных меток, но production alignment source пока не подключён.
 - Android SpeechRecognizer и Android TextToSpeech не дают надёжные фонемные временные метки. Viseme allowlist и поля пакета не означают, что alignment уже реализован.
-- 2D portrait пока не имеет покадровой геометрической деформации лица, отдельной анимации глаз/век или полноценного набора эмоций на изображении.
+- 2D photo mode не деформирует исходное фотографическое лицо. Дополнительно реализован отдельный Canvas vector face style: он рисует глаза/зрачки, веки, брови, щёки и рот и управляет ими через общий AvatarPresentationState; это стилизованный rig, а не landmark rig поверх фото.
 - Filament получает reviewed MHR preset для основных emotion/gaze/blink channels, но это ограниченный authored mapping, а не полноценная expressive animation система. Дополнительные 72 coefficient combinations и rig-specific blending требуют дальнейшей калибровки.
 - Bevy preview не заменяет Filament и не является production renderer Android.
 
@@ -51,6 +51,6 @@ Unit tests проверяют allowlist activity/viseme, finite/clamped values, 
 
 1. Продолжить rig calibration и проверить интенсивность/смешивание authored emotion и gaze presets на физических устройствах.
 2. Передавать реальные viseme timestamps из TTS/alignment backend; не генерировать фиктивные phoneme events.
-3. Добавить 2D face assets/landmarks или rig, чтобы blink/gaze/emotions реально меняли изображение.
+3. Калибровать стилизованный Canvas rig и решить, нужен ли landmark rig поверх фотографического портрета.
 4. Подключить общий пакет к Bevy preview через ограниченный typed interface и проверить его lifecycle.
 5. Проверить обе визуализации на физических Android устройствах разных классов.

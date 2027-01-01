@@ -632,24 +632,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val portraitAnimationButton = Button(this).apply {
             isAllCaps = false
-            isEnabled = portrait.hasTechAnimation
-            text = "2D анимация лица: выключена"
+            isEnabled = true
+            text = "2D режим: фото"
             setOnClickListener {
                 if (activeAvatar3D) {
                     output.text = "Сначала переключите аватар в режим 2D."
                     return@setOnClickListener
                 }
-                val nextStyle = if (portrait.style == AvatarPortraitView.Style.CLASSIC) {
-                    AvatarPortraitView.Style.TECH
-                } else {
-                    AvatarPortraitView.Style.CLASSIC
+                val nextStyle = when (portrait.style) {
+                    AvatarPortraitView.Style.CLASSIC -> AvatarPortraitView.Style.EXPRESSIVE
+                    AvatarPortraitView.Style.EXPRESSIVE -> if (portrait.hasTechAnimation) {
+                        AvatarPortraitView.Style.TECH
+                    } else {
+                        AvatarPortraitView.Style.CLASSIC
+                    }
+                    AvatarPortraitView.Style.TECH -> AvatarPortraitView.Style.CLASSIC
                 }
                 portrait.setPortraitStyle(nextStyle)
-                this@apply.text = if (nextStyle == AvatarPortraitView.Style.TECH) {
-                    "2D анимация лица: включена"
-                } else {
-                    "2D анимация лица: выключена"
+                this@apply.text = when (nextStyle) {
+                    AvatarPortraitView.Style.CLASSIC -> "2D режим: фото"
+                    AvatarPortraitView.Style.EXPRESSIVE -> "2D режим: живая мимика"
+                    AvatarPortraitView.Style.TECH -> "2D режим: GIF"
                 }
+                avatarPresentationStatus?.text = avatarModeDescription()
             }
         }
         avatar2DAnimationButton = portraitAnimationButton
@@ -1108,18 +1113,25 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         publishAvatarState("thinking")
     }
 
+    private fun avatar2DModeName(): String = when (avatarPortraitView?.style) {
+        AvatarPortraitView.Style.EXPRESSIVE -> "2D живая мимика"
+        AvatarPortraitView.Style.TECH -> "2D GIF"
+        else -> "2D фото"
+    }
+
     private fun avatarModeDescription(): String {
         if (activeAvatar3D && avatar3DReady) {
             val model = avatar3DRequestedAsset?.substringAfterLast('/') ?: "MHR"
             return "3D MHR активен • $model • 126 костей • тестовый morph челюсти"
         }
+        val mode = avatar2DModeName()
         if (avatar3DLoadError.isNotBlank()) {
-            return "2D фото активно • 3D MHR недоступен: ${avatar3DLoadError.take(120)}"
+            return mode + " активно • 3D MHR недоступен: " + avatar3DLoadError.take(120)
         }
         if (avatar3DReady && manualAvatar3D == false) {
-            return "2D фото выбрано вручную • 3D MHR готов к включению"
+            return mode + " выбрано вручную • 3D MHR готов к включению"
         }
-        return "2D фото активно • проверка возможностей Filament/MHR для 3D"
+        return mode + " активно • проверка возможностей Filament/MHR для 3D"
     }
 
     private fun applyAvatarPresentationMode(profile: AndroidRuntimeProfile) {
@@ -1137,9 +1149,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         avatarModeButton?.text = if (use3D) {
             "Аватар: 3D MHR (нажмите для 2D)"
         } else if (hardwareAllows3D && avatar3DReady) {
-            "Аватар: 2D фото (нажмите для 3D)"
+            "Аватар: " + avatar2DModeName() + " (нажмите для 3D)"
         } else {
-            "Аватар: 2D фото"
+            "Аватар: " + avatar2DModeName()
         }
         avatarPresentationStatus?.text = avatarModeDescription()
     }
@@ -1167,7 +1179,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         )
         avatarPortraitView?.setPresentationState(faceState)
         mhrAvatar3DView?.setPresentationState(faceState)
-        val mode = if (activeAvatar3D) "3D MHR" else "2D фото"
+        val mode = if (activeAvatar3D) "3D MHR" else avatar2DModeName()
         avatarPresentationStatus?.text = when (safeActivity) {
             "speaking" -> if (activeAvatar3D) {
                 "$mode: тестовое движение челюсти; точная синхронизация губ не подключена"

@@ -261,3 +261,37 @@ def test_android_voice_conversation_recovers_when_tts_reports_an_error():
     assert "finishAssistantSpeechTurn()" in error_callback
     assert "onVoiceAssistantPlaybackFinished()" in finish
     assert "avatarRelay.sendSpeechEnded(it)" in finish
+
+
+def test_android_2d_expressive_rig_uses_the_shared_face_packet():
+    view = (ROOT / "android/app/src/main/java/com/automindai/AvatarPortraitView.kt").read_text(
+        encoding="utf-8"
+    )
+    policy = (ROOT / "android/app/src/main/java/com/automindai/AvatarPortraitRigPolicy.kt").read_text(
+        encoding="utf-8"
+    )
+    tests = (ROOT / "android/app/src/test/java/com/automindai/AvatarPortraitRigPolicyTest.kt").read_text(
+        encoding="utf-8"
+    )
+    activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
+        encoding="utf-8"
+    )
+
+    assert "Style.EXPRESSIVE" in view
+    assert "drawExpressiveFace(canvas, elapsed)" in view
+    assert "drawRigEye(canvas" in view
+    assert "drawRigMouth(canvas" in view
+    assert "AvatarPortraitRigPolicy.blinkWeight" in view
+    assert "AvatarPortraitRigPolicy.eyeOffsetX" in view
+    assert "AvatarPortraitRigPolicy.eyeOffsetY" in view
+    assert "AvatarPortraitRigPolicy.smile" in view
+    assert "AvatarPortraitRigPolicy.frown" in view
+    assert "AvatarPortraitRigPolicy.mouthOpen" in view
+    assert "AvatarPresentationPolicy.blinkAt" in policy
+    assert "AvatarPresentationPolicy.speechMouthOpen" in policy
+    assert "gazeX" in policy and "gazeY" in policy
+    assert "gazeOffsetsAreBoundedAndMoveBothAxes" in tests
+    assert "explicitBlinkOverridesTheDeterministicIdleBlinkEnvelope" in tests
+    assert "mouthOpeningUsesTypedVisemePresetsAndSpeechEnvelope" in tests
+    assert "Style.CLASSIC -> AvatarPortraitView.Style.EXPRESSIVE" in activity
+    assert "2D режим: живая мимика" in activity
