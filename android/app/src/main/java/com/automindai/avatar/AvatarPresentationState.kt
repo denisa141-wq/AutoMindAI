@@ -3,12 +3,12 @@ package com.automindai.avatar
 import kotlin.math.abs
 import kotlin.math.sin
 
+private fun Float.safeUnit(): Float = if (isFinite()) coerceIn(0f, 1f) else 0f
+private fun Float.safeSigned(): Float = if (isFinite()) coerceIn(-1f, 1f) else 0f
+
 /**
  * Renderer-neutral face packet shared by the Android 2D and MHR/Filament views.
- *
- * Emotion and gaze values are normalized presentation hints. The 72 MHR
- * coefficients follow the Bevy contract: coefficient i -> GLB shape_(45+i).
- * Speech envelope is deterministic and deliberately distinct from phoneme timing.
+ * MHR coefficient i maps to GLB shape_(45+i), matching the Bevy adapter.
  */
 data class AvatarPresentationState(
     val activity: String = "idle",
@@ -52,6 +52,11 @@ data class AvatarPresentationState(
         const val MHR_TARGET_OFFSET = 45
         const val MHR_JAW_COEFFICIENT = 24
 
+        /**
+         * Conservative authored expression preset using only reviewed MHR v1
+         * indices from assets/mhr_expression_map_v1.json. These are presentation
+         * heuristics, not a claim that the source rig defines emotion semantics.
+         */
         fun fromEmotion(
             activity: String,
             joy: Float,
@@ -61,18 +66,74 @@ data class AvatarPresentationState(
             interest: Float,
             fatigue: Float,
             motivation: Float,
-            curiosity: Float
-        ): AvatarPresentationState = AvatarPresentationState(
-            activity = activity,
-            joy = joy,
-            sadness = sadness,
-            surprise = surprise,
-            empathy = empathy,
-            interest = interest,
-            fatigue = fatigue,
-            motivation = motivation,
-            curiosity = curiosity
-        ).normalized()
+            curiosity: Float,
+            gazeX: Float = 0f,
+            gazeY: Float = 0f,
+            blink: Float = 0f,
+            viseme: String = "rest"
+        ): AvatarPresentationState {
+            val j = joy.safeUnit()
+            val s = sadness.safeUnit()
+            val u = surprise.safeUnit()
+            val e = empathy.safeUnit()
+            val i = interest.safeUnit()
+            val f = fatigue.safeUnit()
+            val m = motivation.safeUnit()
+            val c = curiosity.safeUnit()
+            val gx = gazeX.safeSigned()
+            val gy = gazeY.safeSigned()
+            val b = blink.safeUnit()
+            val coefficients = FloatArray(MHR_EXPRESSION_COUNT)
+
+            // Semantic indices verified against the repository's MHR catalog.
+            coefficients[0] = s * 0.25f
+            coefficients[1] = s * 0.25f
+            coefficients[4] = j * 0.40f + e * 0.10f
+            coefficients[5] = coefficients[4]
+            coefficients[12] = b
+            coefficients[13] = b
+            if (gx < 0f) {
+                coefficients[16] = -gx
+                coefficients[17] = -gx
+            } else {
+                coefficients[18] = gx
+                coefficients[19] = gx
+            }
+            if (gy > 0f) {
+                coefficients[14] = gy
+                coefficients[15] = gy
+            } else {
+                coefficients[20] = -gy
+                coefficients[21] = -gy
+            }
+            coefficients[22] = (u * 0.55f + c * 0.20f).coerceAtMost(1f)
+            coefficients[23] = coefficients[22]
+            coefficients[28] = f * 0.25f
+            coefficients[29] = coefficients[28]
+            coefficients[30] = s * 0.45f
+            coefficients[31] = coefficients[30]
+            coefficients[32] = (j * 0.65f + e * 0.15f + m * 0.15f).coerceAtMost(1f)
+            coefficients[33] = coefficients[32]
+            coefficients[68] = (u * 0.45f + i * 0.15f + c * 0.20f).coerceAtMost(1f)
+            coefficients[69] = coefficients[68]
+
+            return AvatarPresentationState(
+                activity = activity,
+                joy = j,
+                sadness = s,
+                surprise = u,
+                empathy = e,
+                interest = i,
+                fatigue = f,
+                motivation = m,
+                curiosity = c,
+                gazeX = gx,
+                gazeY = gy,
+                blink = b,
+                viseme = viseme,
+                mhrCoefficients = coefficients
+            ).normalized()
+        }
     }
 }
 
@@ -88,7 +149,7 @@ object AvatarPresentationPolicy {
     fun normalizeViseme(value: String?): String =
         value?.trim()?.lowercase()?.takeIf { it in visemes } ?: "rest"
 
-    /** A bounded shared speech envelope for renderers without real phoneme alignment. */
+    /** Bounded shared speech envelope for renderers without real phoneme alignment. */
     @JvmStatic
     fun speechMouthOpen(elapsedMs: Long, speaking: Boolean): Float {
         if (!speaking) return 0f
@@ -96,13 +157,21 @@ object AvatarPresentationPolicy {
         return (0.08 + 0.42 * abs(sin(phase * 13.0))).toFloat().coerceIn(0f, 0.5f)
     }
 
-    /** MHR coefficient packet -> native GLB morph target index, or -1 if invalid. */
+    /** Deterministic occasional blink, shared by renderer update loops. */
+    @JvmStatic
+    fun blinkAt(elapsedMs: Long): Float {
+        val phase = elapsedMs.coerceAtLeast(0L) % 4_200L
+        return when {
+            phase < 90L -> (phase / 90f).coerceIn(0f, 1f)
+            phase < 130L -> 1f
+            phase < 250L -> (1f - (phase - 130L) / 120f).coerceIn(0f, 1f)
+            else -> 0f
+        }
+    }
+
     @JvmStatic
     fun mhrTargetIndex(coefficientIndex: Int): Int =
         if (coefficientIndex in 0 until AvatarPresentationState.MHR_EXPRESSION_COUNT) {
             AvatarPresentationState.MHR_TARGET_OFFSET + coefficientIndex
         } else -1
-
-    private fun Float.safeUnit(): Float = if (isFinite()) coerceIn(0f, 1f) else 0f
-    private fun Float.safeSigned(): Float = if (isFinite()) coerceIn(-1f, 1f) else 0f
 }
