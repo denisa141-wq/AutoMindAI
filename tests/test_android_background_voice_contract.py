@@ -20,7 +20,8 @@ def test_background_stop_waits_until_audio_record_is_released():
     assert "EXTRA_STOP_RECEIVER" in service
     assert "RESULT_MICROPHONE_RELEASED" in service
     assert "gatewayRecorder.cancel {" in service
-    assert "receiver?.send(RESULT_MICROPHONE_RELEASED, Bundle())" in service
+    assert "val resultCode = if (released) RESULT_MICROPHONE_RELEASED" in service
+    assert "receiver?.send(resultCode, Bundle())" in service
     assert "ResultReceiver(mainHandler)" in activity
     assert "if (resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED)" in activity
 
@@ -28,14 +29,18 @@ def test_background_stop_waits_until_audio_record_is_released():
 def test_foreground_to_background_waits_for_capture_release():
     activity = read("android/app/src/main/java/com/automindai/MainActivity.kt")
     start = activity.index("private fun stopVoiceConversation(")
-    end = activity.index("override fun onRequestPermissionsResult(", start)
+    end = activity.index("private fun acknowledgeVoiceRecognizerStopped()", start)
     stop_method = activity[start:end]
+    start_background = activity.index("private fun beginBackgroundVoiceAfterForegroundStop()")
+    end_background = activity.index("private fun requestBackgroundVoiceNotificationPermissionThenStart()", start_background)
+    background_method = activity[start_background:end_background]
 
     assert "stopVoiceConversation { beginBackgroundVoiceAfterForegroundStop() }" in activity
-    assert "if (speechCapture.isRecording())" in stop_method
+    assert "expectsAudioRecord = speechCapture.isRecording()" in stop_method
     assert "speechCapture.cancel {" in stop_method
     assert "foregroundMicHandoffPending = true" in stop_method
-    assert "onMicrophoneReleased()" in stop_method
+    assert "finishVoiceStopIfReady()" in stop_method
+    assert "if (speechCapture.isRecording())" in background_method
 
 
 def test_background_service_uses_encrypted_history_and_chat_gateway():
@@ -55,3 +60,22 @@ def test_manifest_declares_private_microphone_foreground_service():
     assert 'android:exported="false"' in manifest
     assert "android.permission.FOREGROUND_SERVICE_MICROPHONE" in manifest
     assert "android.permission.POST_NOTIFICATIONS" in manifest
+
+
+
+def test_unconfirmed_microphone_release_is_latched_for_the_entire_process():
+    gate = read("android/app/src/main/java/com/automindai/MicrophoneReleaseGate.kt")
+    service = read("android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt")
+    activity = read("android/app/src/main/java/com/automindai/MainActivity.kt")
+
+    assert "internal object ProcessMicrophoneReleaseGate" in gate
+    assert "private val gate = MicrophoneReleaseGate()" in gate
+    assert "ProcessMicrophoneReleaseGate.beginRelease()" in service
+    assert "ProcessMicrophoneReleaseGate.confirmRelease()" in service
+    assert "ProcessMicrophoneReleaseGate.block()" in service
+    assert "ProcessMicrophoneReleaseGate.isBlocked()" in activity
+    assert "ProcessMicrophoneReleaseGate.beginRelease()" in activity
+    assert "ProcessMicrophoneReleaseGate.confirmRelease()" in activity
+    assert "ProcessMicrophoneReleaseGate.block()" in activity
+    assert "private var microphoneReleaseUnconfirmed" not in activity
+    assert "private var microphoneReleaseUnconfirmed" not in service

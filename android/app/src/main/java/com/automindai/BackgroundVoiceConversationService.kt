@@ -104,7 +104,7 @@ class BackgroundVoiceConversationService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START -> {
-                if (microphoneReleaseUnconfirmed) {
+                if (ProcessMicrophoneReleaseGate.isBlocked()) {
                     saveStatus("Предыдущая остановка не подтвердила освобождение микрофона. Перезапустите AutoMindAI перед новым сеансом.")
                     stopSelf(startId)
                     return START_NOT_STICKY
@@ -673,6 +673,7 @@ class BackgroundVoiceConversationService : Service() {
         }
 
         stopPending = true
+        ProcessMicrophoneReleaseGate.beginRelease()
         stopCompletionCallbacks += onStopped
         active = false
         awaitingReply = false
@@ -731,7 +732,7 @@ class BackgroundVoiceConversationService : Service() {
         main.removeCallbacks(recognizerReleaseTimeout)
         val microphoneReleaseConfirmed = barrier.isReleaseConfirmed()
         if (!microphoneReleaseConfirmed) {
-            microphoneReleaseUnconfirmed = true
+            ProcessMicrophoneReleaseGate.block()
             saveStatus("Android SpeechRecognizer не подтвердил освобождение микрофона. Новый захват заблокирован до перезапуска приложения.")
         }
         runningInstance = false
@@ -743,6 +744,7 @@ class BackgroundVoiceConversationService : Service() {
         stopBarrier = null
         val callbacks = stopCompletionCallbacks.toList()
         stopCompletionCallbacks.clear()
+        if (microphoneReleaseConfirmed) ProcessMicrophoneReleaseGate.confirmRelease()
         callbacks.forEach { callback -> runCatching { callback(microphoneReleaseConfirmed) } }
     }
 
@@ -843,9 +845,8 @@ class BackgroundVoiceConversationService : Service() {
         @Volatile private var runningInstance = false
         // Process-scoped fail-closed latch. It resets only when Android restarts
         // the application process, after the old microphone owner has exited.
-        @Volatile private var microphoneReleaseUnconfirmed = false
 
-        fun isMicrophoneReleaseBlocked(): Boolean = microphoneReleaseUnconfirmed
+        fun isMicrophoneReleaseBlocked(): Boolean = ProcessMicrophoneReleaseGate.isBlocked()
 
         fun isRunning(context: Context): Boolean =
             runningInstance && context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)

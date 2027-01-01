@@ -9,7 +9,8 @@
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
-  - Head: `68013a9124b4a7e14c0272a5e516baf5a1a47e77` (mic handoff barrier fix).
+  - Head: fix/android-voice-chat-gateway-combined-20270101 — process-scoped microphone fail-closed latch и обновлённые release contracts.
+  - Foreground Activity и background Service используют общую ProcessMicrophoneReleaseGate: во время handoff gate удерживается закрытым, успешный callback открывает его, неподтверждённый release оставляет процесс fail-closed.
   - Base: main; GitHub reports mergeable=true. Checks for this exact head are queued/pending; do not merge until required checks finish successfully.
   - Base: main; mergeable=true.
   - На head `91d2fb5`: AutoMindAI CI run 5161, Server Gateway Tests run 29, Android APK run 333, Android instrumentation run 286 и остальные обязательные workflow — queued. Merge не выполнять до завершения обязательных checks.

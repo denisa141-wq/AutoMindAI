@@ -190,7 +190,6 @@ android/app/src/main/java/com/automindai/AvatarPortraitRigPolicy.kt
 android/app/src/main/java/com/automindai/AvatarPortraitView.kt
 android/app/src/main/java/com/automindai/AvatarRelayClient.kt
 android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt
-android/app/src/main/java/com/automindai/MicrophoneReleaseBarrier.kt
 android/app/src/main/java/com/automindai/BevyAvatarActivity.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
@@ -202,6 +201,7 @@ android/app/src/main/java/com/automindai/LocalGatewayDiscovery.kt
 android/app/src/main/java/com/automindai/MainActivity.kt
 android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage17-async-status.bak
 android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage18-qwen-presentation.bak
+android/app/src/main/java/com/automindai/MicrophoneReleaseBarrier.kt
 android/app/src/main/java/com/automindai/SpeechText.java
 android/app/src/main/java/com/automindai/VoiceOutput.java
 android/app/src/main/java/com/automindai/ai/AndroidLocalModelPolicy.kt
@@ -270,7 +270,6 @@ android/app/src/test/java/com/automindai/AvatarPortraitMotionTest.kt
 android/app/src/test/java/com/automindai/AvatarPortraitRigPolicyTest.kt
 android/app/src/test/java/com/automindai/AvatarRelayClientTest.kt
 android/app/src/test/java/com/automindai/BackgroundVoiceProviderPolicyTest.kt
-android/app/src/test/java/com/automindai/MicrophoneReleaseBarrierTest.kt
 android/app/src/test/java/com/automindai/CaptureStopCallbacksTest.kt
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
@@ -278,6 +277,7 @@ android/app/src/test/java/com/automindai/DeviceFederationEventBusTest.kt
 android/app/src/test/java/com/automindai/DeviceFederationProtocolTest.kt
 android/app/src/test/java/com/automindai/DeviceFederationReconnectPolicyTest.kt
 android/app/src/test/java/com/automindai/LocalGatewayDiscoveryTest.kt
+android/app/src/test/java/com/automindai/MicrophoneReleaseBarrierTest.kt
 android/app/src/test/java/com/automindai/SpeechTextTest.java
 android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
 android/app/src/test/java/com/automindai/ai/ConversationHistoryCodecTest.kt

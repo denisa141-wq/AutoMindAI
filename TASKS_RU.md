@@ -8,7 +8,7 @@
 | AM-002 | APK | Проверить cold start, permissions, process death и reboot на устройстве | P0 | Заблокирована | — | Нет физического Android; Termalin без KVM |
 | AM-003 | Chat | Подключить Android к authenticated Chat Gateway | P0 | На проверке | PR #570 | Local → gateway → direct cloud fallback; 207 Android tests; live provider ещё не развёрнут |
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | На проверке | PR #570 | Android Keystore AES-GCM; codec tests passed |
-| AM-005 | Voice | Проверить микрофон → STT → AI → TTS → playback | P0 | Открыта | PR #570 / main | Unit/build tests есть; реальный audio E2E не выполнен |
+| AM-005 | Voice | Проверить микрофон → STT → AI → TTS → playback | P0 | Открыта | PR #570 / main | Process-scoped fail-closed microphone gate и release barrier добавлены; реальный audio E2E не выполнен |
 | AM-006 | Voice | Реальное потоковое TTS, cancellation и backpressure | P1 | Открыта | — | Qwen worker сейчас возвращает полную waveform до playback |
 | AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | На проверке | PR #570 | Static/unit tests passed; device UI runtime pending |
 | AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Открыта | main | Компиляция подтверждена; физический GPU test отсутствует |

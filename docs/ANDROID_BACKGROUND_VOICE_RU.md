@@ -13,6 +13,7 @@
 - Для активного SpeechRecognizer ожидается callback отмены/завершения; direct PCM capture дополнительно ждёт callback после AudioRecord.release().
 - Только когда требуемые release-сигналы получены, service очищает running state и отправляет RESULT_MICROPHONE_RELEASED.
 - Если SpeechRecognizer не подтверждает остановку за 2,5 секунды, service отправляет RESULT_MICROPHONE_RELEASE_FAILED; Activity не запускает новый microphone client.
+- При начале handoff общая process-scoped ProcessMicrophoneReleaseGate блокирует новые захваты до получения callback подтверждения. Она переживает пересоздание Activity; при успешном освобождении gate открывается, при тайм-ауте/ошибке остаётся заблокированной до перезапуска процесса.
 - Это fail-closed handoff; автоматическое предположение об освобождении микрофона не используется.
 
 При переключении foreground → background Activity отменяет/уничтожает SpeechRecognizer или ждёт callback от PCM recorder до запуска сервиса. Активная отдельная Faster-Whisper запись должна быть остановлена пользователем; второй recorder не запускается параллельно.

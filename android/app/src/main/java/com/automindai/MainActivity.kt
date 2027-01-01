@@ -127,7 +127,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var backgroundVoiceButton: Button? = null
     private var backgroundVoiceStartPending = false
     private var foregroundMicHandoffPending = false
-    private var microphoneReleaseUnconfirmed = false
     private var voiceConversationRecognizer: SpeechRecognizer? = null
     private var voiceConversationRecognizerSessionActive = false
     private var voiceStopBarrier: MicrophoneReleaseBarrier? = null
@@ -1542,6 +1541,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         foregroundMicHandoffPending = true
+        ProcessMicrophoneReleaseGate.beginRelease()
         val receiver = object : ResultReceiver(mainHandler) {
             override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
                 if (!foregroundMicHandoffPending) return
@@ -1549,9 +1549,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (isFinishing || isDestroyed) return
                 backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
                 if (resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED) {
+                    ProcessMicrophoneReleaseGate.confirmRelease()
                     onStopped()
                 } else {
-                    microphoneReleaseUnconfirmed = true
+                    ProcessMicrophoneReleaseGate.block()
                     output.text = "Сервис не подтвердил освобождение микрофона. Перезапустите AutoMindAI перед новым захватом."
                 }
             }
@@ -1565,11 +1566,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = "Останавливаю фоновый микрофон перед переключением…"
             mainHandler.postDelayed({
                 if (foregroundMicHandoffPending && !isFinishing && !isDestroyed) {
+                    ProcessMicrophoneReleaseGate.block()
                     output.text = "Фоновый сервис ещё не подтвердил освобождение микрофона. Новый захват не запускаю."
                 }
             }, 4_000L)
         } catch (error: RuntimeException) {
             foregroundMicHandoffPending = false
+            ProcessMicrophoneReleaseGate.block()
             output.text = "Не удалось безопасно переключить микрофон: " + (error.message ?: error.javaClass.simpleName)
         }
     }
@@ -1778,8 +1781,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun canAcquireMicrophone(): Boolean {
-        if (!microphoneReleaseUnconfirmed &&
-            !BackgroundVoiceConversationService.isMicrophoneReleaseBlocked()) return true
+        if (!ProcessMicrophoneReleaseGate.isBlocked()) return true
         if (::output.isInitialized && !isFinishing && !isDestroyed) {
             output.text = "Предыдущая сессия не подтвердила освобождение микрофона. Перезапустите AutoMindAI перед новой записью."
         }
@@ -1806,6 +1808,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             expectsAudioRecord = speechCapture.isRecording()
         )
         voiceStopBarrier = barrier
+        ProcessMicrophoneReleaseGate.beginRelease()
         voiceStopCallbacks += onMicrophoneReleased
         foregroundMicHandoffPending = true
 
@@ -1861,12 +1864,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceStopCallbacks.clear()
 
         if (!confirmed) {
-            microphoneReleaseUnconfirmed = true
+            ProcessMicrophoneReleaseGate.block()
             if (!isFinishing && !isDestroyed) {
                 output.text = "Android SpeechRecognizer не подтвердил освобождение микрофона. Фоновый режим не запущен; перезапустите AutoMindAI."
             }
             return
         }
+        ProcessMicrophoneReleaseGate.confirmRelease()
         if (!isFinishing && !isDestroyed) {
             callbacks.forEach { callback -> runCatching { callback() } }
         }

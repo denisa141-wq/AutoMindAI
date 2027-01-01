@@ -2,6 +2,9 @@
 
 ## 2027-01-01 — PR #570: Android background voice и исправление компиляции
 
+- Исправлена гонка handoff при пересоздании Activity: process-scoped ProcessMicrophoneReleaseGate блокирует новые захваты на всём интервале ожидания release callback; успешный callback открывает gate, тайм-аут/ошибка блокирует до перезапуска процесса.
+- Исправлены устаревшие background-voice Python contracts: проверяется динамический RESULT_MICROPHONE_RELEASED/FAILED и актуальная release barrier, а не удалённая форма вызова.
+
 - Добавлен BackgroundVoiceConversationService с foreground microphone service, постоянным уведомлением STOP, exported=false и разрешениями Android 13+.
 - Сервис маршрутизирует SpeechRecognizer/Faster-Whisper → Chat Gateway/cloud/local provider → Qwen3-TTS/Android TTS; история использует EncryptedAiSettings.
 - Исправлен stop/handoff race: ожидание callback отмены активного Android SpeechRecognizer и release callback от AudioRecord; если SpeechRecognizer не подтверждает остановку за 2,5 секунды, сервис сообщает об отказе и Activity не запускает второй захват.
