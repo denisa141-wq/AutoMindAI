@@ -168,6 +168,7 @@ Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSample/Public/Compani
 Unreal/AutoMindAICompanionSample/Source/AutoMindAICompanionSampleEditor.Target.cs
 android/BUILDING.md
 android/app/build.gradle.kts
+android/app/src/androidTest/java/com/automindai/BackgroundVoiceServiceManifestTest.kt
 android/app/src/androidTest/java/com/automindai/MainActivitySmokeTest.kt
 android/app/src/androidTest/java/com/automindai/ai/ConversationHistoryStoreInstrumentedTest.kt
 android/app/src/androidTest/java/com/automindai/knowledge/KnowledgeNoteDeleteTransactionTest.kt
@@ -189,6 +190,7 @@ android/app/src/main/java/com/automindai/AvatarPortraitMotion.kt
 android/app/src/main/java/com/automindai/AvatarPortraitRigPolicy.kt
 android/app/src/main/java/com/automindai/AvatarPortraitView.kt
 android/app/src/main/java/com/automindai/AvatarRelayClient.kt
+android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt
 android/app/src/main/java/com/automindai/BevyAvatarActivity.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
@@ -267,6 +269,7 @@ android/app/src/test/java/com/automindai/AndroidWorkManagerConfigurationTest.kt
 android/app/src/test/java/com/automindai/AvatarPortraitMotionTest.kt
 android/app/src/test/java/com/automindai/AvatarPortraitRigPolicyTest.kt
 android/app/src/test/java/com/automindai/AvatarRelayClientTest.kt
+android/app/src/test/java/com/automindai/BackgroundVoiceProviderPolicyTest.kt
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt
 android/app/src/test/java/com/automindai/DeviceFederationEventBusTest.kt
