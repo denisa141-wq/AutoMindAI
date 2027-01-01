@@ -4,7 +4,7 @@
 
 ## Текущее интеграционное состояние — 2027-01-02
 
-- GitHub main: a2f530b2666c4a1965429a54680ccceff326542a.
+- GitHub main: d2d59eceb1049f53217ebe484aa4b1ff1a506f88.
 - PR #570 merged: 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c. Он включает Android foreground voice service, Chat Gateway, encrypted chat history и исправление connected MainActivity smoke test.
 - PR #574 merged: a2f530b2666c4a1965429a54680ccceff326542a. В main подключён PCM/WAV RMS mouth envelope для Qwen3-TTS, 2D portrait и Filament MHR jaw shape_69.
 - Совместная локальная проверка на main: Android JUnit 230/230; clean Gradle unit/APK/lint/AndroidTest APK BUILD SUCCESSFUL; native CMake arm64-v8a и x86_64; lint 0 errors/154 warnings; Python 895 passed, 2 warnings, 128 subtests; Gateway 65/65.
@@ -15,7 +15,7 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: a2f530b2666c4a1965429a54680ccceff326542a; PR #570 и PR #574 merged.
+- Текущий main: d2d59eceb1049f53217ebe484aa4b1ff1a506f88; PR #570 и PR #574 merged.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
