@@ -69,7 +69,7 @@ class AndroidLocalModelPolicyTest {
 
     @Test
     fun localPromptDropsOldMemoryButKeepsNewestTurn() {
-        val prompt = "old memory and history\\n".repeat(300) + "Текущая реплика пользователя:\\nзамена датчика давления"
+        val prompt = "old memory and history\n".repeat(300) + "Текущая реплика пользователя:\nзамена датчика давления"
         val bounded = AndroidLocalModelPolicy.fitPromptToContext(prompt, 512, 128)
         assertTrue(bounded.contains("Начало контекста сокращено"))
         assertTrue(bounded.endsWith("замена датчика давления"))
@@ -77,7 +77,7 @@ class AndroidLocalModelPolicyTest {
 
     @Test
     fun localPromptIsUnchangedWhenItFits() {
-        val prompt = "Текущая реплика пользователя:\\nПроверь коррекции форсунок"
+        val prompt = "Текущая реплика пользователя:\nПроверь коррекции форсунок"
         assertEquals(prompt, AndroidLocalModelPolicy.fitPromptToContext(prompt, 2048, 128))
     }
 

@@ -36,7 +36,7 @@ object AndroidLocalModelPolicy {
         val maxChars = (availableTokens * ESTIMATED_CHARS_PER_TOKEN).toInt()
         if (prompt.length <= maxChars) return prompt
         if (maxChars <= 0) return ""
-        val marker = "[Начало контекста сокращено из-за лимита локальной модели]\\n"
+        val marker = "[Начало контекста сокращено из-за лимита локальной модели]\n"
         val tailBudget = maxChars - marker.length
         if (tailBudget <= 0) return prompt.takeLast(maxChars)
         var tail = prompt.takeLast(tailBudget)
