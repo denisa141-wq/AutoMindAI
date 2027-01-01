@@ -17,4 +17,10 @@
     <string name="chat_clear_history_button">Очистить контекст диалога</string>
     <string name="chat_history_cleared">Сохранённый контекст диалога очищен.</string>
     <string name="chat_history_clear_failed">Не удалось очистить контекст диалога: %1$s</string>
+    <string name="chat_gateway_section_title">Серверный AI Gateway</string>
+    <string name="chat_gateway_description">Запросы отправляются на ваш AutoMindAI Chat Gateway. Ключ внешнего AI-провайдера остаётся на сервере; Android хранит только отдельный bearer token.</string>
+    <string name="chat_gateway_url_label">Chat Gateway HTTPS base URL (например, https://server.example/v1)</string>
+    <string name="chat_gateway_token_label">Chat Gateway bearer token (Android Keystore)</string>
+    <string name="chat_gateway_remove_token">Удалить сохранённый Chat Gateway token</string>
+    <string name="chat_gateway_token_removed">Chat Gateway token удалён из Android Keystore storage.</string>
 </resources>
