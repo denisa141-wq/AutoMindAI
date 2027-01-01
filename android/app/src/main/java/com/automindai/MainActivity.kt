@@ -1778,7 +1778,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun canAcquireMicrophone(): Boolean {
-        if (!microphoneReleaseUnconfirmed) return true
+        if (!microphoneReleaseUnconfirmed &&
+            !BackgroundVoiceConversationService.isMicrophoneReleaseBlocked()) return true
         if (::output.isInitialized && !isFinishing && !isDestroyed) {
             output.text = "Предыдущая сессия не подтвердила освобождение микрофона. Перезапустите AutoMindAI перед новой записью."
         }

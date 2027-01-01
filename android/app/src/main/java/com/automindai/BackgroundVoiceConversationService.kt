@@ -104,6 +104,11 @@ class BackgroundVoiceConversationService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START -> {
+                if (microphoneReleaseUnconfirmed) {
+                    saveStatus("Предыдущая остановка не подтвердила освобождение микрофона. Перезапустите AutoMindAI перед новым сеансом.")
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 if (stopPending) {
                     saveStatus("Завершаю предыдущий микрофонный сеанс. Повторите запуск после остановки.")
                     stopCompletionCallbacks += { _ -> stopSelfResult(startId) }
@@ -725,6 +730,10 @@ class BackgroundVoiceConversationService : Service() {
 
         main.removeCallbacks(recognizerReleaseTimeout)
         val microphoneReleaseConfirmed = barrier.isReleaseConfirmed()
+        if (!microphoneReleaseConfirmed) {
+            microphoneReleaseUnconfirmed = true
+            saveStatus("Android SpeechRecognizer не подтвердил освобождение микрофона. Новый захват заблокирован до перезапуска приложения.")
+        }
         runningInstance = false
         getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
             .putBoolean(KEY_ACTIVE, false)
@@ -832,6 +841,11 @@ class BackgroundVoiceConversationService : Service() {
         private const val SPEECH_RMS_THRESHOLD = 500
         private const val TRAILING_SILENCE_BYTES = 48_000
         @Volatile private var runningInstance = false
+        // Process-scoped fail-closed latch. It resets only when Android restarts
+        // the application process, after the old microphone owner has exited.
+        @Volatile private var microphoneReleaseUnconfirmed = false
+
+        fun isMicrophoneReleaseBlocked(): Boolean = microphoneReleaseUnconfirmed
 
         fun isRunning(context: Context): Boolean =
             runningInstance && context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
