@@ -53,7 +53,7 @@ docs/audits/ANDROID_0.4.0_PHONE_RELEASE_20270101.md records a separately built a
 - The current Android renderer exposes a real MHR 3D model and jaw movement, but full facial channel binding, phoneme/viseme lip-sync, eye gaze and expression blending remain separate implementation work.
 - Successful static GLB/native-library audits do not prove live GPU rendering.
 - Physical Android installation, Filament rendering, optional Bevy Activity startup, lifecycle recovery, thermal/memory behaviour and voice-linked avatar motion still require on-device validation.
-- The current server image has no JDK/Android SDK installed, so a fresh Gradle build cannot be claimed from this session. GitHub Actions must provide the clean Android build gate for the PR.
+- Termalin build host currently has JDK 17, Android SDK at `/opt/android-sdk`, NDK 27.2.12479018 and CMake 3.22.1. A local `:app:assembleDebug` completed successfully; physical-device GPU validation remains outstanding.
 
 ## Исторические результаты исходного экспорта
 
@@ -67,4 +67,4 @@ docs/audits/ANDROID_0.4.0_PHONE_RELEASE_20270101.md records a separately built a
 - Android's existing `reduceAnimationRate` policy reaches both renderers: 2D speech-strip animation is reduced from 8 to 4 FPS; Filament render calls are reduced from 30 to 15 FPS. Normal rates are restored when the pressure clears.
 - The current Android facial driver remains a jaw-open smoke-test (`shape_69`) triggered by speech activity. It is not phoneme/viseme lip-sync and does not claim complete emotion, gaze or facial-channel playback.
 - The existing 2D assets, MHR LOD3/LOD6 GLBs, skeleton, Skin Weights and independent Bevy preview are preserved. No generated Bevy `.so` is committed; CI rebuilds it from tracked Rust source.
-- This session's server image does not include JDK/Android SDK; the Android Gradle build and physical-device GPU validation are therefore delegated to fresh GitHub Actions checks and device testing.
+- Termalin recheck on 2027-01-01: Android unit tests 172/172 passed; `:app:assembleDebug` and `:app:lintDebug` succeeded. Lint reported 146 warnings and 0 errors. The local debug APK included an experimental Bevy AArch64 library; it is not a production release. Physical-device GPU validation remains outstanding.
