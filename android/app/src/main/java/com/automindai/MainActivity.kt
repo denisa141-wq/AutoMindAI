@@ -89,6 +89,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var apiKey: EditText
     private lateinit var localUrl: EditText
     private lateinit var localModel: EditText
+    private lateinit var chatGatewayUrl: EditText
+    private lateinit var chatGatewayToken: EditText
     private lateinit var speechGatewayUrl: EditText
     private lateinit var speechGatewayToken: EditText
     private lateinit var memoryGatewayUrl: EditText
@@ -174,12 +176,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             voiceConversationFailures += 1
             if (voiceConversationFailures >= 8) {
-                output.text = "Распознавание несколько раз завершилось с ошибкой. Проверьте голосовой сервис Android и запустите разговор снова."
+                output.text = getString(R.string.voice_recognition_repeated_error)
                 stopVoiceConversation()
                 return
             }
             val delayMs = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1_200L else 500L
-            output.text = "Голосовой сервис временно недоступен (код $error). Повторяю прослушивание…"
+            output.text = getString(R.string.voice_service_unavailable_retry, error)
             scheduleVoiceRecognitionRestart(delayMs)
         }
 
@@ -279,6 +281,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
+        conversationHistory += settings.readConversationHistory()
         qwen3TtsPlayback = Qwen3TtsPlayback(this)
         val qwen3Model = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
         val legacyQwen25Model = java.io.File(filesDir, "models/automindai.gguf")
@@ -636,7 +639,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "2D режим: фото"
             setOnClickListener {
                 if (activeAvatar3D) {
-                    output.text = "Сначала переключите аватар в режим 2D."
+                    output.text = getString(R.string.avatar_switch_to_2d_first)
                     return@setOnClickListener
                 }
                 val nextStyle = when (portrait.style) {
@@ -731,6 +734,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val send = action(composer, "Отправить") { }.apply { id = R.id.send_message }
         sendMessageButton = send
         send.setOnClickListener { sendToAi(send) }
+        action(composer, getString(R.string.chat_clear_history_button)) {
+            conversationHistory.clear()
+            runCatching { settings.clearConversationHistory() }
+                .onSuccess {
+                    output.text = getString(R.string.chat_history_cleared)
+                }
+                .onFailure {
+                    output.text = getString(R.string.chat_history_clear_failed, it.message ?: getString(R.string.android_error_fallback))
+                }
+        }
         output = TextView(this).apply {
             id = R.id.assistant_output
             text = "Ответы ассистента появятся здесь."
@@ -787,11 +800,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         localUrl = field(settingsContent, "Local OpenAI-compatible server", settings.readLocalChatBaseUrl())
         localModel = field(settingsContent, "Local model", settings.readLocalChatModel())
+        label(settingsContent, getString(R.string.chat_gateway_section_title), 14f, white, true)
+        label(settingsContent, getString(R.string.chat_gateway_description), 12f, muted)
+        chatGatewayUrl = field(
+            settingsContent,
+            getString(R.string.chat_gateway_url_label),
+            settings.readChatGatewayUrl()
+        )
+        chatGatewayToken = field(settingsContent, getString(R.string.chat_gateway_token_label), "")
+        chatGatewayToken.inputType =
+            android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        action(settingsContent, getString(R.string.chat_gateway_remove_token)) {
+            settings.saveChatGatewayToken("")
+            chatGatewayToken.text.clear()
+            output.text = getString(R.string.chat_gateway_token_removed)
+        }
         action(settingsContent, "Сохранить настройки ИИ") {
             val cloudEndpoint = cloudUrl.text.toString().trim()
             val cloudName = cloudModel.text.toString().trim()
             val localEndpoint = localUrl.text.toString().trim()
             val localName = localModel.text.toString().trim()
+            val gatewayEndpoint = chatGatewayUrl.text.toString().trim()
+            val gatewayError = if (gatewayEndpoint.isBlank()) null
+                else OpenAiChatEndpointPolicy.validateGatewayBaseUrl(gatewayEndpoint)
             val cloudError = if (cloudEndpoint.isBlank()) null
                 else OpenAiChatEndpointPolicy.validateCloudBaseUrl(cloudEndpoint)
             val localError = if (localEndpoint.isBlank()) null
@@ -799,6 +830,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             when {
                 cloudError != null -> output.text = cloudError
                 cloudEndpoint.isNotBlank() && cloudName.isBlank() -> output.text = "Укажите ID облачной модели."
+                gatewayError != null -> output.text = gatewayError
                 localError != null -> output.text = localError
                 localEndpoint.isNotBlank() && localName.isBlank() -> output.text = "Укажите имя локальной модели."
                 else -> {
@@ -806,24 +838,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     settings.saveChatModel(cloudName)
                     settings.saveLocalChatBaseUrl(localEndpoint)
                     settings.saveLocalChatModel(localName)
+                    settings.saveChatGatewayUrl(gatewayEndpoint)
                     settings.saveQwenWorkspaceId(qwenWorkspaceId.text.toString().trim())
                     val secret = apiKey.text.toString()
-                    if (secret.isBlank()) {
-                        output.text = "Настройки endpoint/model сохранены. API-ключ не изменён; секрет хранится отдельно в Android Keystore."
+                    val gatewaySecret = chatGatewayToken.text.toString()
+                    if (secret.isBlank() && gatewaySecret.isBlank()) {
+                        output.text = "Настройки endpoint/model сохранены. Секреты не изменены; токены защищены Android Keystore."
                     } else {
                         val accepted = runtimeWorkloads.submitInteractive {
-                            runCatching { settings.saveApiKey(secret) }
+                            runCatching {
+                                if (secret.isNotBlank()) settings.saveApiKey(secret)
+                                if (gatewaySecret.isNotBlank()) settings.saveChatGatewayToken(gatewaySecret)
+                            }
                                 .onSuccess {
                                     runOnUiThread {
                                         apiKey.text.clear()
-                                        output.text = "Настройки и API-ключ сохранены. Ключ зашифрован Android Keystore."
+                                        chatGatewayToken.text.clear()
+                                        output.text = "Настройки и секреты сохранены. Ключи зашифрованы Android Keystore."
                                     }
                                 }
                                 .onFailure { error -> runOnUiThread {
-                                    output.text = "Не удалось сохранить API-ключ: ${error.message}"
+                                    output.text = "Не удалось сохранить секреты: ${error.message}"
                                 } }
                         }
-                        if (!accepted) output.text = "Настройки endpoint/model сохранены, но очередь занята: API-ключ ещё не сохранён. Повторите сохранение позже."
+                        if (!accepted) output.text = "Настройки endpoint/model сохранены, но очередь занята: секреты ещё не сохранены. Повторите сохранение позже."
                     }
                 }
             }
@@ -988,7 +1026,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (text.length > ConversationPrompt.MAX_CURRENT_TEXT_CHARS) {
-            output.text = "Сообщение слишком длинное. Максимум — 4000 символов."
+            output.text = getString(R.string.chat_message_too_long, ConversationPrompt.MAX_CURRENT_TEXT_CHARS)
             onVoiceAssistantPlaybackFinished()
             return
         }
@@ -1008,14 +1046,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val key = apiKey.text.toString()
         val local = localUrl.text.toString().trim()
         val localName = localModel.text.toString().trim()
+        val gateway = chatGatewayUrl.text.toString().trim()
+        val gatewayTokenInput = chatGatewayToken.text.toString()
         val accepted = runtimeWorkloads.submitInteractive {
             val result = runCatching {
                 settings.saveChatBaseUrl(cloud)
                 settings.saveChatModel(model)
                 settings.saveLocalChatBaseUrl(local)
                 settings.saveLocalChatModel(localName)
+                settings.saveChatGatewayUrl(gateway)
                 if (key.isNotBlank()) settings.saveApiKey(key)
+                if (gatewayTokenInput.isNotBlank()) settings.saveChatGatewayToken(gatewayTokenInput)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
+                val savedGatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")
                 val context = buildMemoryContext(text)
                 val conversation = ConversationPrompt.compose(historySnapshot, text)
                 val prompt = if (context.isBlank()) conversation else
@@ -1030,17 +1073,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     com.automindai.ai.ChatReply(embeddedText, "Локальная модель")
                 } else {
                     FailoverChatClient(
-                        cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
+                        cloud,
+                        model,
+                        if (key.isNotBlank()) key else savedKey,
+                        local,
+                        localName,
+                        chatGatewayBaseUrl = gateway,
+                        chatGatewayToken = if (gatewayTokenInput.isNotBlank()) gatewayTokenInput else savedGatewayToken
                     ).reply(prompt)
                 }
             }
             runOnUiThread {
                 send.isEnabled = true
+                if (key.isNotBlank()) apiKey.text.clear()
+                if (gatewayTokenInput.isNotBlank()) chatGatewayToken.text.clear()
                 result.onSuccess { reply ->
                     conversationHistory += ConversationTurn(text, reply.text)
                     while (conversationHistory.size > ConversationPrompt.MAX_HISTORY_TURNS) {
                         conversationHistory.removeAt(0)
                     }
+                    runCatching { settings.saveConversationHistory(conversationHistory) }
+                        .onFailure {
+                            android.util.Log.w(
+                                "AutoMindAI",
+                                "Could not persist encrypted chat context",
+                                it
+                            )
+                        }
                 }
                 output.text = result.fold(
                     { "Модель: ${it.backend}\n\n${it.text}" },
@@ -1108,7 +1167,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val state = moodAnalyzer.update(userText)
         lastMoodState = state
         if (::emotionStatus.isInitialized) {
-            emotionStatus.text = "Оценка настроения: ${state.dominant()} • локальный анализ"
+            emotionStatus.text = getString(R.string.mood_status_local, state.dominant())
         }
         publishAvatarState("thinking")
     }
@@ -1357,8 +1416,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                 { transcript ->
                                     message.setText(transcript)
                                     val durationSeconds = totalBytes / 32_000.0
-                                    output.text = "Распознано локальным Speech Gateway ($durationSeconds с). " +
-                                        "Проверьте текст и нажмите «Отправить»."
+                                    output.text = getString(R.string.speech_gateway_transcript_review, durationSeconds)
                                     publishAvatarState("idle")
                                 },
                                 { error -> output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}" }
@@ -1418,7 +1476,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         voiceConversationButton = button
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "На устройстве нет сервиса распознавания речи. Установите и включите голосовой сервис Android."
+            output.text = getString(R.string.voice_recognition_service_not_installed)
             return
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -1432,7 +1490,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun beginVoiceConversation() {
         voiceConversationStartPending = false
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            output.text = "Сервис распознавания речи Android недоступен."
+            output.text = getString(R.string.voice_recognizer_unavailable)
             return
         }
         voiceConversationEnabled = true
@@ -1445,11 +1503,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 it.setRecognitionListener(voiceRecognitionListener)
             }
         }.onFailure {
-            output.text = "Не удалось создать распознаватель речи: ${it.message ?: "ошибка Android"}"
+            output.text = getString(R.string.voice_create_recognizer_failed, it.message ?: getString(R.string.android_error_fallback))
             stopVoiceConversation()
             return
         }
-        output.text = "Голосовой разговор включён. Говорите — AutoMindAI отправит фразу в чат и ответит голосом."
+        output.text = getString(R.string.voice_conversation_enabled)
         scheduleVoiceRecognitionRestart(150L)
     }
 
@@ -1476,7 +1534,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceConversationAwaitingReply = false
         runCatching { recognizer.startListening(intent) }
             .onFailure {
-                output.text = "Не удалось начать прослушивание: ${it.message ?: "ошибка Android"}"
+                output.text = getString(R.string.voice_start_listening_failed, it.message ?: getString(R.string.android_error_fallback))
                 scheduleVoiceRecognitionRestart(1_000L)
             }
     }
@@ -1611,7 +1669,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     if (ttsReady && tts != null) {
                         voiceOutput.speak(text)
                     } else {
-                        output.text = "Qwen3-TTS недоступен: $it. Установите русский голос Android для автономного озвучивания."
+                        output.text = getString(R.string.qwen3_tts_unavailable, it)
                         setAvatarSubsystemError("Аватар доступен; синтез речи не настроен.")
                         onVoiceAssistantPlaybackFinished()
                     }
@@ -1620,7 +1678,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else if (ttsReady && tts != null) {
             voiceOutput.speak(text)
         } else {
-            output.text = "Ответ получен, но русский TextToSpeech не готов. Установите русский голос в настройках Android."
+            output.text = getString(R.string.voice_tts_not_ready)
             setAvatarSubsystemError("Аватар доступен; русский голос TTS не установлен.")
             onVoiceAssistantPlaybackFinished()
         }
