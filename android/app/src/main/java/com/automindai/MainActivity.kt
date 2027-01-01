@@ -1025,7 +1025,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         wsButtons.addView(Button(this).apply {
             text = "Отключить"; isAllCaps = false; id = R.id.websocket_disconnect
-            setOnClickListener { if (::socket.isInitialized) socket.close() }
+            setOnClickListener { if (::socket.isInitialized) socket.disconnect() }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         wsButtons.addView(Button(this).apply {
             text = "Удалить токен"; isAllCaps = false
@@ -2285,7 +2285,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         mhrAvatar3DView?.releaseRenderer()
         federationSubscriptions.forEach { runCatching { it.close() } }
         federationSubscriptions.clear()
-        if (::socket.isInitialized) socket.disconnect()
+        if (::socket.isInitialized) socket.close()
         avatarRelay.disconnect()
         ttsReady = false
         voiceOutput.close()
@@ -2305,4 +2305,3 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 }
-
