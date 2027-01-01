@@ -5,23 +5,198 @@
   "target_contract": "AutoMindAI avatar facial morph controls",
   "mapping_policy": "Explicit semantic mapping only; no automatic normalization or guessed channels.",
   "channels": {
-    "eyeBlinkLeft": {"mhr": ["eyesClosed_L"], "indices": [12]},
-    "eyeBlinkRight": {"mhr": ["eyesClosed_R"], "indices": [13]},
-    "browDownLeft": {"mhr": ["browLowerer_L"], "indices": [0]},
-    "browDownRight": {"mhr": ["browLowerer_R"], "indices": [1]},
-    "browInnerUpLeft": {"mhr": ["innerBrowRaiser_L"], "indices": [22]},
-    "browInnerUpRight": {"mhr": ["innerBrowRaiser_R"], "indices": [23]},
-    "mouthSmileLeft": {"mhr": ["lipCornerPuller_L"], "indices": [32]},
-    "mouthSmileRight": {"mhr": ["lipCornerPuller_R"], "indices": [33]},
-    "mouthFrownLeft": {"mhr": ["lipCornerDepressor_L"], "indices": [30]},
-    "mouthFrownRight": {"mhr": ["lipCornerDepressor_R"], "indices": [31]},
-    "jawOpen": {"mhr": ["jawDrop"], "indices": [24]},
-    "mouthPucker": {"mhr": ["lipPucker_L", "lipPucker_R"], "indices": [40, 41], "combine": "average"},
-    "cheekPuffLeft": {"mhr": ["cheekPuff_L"], "indices": [2]},
-    "cheekPuffRight": {"mhr": ["cheekPuff_R"], "indices": [3]},
-    "cheekSquintLeft": {"mhr": ["cheekRaiser_L"], "indices": [4], "approximation": true},
-    "cheekSquintRight": {"mhr": ["cheekRaiser_R"], "indices": [5], "approximation": true},
-    "mouthStretchLeft": {"mhr": ["lipStretcher_L"], "indices": [42]},
-    "mouthStretchRight": {"mhr": ["lipStretcher_R"], "indices": [43]}
+    "eyeBlinkLeft": {
+      "mhr": [
+        "eyesClosed_L"
+      ],
+      "indices": [
+        12
+      ]
+    },
+    "eyeBlinkRight": {
+      "mhr": [
+        "eyesClosed_R"
+      ],
+      "indices": [
+        13
+      ]
+    },
+    "browDownLeft": {
+      "mhr": [
+        "browLowerer_L"
+      ],
+      "indices": [
+        0
+      ]
+    },
+    "browDownRight": {
+      "mhr": [
+        "browLowerer_R"
+      ],
+      "indices": [
+        1
+      ]
+    },
+    "browInnerUpLeft": {
+      "mhr": [
+        "innerBrowRaiser_L"
+      ],
+      "indices": [
+        22
+      ]
+    },
+    "browInnerUpRight": {
+      "mhr": [
+        "innerBrowRaiser_R"
+      ],
+      "indices": [
+        23
+      ]
+    },
+    "mouthSmileLeft": {
+      "mhr": [
+        "lipCornerPuller_L"
+      ],
+      "indices": [
+        32
+      ]
+    },
+    "mouthSmileRight": {
+      "mhr": [
+        "lipCornerPuller_R"
+      ],
+      "indices": [
+        33
+      ]
+    },
+    "mouthFrownLeft": {
+      "mhr": [
+        "lipCornerDepressor_L"
+      ],
+      "indices": [
+        30
+      ]
+    },
+    "mouthFrownRight": {
+      "mhr": [
+        "lipCornerDepressor_R"
+      ],
+      "indices": [
+        31
+      ]
+    },
+    "jawOpen": {
+      "mhr": [
+        "jawDrop"
+      ],
+      "indices": [
+        24
+      ]
+    },
+    "mouthPucker": {
+      "mhr": [
+        "lipPucker_L",
+        "lipPucker_R"
+      ],
+      "indices": [
+        40,
+        41
+      ],
+      "combine": "average"
+    },
+    "cheekPuffLeft": {
+      "mhr": [
+        "cheekPuff_L"
+      ],
+      "indices": [
+        2
+      ]
+    },
+    "cheekPuffRight": {
+      "mhr": [
+        "cheekPuff_R"
+      ],
+      "indices": [
+        3
+      ]
+    },
+    "cheekSquintLeft": {
+      "mhr": [
+        "cheekRaiser_L"
+      ],
+      "indices": [
+        4
+      ],
+      "approximation": true
+    },
+    "cheekSquintRight": {
+      "mhr": [
+        "cheekRaiser_R"
+      ],
+      "indices": [
+        5
+      ],
+      "approximation": true
+    },
+    "mouthStretchLeft": {
+      "mhr": [
+        "lipStretcher_L"
+      ],
+      "indices": [
+        42
+      ]
+    },
+    "mouthStretchRight": {
+      "mhr": [
+        "lipStretcher_R"
+      ],
+      "indices": [
+        43
+      ]
+    },
+    "eyeLookDown": {
+      "mhr": [
+        "eyesLookDown_L",
+        "eyesLookDown_R"
+      ],
+      "indices": [
+        14,
+        15
+      ],
+      "combine": "mirror"
+    },
+    "eyeLookLeft": {
+      "mhr": [
+        "eyesLookLeft_L",
+        "eyesLookLeft_R"
+      ],
+      "indices": [
+        16,
+        17
+      ],
+      "combine": "mirror"
+    },
+    "eyeLookRight": {
+      "mhr": [
+        "eyesLookRight_L",
+        "eyesLookRight_R"
+      ],
+      "indices": [
+        18,
+        19
+      ],
+      "combine": "mirror"
+    },
+    "eyeLookUp": {
+      "mhr": [
+        "eyesLookUp_L",
+        "eyesLookUp_R"
+      ],
+      "indices": [
+        20,
+        21
+      ],
+      "combine": "mirror"
+    }
   }
 }

@@ -1,0 +1,56 @@
+package com.automindai
+
+import com.automindai.avatar.AvatarPresentationState
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AvatarPortraitRigPolicyTest {
+    private fun state(
+        activity: String = "idle",
+        gazeX: Float = 0f,
+        gazeY: Float = 0f,
+        blink: Float = 0f,
+        viseme: String = "rest",
+        mouthOpen: Float = 0f,
+        joy: Float = 0f,
+        sadness: Float = 0f
+    ) = AvatarPresentationState(
+        activity = activity,
+        gazeX = gazeX,
+        gazeY = gazeY,
+        blink = blink,
+        viseme = viseme,
+        mouthOpen = mouthOpen,
+        joy = joy,
+        sadness = sadness
+    )
+
+    @Test
+    fun gazeOffsetsAreBoundedAndMoveBothAxes() {
+        assertEquals(-3.2f, AvatarPortraitRigPolicy.eyeOffsetX(state(gazeX = -2f)), 0.0001f)
+        assertEquals(3.2f, AvatarPortraitRigPolicy.eyeOffsetX(state(gazeX = 2f)), 0.0001f)
+        assertEquals(-2.4f, AvatarPortraitRigPolicy.eyeOffsetY(state(gazeY = -2f)), 0.0001f)
+        assertEquals(2.4f, AvatarPortraitRigPolicy.eyeOffsetY(state(gazeY = 2f)), 0.0001f)
+    }
+
+    @Test
+    fun explicitBlinkOverridesTheDeterministicIdleBlinkEnvelope() {
+        assertEquals(1f, AvatarPortraitRigPolicy.blinkWeight(state(), 100L), 0.0001f)
+        assertEquals(0.4f, AvatarPortraitRigPolicy.blinkWeight(state(blink = 0.4f), 250L), 0.0001f)
+    }
+
+    @Test
+    fun mouthOpeningUsesTypedVisemePresetsAndSpeechEnvelope() {
+        assertEquals(0f, AvatarPortraitRigPolicy.mouthOpen(state(activity = "speaking", viseme = "mbp"), 0L), 0.0001f)
+        assertEquals(0.88f, AvatarPortraitRigPolicy.mouthOpen(state(activity = "speaking", viseme = "aa"), 0L), 0.0001f)
+        assertEquals(0.58f, AvatarPortraitRigPolicy.mouthOpen(state(activity = "speaking", viseme = "oh"), 0L), 0.0001f)
+        assertEquals(0.08f, AvatarPortraitRigPolicy.mouthOpen(state(activity = "speaking"), 0L), 0.0001f)
+        assertEquals(0f, AvatarPortraitRigPolicy.mouthOpen(state(), 100L), 0.0001f)
+    }
+
+    @Test
+    fun emotionChannelsDriveSmileAndFrownWithoutCrossingTheirBounds() {
+        assertEquals(1f, AvatarPortraitRigPolicy.smile(state(joy = 1.5f)), 0.0001f)
+        assertEquals(0.7f, AvatarPortraitRigPolicy.frown(state(sadness = 0.7f)), 0.0001f)
+    }
+}

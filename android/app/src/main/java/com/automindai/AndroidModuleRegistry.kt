@@ -61,7 +61,7 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "chat",
             title = "ИИ-ассистент",
-            description = "Текстовый диалог с локальным, локально-сетевым и облачным backend.",
+            description = "Контекстный диалог с локальной Qwen3, локальным HTTP backend и облачными AI-провайдерами.",
             state = AndroidModuleState.PARTIAL,
             entryPoint = AndroidModuleEntryPoint.CHAT
         ),
@@ -75,14 +75,14 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "voice",
             title = "Голос",
-            description = "Android SpeechRecognizer и TextToSpeech доступны; Faster-Whisper и Qwen3-TTS не подключены.",
+            description = "Непрерывный голосовой диалог Android: русская речь автоматически отправляется в чат, ответ озвучивается системным TTS. Faster-Whisper и Qwen3-TTS — дополнительные gateway.",
             state = AndroidModuleState.PARTIAL,
             entryPoint = AndroidModuleEntryPoint.VOICE_INPUT
         ),
         AndroidModule(
             id = "avatar",
             title = "3D-аватар",
-            description = "Android воспроизводит настоящую MHR GLB-модель через Filament при поддержке GPU и памяти; иначе показывает локальную 2D-фотографию. Дополнительный WSS relay синхронизирует состояние с другими устройствами.",
+            description = "Локальный 2D-портрет с анимацией речи и настоящая MHR GLB-модель через Filament. 3D включается при готовности модели и поддержке GPU; иначе сохраняется 2D fallback. Движение челюсти пока тестовое, без точного phoneme lip-sync.",
             state = AndroidModuleState.PARTIAL,
             entryPoint = AndroidModuleEntryPoint.AVATAR
         ),

@@ -8,6 +8,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AndroidLocalModelPolicyTest {
@@ -53,6 +54,32 @@ class AndroidLocalModelPolicyTest {
         } finally {
             model.delete()
         }
+    }
+
+    @Test
+    fun localPromptBudgetReservesSystemAndGenerationTokens() {
+        val small = AndroidLocalModelPolicy.fitPromptToContext("x".repeat(4_000), 512, 128)
+        val medium = AndroidLocalModelPolicy.fitPromptToContext("x".repeat(4_000), 1024, 128)
+        val large = AndroidLocalModelPolicy.fitPromptToContext("x".repeat(4_000), 2048, 128)
+        assertTrue(small.length < medium.length)
+        assertTrue(medium.length < large.length)
+        assertTrue(small.length <= 246)
+        assertTrue(medium.length <= 809)
+        assertTrue(large.length <= 1_936)
+    }
+
+    @Test
+    fun localPromptDropsOldMemoryButKeepsNewestTurn() {
+        val prompt = "old memory and history\n".repeat(300) + "Текущая реплика пользователя:\nзамена датчика давления"
+        val bounded = AndroidLocalModelPolicy.fitPromptToContext(prompt, 512, 128)
+        assertTrue(bounded.contains("Начало контекста сокращено"))
+        assertTrue(bounded.endsWith("замена датчика давления"))
+    }
+
+    @Test
+    fun localPromptIsUnchangedWhenItFits() {
+        val prompt = "Текущая реплика пользователя:\nПроверь коррекции форсунок"
+        assertEquals(prompt, AndroidLocalModelPolicy.fitPromptToContext(prompt, 2048, 128))
     }
 
     @Test
