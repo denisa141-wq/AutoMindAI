@@ -22,7 +22,7 @@
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
 | AM-017 | GitHub | Получить зелёные обязательные CI checks и review PR #570 | P0 | На проверке | PR #570 | AutoMindAI CI run 5160 и Server Gateway Tests run 28 queued/pending |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
-| AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | На проверке | PR #571 | Документы и FILE_MANIFEST подготовлены |
+| AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
 | AM-020 | Tests | Держать root Python suite зелёным | P0 | На проверке | PR #570 | Main 881 passed / 3 failed; PR #570 branch 888 passed / 0 failed |
 | AM-021 | Tests | Gateway unit suites | P1 | Готова | main | Chat 22/22, Memory 34/34, Speech 9/9; server/run_tests.py 65/65 |
 | AM-022 | Android | Устранить voice UI lint regressions и добавить legacy backup rules | P1 | На проверке | PR #570 | 141 warnings против 159 на main, 0 errors |
