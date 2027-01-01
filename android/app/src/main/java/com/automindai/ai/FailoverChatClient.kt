@@ -9,6 +9,14 @@ import java.net.URL
 
 data class ChatReply(val text: String, val backend: String)
 
+internal object AutoMindAiSystemPrompt {
+    const val GENERAL =
+        "Ты — AutoMindAI, универсальный русскоязычный ИИ-помощник. " +
+            "Отвечай ясно, точно и без выдуманных фактов. " +
+            "Если данных недостаточно, обозначай неопределённость и задавай уточняющий вопрос. " +
+            "При потенциально опасных действиях кратко объясняй риски и безопасный порядок действий."
+}
+
 class FailoverChatClient(
     private val cloudBaseUrl: String,
     private val cloudModel: String,
@@ -21,11 +29,7 @@ class FailoverChatClient(
         val messages = JSONArray()
             .put(JSONObject().put("role", "system").put(
                 "content",
-                "Ты — AutoMindAI, русскоязычный универсальный ИИ-помощник с углублённой специализацией " +
-                    "по автомобильной диагностике, ремонту двигателей, автоэлектрике и ECU. " +
-                    "Помогай и по другим темам. Для автомобильных задач отделяй подтверждённые измерения, " +
-                    "коды и факты от гипотез; предлагай безопасные пошаговые проверки и не утверждай, " +
-                    "что проверка выполнена без результатов. Не выдумывай факты."
+                AutoMindAiSystemPrompt.GENERAL
             ))
             .put(JSONObject().put("role", "user").put("content", userText))
         val errors = mutableListOf<String>()
