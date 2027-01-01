@@ -66,6 +66,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val ttsExecutor = Executors.newSingleThreadExecutor()
     private val speechCapture = AndroidPcmAudioRecorder()
     private val speechNetworkExecutor = Executors.newSingleThreadExecutor()
+    private val activeSpeechGateway = AtomicReference<SpeechEngineGateway?>(null)
     private lateinit var qwen3TtsPlayback: Qwen3TtsPlayback
     private val speechCaptureActive = AtomicBoolean(false)
     // Serializes inference/profile work with a hard queue bound.
@@ -1467,16 +1468,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             onComplete = { totalBytes ->
                 speechCaptureActive.set(false)
                 val pcm = audio.toByteArray()
-                voiceConversationAwaitingReply = true
                 mainHandler.post {
-                    if (voiceConversationEnabled) output.text = "Faster-Whisper распознаёт речь…"
+                    if (!voiceConversationEnabled || isFinishing || isDestroyed) {
+                        pcm.fill(0)
+                        return@post
+                    }
+                    voiceConversationAwaitingReply = true
+                    output.text = "Faster-Whisper распознаёт речь…"
                 }
                 val endpoint = settings.readSpeechGatewayUrl()
                 val token = runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
                 try {
                     speechNetworkExecutor.execute {
-                        val transcript = runCatching {
-                            SpeechEngineGateway(endpoint, token).use { it.transcribePcm16(pcm) }
+                        val gateway = runCatching { SpeechEngineGateway(endpoint, token) }.getOrNull()
+                        val transcript = if (gateway == null) {
+                            Result.failure(IllegalStateException("Не удалось создать Speech Gateway"))
+                        } else {
+                            activeSpeechGateway.set(gateway)
+                            runCatching { gateway.transcribePcm16(pcm) }.also {
+                                activeSpeechGateway.compareAndSet(gateway, null)
+                                gateway.close()
+                            }
                         }
                         pcm.fill(0)
                         mainHandler.post {
@@ -1555,6 +1567,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         voiceConversationStartPending = false
         voiceConversationAwaitingReply = false
         if (voiceConversationGatewayMode && speechCapture.isRecording()) speechCapture.cancel()
+        activeSpeechGateway.getAndSet(null)?.close()
         speechCaptureActive.set(false)
         voiceConversationGatewayMode = false
         mainHandler.removeCallbacks(voiceConversationRestart)
