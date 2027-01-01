@@ -42,7 +42,7 @@ import java.util.concurrent.RejectedExecutionException
  * cloud or OpenAI-compatible local endpoints; the embedded llama.cpp runtime
  * remains owned by MainActivity and is not opened a second time here.
  */
-internal class BackgroundVoiceConversationService : Service() {
+class BackgroundVoiceConversationService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread(task, "AutoMindAI-BackgroundVoice").apply { isDaemon = true }
