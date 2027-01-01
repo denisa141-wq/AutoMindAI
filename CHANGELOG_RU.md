@@ -4,6 +4,13 @@
 
 ## История
 
+### 2027-01-01 — серверные и проектные unit-тесты
+- **Направление:** DevAgent / Backend / Memory / Speech / общий Python suite.
+- **Ревизия:** чистый worktree GitHub main `ff4bd5a`; локальный DevAgent checkout `7e2f036`.
+- **Проверки:** основной Python suite — 865 passed, 1 warning, 128 subtests; Memory Gateway — 34 passed, 1 warning; Speech Gateway — 9 passed, 1 warning; DevAgent CMake build — success, CTest — 26/26 passed.
+- **Ограничения:** gateway unit tests используют mocks; PostgreSQL/Qdrant/Speech runtime не развёрнуты. Android Gradle и instrumentation на Termalin невозможны без JDK/Android SDK; CI PR #539 ожидает runner.
+- **Следующий шаг:** дождаться CI PR #539 и подготовить runtime environment для gateway integration.
+
 ### 2027-01-01 — добавлена проектная документация передачи состояния
 - **Направление:** документация / координация проекта.
 - **Ветка / PR:** [docs/project-state-handoff-20270101 / PR #547](https://github.com/denisa141-wq/AutoMindAI/pull/547).
