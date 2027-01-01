@@ -27,6 +27,7 @@ import com.automindai.DeviceFederationModule
 import com.automindai.DeviceFederationRuntime
 import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.ConversationPrompt
+import com.automindai.ai.ConversationHistoryStore
 import com.automindai.ai.ConversationTurn
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
@@ -125,6 +126,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var voiceConversationAwaitingReply = false
     private var voiceConversationFailures = 0
     private val conversationHistory = mutableListOf<ConversationTurn>()
+    private lateinit var conversationHistoryStore: ConversationHistoryStore
     private val mainHandler = Handler(Looper.getMainLooper())
     private val qwenStatusRefresh = object : Runnable {
         override fun run() {
@@ -279,6 +281,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
+        conversationHistoryStore = ConversationHistoryStore(this)
+        conversationHistory += runCatching {
+            conversationHistoryStore.recentTurns(ConversationPrompt.MAX_HISTORY_TURNS)
+        }.getOrDefault(emptyList())
         qwen3TtsPlayback = Qwen3TtsPlayback(this)
         val qwen3Model = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
         val legacyQwen25Model = java.io.File(filesDir, "models/automindai.gguf")
@@ -1001,6 +1007,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
                     ).reply(prompt)
                 }
+            }
+            // Persist successful turns off the UI thread. A storage failure must not
+            // discard an otherwise valid model response or stop the chat session.
+            result.onSuccess { reply ->
+                runCatching { conversationHistoryStore.append(ConversationTurn(text, reply.text)) }
             }
             runOnUiThread {
                 send.isEnabled = true
