@@ -61,10 +61,10 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     private boolean renderingEnabled;
     private boolean lifecycleActive;
     private boolean speaking;
+    private String lastActivity = "idle";
     private long speakingStartedNanos;
+    private long activityStartedNanos;
     private float[] expressionCoefficients = new float[AvatarPresentationState.MHR_EXPRESSION_COUNT];
-    private float gazeX;
-    private float gazeY;
     private float blink;
     private boolean frameScheduled;
     private boolean failed;
@@ -197,14 +197,15 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         if (state == null) return;
         AvatarPresentationState normalized = state.normalized();
         boolean nextSpeaking = "speaking".equals(normalized.getActivity());
-        if (nextSpeaking && !speaking) speakingStartedNanos = System.nanoTime();
+        long now = System.nanoTime();
+        if (!normalized.getActivity().equals(lastActivity)) activityStartedNanos = now;
+        lastActivity = normalized.getActivity();
+        if (nextSpeaking && !speaking) speakingStartedNanos = now;
         if (!nextSpeaking) speakingStartedNanos = 0L;
         speaking = nextSpeaking;
         expressionCoefficients = Arrays.copyOf(
                 normalized.getMhrCoefficients(), AvatarPresentationState.MHR_EXPRESSION_COUNT
         );
-        gazeX = normalized.getGazeX();
-        gazeY = normalized.getGazeY();
         blink = normalized.getBlink();
         scheduleFrame();
     }
@@ -478,6 +479,11 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
                 Math.max(0L, (frameTimeNanos - speakingStartedNanos) / 1_000_000L);
         morphWeights[JAW_OPEN_MORPH_INDEX] =
                 AvatarPresentationPolicy.speechMouthOpen(speechElapsedMs, speaking);
+        long activityElapsedMs = activityStartedNanos == 0L ? 0L :
+                Math.max(0L, (frameTimeNanos - activityStartedNanos) / 1_000_000L);
+        float blinkWeight = Math.max(blink, AvatarPresentationPolicy.blinkAt(activityElapsedMs));
+        morphWeights[AvatarPresentationState.MHR_TARGET_OFFSET + 12] = blinkWeight;
+        morphWeights[AvatarPresentationState.MHR_TARGET_OFFSET + 13] = blinkWeight;
 
         RenderableManager manager = viewer.getEngine().getRenderableManager();
         for (int entity : renderableEntities) {
