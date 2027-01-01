@@ -75,6 +75,14 @@ void verify_allowlisted_execution_does_not_invoke_a_shell() {
     request.working_directory = root / "work";
     const auto result = executor.run(request);
 
+    if (result.status != Executor::Status::Exited || result.exit_code != 0) {
+        std::cerr << "allowlisted helper failed: status="
+                  << static_cast<int>(result.status)
+                  << " exit=" << result.exit_code
+                  << " signal=" << result.signal_number
+                  << " error=" << result.error
+                  << " output=" << result.output << '\\n';
+    }
     assert(result.status == Executor::Status::Exited);
     assert(result.exit_code == 0);
     assert(result.output == "$(touch SHOULD_NOT_EXIST)");
