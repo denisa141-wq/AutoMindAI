@@ -8,7 +8,7 @@ Base: AutoMindAI main 850a664a9d773caaeef1b3ddb297d9ef27299e37
 
 This branch consolidates DevAgent local-model proposal generation (Stage 2), isolated candidate snapshots (Stage 3), and the opt-in chroot+seccomp build/test fallback (Stage 4). It is based directly on the current GitHub main and contains no Android, Qt, UE5, Rust-agent, backtest, MHR, anatomy, or unrelated peer-agent working-tree changes.
 
-The working copies of other agents were inventoried and left untouched. In particular, dirty Android changes in /home/admin/workspace/AutoMindAI, the Android phone-build worktree, the Rust-agent worktree, and backtest-metrics worktree were not copied into this branch. Existing PRs #517, #519, and the documentation handoff PR #521 were not modified.
+The working copies of other agents were inventoried and left untouched. In particular, dirty Android changes in /home/admin/workspace/AutoMindAI, the Android phone-build worktree, the Rust-agent worktree, and backtest-metrics worktree were not copied into this branch. Existing independent PRs #517 and #521 were not modified. The superseded Stage 3-only PR #525 was closed in favor of the consolidated Stage 2–4 PR #529; its branch was preserved.
 
 Before integration, a complete Git bundle and archives of the Stage 2, Stage 3, and Stage 4 working trees were created under:
  /mnt/workspace/AutoMindAI-sandbox/recovery-backups/20270101T0845Z
@@ -38,6 +38,7 @@ The candidate snapshot engine adds:
 - Patch application only inside a private non-Git candidate snapshot.
 - Separate candidate verification/build/test flow.
 - No writes to the original source workspace and no automatic promotion to verified storage.
+- Candidate source reads and fingerprint scans use O_NOFOLLOW file descriptors and before/after inode/size/time validation to reject symlink replacement and concurrent mutation.
 
 ## Stage 4 — chroot+seccomp build/test fallback
 
@@ -45,36 +46,35 @@ Stage 4 adds an opt-in Linux ChrootSeccomp backend for hosts where Landlock is u
 
 The backend:
 - Verifies toolchain root ownership/modes, required files, GCC layout, manifest, and rejects symlinks and special files.
+- Rejects toolchain roots beneath writable or untrusted parent directories.
 - Creates a per-run chroot under a root-owned scratch directory.
 - Copies the project into the isolated run workspace and assigns it to the sandbox identity.
 - Enters chroot, clears supplementary groups, drops GID/UID, sets no_new_privs and applies resource limits.
 - Applies seccomp restrictions for network, namespace, mount, privilege changes, kernel-control interfaces, and other sensitive syscalls; build and test phases have separate process-creation policy.
 - Retains successful output only in review storage; the source workspace remains unchanged.
 
-The toolchain preparer was corrected to emit real newline characters in passwd/group files, smoke-test source and manifest, and resolve the host chroot utility through its absolute system path when /usr/sbin is not in PATH. The seccomp filter also explicitly rejects the x32 syscall ABI on x86_64 before matching native syscall numbers.
+The toolchain preparer emits valid passwd/group files, smoke-tests source and manifest, and resolves host chroot through its absolute path. The seccomp filter explicitly rejects the x32 syscall ABI on x86_64 before matching native syscall numbers.
 
-This fallback is not equivalent to a VM or full user/mount/PID/network namespace container. It must remain opt-in and fail closed. It must not be enabled for production workloads until the positive chroot isolation tests pass on the target host.
+This fallback is not equivalent to a VM or full user/mount/PID/network namespace container. It must remain opt-in and fail closed.
 
 ## Validation performed on 2027-01-01
 
 - Standalone DevAgent Release configure/build with AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM=ON: PASS.
 - Strict C++ warnings (-Wall -Wextra -Wpedantic -Werror): enabled and build passed.
-- Full standalone CTest: 31 tests registered; 29 PASS, 2 SKIP, 0 FAIL.
-- Passing test targets include runtime, scheduler, compiler discovery, Bubblewrap executor, APSDS, local model HTTP transport, code proposal engine, candidate snapshot engine and systemd notifier.
-- The two skipped targets are restricted_process_executor_tests and build_test_engine_tests. This host kernel is Linux 5.10.134-18.0.16.lifsea8.x86_64 and does not expose Landlock (landlock_create_ruleset returns ENOSYS). The positive chroot E2E test requires the GCC chroot toolchain under preparation.
 - Root integrated AutoMindAI CMake configure/build with AUTOMINDAI_BUILD_DEVAGENT=ON, local model support ON, and target automindai-devagent: PASS. CLI version check returned AutoMindAI DevAgent 0.1.0.
+- Chroot toolchain GCC 11 build/test positive path: PASS. The isolated Build/Test Engine test ran with AUTOMINDAI_DEVAGENT_CHROOT_TOOLCHAIN_ROOT=/mnt/systemDisk/automindai-toolchains/gcc11-chroot; automindai_build_test_engine_tests passed 1/1.
+- Full standalone CTest with the configured ChrootSeccomp toolchain: 31 tests registered; 30 PASS, 1 SKIP, 0 FAIL. The sole skip is automindai_restricted_process_executor_tests, which specifically requires Landlock. The Build/Test Engine positive chroot E2E test passed.
+- Passing test targets include runtime, scheduler, compiler discovery, restricted-executor fail-closed behavior, Build/Test Engine, Bubblewrap executor, APSDS, local model HTTP transport, code proposal engine, candidate snapshot engine and systemd notifier.
 - Qt GUI target was disabled because Qt 6.2+ with Qt Network SDK was unavailable on this host. This is an environment limitation, not a Qt build pass.
 - Python syntax compilation of prepare-chroot-toolchain.py and shell syntax checks of the local model scripts: PASS.
-- git diff --check: PASS before documentation updates; it will be rerun before commit.
+- FILE_MANIFEST validation and git diff --check: PASS before this final documentation update; rerun after manifest refresh.
 
 ## Remaining release gates
 
-1. Complete preparation and structural validation of the GCC 11 chroot toolchain.
-2. Run the positive build_test_engine_tests chroot+seccomp E2E with the configured toolchain; verify process identity, denied syscalls, unavailable host secrets/procfs, read-only toolchain, writable project sandbox, artifact retention in review, and unchanged source.
-3. Re-run the full DevAgent CTest suite with the chroot toolchain environment configured.
-4. Re-run FILE_MANIFEST validation and final strict build after all documentation and manifest updates.
-5. Push this consolidated branch and open a draft PR. Keep main unchanged until review and all required gates pass.
+1. Re-run FILE_MANIFEST validation and final strict build after this documentation and manifest update.
+2. Complete current-head GitHub Actions for the consolidated PR, including Linux and Windows C++ CI plus AutoMindAI integration checks.
+3. Review the security boundary and retain the explicit opt-in/fail-closed behavior. Do not equate chroot+seccomp with VM or full namespace isolation.
 
 ## Release status
 
-Stages 2 and 3 build and pass their unit-test targets. The Stage 4 implementation compiles and its tests compile, but its positive chroot E2E is pending the toolchain preparation. This branch is a review candidate, not a production release.
+Stages 2 and 3 build and their unit-test targets pass. Stage 4's positive chroot+seccomp Build/Test Engine E2E now passes with the prepared GCC 11 toolchain. One Landlock-only executor test is skipped on this kernel because Landlock is not exposed. The branch is ready for code review, but it is not yet a production release; current-head GitHub CI remains a required gate.
