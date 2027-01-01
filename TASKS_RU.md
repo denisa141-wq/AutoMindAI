@@ -5,9 +5,9 @@
 | ID | Направление | Задача | Приоритет | Статус | Ветка/PR | Проверка |
 |---|---|---|---|---|---|---|
 | AM-001 | GitHub | Провести аудит main, веток и PR | Высокий | В работе | PR #539 / #546 | PR #546 основан на актуальном head PR #539 |
-| AM-002 | APK | Проверить сборку Android-приложения | Высокий | На проверке | PR #546 | CI пока не предоставил статус |
+| AM-002 | APK | Проверить сборку Android-приложения | Высокий | На проверке | PR #546 | Android APK и instrumentation workflow запущены, состояние queued |
 | AM-003 | Chat | Проверить текстовый диалог с ИИ | Высокий | В работе | PR #539 / #546 | Нужен device runtime |
-| AM-004 | Voice | Сквозной AudioRecord → Faster-Whisper → AI → Qwen3-TTS → playback | Критический | На проверке | PR #546 | Нужны Gradle tests, реальный gateway и Android device |
+| AM-004 | Voice | Сквозной AudioRecord → Faster-Whisper → AI → Qwen3-TTS → playback | Критический | На проверке | PR #546 | CI ожидается; затем реальный gateway и Android device |
 | AM-005 | Avatar | Проверить 2D-аватар | Высокий | В работе | PR #539 / #546 | 2D speaking state подключён; проверить устройство |
 | AM-006 | Avatar | Подключить phoneme/viseme lip-sync для MHR 3D | Высокий | Открыта | — | Нужны alignment timestamps от TTS |
 | AM-007 | DevAgent | Провести аудит DevAgent | Высокий | Открыта | — | Отдельный этап |
