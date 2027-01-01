@@ -91,7 +91,6 @@ Validate with: python tools/update_file_manifest.py --check
 .local-backups/stage38-viseme-overlap-contract/tests/test_unreal_face_curve_driver_contract.py
 .local-backups/stage39-prechange/Main.qml
 CMakeLists.txt
-docs/DEVAGENT_MEMORY_RECOVERY_HANDOFF_2027-01-01_RU.md
 FILE_MANIFEST.txt
 GITHUB_MERGE_READINESS_RU.md
 LICENSE
@@ -545,6 +544,7 @@ docs/DEPENDENCY_INSTALLER.md
 docs/DESKTOP_UI.md
 docs/DEVAGENT_INTEGRATION_STATUS_RU.md
 docs/DEVAGENT_IPC_ADAPTER_DESIGN_RU.md
+docs/DEVAGENT_MEMORY_RECOVERY_HANDOFF_2027-01-01_RU.md
 docs/DEVICE_FEDERATION_ARCHITECTURE_RU.md
 docs/DEVICE_GATEWAY_DEPLOYMENT_RU.md
 docs/DIGITAL_HUMAN_ANATOMY_AND_DEFORMATION_SPEC_RU.md
