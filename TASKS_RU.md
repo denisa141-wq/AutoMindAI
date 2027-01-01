@@ -1,6 +1,6 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-01. Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02. Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
@@ -10,9 +10,9 @@
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | На проверке | PR #570 | Android Keystore AES-GCM; codec tests passed |
 | AM-005 | Voice | Проверить микрофон → STT → AI → TTS → playback | P0 | Открыта | PR #570 / main | Process-scoped release gate обрабатывает поздний ResultReceiver после Activity teardown; реальный audio E2E не выполнен |
 | AM-006 | Voice | Реальное потоковое TTS, cancellation и backpressure | P1 | Открыта | — | Qwen worker сейчас возвращает полную waveform до playback |
-| AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | На проверке | PR #570 / PR #574 Draft | Android compile/unit/static tests passed; 2D/3D device UI and physical GPU runtime pending; PR #574 requires rebase after #570 |
-| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Открыта | main | Компиляция подтверждена; физический GPU test отсутствует |
-| AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Открыта | — | Нужен STT/TTS/Avatar E2E |
+| AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | Готово локально; ожидает GitHub CI | PR #574 / main 37be72a | Rebased combined: Android 230/230, Python 895, Gateway 65/65, build+APK success; physical device/3D GPU pending |
+| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Заблокирована | PR #574 / физическое устройство | Код собирается; emulator MINIMAL корректно остаётся в 2D; физический GPU/runtime test не выполнен |
+| AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | PR #574 | PCM RMS envelope связан с playback и jaw/2D mouth; phoneme/viseme alignment и физический audio E2E ещё не реализованы |
 | AM-010 | Avatar | Проверить Bevy preview и общий state contract | P1 | Открыта | main | Bevy preview остаётся отдельным экспериментальным экраном |
 | AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main | P1 | Открыта | AutoMindAI-DevAgent | CMake/CTest 26/26 passed; local HEAD 7e2f036, GitHub main 009d58; требуется safe ancestry/content comparison |
 | AM-012 | DevAgent | Продолжить read-only Rust Evolution audit pipeline | P1 | Открыта | Issue #54 | Source mutation gated до trust/QA/approval |
@@ -34,6 +34,9 @@
 | AM-028 | Android | Повторно выполнить unit tests, APK build и lint на Termalin | P0 | Готова | PR #570 head ada6698 / Termalin | 221 Android JUnit passed; 10/10 connected instrumentation; assembleDebug arm64-v8a + x86_64; lint 0 errors/154 warnings; APK 34,851,763 bytes; zipalign + Signature v2 verified |
 
 | AM-029 | Voice | Добавить foreground background-voice service с безопасным mic handoff и уведомлением STOP | P0 | На проверке | PR #570 | Release barrier waits for SpeechRecognizer callback and AudioRecord.release(); timeout fails closed after 2.5 s; late ResultReceiver gate ordering covered by source contract; 34/34 focused contracts passed; GitHub CI pending; physical device audio E2E required |
+
+| AM-030 | GitHub | Перенести PR #574 поверх актуального main после merge #570 | P0 | Готово локально; ожидает публикации | PR #574 / main | Rebased merge tested on main 37be72a; conflicts in docs resolved; fast-forward publication and GitHub checks remain |
+| AM-031 | Android | Повторить чистую сборку avatar PR на объединённой ветке | P0 | Готово локально; instrumentation rerun blocked by AVD | PR #574 / main 37be72a | 230/230 JUnit, assembleDebug+assembleDebugAndroidTest, native arm64/x86_64, lint 0 errors/154 warnings; AVD PackageManager hung during package install; PR #570 previously 10/10 connected |
 
 ## Правила ведения
 

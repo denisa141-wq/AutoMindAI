@@ -1,5 +1,17 @@
 # AutoMindAI — текущее состояние проекта
 
+Обновлено: 2027-01-02 после merge PR #570 и переноса PR #574 на актуальный main.
+
+## Текущая интеграционная сводка — 2027-01-02
+
+- GitHub main: 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c — PR #570 уже merged.
+- PR #570 включил Android foreground voice service, Chat Gateway, encrypted chat history и исправление connected smoke test. Android JUnit 221/221, connected instrumentation 10/10, Python 895 passed, Gateway 65/65; merge commit 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c.
+- PR #574 сохраняет avatar PCM/RMS lip movement: ограниченный RIFF/WAVE parser, Qwen3-TTS playback envelope, 2D portrait и Filament jaw shape_69. Его текущий head пока нужно пересобрать поверх нового main; PR оставлен Draft до завершения этой проверки.
+- На предыдущей объединённой базе #570 + #574 устранена compile regression: background voice service передаёт no-op amplitude callbacks, UI amplitude остаётся в foreground Activity. Последняя проверенная совместная ревизия: Android 230/230, Python 895 passed, Gateway 65/65, lint 0 errors/154 warnings, APK 34,851,747 bytes.
+- PR #574 перенесён поверх актуального main 37be72a. Новое локальное combined tree: Android JUnit 230/230; Gradle clean/unit/APK/lint/AndroidTest APK BUILD SUCCESSFUL; native arm64-v8a + x86_64; lint 0 errors/154 warnings; Python 895 passed; Gateway 65/65. Debug APK 34,851,779 bytes; SHA-256 2f6cc42bf8e54a8086c042ac969d5c0ab2d88fe154969de4698b5e3f9b2cf726; zipalign + Signature v2 verified.
+- Повторный connectedDebugAndroidTest на combined tree не завершился: software TCG emulator завис при install через PackageManager, APK/test package не были установлены; запуск был остановлен без фиксации PASS. PR #570 отдельно прошёл 10/10 connected tests на той же версии AVD после исправления MainActivitySmokeTest.
+- PR #574 остаётся Draft до публикации этого rebased head и проверки GitHub Actions. Не объявлять live provider, физический voice E2E или 3D GPU проверенными без фактического теста.
+
 Обновлено: 2027-01-01 по фактическим проверкам GitHub, Termalin и Android API 35 AVD. Статусы эмулятора не означают завершённый физический device/audio E2E.
 
 ## GitHub
@@ -142,7 +154,7 @@
 
 ## Следующие действия
 
-1. Проверить статусы всех GitHub Actions для нового PR #570 head; выполнить merge после подтверждения условий репозитория и актуальных checks.
+1. Повторно проверить Android + Python + Gateway для PR #574 поверх текущего main; затем слить после зелёной интеграционной проверки.
 2. После merge установить APK на физическое устройство и проверить microphone/STT/TTS, экран-off и аудио прерывания.
 3. Развернуть Chat/Speech/Memory Gateway за TLS reverse proxy с реальными credentials и проверить live inference.
 4. Проверить microphone → STT → AI Gateway → TTS → playback и 2D/3D lip-sync.

@@ -427,7 +427,11 @@ class BackgroundVoiceConversationService : Service() {
                 token = token,
                 onStarted = { updateNotification("Воспроизвожу ответ Qwen3-TTS…") },
                 onFinished = { finishPlayback() },
-                onFailure = { speakWithAndroidTts(text) }
+                onFailure = { speakWithAndroidTts(text) },
+                // The background service has no attached avatar renderer; keep PCM
+                // amplitude callbacks local to the foreground Activity renderer.
+                onAmplitudeAvailability = { _ -> },
+                onAmplitude = { _ -> }
             )
         } else {
             speakWithAndroidTts(text)

@@ -29,7 +29,7 @@ LOD6 сохраняется как облегчённый fallback asset; отс
 
 src/mhr_expression.rs содержит адаптер 72 коэффициентов MHR: coefficient i maps to shape_(45+i). Значения ограничиваются [-1, 1]; NaN/Inf заменяются нулём; отсутствующие target indices пропускаются безопасно.
 
-Тестовый jaw driver использует coefficient 24 (jawDrop), соответствующий GLB target shape_69. Android Filament renderer устанавливает target index 69. Текущая анимация jaw основана на состоянии speaking и синусоидальном тестовом движении; это не phoneme/viseme lip-sync и не полноценная аудиосинхронизация.
+Jaw driver использует coefficient 24 (jawDrop), соответствующий GLB target shape_69; Android Filament renderer устанавливает target index 69. Для Qwen3-TTS WAV теперь доступен PCM RMS envelope: степень открытия челюсти берётся из фактически проигрываемого аудио по MediaPlayer playback position. Если PCM недоступен, сохраняется fallback-анимация. RMS не является фонемной/viseme lip-sync и не определяет форму артикуляции.
 
 ## Bevy Android preview
 
@@ -65,6 +65,6 @@ docs/audits/ANDROID_0.4.0_PHONE_RELEASE_20270101.md records a separately built a
 
 - Runtime profile admission treats `avatar3DAvailable` as packaged backend/asset capability, not as the asynchronous `isModelReady()` state. The presentation switch still requires `avatar3DReady == true`, so the 2D portrait remains visible until Filament confirms the GLB and morph renderables are ready.
 - Android's existing `reduceAnimationRate` policy reaches both renderers: 2D speech-strip animation is reduced from 8 to 4 FPS; Filament render calls are reduced from 30 to 15 FPS. Normal rates are restored when the pressure clears.
-- The current Android facial driver remains a jaw-open smoke-test (`shape_69`) triggered by speech activity. It is not phoneme/viseme lip-sync and does not claim complete emotion, gaze or facial-channel playback.
+- Android jaw target shape_69 now supports measured PCM RMS mouth opening for Qwen3-TTS WAV; unsupported/compressed sources retain a bounded fallback mouth animation. RMS audio-energy motion is not phoneme/viseme lip-sync. Full phoneme timing, audio-to-viseme mapping and complete MHR facial-channel blending still require a real alignment source and physical-device validation.
 - The existing 2D assets, MHR LOD3/LOD6 GLBs, skeleton, Skin Weights and independent Bevy preview are preserved. No generated Bevy `.so` is committed; CI rebuilds it from tracked Rust source.
 - Termalin recheck on 2027-01-01: Android unit tests 172/172 passed; `:app:assembleDebug` and `:app:lintDebug` succeeded. Lint reported 146 warnings and 0 errors. The local debug APK included an experimental Bevy AArch64 library; it is not a production release. Physical-device GPU validation remains outstanding.

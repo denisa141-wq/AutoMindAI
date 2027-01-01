@@ -26,6 +26,8 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     private val lock = Any()
     private var player: MediaPlayer? = null
     private var audioFile: File? = null
+    private var amplitudeTicker: Runnable? = null
+    private var amplitudeTickerRequestId: Long? = null
     @Volatile private var closed = false
 
     fun speak(
@@ -34,7 +36,9 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
         token: String,
         onStarted: () -> Unit,
         onFinished: () -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        onAmplitudeAvailability: (Boolean) -> Unit,
+        onAmplitude: (Float) -> Unit
     ) {
         if (closed || text.isBlank()) return
         val requestId = generation.incrementAndGet()
@@ -47,6 +51,11 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
                 if (closed || generation.get() != requestId) return@execute
                 result.fold(
                     { audio ->
+                        // Only uncompressed PCM WAV has a sample clock we can inspect.
+                        // MP3/OGG remain supported for playback but use the visual fallback.
+                        val envelope = if (audio.contentType == "audio/wav") {
+                            PcmWavEnvelope.fromWav(audio.bytes)
+                        } else null
                         val suffix = when (audio.contentType) {
                             "audio/mpeg" -> ".mp3"
                             "audio/ogg" -> ".ogg"
@@ -63,7 +72,10 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
                                 if (closed || generation.get() != requestId) {
                                     file.delete()
                                 } else {
-                                    startPlayback(requestId, file, onStarted, onFinished, onFailure)
+                                    startPlayback(
+                                        requestId, file, envelope, onStarted, onFinished,
+                                        onFailure, onAmplitudeAvailability, onAmplitude
+                                    )
                                 }
                             }
                         } catch (error: Exception) {
@@ -101,9 +113,12 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     private fun startPlayback(
         requestId: Long,
         file: File,
+        envelope: PcmWavEnvelope?,
         onStarted: () -> Unit,
         onFinished: () -> Unit,
-        onFailure: (String) -> Unit
+        onFailure: (String) -> Unit,
+        onAmplitudeAvailability: (Boolean) -> Unit,
+        onAmplitude: (Float) -> Unit
     ) {
         if (closed || generation.get() != requestId) {
             file.delete()
@@ -121,7 +136,17 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
                             player = this
                             audioFile = file
                         }
-                        runCatching { start() }.onSuccess { onStarted() }.onFailure {
+                        runCatching { start() }.onSuccess {
+                            onAmplitudeAvailability(envelope != null)
+                            onStarted()
+                            if (envelope != null) {
+                                startAmplitudeTicker(requestId, this, envelope, onAmplitude)
+                            } else {
+                                onAmplitude(0f)
+                            }
+                        }.onFailure {
+                            onAmplitudeAvailability(false)
+                            onAmplitude(0f)
                             finish(requestId, file, this)
                             onFailure(it.message ?: "Не удалось воспроизвести Qwen3-TTS.")
                         }
@@ -132,6 +157,8 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
                 }
                 setOnErrorListener { mp, what, extra ->
                     if (finish(requestId, file, mp)) {
+                        onAmplitudeAvailability(false)
+                        onAmplitude(0f)
                         onFailure("Ошибка воспроизведения Qwen3-TTS ($what/$extra).")
                     }
                     true
@@ -140,12 +167,59 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
             }
         }.onFailure {
             file.delete()
+            onAmplitudeAvailability(false)
+            onAmplitude(0f)
             onFailure(it.message ?: "Не удалось открыть аудио Qwen3-TTS.")
         }
         if (media.isFailure) return
     }
 
+    private fun startAmplitudeTicker(
+        requestId: Long,
+        media: MediaPlayer,
+        envelope: PcmWavEnvelope,
+        onAmplitude: (Float) -> Unit
+    ) {
+        stopAmplitudeTicker()
+        val ticker = object : Runnable {
+            override fun run() {
+                val isCurrentPlayer = synchronized(lock) { player === media }
+                if (closed || generation.get() != requestId || !isCurrentPlayer) {
+                    if (amplitudeTicker === this) {
+                        amplitudeTicker = null
+                        amplitudeTickerRequestId = null
+                    }
+                    return
+                }
+                val position = runCatching { media.currentPosition.toLong() }.getOrDefault(-1L)
+                if (position >= 0L) onAmplitude(envelope.amplitudeAt(position))
+                val playing = runCatching { media.isPlaying }.getOrDefault(false)
+                if (playing && !closed && generation.get() == requestId) {
+                    main.postDelayed(this, 33L)
+                } else if (amplitudeTicker === this) {
+                    amplitudeTicker = null
+                    amplitudeTickerRequestId = null
+                    onAmplitude(0f)
+                }
+            }
+        }
+        amplitudeTicker = ticker
+        amplitudeTickerRequestId = requestId
+        main.post(ticker)
+    }
+
+    /** Stop only the owning request's ticker, unless the caller requests a full stop. */
+    private fun stopAmplitudeTicker(requestId: Long? = null) {
+        if (requestId != null && amplitudeTickerRequestId != requestId) return
+        amplitudeTicker?.let(main::removeCallbacks)
+        amplitudeTicker = null
+        amplitudeTickerRequestId = null
+    }
+
     private fun finish(requestId: Long, file: File, media: MediaPlayer): Boolean {
+        // A late callback from an older MediaPlayer must not cancel the newer
+        // playback request's ticker.
+        stopAmplitudeTicker(requestId)
         val current = generation.get() == requestId
         synchronized(lock) {
             if (player === media) player = null
@@ -157,6 +231,7 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     }
 
     private fun stopCurrent() {
+        stopAmplitudeTicker()
         synchronized(lock) {
             player?.let { current ->
                 runCatching { current.stop() }

@@ -53,4 +53,33 @@ class AvatarPortraitRigPolicyTest {
         assertEquals(1f, AvatarPortraitRigPolicy.smile(state(joy = 1.5f)), 0.0001f)
         assertEquals(0.7f, AvatarPortraitRigPolicy.frown(state(sadness = 0.7f)), 0.0001f)
     }
+    @Test
+    fun measuredAudioEnvelopeDrivesExpressivePortraitMouth() {
+        val measured = state(activity = "speaking").copy(
+            mouthOpen = 0.67f,
+            speechEnvelopeAvailable = true
+        )
+        assertEquals(0.67f, AvatarPortraitRigPolicy.mouthOpen(measured, 1_000L), 0.0001f)
+    }
+
+    @Test
+    fun explicitVisemesOverrideMeasuredAudioEnvelope() {
+        val closedLips = state(activity = "speaking", viseme = "mbp").copy(
+            mouthOpen = 0.95f,
+            speechEnvelopeAvailable = true
+        )
+        val narrowOpening = state(activity = "speaking", viseme = "fv").copy(
+            mouthOpen = 0.95f,
+            speechEnvelopeAvailable = true
+        )
+        val wideOpening = state(activity = "speaking", viseme = "aa").copy(
+            mouthOpen = 0.05f,
+            speechEnvelopeAvailable = true
+        )
+
+        assertEquals(0f, AvatarPortraitRigPolicy.mouthOpen(closedLips, 1_000L), 0.0001f)
+        assertEquals(0.16f, AvatarPortraitRigPolicy.mouthOpen(narrowOpening, 1_000L), 0.0001f)
+        assertEquals(0.88f, AvatarPortraitRigPolicy.mouthOpen(wideOpening, 1_000L), 0.0001f)
+    }
+
 }

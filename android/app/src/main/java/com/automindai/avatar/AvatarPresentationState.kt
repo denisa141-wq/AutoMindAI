@@ -25,6 +25,8 @@ data class AvatarPresentationState(
     val blink: Float = 0f,
     val viseme: String = "rest",
     val mouthOpen: Float = 0f,
+    /** True only when mouthOpen is sampled from the PCM audio currently playing. */
+    val speechEnvelopeAvailable: Boolean = false,
     val mhrCoefficients: FloatArray = FloatArray(MHR_EXPRESSION_COUNT)
 ) {
     fun normalized(): AvatarPresentationState = copy(
@@ -42,6 +44,7 @@ data class AvatarPresentationState(
         blink = blink.safeUnit(),
         viseme = AvatarPresentationPolicy.normalizeViseme(viseme),
         mouthOpen = mouthOpen.safeUnit(),
+        speechEnvelopeAvailable = speechEnvelopeAvailable,
         mhrCoefficients = FloatArray(MHR_EXPRESSION_COUNT) { index ->
             mhrCoefficients.getOrNull(index)?.takeIf { it.isFinite() }?.coerceIn(-1f, 1f) ?: 0f
         }
@@ -70,7 +73,9 @@ data class AvatarPresentationState(
             gazeX: Float = 0f,
             gazeY: Float = 0f,
             blink: Float = 0f,
-            viseme: String = "rest"
+            viseme: String = "rest",
+            mouthOpen: Float = 0f,
+            speechEnvelopeAvailable: Boolean = false
         ): AvatarPresentationState {
             val j = joy.safeUnit()
             val s = sadness.safeUnit()
@@ -134,6 +139,13 @@ data class AvatarPresentationState(
                 }
             }
 
+            val safeMouthOpen = mouthOpen.safeUnit()
+            // An available PCM envelope is a measured speech-energy signal.
+            // It drives the jaw only while no explicit viseme pose is selected.
+            if (speechEnvelopeAvailable && safeViseme == "rest") {
+                coefficients[MHR_JAW_COEFFICIENT] = safeMouthOpen
+            }
+
             return AvatarPresentationState(
                 activity = activity,
                 joy = j,
@@ -148,6 +160,8 @@ data class AvatarPresentationState(
                 gazeY = gy,
                 blink = b,
                 viseme = safeViseme,
+                mouthOpen = safeMouthOpen,
+                speechEnvelopeAvailable = speechEnvelopeAvailable,
                 mhrCoefficients = coefficients
             ).normalized()
         }

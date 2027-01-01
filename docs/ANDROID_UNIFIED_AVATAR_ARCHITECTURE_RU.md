@@ -15,6 +15,7 @@
 - gazeX/gazeY и blink в нормализованном диапазоне;
 - viseme из allowlist: rest, aa, ee, ih, oh, ou, mbp, fv, l, th;
 - mouthOpen;
+- speechEnvelopeAvailable — разрешает интерпретировать mouthOpen как измеренный PCM RMS signal для текущего проигрываемого аудио;
 - 72 MHR expression coefficients.
 
 Валидация приводит NaN/Inf к нулю, ограничивает emotion/blink/mouthOpen в [0,1], gaze и MHR coefficients — в [-1,1], а неизвестные activity/viseme заменяет безопасными значениями.
@@ -28,8 +29,10 @@ Bevy source contract: coefficient i maps to GLB morph target shape_(45+i). Andro
 ## Текущая интеграция
 
 - MainActivity формирует общий face packet из activity и локально рассчитанных emotion channels.
-- 2D portrait получает тот же пакет и использует общую ограниченную speech envelope для выбора одного из четырёх mouth frames; при поступлении typed viseme выбирает соответствующий mouth frame.
-- Filament получает тот же пакет и применяет 72 coefficient channels к morph targets shape_45..shape_116; для jaw channel shape_69 используется общая детерминированная speech envelope или typed viseme coefficients.
+- 2D portrait получает тот же пакет и использует общий mouthOpen: PCM RMS amplitude управляет speaking strip и Canvas mouth; typed viseme при наличии имеет приоритет.
+- Filament получает тот же пакет и применяет 72 coefficient channels к morph targets shape_45..shape_116; для jaw channel shape_69 используется measured mouthOpen, когда speechEnvelopeAvailable=true, иначе typed viseme или fallback-анимация.
+- Qwen3-TTS audio/wav разбирается как RIFF/WAVE PCM (PCM integer 8/16/24/32-bit и IEEE float32); RMS рассчитывается в 20-ms windows. MediaPlayer currentPosition связывает окно амплитуды с фактическим playback time.
+- Аудио-amplitude callbacks обновляют только локальные renderers; они не генерируют сетевые avatar.state events на частоте 30 Hz.
 - MHR emotion preset использует только reviewed semantic indices из `assets/mhr_expression_map_v1.json`: brow/cheek, eye blink, eye gaze, jaw, smile/frown и upper-lid channels. Индексы и offset сверяются с `assets/mhr_face_expression_catalog_v1.json`.
 - MHR gazeX/gazeY преобразуются в пары left/right/up/down coefficients 14..21; blink управляет eyesClosed coefficients 12/13 и дополнен детерминированным blink envelope в Filament.
 - Существующая политика Activity lifecycle, GPU throttling и 2D fallback сохраняется.
@@ -37,15 +40,16 @@ Bevy source contract: coefficient i maps to GLB morph target shape_(45+i). Andro
 
 ## Что не следует объявлять готовым
 
-- Speech envelope — это синтетическое движение челюсти, а не фонемная синхронизация с аудио. Typed viseme presets готовы к приёму временных меток, но production alignment source пока не подключён.
-- Android SpeechRecognizer и Android TextToSpeech не дают надёжные фонемные временные метки. Viseme allowlist и поля пакета не означают, что alignment уже реализован.
+- PCM RMS envelope для Qwen3-TTS WAV — это измерение энергии аудио, а не phoneme/viseme alignment. Оно управляет степенью открытия рта, но не определяет форму артикуляции.
+- Для MP3/OGG и Android TextToSpeech сохраняется приближённая анимация: текущие playback APIs не передают надёжные PCM/phoneme timestamps в этот renderer path.
+- Android SpeechRecognizer и Android TextToSpeech не дают надёжные фонемные временные метки. Viseme allowlist и поля пакета не означают, что phoneme alignment уже реализован.
 - 2D photo mode не деформирует исходное фотографическое лицо. Дополнительно реализован отдельный Canvas vector face style: он рисует глаза/зрачки, веки, брови, щёки и рот и управляет ими через общий AvatarPresentationState; это стилизованный rig, а не landmark rig поверх фото.
 - Filament получает reviewed MHR preset для основных emotion/gaze/blink channels, но это ограниченный authored mapping, а не полноценная expressive animation система. Дополнительные 72 coefficient combinations и rig-specific blending требуют дальнейшей калибровки.
 - Bevy preview не заменяет Filament и не является production renderer Android.
 
 ## Проверки
 
-Unit tests проверяют allowlist activity/viseme, finite/clamped values, MHR offset shape_45..shape_116, оба направления gaze по каталоговым индексам 14..21, blink, viseme presets и bounded speech envelope. Python avatar-contract дополнительно сверяет все назначаемые индексы с assets/mhr_expression_map_v1.json и полным expression catalog. Android APK, unit tests и instrumentation должны пройти в GitHub Actions для текущего PR head.
+Unit tests проверяют allowlist activity/viseme, finite/clamped values, MHR offset shape_45..shape_116, оба направления gaze по каталоговым индексам 14..21, blink, viseme presets, measured PCM mouthOpen mapping и bounded WAV RMS envelope (silence, voiced PCM, stereo, RIFF padding, malformed input). Python avatar-contract дополнительно сверяет все назначаемые индексы с assets/mhr_expression_map_v1.json и полным expression catalog. Android APK, unit tests и instrumentation должны пройти в GitHub Actions для текущего PR head.
 
 ## Следующие этапы
 

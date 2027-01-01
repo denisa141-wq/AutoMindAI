@@ -123,8 +123,9 @@ def test_android_runtime_labels_do_not_claim_full_mhr_lipsync_or_facial_animatio
     activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
     )
-    assert "тестовый morph челюсти" in activity
-    assert "точная синхронизация губ не подключена" in activity
+    assert "jaw shape_69" in activity
+    assert "фонемная viseme-синхронизация не подключена" in activity
+    assert "тестовый morph челюсти" not in activity
 
 
 def test_android_voice_conversation_recovers_after_errors_and_preserves_manual_review():

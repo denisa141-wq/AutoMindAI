@@ -20,6 +20,14 @@
 - Android Filament принимает общий AvatarPresentationState и применяет 72 MHR expression coefficients к shape_45..shape_116: проверенные каналы включают blink, gaze по парам обоих глаз, brow/cheek, jaw, smile/frown и ограниченные viseme presets. Это authored preset mapping, а не полноценное blending всех 72 каналов. Реальные viseme timestamps/alignment и точная синхронизация губ пока не подключены.
 - Bevy — отдельный экспериментальный preview screen; он не заменяет основной Filament renderer. UE5.6/MetaHuman companion также не является Android renderer.
 
+### PCM audio-driven mouth movement (2027-01-01)
+
+- PcmWavEnvelope разбирает RIFF/WAVE PCM integer 8/16/24/32-bit и IEEE float32, проверяет границы чанков/длительность/частоту/каналы и рассчитывает RMS по 20-ms окнам.
+- Qwen3-TTS WAV envelope выбирается по MediaPlayer.currentPosition во время реального playback и обновляет общий mouthOpen для 2D и Filament MHR jaw target shape_69 (coefficient 24).
+- PCM callback обновляет только локальные Views; avatar relay не получает отдельные сетевые сообщения на каждом audio sample.
+- Если WAV не распознан или пришёл MP3/OGG либо используется Android TextToSpeech, включается ограниченная приблизительная анимация. Это не выдаётся за phoneme/viseme alignment.
+- Добавлены unit tests для тишины, уровня сигнала, stereo PCM, padding RIFF, повреждённых заголовков, временных границ и MHR jaw coefficient mapping.
+
 ## Реализовано в мобильном клиенте на этом этапе
 
 - AvatarRelayClient использует только WSS/TLS и bearer-токен в HTTP Upgrade header.

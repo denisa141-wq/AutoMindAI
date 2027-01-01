@@ -144,4 +144,36 @@ class AvatarPresentationPolicyTest {
         })
     }
 
+    @Test
+    fun measuredPcmEnvelopeIsBoundedAndPassedToTheJawMorph() {
+        val state = AvatarPresentationState.fromEmotion(
+            activity = "speaking",
+            joy = 0f, sadness = 0f, surprise = 0f, empathy = 0f,
+            interest = 0f, fatigue = 0f, motivation = 0f, curiosity = 0f,
+            mouthOpen = 0.73f,
+            speechEnvelopeAvailable = true
+        )
+        assertEquals(true, state.speechEnvelopeAvailable)
+        assertEquals(0.73f, state.mouthOpen, 0.0001f)
+        assertEquals(0.73f, state.mhrCoefficients[AvatarPresentationState.MHR_JAW_COEFFICIENT], 0.0001f)
+
+        val clamped = state.copy(mouthOpen = Float.POSITIVE_INFINITY).normalized()
+        assertEquals(0f, clamped.mouthOpen, 0.0001f)
+        assertEquals(true, clamped.speechEnvelopeAvailable)
+    }
+
+    @Test
+    fun measuredPcmEnvelopeDoesNotOverrideExplicitVisemePose() {
+        val state = AvatarPresentationState.fromEmotion(
+            activity = "speaking",
+            joy = 0f, sadness = 0f, surprise = 0f, empathy = 0f,
+            interest = 0f, fatigue = 0f, motivation = 0f, curiosity = 0f,
+            viseme = "oh",
+            mouthOpen = 0.9f,
+            speechEnvelopeAvailable = true
+        )
+        assertEquals(0.20f, state.mhrCoefficients[AvatarPresentationState.MHR_JAW_COEFFICIENT], 0.0001f)
+        assertEquals(0.9f, state.mouthOpen, 0.0001f)
+    }
+
 }
