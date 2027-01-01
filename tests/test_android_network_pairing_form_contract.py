@@ -48,3 +48,41 @@ def test_verified_qwen_download_switches_embedded_runtime_model_without_restart(
     )
     assert "QwenModelDownload.isInstalled(applicationContext)" in source
     assert "embeddedModelManager.updateModelFile(selectedModel)" in source
+
+
+def test_all_federated_android_channels_have_runtime_consumers():
+    source = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
+        encoding="utf-8"
+    )
+    for module in ("CHAT", "AVATAR", "VOICE", "SYSTEM", "AGENTS", "MODEL", "TRADING"):
+        assert f"federation.subscribe(DeviceFederationModule.{module})" in source
+    assert "model.infer.request" in source
+    assert "model.infer.response" in source
+    assert "Paper Trading" in source
+
+
+def test_local_gateway_discovery_is_automatic_and_can_be_retried_from_network_screen():
+    runtime = (ROOT / "android/app/src/main/java/com/automindai/DeviceFederationRuntime.kt").read_text(
+        encoding="utf-8"
+    )
+    app = (ROOT / "android/app/src/main/java/com/automindai/network/DeviceNetworkActivity.kt").read_text(
+        encoding="utf-8"
+    )
+    assert "deviceFederation.startLocalDiscovery()" in runtime
+    assert "Повторить поиск локального DevAgent / Gateway" in app
+    assert "federation.startLocalDiscovery()" in app
+    assert "Обнаружение не выполняет pairing" in app
+
+
+def test_federated_model_requests_use_bounded_on_device_inference_and_return_status():
+    source = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
+        encoding="utf-8"
+    )
+    assert '"model.infer.request" -> handleFederatedModelRequest(event)' in source
+    assert 'event.payload.optString("prompt")' in source
+    assert 'prompt.length > 12_000' in source
+    assert 'requestedTokens !in 1..256' in source
+    assert 'embeddedModelManager.generateOrNull(prompt, requestedTokens)' in source
+    assert '"model.infer.response"' in source
+    assert '"unavailable"' in source
+    assert '"busy"' in source

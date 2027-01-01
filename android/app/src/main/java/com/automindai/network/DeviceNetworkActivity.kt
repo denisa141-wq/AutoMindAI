@@ -55,6 +55,21 @@ class DeviceNetworkActivity : Activity() {
         text(root, "Идентификатор этой установки", 13f, false)
         text(root, identity.getOrCreate(), 14f, true)
         text(root, "Маршруты подключения. Приоритет: DevAgent → прямой узел → relay.", 14f, false)
+        text(
+            root,
+            "Автоматический поиск локальных шлюзов уже включён при запуске приложения. Обнаружение не выполняет pairing и не добавляет доверенные маршруты.",
+            12f,
+            false
+        )
+        val discover = Button(this).apply {
+            text = "Повторить поиск локального DevAgent / Gateway"
+            isAllCaps = false
+        }
+        root.addView(discover, params())
+        discover.setOnClickListener {
+            status.text = "Поиск локальных AutoMindAI Gateway…"
+            federation.startLocalDiscovery()
+        }
 
         orchestratorEndpoint = field(
             root, "WSS DevAgent / основной Gateway", "orchestrator_endpoint",

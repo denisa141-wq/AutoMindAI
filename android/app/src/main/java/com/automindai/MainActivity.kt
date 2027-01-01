@@ -226,6 +226,35 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
             }
         }
+        // Subscribe the remaining federated channels as well. These handlers
+        // surface remote events without pretending that unsupported workflows
+        // (remote model execution or live trading) are implemented on Android.
+        federationSubscriptions += federation.subscribe(DeviceFederationModule.SYSTEM) { event ->
+            val summary = "Система · " + event.type + "\n" + event.payload.toString().take(1_500)
+            if (::diagnostics.isInitialized) {
+                diagnostics.visibility = View.VISIBLE
+                diagnostics.text = summary
+            }
+        }
+        federationSubscriptions += federation.subscribe(DeviceFederationModule.AGENTS) { event ->
+            if (::output.isInitialized) {
+                output.text = "DevAgent / агенты · " + event.type + "\n" + event.payload.toString().take(2_000)
+            }
+        }
+        federationSubscriptions += federation.subscribe(DeviceFederationModule.MODEL) { event ->
+            when (event.type) {
+                "model.infer.request" -> handleFederatedModelRequest(event)
+                "model.infer.response" -> if (::output.isInitialized) {
+                    output.text = "Ответ удалённой модели получен.\n" +
+                        event.payload.toString().take(2_000)
+                }
+            }
+        }
+        federationSubscriptions += federation.subscribe(DeviceFederationModule.TRADING) { event ->
+            if (::output.isInitialized) {
+                output.text = "Paper Trading · " + event.type + "\n" + event.payload.toString().take(2_000)
+            }
+        }
 
         socket = ChatSocketClient(
             onState = { state -> runOnUiThread { wsStatus.text = state } },
@@ -1002,6 +1031,63 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 JSONObject().put("state", activity.take(32))
                     .put("emotion", lastMoodState.dominant().take(32))
                     .put("updated_at", System.currentTimeMillis())
+            )
+        }
+    }
+
+    /**
+     * Handles an authenticated peer inference request using only the admitted
+     * on-device GGUF runtime. It never silently falls back to a cloud provider.
+     * Request payload: request_id, prompt, optional max_tokens (1..256).
+     */
+    private fun handleFederatedModelRequest(event: DeviceEnvelope) {
+        val requestId = event.payload.optString("request_id").take(128)
+        val prompt = event.payload.optString("prompt").trim()
+        val requestedTokens = event.payload.optInt("max_tokens", 128)
+        if (requestId.isBlank() || prompt.isBlank() || prompt.length > 12_000 ||
+            requestedTokens !in 1..256) {
+            federation.send(
+                DeviceFederationModule.MODEL,
+                event.sourceDeviceId,
+                "model.infer.response",
+                JSONObject()
+                    .put("request_id", requestId)
+                    .put("status", "rejected")
+                    .put("error", "Invalid inference request")
+            )
+            return
+        }
+        try {
+            localModelExecutor.execute {
+                val answer = embeddedModelManager.generateOrNull(prompt, requestedTokens)
+                val response = if (answer.isNullOrBlank()) {
+                    JSONObject()
+                        .put("request_id", requestId)
+                        .put("status", "unavailable")
+                        .put("error", "On-device inference is not admitted or the local model is unavailable")
+                } else {
+                    JSONObject()
+                        .put("request_id", requestId)
+                        .put("status", "ok")
+                        .put("text", answer.take(16_000))
+                        .put("model", "local-gguf")
+                }
+                federation.send(
+                    DeviceFederationModule.MODEL,
+                    event.sourceDeviceId,
+                    "model.infer.response",
+                    response
+                )
+            }
+        } catch (_: RejectedExecutionException) {
+            federation.send(
+                DeviceFederationModule.MODEL,
+                event.sourceDeviceId,
+                "model.infer.response",
+                JSONObject()
+                    .put("request_id", requestId)
+                    .put("status", "busy")
+                    .put("error", "Local inference queue is busy")
             )
         }
     }
