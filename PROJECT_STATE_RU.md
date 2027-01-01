@@ -168,3 +168,16 @@
 - Не сливать непроверенный код.
 - Не публиковать secrets, bearer tokens или provider API keys.
 - Не выполнять ECU writes, firmware flashing или автомобильную диагностику на текущем этапе.
+
+
+## Актуальная синхронизация Android и GitHub — PR #577 (2027-01-01)
+
+- GitHub main на момент синхронизации: `3b0265e7311f41827376a5d8f07202931847b98b`. Актуальная рабочая ветка Android: PR #577, `fix/android-local-voice-memory-20270102`, head `fec766f311817282471c5edeaa52661c6ba9a07a`.
+- Рабочее дерево Termalin и GitHub PR #577 проверены по одинаковому Git tree SHA: `4904ebdec7c1da246e3c78b6c57d885c7c3a03d7`. Серверные изменения этой ветки, которых ещё не было на GitHub, не обнаружены; более новые GitHub изменения локального чата и on-device распознавателя получены на сервер.
+- Основной чат Android использует строгий локальный Qwen3 0.6B runtime и локальную SQLite-память; при недоступности модели сетевой Chat Gateway/cloud fallback не вызывается. Отдельный Chat Gateway остаётся в backend как самостоятельный API, но не является fallback основного мобильного чата.
+- Голосовой ввод использует Android on-device SpeechRecognizer (API 31+, Android 12+) и требует установленного системного офлайн-пакета русского языка. Сетевой STT fallback отключён. Фоновый voice service не считается готовым к локальному Qwen runtime и остаётся закрытым/отклоняет запуск до отдельной интеграции; foreground voice path и live audio E2E требуют физической проверки.
+- Исправлены загрязнённые terminal-строками EOF в трёх Kotlin-файлах, регистрация LocalSpeechRecognition в FILE_MANIFEST, lint NewApi guard для API 31 и resource-строки статусов локального распознавания.
+- Проверка точного дерева PR #577 на Termalin: Android JUnit **230/230**; root Python **895 passed, 2 warnings, 128 subtests**; Gradle clean/test/assembleDebug/assembleDebugAndroidTest/lintDebug — BUILD SUCCESSFUL; native ABI arm64-v8a и x86_64 собраны; lint **0 errors / 11 warnings**; FILE_MANIFEST и Android/Qt theme parity passed.
+- Debug APK: **35,176,558 bytes**, SHA-256 `bfffb534eee9963a06d8ea30b74a7f16ef361ff1caf83f60a4ca04dd008d70f1`; zipalign и APK Signature Scheme v2 verified. Это debug candidate, не release.
+- Android instrumentation APK упакован, но финальная версия PR #577 не прошла подтверждённый физический/эмуляторный instrumentation run. GitHub Actions на head `fec766f` при последней проверке оставались queued/pending; PR #577 открыт и merge не выполнялся.
+- Backup Git bundle перед синхронизацией: `/mnt/data/automindai-backups/pre-sync-20270102.bundle`, SHA-256 `5ef84e2ac582bfc656529cecf9d669d2125558ec66e7775c3c778b39afe6c71c`. Исходные checkout, резервные .bak-файлы и прочие ветки сохранены.
