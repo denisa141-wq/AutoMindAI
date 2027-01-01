@@ -30,6 +30,8 @@ Bevy source contract: coefficient i maps to GLB morph target shape_(45+i). Andro
 - MainActivity формирует общий face packet из activity и локально рассчитанных emotion channels.
 - 2D portrait получает тот же пакет и использует общую ограниченную speech envelope для выбора одного из четырёх mouth frames.
 - Filament получает тот же пакет и применяет 72 coefficient channels к morph targets shape_45..shape_116; для jaw channel shape_69 используется общая детерминированная speech envelope.
+- MHR emotion preset использует только reviewed semantic indices из `assets/mhr_expression_map_v1.json`: brow/cheek, eye blink, eye gaze, jaw, smile/frown и upper-lid channels. Индексы и offset сверяются с `assets/mhr_face_expression_catalog_v1.json`.
+- MHR gazeX/gazeY преобразуются в пары left/right/up/down coefficients 14..21; blink управляет eyesClosed coefficients 12/13 и дополнен детерминированным blink envelope в Filament.
 - Существующая политика Activity lifecycle, GPU throttling и 2D fallback сохраняется.
 - Bevy preview уже использует тот же MHR offset/count контракт, но остаётся отдельным экспериментальным экраном. Live voice-to-Bevy packet transport пока не подключён.
 
@@ -38,7 +40,7 @@ Bevy source contract: coefficient i maps to GLB morph target shape_(45+i). Andro
 - Speech envelope — это синтетическое движение челюсти, а не фонемная синхронизация с аудио.
 - Android SpeechRecognizer и Android TextToSpeech не дают надёжные фонемные временные метки. Viseme allowlist и поля пакета не означают, что alignment уже реализован.
 - 2D portrait пока не имеет покадровой геометрической деформации лица, отдельной анимации глаз/век или полноценного набора эмоций на изображении.
-- Filament пока не получает валидированный mapping эмоций/gaze/blink в конкретные MHR coefficient indices. Пакет сохраняет эти данные для единого интерфейса, но их visual driver остаётся следующей задачей.
+- Filament получает reviewed MHR preset для основных emotion/gaze/blink channels, но это ограниченный authored mapping, а не полноценная expressive animation система. Дополнительные 72 coefficient combinations и rig-specific blending требуют дальнейшей калибровки.
 - Bevy preview не заменяет Filament и не является production renderer Android.
 
 ## Проверки
