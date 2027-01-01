@@ -10,6 +10,9 @@
 #include <string>
 #include <stdexcept>
 #include <iostream>
+#if defined(__linux__)
+#include <sys/resource.h>
+#endif
 #include <string_view>
 #include <cerrno>
 #if defined(__linux__)
@@ -33,23 +36,37 @@ std::filesystem::path make_root() {
     return root;
 }
 
+std::filesystem::path install_test_helper(
+    const std::filesystem::path& root, Executor::Config& config) {
+    const auto source = std::filesystem::path(AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH);
+    const auto target = root / "work" / "executor-test-helper";
+    std::filesystem::copy_file(source, target);
+    std::filesystem::permissions(
+        target,
+        std::filesystem::perms::owner_read | std::filesystem::perms::owner_write |
+            std::filesystem::perms::owner_exec,
+        std::filesystem::perm_options::replace);
+    config.allowed_executables.push_back(target);
+    return target;
+}
+
 Executor::Config make_config(const std::filesystem::path& root) {
     Executor::Config config;
     config.sandbox_root = root;
-    config.allowed_executables = {
-        "/usr/bin/printf",
-        "/usr/bin/sleep",
-        "/usr/bin/yes",
-        "/usr/bin/env",
-        "/usr/bin/false",
-        "/usr/bin/touch",
-        "/usr/bin/cat",
-        "/usr/bin/truncate"
-    };
+    // The test suite uses a deterministic helper for commands under the
+    // sandbox. Keep only the utility needed by the isolated Landlock-failure probe.
+    config.allowed_executables = {"/usr/bin/printf"};
     config.allowed_environment_keys = {"SAFE_VALUE"};
     config.timeout = std::chrono::milliseconds(1000);
     config.max_output_bytes = 1024;
     config.memory_limit_bytes = 256ULL * 1024ULL * 1024ULL;
+#if defined(__SANITIZE_ADDRESS__)
+    // ASan reserves large virtual shadow ranges in the child process. A
+    // 256 MiB RLIMIT_AS prevents its runtime from mapping that shadow memory,
+    // so the sanitizer-only test fixture disables only RLIMIT_AS. The
+    // production executor and all other sandbox limits remain unchanged.
+    config.memory_limit_bytes = static_cast<std::uint64_t>(RLIM_INFINITY);
+#endif
     config.file_size_limit_bytes = 1024ULL * 1024ULL;
     config.cpu_time_limit_seconds = 2;
     config.max_processes = 8;
@@ -59,14 +76,23 @@ Executor::Config make_config(const std::filesystem::path& root) {
 void verify_allowlisted_execution_does_not_invoke_a_shell() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/printf";
-    request.arguments = {"%s", "$(touch SHOULD_NOT_EXIST)"};
+    request.executable = helper;
+    request.arguments = {"printf", "$(touch SHOULD_NOT_EXIST)"};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
 
+    if (result.status != Executor::Status::Exited || result.exit_code != 0) {
+        std::cerr << "allowlisted helper failed: status="
+                  << static_cast<int>(result.status)
+                  << " exit=" << result.exit_code
+                  << " signal=" << result.signal_number
+                  << " error=" << result.error
+                  << " output=" << result.output << '\n';
+    }
     assert(result.status == Executor::Status::Exited);
     assert(result.exit_code == 0);
     assert(result.output == "$(touch SHOULD_NOT_EXIST)");
@@ -91,10 +117,12 @@ void verify_non_allowlisted_binary_is_rejected() {
 void verify_nonzero_exit_status_is_preserved() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/false";
+    request.executable = helper;
+    request.arguments = {"false"};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
 
@@ -106,11 +134,12 @@ void verify_nonzero_exit_status_is_preserved() {
 void verify_working_directory_cannot_escape_root() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/printf";
-    request.arguments = {"ok"};
+    request.executable = helper;
+    request.arguments = {"printf", "ok"};
     const auto outside = automindai::test_support::unique_temp_path("automindai_restricted_process_executor_outside");
     std::filesystem::remove_all(outside);
     std::filesystem::create_directories(outside);
@@ -127,11 +156,12 @@ void verify_working_directory_cannot_escape_root() {
 void verify_environment_is_explicitly_allowlisted() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/printf";
-    request.arguments = {"%s", "safe"};
+    request.executable = helper;
+    request.arguments = {"printf", "safe"};
     request.working_directory = root / "work";
     request.environment.emplace("UNEXPECTED", "value");
     const auto result = executor.run(request);
@@ -143,10 +173,12 @@ void verify_environment_is_explicitly_allowlisted() {
 void verify_allowlisted_environment_is_passed_without_host_environment() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/env";
+    request.executable = helper;
+    request.arguments = {"env"};
     request.working_directory = root / "work";
     request.environment.emplace("SAFE_VALUE", "only-explicit-value");
     const auto result = executor.run(request);
@@ -160,10 +192,12 @@ void verify_allowlisted_environment_is_passed_without_host_environment() {
 void verify_embedded_nul_arguments_are_rejected() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/printf";
+    request.executable = helper;
+    request.arguments = {"printf"};
     request.arguments = {std::string("safe\0unsafe", 11)};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
@@ -175,11 +209,12 @@ void verify_embedded_nul_arguments_are_rejected() {
 void verify_prelaunch_cancellation_does_not_start_a_process() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/printf";
-    request.arguments = {"must-not-run"};
+    request.executable = helper;
+    request.arguments = {"printf", "must-not-run"};
     request.working_directory = root / "work";
     request.cancellation_requested = [] { return true; };
     const auto result = executor.run(request);
@@ -192,12 +227,13 @@ void verify_prelaunch_cancellation_does_not_start_a_process() {
 void verify_cancellation_terminates_a_running_process() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     int cancellation_checks = 0;
     Executor::Request request;
-    request.executable = "/usr/bin/sleep";
-    request.arguments = {"5"};
+    request.executable = helper;
+    request.arguments = {"sleep"};
     request.working_directory = root / "work";
     request.cancellation_requested = [&cancellation_checks] {
         ++cancellation_checks;
@@ -213,11 +249,12 @@ void verify_cancellation_terminates_a_running_process() {
 void verify_cancellation_probe_exception_fails_closed() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/printf";
-    request.arguments = {"must-not-run"};
+    request.executable = helper;
+    request.arguments = {"printf", "must-not-run"};
     request.working_directory = root / "work";
     request.cancellation_requested = []() -> bool {
         throw std::runtime_error("probe failure");
@@ -233,11 +270,12 @@ void verify_timeout_terminates_the_process_group() {
     const auto root = make_root();
     auto config = make_config(root);
     config.timeout = std::chrono::milliseconds(100);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/sleep";
-    request.arguments = {"5"};
+    request.executable = helper;
+    request.arguments = {"sleep"};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
 
@@ -249,28 +287,54 @@ void verify_timeout_terminates_the_process_group() {
 void verify_child_cannot_execute_an_unallowlisted_binary() {
     const auto root = make_root();
     auto config = make_config(root);
-    Executor executor(config);
-    const auto outside = root / "work" / "must-not-be-created.txt";
+    const auto helper = install_test_helper(root, config);
 
+    const auto unlisted_executable = root / "work" / "unlisted-child";
+    std::filesystem::copy_file(helper, unlisted_executable);
+    std::filesystem::permissions(
+        unlisted_executable,
+        std::filesystem::perms::owner_read |
+            std::filesystem::perms::owner_write |
+            std::filesystem::perms::owner_exec |
+            std::filesystem::perms::group_read |
+            std::filesystem::perms::group_exec |
+            std::filesystem::perms::others_read |
+            std::filesystem::perms::others_exec,
+        std::filesystem::perm_options::replace);
+
+    // The copied inode is inside the writable workspace, but its path is not
+    // in the executable allowlist. A successful child exec would create a
+    // marker file; Landlock must deny execution before the child can run.
+    assert(!std::filesystem::exists(root / "work" / "unlisted-child-ran.txt"));
+    Executor executor(config);
     Executor::Request request;
-    request.executable = "/usr/bin/env";
-    request.arguments = {"sh", "-c", "touch " + outside.string()};
+    request.executable = helper;
+    request.arguments = {"exec-unlisted", unlisted_executable.string()};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
+    if (result.status != Executor::Status::Exited || result.exit_code == 0) {
+        std::cerr << "unlisted child execution was not denied: status="
+                  << static_cast<int>(result.status)
+                  << " exit=" << result.exit_code
+                  << " error=" << result.error
+                  << " output=" << result.output
+                  << " target=" << unlisted_executable << '\n';
+    }
     assert(result.status == Executor::Status::Exited);
     assert(result.exit_code != 0);
-    assert(!std::filesystem::exists(outside));
+    assert(!std::filesystem::exists(root / "work" / "unlisted-child-ran.txt"));
     std::filesystem::remove_all(root);
 }
 
 void verify_workspace_is_the_only_writable_location() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request inside;
-    inside.executable = "/usr/bin/touch";
-    inside.arguments = {"created-inside.txt"};
+    inside.executable = helper;
+    inside.arguments = {"touch", "created-inside.txt"};
     inside.working_directory = root / "work";
     const auto inside_result = executor.run(inside);
     assert(inside_result.status == Executor::Status::Exited);
@@ -278,7 +342,7 @@ void verify_workspace_is_the_only_writable_location() {
     assert(std::filesystem::exists(root / "work" / "created-inside.txt"));
 
     Executor::Request traversal = inside;
-    traversal.arguments = {"../created-outside.txt"};
+    traversal.arguments = {"touch", "../created-outside.txt"};
     const auto traversal_result = executor.run(traversal);
     assert(traversal_result.status == Executor::Status::Exited);
     assert(traversal_result.exit_code != 0);
@@ -287,7 +351,7 @@ void verify_workspace_is_the_only_writable_location() {
     const auto outside = root.parent_path() / "automindai-landlock-absolute-outside.txt";
     std::filesystem::remove(outside);
     Executor::Request absolute = inside;
-    absolute.arguments = {outside.string()};
+    absolute.arguments = {"touch", outside.string()};
     const auto absolute_result = executor.run(absolute);
     assert(absolute_result.status == Executor::Status::Exited);
     assert(absolute_result.exit_code != 0);
@@ -298,14 +362,15 @@ void verify_workspace_is_the_only_writable_location() {
 void verify_symlink_cannot_escape_workspace() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
     const auto outside = root / "symlink-target-outside-workspace.txt";
     std::filesystem::remove(outside);
     std::filesystem::create_symlink(outside, root / "work" / "escape-link");
 
     Executor::Request request;
-    request.executable = "/usr/bin/touch";
-    request.arguments = {"escape-link"};
+    request.executable = helper;
+    request.arguments = {"touch", "escape-link"};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
     assert(result.status == Executor::Status::Exited);
@@ -317,6 +382,7 @@ void verify_symlink_cannot_escape_workspace() {
 void verify_reads_outside_workspace_are_denied() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
     const auto outside = root / "outside-readable.txt";
     {
@@ -326,8 +392,8 @@ void verify_reads_outside_workspace_are_denied() {
     }
 
     Executor::Request request;
-    request.executable = "/usr/bin/cat";
-    request.arguments = {outside.string()};
+    request.executable = helper;
+    request.arguments = {"read", outside.string()};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
     assert(result.status == Executor::Status::Exited);
@@ -339,11 +405,12 @@ void verify_reads_outside_workspace_are_denied() {
 void verify_system_directories_are_read_only() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     Executor executor(config);
 
     Executor::Request read_request;
-    read_request.executable = "/usr/bin/cat";
-    read_request.arguments = {"/etc/hostname"};
+    read_request.executable = helper;
+    read_request.arguments = {"read", "/etc/passwd"};
     read_request.working_directory = root / "work";
     const auto read_result = executor.run(read_request);
     assert(read_result.status == Executor::Status::Exited);
@@ -351,8 +418,8 @@ void verify_system_directories_are_read_only() {
     assert(!read_result.output.empty());
 
     Executor::Request write_request;
-    write_request.executable = "/usr/bin/touch";
-    write_request.arguments = {"/etc/automindai-landlock-must-not-exist"};
+    write_request.executable = helper;
+    write_request.arguments = {"touch", "/etc/automindai-landlock-must-not-exist"};
     write_request.working_directory = root / "work";
     const auto write_result = executor.run(write_request);
     assert(write_result.status == Executor::Status::Exited);
@@ -394,13 +461,14 @@ void verify_landlock_unavailable_fails_closed() {
 void verify_aggregate_workspace_disk_limit_is_enforced() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     config.max_workspace_bytes = 1024;
     config.file_size_limit_bytes = 1024 * 1024;
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/truncate";
-    request.arguments = {"-s", "4096", "disk-budget-probe.bin"};
+    request.executable = helper;
+    request.arguments = {"disk"};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
 
@@ -412,11 +480,13 @@ void verify_aggregate_workspace_disk_limit_is_enforced() {
 void verify_output_limit_terminates_chatty_process() {
     const auto root = make_root();
     auto config = make_config(root);
+    const auto helper = install_test_helper(root, config);
     config.max_output_bytes = 64;
     Executor executor(config);
 
     Executor::Request request;
-    request.executable = "/usr/bin/yes";
+    request.executable = helper;
+    request.arguments = {"flood"};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
 
@@ -440,14 +510,7 @@ int main(const int argc, char** argv) {
         std::cerr << "SKIP: Landlock syscall unavailable; fail-closed behavior is tested separately.\n";
         return 77;
     }
-    if (!std::filesystem::exists("/usr/bin/printf") ||
-        !std::filesystem::exists("/usr/bin/sleep") ||
-        !std::filesystem::exists("/usr/bin/yes") ||
-        !std::filesystem::exists("/usr/bin/env") ||
-        !std::filesystem::exists("/usr/bin/false") ||
-        !std::filesystem::exists("/usr/bin/touch") ||
-        !std::filesystem::exists("/usr/bin/cat") ||
-        !std::filesystem::exists("/usr/bin/truncate")) {
+    if (!std::filesystem::exists("/usr/bin/printf")) {
         return 0;
     }
     verify_allowlisted_execution_does_not_invoke_a_shell();

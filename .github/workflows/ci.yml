@@ -104,15 +104,15 @@ jobs:
         if: hashFiles('devagent/src/local_model_http_transport.cpp') != ''
         run: ctest --test-dir build-devagent-local --output-on-failure
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_DEVAGENT=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
       - name: Build
         run: cmake --build build --parallel 2
       - name: Test
         run: ctest --test-dir build --output-on-failure
       - name: Verify BUILD_TESTING=OFF configuration
         run: |
-          cmake -S . -B build-no-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
-          cmake --build build-no-tests --target automindai --parallel 2
+          cmake -S . -B build-no-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DAUTOMINDAI_BUILD_DEVAGENT=ON -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+          cmake --build build-no-tests --target automindai automindai-devagent --parallel 2
           if cmake --build build-no-tests --target eye_gaze_controller_tests; then
             echo "Test target unexpectedly exists when BUILD_TESTING=OFF"
             exit 1
@@ -134,9 +134,9 @@ jobs:
             fi
           done
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev libsqlite3-dev
       - name: Configure
-        run: cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+        run: cmake -S . -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_DEVAGENT=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
       - name: Build
         run: cmake --build build-asan --parallel 2
       - name: Test
@@ -151,7 +151,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Configure
-        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+        run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_DEVAGENT=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
       - name: Build
         run: cmake --build build --config Release --parallel 2
       - name: Test
@@ -231,7 +231,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Configure Win32 core
-        run: cmake -S . -B build-x86 -A Win32 -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
+        run: cmake -S . -B build-x86 -A Win32 -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_DEVAGENT=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
       - name: Build Win32 core
         run: cmake --build build-x86 --config Release --parallel 2
       - name: Test Win32 core

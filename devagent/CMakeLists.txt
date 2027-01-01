@@ -4,6 +4,15 @@ project(AutoMindAI_DevAgent VERSION 0.1.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 option(AUTOMINDAI_BUILD_TESTS "Build unit tests" ON)
+option(AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM
+       "Enable loopback-only local model inference for DevAgent" OFF)
+
+if(AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        message(FATAL_ERROR "The guarded local DevAgent model transport currently supports Linux only.")
+    endif()
+    find_package(CURL REQUIRED)
+endif()
 
 if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/sqlite-amalgamation/sqlite3.c")
     enable_language(C)
@@ -50,7 +59,22 @@ add_library(automindai_core
     src/rust_evolution_qa.cpp
     src/rust_evolution_source_qa.cpp
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(automindai_core PRIVATE
+        src/git_patch_verifier.cpp
+        src/candidate_snapshot_engine.cpp)
+endif()
 target_include_directories(automindai_core PUBLIC include)
+if(AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM)
+    target_sources(automindai_core PRIVATE
+        src/local_model_http_transport.cpp
+        src/code_proposal_engine.cpp
+        src/unified_diff_generator.cpp
+        "${CMAKE_CURRENT_SOURCE_DIR}/../src/ai/openai_compatible_provider.cpp")
+    target_include_directories(automindai_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../src")
+    target_link_libraries(automindai_core PUBLIC CURL::libcurl)
+    target_compile_definitions(automindai_core PUBLIC AUTOMINDAI_HAS_LOCAL_LLM=1)
+endif()
 target_compile_features(automindai_core PUBLIC cxx_std_20)
 target_link_libraries(automindai_core PUBLIC ${AUTOMINDAI_SQLITE_TARGET})
 if(WIN32)
@@ -145,6 +169,7 @@ if(AUTOMINDAI_BUILD_TESTS)
     add_executable(automindai_runtime_control_tests tests/runtime_control_tests.cpp)
     target_link_libraries(automindai_runtime_control_tests PRIVATE automindai_core)
     add_test(NAME automindai_runtime_control_tests COMMAND automindai_runtime_control_tests)
+    set_tests_properties(automindai_runtime_control_tests PROPERTIES TIMEOUT 30)
 
     add_test(NAME automindai_cli_help COMMAND automindai-devagent --help)
     add_test(NAME automindai_cli_version COMMAND automindai-devagent --version)
@@ -155,6 +180,36 @@ if(AUTOMINDAI_BUILD_TESTS)
 
     add_executable(automindai_restricted_process_executor_tests tests/restricted_process_executor_tests.cpp)
     target_link_libraries(automindai_restricted_process_executor_tests PRIVATE automindai_core)
+    # Build the sandbox child with a standalone compiler invocation. Global
+    # sanitizer linker flags otherwise still inject ASan into the helper even
+    # when target-level -fno-sanitize options are supplied. ASan reserves a
+    # large virtual address range which conflicts with the executor's RLIMIT_AS.
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        set(AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH
+            "${CMAKE_CURRENT_BINARY_DIR}/executor_test_helper/automindai_executor_test_helper")
+        add_custom_command(
+            OUTPUT "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
+            COMMAND "${CMAKE_COMMAND}" -E make_directory
+                    "${CMAKE_CURRENT_BINARY_DIR}/executor_test_helper"
+            COMMAND "${CMAKE_CXX_COMPILER}" -std=c++20 -O0
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/executor_test_helper.cpp"
+                    -o "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
+            DEPENDS tests/executor_test_helper.cpp
+            VERBATIM
+        )
+        add_custom_target(automindai_executor_test_helper_build
+            DEPENDS "${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}")
+        set(AUTOMINDAI_EXECUTOR_TEST_HELPER_TARGET automindai_executor_test_helper_build)
+    else()
+        add_executable(automindai_executor_test_helper tests/executor_test_helper.cpp)
+        set(AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH "$<TARGET_FILE:automindai_executor_test_helper>")
+        set(AUTOMINDAI_EXECUTOR_TEST_HELPER_TARGET automindai_executor_test_helper)
+    endif()
+    add_dependencies(automindai_restricted_process_executor_tests
+        ${AUTOMINDAI_EXECUTOR_TEST_HELPER_TARGET})
+    target_compile_definitions(automindai_restricted_process_executor_tests PRIVATE
+        AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH="${AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH}"
+    )
     add_test(NAME automindai_restricted_process_executor_tests COMMAND automindai_restricted_process_executor_tests)
     set_tests_properties(automindai_restricted_process_executor_tests PROPERTIES SKIP_RETURN_CODE 77)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -205,6 +260,26 @@ if(AUTOMINDAI_BUILD_TESTS)
     add_test(NAME automindai_developer_agent_tests COMMAND automindai_developer_agent_tests)
 
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        if(AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM)
+            add_executable(automindai_local_model_http_transport_tests
+                tests/local_model_http_transport_tests.cpp)
+            target_link_libraries(automindai_local_model_http_transport_tests PRIVATE automindai_core)
+            add_test(NAME automindai_local_model_http_transport_tests
+                     COMMAND automindai_local_model_http_transport_tests)
+
+            add_executable(automindai_code_proposal_engine_tests
+                tests/code_proposal_engine_tests.cpp)
+            target_link_libraries(automindai_code_proposal_engine_tests PRIVATE automindai_core)
+            add_test(NAME automindai_code_proposal_engine_tests
+                     COMMAND automindai_code_proposal_engine_tests)
+        endif()
+
+        add_executable(automindai_candidate_snapshot_engine_tests
+            tests/candidate_snapshot_engine_tests.cpp)
+        target_link_libraries(automindai_candidate_snapshot_engine_tests PRIVATE automindai_core)
+        add_test(NAME automindai_candidate_snapshot_engine_tests
+                 COMMAND automindai_candidate_snapshot_engine_tests)
+
         add_executable(automindai_systemd_notifier_tests tests/systemd_notifier_tests.cpp)
         target_link_libraries(automindai_systemd_notifier_tests PRIVATE automindai_core)
         add_test(NAME automindai_systemd_notifier_tests COMMAND automindai_systemd_notifier_tests)

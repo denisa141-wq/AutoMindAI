@@ -247,13 +247,24 @@ std::string fingerprint_project(const std::filesystem::path& project) {
 
 bool is_resource_failure(const RestrictedProcessExecutor::Result& result) {
     using Status = RestrictedProcessExecutor::Status;
+    bool signal_resource_failure = false;
+#ifdef SIGXCPU
+    signal_resource_failure = signal_resource_failure ||
+        result.signal_number == SIGXCPU;
+#endif
+#ifdef SIGXFSZ
+    signal_resource_failure = signal_resource_failure ||
+        result.signal_number == SIGXFSZ;
+#endif
+#ifdef SIGKILL
+    signal_resource_failure = signal_resource_failure ||
+        result.signal_number == SIGKILL;
+#endif
     return result.status == Status::TimedOut ||
            result.status == Status::OutputLimitExceeded ||
            result.status == Status::WorkspaceLimitExceeded ||
            result.status == Status::Cancelled ||
-           result.signal_number == SIGXCPU ||
-           result.signal_number == SIGXFSZ ||
-           result.signal_number == SIGKILL;
+           signal_resource_failure;
 }
 
 bool is_sandbox_failure(const RestrictedProcessExecutor::Result& result) {

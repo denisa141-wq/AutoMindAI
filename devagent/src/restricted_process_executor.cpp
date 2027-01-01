@@ -5,7 +5,7 @@
 #include <chrono>
 #include <cstring>
 #include <array>
-#include <elf.h>
+
 #include <limits.h>
 #include <set>
 #include <stdexcept>
@@ -19,6 +19,7 @@
 #include <sys/resource.h>
 #include <sys/stat.h>
 #if defined(__linux__)
+#include <elf.h>
 #include <linux/landlock.h>
 // Older Linux UAPI headers may predate Landlock ABI v2/v3 access bits.
 // Keep the canonical UAPI bit positions available at compile time; the
