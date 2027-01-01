@@ -1,75 +1,69 @@
-# AutoMindAI DevAgent — локальный recovery-аудит и hardening
+# AutoMindAI DevAgent — recovery и hardening отчёт
 
-**Дата:** 2026-12-30
-**Статус:** локально реализовано и проверено; серверное развёртывание не выполнялось.
-**Исходная база:** `AutoMindAI-main.zip`, SHA-256 `891814b7bbabd9311ec4bf6f2818720631135562446000dcfa3178fcf03242cb`. Архив содержит экспорт исходников без `.git`, поэтому точный commit SHA исходной базы отсутствует.
+**Обновлено:** 2027-01-01
+**Статус:** Stage 1 реализован в изолированной серверной worktree и закоммичен; в main не слит, production service не развёрнут.
+**База:** `6e7a3ae` (`merge(android): isolate WorkManager jobs and add launcher assets`).
+**Commit:** `8c19fed` (`feat(devagent): harden toolchain discovery and quarantine retries`).
+**Ветка:** `work/devagent-autonomous-coding-20270101`.
 
-## Результат
+## Сохранность исходной версии и параллельной работы
 
-В текущую копию DevAgent внесены изменения в 24 файла (`20` изменённых и `4` новых, включая этот отчёт), только внутри `devagent/`. Дополнительно обновлён корневой `FILE_MANIFEST.txt`. Вне DevAgent не менялись исходные модули Android, Unreal, MHR, анатомия, мышцы/сухожилия, Skin Weights, DNA/RigLogic и facial rig.
+- Создана резервная ветка `backup/devagent-pre-coding-20270101-0032` и проверен Git bundle `/home/admin/AutoMindAI-devagent-pre-coding-20270101-0032.bundle`.
+- Разработка ведётся в отдельной worktree `/home/admin/worktrees/devagent-autonomous-coding`; основная рабочая копия не использовалась для DevAgent-правок.
+- Незакоммиченные Android-изменения других агентов в основной worktree сохранены без редактирования и без слияния.
+- Защищённые MHR/anatomy/skeleton/skin-weight и automotive safety области не затрагивались.
+- GitHub операции, push, PR, merge и production deployment не выполнялись.
 
-### Реализованные изменения
+## Реализовано
 
-1. **Обнаружение GNU C++ toolchain без жёстких путей GCC 13.** Добавлен `compiler_toolchain` — ограниченный probe через `posix_spawn`, без shell. Используется compiler driver из активной CMake-конфигурации; фактические пути `cc1plus`, `as`, `collect2`, `ld` обнаруживаются и проверяются. Build/Test handler регистрируется только при подтверждённом toolchain; при ошибке остаётся выключенным (fail-closed).
-2. **Sandbox fail-closed.** Положительный запуск Build/Test разрешён только при доступном Landlock. При отсутствии ядровой функции агент не переходит на менее защищённый режим. Тест отдельно подтверждает отказ в таком окружении.
-3. **Диагностика offline workspace audit.** Сообщения о сбоях перечисления/проверки путей содержат конкретную причину ОС и контекст пути, не ослабляя запрет на обход symlink и небезопасных файловых путей.
-4. **Устойчивый карантин после исчерпания повторов.** Добавлено терминальное состояние `Quarantined` с сохранением прежних числовых значений enum. При исчерпании `max_attempts` запись сохраняется в `scheduler.sqlite`, исключается из повторной обработки и сопровождается audit-событием `task.quarantined`. Состояние восстанавливается после перезапуска. Для оператора добавлена команда `automindai-devagent quarantine` и запрос через IPC.
-5. **Сокращение утечки данных.** IPC/CLI-список карантина показывает ID, число попыток и приоритет, но не выводит payload задачи.
+1. **Обнаружение GNU C++ toolchain.** Добавлен `compiler_toolchain`: ограниченный probe через `posix_spawn`, без shell. Используется compiler driver из активной CMake-конфигурации; фактические `cc1plus`, `as`, `collect2`, `ld` обнаруживаются и проверяются. Убрана зависимость от фиксированных путей GCC 13.
+2. **Fail-closed регистрация Build/Test.** Handler `build_test.run` регистрируется только при доступном Landlock и успешно обнаруженном GNU toolchain. Без Landlock он остаётся отключённым; ослабленного fallback нет.
+3. **Корректный статус sandbox-тестов.** Положительные тесты требуют Landlock и возвращают CTest skip-код 77 при его отсутствии. Отдельный тест проверяет fail-closed поведение.
+4. **Карантин задач.** После исчерпания `max_attempts` задача переводится в терминальное `Quarantined`, сохраняется в `scheduler.sqlite`, не возвращается в очередь и сопровождается audit-событием `task.quarantined`. Числовые значения существующих состояний SQLite сохранены.
+5. **Операторский просмотр карантина.** Добавлена команда `automindai-devagent quarantine` через IPC. Ответ ограничен 16 задачами и не содержит payload.
+6. **Аудит workspace.** Улучшены сообщения об ошибках обхода workspace без ослабления проверок symlink и путей.
+7. **Документация и manifest.** Обновлены README, архитектура, APSDS execution notes и корневой `FILE_MANIFEST.txt`.
 
-## Проверки
+## Проверки на сервере
 
 | Проверка | Результат |
 |---|---|
-| Standalone DevAgent Release build | PASS |
-| Строгие предупреждения C++ (`-Wall -Wextra -Wpedantic -Werror`) | PASS |
-| CTest standalone | 28 тестов: 26 PASS, 2 SKIP, 0 FAIL |
-| Fail-closed тест при недоступном Landlock | PASS |
-| Обнаружение compiler toolchain | PASS |
-| Корневая сборка AutoMindAI с `AUTOMINDAI_BUILD_DEVAGENT=ON` | PASS |
-| CLI `--version` и наличие команды `quarantine` в `--help` | PASS |
-| Read-only offline audit каталога DevAgent | PASS |
-| Runtime health / IPC / bounded retry / quarantine E2E | PASS |
-| Штатная остановка runtime после E2E | PASS |
-| `FILE_MANIFEST.txt --check` после обновления | PASS |
+| Standalone CMake Release configure/build | PASS |
+| Standalone CTest | 28 зарегистрировано: 26 PASS, 2 SKIP, 0 FAIL |
+| Compiler toolchain discovery test | PASS |
+| Отдельная проверка Landlock fail-closed | PASS |
+| Корневая интегрированная сборка с `AUTOMINDAI_BUILD_DEVAGENT=ON` | PASS |
+| CLI help / команда quarantine | PASS |
+| Runtime health через IPC | PASS (`healthy=true`, 2 workers, 0 failures) |
+| Намеренно ошибочная задача | Переведена в `Quarantined` после 3 попыток |
+| Скрытие payload в quarantine response | PASS |
+| Сохранение Quarantined после остановки и повторного запуска | PASS |
+| Штатная остановка runtime | PASS |
+| `tools/update_file_manifest.py --check` | PASS |
+| `git diff --check` | PASS |
 
-Два пропуска — `automindai_restricted_process_executor_tests` и `automindai_build_test_engine_tests`. В текущем ядре контейнера `landlock_create_ruleset` возвращает `ENOSYS` (`Function not implemented`). Это не отмечено как успешная sandbox-проверка: позитивный изолированный запуск не был выполнен. Отдельная проверка доказывает, что в таком случае Build/Test блокируется, а не запускается без изоляции.
+### Ограничение sandbox на текущем сервере
 
-### Runtime E2E
+Текущий сервер использует Linux `5.10.134-18.0.16.lifsea8.x86_64`. Вызов `landlock_create_ruleset` возвращает `ENOSYS` (`Function not implemented`). Bubblewrap не установлен, unprivileged user namespaces заблокированы. Поэтому два положительных sandbox/build-test набора корректно отмечены как SKIP; реальное исполнение компилятора/тестового payload в изоляции на этом хосте не подтверждено. Build/Test handler отключается при старте runtime.
 
-На отдельном временном каталоге запущен собранный интегрированный бинарник. Проверены `healthy=true`, приём задачи с намеренно некорректными данными, три ограниченные попытки, состояние `Quarantined`, выдача задачи через IPC-команду `quarantine`, отсутствие payload в ответе и штатное завершение процесса. Тестовые SQLite и логи находятся вне репозитория и не включены в исходный пакет.
+## Что ещё не реализовано
 
-## Ограничения и незакрытые этапы
+- Source patching / безопасное применение сгенерированных diff к изолированной копии.
+- Полный LLM Gateway и вызов локальной Qwen-модели из DevAgent.
+- Автономный цикл генерации patch → независимый QA → review artifact.
+- Полный GitHub read-only adapter и controlled Draft PR adapter.
+- Автоматическое распределение coding tasks между несколькими установками AutoMindAI.
+- Положительные Landlock sandbox испытания на ядре с поддержкой Landlock.
+- Windows Service и полноценные Windows runtime tests.
+- 7–14-дневный staging/soak тест и production deployment.
 
-- Это **не подтверждение 24/7 production-ready**. Целевой 7–14-дневный soak-тест не выполнялся.
-- Новый сервер существует, но на момент этой локальной работы удалённые вызовы Desktop Commander и GitHub API были исчерпаны. Изменения не отправлялись на сервер и в GitHub; push, PR, merge и deployment не выполнялись.
-- Положительная ветка Landlock sandbox не проверена на целевом сервере. Нужен повторный запуск тестов на ядре с Landlock; без этого Build/Test должен оставаться заблокированным.
-- Bubblewrap и полноценные user/mount/PID/network namespaces не подтверждены. Landlock/seccomp в текущей реализации не равнозначны полноценной VM-изоляции недоверенного кода.
-- В текущем DevAgent нет полного производственного LLM Gateway, RAG/общей памяти, готового GitHub PR adapter и автономного end-to-end цикла генерации патча → независимого QA → Draft PR. Не заявлять, что агент сам пишет и сливает произвольный код.
-- Наличие APSDS approval/risk-контракта не заменяет фактическое двойное ревью L3 и branch protection на удалённом репозитории.
-- Конфигурация Windows/Named Pipe присутствует в исходниках, но в этой среде Windows-сборка и runtime не проверялись.
+## Следующие этапы
 
-## Безопасный порядок переноса на новый сервер
+1. Подготовить Landlock-capable CI/runner и подтвердить позитивную sandbox ветку до включения изменяющих операций.
+2. Разработать source-patch engine: только изолированная копия, allowlist путей, запрет protected boundaries, `git apply --check`, independent QA, артефакты только в review/rejected.
+3. Подключить LLM Gateway через отдельный provider interface и локальный model backend, не давая модели прямого доступа к main.
+4. Связать patch → build/test → independent verifier в APSDS/RuntimeService с durable checkpoints и idempotency.
+5. Добавить read-only repository discovery и multi-agent coordination.
+6. После платформенных и длительных тестов подготовить единый merge patch; main и production не изменять до прохождения gates.
 
-1. Получить актуальный checkout/архив на сервере и сохранить серверную резервную копию. Не заменять весь существующий worktree архивом вслепую.
-2. Сравнить изменения с текущей серверной веткой; экспорт исходников не содержит Git history, поэтому нельзя считать его эквивалентом ветки или commit.
-3. Применить patch только после сравнения базовых файлов и разрешения конфликтов с сохранением серверных изменений.
-4. Выполнить Release configure/build и полный CTest на целевом хосте. Отдельно проверить наличие Landlock и пройти позитивные sandbox-тесты; при `ENOSYS` не включать Build/Test handler.
-5. Провести staging/soak, проверку прав пользователя службы, socket ACL, лимитов CPU/RAM и восстановления SQLite из backup. Только после этого готовить systemd deployment с отдельным rollback.
-6. Production merge/deploy, GitHub push/PR/merge и L2/L3 изменения выполнять только после необходимых ревью/разрешений.
-
-## Команды локальной сборки
-
-```bash
-cmake -S devagent -B build-devagent \
-  -DCMAKE_BUILD_TYPE=Release -DAUTOMINDAI_BUILD_TESTS=ON
-cmake --build build-devagent --parallel 2
-ctest --test-dir build-devagent --output-on-failure --parallel 1
-
-cmake -S . -B build-integrated \
-  -DAUTOMINDAI_BUILD_DEVAGENT=ON \
-  -DBUILD_TESTING=OFF \
-  -DCMAKE_BUILD_TYPE=Release
-cmake --build build-integrated --target automindai-devagent --parallel 2
-```
-
-Состояние после этой работы: **локальная DevAgent recovery-сборка проверена; перенос на сервер и production-развёртывание ожидают восстановления удалённого доступа и проверки целевого окружения.**
+**Вывод:** DevAgent Stage 1 hardening собран и проверен на сервере. Это не production-ready release и не завершённый автономный coding agent. Изменения сохранены в отдельной ветке и готовы к дальнейшей разработке и последующему объединению.
