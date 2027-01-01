@@ -10,6 +10,7 @@ from filelock import FileLock, Timeout
 
 from training_engine.data.recorder import ConversationRecorder
 from training_engine.data.builder import DatasetValidator, validate_synthetic_manifest
+from training_engine.data.leakage import assert_no_prompt_overlap
 from training_engine.data.dpo_builder import DPOBuilder
 from training_engine.registry.checkpoint_manager import CheckpointManager
 
@@ -146,6 +147,16 @@ def _ml_ready(use_qlora: bool, mode: str = "sft"):
     if missing: return False, "missing ML packages: " + ", ".join(missing)
     try:
         import torch
+    except Exception as exc:
+        return False, f"ML runtime check failed: {type(exc).__name__}"
+    if mode == "dpo":
+        # Package discovery alone is insufficient: TRL 0.27-0.28 can
+        # advertise a broken DPO import with Transformers >=5.3.
+        try:
+            from trl import DPOTrainer, DPOConfig  # noqa: F401
+        except Exception as exc:
+            return False, f"TRL DPO API unavailable: {type(exc).__name__}"
+    try:
         if use_qlora and not torch.cuda.is_available():
             return False, "QLoRA requires CUDA; use_qlora=false for CPU training"
         if use_qlora and importlib.util.find_spec("bitsandbytes") is None:
@@ -234,10 +245,13 @@ app.router.lifespan_context = lifespan
 @app.get("/health")
 def health():
     cpu_ready, cpu_reason = _ml_ready(False)
+    dpo_ready, dpo_reason = _ml_ready(False, "dpo")
     qlora_ready, qlora_reason = _ml_ready(True)
     return {"ok":True, "training_enabled":cpu_ready or qlora_ready,
-            "cpu_training_enabled":cpu_ready, "qlora_enabled":qlora_ready,
-            "reason":None if cpu_ready else cpu_reason, "qlora_reason":None if qlora_ready else qlora_reason}
+            "cpu_training_enabled":cpu_ready, "dpo_cpu_training_enabled":dpo_ready,
+            "qlora_enabled":qlora_ready, "reason":None if cpu_ready else cpu_reason,
+            "dpo_reason":None if dpo_ready else dpo_reason,
+            "qlora_reason":None if qlora_ready else qlora_reason}
 
 def _capture_enabled():
     return os.environ.get("AUTOMINDAI_ENABLE_CONVERSATION_CAPTURE", "").strip().lower() in {"1", "true", "yes"}
@@ -314,12 +328,13 @@ def _run_job(job_id: str, request: TrainRequest):
         if training_digest == bytes.fromhex(holdout_digest):
             raise RuntimeError("training and holdout datasets must be independent")
         holdout_rows = [json.loads(line) for line in holdout_bytes.decode("utf-8").splitlines() if line.strip()]
-        if request.mode == "sft":
-            training_rows = [json.loads(line) for line in Path(request.dataset_path).read_text(encoding="utf-8").splitlines() if line.strip()]
-            training_samples = {(row["input"], row["output"]) for row in training_rows}
-            holdout_samples = {(row["input"], row["output"]) for row in holdout_rows}
-            if training_samples.intersection(holdout_samples):
-                raise RuntimeError("training and holdout contain overlapping synthetic samples")
+        # Disjointness is prompt-level for both SFT and DPO. Comparing
+        # input/output pairs would miss the same question with a different answer.
+        assert_no_prompt_overlap(
+            Path(request.dataset_path),
+            holdout_rows,
+            training_prompt_key="input" if request.mode == "sft" else "prompt",
+        )
         eval_rows = holdout_rows
         max_regression = float(os.environ.get("AUTOMINDAI_MAX_HOLDOUT_REGRESSION", "0.05"))
         if not math.isfinite(max_regression) or not 0 <= max_regression <= 1:

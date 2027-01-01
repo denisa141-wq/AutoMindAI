@@ -38,6 +38,7 @@ Validate with: python tools/update_file_manifest.py --check
 .github/workflows/real-skull-blender-staging.yml
 .github/workflows/real-skull-mhr126-attachment.yml
 .github/workflows/rust-agent-quality.yml
+.github/workflows/server-gateway-tests.yml
 .github/workflows/skull-coordinate-provenance.yml
 .github/workflows/skull-mhr-calibration-scene.yml
 .github/workflows/skull-pair-guard-tests.yml
@@ -255,8 +256,10 @@ android/app/src/main/res/raw/assistant_portrait_tech.gif
 android/app/src/main/res/values-v27/styles.xml
 android/app/src/main/res/values/colors.xml
 android/app/src/main/res/values/ids.xml
+android/app/src/main/res/values/strings.xml
 android/app/src/main/res/values/styles.xml
 android/app/src/main/res/xml/data_extraction_rules.xml
+android/app/src/main/res/xml/full_backup_content.xml
 android/app/src/main/res/xml/network_security_config.xml
 android/app/src/test/java/com/automindai/AndroidAudioIngressContractTest.kt
 android/app/src/test/java/com/automindai/AndroidModuleRegistryTest.kt
@@ -669,6 +672,7 @@ docs/RUST_AGENT_PLATFORM_RU.md
 docs/SAM3D_MHR_INFERENCE.md
 docs/SELF_DEVELOPMENT_AUDIT_RU.md
 docs/SELF_EVOLUTION_ENGINE_RU.md
+docs/SELF_LEARNING_REALITY_AUDIT_2027-01-01_RU.md
 docs/SEMANTIC_MEMORY.md
 docs/SHARED_UI_DESIGN_SYSTEM.md
 docs/SKULL_REFERENCE_IMPORT_PLAN_RU.md
@@ -812,6 +816,16 @@ rust/crates/trading-agent/src/main.rs
 rust/crates/trading-agent/src/paper.rs
 rust/crates/trading-agent/src/risk.rs
 rust/crates/trading-agent/src/strategy.rs
+server/README.md
+server/chat_gateway/.env.example
+server/chat_gateway/Dockerfile
+server/chat_gateway/README.md
+server/chat_gateway/app/__init__.py
+server/chat_gateway/app/config.py
+server/chat_gateway/app/main.py
+server/chat_gateway/docker-compose.yml
+server/chat_gateway/requirements.txt
+server/chat_gateway/tests/test_api.py
 server/memory_gateway/.env.example
 server/memory_gateway/Dockerfile
 server/memory_gateway/README.md
@@ -1198,6 +1212,7 @@ tests/test_android_build_contract.py
 tests/test_android_gradle_artifact_provenance_contract.py
 tests/test_android_network_pairing_form_contract.py
 tests/test_android_qml_theme_parity.py
+tests/test_android_voice_resource_contract.py
 tests/test_audio2face_ue_bridge_contract.py
 tests/test_audio_session_protocol.py
 tests/test_audio_whisper_integration.py
@@ -2746,6 +2761,7 @@ training_engine/continuous_learning.py
 training_engine/data/__init__.py
 training_engine/data/builder.py
 training_engine/data/dpo_builder.py
+training_engine/data/leakage.py
 training_engine/data/privacy.py
 training_engine/data/recorder.py
 training_engine/data/splitter.py

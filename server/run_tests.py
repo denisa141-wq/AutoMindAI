@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run each gateway test suite in its own import context.
 
-Both services intentionally use the package name `app`; running pytest over
-both test trees in one interpreter causes module-name collisions. This runner
+The services intentionally use the package name `app`; running pytest over
+all test trees in one interpreter causes module-name collisions. This runner
 isolates them in subprocesses and returns non-zero if any suite fails.
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 SERVER_DIR = Path(__file__).resolve().parent
-SUITES = ("speech_gateway", "memory_gateway")
+SUITES = ("speech_gateway", "memory_gateway", "chat_gateway")
 
 
 def main() -> int:

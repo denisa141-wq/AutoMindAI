@@ -197,3 +197,29 @@
 - Добавлены Python contract tests и C++ Qt contract tests. GitHub Actions должны подтвердить сборку и тесты перед слиянием.
 
 Ограничения: фактический SFT/DPO run на Qwen, проверка CUDA/VRAM, production model activation, remote TLS deployment и физическое оборудование ещё не подтверждены. UE5.6 Editor/runtime остаётся SKIPPED.
+
+---
+
+# Актуальное дополнение — защита holdout и исправление DPO runtime (01.01.2027)
+
+- Исправлена проверка независимости train/eval: ранее сравнивались пары «запрос + ответ», что пропускало один и тот же запрос с другим ответом. Теперь SFT сравнивает запросы input, а DPO — prompt с input holdout-набора.
+- Сравнение использует NFKC, casefold и нормализацию пробельных символов. Текст ответа не участвует в проверке непересечения.
+- Исправлен group-aware splitter: одинаковые нормализованные запросы из разных conversation ID связываются в одну группу и не могут попасть в разные train/validation/test splits. Пустые запросы не объединяют все записи в одну группу.
+- Проверка подключена к FastAPI training gateway и ручному continuous_learning.run_cycle.
+- Исправлена матрица ML-зависимостей: нижняя граница TRL повышена до 0.29.0, Transformers — до 4.56.2. TRL 0.27–0.28 с Transformers 5.3+ ошибочно трактует кортеж (False, None) как truthy и без Weave пытается импортировать необязательную телеметрию, из-за чего DPOTrainer не загружается.
+- Gateway /health и preflight теперь проверяют реальный импорт DPOTrainer/DPOConfig, а не только наличие пакета trl; DPO CPU readiness выводится отдельно. На системном окружении хоста с TRL 0.28 и Transformers 5.3 DPO правильно блокируется; в отдельном тестовом окружении с TRL 0.29 DPO API проходит импорт.
+- DPO trainer теперь явно выбирает use_cpu на CPU-хостах; fp16/bf16 включаются только при доступной CUDA и согласно поддержке bf16.
+- Добавлены регрессионные тесты на SFT, DPO, gateway, preflight, CPU/GPU precision selection и межгрупповое разделение датасетов.
+- Проверки на Termalin: Python compileall — PASS; полный набор команд workflow (training_engine/tests и tests/test_synthetic_trajectory_factory.py) — 70 passed, 5 subtests passed. git diff --check — PASS.
+- Реальные локальные smoke-запуски на случайной миниатюрной Qwen2-модели (не production-модели): SFT завершён, 4 train/2 holdout, изменены 14 из 14 LoRA tensors, baseline holdout loss 3.5878 → candidate 3.5821; DPO завершён, 4 preference pairs, изменены 7 LoRA tensors, train loss 0.6931, candidate holdout loss 3.5875. Adapter artifacts сохранены только в /tmp, в registry проекта не регистрировались и не активировались.
+- Read-only preflight системного хоста: Python 3.11.11, PyTorch 2.9.1+cpu; CPU SFT dependencies найдены; CUDA/GPU отсутствует, QLoRA недоступна. Системный TRL 0.28 несовместим с установленным Transformers 5.3 для DPO; отдельное overlay-окружение TRL 0.29 прошло импорт и smoke-run. Production base model / полный реальный dataset / production training не проверялись.
+- Новая рабочая ветка: fix/training-holdout-prompt-leakage-20270101; изменения ожидают commit/PR и CI.
+
+---
+
+# Дополнение — ограничение сложности group-aware splitter (01.01.2027)
+
+- Заменён рекурсивный поиск корня DSU на итеративный path compression и объединение компонент по размеру с детерминированным tie-break.
+- Причина: вход с тысячами повторяющихся prompt в обратном порядке conversation_id мог формировать длинную цепочку родителей и привести к RecursionError или квадратичному поведению.
+- Добавлен стресс-тест на 2 500 повторяющихся prompt из разных conversation ID плюс независимые группы; все повторения должны оставаться в одном split.
+- Полный набор training-engine workflow-команд на Termalin: 71 passed, 5 subtests passed; compileall и FILE_MANIFEST check — PASS.
