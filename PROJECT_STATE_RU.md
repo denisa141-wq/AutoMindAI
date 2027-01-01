@@ -5,7 +5,7 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: `d736704474254f7e5e61681dd522dc291bc64c6e`.
+- Текущий main: `e726a23da83ddca4729e8a1fc4ef27eb327389d2` (docs-only merge PR #571); последний code baseline: `d736704474254f7e5e61681dd522dc291bc64c6e`.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
   - Head: `91d2fb5674586b2556794dbab4a5b8bae524d597`.
@@ -15,7 +15,7 @@
 - PR #564 и #569 закрыты без слияния как superseded PR #570.
 - PR #560 закрыт без слияния; его voice/backup fixes включены в #570.
 - PR #567 закрыт как дубликат; его DPO test isolation включён в #570.
-- PR #547 закрыт без слияния; текущие документы предлагаются отдельным PR #571.
+- PR #547 закрыт без слияния; PR #571 с PROJECT_STATE/TASKS/CHANGELOG успешно слит commit `e726a23`.
 - Автомобильная диагностика не входит в текущий план.
 
 ## Android APK
@@ -89,7 +89,7 @@
 - Физическое Android-устройство не подключено.
 - Основной checkout: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI`.
   - Последний локальный HEAD на момент аудита: `8946dc53`.
-  - Отставание от origin/main: 62 commits.
+  - Отставание от origin/main: 63 commits.
   - 13 modified tracked files и 14 untracked entries сохранены.
   - Незакоммиченные файлы не сбрасывались и не переносились автоматически.
 - Snapshot patch/archive:
