@@ -1292,7 +1292,14 @@ void RuntimeControlServer::run(const std::stop_token stop_token, const int liste
         CloseHandle(connect_operation.hEvent);
         if(connected && !stop_token.stop_requested()) {
             try { handle_pipe_client(host_,pipe,stop_token); } catch(...) {}
-            // Do not wait for the client to drain the pipe after the response.
+            // A completed overlapped WriteFile only means the response bytes
+            // reached the pipe buffer. DisconnectNamedPipe can discard bytes
+            // that the client has not consumed yet. RuntimeControlClient closes
+            // its handle after reading the complete response, so wait for that
+            // close (bounded by kPipeTimeoutMs and the server stop token) before
+            // disconnecting this one-request pipe instance.
+            std::uint8_t client_close_probe = 0;
+            (void)pipe_read_exact(pipe, &client_close_probe, 1, stop_token);
             (void)DisconnectNamedPipe(pipe);
         }
         CloseHandle(pipe);
