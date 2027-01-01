@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.speech.RecognitionListener
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.Gravity
@@ -25,6 +26,8 @@ import com.automindai.ai.EncryptedAiSettings
 import com.automindai.DeviceFederationModule
 import com.automindai.DeviceFederationRuntime
 import com.automindai.ai.FailoverChatClient
+import com.automindai.ai.ConversationPrompt
+import com.automindai.ai.ConversationTurn
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.ai.QwenModelDownload
@@ -114,6 +117,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var qwenStatusView: TextView? = null
     private var qwenDownloadButton: Button? = null
     private var fasterWhisperButton: Button? = null
+    private var sendMessageButton: Button? = null
+    private var voiceConversationButton: Button? = null
+    private var voiceConversationRecognizer: SpeechRecognizer? = null
+    private var voiceConversationEnabled = false
+    private var voiceConversationStartPending = false
+    private var voiceConversationAwaitingReply = false
+    private var voiceConversationFailures = 0
+    private val conversationHistory = mutableListOf<ConversationTurn>()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val qwenStatusRefresh = object : Runnable {
         override fun run() {
@@ -122,6 +133,75 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 mainHandler.postDelayed(this, 1000L)
             }
         }
+    }
+    private val voiceConversationRestart = Runnable { startVoiceRecognitionCycle() }
+    private val voiceRecognitionListener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) {
+            if (!voiceConversationEnabled) return
+            voiceConversationFailures = 0
+            voiceConversationAwaitingReply = false
+            output.text = "Слушаю. Говорите после сигнала."
+            publishAvatarState("listening")
+        }
+
+        override fun onBeginningOfSpeech() {
+            if (voiceConversationEnabled) {
+                output.text = "Слушаю вашу реплику…"
+                publishAvatarState("listening")
+            }
+        }
+
+        override fun onRmsChanged(rmsdB: Float) = Unit
+        override fun onBufferReceived(buffer: ByteArray?) = Unit
+
+        override fun onEndOfSpeech() {
+            if (voiceConversationEnabled) output.text = "Распознаю речь…"
+        }
+
+        override fun onError(error: Int) {
+            if (!voiceConversationEnabled) return
+            if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                output.text = "Нет разрешения на микрофон. Голосовой разговор остановлен."
+                stopVoiceConversation()
+                return
+            }
+            voiceConversationFailures += 1
+            if (voiceConversationFailures >= 8) {
+                output.text = "Распознавание несколько раз завершилось с ошибкой. Проверьте голосовой сервис Android и запустите разговор снова."
+                stopVoiceConversation()
+                return
+            }
+            val delayMs = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1_200L else 500L
+            output.text = "Голосовой сервис временно недоступен (код $error). Повторяю прослушивание…"
+            scheduleVoiceRecognitionRestart(delayMs)
+        }
+
+        override fun onResults(results: Bundle?) {
+            if (!voiceConversationEnabled) return
+            val recognized = results
+                ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                ?.firstOrNull()
+                ?.trim()
+                .orEmpty()
+            if (recognized.isBlank()) {
+                scheduleVoiceRecognitionRestart(350L)
+                return
+            }
+            voiceConversationFailures = 0
+            voiceConversationAwaitingReply = true
+            message.setText(recognized.take(ConversationPrompt.MAX_CURRENT_TEXT_CHARS))
+            publishAvatarState("thinking")
+            val send = sendMessageButton
+            if (send != null) {
+                sendToAi(send)
+            } else {
+                output.text = "Поле отправки ещё не готово. Повторите реплику."
+                scheduleVoiceRecognitionRestart(1_000L)
+            }
+        }
+
+        override fun onPartialResults(partialResults: Bundle?) = Unit
+        override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
     private val moodAnalyzer = ConversationMoodAnalyzer()
     @Volatile private var lastMoodState = ConversationMoodAnalyzer.State()
@@ -151,6 +231,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         override fun onPlaybackStarted(requestId: Long) {
+            voiceConversationAwaitingReply = true
+            mainHandler.removeCallbacks(voiceConversationRestart)
             val turnId = pendingAvatarTurn.getAndSet(null) ?: "android-$requestId"
             if (activeAvatarTurn.compareAndSet(null, turnId)) {
                 avatarRelay.sendSpeechStarted(turnId, System.currentTimeMillis())
@@ -160,13 +242,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         override fun onSpeakingChanged(speaking: Boolean) {
-            if (!speaking) {
+            if (speaking) {
+                voiceConversationAwaitingReply = true
+                mainHandler.removeCallbacks(voiceConversationRestart)
+            } else {
                 activeAvatarTurn.getAndSet(null)?.let {
                     avatarRelay.sendSpeechEnded(it)
                     publishFederatedVoiceEvent("speech.ended", it)
                 }
                 pendingAvatarTurn.set(null)
                 publishAvatarState("idle")
+                onVoiceAssistantPlaybackFinished()
             }
         }
 
@@ -597,12 +683,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         composer.addView(message, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = 8 })
-        action(composer, "Голосовой ввод Android (резерв)") { startSpeechInput() }.id = R.id.speech_input
+        action(composer, "Голосовой ввод Android (одна фраза)") { startSpeechInput() }.id = R.id.speech_input
+        voiceConversationButton = action(composer, "Начать голосовой разговор") {
+            voiceConversationButton?.let(::toggleVoiceConversation)
+        }
         fasterWhisperButton = action(composer, "Запись → Faster-Whisper") { }
         fasterWhisperButton?.setOnClickListener { button ->
             (button as? Button)?.let { toggleFasterWhisperCapture(it) }
         }
         val send = action(composer, "Отправить") { }.apply { id = R.id.send_message }
+        sendMessageButton = send
         send.setOnClickListener { sendToAi(send) }
         output = TextView(this).apply {
             id = R.id.assistant_output
@@ -857,11 +947,25 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val text = message.text.toString().trim()
         if (text.isEmpty()) {
             output.text = "Введите сообщение."
+            if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(500L)
             return
         }
+        if (text.length > ConversationPrompt.MAX_CURRENT_TEXT_CHARS) {
+            output.text = "Сообщение слишком длинное. Максимум — 4000 символов."
+            if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(500L)
+            return
+        }
+
+        // A new user turn pauses microphone capture until the assistant finishes speaking.
+        if (voiceConversationEnabled) {
+            voiceConversationAwaitingReply = true
+            mainHandler.removeCallbacks(voiceConversationRestart)
+            runCatching { voiceConversationRecognizer?.cancel() }
+        }
         applyConversationMood(text)
+        val historySnapshot = conversationHistory.toList()
         send.isEnabled = false
-        output.text = "Поиск локального ИИ…"
+        output.text = "Обрабатываю запрос…"
         val cloud = cloudUrl.text.toString().trim()
         val model = cloudModel.text.toString().trim()
         val key = apiKey.text.toString()
@@ -875,15 +979,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 settings.saveLocalChatModel(localName)
                 if (key.isNotBlank()) settings.saveApiKey(key)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
-                // Retrieve bounded context from local SQLite first; optionally enrich it
-                // with server-side PostgreSQL/Qdrant semantic hits. A remote memory outage
-                // must never prevent an otherwise valid local/cloud chat request.
                 val context = buildMemoryContext(text)
-                val prompt = if (context.isBlank()) text else
+                val conversation = ConversationPrompt.compose(historySnapshot, text)
+                val prompt = if (context.isBlank()) conversation else
                     "Релевантные заметки из памяти AutoMindAI (используй только если относятся к запросу):\\n" +
-                        context + "\\n\\nЗапрос пользователя:\\n" + text
-                // Prefer on-device inference, then the local HTTP server,
-                // and only then use the cloud as a fallback.
+                        context + "\\n\\n" + conversation
+
+                // Use the on-device GGUF first. HTTP/local and cloud providers remain fallbacks.
                 val embeddedText = localModelExecutor.submit<String?> {
                     embeddedModelManager.generateOrNull(prompt)
                 }.get()
@@ -897,24 +999,25 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             runOnUiThread {
                 send.isEnabled = true
+                result.onSuccess { reply ->
+                    conversationHistory += ConversationTurn(text, reply.text)
+                    while (conversationHistory.size > ConversationPrompt.MAX_HISTORY_TURNS) {
+                        conversationHistory.removeAt(0)
+                    }
+                }
                 output.text = result.fold(
-                    { "Backend: ${it.backend}\n\n${it.text}" },
+                    { "Модель: ${it.backend}\\n\\n${it.text}" },
                     { error ->
-                        "Не удалось получить ответ.\n\n${error.message ?: error.javaClass.simpleName}\n\n" +
-                            "Проверка: установлена ли локальная Qwen3, достаточно ли свободной RAM, " +
-                            "а для Qwen4 — указан ли Workspace ID, HTTPS endpoint и API-ключ того же региона."
+                        "Не удалось получить ответ.\\n\\n${error.message ?: error.javaClass.simpleName}\\n\\n" +
+                            "Проверьте, установлена ли локальная Qwen3 и достаточно ли памяти. " +
+                            "Для облачной модели нужны HTTPS endpoint, Workspace ID и API-ключ."
                     }
                 )
                 result.fold(
-                    { reply ->
-                        speak(reply.text)
-                        if (!ttsReady) publishAvatarState("idle")
-                    },
+                    { reply -> speak(reply.text) },
                     {
-                        // A missing model/backend is not a portrait-rendering failure.
-                        // Keep the local 2D renderer usable and report the backend error
-                        // in the chat output above instead of painting the avatar as broken.
-                        setAvatarSubsystemError("Портрет работает; сервер ИИ недоступен или не настроен.")
+                        setAvatarSubsystemError("Аватар доступен; модель ИИ не ответила.")
+                        if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(1_000L)
                     }
                 )
             }
@@ -922,6 +1025,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (!accepted) {
             send.isEnabled = true
             output.text = "Очередь задач занята. Повторите запрос позже."
+            if (voiceConversationEnabled) scheduleVoiceRecognitionRestart(1_000L)
         }
     }
 
@@ -1191,7 +1295,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         mainHandler.post {
                             publishAvatarState("idle")
                             result.fold(
-                                { transcript -> message.setText(transcript); output.text = "Распознано локальным Speech Gateway (${totalBytes / 32_000.0} с). Проверьте текст и нажмите «Отправить»." },
+                                { transcript ->
+                                    message.setText(transcript)
+                                    output.text = "Речь распознана. Отправляю запрос в ИИ…"
+                                    sendMessageButton?.let(::sendToAi)
+                                },
                                 { error -> output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}" }
                             )
                         }
@@ -1242,13 +1350,117 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .onFailure { output.text = "Не удалось запустить распознавание речи." }
     }
 
+    private fun toggleVoiceConversation(button: Button) {
+        if (voiceConversationEnabled || voiceConversationStartPending) {
+            stopVoiceConversation()
+            return
+        }
+        voiceConversationButton = button
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            output.text = "На устройстве нет сервиса распознавания речи. Установите и включите голосовой сервис Android."
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            voiceConversationStartPending = true
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), AUDIO_PERMISSION_REQUEST)
+            return
+        }
+        beginVoiceConversation()
+    }
+
+    private fun beginVoiceConversation() {
+        voiceConversationStartPending = false
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            output.text = "Сервис распознавания речи Android недоступен."
+            return
+        }
+        voiceConversationEnabled = true
+        voiceConversationAwaitingReply = false
+        voiceConversationFailures = 0
+        voiceConversationButton?.text = "Остановить голосовой разговор"
+        runCatching {
+            voiceConversationRecognizer?.destroy()
+            voiceConversationRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
+                it.setRecognitionListener(voiceRecognitionListener)
+            }
+        }.onFailure {
+            output.text = "Не удалось создать распознаватель речи: ${it.message ?: "ошибка Android"}"
+            stopVoiceConversation()
+            return
+        }
+        output.text = "Голосовой разговор включён. Говорите — AutoMindAI отправит фразу в чат и ответит голосом."
+        scheduleVoiceRecognitionRestart(150L)
+    }
+
+    private fun startVoiceRecognitionCycle() {
+        if (!voiceConversationEnabled || voiceConversationAwaitingReply || isFinishing || isDestroyed) return
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            output.text = "Разрешение на микрофон отозвано. Голосовой разговор остановлен."
+            stopVoiceConversation()
+            return
+        }
+        val recognizer = voiceConversationRecognizer ?: run {
+            output.text = "Голосовой распознаватель не создан. Запустите разговор снова."
+            stopVoiceConversation()
+            return
+        }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ru-RU")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите")
+        }
+        voiceConversationAwaitingReply = false
+        runCatching { recognizer.startListening(intent) }
+            .onFailure {
+                output.text = "Не удалось начать прослушивание: ${it.message ?: "ошибка Android"}"
+                scheduleVoiceRecognitionRestart(1_000L)
+            }
+    }
+
+    private fun scheduleVoiceRecognitionRestart(delayMs: Long) {
+        if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
+        mainHandler.removeCallbacks(voiceConversationRestart)
+        mainHandler.postDelayed(voiceConversationRestart, delayMs.coerceIn(150L, 5_000L))
+    }
+
+    private fun onVoiceAssistantPlaybackFinished() {
+        if (!voiceConversationEnabled) return
+        voiceConversationAwaitingReply = false
+        scheduleVoiceRecognitionRestart(650L)
+    }
+
+    private fun stopVoiceConversation() {
+        voiceConversationEnabled = false
+        voiceConversationStartPending = false
+        voiceConversationAwaitingReply = false
+        mainHandler.removeCallbacks(voiceConversationRestart)
+        voiceConversationRecognizer?.let { recognizer ->
+            runCatching { recognizer.cancel() }
+            runCatching { recognizer.destroy() }
+        }
+        voiceConversationRecognizer = null
+        voiceConversationButton?.text = "Начать голосовой разговор"
+        runCatching { voiceOutput.stop() }
+        if (::qwen3TtsPlayback.isInitialized) qwen3TtsPlayback.stop()
+        if (::emotionStatus.isInitialized) publishAvatarState("idle")
+        if (::output.isInitialized && !isFinishing) output.text = "Голосовой разговор остановлен."
+    }
+
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == AUDIO_PERMISSION_REQUEST &&
-            grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            startSpeechInput()
+        if (requestCode == AUDIO_PERMISSION_REQUEST) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                if (voiceConversationStartPending) beginVoiceConversation()
+                else startSpeechInput()
+            } else {
+                voiceConversationStartPending = false
+                output.text = "Разрешение на микрофон не предоставлено."
+            }
         } else if (requestCode == FASTER_WHISPER_PERMISSION_REQUEST &&
             grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             fasterWhisperButton?.let { toggleFasterWhisperCapture(it) }
@@ -1260,8 +1472,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == SPEECH_REQUEST && resultCode == RESULT_OK) {
             val recognized = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!recognized.isNullOrBlank()) message.setText(recognized)
-            publishAvatarState("idle")
+            if (!recognized.isNullOrBlank()) {
+                message.setText(recognized.take(ConversationPrompt.MAX_CURRENT_TEXT_CHARS))
+                publishAvatarState("thinking")
+                sendMessageButton?.let(::sendToAi)
+            } else {
+                publishAvatarState("idle")
+            }
         } else if (requestCode == SPEECH_REQUEST) {
             publishAvatarState("idle")
         }
@@ -1288,7 +1505,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
-        if (text.isBlank()) return
+        if (text.isBlank()) {
+            onVoiceAssistantPlaybackFinished()
+            return
+        }
+        if (voiceConversationEnabled) {
+            voiceConversationAwaitingReply = true
+            mainHandler.removeCallbacks(voiceConversationRestart)
+            runCatching { voiceConversationRecognizer?.cancel() }
+        }
         val endpoint = if (::speechGatewayUrl.isInitialized) {
             speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
         } else settings.readSpeechGatewayUrl()
@@ -1298,25 +1523,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         } else runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
 
-        // Prefer server Qwen3-TTS when a secure gateway is configured.
-        // Fall back to the existing Android TTS engine on any remote failure.
+        // Qwen3-TTS is optional; the on-device Android Russian voice is the offline fallback.
         if (SpeechEngineGateway.validateBaseUrl(endpoint) == null && token.isNotBlank()) {
             qwen3TtsPlayback.speak(
                 text = text.take(SpeechEngineGateway.MAX_TEXT_CHARS),
                 baseUrl = endpoint,
                 token = token,
-                onStarted = { publishAvatarState("speaking") },
-                onFinished = { publishAvatarState("idle") },
+                onStarted = {
+                    voiceConversationAwaitingReply = true
+                    publishAvatarState("speaking")
+                },
+                onFinished = {
+                    publishAvatarState("idle")
+                    onVoiceAssistantPlaybackFinished()
+                },
                 onFailure = {
-                    if (ttsReady && tts != null) voiceOutput.speak(text)
-                    else {
-                        output.text = "Qwen3-TTS недоступен: $it"
-                        setAvatarSubsystemError("Портрет работает; ошибка синтеза речи.")
+                    if (ttsReady && tts != null) {
+                        voiceOutput.speak(text)
+                    } else {
+                        output.text = "Qwen3-TTS недоступен: $it. Установите русский голос Android для автономного озвучивания."
+                        setAvatarSubsystemError("Аватар доступен; синтез речи не настроен.")
+                        onVoiceAssistantPlaybackFinished()
                     }
                 }
             )
         } else if (ttsReady && tts != null) {
             voiceOutput.speak(text)
+        } else {
+            output.text = "Ответ получен, но русский TextToSpeech не готов. Установите русский голос в настройках Android."
+            setAvatarSubsystemError("Аватар доступен; русский голос TTS не установлен.")
+            onVoiceAssistantPlaybackFinished()
         }
     }
 
@@ -1473,6 +1709,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onStop() {
         mainHandler.removeCallbacks(qwenStatusRefresh)
+        if (voiceConversationEnabled || voiceConversationStartPending) stopVoiceConversation()
         mhrAvatar3DView?.setLifecycleActive(false)
         if (::runtimeMonitor.isInitialized) runtimeMonitor.stop()
         super.onStop()
@@ -1490,6 +1727,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        voiceConversationEnabled = false
+        voiceConversationStartPending = false
+        mainHandler.removeCallbacks(voiceConversationRestart)
+        voiceConversationRecognizer?.let { recognizer ->
+            runCatching { recognizer.cancel() }
+            runCatching { recognizer.destroy() }
+        }
+        voiceConversationRecognizer = null
         if (::runtimeMonitor.isInitialized) runtimeMonitor.close()
         mhrAvatar3DView?.releaseRenderer()
         federationSubscriptions.forEach { runCatching { it.close() } }
