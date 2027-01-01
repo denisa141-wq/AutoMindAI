@@ -11,6 +11,11 @@ if [[ -n "$(git status --porcelain --untracked-files=normal)" ]]; then
   exit 2
 fi
 
+if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+  echo "ERROR: full Git history is required for a monotonic Android versionCode. Fetch with --unshallow or use a full clone." >&2
+  exit 2
+fi
+
 REVISION="$(git rev-parse --short=12 HEAD)"
 FULL_REVISION="$(git rev-parse HEAD)"
 BASE_VERSION="$(sed -n 's/^val autoMindAiVersionName = "\([^"]*\)"/\1/p' android/app/build.gradle.kts)"
