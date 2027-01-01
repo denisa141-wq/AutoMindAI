@@ -152,7 +152,11 @@ class ChatSocketClient(
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                     if (!removeCurrent(expectedGeneration, webSocket)) return
                     if (!ChatSocketReconnectPolicy.shouldReconnectAfterClose(code)) {
-                        synchronized(lock) { explicitlyDisconnected = true; bearerToken = "" }
+                        synchronized(lock) {
+                            if (expectedGeneration != generation) return
+                            explicitlyDisconnected = true
+                            bearerToken = ""
+                        }
                         onState("Отключено сервером")
                     } else {
                         scheduleReconnect(expectedGeneration, "Соединение закрыто сервером ($code).")
@@ -163,7 +167,12 @@ class ChatSocketClient(
                     if (!removeCurrent(expectedGeneration, webSocket)) return
                     val code = response?.code
                     if (ChatSocketReconnectPolicy.isAuthenticationFailure(code)) {
-                        synchronized(lock) { explicitlyDisconnected = true; bearerToken = ""; retryTask?.cancel(false) }
+                        synchronized(lock) {
+                            if (expectedGeneration != generation) return
+                            explicitlyDisconnected = true
+                            bearerToken = ""
+                            retryTask?.cancel(false)
+                        }
                         onState("Авторизация WebSocket отклонена")
                         onError("Сервер отклонил bearer-токен (HTTP $code). Проверьте токен или получите новый.")
                     } else {
