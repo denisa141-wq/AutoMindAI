@@ -12,6 +12,23 @@
 #include <filesystem>
 #include <iostream>
 
+namespace {
+std::filesystem::path native_path(const QString& value) {
+#ifdef _WIN32
+    return std::filesystem::path(value.toStdWString());
+#else
+    return std::filesystem::path(value.toStdString());
+#endif
+}
+QString qt_path(const std::filesystem::path& value) {
+#ifdef _WIN32
+    return QString::fromStdWString(value.wstring());
+#else
+    return QString::fromStdString(value.string());
+#endif
+}
+}
+
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("AutoMindAI"));
@@ -51,9 +68,9 @@ int main(int argc, char* argv[]) {
     model.close();
 
     const auto configPath = std::filesystem::path(
-        directory.filePath(QStringLiteral("profile.ini")).toStdString());
+        native_path(directory.filePath(QStringLiteral("profile.ini"))));
     const QByteArray packagedDefaults("application.name = AutoMindAI\nassistant.name = Base Assistant\n");
-    QFile defaultsFile(QString::fromStdString(configPath.string()));
+    QFile defaultsFile(qt_path(configPath));
     if (!defaultsFile.open(QIODevice::WriteOnly)) return 1;
     defaultsFile.write(packagedDefaults);
     defaultsFile.close();
@@ -81,7 +98,7 @@ int main(int argc, char* argv[]) {
                       << profile.lastError().toStdString() << '\n';
             return 1;
         }
-        QFile unchangedDefaults(QString::fromStdString(configPath.string()));
+        QFile unchangedDefaults(qt_path(configPath));
         if (!unchangedDefaults.open(QIODevice::ReadOnly) || unchangedDefaults.readAll() != packagedDefaults) {
             std::cerr << "Saving the assistant profile modified packaged defaults\n";
             return 1;
@@ -95,7 +112,7 @@ int main(int argc, char* argv[]) {
             std::cerr << "Avatar model URL was not persisted and restored\n";
             return 1;
         }
-        QFile unchangedDefaults(QString::fromStdString(configPath.string()));
+        QFile unchangedDefaults(qt_path(configPath));
         if (!unchangedDefaults.open(QIODevice::ReadOnly) || unchangedDefaults.readAll() != packagedDefaults) {
             std::cerr << "Reloading the assistant profile modified packaged defaults\n";
             return 1;
