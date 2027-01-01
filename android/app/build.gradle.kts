@@ -115,8 +115,8 @@ android {
         }.standardOutput.asText.get().trim().toInt()
         versionCode = mainlineVersionCode + versionOffset
         versionName = autoMindAiVersionName
-        versionNameSuffix = "+" + providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }
-            .standardOutput.asText.get().trim()
+        // Fixed-length prefix of the full commit SHA keeps APK identity identical across clones.
+        versionNameSuffix = "+" + gitHead.take(12)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // arm64-v8a is the production device ABI; x86_64 is required by the
