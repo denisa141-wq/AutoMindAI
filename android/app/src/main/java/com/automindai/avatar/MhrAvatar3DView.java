@@ -62,6 +62,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     private boolean lifecycleActive;
     private boolean speaking;
     private String lastActivity = "idle";
+    private String viseme = "rest";
     private long speakingStartedNanos;
     private long activityStartedNanos;
     private float[] expressionCoefficients = new float[AvatarPresentationState.MHR_EXPRESSION_COUNT];
@@ -207,6 +208,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
                 normalized.getMhrCoefficients(), AvatarPresentationState.MHR_EXPRESSION_COUNT
         );
         blink = normalized.getBlink();
+        viseme = normalized.getViseme();
         scheduleFrame();
     }
 
@@ -477,8 +479,9 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         }
         long speechElapsedMs = speakingStartedNanos == 0L ? 0L :
                 Math.max(0L, (frameTimeNanos - speakingStartedNanos) / 1_000_000L);
-        morphWeights[JAW_OPEN_MORPH_INDEX] =
-                AvatarPresentationPolicy.speechMouthOpen(speechElapsedMs, speaking);
+        morphWeights[JAW_OPEN_MORPH_INDEX] = "rest".equals(viseme)
+                ? AvatarPresentationPolicy.speechMouthOpen(speechElapsedMs, speaking)
+                : expressionCoefficients[AvatarPresentationState.MHR_JAW_COEFFICIENT];
         long activityElapsedMs = activityStartedNanos == 0L ? 0L :
                 Math.max(0L, (frameTimeNanos - activityStartedNanos) / 1_000_000L);
         float blinkWeight = Math.max(blink, AvatarPresentationPolicy.blinkAt(activityElapsedMs));
