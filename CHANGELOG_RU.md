@@ -1,5 +1,17 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-01 — PR #570 exact head 3cd23e2: исправление контракта и повторная полная проверка
+
+- Исправлен устаревший Python source-contract для background → foreground microphone handoff: тест проверяет вычисление `microphoneReleased` и текущий release result, а не удалённую форму прямого `if (resultCode == ...)`.
+- Runtime fix из родительского commit `b8c97f7` сохраняет порядок: `ProcessMicrophoneReleaseGate.confirmRelease()/block()` вызывается до проверки `isFinishing/isDestroyed`, поэтому late ResultReceiver после Activity teardown не оставляет gate в RELEASING.
+- Exact PR head: `3cd23e2f41ad8c8cefb481d8d2de923a5979320a`; base main: `1cbaabd1b96be543f9706ea369c0a07f28afa998`.
+- Полный root Python suite: **895 passed, 2 warnings, 128 subtests**; focused Android/chat/voice contracts: **34/34**; Speech Gateway 9/9, Memory Gateway 34/34, Chat Gateway 22/22 — **65/65**.
+- Android JUnit: **221/221**, 0 failures, 0 errors, 0 skipped. `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` — **BUILD SUCCESSFUL**. Native CMake built for arm64-v8a and x86_64.
+- Android lint: **0 errors, 154 warnings**. FILE_MANIFEST current; `git diff --check` passed.
+- Debug APK: **34,851,763 bytes**; SHA-256 `c26675a9c3e9718a20c16596f3d50a677f1ad19c79917923cb1a6ef2a1b82943`; zipalign and APK Signature Scheme v2 verified. APK is a debug candidate, not a production release.
+- GitHub Actions for exact head still queued/pending (9 workflow runs; runner not assigned). Android instrumentation and physical-device audio E2E remain unverified; Termalin host has no `/dev/kvm` and no physical Android attached. PR #570 remains open; merge not performed.
+- Termalin recovery: JDK 17 + Android SDK Platform 37/Build Tools 37/NDK 27.2/CMake 3.22.1 installed on the restored node. Older server checkout's 13 tracked modifications + 14 untracked files were preserved in a verified recovery snapshot; no reset or destructive cleanup performed.
+
 ## 2027-01-01 — PR #570: Android background voice и исправление компиляции
 
 - Исправлена гонка handoff при пересоздании Activity: process-scoped ProcessMicrophoneReleaseGate блокирует новые захваты на всём интервале ожидания release callback; успешный callback открывает gate, тайм-аут/ошибка блокирует до перезапуска процесса.

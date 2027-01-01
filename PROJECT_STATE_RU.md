@@ -5,23 +5,22 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: `145621291cc6023e3d6ff956c79f3822ad2f0271` (последний docs-only commit после PR #571); последний code baseline: `d736704474254f7e5e61681dd522dc291bc64c6e`.
+- Текущий main: `1cbaabd1b96be543f9706ea369c0a07f28afa998` (последний docs-only commit); последний code baseline: `d736704474254f7e5e61681dd522dc291bc64c6e`.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
-  - Head: fix/android-voice-chat-gateway-combined-20270101 — process-scoped microphone fail-closed latch и обновлённые release contracts.
-  - Foreground Activity и background Service используют общую ProcessMicrophoneReleaseGate: во время handoff gate удерживается закрытым, успешный callback открывает его, неподтверждённый release оставляет процесс fail-closed. Faster-Whisper PCM capture отменяется при уходе Activity в фон и ждёт AudioRecord.release().
-  - ResultReceiver фонового сервиса обновляет process gate до проверки isFinishing/isDestroyed: поздний успешный callback после уничтожения Activity снимает RELEASING, а отказ переводит gate в BLOCKED.
-  - Base: main; GitHub reports mergeable=true. Checks for this exact head are queued/pending; do not merge until required checks finish successfully.
-  - Base: main; mergeable=true.
-  - На head `91d2fb5`: AutoMindAI CI run 5161, Server Gateway Tests run 29, Android APK run 333, Android instrumentation run 286 и остальные обязательные workflow — queued. Merge не выполнять до завершения обязательных checks.
-  - Не сливать до успешных обязательных CI.
-- PR #564 и #569 закрыты без слияния как superseded PR #570.
-- PR #560 закрыт без слияния; его voice/backup fixes включены в #570.
-- PR #567 закрыт как дубликат; его DPO test isolation включён в #570.
-- PR #547 закрыт без слияния; PR #571 с PROJECT_STATE/TASKS/CHANGELOG успешно слит commit `e726a23`.
-- Автомобильная диагностика не входит в текущий план.
-- Аудит локальной ветки `integration/android-mhr3d-bevy-on-main-20270101`: она отставала от origin/main на 42 commits и имела 3 локальных commits. После переноса на актуальный main исходный код совпал с main; единственным отличием был generated Bevy `.so` размером 83,133,904 bytes. Артефакт оставлен вне Git: `.gitignore` и CI workflow уже предусматривают сборку из Rust source. Новая PR для дублирующих исходных изменений не требуется.
+  - Head: `3cd23e2f41ad8c8cefb481d8d2de923a5979320a` (`fix/android-voice-chat-gateway-combined-20270101`); base main: `1cbaabd1b96be543f9706ea369c0a07f28afa998`.
+  - Foreground Activity и background Service используют общую ProcessMicrophoneReleaseGate: во время handoff gate удерживается закрытым; успешный release callback открывает его, неподтверждённый release оставляет процесс fail-closed. Faster-Whisper PCM capture отменяется при Activity.onStop() и ждёт AudioRecord.release().
+  - ResultReceiver обновляет process gate до проверки isFinishing/isDestroyed. Поздний callback после уничтожения Activity не оставляет gate в RELEASING.
+  - Последний тестовый commit `3cd23e2` исправляет устаревший source-contract: проверяется вычисление `microphoneReleased`, а не прежняя прямая форма `if (resultCode == ...)`.
+  - Локальная проверка точного head на Termalin: Python 895 passed, 2 warnings, 128 subtests; 34/34 Android/chat/voice source contracts; Speech/Memory/Chat Gateway suites 9/9 + 34/34 + 22/22 = 65/65.
+  - Android exact-head validation: 221/221 JUnit, 0 failures/errors/skipped; `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` — BUILD SUCCESSFUL; native CMake build arm64-v8a и x86_64; lint 0 errors, 154 warnings.
+  - Debug APK: 34,851,763 bytes; SHA-256 `c26675a9c3e9718a20c16596f3d50a677f1ad19c79917923cb1a6ef2a1b82943`; zipalign и APK Signature Scheme v2 verified. Это debug candidate, не production release.
+  - FILE_MANIFEST current; `git diff --check` passed.
+  - Для exact head GitHub создал девять workflow: Qt #3365, MHR FBX #1609, Training Engine #182, Legacy inventory #1315, Server Gateway #52, Avatar contract #1803, Android APK #350, Android instrumentation #303, AutoMindAI CI #5208. На момент проверки все queued/pending, runner не назначен; завершённых результатов пока нет.
+  - PR #574 (`e4ec6419debceddbd51c67cf49a35e0c86590049`) переведён в Draft: PCM-driven mouth movement требует rebase поверх PR #570 и повторной проверки; физический GPU/runtime test не выполнен.
+  - PR #565 содержит отдельную функцию WSS bearer-auth/reconnect, не включённую в PR #570; не закрывать как дубликат до отдельной интеграции.
+  - PR #570 mergeable=true, но main не защищён branch rules. Не выполнять merge в обход pending CI и не считать instrumentation/device gate пройденным.
 
 ## Android APK
 
@@ -42,7 +41,7 @@
 - `:app:assembleDebug`: BUILD SUCCESSFUL.
 - Debug APK из локального integration checkout: 119,553,160 bytes; SHA-256 `c6b0c99d7ed38cf9a30f2cc9967023103064717f7f2931ff7f915271ecdceef1`. Этот APK содержит экспериментальную Bevy AArch64 native library и не является production release.
 - `:app:lintDebug`: BUILD SUCCESSFUL; 146 warnings, 0 errors.
-- Root Python suite в этом Termalin environment не запускался: `pytest` отсутствует. GitHub CI для PR #570 остаётся queued.
+- Это историческая проверка старого Termalin checkout. На восстановленном Termalin root Python suite запущен на точном PR #570 head: 895 passed, 2 warnings, 128 subtests; GitHub Actions для текущей ревизии пока queued/pending.
 
 ### Кандидат PR #570
 
@@ -103,14 +102,15 @@
 
 ## Termalin и сохранность
 
-- Host: `dsw-612782-c6746645-m66vg`, Ubuntu 22.04, Singapore.
-- JDK 17, Android SDK 37, NDK 27.2.12479018 и CMake 3.22.1 установлены.
+- Активный Host: `dsw-612912-66d667b4cf-p7q8w`, Ubuntu 22.04, Singapore; Termalin Connector online.
+- JDK 17, Android SDK Platform 37, Build Tools 37.0.0, NDK 27.2.12479018, CMake 3.22.1 и platform-tools установлены; локальная Android сборка exact PR #570 head прошла.
 - Cargo, Docker и Podman отсутствуют; KVM нет, TCG emulator не завершил boot. systemd не является PID 1, поэтому `systemctl` не может управлять сервисами; Termalin connector при этом доступен.
 - Физическое Android-устройство не подключено.
 - Основной checkout: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI`.
   - Последний локальный HEAD на момент аудита: `8946dc53`.
   - Отставание от origin/main: 63 commits.
   - 13 modified tracked files и 14 untracked entries сохранены.
+  - Recovery snapshot: `/home/admin/workspace/backup/automindai-server-recovery-20270101T1905Z`; patch и untracked archive проверены по SHA256SUMS, архив содержит 14 entries.
   - Незакоммиченные файлы не сбрасывались и не переносились автоматически.
 - Snapshot patch/archive:
   - `AutoMindAI-main-8946dc5-working-tree-20270101T145500Z.patch`
