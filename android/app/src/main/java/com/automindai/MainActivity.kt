@@ -963,7 +963,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "Сохранённых разговоров пока нет."
         } else {
             turns.mapIndexed { index, turn ->
-                "Диалог ${index + 1}\nВы: ${turn.userText}\nAutoMindAI: ${turn.assistantText}"
+                val userText = turn.userText.take(1_200)
+                val assistantText = turn.assistantText.take(3_000)
+                "Диалог ${index + 1}\nВы: $userText\nAutoMindAI: $assistantText"
             }.joinToString("\n\n────────────────────\n\n")
         }
         val transcript = TextView(this).apply {
