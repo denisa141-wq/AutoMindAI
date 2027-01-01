@@ -270,14 +270,47 @@ void verify_child_cannot_execute_an_unallowlisted_binary() {
     const auto root = make_root();
     auto config = make_config(root);
     const auto helper = install_test_helper(root, config);
+
+    // Utility names can resolve to one multicall binary on hosted runners.
+    // Select a separate canonical executable inode not present in the allowlist.
+    std::filesystem::path unlisted_executable;
+    for (const auto* candidate : {"/usr/bin/dash", "/usr/bin/python3", "/usr/bin/git"}) {
+        std::error_code path_error;
+        const auto canonical_candidate = std::filesystem::canonical(candidate, path_error);
+        if (path_error || !std::filesystem::is_regular_file(canonical_candidate) ||
+            ::access(canonical_candidate.c_str(), X_OK) != 0) continue;
+        bool aliases_allowlisted_file = false;
+        for (const auto& allowed : config.allowed_executables) {
+            std::error_code allowed_error;
+            const auto canonical_allowed = std::filesystem::canonical(allowed, allowed_error);
+            if (!allowed_error && canonical_allowed == canonical_candidate) {
+                aliases_allowlisted_file = true;
+                break;
+            }
+        }
+        if (!aliases_allowlisted_file) {
+            unlisted_executable = canonical_candidate;
+            break;
+        }
+    }
+    assert(!unlisted_executable.empty());
+
     Executor executor(config);
     const auto outside = root / "work" / "must-not-be-created.txt";
 
     Executor::Request request;
     request.executable = helper;
-    request.arguments = {"exec-unlisted"};
+    request.arguments = {"exec-unlisted", unlisted_executable.string()};
     request.working_directory = root / "work";
     const auto result = executor.run(request);
+    if (result.status != Executor::Status::Exited || result.exit_code == 0) {
+        std::cerr << "unlisted child execution was not denied: status="
+                  << static_cast<int>(result.status)
+                  << " exit=" << result.exit_code
+                  << " error=" << result.error
+                  << " output=" << result.output
+                  << " target=" << unlisted_executable << '\\n';
+    }
     assert(result.status == Executor::Status::Exited);
     assert(result.exit_code != 0);
     assert(!std::filesystem::exists(outside));
