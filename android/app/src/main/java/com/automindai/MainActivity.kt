@@ -1423,8 +1423,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun connectToServer() {
         val endpoint = wsEndpoint.text.toString().trim()
-        if (!endpoint.startsWith("wss://", ignoreCase = true)) {
-            output.text = getString(R.string.main_activity_32)
+        // Validate the entire URI before requesting credentials. A "wss://" prefix
+        // alone does not establish a usable secure endpoint (host/path may be absent).
+        val validationError = validateWebSocketEndpoint(endpoint)
+        if (validationError != null) {
+            output.text = if (validationError.startsWith("Разрешены только")) {
+                getString(R.string.main_activity_32)
+            } else {
+                getString(R.string.main_activity_58, validationError)
+            }
             return
         }
         val enteredToken = wsToken.text.toString().trim()
