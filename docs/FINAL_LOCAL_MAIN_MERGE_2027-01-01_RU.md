@@ -46,3 +46,25 @@ The local branch is 1 commit ahead of `origin/main` (final validation report onl
 ## Runtime limitations
 
 The artifact is a debug-signed APK. No physical Android device was attached during this server-side validation, so actual phone installation, GPU rendering, thermal/memory behaviour, audio-linked lip-sync and Bevy screen launch still require on-device validation. The Bevy preview remains an experimental separate screen; primary avatar display uses Filament MHR with a 2D fallback.
+
+
+---
+
+## Архивное дополнение: серверные артефакты и локальные тесты (перенос из PR #520)
+
+Следующие отпечатки и результаты были записаны в прежнем серверном отчёте. В текущем GitHub-only аудите бинарные файлы повторно не загружались и их байты не сверялись; эти значения сохранены как историческая инвентаризация, а не как доступные GitHub Release assets или production release.
+
+- Дополнительный ARM64 debug APK: около 90 MiB; SHA-256 `7d35aaaf731dc5db16c594a221e1e74f3b908ecf5a8c804fa094110a0d0b1803`.
+- Universal backup debug APK: около 102 MiB; SHA-256 `5b8eded645f8880edace335a699a82a34bf07b4d0ffc8877fee4c96ed669e1a0`.
+- Bevy MHR AArch64 native library из Gradle merged JNI output: около 80 MiB; SHA-256 `61adae405c24f589c366c883705452ea89fe76465b2c8b58516c5f8f1029de47`.
+- Все три вышеуказанных артефакта отмечены как debug/server artifacts; они не заменяют production-signed APK. Основной debug APK 0.4.0 и его SHA-256 приведены в основном разделе этого отчёта.
+
+### Локальные проверки из прежнего server report (не GitHub Actions)
+
+- Kotlin/JVM unit tests: 172 passed, 0 failures, 0 errors, 0 skipped.
+- Android lint: 146 warnings, 0 errors; warnings не считать отсутствием проблем, они требуют отдельного обслуживания.
+- Bevy Rust: `cargo fmt --all -- --check` passed; после переноса Cargo target cache на локальный `/tmp` предыдущий отчёт зафиксировал 6 tests passed.
+- APSDS C++ bridge: CTest 1/1 passed.
+- В предыдущем DevAgent server report зафиксированы Release configure/build, CTest 30 passed, 1 platform-dependent skip, 0 failed и успешный GCC 11 chroot Build/Test E2E под отдельным непривилегированным UID/GID 62001. Это исторический server-side результат, не замена текущему hosted CI и не доказательство production systemd helper.
+
+Физическое Android-устройство не было подтверждено в том отчёте: install/runtime, GPU, термальное поведение, RAM, скорость генерации и audio-linked lip-sync требуют отдельной device QA. Эти результаты нельзя использовать для объявления Android release готовым.
