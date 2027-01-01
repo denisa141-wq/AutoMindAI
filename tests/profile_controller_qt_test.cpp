@@ -54,7 +54,7 @@ int main(int argc, char* argv[]) {
         directory.filePath(QStringLiteral("profile.ini")).toStdString());
     const QByteArray packagedDefaults("application.name = AutoMindAI\nassistant.name = Base Assistant\n");
     QFile defaultsFile(QString::fromStdString(configPath.string()));
-    if (!defaultsFile.open(QIODevice::WriteOnly | QIODevice::Text)) return 1;
+    if (!defaultsFile.open(QIODevice::WriteOnly)) return 1; // Preserve exact fixture bytes on Windows (no CRLF translation).
     defaultsFile.write(packagedDefaults);
     defaultsFile.close();
     {
