@@ -31,7 +31,7 @@ jobs:
             fi
           done
       - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev libsqlite3-dev libcurl4-openssl-dev
       - name: Install Python worker test dependency
         run: python -m pip install numpy pytest scipy cryptography packaging fastapi httpx httpx2
       - name: Validate source manifest
@@ -90,6 +90,19 @@ jobs:
         run: python -m pytest -q tests/test_termux_agent_worker.py
       - name: Run Termux Downloads and archive inspector tests
         run: python -m pytest -q tests/test_termux_file_inspector.py
+      - name: Configure guarded DevAgent proposal pipeline
+        if: hashFiles('devagent/src/local_model_http_transport.cpp') != ''
+        run: >-
+          cmake -S devagent -B build-devagent-local -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DAUTOMINDAI_BUILD_TESTS=ON
+          -DAUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM=ON
+      - name: Build guarded DevAgent proposal pipeline
+        if: hashFiles('devagent/src/local_model_http_transport.cpp') != ''
+        run: cmake --build build-devagent-local --parallel 2
+      - name: Test guarded DevAgent proposal pipeline
+        if: hashFiles('devagent/src/local_model_http_transport.cpp') != ''
+        run: ctest --test-dir build-devagent-local --output-on-failure
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=OFF -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON
       - name: Build
