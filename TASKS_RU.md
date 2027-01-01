@@ -20,7 +20,7 @@
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | main / PR #570 | Unit/contract tests есть; live reverse proxy/auth pending |
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
-| AM-017 | GitHub | Получить зелёные обязательные CI checks и review PR #570 | P0 | На проверке | PR #570 | AutoMindAI CI run 5160 и Server Gateway Tests run 28 queued/pending |
+| AM-017 | GitHub | Получить зелёные обязательные CI checks и review PR #570 | P0 | На проверке | PR #570 | AutoMindAI CI run 5161, Server Gateway Tests run 29, Android APK run 333 и Android instrumentation run 286 queued |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
 | AM-020 | Tests | Держать root Python suite зелёным | P0 | На проверке | PR #570 | Main 881 passed / 3 failed; PR #570 branch 888 passed / 0 failed |
@@ -30,6 +30,8 @@
 | AM-024 | Android | Установить APK и проверить голос/аватар на физическом устройстве | P0 | Заблокирована | — | Android device не подключён |
 | AM-025 | Chat | Проверить реальный upstream provider через Chat Gateway | P0 | Заблокирована | PR #570 | Нужны deployed gateway, TLS и credentials; не использовать dummy credentials как доказательство |
 | AM-026 | Backend | Развернуть Chat Gateway за TLS reverse proxy | P1 | Открыта | main | 22 unit tests и local dummy-config smoke test passed; production service/provider не запущен |
+| AM-027 | Integration | Сверить локальную MHR/Bevy ветку с актуальным main | P1 | Готова | integration/android-mhr3d-bevy-on-main-20270101 | После replay на актуальный main исходники совпали; единственный лишний файл — generated `.so`, оставлен вне Git по текущей CI policy; отдельный PR не нужен |
+| AM-028 | Android | Повторно выполнить unit tests, APK build и lint на Termalin | P0 | Готова | Termalin | 172 Android tests passed; assembleDebug successful; lint 146 warnings / 0 errors |
 
 ## Правила ведения
 

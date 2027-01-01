@@ -2,6 +2,15 @@
 
 Записи отражают проверенные изменения. Непроверенные runtime функции отмечаются отдельно.
 
+## 2027-01-01 — Termalin повторная проверка Android и аудит MHR/Bevy ветки
+- Проверена актуальная GitHub main: `145621291cc6023e3d6ff956c79f3822ad2f0271`.
+- Локальная ветка `integration/android-mhr3d-bevy-on-main-20270101` была на 42 commits позади и на 3 commits впереди. После безопасного replay на актуальный main исходные изменения уже присутствовали в main; новый code PR не создавался.
+- Generated Bevy AArch64 `.so` (83,133,904 bytes) не оставлен в Git: текущий `.gitignore` и CI workflow собирают его из Rust source. Резервные `.bak` файлы исходного checkout сохранены без изменений.
+- Termalin: `:app:testDebugUnitTest --rerun-tasks` — 172 passed, 0 failures/errors/skipped; `:app:assembleDebug` — BUILD SUCCESSFUL; `:app:lintDebug` — BUILD SUCCESSFUL, 146 warnings, 0 errors.
+- Локальный debug APK: 119,553,160 bytes; SHA-256 `c6b0c99d7ed38cf9a30f2cc9967023103064717f7f2931ff7f915271ecdceef1`. APK включает экспериментальную Bevy native library; это не production release.
+- `git diff --check` и `FILE_MANIFEST.txt --check` прошли. Root Python suite не запускался: `pytest` отсутствует в активном Termalin Python environment.
+- PR #570 остаётся открытым: обязательные GitHub workflow (включая CI run 5161, Gateway run 29, APK run 333 и instrumentation run 286) всё ещё queued; merge не выполнялся.
+
 ## 2027-01-01 — PR #571: проектная документация merged
 - **Merge commit:** `e726a23da83ddca4729e8a1fc4ef27eb327389d2`.
 - Обновлены PROJECT_STATE_RU.md, TASKS_RU.md и CHANGELOG_RU.md.

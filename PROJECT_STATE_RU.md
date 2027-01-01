@@ -5,18 +5,19 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: `e726a23da83ddca4729e8a1fc4ef27eb327389d2` (docs-only merge PR #571); последний code baseline: `d736704474254f7e5e61681dd522dc291bc64c6e`.
+- Текущий main: `145621291cc6023e3d6ff956c79f3822ad2f0271` (последний docs-only commit после PR #571); последний code baseline: `d736704474254f7e5e61681dd522dc291bc64c6e`.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
   - Head: `91d2fb5674586b2556794dbab4a5b8bae524d597`.
   - Base: main; mergeable=true.
-  - AutoMindAI CI run 5160 и Server Gateway Tests run 28 — queued/pending на момент обновления.
+  - На head `91d2fb5`: AutoMindAI CI run 5161, Server Gateway Tests run 29, Android APK run 333, Android instrumentation run 286 и остальные обязательные workflow — queued. Merge не выполнять до завершения обязательных checks.
   - Не сливать до успешных обязательных CI.
 - PR #564 и #569 закрыты без слияния как superseded PR #570.
 - PR #560 закрыт без слияния; его voice/backup fixes включены в #570.
 - PR #567 закрыт как дубликат; его DPO test isolation включён в #570.
 - PR #547 закрыт без слияния; PR #571 с PROJECT_STATE/TASKS/CHANGELOG успешно слит commit `e726a23`.
 - Автомобильная диагностика не входит в текущий план.
+- Аудит локальной ветки `integration/android-mhr3d-bevy-on-main-20270101`: она отставала от origin/main на 42 commits и имела 3 локальных commits. После переноса на актуальный main исходный код совпал с main; единственным отличием был generated Bevy `.so` размером 83,133,904 bytes. Артефакт оставлен вне Git: `.gitignore` и CI workflow уже предусматривают сборку из Rust source. Новая PR для дублирующих исходных изменений не требуется.
 
 ## Android APK
 
@@ -30,6 +31,14 @@
 - APK Signature v2 и zipalign проверены.
 - Lint: 0 errors, 159 warnings.
 - Instrumentation APK собран, но connected instrumentation не выполнен.
+
+### Повторная локальная проверка Termalin (debug candidate, не release)
+
+- `:app:testDebugUnitTest --rerun-tasks`: 172 passed, 0 failures/errors/skipped (36 XML suites).
+- `:app:assembleDebug`: BUILD SUCCESSFUL.
+- Debug APK из локального integration checkout: 119,553,160 bytes; SHA-256 `c6b0c99d7ed38cf9a30f2cc9967023103064717f7f2931ff7f915271ecdceef1`. Этот APK содержит экспериментальную Bevy AArch64 native library и не является production release.
+- `:app:lintDebug`: BUILD SUCCESSFUL; 146 warnings, 0 errors.
+- Root Python suite в этом Termalin environment не запускался: `pytest` отсутствует. GitHub CI для PR #570 остаётся queued.
 
 ### Кандидат PR #570
 
