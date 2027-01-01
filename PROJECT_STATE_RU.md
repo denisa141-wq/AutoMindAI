@@ -19,10 +19,13 @@
 - Основной AutoMindAI CI для main: run 4767 — success.
 - Qt build для main: run 3185 — success.
 - DevAgent C++ CI: run 545 — success.
-- PR #539 открыт, mergeable=true; его Android APK, instrumentation, AutoMindAI CI, avatar contract, Qt и MHR jobs ожидают выполнения/завершения. Не сливать до успешного обязательного CI.
+- PR #539 открыт, mergeable=true; на текущем head c3f2957 Android APK, instrumentation, AutoMindAI CI, avatar contract, Qt и MHR jobs стоят в очереди. Не сливать до успешного обязательного CI.
 - В PR #539 исправлен сценарий завершения голосового хода при ошибке Android TTS: сбрасывается состояние речи/аватара и возобновляется прослушивание. Исправлена устаревшая проверка контракта 2D/3D аватара.
-- Локальная ручная проверка всех функций файла `tests/test_android_avatar_presentation_contract.py`: 15/15 passed. Выполнена проверка Python syntax и `git diff --check`.
-- Эти проверки не заменяют Android Gradle build, instrumentation или тест на физическом устройстве.
+- Локальная ручная проверка всех функций файла `tests/test_android_avatar_presentation_contract.py`: 15/15 passed. Python syntax и `git diff --check` passed.
+- Основной Python suite на чистом worktree main: 865 passed, 1 warning, 128 subtests passed.
+- Memory Gateway unit suite: 34 passed, 1 warning. Speech Gateway unit suite: 9 passed, 1 warning.
+- DevAgent local CMake build: success; CTest: 26/26 passed.
+- Эти unit/static проверки не заменяют Android Gradle build, instrumentation, живой backend с PostgreSQL/Qdrant и тест на физическом устройстве.
 
 ## Сверка Termalin и GitHub
 
@@ -76,7 +79,7 @@
 | Voice | На проверке | SpeechRecognizer, Faster-Whisper capture, Qwen3 TTS gateway и Android TTS fallback в коде | Проверить полный audio E2E и отказоустойчивость |
 | 2D/3D Avatar | На проверке | 2D portrait, Filament MHR и экспериментальный Bevy preview | Проверить Android GPU/GLB и физическое устройство |
 | DevAgent | CI успешен, серверная синхронизация заблокирована | GitHub C++ CI run 545 | Сверить локальные 3 commit с GitHub main |
-| Memory Gateway | Не подтверждён runtime | Исходники PostgreSQL/Qdrant есть | Проверить развёртывание, auth, outbox и retrieval |
+| Memory Gateway | Unit tests пройдены, runtime не подтверждён | 34/34 passed; PostgreSQL/Qdrant не запущены/не проверены | Проверить развёртывание, auth, outbox и retrieval |
 | Backend/API | Не подтверждён runtime | Исходники gateway и протоколов есть | Подготовить среду и выполнить health/auth tests |
 
 ## Последняя выполненная работа
