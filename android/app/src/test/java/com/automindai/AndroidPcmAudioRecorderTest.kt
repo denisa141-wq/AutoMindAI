@@ -23,6 +23,15 @@ class AndroidPcmAudioRecorderTest {
     }
 
     @Test
+    fun voiceActivityThresholdRejectsSilenceAndAcceptsSpeech() {
+        assertTrue(!AndroidPcmAudioRecorder.isSpeechLevel(0, 500))
+        assertTrue(!AndroidPcmAudioRecorder.isSpeechLevel(499, 500))
+        assertTrue(AndroidPcmAudioRecorder.isSpeechLevel(500, 500))
+        assertTrue(AndroidPcmAudioRecorder.isSpeechLevel(2_000, 500))
+        assertTrue(!AndroidPcmAudioRecorder.isSpeechLevel(32_767, 0))
+    }
+
+    @Test
     fun thirtySecondPcm16MonoLimitIsEvenAndChunkBounded() {
         val maximum = AndroidPcmAudioRecorder.MAX_AUDIO_BYTES
         assertEquals(0, maximum % 2)
