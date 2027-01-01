@@ -124,7 +124,7 @@ Stages 2 and 3 build and their unit-test targets pass. Stage 4's positive chroot
 - Root-run GCC 11 chroot E2E подтверждает работу backend в привилегированном тестовом контексте, но не подтверждает запуск из штатного systemd unit (`User=automindai`, `NoNewPrivileges=true`). Не выдавать долгоживущей службе `CAP_SETUID`/`CAP_SETGID`. Production fallback требует отдельного минимального root-owned helper с узким аутентифицированным IPC; он пока не реализован и не проверен.
 - GitHub `main` на момент проверки не защищён branch protection/rulesets (API `branches/main` вернул `protected=false`). Следует включить required status checks и защиту от прямого push отдельно через GitHub settings; это нельзя считать выполненным данным кодовым PR.
 - Qwen3 migration PR #513 остаётся открытым и не готов к слиянию: указанные в PR runtime gates (GGUF ChatML template compatibility и проверка на реальном Android-устройстве с измерениями) не закрыты.
-- Документационные draft PR #520/#521 ссылаются на старую базу `850a664...`; их нельзя сливать без переноса на актуальный main и повторной проверки.
+- Документационные PR #520/#521 созданы от устаревшей базы `850a664...`; их исторические детали перенесены в отдельную ветку, созданную от актуального main, с явной пометкой о superseded статусе.
 
 ### CI после merge PR #535
 
