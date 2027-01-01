@@ -52,3 +52,20 @@
 - Debug APK: 34 814 575 байт; SHA-256: 07b5997fddb35806960d48d29bee91fba6e95ddac9b3f9d1fa4979c8ae3f4945.
 - APK Signature Scheme v2 verified; debug signer certificate SHA-256: 4628d6f379a363d37eeea2bc8526efafa86f6de12b7fc2087b764ec8b36848b9.
 - AndroidTest APK успешно собран (626 971 байт). Connected instrumentation не запускался; debug APK не является release APK.
+
+## Стабилизация тестов optional ML preflight
+
+В интеграционную ветку перенесены тестовые изменения из PR #566: тесты DPO/preflight явно подменяют optional package discovery и импорт PyTorch/TRL. Проверка не зависит от того, установлены ли ML runtime wheels на gateway-only CI runner.
+- compileall для training_engine — SUCCESS.
+- training_engine/tests + synthetic trajectory tests — 71 passed, 5 subtests passed.
+- Остались 2 предупреждения SWIG DeprecationWarning; ошибок тестов нет.
+- Это тестовая стабилизация; она не устанавливает PyTorch/TRL и не заявляет готовность production DPO inference/training.
+
+## Python suite и статус connected instrumentation
+
+После переноса из PR #566 тестов optional ML preflight повторно прошёл полный Python набор проекта:
+- pytest -q: 886 passed, 128 subtests passed, 1 предупреждение Starlette/httpx deprecation.
+- training_engine/tests + synthetic trajectory tests: 71 passed, 5 subtests passed.
+- compileall для training_engine, FILE_MANIFEST check и git diff --check — SUCCESS.
+
+Connected Android instrumentation запускалась на AVD API 35, но не завершилась успешно: Android вернул INSTRUMENTATION_FAILED, затем package uninstall завершился DELETE_FAILED_INTERNAL_ERROR. В system_server logcat присутствовали длительные PackageManager lock/contention и исчезновение target package во время install/uninstall. На том же AVD в это время параллельно выполнялись другие Android jobs. Результат instrumentation считается INCONCLUSIVE/NOT PASSED; требуется повторный изолированный запуск, когда AVD не занят другими процессами.

@@ -35,3 +35,13 @@
 - Debug APK: 34 814 575 байт; SHA-256 07b5997fddb35806960d48d29bee91fba6e95ddac9b3f9d1fa4979c8ae3f4945; APK v2 signature verified. AndroidTest APK упакован.
 - FILE_MANIFEST check и git diff --check прошли.
 - Connected instrumentation и физическое устройство не проверены; артефакт остаётся debug APK, не release.
+
+## 2027-01-01 — изоляция optional ML preflight tests
+- Перенесены две тестовые правки PR #566 в текущую интеграционную копию: проверки DPO/preflight моделируют доступность optional ML modules независимо от пакетов, установленных на CI runner.
+- Повторная проверка training_engine/tests и synthetic trajectory tests: 71 passed, 5 subtests passed; 2 предупреждения SWIG, без failures.
+- Обновлены FILE_MANIFEST и проектное состояние. Реальные ML packages или production training runtime этой правкой не устанавливались.
+
+## 2027-01-01 — полный Python набор и попытка connected instrumentation
+- Полный Python suite на актуальном integration worktree: 886 passed, 128 subtests passed, 1 предупреждение Starlette/httpx deprecation.
+- Training suite: 71 passed, 5 subtests passed; optional ML import/preflight тесты изолированы от набора пакетов CI runner.
+- Android connected instrumentation на AVD API 35 завершилась INSTRUMENTATION_FAILED; uninstall вернул DELETE_FAILED_INTERNAL_ERROR. В тот же период AVD использовался параллельными Android jobs, в logcat зафиксированы PackageManager contention и отсутствие target package. Этот запуск не засчитывается как успешный и требует повторения на свободном AVD.

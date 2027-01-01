@@ -25,11 +25,31 @@ def test_preflight_checks_declared_gateway_dependencies_only(monkeypatch):
 
 
 def test_preflight_does_not_confuse_installed_trl_with_usable_dpo_api(monkeypatch):
+    import sys
+    from types import SimpleNamespace
     import training_engine.preflight as preflight
 
+    # Make the preflight result deterministic on gateway-only CI runners that
+    # intentionally do not install the optional ML runtime packages.
+    ml_packages = {
+        "torch", "transformers", "peft", "trl", "accelerate",
+        "datasets", "bitsandbytes", "safetensors",
+    }
     original_find_spec = preflight.importlib.util.find_spec
-    monkeypatch.setattr(preflight.importlib.util, "find_spec",
-                        lambda name: object() if name == "bitsandbytes" else original_find_spec(name))
+    monkeypatch.setattr(
+        preflight.importlib.util,
+        "find_spec",
+        lambda name: object() if name in ml_packages else original_find_spec(name),
+    )
+    monkeypatch.setitem(
+        sys.modules,
+        "torch",
+        SimpleNamespace(
+            __version__="test",
+            version=SimpleNamespace(cuda=None),
+            cuda=SimpleNamespace(is_available=lambda: False),
+        ),
+    )
     monkeypatch.setattr(preflight, "_check_dpo_api",
                         lambda: (False, "RuntimeError: incompatible optional dependency"))
     report = preflight.collect_report()
