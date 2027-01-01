@@ -42,7 +42,6 @@ def test_daemon_runs_only_after_fresh_idle_heartbeat_and_honors_max_steps(tmp_pa
 def test_daemon_does_not_run_while_user_is_interacting(tmp_path):
     state = tmp_path / "state"
     _publish(state, interacting=True)
-    stop = {"value": False}
     calls = []
 
     def runner(_status, _should_continue):

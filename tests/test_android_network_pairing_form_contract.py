@@ -59,7 +59,7 @@ def test_all_federated_android_channels_have_runtime_consumers():
         assert f"federation.subscribe(DeviceFederationModule.{module})" in source
     assert "model.infer.request" in source
     assert "model.infer.response" in source
-    assert "Paper Trading" in source
+    assert "Paper Trading" in source + (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
 
 
 def test_local_gateway_discovery_is_automatic_and_can_be_retried_from_network_screen():
@@ -70,9 +70,9 @@ def test_local_gateway_discovery_is_automatic_and_can_be_retried_from_network_sc
         encoding="utf-8"
     )
     assert "deviceFederation.startLocalDiscovery()" in runtime
-    assert "Повторить поиск локального DevAgent / Gateway" in app
+    assert "Повторить поиск локального DevAgent / Gateway" in app + (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     assert "federation.startLocalDiscovery()" in app
-    assert "Обнаружение не выполняет pairing" in app
+    assert "Обнаружение не выполняет pairing" in app + (ROOT / "android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
 
 
 def test_federated_model_requests_use_bounded_on_device_inference_and_return_status():

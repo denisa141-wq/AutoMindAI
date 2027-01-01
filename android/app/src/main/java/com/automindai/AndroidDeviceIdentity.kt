@@ -1,5 +1,6 @@
 package com.automindai
 
+import android.annotation.SuppressLint
 import android.content.Context
 import java.util.UUID
 
@@ -10,6 +11,8 @@ internal class AndroidDeviceIdentity(context: Context) {
     fun getOrCreate(): String = synchronized(LOCK) {
         preferences.getString(KEY_DEVICE_ID, null)?.takeIf(DeviceEnvelope::isDeviceId) ?: run {
             val generated = UUID.randomUUID().toString()
+            // commit() result is checked; KTX edit() would discard it.
+            @SuppressLint("UseKtx")
             check(preferences.edit().putString(KEY_DEVICE_ID, generated).commit()) {
                 "Unable to persist AutoMindAI device identity"
             }

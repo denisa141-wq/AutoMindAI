@@ -1,5 +1,7 @@
 package com.automindai.network
 
+import androidx.core.content.edit
+import com.automindai.R
 import android.app.Activity
 import android.os.Bundle
 import android.text.InputType
@@ -62,12 +64,12 @@ class DeviceNetworkActivity : Activity() {
             false
         )
         val discover = Button(this).apply {
-            text = "Повторить поиск локального DevAgent / Gateway"
+            text = getString(R.string.device_network_activity_05)
             isAllCaps = false
         }
         root.addView(discover, params())
         discover.setOnClickListener {
-            status.text = "Поиск локальных AutoMindAI Gateway…"
+            status.text = getString(R.string.device_network_activity_04)
             federation.startLocalDiscovery()
         }
 
@@ -108,7 +110,7 @@ class DeviceNetworkActivity : Activity() {
 
         val save = Button(this).apply { text = "Сохранить настройки" }
         root.addView(save, params())
-        save.setOnClickListener { saveSettings(); status.text = "Настройки сохранены. Токен зашифрован Android Keystore." }
+        save.setOnClickListener { saveSettings(); status.text = getString(R.string.device_network_activity_03) }
 
         val connect = Button(this).apply { text = "Подключиться к сети" }
         root.addView(connect, params())
@@ -123,7 +125,7 @@ class DeviceNetworkActivity : Activity() {
         disconnect.setOnClickListener { federation.disconnect() }
 
         status = TextView(this).apply {
-            text = "Gateway ещё не подключён. Нужен сервер с поддержкой Device Gateway protocol v1 и pairing."
+            text = getString(R.string.device_network_activity_02)
             textSize = 13f
             setTextColor(0xff91c7ff.toInt())
             setPadding(0, 20, 0, 12)
@@ -133,7 +135,7 @@ class DeviceNetworkActivity : Activity() {
             if (::status.isInitialized) status.text = value
         }
         errorSubscription = federation.observeErrors { value ->
-            if (::status.isInitialized) status.text = "Ошибка: $value"
+            if (::status.isInitialized) status.text = getString(R.string.device_network_activity_01, value)
         }
     }
 
@@ -160,15 +162,15 @@ class DeviceNetworkActivity : Activity() {
     }
 
     private fun saveSettings() {
-        routePreferences.edit()
-            .putString("orchestrator_endpoint", orchestratorEndpoint.text.toString().trim())
-            .putString("orchestrator_id", orchestratorId.text.toString().trim())
-            .putString("peer_endpoint", peerEndpoint.text.toString().trim())
-            .putString("peer_id", peerId.text.toString().trim())
-            .putString("relay_endpoint", relayEndpoint.text.toString().trim())
-            .putString("relay_id", relayId.text.toString().trim())
-            .putString(DeviceFederationRuntime.KEY_TARGET_DEVICE_ID, targetDeviceId.text.toString().trim())
-            .apply()
+        routePreferences.edit {
+            putString("orchestrator_endpoint", orchestratorEndpoint.text.toString().trim())
+            putString("orchestrator_id", orchestratorId.text.toString().trim())
+            putString("peer_endpoint", peerEndpoint.text.toString().trim())
+            putString("peer_id", peerId.text.toString().trim())
+            putString("relay_endpoint", relayEndpoint.text.toString().trim())
+            putString("relay_id", relayId.text.toString().trim())
+            putString(DeviceFederationRuntime.KEY_TARGET_DEVICE_ID, targetDeviceId.text.toString().trim())
+        }
         tokenInput.text.toString().takeIf { it.isNotBlank() }?.let(encryptedSettings::saveDeviceGatewayToken)
         tokenInput.text.clear()
     }

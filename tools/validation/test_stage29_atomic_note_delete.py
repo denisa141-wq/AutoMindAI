@@ -16,12 +16,10 @@ class Stage29SourceContractTests(unittest.TestCase):
         start = source.index("fun delete(id: Long, deletedAt:")
         end = source.index("fun search(query: String)", start)
         method = source[start:end]
-        self.assertIn("db.beginTransaction()", method)
+        self.assertIn("db.transaction {", method)
         self.assertIn("db.query(", method)
         self.assertIn("db.delete(TABLE_NOTES", method)
         self.assertIn('enqueue(db, metadata.second, "delete"', method)
-        self.assertIn("db.setTransactionSuccessful()", method)
-        self.assertIn("db.endTransaction()", method)
         self.assertNotIn("fun enqueueDelete(", source)
 
     def test_success_ack_marks_exact_revision_as_synced_inside_transaction(self):
@@ -29,11 +27,10 @@ class Stage29SourceContractTests(unittest.TestCase):
         start = source.index("fun markSyncComplete(event: PendingMemorySync)")
         end = source.index("fun markSyncFailed(", start)
         method = source[start:end]
-        self.assertIn("db.beginTransaction()", method)
+        self.assertIn("db.transaction {", method)
         self.assertIn("val removed = db.delete(\"memory_sync_queue\"", method)
         self.assertIn("if (removed == 1 && event.operation == \"upsert\")", method)
         self.assertIn("put(COLUMN_SYNCED_UPDATED_AT, event.updatedAt)", method)
-        self.assertIn("db.endTransaction()", method)
 
     def test_v4_additive_schema_extension_preserves_user_version_and_note_data(self):
         legacy = sqlite3.connect(":memory:")
@@ -79,7 +76,8 @@ class Stage29SourceContractTests(unittest.TestCase):
         source = STORE_PATH.read_text(encoding="utf-8")
         self.assertIn("const val DATABASE_VERSION = 4", source)
         self.assertIn("override fun onOpen(db: SQLiteDatabase)", source)
-        self.assertIn("db.beginTransaction()", source)
+        self.assertIn("db.transaction {", source)
+        self.assertIn("import androidx.core.database.sqlite.transaction", source)
         self.assertIn("ensureNoteColumn(db, COLUMN_SYNCED_UPDATED_AT, \"INTEGER NOT NULL DEFAULT 0\")", source)
         self.assertIn("notes_sync_backfill_idx", source)
 

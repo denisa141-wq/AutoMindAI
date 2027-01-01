@@ -154,7 +154,6 @@ def main():
         # Apply the reviewed local orientation as bone roll around its longitudinal axis.
         direction = (tail - head).normalized()
         desired_z=quat @ Vector((0.0,0.0,1.0))
-        desired_y = quat @ Vector((0.0, 1.0, 0.0))
         roll_axis = desired_z - direction * desired_z.dot(direction)
         if roll_axis.length <= 1e-6:
             fallback = quat @ Vector((1.0, 0.0, 0.0))

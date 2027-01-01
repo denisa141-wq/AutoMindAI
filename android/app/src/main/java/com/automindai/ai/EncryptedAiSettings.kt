@@ -17,20 +17,23 @@ class EncryptedAiSettings(context: Context) {
 
     fun saveApiKey(value: String) {
         if (value.isBlank()) {
-            preferences.edit().remove(KEY_CIPHERTEXT).remove(KEY_IV).apply()
+            preferences.edit {
+                remove(KEY_CIPHERTEXT)
+                remove(KEY_IV)
+            }
             return
         }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
-        preferences.edit()
-            .putString(KEY_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-            .putString(KEY_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            .apply()
+        preferences.edit {
+            putString(KEY_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            putString(KEY_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+        }
     }
 
     fun saveChatBaseUrl(value: String) =
-        preferences.edit().putString(CHAT_BASE_URL, value.trim().trimEnd('/')).apply()
+        preferences.edit { putString(CHAT_BASE_URL, value.trim().trimEnd('/')) }
 
     fun readChatBaseUrl(): String {
         preferences.getString(CHAT_BASE_URL, null)?.let { return it }
@@ -40,7 +43,7 @@ class EncryptedAiSettings(context: Context) {
     }
 
     fun saveChatModel(value: String) =
-        preferences.edit().putString(CHAT_MODEL, value.trim()).apply()
+        preferences.edit { putString(CHAT_MODEL, value.trim()) }
 
     fun readChatModel(): String {
         preferences.getString(CHAT_MODEL, null)?.let { return it }
@@ -49,19 +52,19 @@ class EncryptedAiSettings(context: Context) {
     }
 
     fun saveLocalChatBaseUrl(value: String) =
-        preferences.edit().putString(LOCAL_CHAT_BASE_URL, value.trim().trimEnd('/')).apply()
+        preferences.edit { putString(LOCAL_CHAT_BASE_URL, value.trim().trimEnd('/')) }
 
     fun readLocalChatBaseUrl(): String =
         LocalChatEndpointMigration.normalize(preferences.getString(LOCAL_CHAT_BASE_URL, ""))
 
     fun saveLocalChatModel(value: String) =
-        preferences.edit().putString(LOCAL_CHAT_MODEL, value.trim()).apply()
+        preferences.edit { putString(LOCAL_CHAT_MODEL, value.trim()) }
 
     fun readLocalChatModel(): String =
         preferences.getString(LOCAL_CHAT_MODEL, "qwen3:0.6b") ?: "qwen3:0.6b"
 
     fun saveQwenWorkspaceId(value: String) =
-        preferences.edit().putString(QWEN_WORKSPACE_ID, value.trim()).apply()
+        preferences.edit { putString(QWEN_WORKSPACE_ID, value.trim()) }
 
     fun readQwenWorkspaceId(): String = preferences.getString(QWEN_WORKSPACE_ID, "") ?: ""
 
@@ -110,16 +113,19 @@ class EncryptedAiSettings(context: Context) {
     /** Store the mobile avatar relay bearer token separately from the model API key. */
     fun saveAvatarRelayToken(value: String) {
         if (value.isBlank()) {
-            preferences.edit().remove(AVATAR_TOKEN_CIPHERTEXT).remove(AVATAR_TOKEN_IV).apply()
+            preferences.edit {
+                remove(AVATAR_TOKEN_CIPHERTEXT)
+                remove(AVATAR_TOKEN_IV)
+            }
             return
         }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
-        preferences.edit()
-            .putString(AVATAR_TOKEN_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-            .putString(AVATAR_TOKEN_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            .apply()
+        preferences.edit {
+            putString(AVATAR_TOKEN_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            putString(AVATAR_TOKEN_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+        }
     }
 
     fun readAvatarRelayToken(): String {
@@ -137,16 +143,19 @@ class EncryptedAiSettings(context: Context) {
     /** Store the federated-device pairing token separately from AI and avatar credentials. */
     fun saveDeviceGatewayToken(value: String) {
         if (value.isBlank()) {
-            preferences.edit().remove(GATEWAY_TOKEN_CIPHERTEXT).remove(GATEWAY_TOKEN_IV).apply()
+            preferences.edit {
+                remove(GATEWAY_TOKEN_CIPHERTEXT)
+                remove(GATEWAY_TOKEN_IV)
+            }
             return
         }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(GATEWAY_ALIAS))
         val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
-        preferences.edit()
-            .putString(GATEWAY_TOKEN_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-            .putString(GATEWAY_TOKEN_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            .apply()
+        preferences.edit {
+            putString(GATEWAY_TOKEN_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            putString(GATEWAY_TOKEN_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+        }
     }
 
     fun readDeviceGatewayToken(): String {
@@ -159,7 +168,7 @@ class EncryptedAiSettings(context: Context) {
     }
 
     fun saveChatGatewayUrl(value: String) =
-        preferences.edit().putString(CHAT_GATEWAY_URL, value.trim().trimEnd('/')).apply()
+        preferences.edit { putString(CHAT_GATEWAY_URL, value.trim().trimEnd('/')) }
 
     fun readChatGatewayUrl(): String = preferences.getString(CHAT_GATEWAY_URL, "") ?: ""
 
@@ -170,7 +179,7 @@ class EncryptedAiSettings(context: Context) {
     fun readChatGatewayToken(): String =
         readEncryptedSecret(CHAT_GATEWAY_TOKEN_CIPHERTEXT, CHAT_GATEWAY_TOKEN_IV, CHAT_GATEWAY_ALIAS)
 
-    fun saveSpeechGatewayUrl(value: String) = preferences.edit().putString(SPEECH_GATEWAY_URL, value.trim()).apply()
+    fun saveSpeechGatewayUrl(value: String) = preferences.edit { putString(SPEECH_GATEWAY_URL, value.trim()) }
 
     fun readSpeechGatewayUrl(): String = preferences.getString(SPEECH_GATEWAY_URL, "") ?: ""
 
@@ -189,22 +198,25 @@ class EncryptedAiSettings(context: Context) {
         readEncryptedSecret(MEMORY_TOKEN_CIPHERTEXT, MEMORY_TOKEN_IV, MEMORY_ALIAS)
 
     fun saveMemoryGatewayUrl(value: String) =
-        preferences.edit().putString(MEMORY_GATEWAY_URL, value.trim().trimEnd('/')).apply()
+        preferences.edit { putString(MEMORY_GATEWAY_URL, value.trim().trimEnd('/')) }
 
     fun readMemoryGatewayUrl(): String = preferences.getString(MEMORY_GATEWAY_URL, "") ?: ""
 
     private fun saveEncryptedSecret(ciphertextKey: String, ivKey: String, alias: String, value: String) {
         if (value.isBlank()) {
-            preferences.edit().remove(ciphertextKey).remove(ivKey).apply()
+            preferences.edit {
+                remove(ciphertextKey)
+                remove(ivKey)
+            }
             return
         }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(alias))
         val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
-        preferences.edit()
-            .putString(ivKey, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
-            .putString(ciphertextKey, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-            .apply()
+        preferences.edit {
+            putString(ivKey, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            putString(ciphertextKey, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+        }
     }
 
     private fun readEncryptedSecret(ciphertextKey: String, ivKey: String, alias: String): String {

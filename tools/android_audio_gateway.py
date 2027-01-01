@@ -14,7 +14,10 @@ import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from fastapi import FastAPI
 
 try:
     from audio_session_protocol import AudioProtocolError, AudioSessionAssembler, decode_control

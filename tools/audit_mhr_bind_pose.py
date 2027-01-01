@@ -12,7 +12,6 @@ import math
 import sys
 from pathlib import Path
 import bpy
-from mathutils import Vector
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -41,7 +40,6 @@ def main():
         rig.data.pose_position = "REST"
 
     mesh_reports = []
-    scene = bpy.context.scene
     depsgraph = bpy.context.evaluated_depsgraph_get()
     for mesh in meshes:
         arm_mods = [m for m in mesh.modifiers if m.type == "ARMATURE"]

@@ -88,7 +88,6 @@ def main():
     if not points: raise RuntimeError("Cannot frame empty scene")
     lo=Vector(tuple(min(p[i] for p in points) for i in range(3)))
     hi=Vector(tuple(max(p[i] for p in points) for i in range(3)))
-    center=(lo+hi)*0.5
     span=max(hi[i]-lo[i] for i in range(3))
     if not math.isfinite(span) or span<=0: raise RuntimeError("Invalid prototype bounds")
     rig_points=[]

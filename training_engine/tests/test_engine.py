@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 import pytest
 
@@ -237,7 +236,7 @@ def test_dpo_trainer_rejects_invalid_parameters_before_ml_imports(tmp_path):
 
 
 def test_checkpoint_register_is_candidate_and_requires_signed_owner_approval(tmp_path):
-    from training_engine.approval import approval_message, generate_keys, sign
+    from training_engine.approval import generate_keys, sign
 
     source = tmp_path / "adapter"
     source.mkdir()
@@ -570,7 +569,7 @@ def test_gateway_blocks_prompt_leakage_before_training(mode, monkeypatch, tmp_pa
     for directory in (datasets, jobs, output, registry):
         directory.mkdir(parents=True, exist_ok=True)
 
-    eval_path = DatasetBuilder(datasets)._write([{
+    DatasetBuilder(datasets)._write([{
         "conversation_id": "1" * 32,
         "instruction": "system",
         "input": "Explain the simulated sensor value.",

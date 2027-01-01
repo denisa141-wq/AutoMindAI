@@ -1,7 +1,6 @@
 """Render a non-destructive six-view component review sheet for the skull reference GLB."""
 import argparse
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -190,7 +189,6 @@ def main():
         return material
 
     text_material = emission_material("Legend_Text_Black", (0.015, 0.015, 0.015))
-    add_legend_text = None
 
     def add_legend_text(body, x, y, size):
         text_curve = bpy.data.curves.new("LegendText", type="FONT")

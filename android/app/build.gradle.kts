@@ -94,7 +94,7 @@ android {
     defaultConfig {
         applicationId = "com.automindai"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 4
         versionName = autoMindAiVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -129,6 +129,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.core:core-ktx:1.20.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20261213")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
@@ -137,7 +138,7 @@ dependencies {
     // but does not publish AppCompat as a Maven transitive dependency.
     implementation("androidx.appcompat:appcompat:1.8.0")
     // Optional Bevy/Rust avatar preview Activity; the main Kotlin/Filament screen remains the fallback.
-    implementation("androidx.games:games-activity:4.4.0")
+    implementation("androidx.games:games-activity:4.4.2")
     // Native Android 3D avatar renderer. The GLB assets keep the canonical
     // Meta MHR skeleton, skin weights and native facial morph targets.
     implementation("com.google.android.filament:filament-android:1.75.0")
@@ -145,10 +146,10 @@ dependencies {
     implementation("com.google.android.filament:filament-utils-android:1.75.0")
 // AutoMindAI Stage29 integration: WorkManager runtime
     implementation("androidx.work:work-runtime:2.12.0")
-    androidTestImplementation("androidx.test:runner:1.6.2")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test:rules:1.6.1")
-    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }
 
 

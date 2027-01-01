@@ -343,7 +343,7 @@ def test_ticket_file_is_written_and_can_drive_registration(tmp_path):
     ticket_file = tmp_path / "ticket.json"
     begin_args = Namespace(platform="linux", version="0.28.0", channel="desktop", source_revision="r1", registry_dir=str(root), ticket_file=str(ticket_file))
     registry.begin_build(begin_args)
-    ticket = json.loads(ticket_file.read_text())
+    json.loads(ticket_file.read_text())
     executable = tmp_path / "automindai_gui"; executable.write_bytes(b"executable")
     reg_args = args(file=str(executable), registry_dir=str(root), platform="linux", version="0.28.0", channel="desktop", build_id_file=str(ticket_file), validation="passed")
     registry.register(reg_args)

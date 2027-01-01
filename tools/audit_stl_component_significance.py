@@ -6,7 +6,7 @@ Small disconnected shells are labelled as review candidates only; they may be
 intentional anatomy. Exact coordinate welding is used only in an in-memory copy.
 """
 from __future__ import annotations
-import argparse, csv, hashlib, io, json
+import argparse, hashlib, io, json
 from pathlib import Path
 import numpy as np
 import trimesh

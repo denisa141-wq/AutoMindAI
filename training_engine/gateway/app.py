@@ -11,7 +11,6 @@ from filelock import FileLock, Timeout
 from training_engine.data.recorder import ConversationRecorder
 from training_engine.data.builder import DatasetValidator, validate_synthetic_manifest
 from training_engine.data.leakage import assert_no_prompt_overlap
-from training_engine.data.dpo_builder import DPOBuilder
 from training_engine.registry.checkpoint_manager import CheckpointManager
 
 logger = logging.getLogger("automindai.training.gateway")

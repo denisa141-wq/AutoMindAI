@@ -1,5 +1,8 @@
 package com.automindai.storage
 
+import android.annotation.SuppressLint
+import androidx.core.net.toUri
+import com.automindai.R
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -25,12 +28,12 @@ class PhoneStorageActivity : Activity() {
         }
         setContentView(root)
         root.addView(TextView(this).apply {
-            text = "Хранилище телефона AutoMindAI"
+            text = getString(R.string.phone_storage_activity_71)
             textSize = 22f
             setTextColor(0xffffffff.toInt())
         }, params())
         root.addView(TextView(this).apply {
-            text = "Выбери папку в общей памяти телефона. AutoMindAI создаст внутри Projects, Backups, Knowledge, Releases, Logs и Sync. Данные не удаляются и существующие файлы не перезаписываются."
+            text = getString(R.string.phone_storage_activity_70)
             textSize = 14f
             setTextColor(0xffc7d2df.toInt())
         }, params())
@@ -85,12 +88,14 @@ class PhoneStorageActivity : Activity() {
                 else -> throw SecurityException("Поставщик папки не выдал разрешение на чтение или запись")
             }
             val preferences = getSharedPreferences(PhoneStorageManager.PREFERENCES, MODE_PRIVATE)
+            // commit() result is checked; KTX edit() would discard it.
+            @SuppressLint("UseKtx")
             check(preferences.edit().putString(PhoneStorageManager.KEY_TREE_URI, uri.toString()).commit()) {
                 "Не удалось сохранить разрешение на папку"
             }
             attachStorage(uri)
         } catch (problem: Exception) {
-            status.text = "Ошибка настройки хранилища: " + problem.message.orEmpty()
+            status.text = getString(R.string.phone_storage_activity_69, problem.message.orEmpty())
         }
     }
 
@@ -101,13 +106,13 @@ class PhoneStorageActivity : Activity() {
             status.text = "Хранилище ещё не настроено. Выбери папку общей памяти."
             return
         }
-        val uri = runCatching { Uri.parse(raw) }.getOrNull()
+        val uri = runCatching { raw.toUri() }.getOrNull()
         if (uri == null) {
             status.text = "Сохранённый адрес папки повреждён. Выбери папку заново."
             return
         }
         runCatching { attachStorage(uri) }.onFailure { problem ->
-            status.text = "Доступ к сохранённой папке потерян. Выбери её повторно: " + problem.message.orEmpty()
+            status.text = getString(R.string.phone_storage_activity_68, problem.message.orEmpty())
         }
     }
 
@@ -118,9 +123,8 @@ class PhoneStorageActivity : Activity() {
         val failed = created.filterValues { !it }.keys
         if (failed.isNotEmpty()) throw IOException("Не удалось создать папки: " + failed.joinToString())
         manager = candidate
-        status.text = "Хранилище подключено.\nПапки: " + candidate.listTopLevel().joinToString(", ") +
-            "\nSHA-256 проверка доступна. Автоматическое удаление отключено."
-        chooseButton.text = "Изменить папку хранилища"
+        status.text = getString(R.string.phone_storage_activity_67, candidate.listTopLevel().joinToString(", "))
+        chooseButton.text = getString(R.string.phone_storage_activity_66)
     }
 
     private fun params() = LinearLayout.LayoutParams(
@@ -133,7 +137,7 @@ class PhoneStorageActivity : Activity() {
         fun savedTreeUri(activity: Activity): Uri? {
             val value = activity.getSharedPreferences(PhoneStorageManager.PREFERENCES, MODE_PRIVATE)
                 .getString(PhoneStorageManager.KEY_TREE_URI, null) ?: return null
-            return runCatching { Uri.parse(value) }.getOrNull()
+            return runCatching { value.toUri() }.getOrNull()
         }
     }
 }

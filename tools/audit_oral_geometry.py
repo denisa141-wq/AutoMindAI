@@ -29,7 +29,7 @@ def audit_document(document: dict[str, Any]) -> dict[str, Any]:
 
     names = {node.get("name"): index for index, node in enumerate(nodes)
              if isinstance(node, dict) and isinstance(node.get("name"), str)}
-    node_meshes = {
+    {
         node.get("name"): node.get("mesh")
         for node in nodes if isinstance(node, dict) and isinstance(node.get("name"), str)
     }

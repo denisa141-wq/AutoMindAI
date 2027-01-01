@@ -15,7 +15,6 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix
 
 EXPECTED_JOINTS = 126
 CRANIUM_BONE = "c_head"

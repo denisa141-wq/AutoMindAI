@@ -1,5 +1,6 @@
 package com.automindai.knowledge
 
+import com.automindai.R
 import android.app.Activity
 import android.os.Bundle
 import android.view.ViewGroup
@@ -149,7 +150,7 @@ class KnowledgeLibraryActivity : Activity() {
             val terminal = (total - retryable).coerceAtLeast(0)
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
-                    syncQueueStatus.text = "Карантин: $retryable временных событий, $terminal окончательных отказов Gateway."
+                    syncQueueStatus.text = getString(R.string.knowledge_library_activity_17, retryable, terminal)
                 }
             }
         }
@@ -214,7 +215,7 @@ class KnowledgeLibraryActivity : Activity() {
                 .onFailure { failure ->
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
-                            status.text = "Не удалось сохранить: ${failure.message ?: "ошибка базы данных"}"
+                            status.text = getString(R.string.knowledge_library_activity_16, failure.message ?: getString(R.string.knowledge_library_activity_15))
                         }
                     }
                 }
@@ -276,7 +277,7 @@ class KnowledgeLibraryActivity : Activity() {
                 .onFailure { failure ->
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
-                            status.text = "Ошибка чтения базы: ${failure.message ?: "неизвестная ошибка"}"
+                            status.text = getString(R.string.knowledge_library_activity_14, failure.message ?: getString(R.string.knowledge_library_activity_13))
                         }
                     }
                 }
