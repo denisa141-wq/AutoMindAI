@@ -10,6 +10,9 @@
 #include <string>
 #include <stdexcept>
 #include <iostream>
+#if defined(__linux__)
+#include <sys/resource.h>
+#endif
 #include <string_view>
 #include <cerrno>
 #if defined(__linux__)
@@ -57,6 +60,13 @@ Executor::Config make_config(const std::filesystem::path& root) {
     config.timeout = std::chrono::milliseconds(1000);
     config.max_output_bytes = 1024;
     config.memory_limit_bytes = 256ULL * 1024ULL * 1024ULL;
+#if defined(__SANITIZE_ADDRESS__)
+    // ASan reserves large virtual shadow ranges in the child process. A
+    // 256 MiB RLIMIT_AS prevents its runtime from mapping that shadow memory,
+    // so the sanitizer-only test fixture disables only RLIMIT_AS. The
+    // production executor and all other sandbox limits remain unchanged.
+    config.memory_limit_bytes = static_cast<std::uint64_t>(RLIM_INFINITY);
+#endif
     config.file_size_limit_bytes = 1024ULL * 1024ULL;
     config.cpu_time_limit_seconds = 2;
     config.max_processes = 8;
