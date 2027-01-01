@@ -70,4 +70,40 @@ class QwenDownloadPresentationTest {
         assertEquals("Загрузить Qwen3 вручную", result.buttonText)
         assertTrue(result.statusText.contains("автоматически загружается по Wi-Fi"))
     }
+    @Test
+    fun completedDownloadOffersInstallationInsteadOfCancellation() {
+        val result = QwenDownloadPresentation.from(
+            QwenModelDownload.Snapshot(
+                QwenModelDownload.STATE_QUEUED,
+                downloadedBytes = QwenModelDownload.EXPECTED_BYTES,
+                totalBytes = QwenModelDownload.EXPECTED_BYTES
+            ),
+            error = "",
+            completedTransferAvailable = true
+        )
+        assertEquals("Установить загруженную модель", result.buttonText)
+        assertTrue(result.statusText.contains("Загрузка завершена"))
+    }
+
+    @Test
+    fun interruptedInstallShowsInstallingAndDisablesDuplicateAction() {
+        val result = QwenDownloadPresentation.from(
+            QwenModelDownload.Snapshot(QwenModelDownload.STATE_INSTALLING), ""
+        )
+        assertEquals("Установка модели…", result.buttonText)
+        assertFalse(result.downloadEnabled)
+        assertTrue(result.statusText.contains("SHA-256"))
+    }
+
+    @Test
+    fun failedInstallCanRetryWithoutRedownloadingWhenTransferIsRetained() {
+        val result = QwenDownloadPresentation.from(
+            QwenModelDownload.Snapshot(QwenModelDownload.STATE_FAILED),
+            "Недостаточно места",
+            completedTransferAvailable = true
+        )
+        assertEquals("Повторить установку", result.buttonText)
+        assertTrue(result.statusText.contains("без повторной загрузки"))
+    }
+
 }

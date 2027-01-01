@@ -103,4 +103,40 @@ class QwenModelDownloadTest {
         assertEquals(1_413_111_104L, required)
     }
 
+    @Test
+    fun completedTransferRecoveryRetriesQueuedAndInterruptedInstallButNotFailedInstallByDefault() {
+        assertTrue(
+            QwenModelDownload.shouldResumeCompletedTransfer(
+                QwenModelDownload.STATE_QUEUED, installed = false, transferCompleted = true
+            )
+        )
+        assertTrue(
+            QwenModelDownload.shouldResumeCompletedTransfer(
+                QwenModelDownload.STATE_INSTALLING, installed = false, transferCompleted = true
+            )
+        )
+        assertTrue(
+            QwenModelDownload.shouldResumeCompletedTransfer(
+                QwenModelDownload.STATE_FAILED, installed = false,
+                transferCompleted = true, retryFailed = true
+            )
+        )
+        assertTrue(
+            !QwenModelDownload.shouldResumeCompletedTransfer(
+                QwenModelDownload.STATE_FAILED, installed = false,
+                transferCompleted = true, retryFailed = false
+            )
+        )
+        assertTrue(
+            !QwenModelDownload.shouldResumeCompletedTransfer(
+                QwenModelDownload.STATE_QUEUED, installed = true, transferCompleted = true
+            )
+        )
+        assertTrue(
+            !QwenModelDownload.shouldResumeCompletedTransfer(
+                QwenModelDownload.STATE_QUEUED, installed = false, transferCompleted = false
+            )
+        )
+    }
+
 }

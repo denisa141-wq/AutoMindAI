@@ -4,7 +4,7 @@ plugins {
     id("com.android.application")
 }
 
-val autoMindAiVersionName = "0.4.0"
+val autoMindAiVersionName = "0.4.1"
 val autoMindAiRoot = rootProject.projectDir.parentFile
 val autoMindAiOs = System.getProperty("os.name").lowercase()
 val autoMindAiHome = File(System.getProperty("user.home"))
@@ -80,6 +80,13 @@ fun registerAutoMindAiArtifact(artifact: File, validation: String, channel: Stri
     return runAutoMindAiRegistryCommand(command) != null
 }
 
+val autoMindAiShallowGitCheckout = providers.exec {
+    commandLine("git", "rev-parse", "--is-shallow-repository")
+}.standardOutput.asText.get().trim() == "true"
+check(!autoMindAiShallowGitCheckout) {
+    "AutoMindAI Android versionCode requires complete Git history; configure actions/checkout with fetch-depth: 0."
+}
+
 android {
     namespace = "com.automindai"
     // Android API 37 is published as SDK platform 37.0. Pin the minor API
@@ -95,8 +102,21 @@ android {
         applicationId = "com.automindai"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
+        // A PR preview reserves exactly the next mainline number. After squash
+        // merge, the main build gets that same versionCode rather than a lower one.
+        val gitHead = providers.exec { commandLine("git", "rev-parse", "HEAD") }
+            .standardOutput.asText.get().trim()
+        val mainHead = providers.exec { commandLine("git", "rev-parse", "--verify", "origin/main^{commit}") }
+            .standardOutput.asText.get().trim()
+        val versionBase = if (gitHead == mainHead) "HEAD" else "origin/main"
+        val versionOffset = if (gitHead == mainHead) 0 else 1
+        val mainlineVersionCode = providers.exec {
+            commandLine("git", "rev-list", "--count", versionBase)
+        }.standardOutput.asText.get().trim().toInt()
+        versionCode = mainlineVersionCode + versionOffset
         versionName = autoMindAiVersionName
+        versionNameSuffix = "+" + providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }
+            .standardOutput.asText.get().trim()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // arm64-v8a is the production device ABI; x86_64 is required by the

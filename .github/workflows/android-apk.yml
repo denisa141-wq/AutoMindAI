@@ -5,6 +5,9 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
+      - "tools/build_android_verified.sh"
+      - "tools/update_file_manifest.py"
+      - "FILE_MANIFEST.txt"
       - "docs/ANDROID_COMPATIBILITY.md"
       - "docs/ANDROID_APK_MVP.md"
   push:
@@ -12,6 +15,9 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
+      - "tools/build_android_verified.sh"
+      - "tools/update_file_manifest.py"
+      - "FILE_MANIFEST.txt"
       - "docs/ANDROID_COMPATIBILITY.md"
       - "docs/ANDROID_APK_MVP.md"
   workflow_dispatch:
@@ -31,6 +37,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -56,18 +64,15 @@ jobs:
       - name: Verify Android and Qt theme token parity
         run: python3 tests/test_android_qml_theme_parity.py
 
-      - name: Run unit tests
-        working-directory: android
-        run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Build, test and verify APK provenance
+        run: bash tools/build_android_verified.sh
 
-      - name: Assemble debug APK
-        working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
-
-      - name: Upload debug APK
+      - name: Upload verified APK and build information
         uses: actions/upload-artifact@v7
         with:
-          name: AutoMindAI-Android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: AutoMindAI-Android-verified
+          path: |
+            android/app/build/verified/AutoMindAI-*.apk
+            android/app/build/verified/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 14

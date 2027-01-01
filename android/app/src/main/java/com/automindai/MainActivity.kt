@@ -975,8 +975,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         qwenStatusView = qwenStatus
         settingsContent.addView(qwenStatus)
         qwenDownloadButton = action(settingsContent, "Установить Qwen3 0.6B (около 610 МБ)") {
-            when (QwenModelDownload.snapshot(this).state) {
-                QwenModelDownload.STATE_QUEUED -> {
+            val currentState = QwenModelDownload.snapshot(this).state
+            val completedTransferAvailable = QwenModelDownload.hasCompletedTransfer(this)
+            when {
+                currentState == QwenModelDownload.STATE_INSTALLING -> {
+                    output.text = "Установка Qwen3 уже выполняется. Дождитесь результата проверки SHA-256."
+                }
+                completedTransferAvailable -> {
+                    // The bytes are already on the device. Retry the installer only;
+                    // never enqueue a second 609 MiB download for this case.
+                    refreshQwenDownloadStatus(retryFailed = true)
+                }
+                currentState == QwenModelDownload.STATE_QUEUED -> {
                     AlertDialog.Builder(this)
                         .setTitle("Отменить загрузку?")
                         .setMessage("Текущая загрузка модели будет остановлена.")
@@ -1058,6 +1068,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         settingsPanel.addView(settingsContent)
 
         label(root, "AutoMindAI • единая визуальная система Windows / Android", 10f, muted)
+        val appVersion = packageManager.getPackageInfo(packageName, 0)
+        label(root, "Версия ${appVersion.versionName ?: "неизвестна"} • сборка ${appVersion.versionCode}", 10f, muted)
         setContentView(scroll)
     }
 
@@ -2159,11 +2171,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun refreshQwenDownloadStatus() {
+    private fun refreshQwenDownloadStatus(retryFailed: Boolean = false) {
         if (qwenStatusView == null || !qwenStatusRefreshScheduled.compareAndSet(false, true)) return
         try {
             modelLifecycleExecutor.execute {
                 val status = runCatching {
+                    // Reconcile DownloadManager state whenever settings/Activity become
+                    // visible. This recovers completed transfers whose broadcast or
+                    // JobScheduler installation was missed by Android.
+                    QwenModelDownload.resumeCompletedTransfer(
+                        applicationContext,
+                        retryFailed = retryFailed
+                    )
+                    val completedTransferAvailable = QwenModelDownload.hasCompletedTransfer(applicationContext)
                     // The installer commits its READY marker only after the pinned
                     // size/SHA-256 check. Switch the manager to that verified GGUF
                     // immediately, without requiring an Activity/process restart.
@@ -2178,14 +2198,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val snapshot = QwenModelDownload.snapshot(applicationContext)
                     val error = getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE)
                         .getString(QwenModelDownload.KEY_ERROR, "неизвестна") ?: "неизвестна"
-                    snapshot to error
+                    Triple(snapshot, error, completedTransferAvailable)
                 }.getOrNull()
                 mainHandler.post {
                     qwenStatusRefreshScheduled.set(false)
                     val statusView = qwenStatusView
                     if (isFinishing || isDestroyed || statusView == null || status == null) return@post
-                    val (snapshot, error) = status
-                    val presentation = QwenDownloadPresentation.from(snapshot, error)
+                    val (snapshot, error, completedTransferAvailable) = status
+                    val presentation = QwenDownloadPresentation.from(
+                        snapshot,
+                        error,
+                        completedTransferAvailable
+                    )
                     statusView.text = presentation.statusText
                     qwenDownloadButton?.apply {
                         isEnabled = presentation.downloadEnabled
