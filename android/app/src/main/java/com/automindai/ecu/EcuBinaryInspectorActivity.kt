@@ -1,5 +1,6 @@
 package com.automindai.ecu
 
+import com.automindai.R
 import android.app.Activity
 import android.content.Intent
 import android.database.Cursor
@@ -64,7 +65,7 @@ class EcuBinaryInspectorActivity : Activity() {
 
         label("ECU BINARY INSPECTOR • ТОЛЬКО ЧТЕНИЕ", 18f)
         label("Файл не изменяется. Запись, patch, flash и программирование ЭБУ отсутствуют.")
-        status = TextView(this).apply { text = "BIN не загружен"; textSize = 13f }
+        status = TextView(this).apply { text = getString(R.string.ecu_binary_inspector_activity_12); textSize = 13f }
         root.addView(status)
         button("Открыть BIN / EEPROM") { openDocument(OPEN_PRIMARY) }
         button("Открыть второй BIN для сравнения") { openDocument(OPEN_SECONDARY) }
@@ -92,7 +93,7 @@ class EcuBinaryInspectorActivity : Activity() {
         button("Сравнить два BIN") { compareFiles() }
 
         output = TextView(this).apply {
-            text = "Результаты анализа появятся здесь. U16LE-таблица — только сырой просмотр, не карта калибровки."
+            text = getString(R.string.ecu_binary_inspector_activity_11)
             textSize = 13f
             setTextIsSelectable(true)
             setPadding(0, 18, 0, 18)
@@ -112,7 +113,7 @@ class EcuBinaryInspectorActivity : Activity() {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         runCatching { startActivityForResult(intent, requestCode) }
-            .onFailure { output.text = "Не удалось открыть выбор файла: ${it.message ?: "ошибка"}" }
+            .onFailure { output.text = getString(R.string.ecu_binary_inspector_activity_10, it.message ?: getString(R.string.ecu_binary_inspector_activity_09)) }
     }
 
     @Deprecated("Deprecated callback retained for minSdk 26")
@@ -126,7 +127,7 @@ class EcuBinaryInspectorActivity : Activity() {
                 refreshStatus()
                 output.text = summary(loaded)
             }
-            .onFailure { output.text = "BIN не загружен: ${it.message ?: "ошибка чтения"}" }
+            .onFailure { output.text = getString(R.string.ecu_binary_inspector_activity_08, it.message ?: getString(R.string.ecu_binary_inspector_activity_07)) }
     }
 
     private fun loadReadOnly(uri: Uri): EcuBinaryInspector {
@@ -235,7 +236,7 @@ class EcuBinaryInspectorActivity : Activity() {
                     if (result.groups.isEmpty()) append("Повторы не найдены.")
                 }
             }
-            .onFailure { output.text = "Размер блока должен быть 2..4096 байт" }
+            .onFailure { output.text = getString(R.string.ecu_binary_inspector_activity_06) }
     }
 
     private fun compareFiles() {

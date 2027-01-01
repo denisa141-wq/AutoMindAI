@@ -1,5 +1,6 @@
 package com.automindai
 
+import androidx.core.graphics.withSave
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -175,7 +176,7 @@ class AvatarPortraitView @JvmOverloads constructor(
         val left = (width - 180f * scale) / 2f
         val top = (height - 164f * scale) / 2f
 
-        canvas.save()
+        canvas.withSave {
         canvas.translate(left, top)
         canvas.scale(scale, scale)
 
@@ -293,7 +294,7 @@ class AvatarPortraitView @JvmOverloads constructor(
         rigPaint.color = 0xffe6c982.toInt()
         canvas.drawCircle(90f, 150f, 3f, rigPaint)
 
-        canvas.restore()
+        }
     }
 
     private fun drawRigEye(
@@ -386,12 +387,12 @@ class AvatarPortraitView @JvmOverloads constructor(
         val left = (width - drawnWidth) / 2f
         val top = (height - drawnHeight) / 2f
 
-        canvas.save()
+        canvas.withSave {
         canvas.clipRect(0, 0, width, height)
         canvas.translate(left, top)
         canvas.scale(scale, scale)
         movie.draw(canvas, 0f, 0f, paint)
-        canvas.restore()
+        }
     }
 
     private fun drawBitmapCrop(canvas: Canvas, bitmap: Bitmap, source: Rect) {
@@ -406,10 +407,10 @@ class AvatarPortraitView @JvmOverloads constructor(
             (width + drawnWidth) / 2f,
             (height + drawnHeight) / 2f
         )
-        canvas.save()
+        canvas.withSave {
         canvas.clipRect(0, 0, width, height)
         canvas.drawBitmap(bitmap, source, bitmapDestination, paint)
-        canvas.restore()
+        }
     }
 
     companion object {

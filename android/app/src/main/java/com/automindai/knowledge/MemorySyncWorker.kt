@@ -1,5 +1,6 @@
 package com.automindai.knowledge
 
+import androidx.core.content.edit
 import android.content.Context
 import android.util.Log
 import androidx.work.BackoffPolicy
@@ -38,7 +39,7 @@ internal object MemorySyncWorkScheduler {
     fun setEnabled(context: Context, enabled: Boolean) {
         val appContext = context.applicationContext
         appContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_ENABLED, enabled).apply()
+            .edit { putBoolean(KEY_ENABLED, enabled) }
         val manager = WorkManager.getInstance(appContext)
         if (enabled) {
             ensurePeriodic(appContext)

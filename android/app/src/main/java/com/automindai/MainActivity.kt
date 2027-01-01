@@ -255,7 +255,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } },
         onSessionReady = { mainHandler.post { publishAvatarState("idle") } },
         onError = { error -> mainHandler.post {
-            if (::output.isInitialized) output.text = "Avatar relay: $error"
+            if (::output.isInitialized) output.text = getString(R.string.main_activity_65, error)
         } }
     )
     private val activeAvatarTurn = AtomicReference<String?>(null)
@@ -335,13 +335,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         federationSubscriptions += federation.subscribe(DeviceFederationModule.CHAT) { event ->
             val incomingText = event.payload.optString("text").take(20_000)
             if (incomingText.isNotBlank()) {
-                output.text = "Сообщение от ${event.sourceDeviceId}:\n\n$incomingText"
+                output.text = getString(R.string.main_activity_64, event.sourceDeviceId, incomingText)
             }
         }
         federationSubscriptions += federation.subscribe(DeviceFederationModule.AVATAR) { event ->
             val state = event.payload.optString("state").take(32)
             if (::emotionStatus.isInitialized && state.isNotBlank()) {
-                emotionStatus.text = "Состояние аватара удалённого устройства: $state"
+                emotionStatus.text = getString(R.string.main_activity_63, state)
             }
         }
         federationSubscriptions += federation.subscribe(DeviceFederationModule.VOICE) { event ->
@@ -365,21 +365,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         federationSubscriptions += federation.subscribe(DeviceFederationModule.AGENTS) { event ->
             if (::output.isInitialized) {
-                output.text = "DevAgent / агенты · " + event.type + "\n" + event.payload.toString().take(2_000)
+                output.text = getString(R.string.main_activity_62, event.type, event.payload.toString().take(2_000))
             }
         }
         federationSubscriptions += federation.subscribe(DeviceFederationModule.MODEL) { event ->
             when (event.type) {
                 "model.infer.request" -> handleFederatedModelRequest(event)
                 "model.infer.response" -> if (::output.isInitialized) {
-                    output.text = "Ответ удалённой модели получен.\n" +
-                        event.payload.toString().take(2_000)
+                    output.text = getString(R.string.main_activity_61, event.payload.toString().take(2_000))
                 }
             }
         }
         federationSubscriptions += federation.subscribe(DeviceFederationModule.TRADING) { event ->
             if (::output.isInitialized) {
-                output.text = "Paper Trading · " + event.type + "\n" + event.payload.toString().take(2_000)
+                output.text = getString(R.string.main_activity_60, event.type, event.payload.toString().take(2_000))
             }
         }
 
@@ -387,11 +386,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             onState = { state -> runOnUiThread { wsStatus.text = state } },
             onText = { text ->
                 runOnUiThread {
-                    output.text = "AutoMindAI (WebSocket)\n\n$text"
+                    output.text = getString(R.string.main_activity_59, text)
                     speak(text)
                 }
             },
-            onError = { error -> runOnUiThread { output.text = "Ошибка WebSocket:\n$error" } }
+            onError = { error -> runOnUiThread { output.text = getString(R.string.main_activity_58, error) } }
         )
 
         // Speech service binding can stall on cold Android emulator boots.
@@ -552,21 +551,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         AndroidModuleEntryPoint.DEVICE_DIAGNOSTICS -> {
                             diagnostics.visibility = View.VISIBLE
                             diagnosticsToggle.text = "Диагностика устройства  ▴"
-                            output.text = "Диагностика устройства\n${module.description}"
+                            output.text = getString(R.string.main_activity_57, module.description)
                         }
                         AndroidModuleEntryPoint.CHAT -> {
                             openChatComposer?.invoke()
-                            output.text = "ИИ-ассистент\n${module.description}"
+                            output.text = getString(R.string.main_activity_56, module.description)
                         }
                         AndroidModuleEntryPoint.VOICE_INPUT -> {
-                            output.text = "Голосовой ввод\nСистемное распознавание русского языка."
+                            output.text = getString(R.string.main_activity_55)
                             startSpeechInput()
                         }
                         AndroidModuleEntryPoint.KNOWLEDGE_LIBRARY ->
                             startActivity(Intent(this@MainActivity, com.automindai.knowledge.KnowledgeLibraryActivity::class.java))
                         AndroidModuleEntryPoint.AVATAR -> {
                             openSettingsPanel?.invoke()
-                            output.text = "На поддерживаемом устройстве используется локальная MHR 3D-модель. Если Filament или GPU не поддерживаются — остаётся 2D-фотография.\n${module.description}"
+                            output.text = getString(R.string.main_activity_54, module.description)
                         }
                         AndroidModuleEntryPoint.DEVICE_NETWORK -> {
                             startActivity(Intent(this@MainActivity, DeviceNetworkActivity::class.java))
@@ -576,10 +575,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         }
                         AndroidModuleEntryPoint.SETTINGS -> {
                             openSettingsPanel?.invoke()
-                            output.text = "Настройки и подключения\nПанель настроек раскрыта."
+                            output.text = getString(R.string.main_activity_53)
                         }
                         AndroidModuleEntryPoint.HOME ->
-                            output.text = "Главная\n${module.description}"
+                            output.text = getString(R.string.main_activity_52, module.description)
                         AndroidModuleEntryPoint.INFORMATION ->
                             startActivity(Intent(this@MainActivity, AndroidModuleInfoActivity::class.java)
                                 .putExtra(AndroidModuleInfoActivity.EXTRA_MODULE_ID, module.id))
@@ -646,7 +645,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val portraitStyleButton = Button(this).apply {
             isAllCaps = false
-            text = "Аватар: 2D фото"
+            text = getString(R.string.main_activity_51)
             setOnClickListener {
                 val canUse3D = latestAvatarProfile?.avatarMode == AndroidAvatarMode.THREE_DIMENSIONAL &&
                     avatar3DReady
@@ -655,7 +654,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 } else if (canUse3D) {
                     manualAvatar3D = true
                 } else {
-                    output.text = "3D MHR недоступен на текущем профиле устройства. Оставлен режим 2D фото."
+                    output.text = getString(R.string.main_activity_50)
                     return@setOnClickListener
                 }
                 latestAvatarProfile?.let(::applyAvatarPresentationMode)
@@ -669,7 +668,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val portraitAnimationButton = Button(this).apply {
             isAllCaps = false
             isEnabled = true
-            text = "2D режим: фото"
+            text = getString(R.string.main_activity_49)
             setOnClickListener {
                 if (activeAvatar3D) {
                     output.text = getString(R.string.avatar_switch_to_2d_first)
@@ -711,7 +710,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 "libautomindai_bevy_mhr_preview.so"
             )
             if (!bevyLibrary.isFile) {
-                output.text = "Экспериментальный Bevy-рендерер ещё не включён в этот APK. Основной Filament MHR 3D-аватар продолжает работать независимо."
+                output.text = getString(R.string.main_activity_48)
                 return@action
             }
             startActivity(Intent(this@MainActivity, BevyAvatarActivity::class.java))
@@ -830,14 +829,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val workspaceId = qwenWorkspaceId.text.toString().trim()
             val endpoint = Qwen4ProviderProfile.singaporeBaseUrl(workspaceId)
             if (endpoint == null) {
-                output.text = "Введите корректный Workspace ID из Alibaba Cloud Model Studio. API-ключ должен быть создан в том же регионе Singapore."
+                output.text = getString(R.string.main_activity_47)
             } else {
                 cloudUrl.setText(endpoint)
                 cloudModel.setText(Qwen4ProviderProfile.MODEL_ID)
                 settings.saveQwenWorkspaceId(workspaceId)
                 settings.saveChatBaseUrl(endpoint)
                 settings.saveChatModel(Qwen4ProviderProfile.MODEL_ID)
-                output.text = "Профиль Qwen4 выбран. Добавьте API-ключ региона Singapore и сохраните настройки."
+                output.text = getString(R.string.main_activity_46)
             }
         }
         localUrl = field(settingsContent, "Local OpenAI-compatible server", settings.readLocalChatBaseUrl())
@@ -871,7 +870,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 else OpenAiChatEndpointPolicy.validateLocalBaseUrl(localEndpoint)
             when {
                 cloudError != null -> output.text = cloudError
-                cloudEndpoint.isNotBlank() && cloudName.isBlank() -> output.text = "Укажите ID облачной модели."
+                cloudEndpoint.isNotBlank() && cloudName.isBlank() -> output.text = getString(R.string.main_activity_45)
                 gatewayError != null -> output.text = gatewayError
                 localError != null -> output.text = localError
                 localEndpoint.isNotBlank() && localName.isBlank() -> output.text = "Укажите имя локальной модели."
@@ -885,7 +884,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val secret = apiKey.text.toString()
                     val gatewaySecret = chatGatewayToken.text.toString()
                     if (secret.isBlank() && gatewaySecret.isBlank()) {
-                        output.text = "Настройки endpoint/model сохранены. Секреты не изменены; токены защищены Android Keystore."
+                        output.text = getString(R.string.main_activity_44)
                     } else {
                         val accepted = runtimeWorkloads.submitInteractive {
                             runCatching {
@@ -896,14 +895,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                     runOnUiThread {
                                         apiKey.text.clear()
                                         chatGatewayToken.text.clear()
-                                        output.text = "Настройки и секреты сохранены. Ключи зашифрованы Android Keystore."
+                                        output.text = getString(R.string.main_activity_43)
                                     }
                                 }
                                 .onFailure { error -> runOnUiThread {
-                                    output.text = "Не удалось сохранить секреты: ${error.message}"
+                                    output.text = getString(R.string.main_activity_42, error.message)
                                 } }
                         }
-                        if (!accepted) output.text = "Настройки endpoint/model сохранены, но очередь занята: секреты ещё не сохранены. Повторите сохранение позже."
+                        if (!accepted) output.text = getString(R.string.main_activity_41)
                     }
                 }
             }
@@ -929,8 +928,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     if (token.isNotBlank()) settings.saveSpeechGatewayToken(token)
                     speechGatewayToken.text.clear()
                 }.onSuccess {
-                    output.text = "Speech Gateway сохранён. Токен зашифрован Android Keystore. При наличии Qwen3-TTS на сервере ответы будут озвучиваться его голосом."
-                }.onFailure { output.text = "Не удалось сохранить настройки: ${it.message}" }
+                    output.text = getString(R.string.main_activity_40)
+                }.onFailure { output.text = getString(R.string.main_activity_39, it.message) }
             }
         }
         label(
@@ -957,8 +956,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     if (getSharedPreferences("knowledge_sync", MODE_PRIVATE).getBoolean("enabled", false)) {
                         MemorySyncWorkScheduler.enqueueNow(applicationContext)
                     }
-                    output.text = "Настройки семантической памяти сохранены. Токен защищён Android Keystore."
-                }.onFailure { output.text = "Не удалось сохранить настройки памяти: ${it.message}" }
+                    output.text = getString(R.string.main_activity_38)
+                }.onFailure { output.text = getString(R.string.main_activity_37, it.message) }
             }
         }
         label(
@@ -995,7 +994,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             .setNegativeButton("Отмена", null)
                             .setPositiveButton("Загрузить") { _, _ ->
                                 runCatching { QwenModelDownload.enqueue(this) }
-                                    .onFailure { output.text = "Ошибка загрузки модели: ${it.message ?: "неизвестная ошибка"}" }
+                                    .onFailure { output.text = getString(R.string.main_activity_36, it.message ?: getString(R.string.knowledge_library_activity_13)) }
                                 refreshQwenDownloadStatus()
                             }.show()
                     }
@@ -1413,16 +1412,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val token = if (enteredToken.isNotBlank()) enteredToken else
             runCatching { settings.readAvatarRelayToken() }.getOrDefault("")
         if (token.isBlank()) {
-            output.text = "Для подключения аватара нужен bearer-токен, выданный сервером relay."
+            output.text = getString(R.string.main_activity_35)
             return
         }
         if (!AvatarRelayClient.isValidBearerToken(token)) {
-            output.text = "Bearer-токен avatar relay имеет неверный формат."
+            output.text = getString(R.string.main_activity_34)
             return
         }
         if (enteredToken.isNotBlank()) {
             runCatching { settings.saveAvatarRelayToken(enteredToken) }
-                .onFailure { output.text = "Не удалось сохранить токен avatar relay в Android Keystore."; return }
+                .onFailure { output.text = getString(R.string.main_activity_33); return }
             avatarRelayToken.text.clear()
         }
         avatarRelay.connect(endpoint, token)
@@ -1431,7 +1430,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun connectToServer() {
         val endpoint = wsEndpoint.text.toString().trim()
         if (!endpoint.startsWith("wss://", ignoreCase = true)) {
-            output.text = "Для защиты соединения используется только wss://. Настройте TLS на сервере."
+            output.text = getString(R.string.main_activity_32)
             return
         }
         socket.connect(endpoint)
@@ -1440,7 +1439,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun sendToSocket() {
         val text = wsMessage.text.toString().trim()
         if (text.isEmpty()) {
-            output.text = "Введите сообщение WebSocket."
+            output.text = getString(R.string.main_activity_31)
             return
         }
         applyConversationMood(text)
@@ -1487,14 +1486,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val audio = ByteArrayOutputStream(AndroidPcmAudioRecorder.MAX_AUDIO_BYTES)
         if (!speechCaptureActive.compareAndSet(false, true)) return
         button.text = "Остановить запись"
-        output.text = "Запись идёт. Максимальная длительность — 30 секунд. Нажмите ещё раз для остановки."
+        output.text = getString(R.string.main_activity_30)
         publishAvatarState("listening")
         val started = speechCapture.start(
             onChunk = { chunk -> audio.write(chunk) },
             onComplete = { totalBytes ->
                 speechCaptureActive.set(false)
                 val pcm = audio.toByteArray()
-                mainHandler.post { button.text = "Запись → Faster-Whisper"; button.isEnabled = true; output.text = "Отправка аудио на Faster-Whisper…" }
+                mainHandler.post { button.text = getString(R.string.main_activity_18); button.isEnabled = true; output.text = getString(R.string.sending_audio) }
                 try {
                     speechNetworkExecutor.execute {
                         val result = runCatching { SpeechEngineGateway(endpoint, token).use { it.transcribePcm16(pcm) } }
@@ -1508,7 +1507,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                     output.text = getString(R.string.speech_gateway_transcript_review, durationSeconds)
                                     publishAvatarState("idle")
                                 },
-                                { error -> output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}" }
+                                { error -> output.text = getString(R.string.main_activity_29, error.message ?: error.javaClass.simpleName) }
                             )
                         }
                     }
@@ -1519,12 +1518,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             },
             onCancelled = {
                 speechCaptureActive.set(false)
-                mainHandler.post { button.text = "Запись → Faster-Whisper"; button.isEnabled = true; output.text = "Запись отменена."; publishAvatarState("idle") }
+                mainHandler.post { button.text = getString(R.string.main_activity_18); button.isEnabled = true; output.text = "Запись отменена."; publishAvatarState("idle") }
             },
             onError = { error ->
                 speechCaptureActive.set(false)
                 mainHandler.post {
-                    button.text = "Запись → Faster-Whisper"
+                    button.text = getString(R.string.main_activity_18)
                     button.isEnabled = true
                     output.text = error
                     setAvatarSubsystemError("Портрет работает; ошибка распознавания речи.")
@@ -1533,7 +1532,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         )
         if (!started) {
             speechCaptureActive.set(false)
-            button.text = "Запись → Faster-Whisper"
+            button.text = getString(R.string.main_activity_18)
             button.isEnabled = true
             output.text = "Не удалось запустить запись микрофона."
         }
@@ -1602,7 +1601,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (microphoneReleased) {
                     onStopped()
                 } else {
-                    output.text = "Сервис не подтвердил освобождение микрофона. Перезапустите AutoMindAI перед новым захватом."
+                    output.text = getString(R.string.main_activity_28)
                 }
             }
         }
@@ -1622,7 +1621,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } catch (error: RuntimeException) {
             foregroundMicHandoffPending = false
             ProcessMicrophoneReleaseGate.block()
-            output.text = "Не удалось безопасно переключить микрофон: " + (error.message ?: error.javaClass.simpleName)
+            output.text = getString(R.string.main_activity_27, (error.message ?: error.javaClass.simpleName))
         }
     }
 
@@ -1651,7 +1650,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (speechCapture.isRecording()) {
-            output.text = "Сначала завершите текущую запись Faster-Whisper, затем включите фоновый голос."
+            output.text = getString(R.string.main_activity_26)
             return
         }
         backgroundVoiceStartPending = true
@@ -1687,7 +1686,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 cloudEndpoint, cloudName, cloudKey, localEndpoint, localName, gatewayEndpoint, gatewayToken
             )) {
             backgroundVoiceStartPending = false
-            output.text = "Сохраните Chat Gateway с bearer token, облачный API либо локальный OpenAI-совместимый endpoint/model."
+            output.text = getString(R.string.main_activity_25)
             return
         }
 
@@ -1711,11 +1710,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } catch (error: SecurityException) {
             backgroundVoiceStartPending = false
             backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
-            output.text = "Android запретил запуск фонового микрофона: " + (error.message ?: "проверьте разрешения")
+            output.text = getString(R.string.main_activity_24, (error.message ?: getString(R.string.main_activity_23)))
         } catch (error: RuntimeException) {
             backgroundVoiceStartPending = false
             backgroundVoiceButton?.text = "Запустить фоновый голосовой режим"
-            output.text = "Не удалось запустить фоновый голос: " + (error.message ?: error.javaClass.simpleName)
+            output.text = getString(R.string.main_activity_22, (error.message ?: error.javaClass.simpleName))
         }
     }
 
@@ -1832,7 +1831,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun canAcquireMicrophone(): Boolean {
         if (!ProcessMicrophoneReleaseGate.isBlocked()) return true
         if (::output.isInitialized && !isFinishing && !isDestroyed) {
-            output.text = "Предыдущая сессия не подтвердила освобождение микрофона. Перезапустите AutoMindAI перед новой записью."
+            output.text = getString(R.string.main_activity_21)
         }
         return false
     }
@@ -1915,7 +1914,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (!confirmed) {
             ProcessMicrophoneReleaseGate.block()
             if (!isFinishing && !isDestroyed) {
-                output.text = "Android SpeechRecognizer не подтвердил освобождение микрофона. Фоновый режим не запущен; перезапустите AutoMindAI."
+                output.text = getString(R.string.main_activity_20)
             }
             return
         }
@@ -1981,7 +1980,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val language = engine.setLanguage(Locale.Builder().setLanguage("ru").setRegion("RU").build())
         if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
             ttsReady = false
-            output.text = "Русский голосовой пакет TTS недоступен. Установите русский голос в настройках Android."
+            output.text = getString(R.string.main_activity_19)
             return
         }
         voiceOutput.prepare(engine)
@@ -2074,10 +2073,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         scheduleModelProfileUpdate(
             PendingModelProfile(appliedProfile, hardware.availableRamMb, hardware.logicalCpuCores)
         )
-        hardwareSummary.text =
-            "API ${Build.VERSION.SDK_INT} • CPU ${hardware.logicalCpuCores} • RAM ${hardware.availableRamMb}/${hardware.totalRamMb} MB\n" +
-            "Профиль: ${profile.tier} • Аватар: ${profile.avatarMode}\n" +
-            "GPU inference: ${hardware.gpuComputeAvailable}"
+        hardwareSummary.text = getString(
+            R.string.hardware_summary,
+            Build.VERSION.SDK_INT, hardware.logicalCpuCores, hardware.availableRamMb,
+            hardware.totalRamMb, profile.tier.toString(), profile.avatarMode.toString(),
+            hardware.gpuComputeAvailable.toString(),
+        )
         diagnostics.text = buildString {
             appendLine("Android API: ${Build.VERSION.SDK_INT}")
             appendLine("CPU cores: ${hardware.logicalCpuCores}")
@@ -2211,7 +2212,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 speechCaptureActive.set(false)
                 if (!isFinishing && !isDestroyed) {
                     fasterWhisperButton?.apply {
-                        text = "Запись → Faster-Whisper"
+                        text = getString(R.string.main_activity_18)
                         isEnabled = true
                     }
                     if (::output.isInitialized) output.text = "Запись отменена: приложение перешло в фон."

@@ -1,5 +1,6 @@
 package com.automindai
 
+import androidx.core.content.edit
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -181,9 +182,7 @@ class BackgroundVoiceConversationService : Service() {
         active = true
         runningInstance = true
         saveStatus("Фоновый голосовой режим запущен.")
-        getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
-            .putBoolean(KEY_ACTIVE, true)
-            .apply()
+        getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit { putBoolean(KEY_ACTIVE, true) }
         if (systemSpeechAvailable) initializeRecognizer() else recognizer = null
         updateNotification(
             if (systemSpeechAvailable) "Слушаю через Android SpeechRecognizer."
@@ -740,9 +739,7 @@ class BackgroundVoiceConversationService : Service() {
             saveStatus("Android SpeechRecognizer не подтвердил освобождение микрофона. Новый захват заблокирован до перезапуска приложения.")
         }
         runningInstance = false
-        getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
-            .putBoolean(KEY_ACTIVE, false)
-            .apply()
+        getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit { putBoolean(KEY_ACTIVE, false) }
         if (!serviceDestroying) stopForeground(STOP_FOREGROUND_REMOVE)
         stopPending = false
         stopBarrier = null
@@ -806,9 +803,7 @@ class BackgroundVoiceConversationService : Service() {
     }
 
     private fun saveStatus(status: String) {
-        getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
-            .putString(KEY_LAST_STATUS, status.take(400))
-            .apply()
+        getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit { putString(KEY_LAST_STATUS, status.take(400)) }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

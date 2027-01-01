@@ -1,5 +1,7 @@
 package com.automindai.ai
 
+import androidx.core.net.toUri
+import androidx.core.content.edit
 import android.annotation.SuppressLint
 
 import android.app.DownloadManager
@@ -121,9 +123,9 @@ object QwenModelDownload {
         val valid = identity.isFile && runCatching {
             identity.readText().trim() == EXPECTED_SHA256 && hasPinnedIntegrity(model)
         }.getOrDefault(false)
-        val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) {
         if (valid) {
-            editor.putLong(KEY_VERIFIED_LENGTH, model.length())
+            putLong(KEY_VERIFIED_LENGTH, model.length())
                 .putLong(KEY_VERIFIED_MODIFIED, model.lastModified())
                 .putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
                 .putString(KEY_STATE, STATE_READY)
@@ -132,13 +134,13 @@ object QwenModelDownload {
             // Do not leave a stale READY state after a failed full digest check.
             // Otherwise a completed DownloadManager row can make snapshot() report
             // an installed model even though the current file failed verification.
-            editor.remove(KEY_VERIFIED_LENGTH)
+            remove(KEY_VERIFIED_LENGTH)
                 .remove(KEY_VERIFIED_MODIFIED)
                 .remove(KEY_VERIFIED_HASH)
                 .putString(KEY_STATE, STATE_FAILED)
                 .putString(KEY_ERROR, "Установленная модель не прошла проверку SHA-256. Повторите загрузку.")
         }
-        editor.commit()
+        }
         return valid
     }
 
@@ -193,7 +195,10 @@ object QwenModelDownload {
                                 total.takeIf { it > 0L } ?: EXPECTED_BYTES)
                         }
                         DownloadManager.STATUS_FAILED -> {
-                            prefs.edit().putString(KEY_STATE, STATE_FAILED).putString(KEY_ERROR, "DownloadManager error $reason").apply()
+                            prefs.edit {
+                                putString(KEY_STATE, STATE_FAILED)
+                                putString(KEY_ERROR, "DownloadManager error $reason")
+                            }
                             Snapshot(STATE_FAILED, downloaded, total, reason)
                         }
                         else -> Snapshot(prefs.getString(KEY_STATE, STATE_IDLE) ?: STATE_IDLE, downloaded, total, reason)
@@ -218,7 +223,7 @@ object QwenModelDownload {
         val manager = context.getSystemService(DownloadManager::class.java)
             ?: error("Android DownloadManager недоступен.")
         if (oldId >= 0L) runCatching { manager.remove(oldId) }
-        val request = DownloadManager.Request(Uri.parse(URL)).apply {
+        val request = DownloadManager.Request(URL.toUri()).apply {
             setTitle("AutoMindAI — локальная модель Qwen")
             setDescription("Загрузка модели Qwen3 0.6B Q8_0 (около 610 МБ)")
             setMimeType("application/octet-stream")
@@ -230,8 +235,11 @@ object QwenModelDownload {
             )
         }
         val id = manager.enqueue(request)
-        prefs.edit().putLong(KEY_ID, id).putString(KEY_STATE, STATE_QUEUED)
-            .remove(KEY_ERROR).commit()
+        prefs.edit(commit = true) {
+            putLong(KEY_ID, id)
+            putString(KEY_STATE, STATE_QUEUED)
+            remove(KEY_ERROR)
+        }
         return id
     }
 
@@ -242,7 +250,10 @@ object QwenModelDownload {
         val manager = context.getSystemService(DownloadManager::class.java) ?: return false
         val removed = manager.remove(id) > 0
         if (removed) {
-            prefs.edit().putString(KEY_STATE, STATE_CANCELLED).remove(KEY_ERROR).commit()
+            prefs.edit(commit = true) {
+                putString(KEY_STATE, STATE_CANCELLED)
+                remove(KEY_ERROR)
+            }
         }
         return removed
     }
@@ -258,7 +269,10 @@ object QwenModelDownload {
             }
         } catch (_: Exception) { false }
         if (!successful) {
-            prefs.edit().putString(KEY_STATE, STATE_FAILED).putString(KEY_ERROR, "Download did not complete").commit()
+            prefs.edit(commit = true) {
+                putString(KEY_STATE, STATE_FAILED)
+                putString(KEY_ERROR, "Download did not complete")
+            }
             return
         }
 
@@ -317,17 +331,23 @@ object QwenModelDownload {
                 if (targetBackedUp && backup.exists()) check(backup.renameTo(target)) { "Model rollback failed." }
                 throw error
             }
-            prefs.edit().putLong(KEY_VERIFIED_LENGTH, target.length())
-                .putLong(KEY_VERIFIED_MODIFIED, target.lastModified()).putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
-                .putString(KEY_STATE, STATE_READY).remove(KEY_ERROR).commit()
+            prefs.edit(commit = true) {
+                putLong(KEY_VERIFIED_LENGTH, target.length())
+                putLong(KEY_VERIFIED_MODIFIED, target.lastModified())
+                putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
+                putString(KEY_STATE, STATE_READY)
+                remove(KEY_ERROR)
+            }
             // The private verified copy is now committed. Remove the DownloadManager
             // copy so the phone does not keep two 610 MB model files permanently.
             runCatching { manager.remove(id) }
         } catch (error: Exception) {
             temp.delete()
             runCatching { manager.remove(id) }
-            prefs.edit().putString(KEY_STATE, STATE_FAILED)
-                .putString(KEY_ERROR, error.message ?: "Model installation failed").commit()
+            prefs.edit(commit = true) {
+                putString(KEY_STATE, STATE_FAILED)
+                putString(KEY_ERROR, error.message ?: "Model installation failed")
+            }
         }
     }
 }
@@ -352,10 +372,10 @@ class QwenModelDownloadReceiver : BroadcastReceiver() {
         val scheduler = context.getSystemService(JobScheduler::class.java)
         val result = scheduler?.schedule(job) ?: JobScheduler.RESULT_FAILURE
         if (result != JobScheduler.RESULT_SUCCESS) {
-            context.getSharedPreferences(QwenModelDownload.PREFS, Context.MODE_PRIVATE).edit()
-                .putString(QwenModelDownload.KEY_STATE, QwenModelDownload.STATE_FAILED)
-                .putString(QwenModelDownload.KEY_ERROR, "Android could not schedule model installation ($result)")
-                .commit()
+            context.getSharedPreferences(QwenModelDownload.PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+                putString(QwenModelDownload.KEY_STATE, QwenModelDownload.STATE_FAILED)
+                putString(QwenModelDownload.KEY_ERROR, "Android could not schedule model installation ($result)")
+            }
         }
     }
 }

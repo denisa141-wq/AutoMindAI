@@ -1,5 +1,6 @@
 package com.automindai.knowledge
 
+import androidx.core.database.sqlite.transaction
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -91,13 +92,9 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
     override fun onOpen(db: SQLiteDatabase) {
         super.onOpen(db)
         if (db.isReadOnly) return
-        db.beginTransaction()
-        try {
+        db.transaction {
             ensureNoteColumn(db, COLUMN_SYNCED_UPDATED_AT, "INTEGER NOT NULL DEFAULT 0")
             createSyncBackfillIndex(db)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -191,8 +188,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
         val now = System.currentTimeMillis()
         val uuid = java.util.UUID.randomUUID().toString()
         val db = writableDatabase
-        db.beginTransaction()
-        return try {
+        return db.transaction {
             val values = ContentValues().apply {
                 put(COLUMN_TITLE, title.trim())
                 put(COLUMN_BODY, body.trim())
@@ -201,10 +197,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
             }
             val id = db.insertOrThrow(TABLE_NOTES, null, values)
             enqueue(db, uuid, "upsert", title.trim(), body.trim(), now)
-            db.setTransactionSuccessful()
             id
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -257,8 +250,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
     fun enqueueMissingLocalNotesForSync(limit: Int = 50): Int {
         val boundedLimit = limit.coerceIn(1, 200)
         val db = writableDatabase
-        db.beginTransaction()
-        return try {
+        return db.transaction {
             val statement = db.compileStatement("""
                 INSERT OR IGNORE INTO memory_sync_queue(
                     note_uuid, operation, title, body, updated_at, attempts,
@@ -279,10 +271,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
             """.trimIndent())
             statement.bindLong(1, boundedLimit.toLong())
             val inserted = statement.executeUpdateDelete()
-            db.setTransactionSuccessful()
             inserted
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -347,8 +336,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
      */
     fun markSyncComplete(event: PendingMemorySync) {
         val db = writableDatabase
-        db.beginTransaction()
-        try {
+        db.transaction {
             val (selection, args) = eventSelection(event)
             val removed = db.delete("memory_sync_queue", selection, args)
             if (removed == 1 && event.operation == "upsert") {
@@ -362,9 +350,6 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
                     arrayOf(event.noteUuid, event.updatedAt.toString(), event.title, event.body)
                 )
             }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -398,8 +383,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
         expectedEvent: PendingMemorySync?
     ) {
         val db = writableDatabase
-        db.beginTransaction()
-        try {
+        db.transaction {
             val (selection, args) = if (expectedEvent == null) {
                 "note_uuid = ?" to arrayOf(uuid)
             } else {
@@ -426,9 +410,6 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
                 }
             }
             db.update("memory_sync_queue", values, selection, args)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -441,8 +422,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
         require(id > 0L) { "Invalid note id" }
         require(deletedAt > 0L) { "Invalid deletion timestamp" }
         val db = writableDatabase
-        db.beginTransaction()
-        return try {
+        return db.transaction {
             val metadata = db.query(
                 TABLE_NOTES,
                 arrayOf(COLUMN_REMOTE_DEVICE_ID, COLUMN_SYNC_UUID),
@@ -458,10 +438,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
             if (deleted && metadata.first.isBlank() && metadata.second.isNotBlank()) {
                 enqueue(db, metadata.second, "delete", "", "", deletedAt)
             }
-            db.setTransactionSuccessful()
             deleted
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -506,8 +483,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
         val timestampError = KnowledgeNotePolicy.validateRemoteTimestamp(updatedAt)
         require(timestampError == null) { timestampError ?: "Invalid note timestamp" }
         val db = writableDatabase
-        db.beginTransaction()
-        return try {
+        return db.transaction {
             val existing = db.query(
                 TABLE_NOTES, arrayOf(COLUMN_ID, COLUMN_UPDATED_AT),
                 "$COLUMN_REMOTE_DEVICE_ID = ? AND $COLUMN_REMOTE_NOTE_ID = ?",
@@ -533,10 +509,7 @@ internal class KnowledgeNoteStore(context: Context) : SQLiteOpenHelper(
                 }
                 db.update(TABLE_NOTES, values, "$COLUMN_ID = ?", arrayOf(existing.first.toString()))
             }
-            db.setTransactionSuccessful()
             true
-        } finally {
-            db.endTransaction()
         }
     }
 
