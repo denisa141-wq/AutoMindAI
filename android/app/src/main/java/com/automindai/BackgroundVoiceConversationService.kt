@@ -52,6 +52,7 @@ class BackgroundVoiceConversationService : Service() {
     private var recognizer: SpeechRecognizer? = null
     private var androidTts: TextToSpeech? = null
     private var androidTtsReady = false
+    private var androidTtsInitializationComplete = false
     private var pendingSpeech: String? = null
     @Volatile private var active = false
     @Volatile private var awaitingReply = false
@@ -229,7 +230,12 @@ class BackgroundVoiceConversationService : Service() {
         runCatching {
             androidTts = TextToSpeech(applicationContext) { status ->
                 main.post {
-                    val engine = androidTts ?: return@post
+                    androidTtsInitializationComplete = true
+                    val engine = androidTts ?: run {
+                        pendingSpeech = null
+                        finishPlayback()
+                        return@post
+                    }
                     androidTtsReady = status == TextToSpeech.SUCCESS
                     if (androidTtsReady) {
                         val language = engine.setLanguage(
@@ -260,7 +266,10 @@ class BackgroundVoiceConversationService : Service() {
                 }
             }
         }.onFailure {
+            androidTtsInitializationComplete = true
             androidTtsReady = false
+            pendingSpeech = null
+            finishPlayback()
         }
     }
 
@@ -328,9 +337,16 @@ class BackgroundVoiceConversationService : Service() {
     private fun speakWithAndroidTts(text: String) {
         if (!active) return
         val engine = androidTts
-        if (!androidTtsReady || engine == null) {
+        if (!androidTtsInitializationComplete) {
             pendingSpeech = text.take(8_000)
             updateNotification("Ответ получен; ожидаю готовности русского Android TTS.")
+            return
+        }
+        if (!androidTtsReady || engine == null) {
+            pendingSpeech = null
+            saveStatus("Русский Android TTS недоступен; ответ не был озвучен.")
+            updateNotification("Русский Android TTS недоступен; продолжаю прослушивание.")
+            finishPlayback()
             return
         }
         val result = runCatching {
