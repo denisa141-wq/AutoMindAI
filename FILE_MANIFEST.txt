@@ -91,6 +91,7 @@ Validate with: python tools/update_file_manifest.py --check
 .local-backups/stage38-viseme-overlap-contract/tests/test_unreal_face_curve_driver_contract.py
 .local-backups/stage39-prechange/Main.qml
 CMakeLists.txt
+docs/DEVAGENT_MEMORY_RECOVERY_HANDOFF_2027-01-01_RU.md
 FILE_MANIFEST.txt
 GITHUB_MERGE_READINESS_RU.md
 LICENSE
