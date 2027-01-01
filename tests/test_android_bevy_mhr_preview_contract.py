@@ -14,7 +14,7 @@ def test_bevy_preview_is_optional_and_keeps_filament_fallback():
 
     assert '"libautomindai_bevy_mhr_preview.so"' in activity
     assert "startActivity(Intent(this@MainActivity, BevyAvatarActivity::class.java))" in activity
-    assert "Основной Filament MHR 3D-аватар работает независимо" in activity
+    assert "Основной Filament MHR 3D-аватар продолжает работать независимо" in activity
     assert 'System.loadLibrary("automindai_bevy_mhr_preview")' in bevy_activity
     assert 'android:name=".BevyAvatarActivity"' in manifest
     assert 'android:value="automindai_bevy_mhr_preview"' in manifest

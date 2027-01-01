@@ -28,6 +28,9 @@ def test_android_reports_2d_photo_separately_from_real_3d_mhr_model():
     activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
     )
+    portrait = (ROOT / "android/app/src/main/java/com/automindai/AvatarPortraitView.kt").read_text(
+        encoding="utf-8"
+    )
     assert "2D фото" in activity
     assert "3D MHR" in activity
     assert "MhrAvatar3DView(this" in activity
