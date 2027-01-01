@@ -14,4 +14,7 @@
     <string name="voice_start_listening_failed">Не удалось начать прослушивание: %1$s</string>
     <string name="qwen3_tts_unavailable">Qwen3-TTS недоступен: %1$s. Установите русский голос Android для автономного озвучивания.</string>
     <string name="voice_tts_not_ready">Ответ получен, но русский TextToSpeech не готов. Установите русский голос в настройках Android.</string>
+    <string name="chat_clear_history_button">Очистить контекст диалога</string>
+    <string name="chat_history_cleared">Сохранённый контекст диалога очищен.</string>
+    <string name="chat_history_clear_failed">Не удалось очистить контекст диалога: %1$s</string>
 </resources>
