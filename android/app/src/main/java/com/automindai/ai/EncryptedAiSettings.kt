@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -63,6 +64,36 @@ class EncryptedAiSettings(context: Context) {
         preferences.edit().putString(QWEN_WORKSPACE_ID, value.trim()).apply()
 
     fun readQwenWorkspaceId(): String = preferences.getString(QWEN_WORKSPACE_ID, "") ?: ""
+
+    /** Persist only the bounded recent chat context under its own Android Keystore alias. */
+    fun saveConversationHistory(turns: List<ConversationTurn>) {
+        val serialized = ConversationHistoryCodec.encode(turns)
+        if (serialized == "[]") {
+            clearConversationHistory()
+            return
+        }
+        saveEncryptedSecret(
+            CHAT_HISTORY_CIPHERTEXT,
+            CHAT_HISTORY_IV,
+            CHAT_HISTORY_ALIAS,
+            serialized
+        )
+    }
+
+    /** Corrupt or unavailable Keystore data is treated as an empty context, never as a crash. */
+    fun readConversationHistory(): List<ConversationTurn> {
+        val serialized = runCatching {
+            readEncryptedSecret(CHAT_HISTORY_CIPHERTEXT, CHAT_HISTORY_IV, CHAT_HISTORY_ALIAS)
+        }.getOrDefault("")
+        return ConversationHistoryCodec.decode(serialized)
+    }
+
+    fun clearConversationHistory() {
+        preferences.edit {
+            remove(CHAT_HISTORY_CIPHERTEXT)
+            remove(CHAT_HISTORY_IV)
+        }
+    }
 
     fun readApiKey(): String {
         val ivValue = preferences.getString(KEY_IV, null) ?: return ""
@@ -218,6 +249,9 @@ class EncryptedAiSettings(context: Context) {
         const val MEMORY_GATEWAY_URL = "memory_gateway_url"
         const val MEMORY_TOKEN_IV = "memory_gateway_token_iv"
         const val MEMORY_TOKEN_CIPHERTEXT = "memory_gateway_token_ciphertext"
+        const val CHAT_HISTORY_ALIAS = "com.automindai.chat.history.aes.v1"
+        const val CHAT_HISTORY_IV = "chat_history_iv"
+        const val CHAT_HISTORY_CIPHERTEXT = "chat_history_ciphertext"
         val LOCK = Any()
     }
 }
