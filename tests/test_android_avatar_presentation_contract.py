@@ -28,6 +28,7 @@ def test_android_main_activity_uses_local_2d_fallback_and_real_3d_mode_switch():
     )
     assert "AvatarPortraitView(this)" in source
     assert "MhrAvatar3DView(this" in source
+    assert "avatar3DAvailable = true" in source
     assert "val safeActivity = AvatarPortraitMotion.normalizeActivity(activity)" in source
     assert "avatarPortraitView?.activity = safeActivity" in source
     assert "setPortraitStyle(AvatarPortraitView.Style.CLASSIC)" in source

@@ -296,7 +296,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 updateHardwareInfo(
                     hardware,
                     hardware.selectAndroidRuntimeProfile(
-                        avatar3DAvailable = mhrAvatar3DView?.isModelReady() == true
+                        // The MHR GLB and Filament backend are packaged in this APK.
+                        // Actual renderer/model readiness is checked asynchronously
+                        // before the 3D surface replaces the visible 2D fallback.
+                        avatar3DAvailable = true
                     )
                 )
             }
