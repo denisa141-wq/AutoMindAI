@@ -372,7 +372,9 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     public void doFrame(long frameTimeNanos) {
         frameScheduled = false;
         ModelViewer active = viewer;
-        if (active == null || failed) return;
+        // A callback already queued before onStop must not inspect model state,
+        // advance load timeouts, mutate morphs, or issue GPU work in background.
+        if (active == null || failed || !lifecycleActive) return;
 
         try {
             boolean readyNow = active.getAsset() != null && active.getProgress() >= 1.0f;

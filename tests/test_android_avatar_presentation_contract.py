@@ -144,6 +144,7 @@ def test_android_mhr_frame_loop_stops_with_activity_and_resumes_model_upload():
     assert "mhrAvatar3DView?.setLifecycleActive(false)" in activity
     assert "lifecycleActive && (!modelReady || renderingEnabled)" in policy
     assert "AvatarLifecyclePolicy.shouldRunFrameLoop(" in filament
+    assert "active == null || failed || !lifecycleActive" in filament
     assert "loadPausedAtNanos" in filament
     assert "stoppedActivityNeverSchedulesOrRunsFrames" in tests
     assert "activeActivityContinuesAsynchronousUploadBeforeModelIsReady" in tests
