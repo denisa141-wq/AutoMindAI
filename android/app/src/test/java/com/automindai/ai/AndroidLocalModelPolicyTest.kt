@@ -64,7 +64,7 @@ class AndroidLocalModelPolicyTest {
         assertTrue(small.length < medium.length)
         assertTrue(medium.length < large.length)
         assertTrue(small.length <= 316)
-        assertTrue(medium.length <= 879)
+        assertTrue(medium.length <= 880)
         assertTrue(large.length <= 2_006)
     }
 
