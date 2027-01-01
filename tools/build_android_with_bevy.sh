@@ -28,6 +28,15 @@ fi
 cd "$ROOT/tools/bevy-mhr-preview"
 cargo ndk -t arm64-v8a -P 26 -o "$JNI_LIBS" build --release --lib
 
+NDK_ROOT="${ANDROID_NDK_ROOT:-${ANDROID_NDK_HOME:-}}"
+LLVM_STRIP="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+if [[ ! -x "$LLVM_STRIP" ]]; then
+  echo "Android NDK llvm-strip not found: $LLVM_STRIP" >&2
+  exit 2
+fi
+"$LLVM_STRIP" --strip-unneeded \
+  "$JNI_LIBS/arm64-v8a/libautomindai_bevy_mhr_preview.so"
+
 cd "$ANDROID_DIR"
 ./gradlew :app:assembleDebug --no-daemon --max-workers=1
 
