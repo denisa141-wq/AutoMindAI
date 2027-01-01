@@ -61,7 +61,8 @@ class ChatSocketClientTest {
     fun bearerTokenValidationRejectsMissingShortAndUnsafeValues() {
         assertFalse(ChatSocketClient.isValidBearerToken(""))
         assertFalse(ChatSocketClient.isValidBearerToken("too-short"))
-        assertFalse(ChatSocketClient.isValidBearerToken("token-with-space-123456"))
+        assertFalse(ChatSocketClient.isValidBearerToken("token with space 123456"))
+        assertFalse(ChatSocketClient.isValidBearerToken("token:with:colon:123456"))
         assertTrue(ChatSocketClient.isValidBearerToken("a".repeat(32)))
         assertTrue(ChatSocketClient.isValidBearerToken("a".repeat(8192)))
         assertFalse(ChatSocketClient.isValidBearerToken("a".repeat(8193)))
