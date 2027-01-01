@@ -9,11 +9,11 @@
 ## Владение микрофоном
 - В один момент запись принадлежит только одному компоненту: background service либо foreground capture/SpeechRecognizer.
 - При переключении background → foreground MainActivity передаёт ResultReceiver в ACTION_STOP.
-- Сервис отменяет SpeechRecognizer, останавливает TTS и вызывает AndroidPcmAudioRecorder.cancel(callback).
-- Callback recorder выполняется после AudioRecord.release().
-- Только после этого service очищает running state и отправляет RESULT_MICROPHONE_RELEASED.
-- Activity запускает foreground SpeechRecognizer/Faster-Whisper/voice conversation только после подтверждения.
-- При тайм-ауте или отсутствии подтверждения следующий microphone client не запускается.
+- Сервис останавливает активный SpeechRecognizer и вызывает AndroidPcmAudioRecorder.cancel(callback).
+- Для активного SpeechRecognizer ожидается callback отмены/завершения; direct PCM capture дополнительно ждёт callback после AudioRecord.release().
+- Только когда требуемые release-сигналы получены, service очищает running state и отправляет RESULT_MICROPHONE_RELEASED.
+- Если SpeechRecognizer не подтверждает остановку за 2,5 секунды, service отправляет RESULT_MICROPHONE_RELEASE_FAILED; Activity не запускает новый microphone client.
+- Это fail-closed handoff; автоматическое предположение об освобождении микрофона не используется.
 
 При переключении foreground → background Activity отменяет/уничтожает SpeechRecognizer или ждёт callback от PCM recorder до запуска сервиса. Активная отдельная Faster-Whisper запись должна быть остановлена пользователем; второй recorder не запускается параллельно.
 

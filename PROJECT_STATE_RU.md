@@ -7,8 +7,10 @@
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
 - Текущий main: `145621291cc6023e3d6ff956c79f3822ad2f0271` (последний docs-only commit после PR #571); последний code baseline: `d736704474254f7e5e61681dd522dc291bc64c6e`.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
+- DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
-  - Head: `91d2fb5674586b2556794dbab4a5b8bae524d597`.
+  - Head: `68013a9124b4a7e14c0272a5e516baf5a1a47e77` (mic handoff barrier fix).
+  - Base: main; GitHub reports mergeable=true. Checks for this exact head are queued/pending; do not merge until required checks finish successfully.
   - Base: main; mergeable=true.
   - На head `91d2fb5`: AutoMindAI CI run 5161, Server Gateway Tests run 29, Android APK run 333, Android instrumentation run 286 и остальные обязательные workflow — queued. Merge не выполнять до завершения обязательных checks.
   - Не сливать до успешных обязательных CI.
@@ -50,6 +52,13 @@
 - SHA-256: `303c74764212382abbb0e77fdf7bfee0890dcf9b7dab70a430aa2867aac309bd`.
 - Signature v2 и zipalign проверены; artifact registry помечает точный head PR #570 как current/validated.
 - Это debug candidate, не production release.
+
+### Background voice microphone handoff
+
+- Foreground → background and background → foreground handoff use a release barrier for active Android SpeechRecognizer and direct AudioRecord capture.
+- When Android SpeechRecognizer is actively listening, stop waits for its cancellation/result callback before destroying it. Direct PCM capture waits for AudioRecord.release().
+- If SpeechRecognizer does not confirm stop within 2.5 seconds, the service returns RESULT_MICROPHONE_RELEASE_FAILED; MainActivity does not start another microphone client.
+- Added four MicrophoneReleaseBarrier unit tests. Exact PR #570 GitHub Actions for head `68013a9` are still queued/pending; physical-device handoff tests remain required.
 
 ## Chat и AI providers
 

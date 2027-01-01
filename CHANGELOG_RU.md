@@ -4,7 +4,7 @@
 
 - Добавлен BackgroundVoiceConversationService с foreground microphone service, постоянным уведомлением STOP, exported=false и разрешениями Android 13+.
 - Сервис маршрутизирует SpeechRecognizer/Faster-Whisper → Chat Gateway/cloud/local provider → Qwen3-TTS/Android TTS; история использует EncryptedAiSettings.
-- Микрофон передаётся между сервисом и Activity только после callback, подтверждающего AudioRecord.release(); тайм-аут не запускает второй microphone client.
+- Исправлен stop/handoff race: ожидание callback отмены активного Android SpeechRecognizer и release callback от AudioRecord; если SpeechRecognizer не подтверждает остановку за 2,5 секунды, сервис сообщает об отказе и Activity не запускает второй захват.
 - Исправлен Kotlin compile blocker: удалён дублирующий orphan-фрагмент stopVoiceConversation() с лишним }) { и ссылками на отсутствующие поля.
 - Добавлены service manifest instrumentation test, policy/release callback unit tests, Python source-contract tests и docs/ANDROID_BACKGROUND_VOICE_RU.md.
 - Кодовый commit: 8f53451; актуальный origin/main (1cbaabd) объединён в PR branch commit 3027cb8 без конфликтов.

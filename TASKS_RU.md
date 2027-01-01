@@ -33,7 +33,7 @@
 | AM-027 | Integration | Сверить локальную MHR/Bevy ветку с актуальным main | P1 | Готова | integration/android-mhr3d-bevy-on-main-20270101 | После replay на актуальный main исходники совпали; единственный лишний файл — generated `.so`, оставлен вне Git по текущей CI policy; отдельный PR не нужен |
 | AM-028 | Android | Повторно выполнить unit tests, APK build и lint на Termalin | P0 | Готова | Termalin | 216 Android unit tests passed; assembleDebug successful; lint 150 warnings / 0 errors; APK zipalign/signature verified |
 
-| AM-029 | Voice | Добавить foreground background-voice service с безопасным mic handoff и уведомлением STOP | P0 | На проверке | PR #570 | Kotlin compile + 216 unit tests + 31 Android/chat/voice contract tests passed; manifest instrumentation passed, MainActivitySmokeTest not green on software AVD; live device audio E2E required |
+| AM-029 | Voice | Добавить foreground background-voice service с безопасным mic handoff и уведомлением STOP | P0 | На проверке | PR #570 | Release barrier waits for active SpeechRecognizer callback and AudioRecord.release(); timeout fails closed after 2.5 s; 4 barrier unit tests added; current GitHub CI pending; physical device audio E2E required |
 
 ## Правила ведения
 
