@@ -4,6 +4,13 @@
 
 ## История
 
+### 2027-01-01 — резервные снимки и проверка DevAgent/Backend
+- **Направление:** инфраструктура / DevAgent / Backend.
+- **Изменения:** созданы и проверены три Git bundle для основного checkout, MHR integration mirror и локального DevAgent; сохранены untracked backup-файлы зеркала.
+- **Проверки:** git bundle verify успешно для всех трёх bundle; основной Python suite 865 passed; Memory Gateway 34 passed; Speech Gateway 9 passed; DevAgent CTest 26/26 passed.
+- **Резервирование:** создан daily backup draft Termalin с keep_last=7; фактическое расписание начнёт работать только после подтверждения владельцем.
+- **Следующий шаг:** дождаться PR CI и подтвердить backup draft в Termalin cabinet.
+
 ### 2027-01-01 — серверные и проектные unit-тесты
 - **Направление:** DevAgent / Backend / Memory / Speech / общий Python suite.
 - **Ревизия:** чистый worktree GitHub main `ff4bd5a`; локальный DevAgent checkout `7e2f036`.
