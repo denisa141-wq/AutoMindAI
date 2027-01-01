@@ -11,8 +11,10 @@ internal object LocalSpeechRecognition {
             runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
 
     fun create(context: Context): SpeechRecognizer? {
-        if (!isAvailable(context)) return null
-        return runCatching { SpeechRecognizer.createOnDeviceSpeechRecognizer(context.applicationContext) }
-            .getOrNull()
+        // Keep the API-26 app baseline; this factory exists only from Android 12.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !isAvailable(context)) return null
+        return runCatching {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(context.applicationContext)
+        }.getOrNull()
     }
 }
