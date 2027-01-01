@@ -659,6 +659,7 @@ docs/RUST_AGENT_PLATFORM_RU.md
 docs/SAM3D_MHR_INFERENCE.md
 docs/SELF_DEVELOPMENT_AUDIT_RU.md
 docs/SELF_EVOLUTION_ENGINE_RU.md
+docs/SELF_LEARNING_REALITY_AUDIT_2027-01-01_RU.md
 docs/SEMANTIC_MEMORY.md
 docs/SHARED_UI_DESIGN_SYSTEM.md
 docs/SKULL_REFERENCE_IMPORT_PLAN_RU.md
@@ -2736,6 +2737,7 @@ training_engine/continuous_learning.py
 training_engine/data/__init__.py
 training_engine/data/builder.py
 training_engine/data/dpo_builder.py
+training_engine/data/leakage.py
 training_engine/data/privacy.py
 training_engine/data/recorder.py
 training_engine/data/splitter.py
