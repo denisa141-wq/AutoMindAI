@@ -26,14 +26,14 @@
 | AM-020 | Tests | Держать root Python suite зелёным | P0 | Готова локально | PR #570 | Текущая ветка: 892 passed, 2 warnings, 128 subtests; GitHub CI ещё требуется |
 | AM-021 | Tests | Gateway unit suites | P1 | Готова | main | Chat 22/22, Memory 34/34, Speech 9/9; server/run_tests.py 65/65 |
 | AM-022 | Android | Устранить voice UI lint regressions и добавить legacy backup rules | P1 | На проверке | PR #570 | 141 warnings против 159 на main, 0 errors |
-| AM-023 | Android | Выполнить connectedDebugAndroidTest на совместимом runner | P0 | На проверке | PR #570 | Android 35 AVD загрузился в software mode, APK установлены; connected run медленный и пока без итогового результата |
+| AM-023 | Android | Выполнить connectedDebugAndroidTest на совместимом runner | P0 | Заблокирована | PR #570 | Google APIs AVD: manifest test passed, MainActivitySmokeTest status -1 из-за installPackageLI process stop; AOSP AVD: PackageManagerInternal.freeStorage NPE при установке; KVM недоступен |
 | AM-024 | Android | Установить APK и проверить голос/аватар на физическом устройстве | P0 | Заблокирована | — | Android device не подключён |
 | AM-025 | Chat | Проверить реальный upstream provider через Chat Gateway | P0 | Заблокирована | PR #570 | Нужны deployed gateway, TLS и credentials; не использовать dummy credentials как доказательство |
 | AM-026 | Backend | Развернуть Chat Gateway за TLS reverse proxy | P1 | Открыта | main | 22 unit tests и local dummy-config smoke test passed; production service/provider не запущен |
 | AM-027 | Integration | Сверить локальную MHR/Bevy ветку с актуальным main | P1 | Готова | integration/android-mhr3d-bevy-on-main-20270101 | После replay на актуальный main исходники совпали; единственный лишний файл — generated `.so`, оставлен вне Git по текущей CI policy; отдельный PR не нужен |
 | AM-028 | Android | Повторно выполнить unit tests, APK build и lint на Termalin | P0 | Готова | Termalin | 216 Android unit tests passed; assembleDebug successful; lint 150 warnings / 0 errors; APK zipalign/signature verified |
 
-| AM-029 | Voice | Добавить foreground background-voice service с безопасным mic handoff и уведомлением STOP | P0 | На проверке | PR #570 | Kotlin compile + 216 unit tests + 31 Android/chat/voice contract tests passed; connected instrumentation pending; live device audio E2E required |
+| AM-029 | Voice | Добавить foreground background-voice service с безопасным mic handoff и уведомлением STOP | P0 | На проверке | PR #570 | Kotlin compile + 216 unit tests + 31 Android/chat/voice contract tests passed; manifest instrumentation passed, MainActivitySmokeTest not green on software AVD; live device audio E2E required |
 
 ## Правила ведения
 

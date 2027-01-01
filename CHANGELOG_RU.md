@@ -10,7 +10,7 @@
 - Кодовый commit: 8f53451; актуальный origin/main (1cbaabd) объединён в PR branch commit 3027cb8 без конфликтов.
 - Проверки: Android 216/216 unit tests; assembleDebug и lintDebug успешны (0 lint errors, 150 warnings); root Python 892 passed + 128 subtests; Android/chat/voice contract subset 31 passed; Chat Gateway 22/22, Speech Gateway 9/9.
 - Debug APK: 35,017,542 bytes, SHA-256 84ccf89dde319862add4eca31347963cc66c1805747576cc00a1c24adf715abf; zipalign и Signature Scheme v2 подтверждены.
-- FILE_MANIFEST.txt обновлён и проверен. Connected instrumentation начат на software AVD, но результат ещё не подтверждён; live provider и физический audio E2E остаются вне локально подтверждённых проверок.
+- FILE_MANIFEST.txt обновлён и проверен. Instrumentation: манифестный тест прошёл на Google APIs AVD, но MainActivitySmokeTest не зелёный (status -1 после PackageManager installPackageLI process stop при параллельных Gradle installs); отдельный повтор тормозил на системных ANR. AOSP AVD без Google APIs загрузился, но отказал при установке APK с PackageManagerInternal.freeStorage NPE. KVM на Termalin отсутствует, TCG слишком медленный/нестабильный. Live provider и физический audio E2E остаются непроверенными.
 
 Записи отражают проверенные изменения. Непроверенные runtime функции отмечаются отдельно.
 

@@ -125,8 +125,8 @@
 - Debug APK: 35,017,542 bytes; SHA-256 84ccf89dde319862add4eca31347963cc66c1805747576cc00a1c24adf715abf; zipalign и APK Signature Scheme v2 verified.
 - Root Python suite: 892 passed, 2 warnings, 128 subtests; Android/chat/voice contract subset: 31 passed. Chat Gateway: 22/22; Speech Gateway: 9/9.
 - FILE_MANIFEST.txt regenerated and python tools/update_file_manifest.py --check passed.
-- connectedDebugAndroidTest запущен на Android 35 AVD без аппаратного ускорения. APK установлены; запуск тестов остаётся медленным/незавершённым на момент записи. Не считать connected instrumentation завершённым.
-- Результаты unit/build/manifest не заменяют реальный аудио E2E и физическое устройство. Live gateway/provider, микрофон, экран-off, voice interruption и lip-sync остаются непроверенными.
+- connectedDebugAndroidTest на Android 35 Google APIs AVD: BackgroundVoiceServiceManifestTest прошёл, MainActivitySmokeTest завершился status -1; лог фиксирует остановку процесса PackageManager во время параллельного installPackageLI. Изолированный повтор завис из-за системных ANR. На отдельном AOSP Android 15 AVD без Google APIs установка APK завершилась NPE в PackageManagerInternal.freeStorage(). KVM отсутствует, AVD работали в TCG. Connected instrumentation в локальной среде остаётся неподтверждённым.
+- Результаты unit/build/manifest не заменяют успешный MainActivitySmokeTest и реальный аудио E2E. Live gateway/provider, микрофон, экран-off, voice interruption и lip-sync остаются непроверенными.
 
 ## Следующие действия
 
