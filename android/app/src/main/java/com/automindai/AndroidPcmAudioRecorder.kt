@@ -26,6 +26,9 @@ internal class AndroidPcmAudioRecorder {
         internal fun isValidPcmChunkSize(size: Int): Boolean =
             size in 1..MAX_CHUNK_BYTES && size % 2 == 0
 
+        internal fun isSpeechLevel(rms: Int, threshold: Int): Boolean =
+            rms >= threshold && threshold in 1..32_767
+
         private const val READ_BUFFER_BYTES = 8 * 1024
     }
 
@@ -147,7 +150,7 @@ internal class AndroidPcmAudioRecorder {
                 }
                 val rms = if (samples == 0) 0 else kotlin.math.sqrt(squareSum / samples).toInt()
                 val now = SystemClock.elapsedRealtime()
-                if (rms >= speechThresholdRms) {
+                if (isSpeechLevel(rms, speechThresholdRms.coerceIn(1, 32_767))) {
                     speechDetected = true
                     lastSpeechAt = now
                 }
