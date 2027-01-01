@@ -10,9 +10,9 @@
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | На проверке | PR #570 | Android Keystore AES-GCM; codec tests passed |
 | AM-005 | Voice | Проверить микрофон → STT → AI → TTS → playback | P0 | Открыта | PR #570 / main | Unit/build tests есть; реальный audio E2E не выполнен |
 | AM-006 | Voice | Реальное потоковое TTS, cancellation и backpressure | P1 | Открыта | — | Qwen worker сейчас возвращает полную waveform до playback |
-| AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | На проверке | PR #570 | Static/unit tests passed; device UI runtime pending |
-| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Открыта | main | Компиляция подтверждена; физический GPU test отсутствует |
-| AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Открыта | — | Нужен STT/TTS/Avatar E2E |
+| AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | На проверке | fix/android-avatar-runtime-20270101 | 206 Android tests passed; 2D portrait подтверждён на emulator; физическое устройство ещё требуется |
+| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Заблокирована | fix/android-avatar-runtime-20270101 | Эмулятор MINIMAL (4 CPU, ~2.4 GB RAM) корректно оставляет 2D; нужен телефон достаточного класса для 3D GPU runtime |
+| AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | fix/android-avatar-runtime-20270101 | Qwen3-TTS WAV RMS mouth envelope подключён к 2D/3D; точный phoneme/viseme alignment и физический audio E2E ещё нужны |
 | AM-010 | Avatar | Проверить Bevy preview и общий state contract | P1 | Открыта | main | Bevy preview остаётся отдельным экспериментальным экраном |
 | AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main | P1 | Открыта | AutoMindAI-DevAgent | CMake/CTest 26/26 passed; local HEAD 7e2f036, GitHub main 009d58; требуется safe ancestry/content comparison |
 | AM-012 | DevAgent | Продолжить read-only Rust Evolution audit pipeline | P1 | Открыта | Issue #54 | Source mutation gated до trust/QA/approval |
@@ -31,7 +31,15 @@
 | AM-025 | Chat | Проверить реальный upstream provider через Chat Gateway | P0 | Заблокирована | PR #570 | Нужны deployed gateway, TLS и credentials; не использовать dummy credentials как доказательство |
 | AM-026 | Backend | Развернуть Chat Gateway за TLS reverse proxy | P1 | Открыта | main | 22 unit tests и local dummy-config smoke test passed; production service/provider не запущен |
 | AM-027 | Integration | Сверить локальную MHR/Bevy ветку с актуальным main | P1 | Готова | integration/android-mhr3d-bevy-on-main-20270101 | После replay на актуальный main исходники совпали; единственный лишний файл — generated `.so`, оставлен вне Git по текущей CI policy; отдельный PR не нужен |
-| AM-028 | Android | Повторно выполнить unit tests, APK build и lint на Termalin | P0 | Готова | Termalin | 172 Android tests passed; assembleDebug successful; lint 146 warnings / 0 errors |
+| AM-028 | Android | Повторно выполнить unit tests, APK build и lint на Termalin | P0 | Готова | fix/android-avatar-runtime-20270101 | 206 Android tests passed; assembleDebug successful; lint 159 warnings / 0 errors; avatar CTest 8/8 |
+
+## Дополнение 2027-01-01 — исправление аватара
+
+- Qwen3-TTS audio/wav: RIFF/WAVE PCM parser + 20 ms RMS envelope, sampled against MediaPlayer playback position.
+- Общий mouthOpen используется 2D portrait/Canvas и Filament MHR jaw shape_69; аудио callback остаётся локальным и не flood-ит relay.
+- MP3/OGG/Android TTS не имеют в этой ветке доступного PCM/phoneme timing и используют честный fallback.
+- Android Unit Tests: 206/206; avatar/viseme CTest: 8/8; assembleDebug и lintDebug successful; lint 0 errors / 159 warnings.
+- Emulator показал работающий 2D portrait. 3D не включался из-за аппаратного профиля MINIMAL; проверка на физическом устройстве остаётся заблокированной.
 
 ## Правила ведения
 

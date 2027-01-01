@@ -238,6 +238,7 @@ android/app/src/main/java/com/automindai/runtime/AndroidRuntimeProfileAdapter.kt
 android/app/src/main/java/com/automindai/runtime/AndroidRuntimeWorkloadController.kt
 android/app/src/main/java/com/automindai/security/AndroidFileIntegrityStore.kt
 android/app/src/main/java/com/automindai/security/AndroidKeystoreManifestAuthenticator.kt
+android/app/src/main/java/com/automindai/speech/PcmWavEnvelope.kt
 android/app/src/main/java/com/automindai/speech/Qwen3TtsPlayback.kt
 android/app/src/main/java/com/automindai/speech/SpeechEngineGateway.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageActivity.kt
@@ -295,6 +296,7 @@ android/app/src/test/java/com/automindai/runtime/AndroidHardwareTelemetryTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeProfileAdapterTest.kt
 android/app/src/test/java/com/automindai/runtime/AndroidRuntimeWorkloadControllerTest.kt
 android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.kt
+android/app/src/test/java/com/automindai/speech/PcmWavEnvelopeTest.kt
 android/app/src/test/java/com/automindai/speech/SpeechEngineGatewayTest.kt
 android/app/src/test/java/com/automindai/storage/PhoneStorageBackupCoordinatorTest.kt
 android/build.gradle.kts

@@ -2,6 +2,19 @@
 
 Записи отражают проверенные изменения. Непроверенные runtime функции отмечаются отдельно.
 
+
+## 2027-01-01 — Android avatar PCM mouth envelope
+
+- Рабочая ветка создана от актуального origin/main 1cbaabd: fix/android-avatar-runtime-20270101. Историческая ветка и .bak резервные файлы сохранены.
+- Добавлен ограниченный RIFF/WAVE PCM RMS parser (8/16/24/32-bit PCM и float32, проверка размера/чанков/частоты/каналов, окно 20 мс).
+- Qwen3-TTS WAV playback теперь связывает MediaPlayer.currentPosition с RMS envelope; общая амплитуда управляет 2D mouth и MHR shape_69. Audio-rate callbacks обновляют только локальные renderers.
+- MP3/OGG и Android TextToSpeech оставлены с fallback анимацией. RMS не объявляется phoneme/viseme lip-sync.
+- Android unit tests: 206 passed, 0 failures/errors/skipped; PcmWavEnvelopeTest: 5 passed.
+- Avatar/viseme CTest: 8/8 passed; assembleDebug и lintDebug: BUILD SUCCESSFUL; lint: 159 warnings, 0 errors.
+- Emulator install/launch и 2D portrait display подтверждены. Эмулятор сообщает MINIMAL hardware profile, поэтому Filament 3D корректно не допускается; физический 3D GPU test не выполнен.
+- Локальный clean debug APK: 34,806,526 bytes; SHA-256 8de890439682a39ec5f16ebd1048b22a1fe070e4d34d52cc2fcc232224c97054. APK Signature v2 и zipalign verified; generated Bevy .so не включён, потому что Cargo недоступен на build host. Не является production release.
+- Commit и PR фиксируются после фактического сохранения/push; force push и destructive sync не выполнялись.
+
 ## 2027-01-01 — Termalin повторная проверка Android и аудит MHR/Bevy ветки
 - Проверена актуальная GitHub main: `145621291cc6023e3d6ff956c79f3822ad2f0271`.
 - Локальная ветка `integration/android-mhr3d-bevy-on-main-20270101` была на 42 commits позади и на 3 commits впереди. После безопасного replay на актуальный main исходные изменения уже присутствовали в main; новый code PR не создавался.

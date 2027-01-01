@@ -140,8 +140,12 @@ class AvatarPortraitView @JvmOverloads constructor(
                 "ee", "ih", "l", "th" -> 2
                 "aa", "oh", "ou" -> 3
                 else -> {
-                    val mouthOpen = AvatarPresentationPolicy.speechMouthOpen(elapsed, speaking = true)
-                    (mouthOpen * (FRAME_COUNT - 1) / 0.5f).toInt().coerceIn(0, FRAME_COUNT - 1)
+                    val mouthOpen = if (presentationState.speechEnvelopeAvailable) {
+                        presentationState.mouthOpen
+                    } else {
+                        AvatarPresentationPolicy.speechMouthOpen(elapsed, speaking = true)
+                    }
+                    (mouthOpen * (FRAME_COUNT - 1)).toInt().coerceIn(0, FRAME_COUNT - 1)
                 }
             }
             speakingSource.set(frame * frameWidth, 0, (frame + 1) * frameWidth, strip.height)

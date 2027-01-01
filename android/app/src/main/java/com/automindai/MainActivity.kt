@@ -116,6 +116,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var manualAvatar3D: Boolean? = null
     private var avatar3DRequestedAsset: String? = null
     private var avatar3DLoadError: String = ""
+    // The PCM envelope is a shared renderer input, updated locally at audio cadence.
+    // It is never broadcast as avatar state and is not mistaken for phoneme timing.
+    private var avatarActivityState: String = "idle"
+    private var avatarSpeechEnvelopeAvailable: Boolean = false
+    private var avatarSpeechMouthOpen: Float = 0f
     private var qwenStatusView: TextView? = null
     private var qwenDownloadButton: Button? = null
     private var fasterWhisperButton: Button? = null
@@ -1122,7 +1127,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun avatarModeDescription(): String {
         if (activeAvatar3D && avatar3DReady) {
             val model = avatar3DRequestedAsset?.substringAfterLast('/') ?: "MHR"
-            return "3D MHR активен • $model • 126 костей • тестовый morph челюсти"
+            return "3D MHR активен • $model • 126 костей • jaw shape_69"
         }
         val mode = avatar2DModeName()
         if (avatar3DLoadError.isNotBlank()) {
@@ -1161,10 +1166,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         avatarPresentationStatus?.text = message.take(160)
     }
 
-    private fun publishAvatarState(activity: String) {
-        val safeActivity = AvatarPortraitMotion.normalizeActivity(activity)
-        val faceState = AvatarPresentationState.fromEmotion(
-            activity = safeActivity,
+    private fun buildAvatarFaceState(activity: String): AvatarPresentationState =
+        AvatarPresentationState.fromEmotion(
+            activity = activity,
             joy = lastMoodState.joy,
             sadness = lastMoodState.sadness,
             surprise = lastMoodState.surprise,
@@ -1174,17 +1178,54 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             motivation = lastMoodState.motivation,
             curiosity = lastMoodState.curiosity,
             // A small, bounded thinking gaze; listening/speaking remain camera-facing.
-            gazeX = if (safeActivity == "thinking") -0.16f else 0f,
-            gazeY = if (safeActivity == "thinking") -0.10f else 0f
+            gazeX = if (activity == "thinking") -0.16f else 0f,
+            gazeY = if (activity == "thinking") -0.10f else 0f,
+            mouthOpen = if (activity == "speaking" && avatarSpeechEnvelopeAvailable) {
+                avatarSpeechMouthOpen
+            } else 0f,
+            speechEnvelopeAvailable = activity == "speaking" && avatarSpeechEnvelopeAvailable
         )
+
+    /** Refreshes local 2D/3D views only; audio-rate updates must not flood the relay. */
+    private fun refreshAvatarFacePresentation() {
+        val faceState = buildAvatarFaceState(avatarActivityState)
         avatarPortraitView?.setPresentationState(faceState)
         mhrAvatar3DView?.setPresentationState(faceState)
+    }
+
+    private fun setAvatarSpeechEnvelopeAvailable(available: Boolean) {
+        avatarSpeechEnvelopeAvailable = available
+        if (!available) avatarSpeechMouthOpen = 0f
+        refreshAvatarFacePresentation()
+        if (avatarActivityState == "speaking") {
+            avatarPresentationStatus?.text = if (available) {
+                "Аватар: движение рта по RMS текущего PCM-аудио; фонемная viseme-синхронизация не подключена"
+            } else {
+                "Аватар: приблизительная анимация речи; источник PCM-амплитуды недоступен"
+            }
+        }
+    }
+
+    private fun updateAvatarSpeechAmplitude(value: Float) {
+        if (avatarActivityState != "speaking") return
+        avatarSpeechMouthOpen = if (value.isFinite()) value.coerceIn(0f, 1f) else 0f
+        refreshAvatarFacePresentation()
+    }
+
+    private fun publishAvatarState(activity: String) {
+        val safeActivity = AvatarPortraitMotion.normalizeActivity(activity)
+        avatarActivityState = safeActivity
+        if (safeActivity != "speaking") {
+            avatarSpeechEnvelopeAvailable = false
+            avatarSpeechMouthOpen = 0f
+        }
+        refreshAvatarFacePresentation()
         val mode = if (activeAvatar3D) "3D MHR" else avatar2DModeName()
         avatarPresentationStatus?.text = when (safeActivity) {
-            "speaking" -> if (activeAvatar3D) {
-                "$mode: тестовое движение челюсти; точная синхронизация губ не подключена"
+            "speaking" -> if (avatarSpeechEnvelopeAvailable) {
+                "$mode: движение рта по PCM-аудио; без точной фонемной синхронизации"
             } else {
-                "$mode: локальная анимация рта"
+                "$mode: приблизительная анимация рта; аудио-envelope недоступен"
             }
             "listening" -> "$mode • слушаю"
             "thinking" -> "$mode • анализирую запрос"
@@ -1608,6 +1649,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     onVoiceAssistantPlaybackFinished()
                 },
                 onFailure = {
+                    setAvatarSpeechEnvelopeAvailable(false)
                     if (ttsReady && tts != null) {
                         voiceOutput.speak(text)
                     } else {
@@ -1615,6 +1657,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         setAvatarSubsystemError("Аватар доступен; синтез речи не настроен.")
                         onVoiceAssistantPlaybackFinished()
                     }
+                },
+                onAmplitudeAvailability = { available ->
+                    setAvatarSpeechEnvelopeAvailable(available)
+                },
+                onAmplitude = { amplitude ->
+                    updateAvatarSpeechAmplitude(amplitude)
                 }
             )
         } else if (ttsReady && tts != null) {

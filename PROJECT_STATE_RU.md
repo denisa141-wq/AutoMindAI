@@ -1,6 +1,6 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-01 по фактическим проверкам GitHub и Termalin. Статусы сборки не означают, что приложение проверено на физическом Android.
+Обновлено: 2027-01-01 по фактическим проверкам GitHub, Termalin и Android Emulator. Эмулятор не заменяет физическое устройство.
 
 ## GitHub
 
@@ -51,6 +51,17 @@
 - Signature v2 и zipalign проверены; artifact registry помечает точный head PR #570 как current/validated.
 - Это debug candidate, не production release.
 
+### Проверка и исправление 2D/3D аватара — 2027-01-01
+
+- Основа: свежий origin/main 1cbaabd; рабочая ветка fix/android-avatar-runtime-20270101. Старый checkout и его резервные .bak файлы не перезаписывались.
+- Исправлен пробел audio → avatar: для Qwen3-TTS ответа в audio/wav разбирается RIFF/WAVE PCM и считается RMS в окнах 20 мс. По позиции MediaPlayer амплитуда обновляет общий mouthOpen для 2D speaking strip/Canvas и MHR jaw shape_69 (coefficient 24).
+- PCM callback обновляет только локальные renderers, а не avatar relay. MP3/OGG и системный Android TTS остаются на приблизительной анимации.
+- Это audio-energy mouth movement, не phoneme/viseme alignment. Реальные viseme timestamps и точная синхронизация артикуляции ещё не реализованы.
+- Проверки: Android unit tests 206/206 passed; :app:assembleDebug BUILD SUCCESSFUL; :app:lintDebug BUILD SUCCESSFUL (0 errors, 159 warnings); avatar/viseme CTest 8/8 passed; git diff --check passed.
+- Эмулятор: APK установлен, MainActivity запущена, на экране подтверждён 2D-портрет. Профиль эмулятора MINIMAL (4 CPU, около 2.4 GB RAM), поэтому runtime policy корректно не допускает Filament 3D. Визуальный 3D/GPU тест на устройстве достаточного класса остаётся открытым.
+- Debug APK после чистой сборки: 34,806,526 bytes; SHA-256 8de890439682a39ec5f16ebd1048b22a1fe070e4d34d52cc2fcc232224c97054. Это локальный debug candidate, не release. Generated Bevy .so не включён, поскольку Rust/Cargo недоступен на build host; экспериментальный Bevy preview отдельно от основного Filament path.
+- На момент обновления docs исправления ещё не были закоммичены/отправлены в GitHub; commit/PR записать после фактического push.
+
 ## Chat и AI providers
 
 - Android сохраняет локальный inference как первый маршрут.
@@ -68,7 +79,7 @@
 - Qwen3-TTS worker сейчас генерирует полную waveform до начала playback; это не true streaming.
 - Android voice UI strings и backup rules исправляются в PR #570.
 - 2D portrait fallback, Filament MHR renderer и Bevy AArch64 preview присутствуют.
-- GPU rendering, микрофон, реальный audio E2E, lip-sync и UE5 companion не проверены на физическом устройстве.
+- Qwen3-TTS WAV PCM RMS mouth envelope теперь подключён к 2D/Filament jaw state; MP3/OGG/Android TTS используют fallback. Точный phoneme/viseme lip-sync, реальный audio E2E и GPU rendering на физическом устройстве не подтверждены.
 - Bevy preview остаётся отдельным экспериментальным экраном, основной 3D путь — Filament.
 
 ## Backend и gateway tests

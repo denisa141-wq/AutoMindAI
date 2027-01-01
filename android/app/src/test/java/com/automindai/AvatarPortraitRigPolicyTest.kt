@@ -53,4 +53,13 @@ class AvatarPortraitRigPolicyTest {
         assertEquals(1f, AvatarPortraitRigPolicy.smile(state(joy = 1.5f)), 0.0001f)
         assertEquals(0.7f, AvatarPortraitRigPolicy.frown(state(sadness = 0.7f)), 0.0001f)
     }
+    @Test
+    fun measuredAudioEnvelopeDrivesExpressivePortraitMouth() {
+        val measured = state(activity = "speaking").copy(
+            mouthOpen = 0.67f,
+            speechEnvelopeAvailable = true
+        )
+        assertEquals(0.67f, AvatarPortraitRigPolicy.mouthOpen(measured, 1_000L), 0.0001f)
+    }
+
 }

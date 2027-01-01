@@ -66,6 +66,8 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     private long speakingStartedNanos;
     private long activityStartedNanos;
     private float[] expressionCoefficients = new float[AvatarPresentationState.MHR_EXPRESSION_COUNT];
+    private float mouthOpen;
+    private boolean speechEnvelopeAvailable;
     private float blink;
     private boolean frameScheduled;
     private boolean failed;
@@ -209,6 +211,8 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         );
         blink = normalized.getBlink();
         viseme = normalized.getViseme();
+        mouthOpen = normalized.getMouthOpen();
+        speechEnvelopeAvailable = normalized.getSpeechEnvelopeAvailable();
         scheduleFrame();
     }
 
@@ -468,6 +472,14 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         return validCount > 0;
     }
 
+    private boolean presentationSpeechEnvelopeAvailable() {
+        return speechEnvelopeAvailable && "rest".equals(viseme) && speaking;
+    }
+
+    private float currentMouthOpen() {
+        return Math.max(0.0f, Math.min(1.0f, mouthOpen));
+    }
+
     private void updateFaceMorphs(long frameTimeNanos) {
         if (morphWeights == null || morphWeights.length <= JAW_OPEN_MORPH_INDEX) return;
         // Bevy and Filament share coefficient i -> shape_(45+i), preserving
@@ -479,9 +491,11 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         }
         long speechElapsedMs = speakingStartedNanos == 0L ? 0L :
                 Math.max(0L, (frameTimeNanos - speakingStartedNanos) / 1_000_000L);
-        morphWeights[JAW_OPEN_MORPH_INDEX] = "rest".equals(viseme)
-                ? AvatarPresentationPolicy.speechMouthOpen(speechElapsedMs, speaking)
-                : expressionCoefficients[AvatarPresentationState.MHR_JAW_COEFFICIENT];
+        morphWeights[JAW_OPEN_MORPH_INDEX] = presentationSpeechEnvelopeAvailable()
+                ? currentMouthOpen()
+                : ("rest".equals(viseme)
+                    ? AvatarPresentationPolicy.speechMouthOpen(speechElapsedMs, speaking)
+                    : expressionCoefficients[AvatarPresentationState.MHR_JAW_COEFFICIENT]);
         long activityElapsedMs = activityStartedNanos == 0L ? 0L :
                 Math.max(0L, (frameTimeNanos - activityStartedNanos) / 1_000_000L);
         float blinkWeight = Math.max(blink, AvatarPresentationPolicy.blinkAt(activityElapsedMs));

@@ -30,10 +30,11 @@ object AvatarPortraitRigPolicy {
             "ee", "ih", "l", "th" -> 0.18f
             "oh" -> 0.58f
             "ou" -> 0.42f
-            else -> if (safe.activity == "speaking") {
-                AvatarPresentationPolicy.speechMouthOpen(elapsedMs, speaking = true)
-            } else {
-                safe.surprise * 0.20f
+            else -> when {
+                safe.speechEnvelopeAvailable -> safe.mouthOpen
+                safe.activity == "speaking" ->
+                    AvatarPresentationPolicy.speechMouthOpen(elapsedMs, speaking = true)
+                else -> safe.surprise * 0.20f
             }
         }
         return max(safe.mouthOpen, visemeOpening).coerceIn(0f, 1f)
