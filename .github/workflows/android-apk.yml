@@ -68,7 +68,7 @@ jobs:
 
       - name: Build optional Bevy MHR Android native library
         run: |
-          cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --release --lib
+          cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --manifest-path tools/bevy-mhr-preview/Cargo.toml --release --lib
           test -s android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so
           sha256sum android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so
 
