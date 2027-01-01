@@ -23,7 +23,7 @@
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | — | Нужны доступные backend services |
 | AM-016 | Integration | Согласовать версии Android, Speech, Memory, Avatar Relay и DevAgent contracts | P1 | Открыта | — | После runtime проверки сервисов |
 | AM-017 | GitHub | Дождаться CI PR #539 и закрыть найденные regressions | P0 | На проверке | PR #539 | Android APK, instrumentation, avatar contract, Qt и MHR jobs в очереди; не сливать до зелёных checks |
-| AM-018 | Server | Сохранить резервные копии и не терять незакоммиченные изменения | P0 | В работе | Termalin recovery-snapshots | Snapshot patch/archive созданы; исходные рабочие деревья не очищены |
+| AM-018 | Server | Сохранить резервные копии и не терять незакоммиченные изменения | P0 | На проверке | Termalin recovery-snapshots | 3 git bundle прошли verify, patch/archive сохранены; daily backup draft ожидает подтверждения владельца |
 | AM-019 | Docs | Добавить актуальные PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | На проверке | PR #547 | Документационные файлы добавлены; ждут CI/review |
 | AM-020 | Tests | Выполнить основной Python suite на чистом main worktree | P1 | Готова | main ff4bd5a | 865 passed, 1 warning, 128 subtests passed |
 | AM-021 | Tests | Выполнить Memory/Speech Gateway unit suites | P1 | Готова | main ff4bd5a | Memory 34/34, Speech 9/9 passed; runtime integration остаётся открытой |
