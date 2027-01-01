@@ -28,3 +28,10 @@
 - Для legacy backup configuration добавлен fullBackupContent с исключением root, files, databases, shared preferences и external storage. Современные dataExtractionRules сохранены; allowBackup остаётся false.
 - Изменения перенесены только из безопасной части старого PR #560; устаревшие MainActivity, automotive-specific prompt и откат chat/history не переносились.
 - Проверки: avatar/resource/network-pairing contract tests — 25/25 passed; manifest check и git diff --check — passed.
+
+## 2027-01-01 — итоговая локальная Android-сборка интеграционного кандидата
+- На свежей базе main, объединяющей voice/chat/history, WebSocket auth, Android resources и backup exclusions, прошли 208 Android unit tests (0 failures/errors/skipped).
+- :app:assembleDebug, :app:assembleDebugAndroidTest и :app:lintDebug завершились успешно; lint: 154 warnings, 0 errors/fatal.
+- Debug APK: 34 814 575 байт; SHA-256 07b5997fddb35806960d48d29bee91fba6e95ddac9b3f9d1fa4979c8ae3f4945; APK v2 signature verified. AndroidTest APK упакован.
+- FILE_MANIFEST check и git diff --check прошли.
+- Connected instrumentation и физическое устройство не проверены; артефакт остаётся debug APK, не release.

@@ -41,3 +41,14 @@
 - Поднять/подтвердить постоянный HTTPS runtime для Speech/Memory/Chat Gateway, настроить secrets вне Git, PostgreSQL/Qdrant persistence, monitoring, restart и backup/restore.
 - Не считать APK выпускным/release без проверенной подписи, установки и smoke на устройстве.
 - Автомобильную диагностику пока не разрабатывать.
+
+## Дополнительная проверка объединённого Android-кандидата
+
+На свежем дереве main + voice/chat/history + WSS auth + Android resource/backup hardening выполнен полный локальный Android build:
+- Android unit tests: 208 passed, failures/errors/skipped — 0.
+- Gradle :app:assembleDebug — SUCCESS; :app:assembleDebugAndroidTest — SUCCESS; :app:lintDebug — SUCCESS.
+- Lint: 154 Warning, 0 Error/Fatal.
+- FILE_MANIFEST check и git diff --check — SUCCESS.
+- Debug APK: 34 814 575 байт; SHA-256: 07b5997fddb35806960d48d29bee91fba6e95ddac9b3f9d1fa4979c8ae3f4945.
+- APK Signature Scheme v2 verified; debug signer certificate SHA-256: 4628d6f379a363d37eeea2bc8526efafa86f6de12b7fc2087b764ec8b36848b9.
+- AndroidTest APK успешно собран (626 971 байт). Connected instrumentation не запускался; debug APK не является release APK.

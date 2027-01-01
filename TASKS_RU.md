@@ -4,8 +4,8 @@
 
 | ID | Направление | Задача | Приоритет | Статус | Критерий завершения / следующий шаг |
 |---|---|---|---|---|---|
-| AM-001 | APK / Android | Интегрировать voice, general chat, history и WSS auth поверх актуального main | P0 | В работе | Новый branch/PR от main d736704; 208 unit tests и 16 avatar contract tests прошли локально; повторить APK/instrumentation и GitHub CI на опубликованном head |
-| AM-002 | APK | Собрать воспроизводимый debug/release APK | P0 | Частично готова | Debug APK и AndroidTest APK собраны на #558, подпись v2 проверена; требуется финальная сборка на итоговом head, connected instrumentation и физическое устройство |
+| AM-001 | APK / Android | Интегрировать voice, general chat, history и WSS auth поверх актуального main | P0 | Локальная сборка пройдена; ждёт GitHub CI/instrumentation | 208 unit tests; assembleDebug, assembleDebugAndroidTest, lintDebug; 154 lint warnings, 0 errors; точный APK SHA-256 записан в PROJECT_STATE; остались GitHub Actions и connected-device acceptance |
+| AM-002 | APK | Собрать воспроизводимый debug/release APK | P0 | Debug APK готов на локальном integration head | Debug APK 34 814 575 байт, v2 signature verified; требуется принять GitHub CI, запустить connected instrumentation и проверить установку/voice на физическом устройстве; release signing отдельно |
 | AM-003 | Chat | Текстовый общий AI chat и история | P0 | В работе | Shared general prompt и SQLite history в интеграционной ветке; проверить live provider, восстановление истории и Chat Gateway endpoint на устройстве |
 | AM-004 | Voice | Сквозной микрофон → STT → AI → TTS → playback | P0 | В работе | Код Android STT/TTS fallback есть; нужны production HTTPS Speech Gateway, credentials/models и успешная проверка физического микрофона/динамика |
 | AM-005 | Avatar | Согласовать 2D/3D avatar state и renderer lifecycle | P1 | На проверке | 16/16 Python avatar contract tests; нужен visual/device/GPU smoke |
