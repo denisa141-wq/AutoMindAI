@@ -190,6 +190,7 @@ android/app/src/main/java/com/automindai/AvatarPortraitRigPolicy.kt
 android/app/src/main/java/com/automindai/AvatarPortraitView.kt
 android/app/src/main/java/com/automindai/AvatarRelayClient.kt
 android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt
+android/app/src/main/java/com/automindai/MicrophoneReleaseBarrier.kt
 android/app/src/main/java/com/automindai/BevyAvatarActivity.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
@@ -269,6 +270,7 @@ android/app/src/test/java/com/automindai/AvatarPortraitMotionTest.kt
 android/app/src/test/java/com/automindai/AvatarPortraitRigPolicyTest.kt
 android/app/src/test/java/com/automindai/AvatarRelayClientTest.kt
 android/app/src/test/java/com/automindai/BackgroundVoiceProviderPolicyTest.kt
+android/app/src/test/java/com/automindai/MicrophoneReleaseBarrierTest.kt
 android/app/src/test/java/com/automindai/CaptureStopCallbacksTest.kt
 android/app/src/test/java/com/automindai/ChatSocketClientTest.kt
 android/app/src/test/java/com/automindai/ConversationMoodAnalyzerTest.kt

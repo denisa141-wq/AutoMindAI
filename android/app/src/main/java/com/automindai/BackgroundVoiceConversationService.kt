@@ -64,9 +64,22 @@ class BackgroundVoiceConversationService : Service() {
     private var recognitionFailures = 0
     private var gatewayFailureCount = 0
     private var forceGatewayStt = false
+    private var recognizerListening = false
     @Volatile private var stopPending = false
     @Volatile private var serviceDestroying = false
-    private val stopCompletionCallbacks = mutableListOf<() -> Unit>()
+    private var stopBarrier: MicrophoneReleaseBarrier? = null
+    private val stopCompletionCallbacks = mutableListOf<(Boolean) -> Unit>()
+
+    private val recognizerReleaseTimeout = Runnable {
+        val barrier = stopBarrier
+        if (!stopPending || barrier == null || barrier.isSpeechRecognizerReleased()) return@Runnable
+        runCatching { recognizer?.destroy() }
+        recognizer = null
+        recognizerListening = false
+        barrier.markSpeechRecognizerReleaseUnconfirmed()
+        saveStatus("Android SpeechRecognizer не подтвердил освобождение микрофона; новый захват заблокирован.")
+        completeStopIfReady()
+    }
 
     private val restartRecognition = Runnable { startRecognition() }
 
@@ -82,8 +95,10 @@ class BackgroundVoiceConversationService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 val receiver = stopResultReceiver(intent)
-                stopSession {
-                    runCatching { receiver?.send(RESULT_MICROPHONE_RELEASED, Bundle()) }
+                stopSession { released ->
+                    val resultCode = if (released) RESULT_MICROPHONE_RELEASED
+                        else RESULT_MICROPHONE_RELEASE_FAILED
+                    runCatching { receiver?.send(resultCode, Bundle()) }
                     stopSelfResult(startId)
                 }
                 return START_NOT_STICKY
@@ -91,7 +106,7 @@ class BackgroundVoiceConversationService : Service() {
             ACTION_START -> {
                 if (stopPending) {
                     saveStatus("Завершаю предыдущий микрофонный сеанс. Повторите запуск после остановки.")
-                    stopCompletionCallbacks += { stopSelfResult(startId) }
+                    stopCompletionCallbacks += { _ -> stopSelfResult(startId) }
                     return START_NOT_STICKY
                 }
             }
@@ -198,6 +213,7 @@ class BackgroundVoiceConversationService : Service() {
             recognizer = SpeechRecognizer.createSpeechRecognizer(applicationContext).also {
                 it.setRecognitionListener(recognitionListener)
             }
+            recognizerListening = false
             forceGatewayStt = false
             recognitionFailures = 0
         }.onFailure {
@@ -208,7 +224,7 @@ class BackgroundVoiceConversationService : Service() {
                 scheduleRecognitionRestart(300L)
             } else {
                 saveStatus("Не удалось создать системный распознаватель речи: ${it.message}")
-                stopSession { stopSelf() }
+                stopSession { _ -> stopSelf() }
             }
         }
     }
@@ -220,11 +236,20 @@ class BackgroundVoiceConversationService : Service() {
         override fun onBeginningOfSpeech() = Unit
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
-        override fun onEndOfSpeech() = Unit
+        override fun onEndOfSpeech() {
+            // Input capture has ended; Android may still decode results, but no
+            // active recognition recording should retain microphone ownership.
+            recognizerListening = false
+        }
         override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
         override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
 
         override fun onError(error: Int) {
+            recognizerListening = false
+            if (stopPending) {
+                acknowledgeSpeechRecognizerStopped()
+                return
+            }
             if (!active || awaitingReply) return
             if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                 saveStatus("Android отозвал разрешение на микрофон. Голосовой режим остановлен.")
@@ -267,6 +292,11 @@ class BackgroundVoiceConversationService : Service() {
         }
 
         override fun onResults(results: android.os.Bundle?) {
+            recognizerListening = false
+            if (stopPending) {
+                acknowledgeSpeechRecognizerStopped()
+                return
+            }
             if (!active || awaitingReply) return
             val recognized = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -458,8 +488,13 @@ class BackgroundVoiceConversationService : Service() {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите")
         }
-        runCatching { speechRecognizer.startListening(request) }
-            .onFailure { scheduleRecognitionRestart(1_000L) }
+        runCatching {
+            recognizerListening = true
+            speechRecognizer.startListening(request)
+        }.onFailure {
+            recognizerListening = false
+            scheduleRecognitionRestart(1_000L)
+        }
     }
 
     private fun speechGatewayConfig(): Pair<String, String>? {
@@ -617,16 +652,18 @@ class BackgroundVoiceConversationService : Service() {
     }
 
     /**
-     * Stops recognition and playback, then confirms microphone ownership has
-     * been released. The callback runs only after AudioRecord.release().
+     * Stop all microphone clients before allowing another capture to start.
+     * Android SpeechRecognizer has no synchronous release API: when actively
+     * listening, wait for its cancellation callback. If it does not confirm
+     * within a bounded timeout, fail closed and reject microphone handoff.
      */
-    private fun stopSession(onStopped: () -> Unit = {}) {
+    private fun stopSession(onStopped: (Boolean) -> Unit = { _ -> }) {
         if (stopPending) {
             stopCompletionCallbacks += onStopped
             return
         }
         if (!active && !runningInstance) {
-            onStopped()
+            onStopped(true)
             return
         }
 
@@ -635,11 +672,28 @@ class BackgroundVoiceConversationService : Service() {
         active = false
         awaitingReply = false
         main.removeCallbacks(restartRecognition)
-        recognizer?.let {
-            runCatching { it.cancel() }
-            runCatching { it.destroy() }
+
+        val waitForRecognizer = recognizer != null && recognizerListening
+        val barrier = MicrophoneReleaseBarrier(
+            expectsSpeechRecognizer = waitForRecognizer,
+            expectsAudioRecord = gatewayRecorder.isRecording()
+        )
+        stopBarrier = barrier
+
+        if (waitForRecognizer) {
+            main.postDelayed(recognizerReleaseTimeout, RECOGNIZER_RELEASE_TIMEOUT_MS)
+            runCatching { recognizer?.cancel() }.onFailure {
+                runCatching { recognizer?.destroy() }
+                recognizer = null
+                recognizerListening = false
+                barrier.markSpeechRecognizerReleaseUnconfirmed()
+            }
+        } else {
+            runCatching { recognizer?.destroy() }
+            recognizer = null
+            recognizerListening = false
         }
-        recognizer = null
+
         qwenTts.stop()
         runCatching { androidTts?.stop() }
         pendingSpeech = null
@@ -647,17 +701,40 @@ class BackgroundVoiceConversationService : Service() {
         gatewayRecorder.cancel {
             main.post {
                 gatewayCaptureActive = false
-                runningInstance = false
-                getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
-                    .putBoolean(KEY_ACTIVE, false)
-                    .apply()
-                if (!serviceDestroying) stopForeground(STOP_FOREGROUND_REMOVE)
-                stopPending = false
-                val callbacks = stopCompletionCallbacks.toList()
-                stopCompletionCallbacks.clear()
-                callbacks.forEach { callback -> runCatching { callback() } }
+                barrier.markAudioRecordReleased()
+                completeStopIfReady()
             }
         }
+    }
+
+    /** Called only by the SpeechRecognizer cancellation/result callback. */
+    private fun acknowledgeSpeechRecognizerStopped() {
+        val barrier = stopBarrier ?: return
+        if (!stopPending || barrier.isSpeechRecognizerReleased()) return
+        main.removeCallbacks(recognizerReleaseTimeout)
+        runCatching { recognizer?.destroy() }
+        recognizer = null
+        recognizerListening = false
+        barrier.markSpeechRecognizerReleased()
+        completeStopIfReady()
+    }
+
+    private fun completeStopIfReady() {
+        val barrier = stopBarrier ?: return
+        if (!stopPending || !barrier.isReady()) return
+
+        main.removeCallbacks(recognizerReleaseTimeout)
+        val microphoneReleaseConfirmed = barrier.isReleaseConfirmed()
+        runningInstance = false
+        getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_ACTIVE, false)
+            .apply()
+        if (!serviceDestroying) stopForeground(STOP_FOREGROUND_REMOVE)
+        stopPending = false
+        stopBarrier = null
+        val callbacks = stopCompletionCallbacks.toList()
+        stopCompletionCallbacks.clear()
+        callbacks.forEach { callback -> runCatching { callback(microphoneReleaseConfirmed) } }
     }
 
     private fun createNotificationChannel() {
@@ -739,6 +816,7 @@ class BackgroundVoiceConversationService : Service() {
         const val ACTION_STOP = "com.automindai.action.BACKGROUND_VOICE_STOP"
         const val EXTRA_STOP_RECEIVER = "com.automindai.extra.BACKGROUND_VOICE_STOP_RECEIVER"
         const val RESULT_MICROPHONE_RELEASED = 1
+        const val RESULT_MICROPHONE_RELEASE_FAILED = 2
         const val PREFERENCES = "background_voice_state"
         const val KEY_ACTIVE = "active"
         const val KEY_LAST_STATUS = "last_status"
@@ -750,6 +828,7 @@ class BackgroundVoiceConversationService : Service() {
         private const val TTS_UTTERANCE_ID = "automindai_background_voice_response"
         private const val MAX_RECOGNITION_FAILURES = 8
         private const val MAX_GATEWAY_FAILURES = 5
+        private const val RECOGNIZER_RELEASE_TIMEOUT_MS = 2_500L
         private const val SPEECH_RMS_THRESHOLD = 500
         private const val TRAILING_SILENCE_BYTES = 48_000
         @Volatile private var runningInstance = false
