@@ -179,6 +179,13 @@ if(AUTOMINDAI_BUILD_TESTS)
 
     add_executable(automindai_restricted_process_executor_tests tests/restricted_process_executor_tests.cpp)
     target_link_libraries(automindai_restricted_process_executor_tests PRIVATE automindai_core)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(automindai_executor_test_helper tests/executor_test_helper.cpp)
+        add_dependencies(automindai_restricted_process_executor_tests automindai_executor_test_helper)
+        target_compile_definitions(automindai_restricted_process_executor_tests PRIVATE
+            AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH="$<TARGET_FILE:automindai_executor_test_helper>"
+        )
+    endif()
     add_test(NAME automindai_restricted_process_executor_tests COMMAND automindai_restricted_process_executor_tests)
     set_tests_properties(automindai_restricted_process_executor_tests PROPERTIES SKIP_RETURN_CODE 77)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
