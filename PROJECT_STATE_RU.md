@@ -53,6 +53,8 @@
 
 ### Проверка и исправление 2D/3D аватара — 2027-01-01
 
+- Повторная регрессия GitHub PR #574 выявила устаревший Python source-contract: он требовал прежнюю строку «тестовый morph челюсти» после перехода на jaw shape_69. Исправлен тест на текущую подпись и явное предупреждение, что точная фонемная/viseme синхронизация не заявляется.
+
 - Основа: свежий origin/main 1cbaabd; рабочая ветка fix/android-avatar-runtime-20270101. Старый checkout и его резервные .bak файлы не перезаписывались.
 - Исправлен пробел audio → avatar: для Qwen3-TTS ответа в audio/wav разбирается RIFF/WAVE PCM и считается RMS в окнах 20 мс. По позиции MediaPlayer амплитуда обновляет общий mouthOpen для 2D speaking strip/Canvas и MHR jaw shape_69 (coefficient 24).
 - PCM callback обновляет только локальные renderers, а не avatar relay. MP3/OGG и системный Android TTS остаются на приблизительной анимации.
