@@ -27,6 +27,7 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     private var player: MediaPlayer? = null
     private var audioFile: File? = null
     private var amplitudeTicker: Runnable? = null
+    private var amplitudeTickerRequestId: Long? = null
     @Volatile private var closed = false
 
     fun speak(
@@ -184,7 +185,10 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
             override fun run() {
                 val isCurrentPlayer = synchronized(lock) { player === media }
                 if (closed || generation.get() != requestId || !isCurrentPlayer) {
-                    if (amplitudeTicker === this) amplitudeTicker = null
+                    if (amplitudeTicker === this) {
+                        amplitudeTicker = null
+                        amplitudeTickerRequestId = null
+                    }
                     return
                 }
                 val position = runCatching { media.currentPosition.toLong() }.getOrDefault(-1L)
@@ -194,21 +198,28 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
                     main.postDelayed(this, 33L)
                 } else if (amplitudeTicker === this) {
                     amplitudeTicker = null
+                    amplitudeTickerRequestId = null
                     onAmplitude(0f)
                 }
             }
         }
         amplitudeTicker = ticker
+        amplitudeTickerRequestId = requestId
         main.post(ticker)
     }
 
-    private fun stopAmplitudeTicker() {
+    /** Stop only the owning request's ticker, unless the caller requests a full stop. */
+    private fun stopAmplitudeTicker(requestId: Long? = null) {
+        if (requestId != null && amplitudeTickerRequestId != requestId) return
         amplitudeTicker?.let(main::removeCallbacks)
         amplitudeTicker = null
+        amplitudeTickerRequestId = null
     }
 
     private fun finish(requestId: Long, file: File, media: MediaPlayer): Boolean {
-        stopAmplitudeTicker()
+        // A late callback from an older MediaPlayer must not cancel the newer
+        // playback request's ticker.
+        stopAmplitudeTicker(requestId)
         val current = generation.get() == requestId
         synchronized(lock) {
             if (player === media) player = null
