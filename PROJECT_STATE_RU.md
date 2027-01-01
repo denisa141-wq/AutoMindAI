@@ -76,7 +76,7 @@
 ## DevAgent
 
 - GitHub DevAgent main: последний проверенный commit `009d58c030d7c174cbc8d7dab34b10d5bad65a20`; C++ CI run 545 — success.
-- Локальный checkout на Termalin отставал от актуального GitHub main и содержал 3 локальных commits; локальные изменения не перезаписывались.
+- Локальный checkout на Termalin: HEAD `7e2f036`; branch показывает 3 commits ahead относительно stale origin/main. Актуальный GitHub main — `009d58c030d7c174cbc8d7dab34b10d5bad65a20`; ancestry/content comparison требуется до переноса.
 - Локальная CMake build прошла, CTest 26/26 passed.
 - Не переносить локальные commits целиком без сравнения с текущим GitHub main.
 - Issue #54 описывает безопасный read-only Rust Evolution audit; source mutation остаётся gated.
@@ -85,11 +85,11 @@
 
 - Host: `dsw-612782-c6746645-m66vg`, Ubuntu 22.04, Singapore.
 - JDK 17, Android SDK 37, NDK 27.2.12479018 и CMake 3.22.1 установлены.
-- Cargo, Docker и KVM отсутствуют; TCG emulator не завершил boot.
+- Cargo, Docker и Podman отсутствуют; KVM нет, TCG emulator не завершил boot. systemd не является PID 1, поэтому `systemctl` не может управлять сервисами; Termalin connector при этом доступен.
 - Физическое Android-устройство не подключено.
 - Основной checkout: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI`.
   - Последний локальный HEAD на момент аудита: `8946dc53`.
-  - Отставание от origin/main: 61 commit.
+  - Отставание от origin/main: 62 commits.
   - 13 modified tracked files и 14 untracked entries сохранены.
   - Незакоммиченные файлы не сбрасывались и не переносились автоматически.
 - Snapshot patch/archive:
