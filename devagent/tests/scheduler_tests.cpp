@@ -262,6 +262,50 @@ void verify_retry_requeues_behind_waiting_work() {
     std::filesystem::remove(path.string() + "-shm");
 }
 
+void verify_initial_task_deadline_is_preserved_and_delays_dispatch() {
+    const auto path = automindai::test_support::unique_temp_path(
+        "automindai_scheduler_initial_deadline.sqlite");
+    std::filesystem::remove(path);
+    std::filesystem::remove(path.string() + "-wal");
+    std::filesystem::remove(path.string() + "-shm");
+    const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    const auto deadline = now_ms + 60'000;
+    {
+        automindai::Scheduler scheduler(path);
+        assert(scheduler.load());
+
+        automindai::ScheduledTask invalid;
+        invalid.id = "negative-deadline";
+        invalid.payload = "must be rejected";
+        invalid.not_before_unix_ms = -1;
+        assert(!scheduler.enqueue(invalid));
+
+        automindai::ScheduledTask delayed;
+        delayed.id = "initially-delayed";
+        delayed.payload = "wait until deadline";
+        delayed.priority = automindai::TaskPriority::Critical;
+        delayed.not_before_unix_ms = deadline;
+        assert(scheduler.enqueue(delayed));
+
+        const auto queued = scheduler.find(delayed.id);
+        assert(queued && queued->state == automindai::TaskState::Pending);
+        assert(queued->not_before_unix_ms == deadline);
+        assert(!scheduler.take_next());
+    }
+    {
+        automindai::Scheduler recovered(path);
+        assert(recovered.load());
+        const auto queued = recovered.find("initially-delayed");
+        assert(queued && queued->state == automindai::TaskState::Pending);
+        assert(queued->not_before_unix_ms == deadline);
+        assert(!recovered.take_next());
+    }
+    std::filesystem::remove(path);
+    std::filesystem::remove(path.string() + "-wal");
+    std::filesystem::remove(path.string() + "-shm");
+}
+
 void verify_delayed_retry_is_persisted_and_does_not_block_interactive() {
     const auto path = automindai::test_support::unique_temp_path("automindai_scheduler_delayed_retry.sqlite");
     std::filesystem::remove(path);
@@ -370,6 +414,7 @@ int main() {
     verify_scheduler_rejects_corrupt_persisted_text();
     verify_load_refuses_reload_while_handler_is_active();
     verify_existing_scheduler_schema_migrates_retry_deadline();
+    verify_initial_task_deadline_is_preserved_and_delays_dispatch();
     verify_delayed_retry_is_persisted_and_does_not_block_interactive();
     verify_retry_requeues_behind_waiting_work();
     verify_cancel_requested_background_task_keeps_resource_slot();

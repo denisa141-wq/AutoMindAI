@@ -118,6 +118,52 @@ jobs:
             exit 1
           fi
 
+  devagent-chroot-e2e:
+    name: DevAgent GCC 11 chroot + seccomp E2E
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Disable unreachable Microsoft apt feed on Ubuntu runner
+        shell: bash
+        run: |
+          for source_file in /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; do
+            if [ -f "$source_file" ]; then
+              sudo mv "$source_file" "$source_file.automindai-disabled"
+            fi
+          done
+      - name: Install DevAgent and GCC 11 toolchain dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libsqlite3-dev libssl-dev libcurl4-openssl-dev gcc-11 g++-11 binutils
+      - name: Configure DevAgent with GCC 11
+        run: >-
+          cmake -S devagent -B build-devagent-chroot -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_COMPILER=/usr/bin/g++-11
+          -DAUTOMINDAI_BUILD_TESTS=ON
+          -DAUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM=ON
+      - name: Build DevAgent test targets
+        run: cmake --build build-devagent-chroot --parallel 2
+      - name: Prepare immutable GCC 11 chroot toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          tool_bin="$RUNNER_TEMP/automindai-gcc11-bin"
+          mkdir -p "$tool_bin"
+          ln -s "$(command -v g++-11)" "$tool_bin/g++"
+          ln -s "$(command -v gcc-11)" "$tool_bin/gcc"
+          ln -s "$(command -v as)" "$tool_bin/as"
+          ln -s "$(command -v ld)" "$tool_bin/ld"
+          sudo install -d -o root -g root -m 0700 /root/automindai-gcc11-parent /root/automindai-gcc11-parent/scratch
+          sudo env PATH="$tool_bin:/usr/sbin:/usr/bin:/sbin:/bin" python3 devagent/tools/prepare-chroot-toolchain.py /root/automindai-gcc11-parent/toolchain --sandbox-uid 62001 --sandbox-gid 62001
+      - name: Run privileged chroot and seccomp end-to-end test
+        shell: bash
+        run: |
+          sudo env \
+            AUTOMINDAI_DEVAGENT_CHROOT_TOOLCHAIN_ROOT=/root/automindai-gcc11-parent/toolchain \
+            AUTOMINDAI_DEVAGENT_CHROOT_SCRATCH=/root/automindai-gcc11-parent/scratch \
+            AUTOMINDAI_DEVAGENT_SANDBOX_UID=62001 \
+            AUTOMINDAI_DEVAGENT_SANDBOX_GID=62001 \
+            ctest --test-dir build-devagent-chroot --output-on-failure -R '^automindai_build_test_engine_tests$'
+
   linux-sanitizers:
     name: Linux ASan + UBSan
     runs-on: ubuntu-24.04

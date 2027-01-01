@@ -12,9 +12,8 @@
 namespace automindai {
 
 // Executes explicitly allowlisted native ELF binaries without invoking a shell.
-// Linux requires Landlock: only the working directory is writable, /usr and
-// /etc are read-only, and other filesystem content access is denied. This is
-// a filesystem boundary, not a complete OS sandbox or a network namespace.
+// Linux supports either Landlock or a separately configured chroot+seccomp
+// backend. Both fail closed when their complete boundary cannot be established.
 class RestrictedProcessExecutor {
 public:
     struct Request {
@@ -25,8 +24,15 @@ public:
         std::function<bool()> cancellation_requested;
     };
 
+    enum class SandboxMode { Landlock, ChrootSeccomp };
+
     struct Config {
+        SandboxMode sandbox_mode{SandboxMode::Landlock};
+        std::uint32_t sandbox_uid{62001};
+        std::uint32_t sandbox_gid{62001};
         std::filesystem::path sandbox_root;
+        // Optional aggregate write-budget root; defaults to working_directory.
+        std::filesystem::path workspace_measurement_root;
         std::vector<std::filesystem::path> allowed_executables;
         std::vector<std::string> allowed_environment_keys;
         std::chrono::milliseconds timeout{30000}; // Wall-clock limit for this process group.

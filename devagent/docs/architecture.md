@@ -21,7 +21,7 @@ The library components below are implemented and covered by CMake test targets. 
 - **RuntimeSupervisor:** owns the in-process watchdog lifecycle through a factory-created runtime graph. It validates fresh Scheduler/dispatcher/worker-pool instances, loads durable scheduler state before starting workers, monitors health, and performs bounded exponential-backoff reconstruction after worker failure or an explicit restart request. The host must run `run()` on a dedicated thread and join it before destruction. Process-level restarts remain the responsibility of systemd, Windows Service, or another external service manager.
 - **RuntimeHost:** owns SystemResourceSampler, ResourceMonitor and AuditLog, creates a fresh Scheduler/ResourceAwareScheduler/RuntimeWorkerPool graph, and supplies the shared audit sink to RuntimeService. It is an embeddable host bootstrap, not an installed daemon; the owner must join the thread executing `run()` before destruction.
 - **TaskHandlerRegistry:** resolves each ScheduledTask to a canonical handler type and dispatches only to explicitly registered cooperative handlers under a shared mutex. Unknown or invalid types fail closed; handler callbacks run outside the registry lock and must be thread-safe.
-- **Build/Test Engine runtime handler:** Linux run mode registers build_test.run when the configured GCC toolchain is present. Its versioned line payload identifies a project staged under the adaptive workspace and one or more relative C++ source paths. It snapshots the project, compiles and runs the test binary inside the restricted process boundary, forwards cooperative pause/cancellation, and retains the verdict under sandbox/review or sandbox/rejected. A successful build/test only requests review; it never promotes code to verified storage. The current production toolchain allowlist is specific to the Ubuntu x86_64 GCC 13 image and must be adapted before deployment on another distribution/architecture.
+- **Build/Test Engine runtime handler:** Linux run mode registers build_test.run only when a configured sandbox backend and compiler are validated. Landlock is preferred. When it is unavailable, an explicitly configured root-owned immutable GCC 11 x86_64 chroot toolchain can enable the ChrootSeccomp fallback; the runtime creates a per-run chroot, drops to an unused non-root identity, applies seccomp restrictions, and fails closed if any prerequisite fails. The versioned payload identifies a project staged under the adaptive workspace and explicit relative C++ source paths. It snapshots the project, compiles and runs the test binary inside the selected boundary, forwards cooperative pause/cancellation, and retains the verdict under sandbox/review or sandbox/rejected. A successful build/test only requests review; it never promotes code to verified storage. The chroot fallback is not a VM or full namespace container and must pass positive isolation tests before deployment.
 - **RuntimeControlServer/Client:** exposes a same-user AF_UNIX control channel for status, enqueue, restart and stop. It uses bounded length-prefixed messages, validates socket ownership/mode and checks peer credentials; it does not open a network listener.
 
 RuntimeControl Enqueue is idempotent for a stable task ID when the persisted payload and priority are identical. A retry after a lost IPC response therefore succeeds without adding or executing a second task, even if the original task has already reached a terminal state. Reusing the same ID with different payload or priority is rejected as a conflict. This guarantee is scoped to the RuntimeSupervisor acceptance boundary; Scheduler::enqueue remains strict about duplicate IDs, and handlers still must be idempotent because a process crash can occur after an external side effect but before durable completion.
@@ -39,9 +39,9 @@ APSDS currently uses an append-only text journal with strict field/control-chara
 
 ## Runtime integration boundary
 
-The host application may supply application-specific native handlers through TaskHandlerRegistry. The command-line executable performs the RuntimeHost bootstrap for the built-in diagnostics.ping handler and exposes local status/enqueue/task-status/quarantine/restart/stop commands. The typed `build_test.run` handler is registered only when the configured GNU C++ toolchain is resolved and the kernel exposes Landlock; otherwise it remains disabled. Source patching and autonomous repository editing are not implemented.
+The host application may supply application-specific native handlers through TaskHandlerRegistry. The CLI exposes local runtime status/enqueue/task-status/quarantine/restart/stop commands. The typed build_test.run handler requires a validated sandbox backend and configured compiler. Landlock is preferred; if unavailable, an explicitly configured immutable GCC 11 x86_64 chroot+seccomp fallback may be selected. If neither backend is available, the handler remains disabled. Opt-in code proposals, clean-HEAD candidate snapshots, and candidate-only patch application are separate controlled stages; they do not directly mutate the source workspace or default branch.
 
-No production LLM Gateway, RAG/project-memory adapter, GitHub adapter, or general-purpose application-specific production handler catalogue is integrated in this repository. Build/Test Engine accepts a controlled operator/developer manifest and sends successful artifacts to review, never directly to verified storage.
+No production LLM Gateway, RAG/project-memory adapter, or full production GitHub automation adapter is integrated in this repository. The opt-in local model transport is loopback-only; generated patches are verified without applying them to the source tree. Candidate snapshot operations remain isolated from the source checkout. Build/Test Engine accepts a controlled manifest and sends successful artifacts to review, never directly to verified storage.
 
 ## Resource policy
 
@@ -76,3 +76,18 @@ cmake -S . -B build -DAUTOMINDAI_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ```
+
+## Local model proposal boundary
+
+The optional `code.propose_patch` handler reuses the repository's
+OpenAI-compatible model provider with a loopback-only libcurl transport. A
+manifest allowlists a small set of source files; model output is parsed as
+complete file replacements, converted to a unified diff, and checked with
+`git apply --check`. The artifact is retained for review only. The separate `code.apply_candidate`
+handler verifies accepted proposal metadata, exports a clean Git HEAD with
+`git archive`, and applies the patch only in a private non-Git candidate snapshot.
+The source workspace remains unchanged; candidate creation does not execute
+commands or promote changes. A separate `code.verify_candidate` handler can pass
+a candidate and explicit C++ `test_source` files to BuildTestEngine when Landlock
+is available. See `../../docs/DEVAGENT_CODE_PROPOSAL_PIPELINE_RU.md`
+and `../../docs/DEVAGENT_CANDIDATE_SNAPSHOT_RU.md` for the operational limits.

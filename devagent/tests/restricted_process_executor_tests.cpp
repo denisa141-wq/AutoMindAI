@@ -52,7 +52,9 @@ Executor::Config make_config(const std::filesystem::path& root) {
     config.memory_limit_bytes = 256ULL * 1024ULL * 1024ULL;
     config.file_size_limit_bytes = 1024ULL * 1024ULL;
     config.cpu_time_limit_seconds = 2;
-    config.max_processes = 8;
+    // RLIMIT_NPROC is per UID and counts all host threads on shared CI runners.
+    // Keep this test limit high enough not to depend on unrelated runner load.
+    config.max_processes = 512;
     return config;
 }
 

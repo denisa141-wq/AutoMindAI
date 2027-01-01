@@ -5,7 +5,12 @@
 #include <chrono>
 #include <cstring>
 #include <array>
+#include <cctype>
 #include <elf.h>
+#include <fstream>
+#include <grp.h>
+#include <pwd.h>
+#include <sstream>
 #include <limits.h>
 #include <set>
 #include <stdexcept>
@@ -108,6 +113,59 @@ private:
     int fd_;
 };
 
+bool sandbox_uid_available(const std::uint32_t uid) {
+    if (uid == 0 || uid == static_cast<std::uint32_t>(::getuid()) ||
+        uid == static_cast<std::uint32_t>(::geteuid()) ||
+        ::getpwuid(static_cast<uid_t>(uid)) != nullptr) {
+        return false;
+    }
+    std::error_code error;
+    std::filesystem::directory_iterator iterator("/proc", error);
+    const std::filesystem::directory_iterator end;
+    if (error) return false;
+    for (; iterator != end; iterator.increment(error)) {
+        if (error) return false;
+        const auto name = iterator->path().filename().string();
+        if (name.empty() || !std::all_of(name.begin(), name.end(),
+                [](const unsigned char value) { return std::isdigit(value) != 0; })) {
+            continue;
+        }
+        std::ifstream status(iterator->path() / "status");
+        if (!status) continue; // The process may have exited during enumeration.
+        std::string line;
+        while (std::getline(status, line)) {
+            if (line.rfind("Uid:", 0) != 0) continue;
+            std::istringstream values(line.substr(4));
+            unsigned long real = 0, effective = 0, saved = 0, filesystem = 0;
+            if (values >> real >> effective >> saved >> filesystem) {
+                if (real == uid || effective == uid || saved == uid || filesystem == uid)
+                    return false;
+            }
+            break;
+        }
+    }
+    return !error;
+}
+
+bool secure_chroot_directory(const std::filesystem::path& root) {
+    // Every ancestor must be root-owned and non-writable by group/other.
+    // Checking only the final directory permits path replacement through a
+    // writable parent between validation and chroot.
+    auto current = root;
+    while (!current.empty()) {
+        struct stat status {};
+        if (::lstat(current.c_str(), &status) != 0 || !S_ISDIR(status.st_mode) ||
+            S_ISLNK(status.st_mode) || status.st_uid != 0 ||
+            (status.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+            return false;
+        }
+        const auto parent = current.parent_path();
+        if (parent == current) break;
+        current = parent;
+    }
+    return true;
+}
+
 int open_path(const std::filesystem::path& path) {
     return ::open(path.c_str(), O_PATH | O_CLOEXEC);
 }
@@ -188,7 +246,12 @@ bool discover_elf_interpreter(const std::filesystem::path& executable,
         if (!read_exact_at(fd.get(), path.data(), static_cast<std::size_t>(size),
                            static_cast<off_t>(offset)) ||
             path[size - 1] != '\0') return false;
-        interpreter = std::filesystem::canonical(path.data());
+        if (std::char_traits<char>::length(path.data()) != size - 1) return false;
+        interpreter = std::filesystem::path(path.data());
+        if (!interpreter.is_absolute()) return false;
+        for (const auto& component : interpreter) {
+            if (component == "..") return false;
+        }
         return true;
     }
     interpreter.clear(); // A static ELF binary has no PT_INTERP.
@@ -207,7 +270,7 @@ bool add_landlock_path_rule(const int ruleset_fd, const int path_fd,
 bool apply_network_deny_seccomp(const bool allow_process_creation,
                                  const bool allow_unix_socketpair) {
     std::vector<sock_filter> filter;
-    filter.reserve(40);
+    filter.reserve(96);
 #if defined(__x86_64__)
     constexpr std::uint32_t expected_arch = AUDIT_ARCH_X86_64;
 #elif defined(__aarch64__)
@@ -223,6 +286,42 @@ bool apply_network_deny_seccomp(const bool allow_process_creation,
     filter.push_back(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS));
     filter.push_back(BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
                               static_cast<unsigned int>(offsetof(seccomp_data, nr))));
+#if defined(__x86_64__)
+    // x32 shares AUDIT_ARCH_X86_64 but sets this bit in the syscall number.
+    // Reject it before matching native syscall numbers so the policy cannot
+    // be bypassed by using the alternate x32 syscall table.
+    constexpr std::uint32_t x32_syscall_bit = 0x40000000U;
+    filter.push_back(BPF_JUMP(BPF_JMP | BPF_JSET | BPF_K, x32_syscall_bit, 0, 1));
+    filter.push_back(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS));
+#endif
+    // Namespace creation is never part of a build/test task. Keep ordinary
+    // fork/exec and pthread clone available for the compiler when requested.
+#ifdef SYS_clone
+    std::uint32_t namespace_flags = CLONE_NEWNS | CLONE_NEWUTS | CLONE_NEWIPC |
+        CLONE_NEWUSER | CLONE_NEWPID | CLONE_NEWNET;
+#ifdef CLONE_NEWCGROUP
+    namespace_flags |= CLONE_NEWCGROUP;
+#endif
+#ifdef CLONE_NEWTIME
+    namespace_flags |= CLONE_NEWTIME;
+#endif
+    filter.push_back(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K,
+                              static_cast<std::uint32_t>(SYS_clone), 0, 3));
+    filter.push_back(BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
+                              static_cast<unsigned int>(offsetof(seccomp_data, args[0]))));
+    filter.push_back(BPF_JUMP(BPF_JMP | BPF_JSET | BPF_K, namespace_flags, 0, 1));
+    filter.push_back(BPF_STMT(BPF_RET | BPF_K,
+                              SECCOMP_RET_ERRNO | (EPERM & SECCOMP_RET_DATA)));
+    filter.push_back(BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
+                              static_cast<unsigned int>(offsetof(seccomp_data, nr))));
+#endif
+#ifdef SYS_clone3
+    // ENOSYS makes glibc fall back to clone(), where namespace flags are checked.
+    filter.push_back(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K,
+                              static_cast<std::uint32_t>(SYS_clone3), 0, 1));
+    filter.push_back(BPF_STMT(BPF_RET | BPF_K,
+                              SECCOMP_RET_ERRNO | (ENOSYS & SECCOMP_RET_DATA)));
+#endif
 #define AUTOMINDAI_DENY_SYSCALL(number) do { \
     filter.push_back(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, \
                               static_cast<std::uint32_t>(number), 0, 1)); \
@@ -319,6 +418,99 @@ bool apply_network_deny_seccomp(const bool allow_process_creation,
 #endif
 #ifdef SYS_open_by_handle_at
     AUTOMINDAI_DENY_SYSCALL(SYS_open_by_handle_at);
+#endif
+#ifdef SYS_name_to_handle_at
+    AUTOMINDAI_DENY_SYSCALL(SYS_name_to_handle_at);
+#endif
+#ifdef SYS_chroot
+    AUTOMINDAI_DENY_SYSCALL(SYS_chroot);
+#endif
+#ifdef SYS_setuid
+    AUTOMINDAI_DENY_SYSCALL(SYS_setuid);
+#endif
+#ifdef SYS_setgid
+    AUTOMINDAI_DENY_SYSCALL(SYS_setgid);
+#endif
+#ifdef SYS_setgroups
+    AUTOMINDAI_DENY_SYSCALL(SYS_setgroups);
+#endif
+#ifdef SYS_capset
+    AUTOMINDAI_DENY_SYSCALL(SYS_capset);
+#endif
+#ifdef SYS_pivot_root
+    AUTOMINDAI_DENY_SYSCALL(SYS_pivot_root);
+#endif
+#ifdef SYS_process_vm_readv
+    AUTOMINDAI_DENY_SYSCALL(SYS_process_vm_readv);
+#endif
+#ifdef SYS_process_vm_writev
+    AUTOMINDAI_DENY_SYSCALL(SYS_process_vm_writev);
+#endif
+#ifdef SYS_mknod
+    AUTOMINDAI_DENY_SYSCALL(SYS_mknod);
+#endif
+#ifdef SYS_mknodat
+    AUTOMINDAI_DENY_SYSCALL(SYS_mknodat);
+#endif
+#ifdef SYS_open_tree
+    AUTOMINDAI_DENY_SYSCALL(SYS_open_tree);
+#endif
+#ifdef SYS_move_mount
+    AUTOMINDAI_DENY_SYSCALL(SYS_move_mount);
+#endif
+#ifdef SYS_fsopen
+    AUTOMINDAI_DENY_SYSCALL(SYS_fsopen);
+#endif
+#ifdef SYS_fsmount
+    AUTOMINDAI_DENY_SYSCALL(SYS_fsmount);
+#endif
+#ifdef SYS_mount_setattr
+    AUTOMINDAI_DENY_SYSCALL(SYS_mount_setattr);
+#endif
+#ifdef SYS_io_uring_enter
+    AUTOMINDAI_DENY_SYSCALL(SYS_io_uring_enter);
+#endif
+#ifdef SYS_io_uring_register
+    AUTOMINDAI_DENY_SYSCALL(SYS_io_uring_register);
+#endif
+#ifdef SYS_pidfd_getfd
+    AUTOMINDAI_DENY_SYSCALL(SYS_pidfd_getfd);
+#endif
+#ifdef SYS_add_key
+    AUTOMINDAI_DENY_SYSCALL(SYS_add_key);
+#endif
+#ifdef SYS_request_key
+    AUTOMINDAI_DENY_SYSCALL(SYS_request_key);
+#endif
+#ifdef SYS_init_module
+    AUTOMINDAI_DENY_SYSCALL(SYS_init_module);
+#endif
+#ifdef SYS_finit_module
+    AUTOMINDAI_DENY_SYSCALL(SYS_finit_module);
+#endif
+#ifdef SYS_delete_module
+    AUTOMINDAI_DENY_SYSCALL(SYS_delete_module);
+#endif
+#ifdef SYS_kexec_load
+    AUTOMINDAI_DENY_SYSCALL(SYS_kexec_load);
+#endif
+#ifdef SYS_kexec_file_load
+    AUTOMINDAI_DENY_SYSCALL(SYS_kexec_file_load);
+#endif
+#ifdef SYS_reboot
+    AUTOMINDAI_DENY_SYSCALL(SYS_reboot);
+#endif
+#ifdef SYS_swapon
+    AUTOMINDAI_DENY_SYSCALL(SYS_swapon);
+#endif
+#ifdef SYS_swapoff
+    AUTOMINDAI_DENY_SYSCALL(SYS_swapoff);
+#endif
+#ifdef SYS_iopl
+    AUTOMINDAI_DENY_SYSCALL(SYS_iopl);
+#endif
+#ifdef SYS_ioperm
+    AUTOMINDAI_DENY_SYSCALL(SYS_ioperm);
 #endif
     if (!allow_process_creation) {
 #ifdef SYS_clone
@@ -438,18 +630,76 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             return finish();
         }
 
+        const bool chroot_mode = config_.sandbox_mode == SandboxMode::ChrootSeccomp;
+#if !defined(__linux__)
+        if (chroot_mode) {
+            result.status = Status::SandboxUnavailable;
+            result.error = "chroot+seccomp sandbox is supported only on Linux";
+            return finish();
+        }
+#endif
+        const auto root_status = std::filesystem::symlink_status(config_.sandbox_root);
+        if (std::filesystem::is_symlink(root_status)) {
+            result.status = Status::InvalidRequest;
+            result.error = "sandbox_root must not be a symlink";
+            return finish();
+        }
         const auto root = std::filesystem::canonical(config_.sandbox_root);
         const auto workdir = std::filesystem::canonical(request.working_directory);
+        const auto measurement_root = config_.workspace_measurement_root.empty()
+            ? workdir : std::filesystem::canonical(config_.workspace_measurement_root);
         const auto executable = std::filesystem::canonical(request.executable);
         if (!std::filesystem::is_directory(root) ||
             !std::filesystem::is_directory(workdir) ||
-            !path_is_within(workdir, root)) {
+            !std::filesystem::is_directory(measurement_root) ||
+            !path_is_within(workdir, root) ||
+            !path_is_within(measurement_root, root) ||
+            !path_is_within(workdir, measurement_root)) {
             result.status = Status::InvalidRequest;
             result.error = "working directory must be inside sandbox_root";
             return finish();
         }
+        std::string workdir_inside;
+        if (chroot_mode) {
+#if defined(__linux__)
+            if (::geteuid() != 0 || !secure_chroot_directory(root) ||
+                config_.sandbox_uid == 0 || config_.sandbox_gid == 0 ||
+                !sandbox_uid_available(config_.sandbox_uid)) {
+                result.status = Status::SandboxUnavailable;
+                result.error = "chroot sandbox requires a root-owned private root and an unused unprivileged sandbox UID";
+                return finish();
+            }
+            if (!path_is_within(executable, root)) {
+                result.status = Status::InvalidRequest;
+                result.error = "chroot executable must resolve inside sandbox_root";
+                return finish();
+            }
+            const auto relative_workdir = workdir.lexically_relative(root);
+            if (relative_workdir.empty() || relative_workdir.is_absolute() ||
+                relative_workdir.native().starts_with("..")) {
+                result.status = Status::InvalidRequest;
+                result.error = "chroot working directory has an invalid relative path";
+                return finish();
+            }
+            workdir_inside = "/" + relative_workdir.generic_string();
+#else
+            result.status = Status::SandboxUnavailable;
+            result.error = "chroot sandbox is unavailable on this platform";
+            return finish();
+#endif
+        } else {
+#if defined(__linux__)
+            const auto runtime_root = std::filesystem::canonical("/usr");
+            if (!path_is_within(executable, runtime_root) &&
+                !path_is_within(executable, workdir)) {
+                result.status = Status::InvalidRequest;
+                result.error = "Linux Landlock executables must resolve beneath /usr or the working directory";
+                return finish();
+            }
+#endif
+        }
         std::uint64_t initial_workspace_bytes = 0;
-        if (!measure_workspace_bytes(workdir, config_.max_workspace_bytes,
+        if (!measure_workspace_bytes(measurement_root, config_.max_workspace_bytes,
                                      initial_workspace_bytes)) {
             result.status = Status::WorkspaceLimitExceeded;
             result.error = "working directory already exceeds its aggregate disk budget or cannot be inspected";
@@ -469,13 +719,6 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             return finish();
         }
 #if defined(__linux__)
-        const auto runtime_root = std::filesystem::canonical("/usr");
-        if (!path_is_within(executable, runtime_root) &&
-            !path_is_within(executable, workdir)) {
-            result.status = Status::InvalidRequest;
-            result.error = "Linux sandbox executables must resolve beneath /usr or the working directory";
-            return finish();
-        }
         std::vector<ScopedFd> landlock_path_fds;
         std::vector<int> executable_fds;
         const auto retain_path = [&landlock_path_fds](const std::filesystem::path& path) {
@@ -484,68 +727,140 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             landlock_path_fds.emplace_back(fd);
             return fd;
         };
-        const int workspace_fd = retain_path(workdir);
-        const int usr_fd = retain_path(runtime_root);
-        const int etc_fd = retain_path(std::filesystem::canonical("/etc"));
-        const int target_fd = retain_path(executable);
-        if (workspace_fd < 0 || usr_fd < 0 || etc_fd < 0 || target_fd < 0) {
-            result.status = Status::SandboxUnavailable;
-            result.error = std::string("failed to pin Landlock policy paths: ") +
-                           std::strerror(errno);
-            return finish();
-        }
-        const auto pinned_workspace = std::filesystem::canonical(
-            "/proc/self/fd/" + std::to_string(workspace_fd));
-        if (!path_is_within(pinned_workspace, root)) {
-            result.status = Status::InvalidRequest;
-            result.error = "pinned working directory escaped sandbox_root";
-            return finish();
-        }
-        executable_fds.push_back(target_fd);
-        std::set<std::filesystem::path> interpreter_paths;
-        const auto add_interpreter_rule = [&](const std::filesystem::path& binary) {
-            std::filesystem::path interpreter;
-            if (!discover_elf_interpreter(binary, interpreter)) return false;
-            if (interpreter.empty()) return true;
-            if (!path_is_within(interpreter, runtime_root)) return false;
-            if (!interpreter_paths.insert(interpreter).second) return true;
-            const int interpreter_fd = retain_path(interpreter);
-            if (interpreter_fd < 0) return false;
-            executable_fds.push_back(interpreter_fd);
-            return true;
-        };
-        if (!add_interpreter_rule(executable)) {
-            result.status = Status::InvalidRequest;
-            result.error = "Linux sandbox executable must be a valid ELF file with an interpreter beneath /usr";
-            return finish();
-        }
-        for (const auto& configured_path : config_.allowed_executables) {
-            const auto allowed_executable = std::filesystem::canonical(configured_path);
-            if (!std::filesystem::is_regular_file(allowed_executable) ||
-                (!path_is_within(allowed_executable, runtime_root) &&
-                 !path_is_within(allowed_executable, workdir))) {
-                result.status = Status::InvalidRequest;
-                result.error = "every configured executable must be a regular file beneath /usr or the working directory";
-                return finish();
-            }
-            if (::access(allowed_executable.c_str(), X_OK) != 0) {
-                result.status = Status::InvalidRequest;
-                result.error = "a configured executable is not executable";
-                return finish();
-            }
-            if (allowed_executable == executable) continue;
-            const int allowed_fd = retain_path(allowed_executable);
-            if (allowed_fd < 0) {
+        int workspace_fd = -1;
+        int usr_fd = -1;
+        int etc_fd = -1;
+        int target_fd = -1;
+        int chroot_root_fd = -1;
+        if (chroot_mode) {
+            // Pin the already validated root directory and verify the opened
+            // object still resolves to the same canonical path. The child
+            // enters this inode by fd, not by resolving a mutable pathname.
+            chroot_root_fd = ::open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+            if (chroot_root_fd < 0) {
                 result.status = Status::SandboxUnavailable;
-                result.error = std::string("failed to pin an allowlisted executable: ") +
-                               std::strerror(errno);
+                result.error = std::string("failed to pin chroot root: ") + std::strerror(errno);
                 return finish();
             }
-            executable_fds.push_back(allowed_fd);
-            if (!add_interpreter_rule(allowed_executable)) {
-                result.status = Status::InvalidRequest;
-                result.error = "configured executable has an invalid ELF interpreter or one outside /usr";
+            landlock_path_fds.emplace_back(chroot_root_fd);
+            struct stat pinned_status {};
+            if (::fstat(chroot_root_fd, &pinned_status) != 0 ||
+                !S_ISDIR(pinned_status.st_mode) || pinned_status.st_uid != 0 ||
+                (pinned_status.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+                result.status = Status::SandboxUnavailable;
+                result.error = "pinned chroot root is not a private root-owned directory";
                 return finish();
+            }
+            const auto pinned_root = std::filesystem::canonical(
+                "/proc/self/fd/" + std::to_string(chroot_root_fd));
+            if (pinned_root != root) {
+                result.status = Status::SandboxUnavailable;
+                result.error = "chroot root changed while it was being pinned";
+                return finish();
+            }
+            target_fd = retain_path(executable);
+            if (target_fd < 0) {
+                result.status = Status::SandboxUnavailable;
+                result.error = std::string("failed to pin chroot executable: ") + std::strerror(errno);
+                return finish();
+            }
+            executable_fds.push_back(target_fd);
+            std::set<std::filesystem::path> interpreter_paths;
+            const auto validate_chroot_interpreter = [&](const std::filesystem::path& binary) {
+                std::filesystem::path interpreter;
+                if (!discover_elf_interpreter(binary, interpreter)) return false;
+                if (interpreter.empty()) return true;
+                if (!interpreter.is_absolute()) return false;
+                const auto mapped = std::filesystem::canonical(root / interpreter.relative_path());
+                return path_is_within(mapped, root) &&
+                       std::filesystem::is_regular_file(mapped) &&
+                       ::access(mapped.c_str(), X_OK) == 0;
+            };
+            if (!validate_chroot_interpreter(executable)) {
+                result.status = Status::InvalidRequest;
+                result.error = "chroot executable has an invalid or unavailable ELF interpreter";
+                return finish();
+            }
+            for (const auto& configured_path : config_.allowed_executables) {
+                const auto allowed_executable = std::filesystem::canonical(configured_path);
+                if (!path_is_within(allowed_executable, root) ||
+                    !std::filesystem::is_regular_file(allowed_executable) ||
+                    ::access(allowed_executable.c_str(), X_OK) != 0) {
+                    result.status = Status::InvalidRequest;
+                    result.error = "every chroot executable must be a regular executable inside sandbox_root";
+                    return finish();
+                }
+                if (allowed_executable != executable &&
+                    !validate_chroot_interpreter(allowed_executable)) {
+                    result.status = Status::InvalidRequest;
+                    result.error = "a chroot allowlisted executable has an invalid ELF interpreter";
+                    return finish();
+                }
+            }
+        } else {
+            const auto runtime_root = std::filesystem::canonical("/usr");
+            workspace_fd = retain_path(workdir);
+            usr_fd = retain_path(runtime_root);
+            etc_fd = retain_path(std::filesystem::canonical("/etc"));
+            target_fd = retain_path(executable);
+            if (workspace_fd < 0 || usr_fd < 0 || etc_fd < 0 || target_fd < 0) {
+                result.status = Status::SandboxUnavailable;
+                result.error = std::string("failed to pin Landlock policy paths: ") + std::strerror(errno);
+                return finish();
+            }
+            const auto pinned_workspace = std::filesystem::canonical(
+                "/proc/self/fd/" + std::to_string(workspace_fd));
+            if (!path_is_within(pinned_workspace, root)) {
+                result.status = Status::InvalidRequest;
+                result.error = "pinned working directory escaped sandbox_root";
+                return finish();
+            }
+            executable_fds.push_back(target_fd);
+            std::set<std::filesystem::path> interpreter_paths;
+            const auto add_interpreter_rule = [&](const std::filesystem::path& binary) {
+                std::filesystem::path raw_interpreter;
+                if (!discover_elf_interpreter(binary, raw_interpreter)) return false;
+                if (raw_interpreter.empty()) return true;
+                const auto interpreter = std::filesystem::canonical(raw_interpreter);
+                if (!path_is_within(interpreter, runtime_root)) return false;
+                if (!interpreter_paths.insert(interpreter).second) return true;
+                const int interpreter_fd = retain_path(interpreter);
+                if (interpreter_fd < 0) return false;
+                executable_fds.push_back(interpreter_fd);
+                return true;
+            };
+            if (!add_interpreter_rule(executable)) {
+                result.status = Status::InvalidRequest;
+                result.error = "Linux Landlock executable must be a valid ELF file with an interpreter beneath /usr";
+                return finish();
+            }
+            for (const auto& configured_path : config_.allowed_executables) {
+                const auto allowed_executable = std::filesystem::canonical(configured_path);
+                if (!std::filesystem::is_regular_file(allowed_executable) ||
+                    (!path_is_within(allowed_executable, runtime_root) &&
+                     !path_is_within(allowed_executable, workdir))) {
+                    result.status = Status::InvalidRequest;
+                    result.error = "every Landlock executable must be a regular file beneath /usr or the working directory";
+                    return finish();
+                }
+                if (::access(allowed_executable.c_str(), X_OK) != 0) {
+                    result.status = Status::InvalidRequest;
+                    result.error = "a configured executable is not executable";
+                    return finish();
+                }
+                if (allowed_executable == executable) continue;
+                const int allowed_fd = retain_path(allowed_executable);
+                if (allowed_fd < 0) {
+                    result.status = Status::SandboxUnavailable;
+                    result.error = std::string("failed to pin an allowlisted executable: ") + std::strerror(errno);
+                    return finish();
+                }
+                executable_fds.push_back(allowed_fd);
+                if (!add_interpreter_rule(allowed_executable)) {
+                    result.status = Status::InvalidRequest;
+                    result.error = "configured executable has an invalid ELF interpreter or one outside /usr";
+                    return finish();
+                }
             }
         }
 #endif
@@ -555,10 +870,31 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             return finish();
         }
 
-        std::size_t argument_bytes = executable.native().size() + 1;
+        // execveat keeps the host-side descriptor pinned across chroot, but
+        // argv[0] is interpreted by the target process inside that chroot.
+        // Passing the host path here breaks toolchains such as GCC that use
+        // argv[0] to discover their private helper binaries (cc1plus).
+        std::string executable_argv0 = executable.string();
+        if (chroot_mode) {
+            const auto relative_executable = executable.lexically_relative(root);
+            const bool unsafe_relative_path = relative_executable.empty() ||
+                relative_executable.is_absolute() ||
+                std::any_of(relative_executable.begin(), relative_executable.end(),
+                    [](const auto& component) {
+                        return component.empty() || component == "." || component == "..";
+                    });
+            if (unsafe_relative_path) {
+                result.status = Status::InvalidRequest;
+                result.error = "chroot executable cannot be represented as a safe in-root path";
+                return finish();
+            }
+            executable_argv0 = "/" + relative_executable.generic_string();
+        }
+
+        std::size_t argument_bytes = executable_argv0.size() + 1;
         std::vector<std::string> argument_storage;
         argument_storage.reserve(request.arguments.size() + 1);
-        argument_storage.push_back(executable.string());
+        argument_storage.push_back(std::move(executable_argv0));
         for (const auto& argument : request.arguments) {
             if (contains_nul(argument) || argument.size() > 65536 ||
                 argument_bytes > 262144 - std::min<std::size_t>(argument.size() + 1, 262144)) {
@@ -673,6 +1009,20 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
                 _exit(125);
             }
 #if defined(__linux__)
+            if (chroot_mode) {
+                if (chroot_root_fd < 0 || ::fchdir(chroot_root_fd) != 0 ||
+                    ::chroot(".") != 0 || ::chdir("/") != 0 ||
+                    ::chdir(workdir_inside.c_str()) != 0 ||
+                    ::setgroups(0, nullptr) != 0 ||
+                    ::setresgid(static_cast<gid_t>(config_.sandbox_gid),
+                                static_cast<gid_t>(config_.sandbox_gid),
+                                static_cast<gid_t>(config_.sandbox_gid)) != 0 ||
+                    ::setresuid(static_cast<uid_t>(config_.sandbox_uid),
+                                static_cast<uid_t>(config_.sandbox_uid),
+                                static_cast<uid_t>(config_.sandbox_uid)) != 0) {
+                    _exit(125);
+                }
+            }
             if (::prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) {
                 _exit(125);
             }
@@ -711,7 +1061,7 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             ::close(pipe_fds[0]);
             ::close(pipe_fds[1]);
 #if defined(__linux__)
-            if (::fchdir(workspace_fd) != 0) {
+            if (!chroot_mode && ::fchdir(workspace_fd) != 0) {
                 _exit(125);
             }
 #else
@@ -752,8 +1102,8 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             }
 #if defined(__linux__)
             {
-                if (!apply_landlock(workspace_fd, usr_fd, etc_fd,
-                                    executable_fds)) {
+                if (!chroot_mode && !apply_landlock(workspace_fd, usr_fd, etc_fd,
+                                                    executable_fds)) {
                     _exit(124);
                 }
                 if (!apply_network_deny_seccomp(config_.allow_process_creation,
@@ -810,7 +1160,7 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             const auto now = std::chrono::steady_clock::now();
             if (!terminated && now >= next_workspace_scan) {
                 std::uint64_t workspace_bytes = 0;
-                if (!measure_workspace_bytes(workdir, config_.max_workspace_bytes,
+                if (!measure_workspace_bytes(measurement_root, config_.max_workspace_bytes,
                                              workspace_bytes)) {
                     result.status = Status::WorkspaceLimitExceeded;
                     result.error = "aggregate workspace disk budget exceeded or could not be verified";
@@ -885,7 +1235,7 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             return finish();
         }
         std::uint64_t final_workspace_bytes = 0;
-        if (!measure_workspace_bytes(workdir, config_.max_workspace_bytes,
+        if (!measure_workspace_bytes(measurement_root, config_.max_workspace_bytes,
                                      final_workspace_bytes)) {
             result.status = Status::WorkspaceLimitExceeded;
             result.error = "aggregate workspace disk budget exceeded or could not be verified";
