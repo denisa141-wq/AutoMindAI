@@ -279,6 +279,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
+        conversationHistory += settings.readConversationHistory()
         qwen3TtsPlayback = Qwen3TtsPlayback(this)
         val qwen3Model = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
         val legacyQwen25Model = java.io.File(filesDir, "models/automindai.gguf")
@@ -731,6 +732,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val send = action(composer, "Отправить") { }.apply { id = R.id.send_message }
         sendMessageButton = send
         send.setOnClickListener { sendToAi(send) }
+        action(composer, getString(R.string.chat_clear_history_button)) {
+            conversationHistory.clear()
+            runCatching { settings.clearConversationHistory() }
+                .onSuccess {
+                    output.text = getString(R.string.chat_history_cleared)
+                }
+                .onFailure {
+                    output.text = getString(R.string.chat_history_clear_failed, it.message ?: getString(R.string.android_error_fallback))
+                }
+        }
         output = TextView(this).apply {
             id = R.id.assistant_output
             text = "Ответы ассистента появятся здесь."
@@ -1041,6 +1052,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     while (conversationHistory.size > ConversationPrompt.MAX_HISTORY_TURNS) {
                         conversationHistory.removeAt(0)
                     }
+                    runCatching { settings.saveConversationHistory(conversationHistory) }
+                        .onFailure {
+                            android.util.Log.w(
+                                "AutoMindAI",
+                                "Could not persist encrypted chat context",
+                                it
+                            )
+                        }
                 }
                 output.text = result.fold(
                     { "Модель: ${it.backend}\n\n${it.text}" },
