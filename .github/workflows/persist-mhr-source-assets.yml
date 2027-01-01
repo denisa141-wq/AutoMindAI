@@ -1,6 +1,12 @@
 name: Audit official MHR source FBX Git storage
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/persist-mhr-source-assets.yml"
+      - "MHR_FBX_SHA256_MANIFEST.json"
+      - "Unreal/AutoMindAICompanion/Content/Characters/MHR/SourceFBX/**"
   workflow_dispatch:
   push:
     branches: [main]
