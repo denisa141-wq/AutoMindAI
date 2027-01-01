@@ -57,8 +57,11 @@ jobs:
           sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
           "ndk;27.2.12479018" "cmake;3.22.1" "platform-tools"
 
-      - name: Set up stable Rust toolchain
+      - name: Set up stable Rust toolchain for Android
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: rustfmt
 
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
