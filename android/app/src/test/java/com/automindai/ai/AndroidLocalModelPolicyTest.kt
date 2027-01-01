@@ -63,9 +63,9 @@ class AndroidLocalModelPolicyTest {
         val large = AndroidLocalModelPolicy.fitPromptToContext("x".repeat(4_000), 2048, 128)
         assertTrue(small.length < medium.length)
         assertTrue(medium.length < large.length)
-        assertTrue(small.length <= 316)
-        assertTrue(medium.length <= 880)
-        assertTrue(large.length <= 2_006)
+        assertTrue(small.length <= 246)
+        assertTrue(medium.length <= 809)
+        assertTrue(large.length <= 1_936)
     }
 
     @Test

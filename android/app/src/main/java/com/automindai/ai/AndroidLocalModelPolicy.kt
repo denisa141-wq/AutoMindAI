@@ -20,7 +20,7 @@ data class AndroidLocalModelLoadPlan(
 object AndroidLocalModelPolicy {
     private const val MIN_AVAILABLE_RAM_MB = 1536L
     private const val MAX_CONTEXT = 2048
-    private const val SYSTEM_PROMPT_RESERVE_TOKENS = 96
+    private const val SYSTEM_PROMPT_RESERVE_TOKENS = 160
     private const val ESTIMATED_CHARS_PER_TOKEN = 1.1
 
     /**
