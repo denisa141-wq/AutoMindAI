@@ -126,6 +126,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var voiceConversationAwaitingReply = false
     private var voiceConversationFailures = 0
     private var voiceConversationGatewayMode = false
+    private var activeSpeechGatewayUrl = ""
+    private var activeSpeechGatewayToken = ""
     private val activeSpeechGateway = AtomicReference<SpeechEngineGateway?>(null)
     private val conversationHistory = mutableListOf<ConversationTurn>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -1400,6 +1402,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
         voiceConversationGatewayMode =
             SpeechEngineGateway.validateBaseUrl(gatewayUrl) == null && gatewayToken.isNotBlank()
+        activeSpeechGatewayUrl = if (voiceConversationGatewayMode) gatewayUrl else ""
+        activeSpeechGatewayToken = if (voiceConversationGatewayMode) gatewayToken else ""
 
         if (!voiceConversationGatewayMode && !SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = "Нет доступного STT. Настройте HTTPS Speech Gateway с Faster-Whisper и bearer-токеном либо установите системный сервис распознавания Android."
@@ -1479,8 +1483,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     voiceConversationAwaitingReply = true
                     output.text = "Faster-Whisper распознаёт речь…"
                 }
-                val endpoint = settings.readSpeechGatewayUrl()
-                val token = runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
+                val endpoint = activeSpeechGatewayUrl
+                val token = activeSpeechGatewayToken
                 try {
                     speechNetworkExecutor.execute {
                         val gateway = runCatching { SpeechEngineGateway(endpoint, token) }.getOrNull()
@@ -1573,6 +1577,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         activeSpeechGateway.getAndSet(null)?.close()
         speechCaptureActive.set(false)
         voiceConversationGatewayMode = false
+        activeSpeechGatewayUrl = ""
+        activeSpeechGatewayToken = ""
         mainHandler.removeCallbacks(voiceConversationRestart)
         voiceConversationRecognizer?.let { recognizer ->
             runCatching { recognizer.cancel() }
