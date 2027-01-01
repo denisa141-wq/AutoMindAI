@@ -238,3 +238,21 @@ DevAgent — отдельный C++20 процесс:
 - AutoMindAI GitHub main now points to `cd9f10f0da483a3fd6b00f74c7a8a4beccb8a3a8`; this includes the handoff document and its FILE_MANIFEST entry.
 - CI for that manifest-fix commit is running in GitHub Actions at the time of this note. Re-check run 4607 (AutoMindAI CI) and run 3061 (Qt build) before claiming success.
 - The previous run 4606 correctly exposed the missing `docs/CHAT_HANDOFF_2027-01-01_RU.md` manifest entry; a follow-up commit added it in the canonical UTF-8 byte-sorted position.
+
+
+## 12. Server workspace paths and uncommitted edits that were not uploaded
+
+Last known Termalin workspace layout:
+- Main project checkout: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI`
+- Local root mirror: `/home/admin/workspace/AutoMindAI`
+- Standalone DevAgent checkout: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI-DevAgent`
+- These paths were not revalidated after the Termalin connector went offline. After reconnect, inspect `pwd`, `git status -sb`, `git worktree list`, `git log --graph --oneline --decorate --all` in every repository before copying or merging anything.
+
+Known pending/uncommitted Android lint cleanup in the last offline main checkout (local HEAD 8946dc53):
+- `android/app/build.gradle.kts`: dependency bumps suggested by Lint: DocumentFile 1.1.0; AndroidX Test Runner 1.7.0; AndroidX Test Ext JUnit 1.3.0; Test Rules 1.7.0; Espresso 3.7.0.
+- `android/app/src/main/res/values/colors.xml`: remove only the three Lint-confirmed unused color resources `automind_border_strong`, `automind_text_muted`, `automind_danger`.
+- `android/app/src/test/java/com/automindai/ai/QwenModelDownloadTest.kt`: replace deprecated `createTempDir()` with `Files.createTempDirectory(...).toFile()`.
+- Do not assume these exact edits are still absent from current main. Check the latest files first; apply only missing compatible differences, then run Android unit tests, lint, assemble and APK verification. These edits were not uploaded as code because the server was offline and they had not received a final post-edit verification gate.
+- The untracked NFS handle file `.nfs00000000046751e200000003` was deliberately not uploaded, committed or deleted.
+
+The Termalin connector id known at final check was `ed2f49e4-d933-4806-8f62-e8a9ba782f8d`, registered host name `dsw-612299-7f749bdc56-r7479`, but it reported offline. Re-enumerate hosts; do not rely on an older removed host id.
