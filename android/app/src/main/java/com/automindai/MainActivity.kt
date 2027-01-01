@@ -2146,9 +2146,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         mainHandler.post(qwenStatusRefresh)
     }
 
+    private fun cancelForegroundPcmCaptureForLifecycle() {
+        if (!speechCapture.isRecording()) return
+        ProcessMicrophoneReleaseGate.beginRelease()
+        speechCapture.cancel {
+            mainHandler.post {
+                ProcessMicrophoneReleaseGate.confirmRelease()
+                speechCaptureActive.set(false)
+                if (!isFinishing && !isDestroyed) {
+                    fasterWhisperButton?.apply {
+                        text = "Запись → Faster-Whisper"
+                        isEnabled = true
+                    }
+                    if (::output.isInitialized) output.text = "Запись отменена: приложение перешло в фон."
+                }
+            }
+        }
+    }
+
     override fun onStop() {
         mainHandler.removeCallbacks(qwenStatusRefresh)
         if (voiceConversationEnabled || voiceConversationStartPending) stopVoiceConversation()
+        else cancelForegroundPcmCaptureForLifecycle()
         mhrAvatar3DView?.setLifecycleActive(false)
         if (::runtimeMonitor.isInitialized) runtimeMonitor.stop()
         super.onStop()

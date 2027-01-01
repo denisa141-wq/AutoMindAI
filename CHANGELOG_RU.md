@@ -3,6 +3,7 @@
 ## 2027-01-01 — PR #570: Android background voice и исправление компиляции
 
 - Исправлена гонка handoff при пересоздании Activity: process-scoped ProcessMicrophoneReleaseGate блокирует новые захваты на всём интервале ожидания release callback; успешный callback открывает gate, тайм-аут/ошибка блокирует до перезапуска процесса.
+- Foreground Faster-Whisper запись теперь отменяется при Activity.onStop(); повторный захват разрешается только после фактического AudioRecord.release() callback.
 - Исправлены устаревшие background-voice Python contracts: проверяется динамический RESULT_MICROPHONE_RELEASED/FAILED и актуальная release barrier, а не удалённая форма вызова.
 
 - Добавлен BackgroundVoiceConversationService с foreground microphone service, постоянным уведомлением STOP, exported=false и разрешениями Android 13+.

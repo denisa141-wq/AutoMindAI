@@ -63,6 +63,21 @@ def test_manifest_declares_private_microphone_foreground_service():
 
 
 
+def test_foreground_pcm_capture_is_cancelled_on_activity_stop_until_release():
+    activity = read("android/app/src/main/java/com/automindai/MainActivity.kt")
+    start = activity.index("private fun cancelForegroundPcmCaptureForLifecycle()")
+    end = activity.index("override fun onStop()", start)
+    stop_helper = activity[start:end]
+    on_stop_end = activity.index("override fun onTrimMemory(", end)
+    on_stop = activity[end:on_stop_end]
+
+    assert "if (!speechCapture.isRecording()) return" in stop_helper
+    assert "ProcessMicrophoneReleaseGate.beginRelease()" in stop_helper
+    assert "speechCapture.cancel {" in stop_helper
+    assert "ProcessMicrophoneReleaseGate.confirmRelease()" in stop_helper
+    assert "else cancelForegroundPcmCaptureForLifecycle()" in on_stop
+
+
 def test_unconfirmed_microphone_release_is_latched_for_the_entire_process():
     gate = read("android/app/src/main/java/com/automindai/MicrophoneReleaseGate.kt")
     service = read("android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt")
