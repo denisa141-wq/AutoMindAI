@@ -20,8 +20,8 @@ jobs:
   registry-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Compile importer and registry validator
@@ -31,7 +31,7 @@ jobs:
       - name: Build registry from official source models
         run: python tools/validate_opensim_muscle_registry.py --out build/opensim/opensim_muscle_registry.json
       - name: Upload registry
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: opensim-cross-model-muscle-registry
           path: build/opensim/opensim_muscle_registry.json

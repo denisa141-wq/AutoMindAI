@@ -22,8 +22,8 @@ jobs:
   gait2392-reference-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Compile importer and validator
@@ -33,7 +33,7 @@ jobs:
       - name: Download and validate official Gait2392 variants
         run: python tools/validate_opensim_gait2392.py --out build/opensim/gait2392_reference_inventory.json
       - name: Upload reference inventory
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: opensim-gait2392-reference-inventory
           path: build/opensim/gait2392_reference_inventory.json

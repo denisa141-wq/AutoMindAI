@@ -26,8 +26,8 @@ jobs:
   anatomy-review-queue:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Compile
@@ -39,7 +39,7 @@ jobs:
       - name: Build MHR review queue
         run: python tools/build_opensim_mhr_anatomy_review_queue.py --registry build/opensim/opensim_muscle_registry.json --out build/opensim/opensim_mhr_anatomy_review_queue.json
       - name: Upload review queue
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: opensim-mhr-anatomy-review-queue
           path: build/opensim/opensim_mhr_anatomy_review_queue.json
