@@ -271,33 +271,24 @@ void verify_child_cannot_execute_an_unallowlisted_binary() {
     auto config = make_config(root);
     const auto helper = install_test_helper(root, config);
 
-    // Utility names can resolve to one multicall binary on hosted runners.
-    // Select a separate canonical executable inode not present in the allowlist.
-    std::filesystem::path unlisted_executable;
-    for (const auto* candidate : {"/usr/bin/dash", "/usr/bin/python3", "/usr/bin/git"}) {
-        std::error_code path_error;
-        const auto canonical_candidate = std::filesystem::canonical(candidate, path_error);
-        if (path_error || !std::filesystem::is_regular_file(canonical_candidate) ||
-            ::access(canonical_candidate.c_str(), X_OK) != 0) continue;
-        bool aliases_allowlisted_file = false;
-        for (const auto& allowed : config.allowed_executables) {
-            std::error_code allowed_error;
-            const auto canonical_allowed = std::filesystem::canonical(allowed, allowed_error);
-            if (!allowed_error && canonical_allowed == canonical_candidate) {
-                aliases_allowlisted_file = true;
-                break;
-            }
-        }
-        if (!aliases_allowlisted_file) {
-            unlisted_executable = canonical_candidate;
-            break;
-        }
-    }
-    assert(!unlisted_executable.empty());
+    const auto unlisted_executable = root / "work" / "unlisted-child";
+    std::filesystem::copy_file(helper, unlisted_executable);
+    std::filesystem::permissions(
+        unlisted_executable,
+        std::filesystem::perms::owner_read |
+            std::filesystem::perms::owner_write |
+            std::filesystem::perms::owner_exec |
+            std::filesystem::perms::group_read |
+            std::filesystem::perms::group_exec |
+            std::filesystem::perms::others_read |
+            std::filesystem::perms::others_exec,
+        std::filesystem::perm_options::replace);
 
+    // The copied inode is inside the writable workspace, but its path is not
+    // in the executable allowlist. A successful child exec would create a
+    // marker file; Landlock must deny execution before the child can run.
+    assert(!std::filesystem::exists(root / "work" / "unlisted-child-ran.txt"));
     Executor executor(config);
-    const auto outside = root / "work" / "must-not-be-created.txt";
-
     Executor::Request request;
     request.executable = helper;
     request.arguments = {"exec-unlisted", unlisted_executable.string()};
@@ -313,7 +304,7 @@ void verify_child_cannot_execute_an_unallowlisted_binary() {
     }
     assert(result.status == Executor::Status::Exited);
     assert(result.exit_code != 0);
-    assert(!std::filesystem::exists(outside));
+    assert(!std::filesystem::exists(root / "work" / "unlisted-child-ran.txt"));
     std::filesystem::remove_all(root);
 }
 
