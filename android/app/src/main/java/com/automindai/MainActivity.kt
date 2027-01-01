@@ -518,7 +518,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(0, 6, 0, 2)
         }
         assistant.addView(avatarPresentationStatus)
-        label(assistant, "2D — фотографический портрет с отдельной 2D GIF-анимацией. 3D — MHR-модель с 126 костями, 117 исходными morph targets и добавленными глазными мешами; это отдельный Filament-рендерер, не GIF. При нехватке ресурсов остаётся 2D.", 12f, muted)
+        label(assistant, "2D — фотография; при речи используется лёгкая 2D-анимация рта. 3D — настоящая MHR-модель с 126 костями, 117 исходными morph targets и добавленными глазными мешами; это отдельный Filament-рендерер, не GIF. При нехватке ресурсов остаётся 2D.", 12f, muted)
         action(assistant, "Проверить Bevy 3D (эксперимент, Rust)") {
             val bevyLibrary = java.io.File(
                 applicationInfo.nativeLibraryDir,
