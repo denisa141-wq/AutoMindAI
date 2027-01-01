@@ -1,7 +1,6 @@
 package com.automindai.avatar
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertArrayEquals
 import org.junit.Test
 
 class AvatarPresentationPolicyTest {
@@ -52,4 +51,35 @@ class AvatarPresentationPolicyTest {
         assertEquals(true, values.all { it in 0f..0.5f })
         assertEquals(0.08f, values.first(), 0.0001f)
     }
+    @Test
+    fun emotionPresetDrivesReviewedMhrSmileFrownBrowAndGazeChannels() {
+        val state = AvatarPresentationState.fromEmotion(
+            activity = "speaking",
+            joy = 1f,
+            sadness = 0.5f,
+            surprise = 0.75f,
+            empathy = 0f,
+            interest = 0f,
+            fatigue = 0f,
+            motivation = 0f,
+            curiosity = 0f,
+            gazeX = -0.6f,
+            gazeY = 0.4f,
+            blink = 0.8f
+        )
+        assertEquals(0.4f, state.mhrCoefficients[4], 0.0001f)
+        assertEquals(0.225f, state.mhrCoefficients[30], 0.0001f)
+        assertEquals(0.6f, state.mhrCoefficients[16], 0.0001f)
+        assertEquals(0.4f, state.mhrCoefficients[14], 0.0001f)
+        assertEquals(0.8f, state.mhrCoefficients[12], 0.0001f)
+        assertEquals(0.65f, state.mhrCoefficients[32], 0.0001f)
+    }
+
+    @Test
+    fun blinkEnvelopeIsBoundedAndReturnsToOpenState() {
+        assertEquals(0f, AvatarPresentationPolicy.blinkAt(250L), 0.0001f)
+        assertEquals(1f, AvatarPresentationPolicy.blinkAt(100L), 0.0001f)
+        assertEquals(0f, AvatarPresentationPolicy.blinkAt(4_200L), 0.0001f)
+    }
+
 }
