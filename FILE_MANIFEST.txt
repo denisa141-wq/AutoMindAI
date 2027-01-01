@@ -2653,6 +2653,7 @@ tools/avatar/validate_rig.py
 tools/backup/README_RU.md
 tools/backup/requirements.txt
 tools/backup/secure_backup.py
+tools/build_android_verified.sh
 tools/bevy-mhr-preview/.gitignore
 tools/bevy-mhr-preview/Cargo.lock
 tools/bevy-mhr-preview/Cargo.toml
