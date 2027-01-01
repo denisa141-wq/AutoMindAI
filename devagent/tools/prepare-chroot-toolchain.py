@@ -79,6 +79,19 @@ def remove_runtime_dirs(root: Path) -> None:
                 path.unlink()
 
 
+def verify_secure_directory_chain(path: Path) -> None:
+    """Require every path component to be a private root-owned directory."""
+    absolute = path.absolute()
+    chain = list(reversed(absolute.parents)) + [absolute]
+    for directory in chain:
+        info = directory.lstat()
+        if (stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode) or
+                info.st_uid != 0 or info.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+            raise RuntimeError(
+                f"toolchain destination parent chain must be root-owned and non-writable: {directory}"
+            )
+
+
 def verify_no_symlinks_or_special_files(root: Path) -> int:
     entries = 0
     for current, dirs, files in os.walk(root, followlinks=False):
@@ -114,8 +127,7 @@ def main() -> int:
     if destination.exists() or destination.is_symlink():
         raise RuntimeError(f"destination already exists; refusing to overwrite: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.parent.is_symlink():
-        raise RuntimeError("destination parent must not be a symlink")
+    verify_secure_directory_chain(destination.parent)
 
     gxx = Path(shutil.which("g++") or "").resolve(strict=True)
     gcc = Path(shutil.which("gcc") or "").resolve(strict=True)
