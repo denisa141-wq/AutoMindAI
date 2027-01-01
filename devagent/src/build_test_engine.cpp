@@ -334,6 +334,19 @@ bool root_owned_immutable_entry(const std::filesystem::path& path,
     return S_ISREG(status.st_mode) && !S_ISLNK(status.st_mode);
 }
 
+bool root_owned_immutable_directory_chain(std::filesystem::path current) {
+    // Refuse toolchain/scratch roots below a writable or non-root-owned parent.
+    // Otherwise an attacker could replace the validated directory via its
+    // parent while a later chroot is resolving the pathname.
+    while (!current.empty()) {
+        if (!root_owned_immutable_entry(current, true)) return false;
+        const auto parent = current.parent_path();
+        if (parent == current) break;
+        current = parent;
+    }
+    return true;
+}
+
 bool verify_chroot_toolchain_root(const std::filesystem::path& requested,
                                   std::filesystem::path& canonical_root,
                                   std::string& error) {
@@ -349,8 +362,8 @@ bool verify_chroot_toolchain_root(const std::filesystem::path& requested,
         return false;
     }
     canonical_root = std::filesystem::canonical(requested, fs_error);
-    if (fs_error || !root_owned_immutable_entry(canonical_root, true)) {
-        error = "chroot toolchain root must be root-owned and not group/world writable";
+    if (fs_error || !root_owned_immutable_directory_chain(canonical_root)) {
+        error = "chroot toolchain root and every parent directory must be root-owned and not group/world writable";
         return false;
     }
     for (const auto* forbidden : {"workspace", "tmp", "dev"}) {
@@ -571,15 +584,12 @@ std::unique_ptr<ScopedChrootWorkspace> prepare_chroot_workspace(
         error = "cannot create chroot scratch directory: " + fs_error.message();
         return {};
     }
-    struct stat scratch_status {};
-    if (::lstat(scratch_directory.c_str(), &scratch_status) != 0 ||
-        !S_ISDIR(scratch_status.st_mode) || S_ISLNK(scratch_status.st_mode) ||
-        scratch_status.st_uid != 0 ||
-        (scratch_status.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
-        error = "chroot scratch directory must be a private root-owned directory";
+    const auto canonical_scratch = std::filesystem::canonical(scratch_directory, fs_error);
+    if (fs_error || !root_owned_immutable_directory_chain(canonical_scratch)) {
+        error = "chroot scratch directory and every parent must be root-owned and not group/world writable";
         return {};
     }
-    std::string pattern = (scratch_directory / "automindai-chroot-XXXXXX").string();
+    std::string pattern = (canonical_scratch / "automindai-chroot-XXXXXX").string();
     std::vector<char> mutable_pattern(pattern.begin(), pattern.end());
     mutable_pattern.push_back('\0');
     char* created = ::mkdtemp(mutable_pattern.data());
