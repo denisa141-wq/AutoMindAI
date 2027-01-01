@@ -148,11 +148,20 @@ bool sandbox_uid_available(const std::uint32_t uid) {
 }
 
 bool secure_chroot_directory(const std::filesystem::path& root) {
-    struct stat status {};
-    if (::lstat(root.c_str(), &status) != 0 || !S_ISDIR(status.st_mode) ||
-        S_ISLNK(status.st_mode) || status.st_uid != 0 ||
-        (status.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
-        return false;
+    // Every ancestor must be root-owned and non-writable by group/other.
+    // Checking only the final directory permits path replacement through a
+    // writable parent between validation and chroot.
+    auto current = root;
+    while (!current.empty()) {
+        struct stat status {};
+        if (::lstat(current.c_str(), &status) != 0 || !S_ISDIR(status.st_mode) ||
+            S_ISLNK(status.st_mode) || status.st_uid != 0 ||
+            (status.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+            return false;
+        }
+        const auto parent = current.parent_path();
+        if (parent == current) break;
+        current = parent;
     }
     return true;
 }
@@ -722,7 +731,33 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
         int usr_fd = -1;
         int etc_fd = -1;
         int target_fd = -1;
+        int chroot_root_fd = -1;
         if (chroot_mode) {
+            // Pin the already validated root directory and verify the opened
+            // object still resolves to the same canonical path. The child
+            // enters this inode by fd, not by resolving a mutable pathname.
+            chroot_root_fd = ::open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+            if (chroot_root_fd < 0) {
+                result.status = Status::SandboxUnavailable;
+                result.error = std::string("failed to pin chroot root: ") + std::strerror(errno);
+                return finish();
+            }
+            landlock_path_fds.emplace_back(chroot_root_fd);
+            struct stat pinned_status {};
+            if (::fstat(chroot_root_fd, &pinned_status) != 0 ||
+                !S_ISDIR(pinned_status.st_mode) || pinned_status.st_uid != 0 ||
+                (pinned_status.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+                result.status = Status::SandboxUnavailable;
+                result.error = "pinned chroot root is not a private root-owned directory";
+                return finish();
+            }
+            const auto pinned_root = std::filesystem::canonical(
+                "/proc/self/fd/" + std::to_string(chroot_root_fd));
+            if (pinned_root != root) {
+                result.status = Status::SandboxUnavailable;
+                result.error = "chroot root changed while it was being pinned";
+                return finish();
+            }
             target_fd = retain_path(executable);
             if (target_fd < 0) {
                 result.status = Status::SandboxUnavailable;
@@ -954,7 +989,8 @@ RestrictedProcessExecutor::Result RestrictedProcessExecutor::run(
             }
 #if defined(__linux__)
             if (chroot_mode) {
-                if (::chroot(root.c_str()) != 0 || ::chdir("/") != 0 ||
+                if (chroot_root_fd < 0 || ::fchdir(chroot_root_fd) != 0 ||
+                    ::chroot(".") != 0 || ::chdir("/") != 0 ||
                     ::chdir(workdir_inside.c_str()) != 0 ||
                     ::setgroups(0, nullptr) != 0 ||
                     ::setresgid(static_cast<gid_t>(config_.sandbox_gid),
