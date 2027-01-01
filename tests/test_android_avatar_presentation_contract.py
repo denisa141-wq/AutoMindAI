@@ -156,17 +156,20 @@ def test_android_voice_conversation_recovers_after_errors_and_preserves_manual_r
     assert "sendMessageButton?.let(::sendToAi)" not in one_phrase
 
 
-def test_android_chat_system_prompts_keep_automotive_expertise_and_general_chat():
+def test_android_chat_system_prompts_are_general_purpose_not_automotive_specialized():
     sources = (
         ROOT / "android/app/src/main/java/com/automindai/ai/FailoverChatClient.kt",
         ROOT / "android/app/src/main/java/com/automindai/ai/QwenChatPrompt.kt",
         ROOT / "android/app/src/main/cpp/automindai_llama_jni.cpp",
     )
-    for path in sources:
-        source = path.read_text(encoding="utf-8")
-        assert "автомобильной диагностике" in source, path
-        assert "подтверждённые измерения" in source, path
-        assert "Помогай и по другим темам" in source, path
+    failover, qwen, jni = (path.read_text(encoding="utf-8") for path in sources)
+    assert "AutoMindAiSystemPrompt.GENERAL" in failover
+    assert "универсальный русскоязычный ИИ-помощник" in failover
+    assert "AutoMindAiSystemPrompt.GENERAL" in qwen
+    assert "универсальный русскоязычный ИИ-помощник" in jni
+    for path, source in zip(sources, (failover, qwen, jni)):
+        assert "автомобильной диагностике" not in source, path
+        assert "специализацией по" not in source, path
 
 
 def test_android_conversation_history_sanitizes_line_breaks_before_prompt_insertion():
