@@ -12,6 +12,8 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
 import kotlin.math.max
+import com.automindai.avatar.AvatarPresentationPolicy
+import com.automindai.avatar.AvatarPresentationState
 
 /**
  * Local Android 2D avatar renderer.
@@ -44,6 +46,7 @@ class AvatarPortraitView @JvmOverloads constructor(
 
     private var animationStartedAt = SystemClock.uptimeMillis()
     private var reducedAnimationRate = false
+    private var presentationState = AvatarPresentationState()
 
     var activity: String = AvatarPortraitMotion.IDLE
         set(value) {
@@ -60,6 +63,24 @@ class AvatarPortraitView @JvmOverloads constructor(
     /** True only when the optional 2D tech-animation GIF was decoded successfully. */
     val hasTechAnimation: Boolean
         get() = techMovie?.let { it.width() > 0 && it.height() > 0 } == true
+
+    fun setPresentationState(state: AvatarPresentationState) {
+        presentationState = state.normalized()
+        activity = presentationState.activity
+        contentDescription = "2D-аватар AutoMindAI; состояние: ${presentationState.activity}; " +
+            "эмоция: ${dominantEmotion(presentationState)}; viseme: ${presentationState.viseme}"
+        invalidate()
+    }
+
+    private fun dominantEmotion(state: AvatarPresentationState): String {
+        val values = listOf(
+            "радость" to state.joy, "грусть" to state.sadness,
+            "удивление" to state.surprise, "эмпатия" to state.empathy,
+            "интерес" to state.interest, "усталость" to state.fatigue,
+            "мотивация" to state.motivation, "любопытство" to state.curiosity
+        )
+        return values.maxByOrNull { it.second }?.takeIf { it.second >= 0.18f }?.first ?: "нейтральная"
+    }
 
     fun setReducedAnimationRate(reduced: Boolean) {
         if (reducedAnimationRate == reduced) return
@@ -101,8 +122,8 @@ class AvatarPortraitView @JvmOverloads constructor(
         val strip = speakingStrip
         if (activity == "speaking" && strip != null && strip.width >= 4) {
             val frameWidth = strip.width / FRAME_COUNT
-            val fps = AvatarPortraitMotion.framesPerSecond(reducedAnimationRate)
-            val frame = AvatarPortraitMotion.frameIndex(elapsed, FRAME_COUNT, fps)
+            val mouthOpen = AvatarPresentationPolicy.speechMouthOpen(elapsed, speaking = true)
+            val frame = (mouthOpen * (FRAME_COUNT - 1) / 0.5f).toInt().coerceIn(0, FRAME_COUNT - 1)
             speakingSource.set(frame * frameWidth, 0, (frame + 1) * frameWidth, strip.height)
             drawBitmapCrop(canvas, strip, speakingSource)
             if (isShown) postInvalidateDelayed(AvatarPortraitMotion.frameIntervalMs(reducedAnimationRate))
