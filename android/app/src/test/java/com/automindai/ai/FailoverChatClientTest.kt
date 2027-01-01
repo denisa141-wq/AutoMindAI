@@ -10,6 +10,15 @@ import java.nio.charset.StandardCharsets
 
 class FailoverChatClientTest {
     @Test
+    fun cloudChatUsesGeneralPurposeSystemPrompt() {
+        val prompt = AutoMindAiSystemPrompt.GENERAL.lowercase()
+        assertTrue(prompt.contains("универсальный"))
+        assertFalse(prompt.contains("автомобиль"))
+        assertFalse(prompt.contains("двигател"))
+        assertFalse(prompt.contains("ecu"))
+    }
+
+    @Test
     fun prefersLoopbackServerBeforeCloudEndpoint() {
         val responseBody = """{"choices":[{"message":{"content":"локальный ответ"}}]}"""
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
