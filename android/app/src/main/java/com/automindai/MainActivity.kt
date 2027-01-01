@@ -1490,6 +1490,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                     sendMessageButton?.let(::sendToAi) ?: onVoiceAssistantPlaybackFinished()
                                 },
                                 { error ->
+                                    voiceConversationAwaitingReply = false
                                     voiceConversationFailures++
                                     output.text = "Faster-Whisper: ${error.message ?: error.javaClass.simpleName}"
                                     publishAvatarState("error")
@@ -1504,6 +1505,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     pcm.fill(0)
                     mainHandler.post {
                         if (voiceConversationEnabled) {
+                            voiceConversationAwaitingReply = false
                             output.text = "Очередь Speech Gateway занята."
                             scheduleVoiceRecognitionRestart(1_500L)
                         }
