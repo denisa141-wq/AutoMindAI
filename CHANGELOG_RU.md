@@ -40,6 +40,7 @@
 
 ## 2027-01-01 — Termalin audit и резервирование
 - Termalin host восстановлен; проверены GitHub main и серверные рабочие деревья.
-- Основной checkout отставал на 61 commit и содержал 13 modified tracked files + 14 untracked entries; изменения не сбрасывались.
+- Основной checkout отставал на 62 commits и содержал 13 modified tracked files + 14 untracked entries; изменения не сбрасывались.
+- systemd не запущен как PID 1, поэтому `systemctl` не может управлять сервисами; Docker и Podman отсутствуют. Termalin connector остаётся доступен.
 - Созданы patch/archive snapshots и три Git bundles; каждый bundle прошёл `git bundle verify`.
 - Daily backup draft keep_last=7 создан, но не активирован до подтверждения владельцем.
