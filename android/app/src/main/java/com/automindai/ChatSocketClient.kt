@@ -289,5 +289,3 @@ class ChatSocketClient(
                 it == '/' || it == '-' || it == '=' }
     }
 }
-
-

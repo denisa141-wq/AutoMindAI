@@ -98,5 +98,3 @@ class ChatSocketSecurityPolicyTest {
         org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1006))
     }
 }
-
-

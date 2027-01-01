@@ -303,5 +303,3 @@ internal object LocalChatEndpointMigration {
         return if (value == LEGACY_DEFAULT_LOCAL_CHAT_BASE_URL) "" else value
     }
 }
-
-
