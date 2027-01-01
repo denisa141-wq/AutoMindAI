@@ -89,6 +89,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var apiKey: EditText
     private lateinit var localUrl: EditText
     private lateinit var localModel: EditText
+    private lateinit var chatGatewayUrl: EditText
+    private lateinit var chatGatewayToken: EditText
     private lateinit var speechGatewayUrl: EditText
     private lateinit var speechGatewayToken: EditText
     private lateinit var memoryGatewayUrl: EditText
@@ -798,11 +800,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         localUrl = field(settingsContent, "Local OpenAI-compatible server", settings.readLocalChatBaseUrl())
         localModel = field(settingsContent, "Local model", settings.readLocalChatModel())
+        label(settingsContent, getString(R.string.chat_gateway_section_title), 14f, white, true)
+        label(settingsContent, getString(R.string.chat_gateway_description), 12f, muted)
+        chatGatewayUrl = field(
+            settingsContent,
+            getString(R.string.chat_gateway_url_label),
+            settings.readChatGatewayUrl()
+        )
+        chatGatewayToken = field(settingsContent, getString(R.string.chat_gateway_token_label), "")
+        chatGatewayToken.inputType =
+            android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        action(settingsContent, getString(R.string.chat_gateway_remove_token)) {
+            settings.saveChatGatewayToken("")
+            chatGatewayToken.text.clear()
+            output.text = getString(R.string.chat_gateway_token_removed)
+        }
         action(settingsContent, "Сохранить настройки ИИ") {
             val cloudEndpoint = cloudUrl.text.toString().trim()
             val cloudName = cloudModel.text.toString().trim()
             val localEndpoint = localUrl.text.toString().trim()
             val localName = localModel.text.toString().trim()
+            val gatewayEndpoint = chatGatewayUrl.text.toString().trim()
+            val gatewayError = if (gatewayEndpoint.isBlank()) null
+                else OpenAiChatEndpointPolicy.validateGatewayBaseUrl(gatewayEndpoint)
             val cloudError = if (cloudEndpoint.isBlank()) null
                 else OpenAiChatEndpointPolicy.validateCloudBaseUrl(cloudEndpoint)
             val localError = if (localEndpoint.isBlank()) null
@@ -810,6 +830,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             when {
                 cloudError != null -> output.text = cloudError
                 cloudEndpoint.isNotBlank() && cloudName.isBlank() -> output.text = "Укажите ID облачной модели."
+                gatewayError != null -> output.text = gatewayError
                 localError != null -> output.text = localError
                 localEndpoint.isNotBlank() && localName.isBlank() -> output.text = "Укажите имя локальной модели."
                 else -> {
@@ -817,24 +838,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     settings.saveChatModel(cloudName)
                     settings.saveLocalChatBaseUrl(localEndpoint)
                     settings.saveLocalChatModel(localName)
+                    settings.saveChatGatewayUrl(gatewayEndpoint)
                     settings.saveQwenWorkspaceId(qwenWorkspaceId.text.toString().trim())
                     val secret = apiKey.text.toString()
-                    if (secret.isBlank()) {
-                        output.text = "Настройки endpoint/model сохранены. API-ключ не изменён; секрет хранится отдельно в Android Keystore."
+                    val gatewaySecret = chatGatewayToken.text.toString()
+                    if (secret.isBlank() && gatewaySecret.isBlank()) {
+                        output.text = "Настройки endpoint/model сохранены. Секреты не изменены; токены защищены Android Keystore."
                     } else {
                         val accepted = runtimeWorkloads.submitInteractive {
-                            runCatching { settings.saveApiKey(secret) }
+                            runCatching {
+                                if (secret.isNotBlank()) settings.saveApiKey(secret)
+                                if (gatewaySecret.isNotBlank()) settings.saveChatGatewayToken(gatewaySecret)
+                            }
                                 .onSuccess {
                                     runOnUiThread {
                                         apiKey.text.clear()
-                                        output.text = "Настройки и API-ключ сохранены. Ключ зашифрован Android Keystore."
+                                        chatGatewayToken.text.clear()
+                                        output.text = "Настройки и секреты сохранены. Ключи зашифрованы Android Keystore."
                                     }
                                 }
                                 .onFailure { error -> runOnUiThread {
-                                    output.text = "Не удалось сохранить API-ключ: ${error.message}"
+                                    output.text = "Не удалось сохранить секреты: ${error.message}"
                                 } }
                         }
-                        if (!accepted) output.text = "Настройки endpoint/model сохранены, но очередь занята: API-ключ ещё не сохранён. Повторите сохранение позже."
+                        if (!accepted) output.text = "Настройки endpoint/model сохранены, но очередь занята: секреты ещё не сохранены. Повторите сохранение позже."
                     }
                 }
             }
@@ -1019,14 +1046,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val key = apiKey.text.toString()
         val local = localUrl.text.toString().trim()
         val localName = localModel.text.toString().trim()
+        val gateway = chatGatewayUrl.text.toString().trim()
+        val gatewayTokenInput = chatGatewayToken.text.toString()
         val accepted = runtimeWorkloads.submitInteractive {
             val result = runCatching {
                 settings.saveChatBaseUrl(cloud)
                 settings.saveChatModel(model)
                 settings.saveLocalChatBaseUrl(local)
                 settings.saveLocalChatModel(localName)
+                settings.saveChatGatewayUrl(gateway)
                 if (key.isNotBlank()) settings.saveApiKey(key)
+                if (gatewayTokenInput.isNotBlank()) settings.saveChatGatewayToken(gatewayTokenInput)
                 val savedKey = runCatching { settings.readApiKey() }.getOrDefault("")
+                val savedGatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")
                 val context = buildMemoryContext(text)
                 val conversation = ConversationPrompt.compose(historySnapshot, text)
                 val prompt = if (context.isBlank()) conversation else
@@ -1041,12 +1073,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     com.automindai.ai.ChatReply(embeddedText, "Локальная модель")
                 } else {
                     FailoverChatClient(
-                        cloud, model, if (key.isNotBlank()) key else savedKey, local, localName
+                        cloud,
+                        model,
+                        if (key.isNotBlank()) key else savedKey,
+                        local,
+                        localName,
+                        chatGatewayBaseUrl = gateway,
+                        chatGatewayToken = if (gatewayTokenInput.isNotBlank()) gatewayTokenInput else savedGatewayToken
                     ).reply(prompt)
                 }
             }
             runOnUiThread {
                 send.isEnabled = true
+                if (key.isNotBlank()) apiKey.text.clear()
+                if (gatewayTokenInput.isNotBlank()) chatGatewayToken.text.clear()
                 result.onSuccess { reply ->
                     conversationHistory += ConversationTurn(text, reply.text)
                     while (conversationHistory.size > ConversationPrompt.MAX_HISTORY_TURNS) {
