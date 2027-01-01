@@ -9,6 +9,7 @@
 - **Ветка / PR:** `fix/android-voice-lint-cleanup-20270101`, [PR #560](https://github.com/denisa141-wq/AutoMindAI/pull/560).
 - **Изменения:** 13 новых voice/status строк вынесены в Android resources; добавлены legacy full-backup exclusions при сохранении allowBackup=false; исправлены 2 устаревшие Python source-contract проверки; добавлен тест resources/backup contract; обновлён FILE_MANIFEST.
 - **Проверки:** root Python suite 876 passed, 1 warning, 128 subtests; Android unit tests 198 passed; assembleDebug и assembleDebugAndroidTest successful; lint 0 errors, 141 warnings (на post-PR #539 main было 159); FILE_MANIFEST check и git diff --check passed.
+- **Artifact:** `verifyAndPublishDebugApkArtifact` passed для head `95171f8`; APK 34,798,651 bytes, SHA-256 `e15f99a58c152245430a88bd8981b15f97ecc319e498b63aefaa60c2b9e4a69f`; signature v2/zipalign verified.
 - **CI:** PR #560 checks ожидают GitHub runner. В main не слит.
 - **Следующий шаг:** дождаться обязательных CI и review.
 
