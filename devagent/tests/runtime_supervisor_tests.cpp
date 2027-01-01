@@ -28,7 +28,8 @@ automindai::RuntimeInstance make_instance(
     const std::filesystem::path& database,
     FixedTelemetryProvider& telemetry,
     automindai::ResourceMonitor& monitor,
-    std::atomic_uint32_t* executions = nullptr) {
+    std::atomic_uint32_t* executions = nullptr,
+    automindai::RuntimeWorkerPool::Config pool_config = {1, 1}) {
     automindai::RuntimeInstance instance;
     instance.scheduler = std::make_unique<automindai::Scheduler>(database);
     instance.dispatcher = std::make_unique<automindai::ResourceAwareScheduler>(
@@ -36,7 +37,6 @@ automindai::RuntimeInstance make_instance(
 
     automindai::RuntimeService::Config service_config;
     service_config.idle_poll_interval = std::chrono::milliseconds(2);
-    automindai::RuntimeWorkerPool::Config pool_config{1, 1};
     instance.worker_pool = std::make_unique<automindai::RuntimeWorkerPool>(
         *instance.scheduler, *instance.dispatcher,
         [executions](const automindai::ScheduledTask&,
@@ -54,6 +54,73 @@ void remove_database_files(const std::filesystem::path& path) {
     std::filesystem::remove(path);
     std::filesystem::remove(path.string() + "-wal");
     std::filesystem::remove(path.string() + "-shm");
+}
+
+void verify_enqueue_retries_match_all_submission_fields() {
+    const auto path = automindai::test_support::unique_temp_path(
+        "automindai_supervisor_enqueue_idempotency.sqlite");
+    remove_database_files(path);
+    FixedTelemetryProvider telemetry;
+    automindai::ResourceMonitor monitor;
+    std::atomic_uint32_t executions{0};
+
+    automindai::RuntimeSupervisor::Config config;
+    config.health_check_interval = std::chrono::milliseconds(2);
+    config.startup_grace_period = std::chrono::seconds(1);
+    config.restart_base_delay = std::chrono::milliseconds(1);
+    config.restart_max_delay = std::chrono::milliseconds(5);
+    config.max_restart_attempts = 2;
+
+    automindai::RuntimeSupervisor supervisor(
+        [&] { return make_instance(path, telemetry, monitor, &executions, {2, 1}); },
+        config);
+    std::jthread runner([&](const std::stop_token token) {
+        (void)supervisor.run(token);
+    });
+
+    const auto startup_deadline = std::chrono::steady_clock::now() +
+                                  std::chrono::seconds(2);
+    while (std::chrono::steady_clock::now() < startup_deadline &&
+           !supervisor.healthy()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    assert(supervisor.healthy());
+
+    automindai::ScheduledTask original;
+    original.id = "idempotency-key";
+    original.payload = "same task";
+    original.priority = automindai::TaskPriority::Critical;
+    original.not_before_unix_ms = 0;
+    assert(supervisor.enqueue(original));
+
+    assert(supervisor.enqueue(original));
+
+    auto payload_conflict = original;
+    payload_conflict.payload = "different task";
+    assert(!supervisor.enqueue(payload_conflict));
+
+    auto priority_conflict = original;
+    priority_conflict.priority = automindai::TaskPriority::Normal;
+    assert(!supervisor.enqueue(priority_conflict));
+
+    auto schedule_conflict = original;
+    schedule_conflict.not_before_unix_ms += 1;
+    assert(!supervisor.enqueue(schedule_conflict));
+
+    const auto completion_deadline = std::chrono::steady_clock::now() +
+                                     std::chrono::seconds(2);
+    while (std::chrono::steady_clock::now() < completion_deadline) {
+        const auto task = supervisor.find(original.id);
+        if (task && task->state == automindai::TaskState::Completed) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    const auto completed = supervisor.find(original.id);
+    assert(completed && completed->state == automindai::TaskState::Completed);
+    assert(executions.load(std::memory_order_relaxed) == 1);
+
+    supervisor.request_stop();
+    runner.join();
+    remove_database_files(path);
 }
 
 void verify_supervisor_recovers_abandoned_running_task() {
@@ -354,6 +421,7 @@ void verify_supervisor_restart_budget_is_bounded() {
 } // namespace
 
 int main() {
+    verify_enqueue_retries_match_all_submission_fields();
     verify_supervisor_recovers_abandoned_running_task();
     verify_supervisor_rebuilds_runtime_on_restart_request();
     verify_subsystem_recovery_runs_after_scheduler_load_and_before_workers();
