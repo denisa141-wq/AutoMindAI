@@ -2,58 +2,60 @@
 
 Дата обновления: 2027-01-01
 
-## Репозитории и ревизии
-- Android / основной проект: https://github.com/denisa141-wq/AutoMindAI
-- Текущий `main` до следующего интеграционного PR: `20fc3fa60a5c9878484359d864296c9c330cec41` (PR #539 — аватарная система — уже слит).
-- Документационный аудит Android: PR #541 слит коммитом `f6e61d8f1d39a7e1a780d7a4aba082b40844fbfd`.
-- DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent; PR #98 (изолированный Candidate Snapshot/Patch Verifier) слит коммитом `92fca63d56e25ac5d74005bd56e8fb22027c4c78`.
-- Локальная интеграционная ветка проверки: `integration/android-general-chat-voice-history-20270101`; локальная проверочная ветка построена из текущего `main` и пока не опубликована в GitHub.
+## Репозитории и текущие ревизии
+- Основной репозиторий: https://github.com/denisa141-wq/AutoMindAI
+- База `main` для Android-интеграции после объединения manifest PR #557: `c9ddc7a65b6f7d60dd529f7198ac0906c879c47c`.
+- Интеграционный PR: [#558 — voice, general chat and persistent history](https://github.com/denisa141-wq/AutoMindAI/pull/558). Ветка обновляется поверх нового `main`; слияние в `main` разрешено только после CI.
+- Аватарная основа PR #539 уже в `main`; Android module inventory PR #541 и обновление manifest PR #557 слиты.
+- DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent. PR #98 (изолированный Candidate Snapshot/Patch Verifier) слит; Linux и Windows проверки прошли.
+- Chat Gateway: PR #553 — отдельная backend-интеграция; 65 локальных mock-contract тестов прошли, GitHub CI ещё требуется.
 
-## Подтверждённое состояние модулей
+## Состояние модулей
 | Направление | Статус | Подтверждённое состояние | Оставшаяся проверка |
 |---|---|---|---|
-| Android APK | На проверке | `:app:assembleDebug` успешно; APK подписан debug-ключом, SHA-256 `a8dc97ae31daf378fc42cda6a880e3a4ff307639a3a789b72300451002cc34cf` | CI и запуск на физическом устройстве |
-| Android unit tests | Пройдены локально | 204 tests, 0 failures, 0 errors, 0 skipped | Повтор в GitHub Actions для интеграционного head |
-| Android instrumentation APK | Собран | `:app:assembleDebugAndroidTest` успешно; test APK SHA-256 `c798028c6a3f761d921ef3e09862aad187142273751f77edf3016038c16a040e` | Устройство/эмулятор должен быть online для фактического запуска тестов |
-| Python avatar contract | Пройдены | 16/16; устаревшее требование автомобильной специализации промпта исправлено под общий режим чата | Повтор в CI |
-| Текстовый чат | В интеграции | Единый `AutoMindAiSystemPrompt.GENERAL` используется облачным failover и локальным Qwen3; JNI повторяет тот же общий текст. История диалога сохраняется через ConversationHistoryStore | Проверить ответы на устройстве и сохранение между перезапусками |
-| Голос / STT | В интеграции | AudioRecord PCM16LE mono 16 kHz, VAD endpointing, Faster-Whisper HTTPS gateway; Android SpeechRecognizer остаётся резервом | Реальный gateway, TLS, token и микрофон на устройстве |
-| Голос / TTS | В интеграции | Qwen3-TTS HTTPS gateway и Android TextToSpeech fallback; сетевой синтез отменяется при остановке | Проверить реальное воспроизведение и fallback |
-| 2D аватар | Частично готов | Общий face packet, expressive Canvas rig, gaze/blink/emotion/viseme-подсказки; фото и GIF режимы сохранены | Визуальная проверка на разных устройствах |
-| 3D MHR / Filament | Частично готов | Общие presentation channels и reviewed morph mapping; frame loop следует Activity lifecycle и power policy | Проверка на физическом GPU; полноценные фонемные timestamps ещё не подключены |
+| Android APK | Собирается локально | `:app:assembleDebug` успешно для интеграционного дерева; debug APK подписан, CMake/NDK собрал arm64-v8a и x86_64 | Повтор GitHub CI на актуальном head; smoke на физическом телефоне |
+| Android unit tests | Пройдены локально | 204/204, без failures/errors/skipped | GitHub CI на актуальном head |
+| Android instrumentation APK | Собран | `:app:assembleDebugAndroidTest` успешно | Фактический запуск на эмуляторе остановился при первом старте AVD: PackageManager ещё не поднялся, установка APK закончилась системной ошибкой `freeStorage`; тестовые assertions не запускались |
+| Python avatar contract | Пройдены | 16/16; обновлённый тест проверяет единый general prompt для cloud/local и отсутствие автомобильной специализации | Повтор GitHub CI |
+| Текстовый чат | В интеграции | `AutoMindAiSystemPrompt.GENERAL` общий для cloud failover и локального Qwen3; JNI prompt согласован; `ConversationHistoryStore` сохраняет последние 200 обменов | Проверить живые ответы, повторное открытие приложения и реальную конфигурацию Chat Gateway |
+| Голос / STT | В интеграции | AudioRecord PCM16LE mono 16 kHz, VAD endpointing, Faster-Whisper HTTPS gateway; Android SpeechRecognizer остаётся резервом | Реальный gateway, TLS, token, разрешения микрофона и полный сценарий на телефоне |
+| Голос / TTS | В интеграции | Qwen3-TTS HTTPS gateway и Android TextToSpeech fallback; сетевой синтез отменяется при остановке | Проверить воспроизведение и fallback на устройстве |
+| 2D аватар | Частично готов | Общий presentation state; Canvas rig с выражениями, gaze, blink и viseme-подсказками | Визуальная проверка на реальных устройствах и синхронизация по реальному аудио |
+| 3D MHR / Filament | Частично готов | Shared presentation channels, reviewed morph mapping; renderer учитывает lifecycle и power policy | Проверка на физическом GPU; production phoneme/viseme timestamps ещё не подключены |
 | Bevy | Экспериментальный | Контракт 72 коэффициентов согласован с Android/MHR | Live Android → Bevy transport не реализован |
-| Chat WebSocket | Отдельная PR | PR #549 добавляет bearer auth и ограниченное переподключение | Проверить контракт и CI до слияния |
-| Background voice | Отдельная draft PR | PR #552 добавляет foreground service; это отдельный сценарий, не входит в текущую foreground-сборку | Проверить разрешения, lifecycle, CI и двойное владение микрофоном |
-| Backend Speech Gateway | Исходники имеются | Faster-Whisper/Qwen3-TTS endpoints с bearer auth | Развёрнутый runtime, наличие моделей и TLS не подтверждены |
-| DevAgent | Основная функция слита | Изолированный snapshot и проверка patch verifier в `main`; серверная Release сборка ранее прошла 26/26 CTest для локальной версии | Проверить обновлённый GitHub main и end-to-end DevAgent workflow |
+| Chat WebSocket | Отдельная PR #549 | Android WSS auth и bounded reconnect; серверный chat WebSocket endpoint пока отсутствует | Не включать в production до identity/token validation и совместимого WebSocket backend |
+| Background voice | Draft PR #559 | Отдельный foreground service для фонового микрофона | Проверить разрешения, уведомление Stop, lifecycle и исключить двух владельцев AudioRecord |
+| Speech/Memory/Chat backend | Исходники и тесты | PR #553: Chat Gateway; три gateway suite локально прошли 9 + 34 + 22 = 65 tests | GitHub CI, production HTTPS reverse proxy, secrets, модели и runtime не подтверждены |
+| DevAgent | Основной PR слит | Candidate Snapshot/Patch Verifier в GitHub main; Linux/Windows CI для PR #98 успешны | Проверка end-to-end на актуальном main/runtime |
 
 ## Сквозной голосовой сценарий
-1. Пользователь включает голосовой режим и предоставляет разрешение на микрофон.
-2. Android AudioRecord захватывает mono PCM16LE 16 kHz; VAD завершает фразу после 1,1 секунды тишины после обнаруженной речи, максимальная запись ограничена 30 секундами.
-3. При настроенном HTTPS Speech Gateway PCM упаковывается в WAV и отправляется в Faster-Whisper (`/v1/audio/transcriptions`). Иначе используется Android SpeechRecognizer, если системный сервис доступен.
-4. Распознанный текст автоматически отправляется в существующий AI pipeline с общим русскоязычным контекстом.
+1. Пользователь включает голосовой режим и даёт разрешение на микрофон.
+2. Android AudioRecord захватывает mono PCM16LE 16 kHz; VAD завершает фразу после 1,1 секунды тишины, длительность записи ограничена 30 секундами.
+3. При настроенном HTTPS Speech Gateway PCM отправляется как WAV в Faster-Whisper (`/v1/audio/transcriptions`); иначе используется системный Android SpeechRecognizer.
+4. Распознанный текст передаётся существующему AI pipeline с общим русскоязычным контекстом.
 5. Ответ озвучивается через Qwen3-TTS gateway; при недоступности используется Android TextToSpeech.
-6. После завершения озвучивания запускается следующий цикл прослушивания.
-7. Остановка голосового режима или уход Activity из foreground отменяет активную запись/сетевую операцию; микрофон не должен оставаться активным.
+6. После завершения озвучивания voice loop начинает следующее прослушивание.
+7. Остановка voice mode или Activity отменяет текущую запись/сетевую операцию.
 
-## Локальная проверка интеграционного дерева
-- Android Gradle `:app:testDebugUnitTest`: 204/204 passed.
-- Android Gradle `:app:assembleDebug`: BUILD SUCCESSFUL; CMake/NDK собрал `arm64-v8a` и `x86_64`; debug APK signature scheme v2 verified.
-- Android Gradle `:app:assembleDebugAndroidTest`: BUILD SUCCESSFUL; instrumentation APK собран, но тесты на подключённом устройстве не запускались.
+## Локальные проверки объединённого Android-дерева
+- `:app:testDebugUnitTest`: 204/204 passed.
+- `:app:assembleDebug`: BUILD SUCCESSFUL; CMake/NDK собрал `arm64-v8a` и `x86_64`; debug APK signature scheme v2 verified.
+- `:app:assembleDebugAndroidTest`: BUILD SUCCESSFUL, instrumentation APK собран.
+- `connectedDebugAndroidTest`: не засчитан. TCG AVD виден через ADB, но первый boot не поднял Android PackageManager; `AndroidTestRunner` не смог установить APK (`PackageManagerInternal.freeStorage` NPE). Тестовые методы фактически не запустились.
 - `tests/test_android_avatar_presentation_contract.py`: 16/16 passed.
-- `python tools/update_file_manifest.py --check` и `git diff --check`: passed.
-- GitHub Actions для отдельной интеграционной PR должны подтвердить те же проверки; локальный успех не подменяет CI. Более свежая prompt-реализация PR #555 перенесена вместо дублирующей ветки #542.
+- `tools/update_file_manifest.py --check` и `git diff --check`: passed после объединения с новым `main`.
+- Speech Gateway: 9 passed; Memory Gateway: 34 passed; Chat Gateway: 22 passed на mock transport в scratch checkout PR #553.
 
-## Ограничения и непроверенные пункты
-- Физическое Android-устройство и полный live voice loop (STT → AI → TTS) ещё не проверены.
-- Результат Speech Gateway зависит от HTTPS endpoint, bearer token, загруженных моделей Faster-Whisper/Qwen3-TTS и доступности backend.
-- HTTP gateway использует half-duplex request/response, а не streaming realtime.
-- Синтетическая speech envelope / jaw morph не равна фонемной синхронизации: production alignment/viseme timestamps не подключены.
-- Bevy preview остаётся отдельным экспериментальным рендерером; live voice-to-Bevy state transport отсутствует.
-- Termalin снова доступен как DSW build host; это не подтверждает доступность production runtime. Старые рабочие деревья Termalin с незакоммиченными изменениями не изменялись.
+## Не подтверждено / ограничения
+- Физический телефон, микрофон, динамик, визуальные 2D/3D аватары и live STT → AI → TTS пока не проверены end-to-end.
+- Speech/Chat Gateway требуют production HTTPS endpoint, bearer tokens, доступных моделей и внешних credentials; production deployment не подтверждён.
+- Chat Gateway HTTP path — non-streaming request/response. WebSocket chat backend не реализован.
+- Jaw morph/speech envelope не является точной фонемной синхронизацией; production alignment timestamps отсутствуют.
+- Bevy preview не имеет live Android voice transport.
+- Termalin доступен как DSW build host, но не подтверждён как production runtime. Старые серверные checkout с локальными изменениями оставлены нетронутыми.
 - Автомобильная диагностика в текущем этапе не разрабатывается.
 
 ## Правила интеграции
 - Не сливать PR с незавершёнными обязательными CI checks.
-- Сохранять отдельные ветки и чужие рабочие деревья; не использовать force push.
-- Не отмечать устройство, backend deployment или live runtime проверенными без фактических результатов.
+- Не использовать force push и не перезаписывать чужие ветки/рабочие деревья.
+- Не объявлять device, gateway deployment или live runtime проверенными без фактических результатов.
