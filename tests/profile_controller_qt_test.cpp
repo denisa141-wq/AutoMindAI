@@ -10,6 +10,7 @@
 #include <QtEndian>
 
 #include <filesystem>
+#include <iostream>
 
 namespace {
 std::filesystem::path native_path(const QString& value) {
@@ -27,7 +28,6 @@ QString qt_path(const std::filesystem::path& value) {
 #endif
 }
 }
-#include <iostream>
 
 int main(int argc, char* argv[]) {
     QCoreApplication app(argc, argv);
@@ -98,7 +98,7 @@ int main(int argc, char* argv[]) {
                       << profile.lastError().toStdString() << '\n';
             return 1;
         }
-        QFile unchangedDefaults(QString::fromStdString(configPath.string()));
+        QFile unchangedDefaults(qt_path(configPath));
         if (!unchangedDefaults.open(QIODevice::ReadOnly) || unchangedDefaults.readAll() != packagedDefaults) {
             std::cerr << "Saving the assistant profile modified packaged defaults\n";
             return 1;
@@ -112,7 +112,7 @@ int main(int argc, char* argv[]) {
             std::cerr << "Avatar model URL was not persisted and restored\n";
             return 1;
         }
-        QFile unchangedDefaults(QString::fromStdString(configPath.string()));
+        QFile unchangedDefaults(qt_path(configPath));
         if (!unchangedDefaults.open(QIODevice::ReadOnly) || unchangedDefaults.readAll() != packagedDefaults) {
             std::cerr << "Reloading the assistant profile modified packaged defaults\n";
             return 1;
