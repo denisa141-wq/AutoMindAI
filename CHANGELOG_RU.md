@@ -22,3 +22,9 @@
 - Exact PR #558 head 810737b440e5ff018f1d880f273d4540db7830d1: 204 Android unit tests passed; Debug APK and instrumentation APK packaged for arm64-v8a/x86_64; APK v2 signature verified. Instrumentation methods did not execute because the AVD was not available at that check.
 - PR #549 adds WSS bearer authentication and bounded reconnect. Combined local merge of #558 + #549 was conflict-free. An initially failing test used a hyphenated string as a supposed whitespace token; corrected test uses an actual space and a forbidden colon. Combined Android unit tests passed: 208/208.
 - Both Android PRs require refreshed base/CI checks against current main before merge. Physical-device voice and live gateway tests remain outstanding.
+
+## 2027-01-01 — Android voice resource and backup hardening
+- Голосовые статусы и сообщения перенесены в Android string resources; добавлены contract tests на наличие ресурсов и их использование в MainActivity.
+- Для legacy backup configuration добавлен fullBackupContent с исключением root, files, databases, shared preferences и external storage. Современные dataExtractionRules сохранены; allowBackup остаётся false.
+- Изменения перенесены только из безопасной части старого PR #560; устаревшие MainActivity, automotive-specific prompt и откат chat/history не переносились.
+- Проверки: avatar/resource/network-pairing contract tests — 25/25 passed; manifest check и git diff --check — passed.

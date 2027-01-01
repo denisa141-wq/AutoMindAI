@@ -254,8 +254,10 @@ android/app/src/main/res/raw/assistant_portrait_tech.gif
 android/app/src/main/res/values-v27/styles.xml
 android/app/src/main/res/values/colors.xml
 android/app/src/main/res/values/ids.xml
+android/app/src/main/res/values/strings.xml
 android/app/src/main/res/values/styles.xml
 android/app/src/main/res/xml/data_extraction_rules.xml
+android/app/src/main/res/xml/full_backup_content.xml
 android/app/src/main/res/xml/network_security_config.xml
 android/app/src/test/java/com/automindai/AndroidAudioIngressContractTest.kt
 android/app/src/test/java/com/automindai/AndroidModuleRegistryTest.kt
@@ -1208,6 +1210,7 @@ tests/test_android_build_contract.py
 tests/test_android_gradle_artifact_provenance_contract.py
 tests/test_android_network_pairing_form_contract.py
 tests/test_android_qml_theme_parity.py
+tests/test_android_voice_resource_contract.py
 tests/test_audio2face_ue_bridge_contract.py
 tests/test_audio_session_protocol.py
 tests/test_audio_whisper_integration.py
