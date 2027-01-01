@@ -19,9 +19,9 @@ def test_avatar_backend_failures_do_not_mark_the_local_portrait_as_broken():
     source = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
     )
-    assert 'setAvatarSubsystemError("Портрет работает; сервер ИИ недоступен или не настроен.")' in source
+    assert 'setAvatarSubsystemError("Аватар доступен; модель ИИ не ответила.")' in source
     assert 'setAvatarSubsystemError("Портрет работает; ошибка распознавания речи.")' in source
-    assert 'setAvatarSubsystemError("Портрет работает; ошибка синтеза речи.")' in source
+    assert 'setAvatarSubsystemError("Аватар доступен; синтез речи не настроен.")' in source
 
 
 def test_android_reports_2d_photo_separately_from_real_3d_mhr_model():

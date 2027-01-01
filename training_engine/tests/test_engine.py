@@ -688,16 +688,32 @@ def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
 
 def test_gateway_dpo_preflight_checks_trainer_import_not_only_package_presence(monkeypatch):
     import builtins
+    from types import SimpleNamespace
     import training_engine.gateway.app as gateway
 
+    # Model the declared ML packages as installed so this test isolates the
+    # actual DPO API import check instead of depending on the host's optional
+    # PyTorch/Transformers installation.
+    available_ml = {
+        "torch", "transformers", "peft", "datasets", "accelerate", "trl",
+    }
+    original_find_spec = gateway.importlib.util.find_spec
+    monkeypatch.setattr(
+        gateway.importlib.util,
+        "find_spec",
+        lambda name: object() if name in available_ml else original_find_spec(name),
+    )
+    fake_torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: False))
     original_import = builtins.__import__
 
-    def broken_trl_import(name, globals=None, locals=None, fromlist=(), level=0):
+    def broken_optional_import(name, globals=None, locals=None, fromlist=(), level=0):
         if name == "trl":
             raise RuntimeError("simulated TRL optional import incompatibility")
+        if name == "torch":
+            return fake_torch
         return original_import(name, globals, locals, fromlist, level)
 
-    monkeypatch.setattr(builtins, "__import__", broken_trl_import)
+    monkeypatch.setattr(builtins, "__import__", broken_optional_import)
     ready, reason = gateway._ml_ready(False, "dpo")
     assert not ready
     assert "DPO API unavailable" in reason
