@@ -752,105 +752,117 @@ bool current_user_pipe_security(SECURITY_ATTRIBUTES& attributes, PSECURITY_DESCR
     return true;
 }
 bool pipe_read_exact(HANDLE pipe, void* dst, std::size_t size, std::stop_token stop) {
-    auto* out=static_cast<std::uint8_t*>(dst); std::size_t offset=0;
-    const ULONGLONG deadline=GetTickCount64()+kPipeTimeoutMs;
-    while(offset<size && !stop.stop_requested()) {
-        const auto now=GetTickCount64();
-        if(now>=deadline) return false;
-        const auto remaining=deadline-now;
+    auto* out = static_cast<std::uint8_t*>(dst);
+    std::size_t offset = 0;
+    const ULONGLONG deadline = GetTickCount64() + kPipeTimeoutMs;
+    while (offset < size && !stop.stop_requested()) {
+        const auto now = GetTickCount64();
+        if (now >= deadline) return false;
+        const auto remaining = deadline - now;
         OVERLAPPED operation{};
-        operation.hEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-        if(operation.hEvent==nullptr) return false;
-        const DWORD chunk=static_cast<DWORD>(
-            std::min<std::size_t>(size-offset,static_cast<std::size_t>(MAXDWORD)));
-        DWORD read=0;
-        const BOOL immediate=ReadFile(pipe,out+offset,chunk,&read,&operation);
-        if(!immediate) {
-            const DWORD read_error=GetLastError();
-            if(read_error!=ERROR_IO_PENDING) {
+        operation.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        if (operation.hEvent == nullptr) return false;
+
+        const DWORD chunk = static_cast<DWORD>(
+            std::min<std::size_t>(size - offset, static_cast<std::size_t>(MAXDWORD)));
+        DWORD transferred = 0;
+        const BOOL immediate = ReadFile(
+            pipe, out + offset, chunk, nullptr, &operation);
+        bool completed = false;
+        if (immediate) {
+            // With FILE_FLAG_OVERLAPPED, always obtain the transfer count from
+            // GetOverlappedResult, including operations completed synchronously.
+            completed = GetOverlappedResult(
+                pipe, &operation, &transferred, FALSE) != FALSE;
+        } else {
+            const DWORD read_error = GetLastError();
+            if (read_error != ERROR_IO_PENDING) {
                 CloseHandle(operation.hEvent);
                 return false;
             }
-            const DWORD wait_ms=static_cast<DWORD>(
-                std::min<ULONGLONG>(remaining,25));
-            const DWORD wait_result=WaitForSingleObject(operation.hEvent,wait_ms);
-            if(wait_result==WAIT_OBJECT_0) {
-                if(!GetOverlappedResult(pipe,&operation,&read,FALSE)) {
-                    CloseHandle(operation.hEvent);
-                    return false;
-                }
+            const DWORD wait_ms = static_cast<DWORD>(
+                std::min<ULONGLONG>(remaining, 25));
+            const DWORD wait_result = WaitForSingleObject(operation.hEvent, wait_ms);
+            if (wait_result == WAIT_OBJECT_0) {
+                completed = GetOverlappedResult(
+                    pipe, &operation, &transferred, FALSE) != FALSE;
             } else {
-                (void)CancelIoEx(pipe,&operation);
-                (void)WaitForSingleObject(operation.hEvent,INFINITE);
-                DWORD ignored=0;
-                const BOOL completed=GetOverlappedResult(pipe,&operation,&ignored,FALSE);
+                (void)CancelIoEx(pipe, &operation);
+                (void)WaitForSingleObject(operation.hEvent, INFINITE);
+                completed = GetOverlappedResult(
+                    pipe, &operation, &transferred, FALSE) != FALSE;
                 CloseHandle(operation.hEvent);
-                if(completed && ignored>0) {
-                    offset+=ignored;
+                if (completed && transferred > 0) {
+                    offset += transferred;
                     continue;
                 }
-                if(wait_result!=WAIT_TIMEOUT || stop.stop_requested() ||
-                   GetTickCount64()>=deadline) return false;
+                if (wait_result != WAIT_TIMEOUT || stop.stop_requested() ||
+                    GetTickCount64() >= deadline) return false;
                 continue;
             }
         }
         CloseHandle(operation.hEvent);
-        if(read==0) return false;
-        offset+=read;
+        if (!completed || transferred == 0) return false;
+        offset += transferred;
     }
-    return offset==size && !stop.stop_requested();
+    return offset == size && !stop.stop_requested();
 }
+
 bool pipe_write_exact(HANDLE pipe, const void* src, std::size_t size,
                       const std::stop_token stop = {}) {
-    const auto* input=static_cast<const std::uint8_t*>(src);
-    std::size_t offset=0;
-    const ULONGLONG deadline=GetTickCount64()+kPipeTimeoutMs;
-    while(offset<size && !stop.stop_requested()) {
-        const auto now=GetTickCount64();
-        if(now>=deadline) return false;
-        const auto remaining=deadline-now;
+    const auto* input = static_cast<const std::uint8_t*>(src);
+    std::size_t offset = 0;
+    const ULONGLONG deadline = GetTickCount64() + kPipeTimeoutMs;
+    while (offset < size && !stop.stop_requested()) {
+        const auto now = GetTickCount64();
+        if (now >= deadline) return false;
+        const auto remaining = deadline - now;
         OVERLAPPED operation{};
-        operation.hEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-        if(operation.hEvent==nullptr) return false;
-        const DWORD chunk=static_cast<DWORD>(
-            std::min<std::size_t>(size-offset,static_cast<std::size_t>(MAXDWORD)));
-        DWORD written=0;
-        const BOOL immediate=WriteFile(
-            pipe,input+offset,chunk,&written,&operation);
-        if(!immediate) {
-            const DWORD write_error=GetLastError();
-            if(write_error!=ERROR_IO_PENDING) {
+        operation.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        if (operation.hEvent == nullptr) return false;
+
+        const DWORD chunk = static_cast<DWORD>(
+            std::min<std::size_t>(size - offset, static_cast<std::size_t>(MAXDWORD)));
+        DWORD transferred = 0;
+        const BOOL immediate = WriteFile(
+            pipe, input + offset, chunk, nullptr, &operation);
+        bool completed = false;
+        if (immediate) {
+            // As above, do not rely on lpNumberOfBytesWritten for overlapped I/O.
+            completed = GetOverlappedResult(
+                pipe, &operation, &transferred, FALSE) != FALSE;
+        } else {
+            const DWORD write_error = GetLastError();
+            if (write_error != ERROR_IO_PENDING) {
                 CloseHandle(operation.hEvent);
                 return false;
             }
-            const DWORD wait_ms=static_cast<DWORD>(
-                std::min<ULONGLONG>(remaining,25));
-            const DWORD wait_result=WaitForSingleObject(operation.hEvent,wait_ms);
-            if(wait_result==WAIT_OBJECT_0) {
-                if(!GetOverlappedResult(pipe,&operation,&written,FALSE)) {
-                    CloseHandle(operation.hEvent);
-                    return false;
-                }
+            const DWORD wait_ms = static_cast<DWORD>(
+                std::min<ULONGLONG>(remaining, 25));
+            const DWORD wait_result = WaitForSingleObject(operation.hEvent, wait_ms);
+            if (wait_result == WAIT_OBJECT_0) {
+                completed = GetOverlappedResult(
+                    pipe, &operation, &transferred, FALSE) != FALSE;
             } else {
-                (void)CancelIoEx(pipe,&operation);
-                (void)WaitForSingleObject(operation.hEvent,INFINITE);
-                DWORD ignored=0;
-                const BOOL completed=GetOverlappedResult(pipe,&operation,&ignored,FALSE);
+                (void)CancelIoEx(pipe, &operation);
+                (void)WaitForSingleObject(operation.hEvent, INFINITE);
+                completed = GetOverlappedResult(
+                    pipe, &operation, &transferred, FALSE) != FALSE;
                 CloseHandle(operation.hEvent);
-                if(completed && ignored>0) {
-                    offset+=ignored;
+                if (completed && transferred > 0) {
+                    offset += transferred;
                     continue;
                 }
-                if(wait_result!=WAIT_TIMEOUT || stop.stop_requested() ||
-                   GetTickCount64()>=deadline) return false;
+                if (wait_result != WAIT_TIMEOUT || stop.stop_requested() ||
+                    GetTickCount64() >= deadline) return false;
                 continue;
             }
         }
         CloseHandle(operation.hEvent);
-        if(written==0) return false;
-        offset+=written;
+        if (!completed || transferred == 0) return false;
+        offset += transferred;
     }
-    return offset==size && !stop.stop_requested();
+    return offset == size && !stop.stop_requested();
 }
 void handle_pipe_client(RuntimeHost& host, HANDLE pipe, std::stop_token stop) {
     std::array<std::uint8_t,kRequestHeaderSize> h{};
