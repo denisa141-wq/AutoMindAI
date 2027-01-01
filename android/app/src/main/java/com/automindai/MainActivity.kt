@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
 import android.os.Bundle
+import android.text.InputType
 import android.speech.RecognizerIntent
 import android.speech.RecognitionListener
 import android.speech.SpeechRecognizer
@@ -98,6 +99,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var memoryGatewayToken: EditText
     private lateinit var message: EditText
     private lateinit var wsEndpoint: EditText
+    private lateinit var wsToken: EditText
     private lateinit var wsMessage: EditText
     private lateinit var wsStatus: TextView
     private lateinit var avatarRelayEndpoint: EditText
@@ -391,7 +393,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     speak(text)
                 }
             },
-            onError = { error -> runOnUiThread { output.text = getString(R.string.main_activity_58, error) } }
+            onError = { error -> runOnUiThread {
+                if (error.startsWith("Сервер отклонил bearer-токен")) {
+                    runCatching { settings.saveChatWebSocketToken("") }
+                }
+                output.text = getString(R.string.main_activity_58, error)
+            } }
         )
 
         // Speech service binding can stall on cold Android emulator boots.
@@ -1008,6 +1015,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         wsEndpoint = field(settingsContent, "Защищённый адрес сервера", "")
         wsEndpoint.id = R.id.websocket_endpoint
         wsEndpoint.hint = "wss://адрес-сервера/ws"
+        wsToken = field(settingsContent, "Bearer-токен WebSocket (шифруется в Android Keystore)", "")
+        wsToken.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        wsToken.hint = "Токен от администратора WebSocket-шлюза"
         wsStatus = TextView(this).apply { text = "Отключено"; setTextColor(muted) }
         settingsContent.addView(wsStatus)
         val wsButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1018,6 +1028,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         wsButtons.addView(Button(this).apply {
             text = "Отключить"; isAllCaps = false; id = R.id.websocket_disconnect
             setOnClickListener { if (::socket.isInitialized) socket.disconnect() }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        wsButtons.addView(Button(this).apply {
+            text = "Удалить токен"; isAllCaps = false
+            setOnClickListener {
+                runCatching { settings.saveChatWebSocketToken("") }
+                    .onSuccess { wsToken.text.clear(); wsStatus.text = "Токен удалён" }
+                    .onFailure { output.text = "Не удалось удалить токен WebSocket из Android Keystore." }
+            }
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         settingsContent.addView(wsButtons)
         wsMessage = field(settingsContent, "Сообщение WebSocket / выбранному устройству", "")
@@ -1409,7 +1427,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             output.text = getString(R.string.main_activity_32)
             return
         }
-        socket.connect(endpoint)
+        val enteredToken = wsToken.text.toString().trim()
+        val token = enteredToken.ifBlank {
+            runCatching { settings.readChatWebSocketToken() }.getOrDefault("")
+        }
+        if (!ChatSocketClient.isValidBearerToken(token)) {
+            output.text = "Введите bearer-токен WebSocket длиной 20–8192 допустимых символов."
+            return
+        }
+        if (enteredToken.isNotBlank()) {
+            runCatching { settings.saveChatWebSocketToken(token) }
+                .onFailure { output.text = "Не удалось сохранить токен WebSocket в Android Keystore."; return }
+            wsToken.text.clear()
+        }
+        socket.connect(endpoint, token)
     }
 
     private fun sendToSocket() {
@@ -2277,7 +2308,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         mhrAvatar3DView?.releaseRenderer()
         federationSubscriptions.forEach { runCatching { it.close() } }
         federationSubscriptions.clear()
-        if (::socket.isInitialized) socket.disconnect()
+        if (::socket.isInitialized) socket.close()
         avatarRelay.disconnect()
         ttsReady = false
         voiceOutput.close()
@@ -2297,3 +2328,4 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 }
+
