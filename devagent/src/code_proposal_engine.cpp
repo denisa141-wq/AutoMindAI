@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <utility>
 #include <cctype>
+#include <cstdint>
 #include <fstream>
 #include <iterator>
 #include <sstream>
@@ -150,28 +151,60 @@ bool read_bounded_file(const std::filesystem::path& path,
                        const std::size_t maximum_bytes,
                        std::string& content,
                        std::string& error) {
-    std::error_code fs_error;
-    const auto status = std::filesystem::symlink_status(path, fs_error);
-    if (fs_error || std::filesystem::is_symlink(status) ||
-        !std::filesystem::is_regular_file(status)) {
-        error = "Expected a regular non-symlink file: " + path.string();
+    const int descriptor = ::open(
+        path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (descriptor < 0) {
+        error = "Unable to open source without following symlinks: " + path.string();
         return false;
     }
-    const auto size = std::filesystem::file_size(path, fs_error);
-    if (fs_error || size > maximum_bytes) {
-        error = "File exceeds its configured size limit: " + path.string();
+
+    struct stat before {};
+    if (::fstat(descriptor, &before) != 0 || !S_ISREG(before.st_mode) ||
+        before.st_size < 0 ||
+        static_cast<std::uintmax_t>(before.st_size) > maximum_bytes) {
+        (void)::close(descriptor);
+        error = "Source is not a bounded regular file: " + path.string();
         return false;
     }
-    std::ifstream input(path, std::ios::binary);
-    if (!input) {
-        error = "Unable to read file: " + path.string();
+
+    std::string loaded;
+    loaded.reserve(static_cast<std::size_t>(before.st_size));
+    std::array<char, 8192> buffer{};
+    bool read_ok = true;
+    for (;;) {
+        const ssize_t count = ::read(descriptor, buffer.data(), buffer.size());
+        if (count == 0) break;
+        if (count < 0) {
+            if (errno == EINTR) continue;
+            read_ok = false;
+            break;
+        }
+        const auto bytes = static_cast<std::size_t>(count);
+        if (bytes > maximum_bytes - std::min(loaded.size(), maximum_bytes)) {
+            read_ok = false;
+            break;
+        }
+        loaded.append(buffer.data(), bytes);
+    }
+
+    struct stat after {};
+    const bool stable = ::fstat(descriptor, &after) == 0 &&
+        S_ISREG(after.st_mode) && before.st_dev == after.st_dev &&
+        before.st_ino == after.st_ino && before.st_size == after.st_size &&
+        before.st_mtim.tv_sec == after.st_mtim.tv_sec &&
+        before.st_mtim.tv_nsec == after.st_mtim.tv_nsec &&
+        before.st_ctim.tv_sec == after.st_ctim.tv_sec &&
+        before.st_ctim.tv_nsec == after.st_ctim.tv_nsec;
+    const bool closed = ::close(descriptor) == 0;
+    if (!read_ok || !stable || !closed) {
+        error = "Source file changed during bounded read or could not be read: " + path.string();
         return false;
     }
-    content.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
-    if (content.size() > maximum_bytes || content.find('\0') != std::string::npos) {
-        error = "File is oversized or contains binary data: " + path.string();
+    if (loaded.find('\0') != std::string::npos) {
+        error = "Source file contains binary data: " + path.string();
         return false;
     }
+    content = std::move(loaded);
     return true;
 }
 
