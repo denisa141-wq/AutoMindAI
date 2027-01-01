@@ -18,8 +18,15 @@ fi
 
 REVISION="$(git rev-parse --short=12 HEAD)"
 FULL_REVISION="$(git rev-parse HEAD)"
+MAIN_REVISION="$(git rev-parse --verify 'origin/main^{commit}')"
 BASE_VERSION="$(sed -n 's/^val autoMindAiVersionName = "\([^"]*\)"/\1/p' android/app/build.gradle.kts)"
-VERSION_CODE="$(git rev-list --count HEAD)"
+if [[ "$FULL_REVISION" == "$MAIN_REVISION" ]]; then
+  VERSION_CODE="$(git rev-list --count HEAD)"
+  VERSION_BASE="main"
+else
+  VERSION_CODE="$(( $(git rev-list --count origin/main) + 1 ))"
+  VERSION_BASE="next-mainline"
+fi
 VERSION_NAME="${BASE_VERSION}+$(git rev-parse --short HEAD)"
 ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [[ -z "$ANDROID_HOME" ]]; then
@@ -79,6 +86,7 @@ Branch: $(git branch --show-current)
 Application ID: com.automindai
 Version name: $VERSION_NAME
 Version code: $VERSION_CODE
+Version code base: $VERSION_BASE
 Artifact: $ARTIFACT
 SHA-256: $SHA256
 Unit tests: $TEST_SUMMARY
