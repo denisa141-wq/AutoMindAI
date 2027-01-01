@@ -196,7 +196,7 @@ def test_android_emotion_mapping_uses_only_explicit_mhr_catalog_indices():
         for index in channel.get("indices", [])
     }
     block = state.split("fun fromEmotion(", 1)[1].split("return AvatarPresentationState(", 1)[0]
-    assigned = {int(value) for value in re.findall(r"coefficients\\[(\\d+)\\]\\s*=", block)}
+    assigned = {int(value) for value in re.findall(r"coefficients\[(\d+)\]\s*=", block)}
     assert assigned <= approved, f"Unmapped MHR expression indices: {sorted(assigned - approved)}"
     assert assigned, "Expected explicit MHR channels to remain mapped"
 
