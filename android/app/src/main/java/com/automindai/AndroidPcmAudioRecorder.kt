@@ -3,6 +3,7 @@ package com.automindai
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.SystemClock
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -45,14 +46,16 @@ internal class AndroidPcmAudioRecorder {
         onChunk: (ByteArray) -> Unit,
         onComplete: (Int) -> Unit,
         onCancelled: () -> Unit,
-        onError: (String) -> Unit
+        onError: (String) -> Unit,
+        silenceTimeoutMs: Long = 0L,
+        speechThresholdRms: Int = 500
     ): Boolean {
         if (closed.get() || !recording.compareAndSet(false, true)) return false
         cancelled.set(false)
         stopRequested.set(false)
         return try {
             executor.execute {
-                capture(onChunk, onComplete, onCancelled, onError)
+                capture(onChunk, onComplete, onCancelled, onError, silenceTimeoutMs, speechThresholdRms)
             }
             true
         } catch (_: RejectedExecutionException) {
@@ -81,10 +84,14 @@ internal class AndroidPcmAudioRecorder {
         onChunk: (ByteArray) -> Unit,
         onComplete: (Int) -> Unit,
         onCancelled: () -> Unit,
-        onError: (String) -> Unit
+        onError: (String) -> Unit,
+        silenceTimeoutMs: Long,
+        speechThresholdRms: Int
     ) {
         var recorder: AudioRecord? = null
         var totalBytes = 0
+        var speechDetected = false
+        var lastSpeechAt = 0L
         try {
             val minimum = AudioRecord.getMinBufferSize(
                 SAMPLE_RATE_HZ,
@@ -128,8 +135,28 @@ internal class AndroidPcmAudioRecorder {
                 }
                 if (count == 0) continue
                 check(isValidPcmChunkSize(count)) { "Android вернул некорректный PCM16LE фрагмент." }
+                var squareSum = 0.0
+                var samples = 0
+                var index = 0
+                while (index + 1 < count) {
+                    val sample = ((buffer[index + 1].toInt() shl 8) or
+                        (buffer[index].toInt() and 0xff)).toShort().toInt()
+                    squareSum += sample.toDouble() * sample.toDouble()
+                    samples++
+                    index += 2
+                }
+                val rms = if (samples == 0) 0 else kotlin.math.sqrt(squareSum / samples).toInt()
+                val now = SystemClock.elapsedRealtime()
+                if (rms >= speechThresholdRms) {
+                    speechDetected = true
+                    lastSpeechAt = now
+                }
                 onChunk(buffer.copyOf(count))
                 totalBytes += count
+                if (silenceTimeoutMs > 0L && speechDetected &&
+                    now - lastSpeechAt >= silenceTimeoutMs) {
+                    break
+                }
             }
 
             if (cancelled.get()) {
