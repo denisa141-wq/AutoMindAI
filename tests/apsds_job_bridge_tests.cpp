@@ -181,11 +181,16 @@ int main() {
     assert(planner.submit(std::move(allowlisted), error));
     const auto unavailable_submit =
         bridge.delegate_workspace_audit("remote-workspace-audit", unavailable_client);
-    assert(unavailable_submit.status == DevAgentIpcStatus::TransportError);
+#if defined(_WIN32)
+    constexpr auto unavailable_transport_status = DevAgentIpcStatus::Unsupported;
+#else
+    constexpr auto unavailable_transport_status = DevAgentIpcStatus::TransportError;
+#endif
+    assert(unavailable_submit.status == unavailable_transport_status);
     const auto unavailable_authorization =
         bridge.authorize_remote_workspace_audit(
             "remote-workspace-audit", "workspace-audit", unavailable_client);
-    assert(unavailable_authorization.status == DevAgentIpcStatus::TransportError);
+    assert(unavailable_authorization.status == unavailable_transport_status);
 
     service.stop();
     }
