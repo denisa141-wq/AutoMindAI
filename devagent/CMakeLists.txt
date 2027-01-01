@@ -4,6 +4,15 @@ project(AutoMindAI_DevAgent VERSION 0.1.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 
 option(AUTOMINDAI_BUILD_TESTS "Build unit tests" ON)
+option(AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM
+       "Enable loopback-only local model inference for DevAgent" OFF)
+
+if(AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        message(FATAL_ERROR "The guarded local DevAgent model transport currently supports Linux only.")
+    endif()
+    find_package(CURL REQUIRED)
+endif()
 
 if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/sqlite-amalgamation/sqlite3.c")
     enable_language(C)
@@ -50,7 +59,22 @@ add_library(automindai_core
     src/rust_evolution_qa.cpp
     src/rust_evolution_source_qa.cpp
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(automindai_core PRIVATE
+        src/git_patch_verifier.cpp
+        src/candidate_snapshot_engine.cpp)
+endif()
 target_include_directories(automindai_core PUBLIC include)
+if(AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM)
+    target_sources(automindai_core PRIVATE
+        src/local_model_http_transport.cpp
+        src/code_proposal_engine.cpp
+        src/unified_diff_generator.cpp
+        "${CMAKE_CURRENT_SOURCE_DIR}/../src/ai/openai_compatible_provider.cpp")
+    target_include_directories(automindai_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../src")
+    target_link_libraries(automindai_core PUBLIC CURL::libcurl)
+    target_compile_definitions(automindai_core PUBLIC AUTOMINDAI_HAS_LOCAL_LLM=1)
+endif()
 target_compile_features(automindai_core PUBLIC cxx_std_20)
 target_link_libraries(automindai_core PUBLIC ${AUTOMINDAI_SQLITE_TARGET})
 if(WIN32)
@@ -205,6 +229,26 @@ if(AUTOMINDAI_BUILD_TESTS)
     add_test(NAME automindai_developer_agent_tests COMMAND automindai_developer_agent_tests)
 
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        if(AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM)
+            add_executable(automindai_local_model_http_transport_tests
+                tests/local_model_http_transport_tests.cpp)
+            target_link_libraries(automindai_local_model_http_transport_tests PRIVATE automindai_core)
+            add_test(NAME automindai_local_model_http_transport_tests
+                     COMMAND automindai_local_model_http_transport_tests)
+
+            add_executable(automindai_code_proposal_engine_tests
+                tests/code_proposal_engine_tests.cpp)
+            target_link_libraries(automindai_code_proposal_engine_tests PRIVATE automindai_core)
+            add_test(NAME automindai_code_proposal_engine_tests
+                     COMMAND automindai_code_proposal_engine_tests)
+        endif()
+
+        add_executable(automindai_candidate_snapshot_engine_tests
+            tests/candidate_snapshot_engine_tests.cpp)
+        target_link_libraries(automindai_candidate_snapshot_engine_tests PRIVATE automindai_core)
+        add_test(NAME automindai_candidate_snapshot_engine_tests
+                 COMMAND automindai_candidate_snapshot_engine_tests)
+
         add_executable(automindai_systemd_notifier_tests tests/systemd_notifier_tests.cpp)
         target_link_libraries(automindai_systemd_notifier_tests PRIVATE automindai_core)
         add_test(NAME automindai_systemd_notifier_tests COMMAND automindai_systemd_notifier_tests)

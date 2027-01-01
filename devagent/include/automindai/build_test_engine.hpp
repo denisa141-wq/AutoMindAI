@@ -14,6 +14,11 @@ namespace automindai {
 
 struct BuildTestEngineConfig {
     std::filesystem::path compiler{"/usr/bin/g++"};
+    // Optional immutable toolchain root for the Landlock-less chroot backend.
+    std::filesystem::path chroot_toolchain_root;
+    std::filesystem::path chroot_scratch_directory;
+    std::uint32_t sandbox_uid{62001};
+    std::uint32_t sandbox_gid{62001};
     // Exact compiler/linker executables required by the configured compiler.
     // The executor never enables shell execution or searches arbitrary paths.
     std::vector<std::filesystem::path> compiler_executables;
@@ -50,6 +55,7 @@ enum class BuildTestStatus {
 
 struct BuildTestResult {
     BuildTestStatus status{BuildTestStatus::InternalError};
+    std::string sandbox_backend;
     std::string run_id;
     std::string source_fingerprint;
     std::filesystem::path retained_directory;
@@ -60,7 +66,13 @@ struct BuildTestResult {
 
 class BuildTestEngine final {
 public:
+    enum class SandboxBackend { Unavailable, Landlock, ChrootSeccomp };
+
     BuildTestEngine(AdaptiveWorkspace& workspace, BuildTestEngineConfig config);
+    [[nodiscard]] bool available() const noexcept { return backend_ != SandboxBackend::Unavailable; }
+    [[nodiscard]] SandboxBackend backend() const noexcept { return backend_; }
+    [[nodiscard]] const std::string& unavailable_reason() const noexcept { return unavailable_reason_; }
+    [[nodiscard]] std::string backend_name() const;
 
     // Compiles an isolated copy of the supplied C++ project and runs its
     // test executable. Successful runs are routed to review, never directly
@@ -70,6 +82,8 @@ public:
 private:
     AdaptiveWorkspace& workspace_;
     BuildTestEngineConfig config_;
+    SandboxBackend backend_{SandboxBackend::Unavailable};
+    std::string unavailable_reason_;
 };
 
 } // namespace automindai
