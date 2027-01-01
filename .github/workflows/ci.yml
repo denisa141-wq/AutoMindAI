@@ -170,10 +170,10 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - name: Validate Bevy MHR preview Rust sources
-        working-directory: ..
+        working-directory: ${{ github.workspace }}
         run: cargo fmt --manifest-path tools/bevy-mhr-preview/Cargo.toml --all -- --check
       - name: Build Bevy MHR AArch64 native library
-        working-directory: ..
+        working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           set -euo pipefail
