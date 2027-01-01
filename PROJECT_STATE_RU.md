@@ -1,31 +1,123 @@
 # AutoMindAI — текущее состояние проекта
 
-Дата проверки: 01.01.2027.
-
-## Проверенное состояние Backend
-
-- В репозитории есть Speech Gateway: Faster-Whisper STT и Qwen3-TTS, тесты проверяют API и mock-движки.
-- В репозитории есть Memory Gateway: PostgreSQL как источник истины, Qdrant как векторный индекс, transactional outbox, reconciliation и dead-letter диагностика.
-- Добавлен Chat Gateway: защищённый OpenAI Chat Completions-compatible proxy с серверным upstream URL/model/API key, независимым bearer token для Android, ограничениями размера/токенов/таймаутов и запретом redirect.
-- Android `FailoverChatClient` уже использует OpenAI-compatible `/chat/completions`; для подключения Chat Gateway достаточно настроить cloud URL на `/v1` и сохранить gateway token в поле cloud API key. Изменение Android-кода для этого контракта не требуется.
-
-## Проверки
-
-- Speech Gateway: 9 тестов.
-- Memory Gateway: 34 теста.
-- Chat Gateway: 22 теста.
-- Общий результат: 65/65 тестов пройдены локально в изолированном Python venv.
-- Проверка `FILE_MANIFEST.txt`, компиляция Python и структура workflow выполняются отдельно перед публикацией изменений.
-
-## Ограничения, которые не считаются исправленными
-
-- Доступный Termalin host — Alibaba Cloud PAI DSW development environment, а не подтверждённый production host.
-- На нём не подтверждены работающие PostgreSQL, Qdrant, Speech Gateway, Memory Gateway или Chat Gateway; открытые порты этих сервисов не обнаружены.
-- Не проверены реальные provider credentials, загрузка весов, CUDA/TTS inference и end-to-end Android voice/chat over public TLS.
-- Unit tests используют mock upstream и не доказывают доступность реальной модели.
+Обновлено: 2027-01-01 по фактическим проверкам GitHub и Termalin. Статусы сборки не означают, что приложение проверено на физическом Android.
 
 ## GitHub
 
-- PR #550 закрыт как дублирующий и заменён PR #553.
-- PR #553 содержит Chat Gateway, Backend Gateway CI, lazy-load fix для Sentence Transformers и документацию; открыт, ожидает GitHub Actions.
-- Ветка `feat/backend-chat-gateway-20270101` перебазирована на актуальный `main` (`20fc3fa`); конфликтов с актуальной основной веткой не осталось.
+- Репозиторий: https://github.com/denisa141-wq/AutoMindAI
+- Текущий main: `d736704474254f7e5e61681dd522dc291bc64c6e`.
+- DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
+- Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
+  - Head: `91d2fb5674586b2556794dbab4a5b8bae524d597`.
+  - Base: main; mergeable=true.
+  - AutoMindAI CI run 5160 и Server Gateway Tests run 28 — queued/pending на момент обновления.
+  - Не сливать до успешных обязательных CI.
+- PR #564 и #569 закрыты без слияния как superseded PR #570.
+- PR #560 закрыт без слияния; его voice/backup fixes включены в #570.
+- PR #567 закрыт как дубликат; его DPO test isolation включён в #570.
+- PR #547 закрыт без слияния; текущие документы предлагаются отдельным PR #571.
+- Автомобильная диагностика не входит в текущий план.
+
+## Android APK
+
+### Текущий main
+
+- Package: `com.automindai`, version 0.4.0.
+- Android unit tests: 198 passed.
+- `:app:assembleDebug` и `:app:assembleDebugAndroidTest`: BUILD SUCCESSFUL.
+- Debug APK: 34,790,798 bytes.
+- SHA-256: `17f48d18ba1534bbddab665649ffce17183b759ef4715523092bc4d4050be738`.
+- APK Signature v2 и zipalign проверены.
+- Lint: 0 errors, 159 warnings.
+- Instrumentation APK собран, но connected instrumentation не выполнен.
+
+### Кандидат PR #570
+
+- Android unit tests: 207 passed, 0 failures.
+- Root Python suite: 888 passed, 1 warning, 128 subtests.
+- `:app:assembleDebug`, `:app:assembleDebugAndroidTest`, `verifyAndPublishDebugApkArtifact`: BUILD SUCCESSFUL.
+- Lint: 0 errors, 141 warnings.
+- Candidate APK: 34,819,199 bytes.
+- SHA-256: `303c74764212382abbb0e77fdf7bfee0890dcf9b7dab70a430aa2867aac309bd`.
+- Signature v2 и zipalign проверены; artifact registry помечает точный head PR #570 как current/validated.
+- Это debug candidate, не production release.
+
+## Chat и AI providers
+
+- Android сохраняет локальный inference как первый маршрут.
+- PR #570 добавляет отдельный Android Chat Gateway URL и bearer token.
+- Chat Gateway token хранится отдельно в Android Keystore; upstream provider API key остаётся на сервере.
+- Маршрут: embedded/local inference → authenticated Chat Gateway → явно настроенный direct cloud fallback.
+- Удалённый gateway требует HTTPS и версионированный путь /v1; HTTP разрешён только для loopback.
+- HTTP redirects отключены, чтобы bearer token не пересылался другому host.
+- Android client и Chat Gateway contract tests включены в PR #570.
+- Реальный внешний provider inference не подтверждён: production gateway и credentials ещё не развёрнуты.
+
+## Голос и аватары
+
+- В исходниках есть Faster-Whisper STT, Qwen3-TTS/Canora/Piper adapters, voice playback и viseme timeline.
+- Qwen3-TTS worker сейчас генерирует полную waveform до начала playback; это не true streaming.
+- Android voice UI strings и backup rules исправляются в PR #570.
+- 2D portrait fallback, Filament MHR renderer и Bevy AArch64 preview присутствуют.
+- GPU rendering, микрофон, реальный audio E2E, lip-sync и UE5 companion не проверены на физическом устройстве.
+- Bevy preview остаётся отдельным экспериментальным экраном, основной 3D путь — Filament.
+
+## Backend и gateway tests
+
+- Chat Gateway: 22/22 unit tests passed.
+- Memory Gateway: 34/34 passed.
+- Speech Gateway: 9/9 passed.
+- `server/run_tests.py`: 65/65 passed.
+- Эти suites подтверждают unit/contract behaviour, но не live deployment.
+- Chat Gateway, Speech Gateway, Memory Gateway, PostgreSQL и Qdrant на Termalin не запущены.
+- Docker отсутствует; реальная авторизация, TLS reverse proxy, upstream provider и DB runtime требуют отдельной deployment проверки.
+
+## DevAgent
+
+- GitHub DevAgent main: последний проверенный commit `009d58c030d7c174cbc8d7dab34b10d5bad65a20`; C++ CI run 545 — success.
+- Локальный checkout на Termalin отставал от актуального GitHub main и содержал 3 локальных commits; локальные изменения не перезаписывались.
+- Локальная CMake build прошла, CTest 26/26 passed.
+- Не переносить локальные commits целиком без сравнения с текущим GitHub main.
+- Issue #54 описывает безопасный read-only Rust Evolution audit; source mutation остаётся gated.
+
+## Termalin и сохранность
+
+- Host: `dsw-612782-c6746645-m66vg`, Ubuntu 22.04, Singapore.
+- JDK 17, Android SDK 37, NDK 27.2.12479018 и CMake 3.22.1 установлены.
+- Cargo, Docker и KVM отсутствуют; TCG emulator не завершил boot.
+- Физическое Android-устройство не подключено.
+- Основной checkout: `/home/admin/workspace/AutoMindAI-projects/AutoMindAI`.
+  - Последний локальный HEAD на момент аудита: `8946dc53`.
+  - Отставание от origin/main: 61 commit.
+  - 13 modified tracked files и 14 untracked entries сохранены.
+  - Незакоммиченные файлы не сбрасывались и не переносились автоматически.
+- Snapshot patch/archive:
+  - `AutoMindAI-main-8946dc5-working-tree-20270101T145500Z.patch`
+  - `AutoMindAI-main-8946dc5-index-20270101T145500Z.patch`
+  - `AutoMindAI-main-8946dc5-untracked-20270101T145500Z.tar.gz`
+  - Working-tree patch SHA-256: `c2559c52c077c126d4580e303eec2559303d670ab3ac5fb3b96c204f1c88de63`.
+  - Untracked archive SHA-256: `cc6b622d648bf057128ca3e3aca296517b7d21f8330e0ccfacf2d926edc3a864`.
+- Три Git bundles созданы и прошли `git bundle verify`:
+  - Main: `c6b269a646b6a6bdf4c7780037c776a7bf7bafb9b341f84665a87fedce6e1f27`.
+  - MHR/Bevy integration: `40b8f0032f1cbee24523f9ab207e809b905b9e7454329549fd7a2ef2b6f48ffb`.
+  - DevAgent: `1bda48efaf497a02c11f299fa74ba7e303a72cbe356ac04a453a86a28425d53b`.
+- Daily backup draft создан с keep_last=7, но не активен до подтверждения владельцем: https://termal.in/account#backup-draft=03a0c2db-3216-4c5b-81cc-871ed1cae924.
+
+## Следующие действия
+
+1. Дождаться CI PR #570; не сливать до зелёных обязательных checks.
+2. После merge проверить Android connected instrumentation и установить APK на физическое устройство.
+3. Развернуть Chat/Speech/Memory Gateway за TLS reverse proxy с реальными credentials и проверить live inference.
+4. Проверить microphone → STT → AI Gateway → TTS → playback и 2D/3D lip-sync.
+5. Сверить DevAgent локальные commits с актуальным GitHub main.
+6. Подтвердить Termalin backup draft.
+7. Только после runtime evidence отмечать APK/chat/voice/avatar/backend production-ready.
+
+## Правила безопасности
+
+- Не выполнять force push, reset или очистку незакоммиченных рабочих каталогов.
+- Использовать отдельные ветки и PR.
+- Не считать server data автоматически новее GitHub; сравнивать commits и file contents.
+- Не сливать непроверенный код.
+- Не публиковать secrets, bearer tokens или provider API keys.
+- Не выполнять ECU writes, firmware flashing или автомобильную диагностику на текущем этапе.
