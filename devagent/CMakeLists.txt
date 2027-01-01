@@ -180,6 +180,14 @@ if(AUTOMINDAI_BUILD_TESTS)
     add_executable(automindai_restricted_process_executor_tests tests/restricted_process_executor_tests.cpp)
     target_link_libraries(automindai_restricted_process_executor_tests PRIVATE automindai_core)
     add_executable(automindai_executor_test_helper tests/executor_test_helper.cpp)
+    # This tiny child process is executed under a deliberately strict RLIMIT_AS.
+    # ASan reserves large virtual shadow ranges, so instrumenting the helper
+    # itself makes the sandboxed child fail before the test can exercise policy.
+    # Keep sanitizers enabled for the executor and its test; only the helper is plain.
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(automindai_executor_test_helper PRIVATE -fno-sanitize=all)
+        target_link_options(automindai_executor_test_helper PRIVATE -fno-sanitize=all)
+    endif()
     add_dependencies(automindai_restricted_process_executor_tests automindai_executor_test_helper)
     target_compile_definitions(automindai_restricted_process_executor_tests PRIVATE
         AUTOMINDAI_EXECUTOR_TEST_HELPER_PATH="$<TARGET_FILE:automindai_executor_test_helper>"
