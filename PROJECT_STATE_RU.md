@@ -25,6 +25,10 @@
 - Основной Python suite на чистом worktree main: 865 passed, 1 warning, 128 subtests passed.
 - Memory Gateway unit suite: 34 passed, 1 warning. Speech Gateway unit suite: 9 passed, 1 warning.
 - DevAgent local CMake build: success; CTest: 26/26 passed.
+- Android Gradle: `:app:testDebugUnitTest` и `:app:assembleDebug` прошли; 193 Kotlin/JVM unit tests passed.
+- `verifyAndPublishDebugApkArtifact` прошёл. APK 0.4.0, 34,790,734 bytes, SHA-256 `58f7503610e75290bb51762fdbad467e6dcd60f367c2e4f7fc38badaeb149ac4`; signature v2 и zipalign проверены. Artifact registry current source revision — PR #539 head `c3f2957`.
+- Android lint: 0 errors, 158 warnings; main baseline — 145. 13 дополнительных SetTextI18n warnings связаны с русскими строками новых voice UI; отдельно запланировать локализацию/cleanup.
+- Локальная instrumentation попытка заблокирована средой: CPU/host не поддерживает KVM (нет vmx/svm); TCG emulator не завершил boot и Gradle увидел Unknown API Level. GitHub Actions instrumentation остаётся обязательной проверкой.
 - Эти unit/static проверки не заменяют Android Gradle build, instrumentation, живой backend с PostgreSQL/Qdrant и тест на физическом устройстве.
 
 ## Сверка Termalin и GitHub
@@ -71,7 +75,8 @@
 
 ## Инфраструктурные ограничения
 
-- Termalin доступен, но в этой среде не обнаружены Java, Android SDK, Cargo или Docker.
+- Termalin доступен. JDK 17 установлен в `/usr/lib/jvm/java-17-openjdk-amd64`, Android SDK 37/NDK 27.2/CMake 3.22.1 — в `/opt/android-sdk`.
+- Cargo и Docker отсутствуют. На хосте нет KVM/VMX/SVM; Android emulator TCG не смог завершить boot, поэтому connected instrumentation локально не подтверждён.
 - Не обнаружены процессы и systemd units с именами AutoMindAI, DevAgent, Speech Gateway, Memory Gateway, PostgreSQL или Qdrant.
 - Наличие слушающих портов само по себе не подтверждает работу сервисов AutoMindAI.
 - Поэтому серверные Speech/Memory Gateway, базы, модели и production API пока не считаются запущенными или проверенными.
@@ -81,7 +86,7 @@
 
 | Направление | Статус | Подтверждение | Следующий шаг |
 |---|---|---|---|
-| Android APK | На проверке | Main CI успешен; PR #539 Android jobs ожидают результата | Получить APK artifact, проверить подпись и instrumentation |
+| Android APK | APK собран и проверен; runtime на устройстве не подтверждён | 193 unit tests; verifyAndPublish success; SHA-256 и signature v2 verified; lint 0 errors | Дождаться GitHub instrumentation и проверить физическое устройство |
 | AI Chat | Реализация есть, runtime не подтверждён | Android ChatController, local GGUF и provider fallback в коде | Проверить Android unit tests и реальный запрос на устройстве |
 | Voice | На проверке | SpeechRecognizer, Faster-Whisper capture, Qwen3 TTS gateway и Android TTS fallback в коде | Проверить полный audio E2E и отказоустойчивость |
 | 2D/3D Avatar | На проверке | 2D portrait, Filament MHR и экспериментальный Bevy preview | Проверить Android GPU/GLB и физическое устройство |
