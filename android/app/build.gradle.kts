@@ -80,6 +80,13 @@ fun registerAutoMindAiArtifact(artifact: File, validation: String, channel: Stri
     return runAutoMindAiRegistryCommand(command) != null
 }
 
+val autoMindAiShallowGitCheckout = providers.exec {
+    commandLine("git", "rev-parse", "--is-shallow-repository")
+}.standardOutput.asText.get().trim() == "true"
+check(!autoMindAiShallowGitCheckout) {
+    "AutoMindAI Android versionCode requires complete Git history; configure actions/checkout with fetch-depth: 0."
+}
+
 android {
     namespace = "com.automindai"
     // Android API 37 is published as SDK platform 37.0. Pin the minor API
