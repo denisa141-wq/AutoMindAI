@@ -29,6 +29,14 @@ internal class AndroidPcmAudioRecorder {
         internal fun isSpeechLevel(rms: Int, threshold: Int): Boolean =
             rms >= threshold && threshold in 1..32_767
 
+        internal fun shouldEndAfterSilence(
+            speechDetected: Boolean,
+            nowMs: Long,
+            lastSpeechAtMs: Long,
+            timeoutMs: Long
+        ): Boolean = speechDetected && timeoutMs > 0L &&
+            nowMs >= lastSpeechAtMs && nowMs - lastSpeechAtMs >= timeoutMs
+
         private const val READ_BUFFER_BYTES = 8 * 1024
     }
 
@@ -156,8 +164,7 @@ internal class AndroidPcmAudioRecorder {
                 }
                 onChunk(buffer.copyOf(count))
                 totalBytes += count
-                if (silenceTimeoutMs > 0L && speechDetected &&
-                    now - lastSpeechAt >= silenceTimeoutMs) {
+                if (shouldEndAfterSilence(speechDetected, now, lastSpeechAt, silenceTimeoutMs)) {
                     break
                 }
             }
