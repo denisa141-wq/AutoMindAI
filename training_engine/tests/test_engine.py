@@ -688,7 +688,21 @@ def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
 
 def test_gateway_dpo_preflight_checks_trainer_import_not_only_package_presence(monkeypatch):
     import builtins
+    import importlib.util
+    import sys
+    import types
     import training_engine.gateway.app as gateway
+
+    required_packages = {"torch", "transformers", "peft", "datasets", "accelerate", "trl"}
+    original_find_spec = importlib.util.find_spec
+    monkeypatch.setattr(
+        gateway.importlib.util,
+        "find_spec",
+        lambda name: object() if name in required_packages else original_find_spec(name),
+    )
+    fake_torch = types.ModuleType("torch")
+    fake_torch.cuda = types.SimpleNamespace(is_available=lambda: False)
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
 
     original_import = builtins.__import__
 
