@@ -309,7 +309,7 @@ void verify_child_cannot_execute_an_unallowlisted_binary() {
                   << " exit=" << result.exit_code
                   << " error=" << result.error
                   << " output=" << result.output
-                  << " target=" << unlisted_executable << '\\n';
+                  << " target=" << unlisted_executable << '\n';
     }
     assert(result.status == Executor::Status::Exited);
     assert(result.exit_code != 0);
