@@ -33,9 +33,8 @@ internal class ConversationHistoryStore(context: Context) : SQLiteOpenHelper(
     }
 
     fun append(turn: ConversationTurn, createdAt: Long = System.currentTimeMillis()): Long {
-        require(ConversationHistoryPolicy.validate(turn.userText, turn.assistantText) == null) {
-            ConversationHistoryPolicy.validate(turn.userText, turn.assistantText) ?: "Invalid conversation turn"
-        }
+        val validationError = ConversationHistoryPolicy.validate(turn.userText, turn.assistantText)
+        require(validationError == null) { validationError ?: "Invalid conversation turn" }
         require(createdAt > 0L) { "Invalid conversation timestamp" }
         val db = writableDatabase
         db.beginTransaction()
@@ -49,7 +48,7 @@ internal class ConversationHistoryStore(context: Context) : SQLiteOpenHelper(
             db.execSQL(
                 "DELETE FROM $TABLE_TURNS WHERE id NOT IN " +
                     "(SELECT id FROM $TABLE_TURNS ORDER BY id DESC LIMIT ?)",
-                arrayOf(ConversationHistoryPolicy.MAX_STORED_TURNS)
+                arrayOf<Any>(ConversationHistoryPolicy.MAX_STORED_TURNS)
             )
             db.setTransactionSuccessful()
             id
