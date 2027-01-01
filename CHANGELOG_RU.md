@@ -4,6 +4,15 @@
 
 ## История
 
+### 2027-01-01 — локальная Android APK сборка и проверка
+- **Направление:** Android / APK / Voice / Avatar.
+- **Ревизия:** PR #539 head `c3f2957593fc92ebb93232f77d35092bdd3d0b3b`.
+- **Среда:** установлен JDK 17 и Android SDK 37 с NDK 27.2.12479018 и CMake 3.22.1.
+- **Проверки:** `:app:testDebugUnitTest` и `:app:assembleDebug` — BUILD SUCCESSFUL; 193 unit tests passed. `:app:lintDebug` — BUILD SUCCESSFUL, 0 errors, 158 warnings (main baseline 145). `verifyAndPublishDebugApkArtifact` — BUILD SUCCESSFUL.
+- **APK:** 0.4.0, 34,790,734 bytes; SHA-256 `58f7503610e75290bb51762fdbad467e6dcd60f367c2e4f7fc38badaeb149ac4`; signature v2 и zipalign verified; artifact registry source revision `c3f2957`.
+- **Ограничение:** instrumentation emulator не завершил boot без KVM; GitHub Actions instrumentation и физическое устройство ещё не проверены.
+- **Следующий шаг:** дождаться Android instrumentation CI, затем проверить устройство и убрать 13 новых SetTextI18n warnings.
+
 ### 2027-01-01 — резервные снимки и проверка DevAgent/Backend
 - **Направление:** инфраструктура / DevAgent / Backend.
 - **Изменения:** созданы и проверены три Git bundle для основного checkout, MHR integration mirror и локального DevAgent; сохранены untracked backup-файлы зеркала.
