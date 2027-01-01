@@ -45,6 +45,7 @@ import com.automindai.runtime.AndroidHardwareCollector
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.AndroidAvatarMode
 import com.automindai.avatar.MhrAvatar3DView
+import com.automindai.avatar.AvatarPresentationState
 import com.automindai.ecu.EcuBinaryInspectorActivity
 import com.automindai.network.DeviceNetworkActivity
 import com.automindai.storage.PhoneStorageActivity
@@ -1123,8 +1124,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun publishAvatarState(activity: String) {
         val safeActivity = AvatarPortraitMotion.normalizeActivity(activity)
-        avatarPortraitView?.activity = safeActivity
-        mhrAvatar3DView?.setSpeaking(safeActivity == "speaking")
+        val faceState = AvatarPresentationState.fromEmotion(
+            activity = safeActivity,
+            joy = lastMoodState.joy,
+            sadness = lastMoodState.sadness,
+            surprise = lastMoodState.surprise,
+            empathy = lastMoodState.empathy,
+            interest = lastMoodState.interest,
+            fatigue = lastMoodState.fatigue,
+            motivation = lastMoodState.motivation,
+            curiosity = lastMoodState.curiosity
+        )
+        avatarPortraitView?.setPresentationState(faceState)
+        mhrAvatar3DView?.setPresentationState(faceState)
         val mode = if (activeAvatar3D) "3D MHR" else "2D фото"
         avatarPresentationStatus?.text = when (safeActivity) {
             "speaking" -> if (activeAvatar3D) {
