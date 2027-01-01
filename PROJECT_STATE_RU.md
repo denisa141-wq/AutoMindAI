@@ -10,6 +10,7 @@
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - Termalin host: `dsw-612782-c6746645-m66vg` (Ubuntu 22.04, Singapore, Full access)
 - Открытый интеграционный PR: [#539](https://github.com/denisa141-wq/AutoMindAI/pull/539)
+- Открытый PR проектной документации: [#547](https://github.com/denisa141-wq/AutoMindAI/pull/547)
 - PR #539 head после текущих исправлений: `c3f2957593fc92ebb93232f77d35092bdd3d0b3b`
 - Автомобильная диагностика в текущий план разработки не входит.
 
