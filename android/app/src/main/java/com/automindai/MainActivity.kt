@@ -127,7 +127,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var backgroundVoiceButton: Button? = null
     private var backgroundVoiceStartPending = false
     private var foregroundMicHandoffPending = false
+    private var microphoneReleaseUnconfirmed = false
     private var voiceConversationRecognizer: SpeechRecognizer? = null
+    private var voiceConversationRecognizerSessionActive = false
+    private var voiceStopBarrier: MicrophoneReleaseBarrier? = null
+    private val voiceStopCallbacks = mutableListOf<() -> Unit>()
     private var voiceConversationEnabled = false
     private var voiceConversationStartPending = false
     private var voiceConversationAwaitingReply = false
@@ -143,6 +147,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
     private val voiceConversationRestart = Runnable { startVoiceRecognitionCycle() }
+    private val voiceRecognizerReleaseTimeout = Runnable {
+        val barrier = voiceStopBarrier ?: return@Runnable
+        if (barrier.isSpeechRecognizerReleased()) return@Runnable
+        runCatching { voiceConversationRecognizer?.destroy() }
+        voiceConversationRecognizer = null
+        voiceConversationRecognizerSessionActive = false
+        barrier.markSpeechRecognizerReleaseUnconfirmed()
+        finishVoiceStopIfReady()
+    }
     private val voiceRecognitionListener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {
             if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
@@ -167,6 +180,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         override fun onError(error: Int) {
+            voiceConversationRecognizerSessionActive = false
+            if (voiceStopBarrier != null) {
+                acknowledgeVoiceRecognizerStopped()
+                return
+            }
             if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
             if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                 output.text = "Нет разрешения на микрофон. Голосовой разговор остановлен."
@@ -190,6 +208,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         override fun onResults(results: Bundle?) {
+            voiceConversationRecognizerSessionActive = false
+            if (voiceStopBarrier != null) {
+                acknowledgeVoiceRecognizerStopped()
+                return
+            }
             if (!voiceConversationEnabled || voiceConversationAwaitingReply) return
             val recognized = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -281,6 +304,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         private const val SPEECH_REQUEST = 411
         private const val FASTER_WHISPER_PERMISSION_REQUEST = 412
         private const val BACKGROUND_VOICE_NOTIFICATION_PERMISSION_REQUEST = 413
+        private const val VOICE_RECOGNIZER_RELEASE_TIMEOUT_MS = 2_500L
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1406,6 +1430,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             return
         }
+        if (!canAcquireMicrophone()) return
         val endpoint = speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
         val token = speechGatewayToken.text.toString().ifBlank {
             runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
@@ -1483,6 +1508,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             stopBackgroundVoiceForForegroundInput { startSpeechInput() }
             return
         }
+        if (!canAcquireMicrophone()) return
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = "На устройстве нет доступного сервиса распознавания речи."
             return
@@ -1525,7 +1551,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (resultCode == BackgroundVoiceConversationService.RESULT_MICROPHONE_RELEASED) {
                     onStopped()
                 } else {
-                    output.text = "Сервис не подтвердил освобождение микрофона. Повторите попытку."
+                    microphoneReleaseUnconfirmed = true
+                    output.text = "Сервис не подтвердил освобождение микрофона. Перезапустите AutoMindAI перед новым захватом."
                 }
             }
         }
@@ -1566,6 +1593,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun beginBackgroundVoiceAfterForegroundStop() {
+        if (!canAcquireMicrophone()) return
         if (foregroundMicHandoffPending) {
             output.text = "Ожидаю освобождения микрофона перед запуском фонового режима."
             return
@@ -1583,6 +1611,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun requestBackgroundVoiceNotificationPermissionThenStart() {
+        if (!canAcquireMicrophone()) {
+            backgroundVoiceStartPending = false
+            return
+        }
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(
@@ -1648,6 +1680,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             stopBackgroundVoiceForForegroundInput { toggleVoiceConversation(button) }
             return
         }
+        if (!canAcquireMicrophone()) return
         voiceConversationButton = button
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = getString(R.string.voice_recognition_service_not_installed)
@@ -1663,6 +1696,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun beginVoiceConversation() {
         voiceConversationStartPending = false
+        if (!canAcquireMicrophone()) return
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             output.text = getString(R.string.voice_recognizer_unavailable)
             return
@@ -1687,6 +1721,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun startVoiceRecognitionCycle() {
         if (!voiceConversationEnabled || voiceConversationAwaitingReply || isFinishing || isDestroyed) return
+        if (!canAcquireMicrophone()) {
+            stopVoiceConversation()
+            return
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             output.text = "Разрешение на микрофон отозвано. Голосовой разговор остановлен."
             stopVoiceConversation()
@@ -1706,11 +1744,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Говорите")
         }
         voiceConversationAwaitingReply = false
-        runCatching { recognizer.startListening(intent) }
-            .onFailure {
-                output.text = getString(R.string.voice_start_listening_failed, it.message ?: getString(R.string.android_error_fallback))
-                scheduleVoiceRecognitionRestart(1_000L)
-            }
+        runCatching {
+            voiceConversationRecognizerSessionActive = true
+            recognizer.startListening(intent)
+        }.onFailure {
+            voiceConversationRecognizerSessionActive = false
+            output.text = getString(R.string.voice_start_listening_failed, it.message ?: getString(R.string.android_error_fallback))
+            scheduleVoiceRecognitionRestart(1_000L)
+        }
     }
 
     private fun scheduleVoiceRecognitionRestart(delayMs: Long) {
@@ -1736,33 +1777,97 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         onVoiceAssistantPlaybackFinished()
     }
 
+    private fun canAcquireMicrophone(): Boolean {
+        if (!microphoneReleaseUnconfirmed) return true
+        if (::output.isInitialized && !isFinishing && !isDestroyed) {
+            output.text = "Предыдущая сессия не подтвердила освобождение микрофона. Перезапустите AutoMindAI перед новой записью."
+        }
+        return false
+    }
+
     private fun stopVoiceConversation(onMicrophoneReleased: () -> Unit = {}) {
+        if (voiceStopBarrier != null) {
+            voiceStopCallbacks += onMicrophoneReleased
+            return
+        }
+
         voiceConversationEnabled = false
         voiceConversationStartPending = false
         voiceConversationAwaitingReply = false
         mainHandler.removeCallbacks(voiceConversationRestart)
-        voiceConversationRecognizer?.let { recognizer ->
-            runCatching { recognizer.cancel() }
-            runCatching { recognizer.destroy() }
+
+        // Android's SpeechRecognizer.cancel() is asynchronous. A live session
+        // must report onError/onResults before another microphone owner starts.
+        val waitForRecognizer = voiceConversationRecognizer != null &&
+            voiceConversationRecognizerSessionActive
+        val barrier = MicrophoneReleaseBarrier(
+            expectsSpeechRecognizer = waitForRecognizer,
+            expectsAudioRecord = speechCapture.isRecording()
+        )
+        voiceStopBarrier = barrier
+        voiceStopCallbacks += onMicrophoneReleased
+        foregroundMicHandoffPending = true
+
+        if (waitForRecognizer) {
+            mainHandler.postDelayed(voiceRecognizerReleaseTimeout, VOICE_RECOGNIZER_RELEASE_TIMEOUT_MS)
+            runCatching { voiceConversationRecognizer?.cancel() }.onFailure {
+                runCatching { voiceConversationRecognizer?.destroy() }
+                voiceConversationRecognizer = null
+                voiceConversationRecognizerSessionActive = false
+                barrier.markSpeechRecognizerReleaseUnconfirmed()
+            }
+        } else {
+            runCatching { voiceConversationRecognizer?.destroy() }
+            voiceConversationRecognizer = null
+            voiceConversationRecognizerSessionActive = false
         }
-        voiceConversationRecognizer = null
+
         voiceConversationButton?.text = "Начать голосовой разговор"
         runCatching { voiceOutput.stop() }
         if (::qwen3TtsPlayback.isInitialized) qwen3TtsPlayback.stop()
         if (::emotionStatus.isInitialized) publishAvatarState("idle")
         if (::output.isInitialized && !isFinishing) output.text = "Голосовой разговор остановлен."
 
-        // Do not hand over a live AudioRecord to another microphone client.
-        if (speechCapture.isRecording()) {
-            foregroundMicHandoffPending = true
-            speechCapture.cancel {
-                mainHandler.post {
-                    foregroundMicHandoffPending = false
-                    if (!isFinishing && !isDestroyed) onMicrophoneReleased()
-                }
+        // The PCM recorder acknowledges cancellation only after AudioRecord.release().
+        speechCapture.cancel {
+            mainHandler.post {
+                barrier.markAudioRecordReleased()
+                finishVoiceStopIfReady()
             }
-        } else {
-            onMicrophoneReleased()
+        }
+    }
+
+    private fun acknowledgeVoiceRecognizerStopped() {
+        val barrier = voiceStopBarrier ?: return
+        if (barrier.isSpeechRecognizerReleased()) return
+        mainHandler.removeCallbacks(voiceRecognizerReleaseTimeout)
+        runCatching { voiceConversationRecognizer?.destroy() }
+        voiceConversationRecognizer = null
+        voiceConversationRecognizerSessionActive = false
+        barrier.markSpeechRecognizerReleased()
+        finishVoiceStopIfReady()
+    }
+
+    private fun finishVoiceStopIfReady() {
+        val barrier = voiceStopBarrier ?: return
+        if (!barrier.isReady()) return
+
+        mainHandler.removeCallbacks(voiceRecognizerReleaseTimeout)
+        val confirmed = barrier.isReleaseConfirmed()
+        voiceStopBarrier = null
+        foregroundMicHandoffPending = false
+        val callbacks = voiceStopCallbacks.toList()
+        voiceStopCallbacks.clear()
+
+        if (!confirmed) {
+            microphoneReleaseUnconfirmed = true
+            if (!isFinishing && !isDestroyed) {
+                output.text = "Android SpeechRecognizer не подтвердил освобождение микрофона. Фоновый режим не запущен; перезапустите AutoMindAI."
+            }
+            return
+        }
+        if (!isFinishing && !isDestroyed) {
+            callbacks.forEach { callback -> runCatching { callback() } }
         }
     }
 
