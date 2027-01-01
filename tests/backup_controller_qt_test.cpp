@@ -17,6 +17,14 @@
 
 namespace fs = std::filesystem;
 
+static QString path_to_qstring(const fs::path& path) {
+#ifdef _WIN32
+    return QDir::fromNativeSeparators(QString::fromStdWString(path.wstring()));
+#else
+    return QDir::fromNativeSeparators(QString::fromStdString(path.string()));
+#endif
+}
+
 static void write_file(const fs::path& path, const char* value) {
     fs::create_directories(path.parent_path());
     std::ofstream output(path, std::ios::binary | std::ios::trunc);
@@ -90,22 +98,23 @@ static void artifact_registry_preferences_are_written_outside_packaged_defaults(
     fs::create_directories(registry);
     const fs::path baseRegistry = root / "base-artifact-registry";
     fs::create_directories(baseRegistry);
+    const QString baseRegistryPath = path_to_qstring(baseRegistry);
     const QByteArray packagedDefaults = QByteArray("application.name = AutoMindAI artifact test\nartifacts.registry_dir = ") +
-        QByteArray::fromStdString(baseRegistry.string()) + QByteArray("\n");
+        baseRegistryPath.toUtf8() + QByteArray("\n");
     write_file(configFile, packagedDefaults.constData());
     const auto previousOverride = qgetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
     qunsetenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR");
     {
         ArtifactRegistryController controller(QString::fromStdString(configFile.string()));
         assert(QDir(controller.registryDirectory()).canonicalPath() ==
-               QDir(QString::fromStdString(baseRegistry.string())).canonicalPath());
-        assert(controller.setRegistryDirectory(QString::fromStdString(registry.string())));
+               QDir(baseRegistryPath).canonicalPath());
+        assert(controller.setRegistryDirectory(path_to_qstring(registry)));
         assert(read_file(configFile) == packagedDefaults);
     }
     {
         ArtifactRegistryController restored(QString::fromStdString(configFile.string()));
         assert(QDir(restored.registryDirectory()).canonicalPath() ==
-               QDir(QString::fromStdString(registry.string())).canonicalPath());
+               QDir(path_to_qstring(registry)).canonicalPath());
         assert(read_file(configFile) == packagedDefaults);
     }
     if (!previousOverride.isNull()) qputenv("AUTOMINDAI_ARTIFACT_REGISTRY_DIR", previousOverride);
