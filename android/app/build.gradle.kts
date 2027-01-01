@@ -102,9 +102,18 @@ android {
         applicationId = "com.automindai"
         minSdk = 26
         targetSdk = 37
-        // Monotonic per commit so Android always treats a fresh build as an upgrade.
-        versionCode = providers.exec { commandLine("git", "rev-list", "--count", "HEAD") }
-            .standardOutput.asText.get().trim().toInt()
+        // A PR preview reserves exactly the next mainline number. After squash
+        // merge, the main build gets that same versionCode rather than a lower one.
+        val gitHead = providers.exec { commandLine("git", "rev-parse", "HEAD") }
+            .standardOutput.asText.get().trim()
+        val mainHead = providers.exec { commandLine("git", "rev-parse", "--verify", "origin/main^{commit}") }
+            .standardOutput.asText.get().trim()
+        val versionBase = if (gitHead == mainHead) "HEAD" else "origin/main"
+        val versionOffset = if (gitHead == mainHead) 0 else 1
+        val mainlineVersionCode = providers.exec {
+            commandLine("git", "rev-list", "--count", versionBase)
+        }.standardOutput.asText.get().trim().toInt()
+        versionCode = mainlineVersionCode + versionOffset
         versionName = autoMindAiVersionName
         versionNameSuffix = "+" + providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }
             .standardOutput.asText.get().trim()
