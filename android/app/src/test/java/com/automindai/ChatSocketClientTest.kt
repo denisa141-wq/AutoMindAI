@@ -56,3 +56,46 @@ class ChatSocketClientTest {
         )
     }
 }
+
+
+class ChatSocketSecurityPolicyTest {
+    @Test
+    fun bearerTokenValidationRejectsMissingShortAndUnsafeValues() {
+        org.junit.Assert.assertFalse(ChatSocketClient.isValidBearerToken(""))
+        org.junit.Assert.assertFalse(ChatSocketClient.isValidBearerToken("too-short"))
+        org.junit.Assert.assertFalse(ChatSocketClient.isValidBearerToken("token with space 123456"))
+        org.junit.Assert.assertFalse(ChatSocketClient.isValidBearerToken("token:with:colon:123456"))
+        org.junit.Assert.assertTrue(ChatSocketClient.isValidBearerToken("a".repeat(32)))
+        org.junit.Assert.assertTrue(ChatSocketClient.isValidBearerToken("a".repeat(8192)))
+        org.junit.Assert.assertFalse(ChatSocketClient.isValidBearerToken("a".repeat(8193)))
+    }
+
+    @Test
+    fun reconnectPolicyUsesBoundedExponentialBackoff() {
+        org.junit.Assert.assertEquals(1_000L, ChatSocketReconnectPolicy.delayMs(1))
+        org.junit.Assert.assertEquals(2_000L, ChatSocketReconnectPolicy.delayMs(2))
+        org.junit.Assert.assertEquals(4_000L, ChatSocketReconnectPolicy.delayMs(3))
+        org.junit.Assert.assertEquals(8_000L, ChatSocketReconnectPolicy.delayMs(4))
+        org.junit.Assert.assertEquals(16_000L, ChatSocketReconnectPolicy.delayMs(5))
+        org.junit.Assert.assertNull(ChatSocketReconnectPolicy.delayMs(0))
+        org.junit.Assert.assertNull(ChatSocketReconnectPolicy.delayMs(6))
+    }
+
+    @Test
+    fun authenticationFailuresAreNotRetried() {
+        org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.isAuthenticationFailure(401))
+        org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.isAuthenticationFailure(403))
+        org.junit.Assert.assertFalse(ChatSocketReconnectPolicy.isAuthenticationFailure(408))
+        org.junit.Assert.assertFalse(ChatSocketReconnectPolicy.isAuthenticationFailure(500))
+        org.junit.Assert.assertFalse(ChatSocketReconnectPolicy.isAuthenticationFailure(null))
+    }
+
+    @Test
+    fun onlyNormalClosureSuppressesReconnect() {
+        org.junit.Assert.assertFalse(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1000))
+        org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1001))
+        org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1012))
+        org.junit.Assert.assertTrue(ChatSocketReconnectPolicy.shouldReconnectAfterClose(1006))
+    }
+}
+

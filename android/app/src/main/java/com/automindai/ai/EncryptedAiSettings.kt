@@ -179,6 +179,13 @@ class EncryptedAiSettings(context: Context) {
     fun readChatGatewayToken(): String =
         readEncryptedSecret(CHAT_GATEWAY_TOKEN_CIPHERTEXT, CHAT_GATEWAY_TOKEN_IV, CHAT_GATEWAY_ALIAS)
 
+    /** Store the standalone WebSocket bearer token under its own Android Keystore alias. */
+    fun saveChatWebSocketToken(value: String) =
+        saveEncryptedSecret(CHAT_WS_TOKEN_CIPHERTEXT, CHAT_WS_TOKEN_IV, CHAT_WS_ALIAS, value)
+
+    fun readChatWebSocketToken(): String =
+        readEncryptedSecret(CHAT_WS_TOKEN_CIPHERTEXT, CHAT_WS_TOKEN_IV, CHAT_WS_ALIAS)
+
     fun saveSpeechGatewayUrl(value: String) = preferences.edit { putString(SPEECH_GATEWAY_URL, value.trim()) }
 
     fun readSpeechGatewayUrl(): String = preferences.getString(SPEECH_GATEWAY_URL, "") ?: ""
@@ -269,6 +276,9 @@ class EncryptedAiSettings(context: Context) {
         const val CHAT_GATEWAY_URL = "chat_gateway_url"
         const val CHAT_GATEWAY_TOKEN_IV = "chat_gateway_token_iv"
         const val CHAT_GATEWAY_TOKEN_CIPHERTEXT = "chat_gateway_token_ciphertext"
+        const val CHAT_WS_ALIAS = "com.automindai.chat.websocket.aes.v1"
+        const val CHAT_WS_TOKEN_IV = "chat_websocket_token_iv"
+        const val CHAT_WS_TOKEN_CIPHERTEXT = "chat_websocket_token_ciphertext"
         const val SPEECH_ALIAS = "com.automindai.speech.gateway.aes.v1"
         const val SPEECH_GATEWAY_URL = "speech_gateway_url"
         const val SPEECH_TOKEN_IV = "speech_gateway_token_iv"
@@ -293,3 +303,4 @@ internal object LocalChatEndpointMigration {
         return if (value == LEGACY_DEFAULT_LOCAL_CHAT_BASE_URL) "" else value
     }
 }
+
