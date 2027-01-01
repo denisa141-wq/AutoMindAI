@@ -6,6 +6,46 @@ import org.junit.Test
 
 class BackgroundVoiceProviderPolicyTest {
     @Test
+    fun acceptsAndroidSpeechRecognizerWithoutGatewayConfiguration() {
+        assertTrue(
+            BackgroundVoiceProviderPolicy.hasSpeechInput(
+                systemSpeechRecognizerAvailable = true,
+                speechGatewayUrl = "",
+                speechGatewayToken = ""
+            )
+        )
+    }
+
+    @Test
+    fun acceptsHttpsFasterWhisperGatewayWhenAndroidRecognitionIsUnavailable() {
+        assertTrue(
+            BackgroundVoiceProviderPolicy.hasSpeechInput(
+                systemSpeechRecognizerAvailable = false,
+                speechGatewayUrl = "https://speech.example.com",
+                speechGatewayToken = "test-token"
+            )
+        )
+    }
+
+    @Test
+    fun rejectsMissingTokenAndInsecureGatewayWithoutAndroidRecognition() {
+        assertFalse(
+            BackgroundVoiceProviderPolicy.hasSpeechInput(
+                systemSpeechRecognizerAvailable = false,
+                speechGatewayUrl = "https://speech.example.com",
+                speechGatewayToken = ""
+            )
+        )
+        assertFalse(
+            BackgroundVoiceProviderPolicy.hasSpeechInput(
+                systemSpeechRecognizerAvailable = false,
+                speechGatewayUrl = "http://speech.example.com",
+                speechGatewayToken = "test-token"
+            )
+        )
+    }
+
+    @Test
     fun acceptsSavedHttpsCloudProviderWithModelAndKey() {
         assertTrue(
             BackgroundVoiceProviderPolicy.hasConfiguredProvider(
