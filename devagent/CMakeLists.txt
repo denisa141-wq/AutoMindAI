@@ -169,6 +169,7 @@ if(AUTOMINDAI_BUILD_TESTS)
     add_executable(automindai_runtime_control_tests tests/runtime_control_tests.cpp)
     target_link_libraries(automindai_runtime_control_tests PRIVATE automindai_core)
     add_test(NAME automindai_runtime_control_tests COMMAND automindai_runtime_control_tests)
+    set_tests_properties(automindai_runtime_control_tests PROPERTIES TIMEOUT 30)
 
     add_test(NAME automindai_cli_help COMMAND automindai-devagent --help)
     add_test(NAME automindai_cli_version COMMAND automindai-devagent --version)
