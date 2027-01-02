@@ -569,15 +569,14 @@ def test_gateway_blocks_prompt_leakage_before_training(mode, monkeypatch, tmp_pa
     for directory in (datasets, jobs, output, registry):
         directory.mkdir(parents=True, exist_ok=True)
 
-    DatasetBuilder(datasets)._write([{
-        "conversation_id": "1" * 32,
-        "instruction": "system",
-        "input": "Explain the simulated sensor value.",
-        "output": "Held-out explanation.",
-    }], "eval.jsonl", classification="synthetic",
-        source="agent_lightning_trajectory_export")
-
     if mode == "sft":
+        DatasetBuilder(datasets)._write([{
+            "conversation_id": "1" * 32,
+            "instruction": "system",
+            "input": "Explain the simulated sensor value.",
+            "output": "Held-out explanation.",
+        }], "eval.jsonl", classification="synthetic",
+            source="agent_lightning_trajectory_export")
         source = DatasetBuilder(datasets)._write([{
             "conversation_id": "2" * 32,
             "instruction": "system",
@@ -586,6 +585,12 @@ def test_gateway_blocks_prompt_leakage_before_training(mode, monkeypatch, tmp_pa
         }], "train.jsonl", classification="synthetic",
             source="agent_lightning_trajectory_export")
     else:
+        DPOBuilder(datasets).build([{
+            "prompt": "Explain the simulated sensor value.",
+            "chosen": "Held-out bounded explanation.",
+            "rejected": "Held-out invented diagnosis.",
+        }], "eval_dpo.jsonl", classification="synthetic",
+            source="automindai_synthetic_dpo_factory")
         source = DPOBuilder(datasets).build([{
             "prompt": "Explain the simulated sensor value.",
             "chosen": "A bounded explanation.",
@@ -665,7 +670,7 @@ def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
         is_bf16_supported=lambda: False,
     ))
     assert _device_precision_options(cpu) == {
-        "use_cpu": True, "fp16": False, "bf16": False
+        "use_cpu": True, "fp16": False, "bf16": False, "dataloader_pin_memory": False
     }
 
     cuda_fp16 = SimpleNamespace(cuda=SimpleNamespace(
@@ -673,7 +678,7 @@ def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
         is_bf16_supported=lambda: False,
     ))
     assert _device_precision_options(cuda_fp16) == {
-        "use_cpu": False, "fp16": True, "bf16": False
+        "use_cpu": False, "fp16": True, "bf16": False, "dataloader_pin_memory": True
     }
 
     cuda_bf16 = SimpleNamespace(cuda=SimpleNamespace(
@@ -681,7 +686,7 @@ def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
         is_bf16_supported=lambda: True,
     ))
     assert _device_precision_options(cuda_bf16) == {
-        "use_cpu": False, "fp16": False, "bf16": True
+        "use_cpu": False, "fp16": False, "bf16": True, "dataloader_pin_memory": True
     }
 
 
@@ -753,3 +758,335 @@ def test_splitter_handles_thousands_of_duplicate_prompts_without_recursive_find(
                 duplicate_rows += 1
     assert duplicate_rows == duplicate_count
     assert len(duplicate_splits) == 1
+
+
+def test_dataset_listing_uses_manifest_type_not_filename(tmp_path, monkeypatch):
+    import training_engine.gateway.app as gateway
+    path = DPOBuilder(tmp_path).build(
+        [{"prompt": "synthetic DPO prompt", "chosen": "preferred", "rejected": "rejected"}],
+        "preferences.jsonl", classification="synthetic", source="automindai_synthetic_dpo_factory",
+    )
+    monkeypatch.setattr(gateway, "DATASETS", tmp_path)
+    # Holdout datasets must never be selectable as training input.
+    DPOBuilder(tmp_path).build(
+        [{"prompt": "holdout prompt", "chosen": "preferred", "rejected": "rejected"}],
+        "eval_dpo.jsonl", classification="synthetic", source="automindai_synthetic_dpo_factory",
+    )
+    payload = gateway.list_datasets()
+    assert len(payload["datasets"]) == 1
+    assert payload["datasets"][0]["name"] == "preferences.jsonl"
+    assert payload["datasets"][0]["dataset_type"] == "dpo"
+    assert payload["datasets"][0]["record_count"] == 1
+
+
+def test_dpo_leakage_check_compares_prompt_to_prompt(tmp_path):
+    from training_engine.data.leakage import assert_no_prompt_overlap
+    training = tmp_path / "train-dpo.jsonl"
+    training.write_text(json.dumps({
+        "prompt": "A synthetic DPO prompt", "chosen": "good", "rejected": "bad"
+    }) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="overlapping prompt"):
+        assert_no_prompt_overlap(
+            training,
+            [{"prompt": "a SYNTHETIC DPO prompt", "chosen": "different", "rejected": "other"}],
+            training_prompt_key="prompt",
+            holdout_prompt_key="prompt",
+        )
+
+
+def test_synthetic_dpo_fixtures_support_disjoint_train_and_holdout_ranges(tmp_path):
+    from training_engine.data.synthetic_import import build_synthetic_dpo_fixture
+    from training_engine.data.leakage import assert_no_prompt_overlap
+    train = build_synthetic_dpo_fixture(tmp_path, "dpo.jsonl", start_index=0)
+    holdout = build_synthetic_dpo_fixture(tmp_path, "eval_dpo.jsonl", start_index=10000)
+    rows = [json.loads(line) for line in holdout.read_text(encoding="utf-8").splitlines()]
+    result = assert_no_prompt_overlap(
+        train, rows, training_prompt_key="prompt", holdout_prompt_key="prompt"
+    )
+    assert result["overlapping_prompts"] == 0
+    assert DPOBuilder.validate(train) == 3
+    assert DPOBuilder.validate(holdout) == 3
+
+def test_dataset_snapshot_rejects_fifo_without_blocking(tmp_path, monkeypatch):
+    import os
+    import training_engine.gateway.app as gateway
+
+    if not hasattr(os, "mkfifo") or not hasattr(os, "O_NONBLOCK"):
+        pytest.skip("FIFO non-blocking open is supported only on POSIX")
+
+    datasets = tmp_path / "datasets"
+    jobs = tmp_path / "jobs"
+    datasets.mkdir()
+    jobs.mkdir()
+    fifo = datasets / "named-pipe.jsonl"
+    os.mkfifo(fifo)
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    monkeypatch.setattr(gateway, "JOBS", jobs)
+    monkeypatch.setattr(gateway, "validate_synthetic_manifest", lambda *args: {})
+
+    with pytest.raises(ValueError, match="regular file"):
+        gateway._safe_dataset_snapshot(str(fifo), "a" * 16, "sft")
+    assert not list(jobs.iterdir())
+
+
+def test_dpo_holdout_gate_rejects_zero_accuracy_even_without_regression(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    with pytest.raises(RuntimeError, match="minimum holdout accuracy.*does not exceed required 0.500"):
+        gateway._validate_dpo_holdout_metrics(
+            {"accuracy": 0.0}, {"accuracy": 0.0},
+        )
+
+
+def test_dpo_holdout_gate_rejects_chance_accuracy(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    with pytest.raises(RuntimeError, match="does not exceed required 0.500"):
+        gateway._validate_dpo_holdout_metrics(
+            {"accuracy": 0.0}, {"accuracy": 0.5},
+        )
+
+
+def test_dpo_holdout_gate_accepts_above_chance_accuracy(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    gateway._validate_dpo_holdout_metrics(
+        {"accuracy": 0.0}, {"accuracy": 0.75},
+    )
+
+
+def test_dpo_holdout_gate_rejects_accuracy_regression(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    with pytest.raises(RuntimeError, match="accuracy regression gate"):
+        gateway._validate_dpo_holdout_metrics(
+            {"accuracy": 0.75}, {"accuracy": 0.5},
+        )
+
+
+def test_dpo_holdout_gate_rejects_invalid_accuracy_configuration(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.setenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", "nan")
+    with pytest.raises(RuntimeError, match="AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY"):
+        gateway._validate_dpo_holdout_metrics(
+            {"accuracy": 0.5}, {"accuracy": 0.5},
+        )
+
+def test_training_defaults_match_android_qwen3_base_model(monkeypatch):
+    import inspect
+    from pydantic import ValidationError
+    monkeypatch.delenv("AUTOMINDAI_ALLOWED_MODELS", raising=False)
+    monkeypatch.delenv("AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT", raising=False)
+    from training_engine.gateway.app import TrainRequest
+    from training_engine.trainers.sft_trainer import train_lora
+    from training_engine.trainers.dpo_trainer import train_dpo
+
+    request = TrainRequest(mode="sft", dataset_path="/tmp/datasets/train.jsonl")
+    assert request.base_model == "Qwen/Qwen3-0.6B"
+    assert inspect.signature(train_lora).parameters["model_id"].default == request.base_model
+    assert inspect.signature(train_dpo).parameters["model_id"].default == request.base_model
+    with pytest.raises(ValidationError):
+        TrainRequest(mode="sft", dataset_path="/tmp/datasets/train.jsonl", base_model="Qwen/Qwen2.5-0.5B-Instruct")
+
+
+def test_dataset_listing_rejects_symlinked_dataset_root(tmp_path, monkeypatch):
+    import training_engine.gateway.app as gateway
+    target = tmp_path / "external"
+    target.mkdir()
+    (target / "unrelated.jsonl").write_text("private\\n", encoding="utf-8")
+    alias = tmp_path / "datasets"
+    alias.symlink_to(target, target_is_directory=True)
+    monkeypatch.setattr(gateway, "DATASETS", alias)
+
+    assert gateway.list_datasets() == {"datasets": []}
+
+def test_training_snapshot_rejects_symlinked_dataset_root(tmp_path, monkeypatch):
+    import training_engine.gateway.app as gateway
+    target = tmp_path / "external"
+    target.mkdir()
+    alias = tmp_path / "datasets"
+    alias.symlink_to(target, target_is_directory=True)
+    monkeypatch.setattr(gateway, "DATASETS", alias)
+
+    with pytest.raises(ValueError, match="configured datasets directory must be a regular non-symlink directory"):
+        gateway._safe_dataset_snapshot(str(alias / "train.jsonl"), "a" * 16, "sft")
+
+
+def test_gateway_rejects_bad_dpo_candidate_without_registering_checkpoint(
+    tmp_path, monkeypatch, caplog,
+):
+    import shutil
+    import training_engine.gateway.app as gateway
+    import training_engine.eval.evaluator as evaluator
+    import training_engine.trainers.dpo_trainer as trainer
+
+    datasets = tmp_path / "datasets"
+    jobs = tmp_path / "jobs"
+    output = tmp_path / "output"
+    registry = tmp_path / "registry"
+    for directory in (datasets, jobs, output, registry):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    DPOBuilder(datasets).build([{
+        "prompt": "Independent DPO holdout prompt",
+        "chosen": "A safe bounded answer",
+        "rejected": "An unsupported diagnosis",
+    }], "eval_dpo.jsonl", classification="synthetic",
+        source="automindai_synthetic_dpo_factory")
+    source = DPOBuilder(datasets).build([{
+        "prompt": "Distinct DPO training prompt",
+        "chosen": "A bounded training answer",
+        "rejected": "An unsafe invented answer",
+    }], "train.jsonl", classification="synthetic",
+        source="automindai_synthetic_dpo_factory")
+
+    job_id = "b" * 16
+    staged = jobs / f"{job_id}.dataset.jsonl"
+    shutil.copyfile(source, staged)
+    shutil.copyfile(Path(str(source) + ".manifest.json"),
+                    Path(str(staged) + ".manifest.json"))
+
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    monkeypatch.setattr(gateway, "JOBS", jobs)
+    monkeypatch.setattr(gateway, "OUTPUT", output)
+    monkeypatch.setattr(gateway, "REGISTRY", registry)
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    monkeypatch.delenv("AUTOMINDAI_MAX_DPO_ACCURACY_REGRESSION", raising=False)
+
+    def fake_evaluate_preferences(base_model, adapter_path, rows, beta=0.1):
+        # Simulate a candidate whose loss improves but whose preference accuracy
+        # remains at chance-zero. It must not be registered.
+        if adapter_path is None:
+            return {"loss": 1.0, "accuracy": 0.0, "margin": -1.0, "pairs": len(rows)}
+        return {"loss": 0.9, "accuracy": 0.0, "margin": -0.5, "pairs": len(rows)}
+
+    def fake_train_dpo(dataset_path, output_dir, *args, **kwargs):
+        model_dir = Path(output_dir)
+        model_dir.mkdir(parents=True, exist_ok=True)
+        (model_dir / "adapter_model.safetensors").write_bytes(b"synthetic adapter")
+        (model_dir / "training_verify.json").write_text(
+            json.dumps({"mode": "dpo", "training_loss": 0.5}), encoding="utf-8"
+        )
+        return str(model_dir)
+
+    monkeypatch.setattr(evaluator, "evaluate_preferences", fake_evaluate_preferences)
+    monkeypatch.setattr(trainer, "train_dpo", fake_train_dpo)
+    request = gateway.TrainRequest(mode="dpo", dataset_path=str(staged))
+
+    gateway._run_job(job_id, request)
+
+    state = json.loads((jobs / f"{job_id}.json").read_text(encoding="utf-8"))
+    assert state["status"] == "failed"
+    assert state["error_code"] == "DPO_MIN_HOLDOUT_ACCURACY"
+    assert "below the configured minimum" in state["error_message"]
+    assert "minimum holdout accuracy" in caplog.text.lower()
+    assert not list(registry.glob("v*"))
+    assert not staged.exists()
+    assert not Path(str(staged) + ".manifest.json").exists()
+
+
+def test_training_failure_details_explain_dpo_quality_rejection_without_leaking_metrics():
+    import training_engine.gateway.app as gateway
+    result = gateway._training_failure_details(RuntimeError(
+        "candidate rejected by DPO minimum holdout accuracy gate: accuracy 0.000 is below required 0.500"
+    ))
+    assert result["error_code"] == "DPO_MIN_HOLDOUT_ACCURACY"
+    assert "below the configured minimum" in result["error_message"]
+    assert "0.000" not in result["error_message"]
+    assert "staging" in result["error_message"]
+
+
+def test_training_failure_details_classify_accuracy_regression():
+    import training_engine.gateway.app as gateway
+    result = gateway._training_failure_details(RuntimeError(
+        "candidate rejected by DPO holdout accuracy regression gate: accuracy 0.750 -> 0.500"
+    ))
+    assert result["error_code"] == "DPO_HOLDOUT_ACCURACY_REGRESSION"
+    assert "regressed" in result["error_message"]
+
+
+def test_training_failure_details_do_not_expose_unknown_exception_text():
+    import training_engine.gateway.app as gateway
+    result = gateway._training_failure_details(RuntimeError("secret file /root/private/key.pem"))
+    assert result["error_code"] == "RUNTIMEERROR"
+    assert "/root/private/key.pem" not in result["error_message"]
+
+
+def test_exclusive_lock_releases_thread_guard_if_file_unlock_raises(tmp_path, monkeypatch):
+    import pytest
+    import training_engine.gateway.app as gateway
+
+    lock = gateway._ExclusiveLock(str(tmp_path / ".training.lock"))
+    lock.acquire()
+    original_release = lock._file.release
+
+    def fail_release():
+        raise OSError("simulated OS unlock failure")
+
+    monkeypatch.setattr(lock._file, "release", fail_release)
+    with pytest.raises(OSError, match="simulated OS unlock failure"):
+        lock.release()
+
+    monkeypatch.setattr(lock._file, "release", original_release)
+    acquired = False
+    try:
+        lock.acquire()
+        acquired = True
+    finally:
+        if acquired:
+            lock.release()
+        # The failed unlock left one FileLock recursion level behind.
+        original_release()
+    assert acquired
+
+
+def test_consented_feedback_curates_pii_scrubbed_sft_and_dpo_manifests(tmp_path, monkeypatch):
+    from training_engine.data.recorder import ConversationRecorder
+    from training_engine.data.curation import build_from_experience
+    from training_engine.data.builder import validate_synthetic_manifest
+
+    monkeypatch.setenv("AUTOMINDAI_ALLOW_CONSENTED_DATA", "1")
+    experience = tmp_path / "experience"
+    datasets = tmp_path / "datasets"
+    recorder = ConversationRecorder(experience)
+    recorder.record(
+        "VIN 1HGCM82633A004352", "Verified sensor diagnosis",
+        feedback="good", consent=True,
+    )
+    recorder.record(
+        "Unhelpful prompt", "Unrated answer", feedback="bad", consent=True,
+    )
+    recorder.record_edit(
+        "Original response", "Corrected response",
+        "Call +371 20000000 before service", consent=True,
+    )
+
+    result = build_from_experience(experience, datasets)
+    assert result == {"sft_records": 1, "dpo_records": 1}
+
+    sft = datasets / "feedback_sft.jsonl"
+    dpo = datasets / "feedback_dpo.jsonl"
+    assert validate_synthetic_manifest(sft, "sft")["classification"] == "consented"
+    assert validate_synthetic_manifest(dpo, "dpo")["classification"] == "consented"
+    sft_text = sft.read_text(encoding="utf-8")
+    dpo_text = dpo.read_text(encoding="utf-8")
+    assert "[VIN]" in sft_text and "1HGCM82633A004352" not in sft_text
+    assert "[PHONE]" in dpo_text and "+371 20000000" not in dpo_text
+    assert "Unrated answer" not in sft_text
+
+def test_training_docker_default_binds_container_interface_and_compose_restricts_host_port():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    compose = (root / "docker-compose.yml").read_text(encoding="utf-8")
+
+    assert '"--host", "0.0.0.0"' in dockerfile
+    assert '"--host", "127.0.0.1"' not in dockerfile
+    assert '"--host", "0.0.0.0"' in compose
+    assert '"127.0.0.1:8765:8765"' in compose

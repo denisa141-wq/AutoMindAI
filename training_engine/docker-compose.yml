@@ -3,15 +3,21 @@ services:
     build:
       context: ..
       dockerfile: training_engine/Dockerfile
+      args:
+        INSTALL_QLORA: ${AUTOMINDAI_INSTALL_QLORA:-0}
     command: ["uvicorn", "training_engine.gateway.app:app", "--host", "0.0.0.0", "--port", "8765"]
     environment:
       AUTOMINDAI_TRAINING_ROOT: /var/lib/automindai-training
       AUTOMINDAI_API_KEY: ${AUTOMINDAI_API_KEY:?Set a strong AUTOMINDAI_API_KEY in the host environment}
       AUTOMINDAI_ENABLE_CONVERSATION_CAPTURE: "0"
+      AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT: /models
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
     ports:
       - "127.0.0.1:8765:8765"
     volumes:
       - ${AUTOMINDAI_TRAINING_DATA:-./training-data}:/var/lib/automindai-training
+      - ${AUTOMINDAI_MODELS_ROOT:-./models}:/models:ro
     restart: unless-stopped
     read_only: true
     tmpfs:

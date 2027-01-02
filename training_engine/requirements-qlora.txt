@@ -1,0 +1,2 @@
+# Install only on a CUDA-enabled Linux host with a supported NVIDIA runtime.
+bitsandbytes>=0.43,<1; platform_system == "Linux"

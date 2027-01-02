@@ -132,7 +132,7 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "learning",
             title = "Обучение ИИ",
-            description = "Панель состояния Training Gateway и реестра моделей; фактическое SFT/DPO выполняется на отдельном training host. Локальное обучение на Android ещё не реализовано.",
+            description = "Выбор проверенных датасетов, запуск и мониторинг серверных SFT/DPO заданий, независимая holdout-проверка и owner-approved реестр адаптеров. On-device training и установка адаптеров на Android не реализованы.",
             state = AndroidModuleState.PARTIAL,
             entryPoint = AndroidModuleEntryPoint.TRAINING_ENGINE
         ),

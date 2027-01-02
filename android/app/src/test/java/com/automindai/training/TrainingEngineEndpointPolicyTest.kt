@@ -31,5 +31,43 @@ class TrainingEngineEndpointPolicyTest {
         val error = runCatching { client.job("../registry/versions") }.exceptionOrNull()
         assertEquals("Invalid training job id", error?.message)
     }
+    @Test fun trainingReadinessAllowsGpuOnlyQloraSft() {
+        assertEquals(true, TrainingEngineEndpointPolicy.canStartTraining(
+            mode = "sft", cpuTrainingEnabled = false,
+            dpoCpuTrainingEnabled = false, qloraEnabled = true, useQlora = true,
+        ))
+        assertEquals(false, TrainingEngineEndpointPolicy.canStartTraining(
+            mode = "sft", cpuTrainingEnabled = false,
+            dpoCpuTrainingEnabled = false, qloraEnabled = true, useQlora = false,
+        ))
+        assertEquals(false, TrainingEngineEndpointPolicy.canStartTraining(
+            mode = "sft", cpuTrainingEnabled = true,
+            dpoCpuTrainingEnabled = false, qloraEnabled = false, useQlora = true,
+        ))
+        assertEquals(true, TrainingEngineEndpointPolicy.canStartTraining(
+            mode = "sft", cpuTrainingEnabled = true,
+            dpoCpuTrainingEnabled = false, qloraEnabled = false, useQlora = false,
+        ))
+    }
+
+    @Test fun trainingReadinessKeepsDpoOnItsOwnRuntimeProbe() {
+        assertEquals(false, TrainingEngineEndpointPolicy.canStartTraining(
+            mode = "dpo", cpuTrainingEnabled = false,
+            dpoCpuTrainingEnabled = false, qloraEnabled = true, useQlora = false,
+        ))
+        assertEquals(false, TrainingEngineEndpointPolicy.canStartTraining(
+            mode = "dpo", cpuTrainingEnabled = false,
+            dpoCpuTrainingEnabled = true, qloraEnabled = true, useQlora = true,
+        ))
+        assertEquals(true, TrainingEngineEndpointPolicy.canStartTraining(
+            mode = "dpo", cpuTrainingEnabled = false,
+            dpoCpuTrainingEnabled = true, qloraEnabled = false, useQlora = false,
+        ))
+        assertEquals(false, TrainingEngineEndpointPolicy.canStartTraining(
+            mode = "other", cpuTrainingEnabled = true,
+            dpoCpuTrainingEnabled = true, qloraEnabled = true, useQlora = false,
+        ))
+    }
+
 }
 

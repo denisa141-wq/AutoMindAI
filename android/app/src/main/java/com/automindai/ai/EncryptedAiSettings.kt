@@ -222,6 +222,8 @@ class EncryptedAiSettings(context: Context) {
     fun readTrainingGatewayToken(): String =
         readEncryptedSecret(TRAINING_TOKEN_CIPHERTEXT, TRAINING_TOKEN_IV, TRAINING_ALIAS)
 
+    fun clearTrainingGatewayToken() = saveTrainingGatewayToken("")
+
     private fun saveEncryptedSecret(ciphertextKey: String, ivKey: String, alias: String, value: String) {
         if (value.isBlank()) {
             preferences.edit {

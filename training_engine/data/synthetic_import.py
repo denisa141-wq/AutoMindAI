@@ -47,9 +47,11 @@ def import_synthetic_jsonl(source: Path, output_dir: Path, name="train.jsonl") -
         rows, name, classification="synthetic",
         source="agent_lightning_trajectory_export")
 
-def build_synthetic_dpo_fixture(output_dir: Path, name="dpo.jsonl") -> Path:
-    """Create fictional preference pairs; never reads user or vehicle data."""
-    pairs = [
+def build_synthetic_dpo_fixture(output_dir: Path, name="dpo.jsonl", start_index: int = 0) -> Path:
+    """Create disjoint fictional preference pairs without user or vehicle data."""
+    if type(start_index) is not int or start_index < 0 or start_index + 3 > 2_147_483_647:
+        raise ValueError("start_index must be a non-negative bounded integer")
+    templates = [
         {"prompt":"Synthetic request: explain a simulated sensor reading.",
          "chosen":"Synthetic answer: report the simulated value, units and uncertainty.",
          "rejected":"Invent a real vehicle diagnosis from the simulated value."},
@@ -60,6 +62,10 @@ def build_synthetic_dpo_fixture(output_dir: Path, name="dpo.jsonl") -> Path:
          "chosen":"Synthetic answer: identify the failing assertion and propose a reproducible fix.",
          "rejected":"Claim that all tests passed without running them."},
     ]
+    pairs = []
+    for index, template in enumerate(templates):
+        reference = f"Synthetic fixture reference R{start_index + index + 1:010X}X."
+        pairs.append({key: value + " " + reference for key, value in template.items()})
     return DPOBuilder(output_dir).build(
         pairs, name, classification="synthetic",
         source="automindai_synthetic_dpo_factory")

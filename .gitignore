@@ -16,11 +16,14 @@
 .vscode/
 __pycache__/
 /.venv/
+/.venv-ml/
 *.pyc
 /data/
 
 # Local Training Engine state and model artifacts
 training-data/
+# Local end-to-end Training Engine runs and generated adapter weights
+/training-data-e2e*/
 training_engine/.venv/
 training_engine/**/__pycache__/
 training_engine/**/.pytest_cache/
