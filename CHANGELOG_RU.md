@@ -1,3 +1,10 @@
+## 2027-01-02 — Device Gateway audit and CI interpreter regression fix
+
+- В Qt GitHub Actions установлен точный источник CI failure: `install-qt-action` меняет активный Python на 3.15, а CTest OAuth suite запускался через Python без `httpx`. PR #631 фиксирует `Python3_EXECUTABLE` на dependency-equipped Python 3.12; regression contract локально 16 tests + 5 subtests passed.
+- PR #631 OAuth2 RFC 7662 adapter: HTTPS-only introspection, fail-closed errors, issuer/audience/time/claims validation, target/capability allowlists. PR #632 SQLite anti-replay state и PR #633 handshake identity/Origin/frame limits находятся в stacked PR chain; требуется синхронизировать base branches после #621/#631.
+- Production federation не объявляется готовой: внешний identity/pairing issuer, TLS cert/key, Android durable outbox/offline queue, E2E encryption и desktop/multi-install clients ещё не внедрены.
+- PR #630 merged в main `020230c`; Speech Gateway FlashAttention 2 теперь optional с PyTorch fallback.
+
 ## 2027-01-02 — обнаружен недостающий APK artifact upload
 
 - Workflow `android-model-bundle-pr.yml` успешно собирает и проверяет full offline APK с Qwen GGUF, но после успешной проверки не вызывает `actions/upload-artifact`.

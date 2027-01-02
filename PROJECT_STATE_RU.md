@@ -1,15 +1,19 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после merge PR #624 и повторной проверки Termalin. Актуальная GitHub main: `020230cf08b15080fe346d17695f67103f0db662`.
+Обновлено: 2027-01-02 после merge PR #630 и повторного аудита Android/Device Gateway. Актуальная GitHub main: `020230cf08b15080fe346d17695f67103f0db662`.
 
 ## Актуальное состояние — 2027-01-02
 
 - PR #622 merged в main коммитом `e39106df99301782645bac003f4df503c8bc1432`. Серверная синхронизированная worktree `/mnt/data/automindai-server-sync-20270102` имеет тот же Git tree SHA `16da750d8f4a220ec53374039fcd18e80f67f8e5`; `FILE_MANIFEST.txt` проверен.
-- PR #621 открыт, mergeable; head `0dba321a45eb3fc7f6a82c8ad2b8a15cd98c9570`. Android instrumentation и MHR import прошли. Полная сборка APK с Qwen GGUF — workflow run #59 `53353111285`, success: pinned GGUF скачан и проверен; Bevy MHR AArch64 native library собрана; APK build/test/lint и проверка identity/signature/alignment/embedded model завершились success. GitHub не сохранил downloadable artifact (artifacts count 0), поэтому доступен факт успешной проверки, но не файл для установки. Это отдельная незакрытая задача: добавить upload-artifact с APK + SHA-256 + BUILD-INFO после проверки. AutoMindAI CI и Qt checks ещё выполняются/ожидают runners. Run #60 skipped не заменяет успешный run #59.
+- PR #621 открыт, base main, mergeable; актуальный head `bb47868573b1ac90006c748b63c65ca22552ee78` содержит merge latest main (PR #630). Для предыдущего head `0dba321` workflow #59 `53353111285` успешно проверил full offline APK: APK 720,481,815 bytes; встроенный Qwen GGUF 639,446,688 bytes; SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`; Bevy MHR AArch64, Gradle build/test/lint, identity/signature/alignment и embedded payload verification прошли. Artifact endpoint вернул 0 artifacts — установочный файл не сохранён; AM-025 отслеживает недостающий upload-artifact с APK/SHA-256/BUILD-INFO. Для текущего head bb478 все required GitHub checks перезапущены и queued/pending; старый success не заменяет новый CI.
 - PR #623 merged в main коммитом `32c0ea8a176b393566093b530c0694d68c54041c`. Добавляет срок действия одобрения paper orders и отклоняет просроченную симуляцию. Только Paper Trading; live execution не добавлен.
 - PR #624 merged в main коммитом `d0315901cd44964f3dbbb30933eed22cb636b7f9`. После merge на новом Termalin host создана отдельная чистая worktree `/mnt/data/automindai-main-d031-20270102`; После PR #630 worktree fast-forward обновлена до `020230cf08b15080fe346d17695f67103f0db662`; tree SHA совпадает с GitHub main (`05f73d8ce67b6ebf60cb3442f7cc8315d2e4ac3c`). `FILE_MANIFEST.txt` current; Training Engine tests 100 passed; Speech Gateway tests 14 passed; Ruff F checks passed; compileall и git diff --check passed.
 - PR #622 — документация DevAgent — уже merged. PR #619, #625 и #626 закрыты без merge; их тестовые и Android изменения были консолидированы в PR #621. PR #627 и #628 закрыты как дубли PR #621.
-- PR #630 merged в main коммитом `020230cf08b15080fe346d17695f67103f0db662`. FlashAttention 2 — необязательная оптимизация; при отсутствии/ошибке импорта используется стандартный PyTorch attention. Speech Gateway tests, Android debug, CMake, PostgreSQL, Linux ASan/UBSan, Windows и Qt checks прошли.
+- PR #630 merged в main коммитом `020230cf08b15080fe346d17695f67103f0db662`. FlashAttention 2 — необязательная оптимизация; при отсутствии/ошибке импорта используется стандартный PyTorch attention. Speech Gateway tests 11/11; AutoMindAI CI, Qt, PostgreSQL, Linux ASan/UBSan, Windows checks прошли.
+- Device Gateway PR #631 (OAuth2 introspection) открыт и stacked на PR #621 base commit `c61d1f2`; Qt CI выявил Python interpreter mismatch: install-qt-action переключал PATH на Python 3.15 после установки httpx. PR #631 фиксирует CMake Python3_EXECUTABLE на Python 3.12 с установленными зависимостями; добавлен regression contract, локально 16 tests + 5 subtests passed. GitHub CI head ожидает runners.
+- Device Gateway PR #632 (SQLite anti-replay persistence) открыт, но branch base устарел и GitHub показывает mergeable=false; его Qt run до фикса завершался из-за отсутствующего httpx в выбранном Python. PR #633 (Gateway handshake identity, Origin allowlist и frame limit) stacked поверх #632; CI ожидает runners. Требуется выровнять stacked bases после merge #621/#631.
+- Production Device Gateway ещё не готов: внешний pairing/identity issuer и TLS cert/key не настроены; Android durable outbox, offline queue, E2E encryption, desktop peer clients и multi-install tests остаются отсутствующими.
+- Интегрированная локальная ветка PR #621 + main 020230: полный root Python suite **954 passed, 128 subtests passed**; Android JUnit **280/280**, 0 failures/errors/skipped; `:app:assembleDebug` и `:app:lintDebug` successful; CMake arm64-v8a/x86_64 successful. Lint: 44 findings, 0 error-level.
 - Объединённая проверка Python contracts для предложенных Android/build/memory исправлений: 949 passed, 2 warnings, 128 subtests passed. Android: 277 unit tests passed, 0 failures/errors/skipped; `assembleDebug` и `lintDebug` завершились успешно. Последний локальный lint: 44 warnings, 0 errors.
 - Debug APK validation: 35,243,590 bytes, ABI arm64-v8a и x86_64, APK Signature Scheme v2 и zipalign проверены. SHA-256 `ef122c256f4ce15dc73908946dd4dca8379d4d1e85ab4e221f2fe51706d79e21`. Это debug APK без встроенного GGUF, подписан debug key; это не production release и не подтверждение работы на физическом телефоне.
 - Embedded DevAgent CTest: 29 passed, 2 skipped, 0 failures из 31 теста. Standalone DevAgent GitHub main `c1c75e6516046f865b2cd1c94b178012dda8708d`: Linux и Windows CI успешны. Отдельная серверная копия standalone DevAgent отстаёт/расходится с GitHub; три локальных коммита сохранены, но не отправлялись, поскольку GitHub main уже содержит более новые изменения, а серверный Git fetch заблокирован отсутствующими credentials. Не перезаписывать эту копию вслепую.
@@ -18,12 +22,12 @@
 - Автомобильная диагностика в текущем этапе не разрабатывается.
 
 ## Приоритеты
-1. Дождаться полного CI PR #621, включая сборку APK с Qwen GGUF; исправить возможные ошибки и слить, затем синхронизировать серверную worktree.
-2. Дождаться AutoMindAI CI PR #630 и слить optional FlashAttention fallback после всех зелёных checks.
-3. PR #624 уже merged; PR #623 относится к отдельному paper-trading направлению и не имеет приоритета над Android/voice/backend.
-3. Собрать full offline APK с закреплённым Qwen3 GGUF, проверить payload/hash/signature и предоставить артефакт; отдельно сохранить компактный APK с загрузкой модели по Wi-Fi.
-4. Провести физический Android E2E для локального чата, STT/TTS и 2D/3D аватаров.
-5. Развернуть Chat/Speech/Memory Gateway с persistent storage, TLS, health checks и backup/restore.
+
+1. Дождаться зелёного полного CI PR #621 на актуальном head bb478685, включая повторную сборку full APK с Qwen GGUF; затем merge и server fast-forward.
+2. Добавить и проверить upload-artifact для full offline APK, SHA-256 и BUILD-INFO после завершения всех проверок.
+3. Завершить stacked Device Gateway PR #631/#632/#633: OAuth introspection, persistent anti-replay, handshake identity/origin validation; исправить CI/merge-base и только затем рассматривать production deployment.
+4. Развернуть Chat/Speech/Memory/Device Gateway с TLS, persistent storage, health checks и backup/restore.
+5. Провести физический Android E2E для локального чата, STT/TTS и 2D/3D аватаров.
 6. Закрыть DevAgent production sandbox/systemd/least-privilege gates; затем продолжить token streaming и cancellation для JNI inference.
 
 ## Историческое интеграционное состояние — 2027-01-02
