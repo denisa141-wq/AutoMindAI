@@ -44,6 +44,7 @@
 
 
 | AM-036 | Trading | Истекать бумажные риск-одобрения после stale quote/order | P1 | PR #623 открыт; Rust Agent Quality passed; full CI pending | fix/trading-paper-approval-expiry-20270102 / PR #623 | Head `cf2a775`; `valid_until_ms` ограничен свежестью quote и intent; 105/105 CTest passed; `FILE_MANIFEST` current; full CI run #5731 queued |
+| AM-037 | Training | Исправить Python static-analysis findings в evaluator/gateway/tests | P1 | PR #624 открыт; локальные проверки прошли, full CI pending | fix/training-static-analysis-20270102 / PR #624 | Head `404e926`; Ruff 0.15.6 `F` checks PASS; compileall PASS; training_engine tests 100 passed; manifest current; Training Engine Contract run #214 success |
 
 ## Правила ведения
 
