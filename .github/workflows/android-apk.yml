@@ -9,6 +9,8 @@ on:
       - "tools/build_android_verified.sh"
       - "tools/verify_android_main_revision.sh"
       - "tools/build_android_current_main.sh"
+      - "tests/**"
+      - "tools/tests/**"
       - "tools/update_file_manifest.py"
       - "FILE_MANIFEST.txt"
       - "docs/ANDROID_COMPATIBILITY.md"
