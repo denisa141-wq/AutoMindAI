@@ -199,6 +199,43 @@ class EmbeddedLocalModelManagerTest {
     }
 
     @Test
+    fun failedPersistedAdapterSwitchRestoresPreviousPointerAndKeepsRuntimeAdapter() {
+        val appFiles = java.nio.file.Files.createTempDirectory("automindai-lora-switch-store").toFile()
+        val models = File(appFiles, "models").apply { mkdirs() }
+        val base = File(models, QwenModelDownload.MODEL_FILE).apply { writeBytes(ByteArray(1024)) }
+        val store = LocalLoraAdapterStore(File(appFiles, "local-adapters"))
+        val previousBytes = byteArrayOf('G'.code.toByte(), 'G'.code.toByte(), 'U'.code.toByte(), 'F'.code.toByte(), 1)
+        val candidateBytes = previousBytes + byteArrayOf(2)
+        fun descriptor(bytes: ByteArray, version: String) = ActiveAdapterDescriptor(
+            version, java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
+                (it.toInt() and 0xff).toString(16).padStart(2, '0')
+            }, bytes.size.toLong(), "/models/Qwen3-0.6B", LocalLoraAdapterStore.DOWNLOAD_PATH
+        )
+        val previousDescriptor = descriptor(previousBytes, "v20270102_121000_deadbeef")
+        val candidateDescriptor = descriptor(candidateBytes, "v20270102_121001_cafe1234")
+        val runtime = FakeRuntime()
+        try {
+            val previous = store.install(previousDescriptor, java.io.ByteArrayInputStream(previousBytes))
+            store.confirmActive()
+            val manager = EmbeddedLocalModelManager(base) { runtime }
+            manager.updateDeviceProfile(profile(), 4096L, 8)
+            assertNotNull(manager.generateOrNull("load local base"))
+            assertEquals(true, manager.updateAdapter(previous.file))
+            assertEquals(previous.file, runtime.activeAdapter)
+
+            val candidate = store.install(candidateDescriptor, java.io.ByteArrayInputStream(candidateBytes))
+            runtime.acceptAdapter = false
+            assertEquals(false, manager.updateAdapter(candidate.file))
+            assertEquals(previous.version, store.readActive()?.version)
+            assertEquals(previous.file, runtime.activeAdapter)
+            assertFalse(File(appFiles, "local-adapters/previous.json").exists())
+            manager.close()
+        } finally {
+            appFiles.deleteRecursively()
+        }
+    }
+
+    @Test
     fun failedAdapterSwitchKeepsPreviouslySelectedAdapter() {
         val directory = java.nio.file.Files.createTempDirectory("automindai-lora-switch").toFile()
         val base = File(directory, QwenModelDownload.MODEL_FILE)
