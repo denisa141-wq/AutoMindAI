@@ -10,7 +10,7 @@ on:
       - "tools/build_android_verified.sh"
       - ".github/workflows/android-model-bundle-pr.yml"
   pull_request:
-    # Base-ref edits trigger the bundled-model check; title/body-only edits are skipped.
+    # Retargeted PRs are validated on main; title/body-only edits are skipped.
     types: [opened, synchronize, reopened, edited]
     branches: [main]
     paths:
