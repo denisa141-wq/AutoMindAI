@@ -95,6 +95,32 @@ class QwenModelDownloadTest {
     }
 
     @Test
+    fun missingBundledAssetOnlyResetsItsOwnFalseFailure() {
+        assertTrue(QwenModelDownload.shouldMarkBundledAssetMissing(QwenModelDownload.STATE_IDLE, null, false))
+        assertTrue(QwenModelDownload.shouldMarkBundledAssetMissing(QwenModelDownload.STATE_INSTALLING, null, false))
+        assertTrue(!QwenModelDownload.shouldMarkBundledAssetMissing(QwenModelDownload.STATE_INSTALLING, null, true))
+        assertTrue(QwenModelDownload.shouldMarkBundledAssetMissing(
+            QwenModelDownload.STATE_FAILED, "Bundled model installation failed: missing asset", false
+        ))
+        assertTrue(!QwenModelDownload.shouldMarkBundledAssetMissing(
+            QwenModelDownload.STATE_FAILED, "DownloadManager error 1008", false
+        ))
+        assertTrue(!QwenModelDownload.shouldMarkBundledAssetMissing(
+            QwenModelDownload.STATE_QUEUED, null, true
+        ))
+    }
+
+    @Test
+    fun missingInstalledModelCannotKeepStaleReadyState() {
+        assertEquals(QwenModelDownload.STATE_FAILED,
+            QwenModelDownload.stateAfterMissingInstalledModel(QwenModelDownload.STATE_READY, false))
+        assertEquals(QwenModelDownload.STATE_READY,
+            QwenModelDownload.stateAfterMissingInstalledModel(QwenModelDownload.STATE_READY, true))
+        assertEquals(QwenModelDownload.STATE_NOT_BUNDLED,
+            QwenModelDownload.stateAfterMissingInstalledModel(QwenModelDownload.STATE_NOT_BUNDLED, false))
+    }
+
+    @Test
     fun bundledAssetIsInstalledOnlyWhenPresentAndModelIsMissing() {
         assertTrue(QwenModelDownload.shouldInstallBundledAsset(installed = false, bundledAssetAvailable = true))
         assertTrue(!QwenModelDownload.shouldInstallBundledAsset(installed = false, bundledAssetAvailable = false))
@@ -103,7 +129,7 @@ class QwenModelDownloadTest {
     }
 
     @Test
-    fun automaticProvisioningReservesDownloadAndInstallCopiesPlusHeadroom() {
+    fun wifiDownloadReservesDownloadAndInstallCopiesPlusHeadroom() {
         val required = QwenModelDownload.MIN_FREE_BYTES_FOR_DOWNLOAD
         assertTrue(required > QwenModelDownload.EXPECTED_BYTES * 2L)
         assertTrue(QwenModelDownload.hasEnoughFreeBytesToDownload(required))
