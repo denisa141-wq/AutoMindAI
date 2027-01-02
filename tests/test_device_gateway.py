@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import device_gateway as gateway
+import device_gateway as gateway  # noqa: E402
 
 
 class FakeVerifier:
@@ -25,11 +25,13 @@ class FakeVerifier:
 
 
 class FakeWebSocket:
-    def __init__(self, device_id, token, incoming=(), scheme="wss"):
+    def __init__(self, device_id, token, incoming=(), scheme="wss", origin=None):
         self.headers = {
             "authorization": f"Bearer {token}",
             "x-automindai-device": device_id,
         }
+        if origin is not None:
+            self.headers["origin"] = origin
         self.scope = {"scheme": scheme}
         self.incoming = list(incoming)
         self.sent = []
@@ -89,6 +91,10 @@ def envelope(source="android-primary", target="desktop-pc", sequence=1, **overri
 
 
 class DeviceGatewayTests(unittest.TestCase):
+    def test_server_frame_and_payload_limits_match_protocol_contract(self):
+        self.assertEqual(64 * 1024, gateway.MAX_MESSAGE_BYTES)
+        self.assertEqual(48 * 1024, gateway.MAX_PAYLOAD_BYTES)
+
     def test_valid_envelope_and_rejects_untyped_or_escalated_operations(self):
         source = principal("android-primary")
         valid, error = gateway.validate_envelope(envelope(), source)
@@ -139,7 +145,7 @@ class DeviceGatewayTests(unittest.TestCase):
             envelope(payload={"data": "x" * gateway.MAX_PAYLOAD_BYTES}), source
         )
         self.assertIsNone(invalid)
-        self.assertIn("240 KiB", reason)
+        self.assertIn("48 KiB", reason)
         invalid, reason = gateway.validate_envelope(envelope(type="ecu.flash", capability="device.presence"), source)
         self.assertIsNone(invalid)
 
@@ -167,10 +173,12 @@ class DeviceGatewayTests(unittest.TestCase):
             hub = gateway.DeviceGatewayHub("gateway-node")
             key = str(uuid.uuid4())
             self.assertEqual("new", await hub.reserve_message("android-primary", 1, key))
-            self.assertEqual("duplicate", await hub.reserve_message("android-primary", 2, key))
+            self.assertEqual("duplicate", await hub.reserve_message("android-primary", 1, key))
+            self.assertEqual("idempotency_conflict", await hub.reserve_message("android-primary", 2, key))
             self.assertEqual("replay", await hub.reserve_message("android-primary", 1, str(uuid.uuid4())))
             self.assertEqual("sequence_gap", await hub.reserve_message("android-primary", 3, str(uuid.uuid4())))
-            self.assertEqual(2, await hub.next_sequence("android-primary"))
+            self.assertEqual("new", await hub.reserve_message("android-primary", 2, str(uuid.uuid4())))
+            self.assertEqual(3, await hub.next_sequence("android-primary"))
         asyncio.run(run())
 
     def test_gateway_enforces_per_device_message_rate_limit(self):
@@ -200,9 +208,47 @@ class DeviceGatewayTests(unittest.TestCase):
             await gateway.handle_device_socket(source, verifier, hub, gateway.ConnectionLimiter(4))
             self.assertTrue(source.accepted)
             self.assertEqual("gateway.session.ready", source.sent[0]["type"])
+            self.assertEqual("gateway-node", source.sent[0]["gateway_node_id"])
             self.assertEqual("delivered", source.sent[-1]["status"])
             self.assertEqual(2, source.sent[-1]["next_sequence"])
             self.assertEqual("gateway.message", target.sent[0]["type"])
+        asyncio.run(run())
+
+    def test_rejects_unlisted_browser_origin_before_authentication(self):
+        async def run():
+            source = FakeWebSocket("android-primary", "a" * 32, origin="https://evil.example")
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            verifier = FakeVerifier({"a" * 32: principal("android-primary")})
+            await gateway.handle_device_socket(
+                source, verifier, hub, gateway.ConnectionLimiter(4),
+                frozenset({"https://trusted.example"})
+            )
+            self.assertEqual((1008, "websocket origin is not allowed"), source.closed)
+            self.assertFalse(source.accepted)
+            self.assertEqual([], source.sent)
+        asyncio.run(run())
+
+    def test_accepts_exact_allowlisted_browser_origin(self):
+        async def run():
+            source = FakeWebSocket("android-primary", "a" * 32, origin="https://trusted.example")
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            verifier = FakeVerifier({"a" * 32: principal("android-primary")})
+            await gateway.handle_device_socket(
+                source, verifier, hub, gateway.ConnectionLimiter(4),
+                frozenset({"https://trusted.example"})
+            )
+            self.assertTrue(source.accepted)
+            self.assertEqual("gateway.session.ready", source.sent[0]["type"])
+        asyncio.run(run())
+
+    def test_idempotency_key_reuse_by_another_device_is_not_a_duplicate(self):
+        async def run():
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            key = "a" * 36
+            self.assertEqual("new", await hub.reserve_message("android-primary", 1, key))
+            self.assertEqual("duplicate", await hub.reserve_message("android-primary", 1, key))
+            self.assertEqual("idempotency_conflict", await hub.reserve_message("desktop-pc", 1, key))
+            await hub.aclose()
         asyncio.run(run())
 
     def test_connection_handler_fails_closed_without_tls_or_pairing(self):

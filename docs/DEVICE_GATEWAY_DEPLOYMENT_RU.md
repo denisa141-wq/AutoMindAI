@@ -195,3 +195,36 @@ SQLite WAL и synchronous FULL. При отсутствии state DB production 
 поддерживаются. Это хранилище anti-replay не является offline message queue:
 relay по-прежнему доставляет сообщения только онлайн-устройствам. Durable
 Android outbox и серверная очередь offline-сообщений остаются отдельными задачами.
+
+
+## Проверка идентичности Gateway в handshake
+
+После TLS и проверки pairing server отправляет gateway.session.ready с
+gateway_node_id. Android client сравнивает его с Device ID, сохранённым для
+конкретного WSS route, и отдельно сверяет собственный device_id, protocol,
+session_id и next_sequence. При несовпадении route отклоняется до отправки
+федеративных сообщений. Это обнаруживает неверно настроенный endpoint или
+не тот Gateway за доверенным URL; сам URL по-прежнему должен быть введён
+пользователем как доверенный WSS endpoint с валидным TLS сертификатом.
+
+
+## WebSocket Origin allowlist
+
+Нативный Android-клиент не отправляет Origin header. Если Gateway используется
+браузерными клиентами, задайте точный список origin:
+
+~~~sh
+AUTOMINDAI_DEVICE_GATEWAY_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
+~~~
+
+Сравнение выполняется по полному значению scheme + host + port. Wildcard,
+substring matching и неуказанные browser origins запрещены. Если переменная
+пуста, любые запросы с Origin отклоняются; native WSS-клиенты без Origin
+продолжают работать. Это дополняет bearer authentication, но не заменяет TLS.
+
+
+## Ограничение размера WebSocket сообщений
+
+Размер сериализованного WebSocket frame ограничен 64 KiB; payload — 48 KiB,
+чтобы оставить место для envelope metadata. Ограничение действует на Android
+client и сервере, oversized frames отклоняются.

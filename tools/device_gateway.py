@@ -27,8 +27,8 @@ else:  # Running the gateway as a standalone tools/device_gateway.py module.
     from device_gateway_state import SQLiteDeviceGatewayStateStore
 
 PROTOCOL_VERSION = 1
-MAX_MESSAGE_BYTES = 256 * 1024
-MAX_PAYLOAD_BYTES = 240 * 1024
+MAX_MESSAGE_BYTES = 64 * 1024
+MAX_PAYLOAD_BYTES = 48 * 1024
 MAX_TTL_SECONDS = 24 * 60 * 60
 MAX_HOPS = 4
 MAX_DEDUP_ENTRIES = 65_536
@@ -116,7 +116,7 @@ class DeviceGatewayHub:
         self.node_id = node_id
         self._peers: dict[str, tuple[DevicePrincipal, object, str]] = {}
         self._last_sequence: dict[str, int] = {}
-        self._idempotency: OrderedDict[str, None] = OrderedDict()
+        self._idempotency: OrderedDict[str, tuple[str, int]] = OrderedDict()
         self._message_times: dict[str, deque[float]] = {}
         self._state_store = (
             SQLiteDeviceGatewayStateStore(state_db_path) if state_db_path else None
@@ -165,8 +165,9 @@ class DeviceGatewayHub:
                     expires_at_unix=expires_at_unix,
                     now_unix=now_unix,
                 )
-            if idempotency_key in self._idempotency:
-                return "duplicate"
+            existing_idempotency = self._idempotency.get(idempotency_key)
+            if existing_idempotency is not None:
+                return "duplicate" if existing_idempotency == (device_id, sequence) else "idempotency_conflict"
             expected = self._last_sequence.get(device_id, 0) + 1
             if sequence < expected:
                 return "replay"
@@ -180,7 +181,7 @@ class DeviceGatewayHub:
                 return "rate_limited"
             times.append(now)
             self._last_sequence[device_id] = sequence
-            self._idempotency[idempotency_key] = None
+            self._idempotency[idempotency_key] = (device_id, sequence)
             while len(self._idempotency) > MAX_DEDUP_ENTRIES:
                 self._idempotency.popitem(last=False)
             return "new"
@@ -263,7 +264,7 @@ def validate_envelope(envelope: object, principal: DevicePrincipal,
     except (TypeError, ValueError):
         return None, "payload is not JSON serializable"
     if not payload_bytes or len(payload_bytes) > MAX_PAYLOAD_BYTES:
-        return None, "payload exceeds 240 KiB"
+        return None, "payload exceeds 48 KiB"
     hops = envelope.get("hop_count")
     visited = envelope.get("visited_devices")
     if (isinstance(hops, bool) or not isinstance(hops, int) or not 0 <= hops <= MAX_HOPS or
@@ -289,9 +290,17 @@ async def _verify_current(verifier: DeviceTokenVerifier, token: str,
             current.target_devices == original.target_devices)
 
 
-async def handle_device_socket(websocket, verifier: DeviceTokenVerifier | None,
-                               hub: DeviceGatewayHub | None,
-                               limiter: ConnectionLimiter) -> None:
+async def handle_device_socket(
+    websocket,
+    verifier: DeviceTokenVerifier | None,
+    hub: DeviceGatewayHub | None,
+    limiter: ConnectionLimiter,
+    allowed_origins: frozenset[str] = frozenset(),
+) -> None:
+    origin = websocket.headers.get("origin")
+    if origin is not None and origin not in allowed_origins:
+        await websocket.close(code=1008, reason="websocket origin is not allowed")
+        return
     token = _bearer(websocket.headers)
     device_header = websocket.headers.get("x-automindai-device", "")
     scheme = websocket.scope.get("scheme", "")
@@ -324,6 +333,7 @@ async def handle_device_socket(websocket, verifier: DeviceTokenVerifier | None,
             "protocol": PROTOCOL_VERSION,
             "session_id": session_id,
             "device_id": principal.device_id,
+            "gateway_node_id": hub.node_id,
             "next_sequence": await hub.next_sequence(principal.device_id),
         })
         while True:
@@ -340,7 +350,7 @@ async def handle_device_socket(websocket, verifier: DeviceTokenVerifier | None,
                 break
             raw_bytes = raw.encode("utf-8")
             if len(raw_bytes) > MAX_MESSAGE_BYTES:
-                await websocket.close(code=1009, reason="message exceeds 256 KiB")
+                await websocket.close(code=1009, reason="message exceeds 64 KiB")
                 break
             try:
                 wrapper = json.loads(raw)
@@ -419,6 +429,11 @@ def create_app(
     if getattr(verifier, "requires_durable_state", False) and not state_db_path:
         raise RuntimeError("Production Device Gateway identity requires AUTOMINDAI_DEVICE_GATEWAY_STATE_DB")
     hub = DeviceGatewayHub(node_id, state_db_path=state_db_path)
+    allowed_origins = frozenset(
+        item.strip()
+        for item in os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_ALLOWED_ORIGINS", "").split(",")
+        if item.strip()
+    )
     @asynccontextmanager
     async def lifespan(app):
         advertiser = None
@@ -469,7 +484,7 @@ def create_app(
     limiter = ConnectionLimiter(max_connections)
 
     async def device_gateway(websocket):
-        await handle_device_socket(websocket, verifier, hub, limiter)
+        await handle_device_socket(websocket, verifier, hub, limiter, allowed_origins)
 
     device_gateway.__annotations__["websocket"] = WebSocket
     app.websocket("/v1/device-gateway/ws")(device_gateway)
