@@ -8,10 +8,14 @@ import android.os.Looper
 import android.util.Log
 import java.util.concurrent.Executors
 import com.automindai.ai.EncryptedAiSettings
+import com.automindai.ai.EmbeddedLlamaRuntime
+import com.automindai.ai.EmbeddedLocalModelManager
+import com.automindai.ai.QwenModelDownload
 import com.automindai.knowledge.KnowledgeFederationAdapter
 import com.automindai.knowledge.KnowledgeNoteStore
 import com.automindai.knowledge.MemorySyncWorkScheduler
 import org.json.JSONObject
+import java.io.File
 import java.util.UUID
 
 /** Application-scoped owner of the single federated WebSocket client. */
@@ -247,6 +251,15 @@ class AutoMindAIApplication : android.app.Application(), Configuration.Provider 
     internal lateinit var knowledgeFederation: KnowledgeFederationAdapter
         private set
 
+    private val embeddedModelManagerDelegate = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        val qwen3Model = File(filesDir, "models/${QwenModelDownload.MODEL_FILE}")
+        val legacyQwen25Model = File(filesDir, "models/automindai.gguf")
+        val verifiedQwen3Model = qwen3Model.takeIf { QwenModelDownload.isInstalled(this) }
+        EmbeddedLocalModelManager(verifiedQwen3Model ?: legacyQwen25Model) { EmbeddedLlamaRuntime() }
+    }
+    internal val embeddedLocalModelManager: EmbeddedLocalModelManager
+        get() = embeddedModelManagerDelegate.value
+
     override fun onCreate() {
         super.onCreate()
         deviceFederation = DeviceFederationRuntime(this)
@@ -267,6 +280,9 @@ class AutoMindAIApplication : android.app.Application(), Configuration.Provider 
 
     override fun onTerminate() {
         startupExecutor.shutdownNow()
+        if (embeddedModelManagerDelegate.isInitialized()) {
+            runCatching { embeddedModelManagerDelegate.value.close() }
+        }
         if (::knowledgeFederation.isInitialized) knowledgeFederation.close()
         if (::deviceFederation.isInitialized) deviceFederation.shutdown()
         super.onTerminate()

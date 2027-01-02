@@ -167,6 +167,16 @@ class EmbeddedLocalModelManager(
         return true
     }
 
+    /** True only when a readable model and the latest device profile admit local inference. */
+    @Synchronized
+    fun isLocalInferenceAvailable(): Boolean {
+        if (closed) return false
+        val currentProfile = profile ?: return false
+        return AndroidLocalModelPolicy.createPlan(
+            currentProfile, availableRamMb, logicalCpuCores, modelFile
+        ) != null
+    }
+
     /**
      * Returns null when local inference is not admitted or fails. This makes
      * unavailable without silently switching to a network service.

@@ -103,6 +103,20 @@ class BackgroundVoiceProviderPolicyTest {
     }
 
     @Test
+    fun acceptsEmbeddedLocalModelWithoutAnyRemoteProvider() {
+        assertTrue(
+            BackgroundVoiceProviderPolicy.hasConfiguredProvider(
+                cloudUrl = "",
+                cloudModel = "",
+                cloudApiKey = "",
+                localUrl = "",
+                localModel = "",
+                embeddedLocalModelAvailable = true
+            )
+        )
+    }
+
+    @Test
     fun rejectsConfigurationsWithoutAnyUsableProvider() {
         assertFalse(
             BackgroundVoiceProviderPolicy.hasConfiguredProvider(
