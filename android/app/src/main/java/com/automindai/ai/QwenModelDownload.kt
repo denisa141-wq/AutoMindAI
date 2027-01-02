@@ -178,15 +178,25 @@ object QwenModelDownload {
                 check(target.length() == EXPECTED_BYTES && sha256(target) == EXPECTED_SHA256) {
                     "Committed bundled model failed integrity verification."
                 }
-                val committed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val previousDownloadId = preferences.getLong(KEY_ID, -1L)
+                val committed = preferences.edit()
                     .putLong(KEY_VERIFIED_LENGTH, target.length())
                     .putLong(KEY_VERIFIED_MODIFIED, target.lastModified())
                     .putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
                     .putString(KEY_STATE, STATE_READY)
+                    .remove(KEY_ID)
                     .remove(KEY_ERROR)
                     .commit()
                 check(committed) { "Cannot persist verified bundled model state." }
 
+                // A pending/completed DownloadManager transfer is obsolete now.
+                // Removing its ID first makes any already scheduled install job a no-op.
+                if (previousDownloadId >= 0L) {
+                    runCatching {
+                        context.getSystemService(DownloadManager::class.java)?.remove(previousDownloadId)
+                    }
+                }
                 backup.delete()
                 identityBackup.delete()
                 true
