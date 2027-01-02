@@ -1,6 +1,14 @@
 name: Android bundled Qwen APK verification
 
 on:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/java/com/automindai/MainActivity.kt"
+      - "android/app/src/main/java/com/automindai/ai/QwenModelDownload.kt"
+      - "tools/build_android_verified.sh"
+      - ".github/workflows/android-model-bundle-pr.yml"
   pull_request:
     branches: [main]
     paths:
