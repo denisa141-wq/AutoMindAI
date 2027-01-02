@@ -10,6 +10,7 @@
 #endif
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
 #include <mutex>
 #include <limits>
 #include <exception>
@@ -22,10 +23,24 @@ namespace {
 std::mutex g_mutex;
 llama_model * g_model = nullptr;
 llama_context * g_context = nullptr;
+llama_adapter_lora * g_adapter = nullptr;
 uint32_t g_context_size = 0;
 bool g_backend_initialized = false;
 
+void unload_adapter_locked() {
+    if (!g_adapter) return;
+    if (g_context) {
+        const int32_t result = llama_rm_adapter_lora(g_context, g_adapter);
+        if (result != 0) {
+            LOGE("Could not detach active LoRA adapter cleanly: %d", result);
+        }
+    }
+    llama_adapter_lora_free(g_adapter);
+    g_adapter = nullptr;
+}
+
 void unload_locked() {
+    unload_adapter_locked();
     if (g_context) { llama_free(g_context); g_context = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     g_context_size = 0;
@@ -241,6 +256,90 @@ Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadModel(
             LOGE("nativeLoadModel cleanup failed");
         }
         return JNI_FALSE;
+    }
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeLoadAdapter(
+    JNIEnv * env, jobject, jstring adapter_path, jfloat scale) {
+    try {
+        const std::string path = from_java(env, adapter_path);
+        if (path.empty() || !std::isfinite(scale) || scale < 0.0f || scale > 2.0f) {
+            return JNI_FALSE;
+        }
+
+        // Accept only a GGUF container. The Kotlin installer additionally checks
+        // the pinned SHA-256, exact byte count and supported base-model identity.
+        {
+            std::ifstream adapter_file(path, std::ios::binary | std::ios::ate);
+            if (!adapter_file.is_open()) return JNI_FALSE;
+            const std::streamoff size = adapter_file.tellg();
+            if (size < 4 || size > static_cast<std::streamoff>(1024LL * 1024LL * 1024LL)) {
+                LOGE("Rejected LoRA adapter with an unsupported file size");
+                return JNI_FALSE;
+            }
+            adapter_file.seekg(0, std::ios::beg);
+            char magic[4] = {};
+            if (!adapter_file.read(magic, sizeof(magic)) ||
+                magic[0] != 'G' || magic[1] != 'G' ||
+                magic[2] != 'U' || magic[3] != 'F') {
+                LOGE("Rejected LoRA adapter with an invalid GGUF header");
+                return JNI_FALSE;
+            }
+        }
+
+        std::lock_guard<std::mutex> lock(g_mutex);
+        if (!g_model || !g_context) {
+            LOGE("Cannot apply LoRA adapter before a base model is loaded");
+            return JNI_FALSE;
+        }
+
+        llama_adapter_lora * candidate = llama_adapter_lora_init(g_model, path.c_str());
+        if (!candidate) {
+            LOGE("Failed to load GGUF LoRA adapter: %s", path.c_str());
+            return JNI_FALSE;
+        }
+
+        const int32_t attach_result = llama_set_adapter_lora(g_context, candidate, scale);
+        if (attach_result != 0) {
+            LOGE("Failed to attach GGUF LoRA adapter: %d", attach_result);
+            llama_adapter_lora_free(candidate);
+            return JNI_FALSE;
+        }
+
+        // Attach the candidate before detaching the previous adapter. If the
+        // old adapter cannot be removed, remove the candidate and keep the old
+        // adapter active; never leave the context in an ambiguous mixed state.
+        if (g_adapter) {
+            const int32_t detach_result = llama_rm_adapter_lora(g_context, g_adapter);
+            if (detach_result != 0) {
+                LOGE("Could not replace the previous LoRA adapter: %d", detach_result);
+                llama_rm_adapter_lora(g_context, candidate);
+                llama_adapter_lora_free(candidate);
+                return JNI_FALSE;
+            }
+            llama_adapter_lora_free(g_adapter);
+        }
+        g_adapter = candidate;
+        return JNI_TRUE;
+    } catch (const std::exception & e) {
+        LOGE("nativeLoadAdapter failed: %s", e.what());
+        return JNI_FALSE;
+    } catch (...) {
+        LOGE("nativeLoadAdapter failed with an unknown native exception");
+        return JNI_FALSE;
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_automindai_ai_EmbeddedLlamaRuntime_nativeUnloadAdapter(JNIEnv *, jobject) {
+    try {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        unload_adapter_locked();
+    } catch (const std::exception & e) {
+        LOGE("nativeUnloadAdapter failed: %s", e.what());
+    } catch (...) {
+        LOGE("nativeUnloadAdapter failed with an unknown native exception");
     }
 }
 

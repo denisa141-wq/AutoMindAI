@@ -18,7 +18,9 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import com.automindai.ai.EncryptedAiSettings
+import com.automindai.ai.LocalLoraAdapterStore
 import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.Executors
 
 /** SFT/DPO gateway client. Private owner keys never enter this Activity or Android Keystore. */
@@ -276,6 +278,12 @@ class TrainingEngineActivity : Activity() {
                 val currentHealth = client.health()
                 val versionArray = client.versions().optJSONArray("versions")
                 val datasetArray = client.datasets()
+                val adapterSync = runCatching {
+                    client.syncActiveAdapter(LocalLoraAdapterStore(File(filesDir, "local-adapters")))
+                }.fold(
+                    onSuccess = { it },
+                    onFailure = { "Синхронизация адаптера не выполнена: ${it.message ?: it.javaClass.simpleName}" }
+                )
                 val choices = (0 until datasetArray.length()).mapNotNull { index ->
                     val item = datasetArray.optJSONObject(index) ?: return@mapNotNull null
                     val path = item.optString("path")
@@ -291,6 +299,7 @@ class TrainingEngineActivity : Activity() {
                     append("QLoRA: ").append(if (currentHealth.optBoolean("qlora_enabled")) "готов" else "недоступен").append('\n')
                     append("Причина DPO: ").append(currentHealth.optString("dpo_reason", "не указана"))
                     append("\nПроверенных датасетов: ").append(choices.size)
+                    append("\nAndroid LoRA: ").append(adapterSync)
                 }
                 val registryText = buildString {
                     append("Версии в реестре: ").append(versionArray?.length() ?: 0)

@@ -1,5 +1,7 @@
 package com.automindai.training
 
+import com.automindai.ai.ActiveAdapterDescriptor
+import com.automindai.ai.LocalLoraAdapterStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -74,6 +76,60 @@ class TrainingEngineClient(
     fun deactivate(signature: String): JSONObject =
         post("/registry/deactivate", approvalBody("base", signature))
 
+    /**
+     * Pull the currently owner-approved GGUF adapter into app-private storage.
+     * The server reports only the adapter selected by its verified active pointer;
+     * LocalLoraAdapterStore independently verifies size, SHA-256 and base identity.
+     */
+    fun syncActiveAdapter(store: LocalLoraAdapterStore): String {
+        val metadata = get("/registry/active/adapter")
+        if (!metadata.optBoolean("active")) {
+            store.clearActive()
+            return "Базовая модель выбрана на сервере; локальный адаптер отключён."
+        }
+
+        val descriptor = ActiveAdapterDescriptor(
+            version = metadata.optString("version"),
+            sha256 = metadata.optString("sha256"),
+            sizeBytes = metadata.optLong("size_bytes", -1L),
+            baseModel = metadata.optString("base_model"),
+            downloadPath = metadata.optString("download_path"),
+        )
+        if (store.isCurrent(descriptor)) {
+            return "Адаптер ${descriptor.version} уже установлен и проверен."
+        }
+        require(descriptor.downloadPath == LocalLoraAdapterStore.DOWNLOAD_PATH) {
+            "Training Gateway returned an unexpected adapter URL"
+        }
+
+        val connection = (URL(baseUrl.trimEnd('/') + descriptor.downloadPath).openConnection()
+            as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = connectTimeoutMs
+            readTimeout = ADAPTER_READ_TIMEOUT_MS
+            instanceFollowRedirects = false
+            useCaches = false
+            setRequestProperty("Accept", "application/octet-stream")
+            if (apiKey.isNotBlank()) setRequestProperty("X-API-Key", apiKey)
+        }
+        try {
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                val detail = connection.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    ?.take(240)
+                throw IllegalStateException(detail?.takeIf { it.isNotBlank() } ?: "Adapter download HTTP $status")
+            }
+            val contentLength = connection.contentLengthLong
+            require(contentLength < 0L || contentLength == descriptor.sizeBytes) {
+                "Downloaded adapter size header does not match the registry manifest"
+            }
+            connection.inputStream.use { input -> store.install(descriptor, input) }
+            return "Адаптер ${descriptor.version} загружен, SHA-256 проверен и выбран для локальной модели."
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun approvalBody(version: String, signature: String): JSONObject {
         require(signature.isNotBlank() && signature.length <= 256) { "Paste the offline owner signature" }
         return JSONObject().put("version", version).put("signature", signature.trim())
@@ -144,5 +200,6 @@ class TrainingEngineClient(
     companion object {
         private const val MAX_REQUEST_BYTES = 64 * 1024
         private const val MAX_RESPONSE_BYTES = 1024 * 1024
+        private const val ADAPTER_READ_TIMEOUT_MS = 120_000
     }
 }

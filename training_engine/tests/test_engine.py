@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from pathlib import Path
 import pytest
 
@@ -364,9 +365,19 @@ def test_gateway_owner_signature_routes_use_configured_public_key(monkeypatch, t
     adapter = tmp_path / "adapter"
     adapter.mkdir()
     (adapter / "adapter_config.json").write_text('{"r":16}', encoding="utf-8")
+    adapter_bytes = b"GGUF" + b"approved-test-lora"
+    adapter_info = {
+        "file": "adapter.gguf",
+        "format": "gguf-lora",
+        "size_bytes": len(adapter_bytes),
+        "sha256": hashlib.sha256(adapter_bytes).hexdigest(),
+        "base_model": "Qwen/Qwen3-0.6B",
+    }
+    (adapter / "adapter.gguf").write_bytes(adapter_bytes)
+    (adapter / "android_adapter.json").write_text(json.dumps(adapter_info), encoding="utf-8")
     registry = tmp_path / "registry"
     version = CheckpointManager(registry).register(
-        adapter, {"loss": 0.4}, "local-test-model"
+        adapter, {"loss": 0.4, "android_adapter": adapter_info}, "local-test-model"
     )
 
     monkeypatch.setattr(gateway, "REGISTRY", registry)
@@ -384,6 +395,17 @@ def test_gateway_owner_signature_routes_use_configured_public_key(monkeypatch, t
         })
         assert activated.status_code == 200
         assert activated.json()["version"] == version
+
+        active_adapter = client.get("/registry/active/adapter")
+        assert active_adapter.status_code == 200
+        assert active_adapter.json()["active"] is True
+        assert active_adapter.json()["version"] == version
+        assert active_adapter.json()["sha256"] == hashlib.sha256(adapter_bytes).hexdigest()
+        assert active_adapter.json()["download_path"] == "/registry/active/adapter.gguf"
+        adapter_download = client.get(active_adapter.json()["download_path"])
+        assert adapter_download.status_code == 200
+        assert adapter_download.content == adapter_bytes
+        assert adapter_download.headers["x-adapter-sha256"] == hashlib.sha256(adapter_bytes).hexdigest()
 
         wrong_action = client.post("/registry/rollback", json={
             "version": version, "signature": signature
