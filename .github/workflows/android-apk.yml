@@ -208,5 +208,15 @@ jobs:
 
           # Verify the tag was not moved during publication.
           verify_release_tag_target
+
+          # Confirm GitHub stored the exact verified bytes under the promised filename.
+          REMOTE_APK_DIGEST="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+            --jq '.assets[] | select(.name == "AutoMindAI.apk") | .digest')"
+          [[ "$REMOTE_APK_DIGEST" == "sha256:$APK_SHA256" ]] || {
+            echo "ERROR: GitHub Release APK digest '$REMOTE_APK_DIGEST' does not match '$APK_SHA256'." >&2
+            exit 1
+          }
+
           echo "Public APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/AutoMindAI.apk"
           echo "Published source SHA: $SOURCE_SHA"
+          echo "Published APK SHA-256: $REMOTE_APK_DIGEST"
