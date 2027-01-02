@@ -26,6 +26,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import com.automindai.ai.ConversationPrompt
 import com.automindai.ai.ConversationTurn
+import com.automindai.ai.ChatReply
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.OpenAiChatEndpointPolicy
@@ -42,9 +43,9 @@ import kotlin.math.sqrt
  * Activity is visible and RECORD_AUDIO (and notification permission on API 33+)
  * have been granted.
  *
- * The service owns recognition and playback. It intentionally uses configured
- * cloud or OpenAI-compatible local endpoints; the embedded llama.cpp runtime
- * remains owned by MainActivity and is not opened a second time here.
+ * The service owns recognition and playback. It shares the application-scoped
+ * llama.cpp runtime with MainActivity, so local-first replies continue after
+ * the Activity leaves the foreground. Configured endpoints remain optional fallback.
  */
 class BackgroundVoiceConversationService : Service() {
     private val main = Handler(Looper.getMainLooper())
@@ -163,13 +164,15 @@ class BackgroundVoiceConversationService : Service() {
         val localModel = runCatching { settings.readLocalChatModel() }.getOrDefault("")
         val chatGatewayUrl = runCatching { settings.readChatGatewayUrl() }.getOrDefault("")
         val chatGatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")
+        val app = application as AutoMindAIApplication
+        val embeddedLocalAvailable = app.embeddedLocalModelManager.isLocalInferenceAvailable()
         if (!BackgroundVoiceProviderPolicy.hasConfiguredProvider(
-                cloudUrl, cloudModel, cloudKey, localUrl, localModel, chatGatewayUrl, chatGatewayToken
+                cloudUrl, cloudModel, cloudKey, localUrl, localModel, chatGatewayUrl, chatGatewayToken,
+                embeddedLocalModelAvailable = embeddedLocalAvailable
             )) {
             rejectStart(
                 startId,
-                "Фоновый голос требует настроенного Chat Gateway, облачного API или локального OpenAI-совместимого сервера. " +
-                    "Встроенная GGUF-модель пока работает в основном экране."
+                "Фоновый голос требует доступной локальной GGUF-модели или настроенного дополнительного Chat Gateway/API."
             )
             return START_NOT_STICKY
         }
@@ -343,22 +346,63 @@ class BackgroundVoiceConversationService : Service() {
         }
     }
 
+    private fun buildLocalMemoryContext(app: AutoMindAIApplication, query: String): String {
+        val notes = runCatching {
+            val terms = query.lowercase(Locale.ROOT)
+                .split(Regex("[^\\p{L}\\p{N}]+"))
+                .filter { it.length >= 3 }
+                .distinct()
+                .take(6)
+            if (terms.isEmpty()) app.knowledgeNoteStore.search(query).take(5)
+            else terms.flatMap { app.knowledgeNoteStore.search(it).take(3) }
+                .distinctBy { it.id }
+                .take(5)
+        }.getOrDefault(emptyList())
+        return notes.map { "[Локальная заметка] ${it.title}: ${it.body.take(1_200)}" }
+            .distinct().take(8).joinToString("\\n").take(8_000)
+    }
+
     private fun processTurn(userText: String) {
         try {
             worker.execute {
                 val result = runCatching {
-                    val context = settings.readConversationHistory()
-                    val prompt = ConversationPrompt.compose(context, userText)
-                    val key = runCatching { settings.readApiKey() }.getOrDefault("")
-                    FailoverChatClient(
-                        cloudBaseUrl = settings.readChatBaseUrl(),
-                        cloudModel = settings.readChatModel(),
-                        cloudApiKey = key,
-                        localBaseUrl = settings.readLocalChatBaseUrl(),
-                        localModel = settings.readLocalChatModel(),
-                        chatGatewayBaseUrl = settings.readChatGatewayUrl(),
-                        chatGatewayToken = settings.readChatGatewayToken()
-                    ).reply(prompt)
+                    val app = application as AutoMindAIApplication
+                    val history = settings.readConversationHistory()
+                    val conversation = ConversationPrompt.compose(history, userText)
+                    val memoryContext = buildLocalMemoryContext(app, userText)
+                    val prompt = if (memoryContext.isBlank()) conversation else
+                        "Релевантные заметки из локальной памяти AutoMindAI:\\n" +
+                            memoryContext + "\\n\\n" + conversation
+                    val localAnswer = app.embeddedLocalModelManager.generateOrNull(prompt)
+                    if (!localAnswer.isNullOrBlank()) {
+                        ChatReply(localAnswer, "Локальная Qwen3 0.6B · устройство")
+                    } else {
+                        val key = runCatching { settings.readApiKey() }.getOrDefault("")
+                        val cloudBaseUrl = settings.readChatBaseUrl()
+                        val cloudModel = settings.readChatModel()
+                        val localBaseUrl = settings.readLocalChatBaseUrl()
+                        val localModel = settings.readLocalChatModel()
+                        val gatewayBaseUrl = settings.readChatGatewayUrl()
+                        val gatewayToken = settings.readChatGatewayToken()
+                        if (!BackgroundVoiceProviderPolicy.hasConfiguredProvider(
+                                cloudBaseUrl, cloudModel, key, localBaseUrl, localModel,
+                                gatewayBaseUrl, gatewayToken
+                            )) {
+                            throw IllegalStateException(
+                                "Локальная GGUF-модель не выполнила запрос. Проверьте установку Qwen3 " +
+                                    "и доступную память устройства."
+                            )
+                        }
+                        FailoverChatClient(
+                            cloudBaseUrl = cloudBaseUrl,
+                            cloudModel = cloudModel,
+                            cloudApiKey = key,
+                            localBaseUrl = localBaseUrl,
+                            localModel = localModel,
+                            chatGatewayBaseUrl = gatewayBaseUrl,
+                            chatGatewayToken = gatewayToken
+                        ).reply(prompt)
+                    }
                 }
                 result.onSuccess { reply ->
                     runCatching {
@@ -856,7 +900,8 @@ internal object BackgroundVoiceProviderPolicy {
         localUrl: String,
         localModel: String,
         chatGatewayUrl: String = "",
-        chatGatewayToken: String = ""
+        chatGatewayToken: String = "",
+        embeddedLocalModelAvailable: Boolean = false
     ): Boolean {
         val cloudReady = cloudUrl.isNotBlank() &&
             cloudModel.isNotBlank() &&
@@ -868,6 +913,6 @@ internal object BackgroundVoiceProviderPolicy {
         val chatGatewayReady = chatGatewayUrl.isNotBlank() &&
             chatGatewayToken.isNotBlank() &&
             OpenAiChatEndpointPolicy.validateGatewayBaseUrl(chatGatewayUrl) == null
-        return cloudReady || localReady || chatGatewayReady
+        return embeddedLocalModelAvailable || cloudReady || localReady || chatGatewayReady
     }
 }
