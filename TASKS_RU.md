@@ -1,10 +1,10 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-02 после повторной инвентаризации; GitHub main `4a76cf9a8248e098e82b07188bde7567779a9960`. Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02 после повторной инвентаризации; GitHub main `e39106df99301782645bac003f4df503c8bc1432`. Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
-| AM-001 | APK | Проверить текущий main APK, ABI, подпись и установку | P0 | Предыдущий main 8bc289b проверен; APK для 4a76cf9 требует пересборки | main 4a76cf9 | Последняя подтверждённая сборка: 276 Android unit tests, CMake arm64-v8a/x86_64, lint 0 errors; debug APK не является production Release |
+| AM-001 | APK | Проверить текущий main APK, ABI, подпись и установку | P0 | Интеграционный debug candidate проверен; production Release и полный model bundle pending | local candidate `fix/qwen-model-provisioning-20270102` / main e39106d | 282 Android unit tests; CMake arm64-v8a/x86_64; lint 0 errors / 44 warnings; APK 35,458,056 bytes, SHA-256 `bbc1c1449c9efec7581fef7cbaffe15eb1c45b47e52de851c39151a92aca18e1`; zipalign + APK v2 signature valid; GGUF отсутствует в обычном debug APK |
 | AM-002 | APK | Проверить cold start, permissions, process death и reboot на устройстве | P0 | Заблокирована | — | Нет физического Android; Termalin без KVM |
 | AM-003 | Chat | Проверить Android local-only chat и локальную память | P0 | Код merged; physical device E2E pending | main / PR #577 merged | Qwen3 0.6B local-first; локальная память подключена; сетевой fallback основного мобильного чата выключен |
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | Готово локально и merged | main / PR #570 merged | Android Keystore AES-GCM; codec tests passed; clear-context action implemented |
@@ -14,13 +14,13 @@
 | AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Natural gaze, smoothstep blink easing and explicit centre-gaze fix merged; GPU/device pending | main / PR #615, #618 and #620 merged | 276 Android tests; clean Gradle/CMake/lint successful; physical GPU/runtime test not performed |
 | AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | PR #574 | PCM RMS envelope связан с playback и jaw/2D mouth; phoneme/viseme alignment и физический audio E2E ещё не реализованы |
 | AM-010 | Avatar | Проверить Bevy preview и общий state contract | P1 | Открыта | main | Bevy preview остаётся отдельным экспериментальным экраном |
-| AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main и синхронизировать server worktree | P1 | GitHub main CI зелёный; server clone сохранён как backup, sync заблокирован auth | DevAgent main c1c75e; server main 7e2f036 | GitHub Ubuntu/Windows CI passed; local CMake/CTest 26/26; local Stage46 retry is weaker than remote (not_before missing), temp-path isolation already exists remotely; git fetch lacks credentials |
+| AM-011 | DevAgent | Поддерживать parity standalone и embedded DevAgent без копирования расходящихся файлов | P1 | В работе; server clone сохранён как backup, sync заблокирован auth | AutoMindAI + AutoMindAI-DevAgent / PR #100 merged | Standalone main `c1c75e6`, Ubuntu/Windows CI passed; local CMake/CTest 26/26; API/tree parity требует отдельной сверки; private clone fetch lacks credentials |
 | AM-012 | DevAgent | Продолжить read-only Rust Evolution audit pipeline | P1 | Открыта | Issue #54 | Source mutation gated до trust/QA/approval |
 | AM-013 | Speech | Развернуть Speech Gateway и проверить live STT/TTS | P1 | Заблокирована | — | Unit suite 9/9; service и model runtime не развёрнуты |
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | main / PR #570 | Unit/contract tests есть; live reverse proxy/auth pending |
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
-| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615/#618/#620 merged; #619/#621/#622/#623/#624 open | main 4a76cf9 | #619 head 26efc40: CI queued (#5758); #621 head 376f4b6: CI queued (#5754); #622 CI #5724 in progress; #623 head 3e5f256: Rust Agent Quality #17 passed, Qt in progress, CI #5748 cancelled by concurrency; #624 Training Engine Contract #214 and Qt passed, CI #5746 queued |
+| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615/#618/#620/#622 merged; #619/#621/#623/#624 open | main e39106d | #619 head ea79c47: Linux/Windows/PostgreSQL/ASan/DevAgent/Gateway and Qt passed; Android debug build in progress (#5761); #621 head cfa4373: bundled-model workflow #46 cancelled by branch churn; #623 Rust Agent Quality #17 passed, CMake/Android rerun pending; #624 Training Engine Contract #214 and Qt passed, Android rerun pending |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
 | AM-020 | Tests | Держать root Python suite зелёным | P0 | Интеграционный кандидат PR #619/#620/#621 зелёный | audit/pr619-621-combined-20270102 | `python -m pytest -q`: 950 passed, 128 subtests; `FILE_MANIFEST` current; `git diff --check` passed after EOF cleanup in isolated candidate |
@@ -45,6 +45,10 @@
 
 | AM-036 | Trading | Истекать бумажные риск-одобрения после stale quote/order | P1 | PR #623 открыт; Rust Agent Quality #17 passed; full CI rerun pending | fix/trading-paper-approval-expiry-20270102 / PR #623 | Head `3e5f256`; `valid_until_ms` ограничен свежестью quote и intent; 105/105 CTest passed; `FILE_MANIFEST` current; prior full CI run cancelled by concurrency |
 | AM-037 | Training | Исправить Python static-analysis findings в evaluator/gateway/tests | P1 | PR #624 открыт; локальные проверки прошли, full CI pending | fix/training-static-analysis-20270102 / PR #624 | Head `404e926`; Ruff 0.15.6 `F` checks PASS; compileall PASS; training_engine tests 100 passed; manifest current; Training Engine Contract run #214 success |
+| AM-038 | APK/Chat | Устранить разрыв между validation APK и поставкой локальной Qwen3 модели | P0 | Локальный fix проверен, PR #621 update pending | fix/qwen-model-provisioning-20270102 | 282 Android tests; lint 0 errors/44 warnings; regular debug APK 35.46 MB no GGUF; release-only consent prompt, Wi-Fi-only pinned download and stale-state repair; full model-bundled APK CI pending |
+| AM-039 | Voice | Добавить локальный STT для Android API 26–30 | P1 | Открыта | — | Current SpeechRecognizer on-device path requires API 31+; do not add network fallback to primary voice path |
+| AM-040 | Voice | Проверить наличие русского offline TTS voice и дать понятную установку voice data | P1 | Частично реализовано | PR #621 / Android VoiceOutput | Runtime must reject network-required voices; physical device and offline Russian voice verification pending |
+| AM-041 | DevAgent | Добавить минимальный privileged helper для production ChrootSeccomp | P1 | Открыта | — | Do not grant capabilities to long-lived DevAgent service; narrow authenticated IPC and threat model required |
 
 ## Правила ведения
 

@@ -1,5 +1,20 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — Android local-model delivery audit
+
+- Проверенный integration validation APK: 35,458,056 bytes, SHA-256 `bbc1c1449c9efec7581fef7cbaffe15eb1c45b47e52de851c39151a92aca18e1`; APK Signature Scheme v2 valid, zipalign valid; bundled Qwen3 GGUF отсутствует. Это debug validation APK, не production release.
+- Qwen3-0.6B Q8_0 pin в Android code: revision `23749fefcc72300e3a2ad315e1317431b06b590a`, размер `639,446,688` bytes, SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`. Installer проверяет размер и SHA-256 перед использованием.
+- Found and corrected misleading “automatic Wi-Fi download” state: ordinary APK now distinguishes `STATE_NOT_BUNDLED`, validates pinned model after install, repairs stale READY state, and offers a consent prompt only in non-debug release builds. Manual download is Wi-Fi-only and requires about 1.4 GB free; inference remains on-device with no remote fallback.
+- Fixed model-bundle workflow concurrency key to isolate PR runs by PR number and push runs by branch ref; added source-contract tests. Local Python suite 953 passed / 128 subtests; Android unit tests 282 passed; lint 0 errors; debug APK build/zipalign/signature verified. Model-bundled APK CI still pending on PR #621.
+
+## 2027-01-02 — DevAgent: повторная сборка и проверка изоляции
+
+- Embedded DevAgent проверен на `8bc289b75aa372b07212275d0246d29554f9b91a`: CMake Release + local LLM build PASS; CTest 30 PASS, 1 Landlock-only SKIP, 0 FAIL.
+- На ядре Termalin 5.10 `landlock_create_ruleset` возвращает `ENOSYS`; ChrootSeccomp positive Build/Test E2E прошёл в root-run test context с immutable GCC 11.4 x86_64 toolchain.
+- Это не подтверждает production systemd readiness: PID 1 — `tini`, unprivileged service не может создавать chroot. Требуется отдельный минимальный privileged helper.
+- Standalone DevAgent PR #100 merged; Ubuntu/Windows CI succeeded на `c1c75e6516046f865b2cd1c94b178012dda8708d`.
+- PR #622 с этим validation report и обновлением DevAgent README merged в main `e39106df99301782645bac003f4df503c8bc1432`.
+
 ## 2027-01-02 — повторная инвентаризация GitHub/Termalin после PR #620
 
 - Актуальный GitHub `main`: `4a76cf9a8248e098e82b07188bde7567779a9960`; PR #615, #618 и #620 merged.

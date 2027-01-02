@@ -4,9 +4,11 @@
 
 ## Актуальное состояние — 2027-01-02
 
-- GitHub main: `4a76cf9a8248e098e82b07188bde7567779a9960` (squash merge PR #620). Серверная копия `/mnt/data/AutoMindAI` находится на ветке PR #623, head `3e5f25611341da2a806d8b185dae202ca4faa7cb` (merge latest main into paper-trading branch); исходный `main` не переключался и не перезаписывался.
-- PR #615, #618 и #620 merged. Открытые PR: #619 (Python source-contract refresh), #621 (Qwen3 TTS cancellation/backpressure, stacked on #619), #622 (DevAgent documentation refresh), #623 (paper risk approval expiry).
-- PR #620 merged после успешных AutoMindAI CI, Qt build и Android instrumentation. PR #619: прежняя ревизия прошла AutoMindAI CI и Qt; новая ревизия с обновлёнными проектными документами ожидает повторного CI. PR #621 ожидает завершения PR #619 и актуализации base.
+- GitHub main: `e39106df99301782645bac003f4df503c8bc1432` (PR #622 DevAgent validation/docs merged on top of PR #620). Серверная копия `/mnt/data/AutoMindAI` находится на ветке PR #623, head `3e5f25611341da2a806d8b185dae202ca4faa7cb` (merge latest main into paper-trading branch); исходный `main` не переключался и не перезаписывался.
+- PR #615, #618, #620 и #622 merged. Открытые PR: #619 (Python source-contract refresh), #621 (Qwen3 TTS cancellation/backpressure, stacked on #619), #623 (paper risk approval expiry), #624 (Training Engine static-analysis fixes).
+- Локальный Android model-provisioning candidate `fix/qwen-model-provisioning-20270102`: CMake arm64-v8a/x86_64 + Gradle `testDebugUnitTest`, `lintDebug`, `assembleDebug` — BUILD SUCCESSFUL; 282/282 Android unit tests, lint 0 errors / 44 existing warnings. APK 35,458,056 bytes, SHA-256 `bbc1c1449c9efec7581fef7cbaffe15eb1c45b47e52de851c39151a92aca18e1`, zipalign valid, APK Signature Scheme v2 verified. Это debug validation APK без GGUF, не production release; полный model-bundled APK ожидает отдельной проверки workflow.
+- Root Python suite на локальном model-provisioning candidate: 953 passed, 128 subtests; `FILE_MANIFEST` current, `git diff --check` clean. В release build при отсутствии GGUF показывается consent prompt; debug build не показывает modal prompt, чтобы не блокировать instrumentation. В настройках остаётся явная Wi-Fi-only загрузка.
+- PR #620 merged после успешных AutoMindAI CI, Qt build и Android instrumentation. PR #619: source-contract fixes/docs, Android debug build — единственная незавершённая проверка в run #5761; остальные Linux, Windows, PostgreSQL, ASan/UBSan, DevAgent и gateway jobs passed. PR #621 ожидает завершения #619, затем будет retarget на main и повторная bundled-model проверка.
 - Предыдущий main 8bc289b (до merge PR #620): серверная проверка `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug` завершилась BUILD SUCCESSFUL; 276 Android unit tests passed; CMake arm64-v8a и x86_64 собраны. Debug APK SHA-256: 3e20a62d70826ff064e870e2b0f06a2e88caedc4e17cf0d4f9cd91a369d4af4f. Это debug validation APK, не production release.
 - На PR #619 root Python suite: 949 passed, 128 subtests; 57 focused Android/CI contracts passed. FILE_MANIFEST current. На сервере CTest: 105/105 passed.
 - PR #623: добавлен `valid_until_ms` для бумажного риск-одобрения; симуляция отклоняет заявку после истечения свежести исходной котировки или заявки. Rust Agent Quality run #17 — PASS; Qt build — выполняется; AutoMindAI CI run #5748 отменён при конкурирующих запусках, это не результат падения тестов. Серверная среда не содержит Rust toolchain, поэтому локальный `cargo test` не заявляется.
@@ -27,7 +29,7 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий GitHub main: `4a76cf9a8248e098e82b07188bde7567779a9960`; PR #570, #574, #577, #611, #615, #618 и #620 merged. Последнее изменение main — squash merge PR #620.
+- Текущий GitHub main: `e39106df99301782645bac003f4df503c8bc1432`; PR #570, #574, #577, #611, #615, #618, #620 и #622 merged. Последнее изменение main — PR #622 DevAgent validation/docs.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
@@ -117,12 +119,12 @@
 
 ## DevAgent
 
-- GitHub DevAgent main: c1c75e6516046f865b2cd1c94b178012dda8708d; Ubuntu and Windows CI succeeded.
-- Server local main: 7e2f0366788fc4e1a301d991fb2008ecea8ce907, preserved by backup branch backup/devagent-server-main-7e2f036-20270102; CMake/CTest 26/26 passed.
-- DevAgent local CMake Debug build completed with GCC 11.4/CMake 3.22.1; CTest 26/26 passed.
-- GitHub fetch from server remains blocked by missing HTTPS credentials / unverified SSH host key. Local Stage46/test-isolation commits are superseded by stronger or equivalent GitHub main code; do not force-push them.
-- Issue #54 описывает безопасный read-only Rust Evolution audit; source mutation остаётся gated.
-
+- GitHub standalone DevAgent main: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Ubuntu and Windows CI succeeded. PR #100 merged.
+- Server local standalone clone: `7e2f0366788fc4e1a301d991fb2008ecea8ce907`, preserved by backup branch `backup/devagent-server-main-7e2f036-20270102`; CMake Debug/Release and CTest 26/26 passed. Local commits were not pushed because remote main already contains stronger/equivalent changes.
+- Embedded DevAgent in `denisa141-wq/AutoMindAI`: tested revision `8bc289b75aa372b07212275d0246d29554f9b91a`. Clean CMake Release configure/build with `AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM=ON`: PASS. CTest: 30 PASS, 1 Landlock-only SKIP, 0 FAIL.
+- ChrootSeccomp positive Build/Test Engine E2E passed under root with a root-owned immutable GCC 11.4 x86_64 toolchain. This does not prove that an unprivileged systemd service can use the fallback. Host kernel 5.10 returns `ENOSYS` for Landlock; PID 1 is `tini`, not systemd.
+- Embedded and standalone implementations remain distinct; do not copy trees blindly. Termalin HTTPS fetch of the private standalone repository lacks credentials. Remaining gates: read-only GitHub adapter, minimal privileged helper with narrow authenticated IPC, Windows Service lifecycle and fault/soak testing.
+- The local proposal/candidate pipeline remains review-only: it does not modify the source checkout, run arbitrary shell commands, push, create PRs or merge automatically.
 ## Termalin и сохранность
 
 - Активный Host: `dsw-612912-66d667b4cf-p7q8w`, Ubuntu 22.04, Singapore; Termalin Connector online.
