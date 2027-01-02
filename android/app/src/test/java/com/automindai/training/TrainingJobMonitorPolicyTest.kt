@@ -14,6 +14,19 @@ class TrainingJobMonitorPolicyTest {
     }
 
     @Test
+    fun retriesOnlyTransientHttpErrors() {
+        assertFalse(TrainingJobMonitorPolicy.shouldRetryHttpStatus(400))
+        assertFalse(TrainingJobMonitorPolicy.shouldRetryHttpStatus(401))
+        assertFalse(TrainingJobMonitorPolicy.shouldRetryHttpStatus(403))
+        assertFalse(TrainingJobMonitorPolicy.shouldRetryHttpStatus(404))
+        assertTrue(TrainingJobMonitorPolicy.shouldRetryHttpStatus(408))
+        assertTrue(TrainingJobMonitorPolicy.shouldRetryHttpStatus(425))
+        assertTrue(TrainingJobMonitorPolicy.shouldRetryHttpStatus(429))
+        assertTrue(TrainingJobMonitorPolicy.shouldRetryHttpStatus(500))
+        assertTrue(TrainingJobMonitorPolicy.shouldRetryHttpStatus(503))
+    }
+
+    @Test
     fun continuesMonitoringOnlyNonTerminalTrainingStates() {
         assertTrue(TrainingJobMonitorPolicy.shouldContinue("queued"))
         assertTrue(TrainingJobMonitorPolicy.shouldContinue("running"))
