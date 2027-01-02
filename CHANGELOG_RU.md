@@ -1,5 +1,11 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — Speech Gateway: optional FlashAttention fallback
+
+- Проверена официальная документация Qwen3-TTS: FlashAttention 2 рекомендован для снижения GPU RAM, но не является обязательной функцией; официальный README описывает streaming capability на уровне моделей, при этом vLLM-Omni пока указывает только offline inference, online serving — позже.
+- В PR #630 FlashAttention 2 импортируется условно; если extension отсутствует или не загружается, используется стандартный PyTorch/Transformers attention backend.
+- Speech Gateway unit tests: 11/11 passed; compileall и manifest checks прошли. GitHub CI ещё ожидает runners.
+
 ## 2027-01-02 — расширенный аудит и синхронизация проекта
 
 - PR #622 (DevAgent validation/sandbox documentation) merged в main: `e39106df99301782645bac003f4df503c8bc1432`. Серверная worktree синхронизирована с GitHub main; Git tree SHA совпадает, manifest проверен.
