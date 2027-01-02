@@ -205,8 +205,8 @@
 
 ## 2027-01-02 — повторный аудит репозитория и исправление trading approval expiry
 
-- Текущий GitHub main: 8bc289b75aa372b07212275d0246d29554f9b91a. PR #618 merged; PR #619, #620, #621, #622 и #623 открыты.
-- PR #620: AutoMindAI CI, Qt build и Android instrumentation завершились успешно. PR #619: AutoMindAI CI и Qt build завершились успешно; PR остаётся открытым. PR #621 зависит от #619.
+- Текущий GitHub main: 4a76cf9a8248e098e82b07188bde7567779a9960 после merge PR #620. PR #615, #618 и #620 merged; PR #619, #621, #622 и #623 открыты.
+- PR #620 merged после успешных AutoMindAI CI, Qt build и Android instrumentation. PR #619: прежняя ревизия прошла AutoMindAI CI и Qt; новая ревизия документов ожидает повторного CI. PR #621 зависит от #619.
 - На сервере CTest: 105/105 passed; `python3 tools/update_file_manifest.py --check`: FILE_MANIFEST current.
 - PR #623 добавляет срок действия одобрения бумажной сделки на основе свежести market quote и order intent. Первая Rust Agent Quality проверка нашла rustfmt formatting; форматирование исправлено. Следующая Rust Agent Quality проверка прошла formatting, Clippy и tests выполняются.
 - Серверная рабочая копия синхронизирована с PR #623 head cf2a775880d489c4bb9638db55d4ae2c8c8f50fb. Исходный локальный commit 051b1e7 сохранён отдельной backup branch.
