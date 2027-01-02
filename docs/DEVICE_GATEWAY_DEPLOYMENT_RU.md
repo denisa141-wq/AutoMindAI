@@ -195,3 +195,14 @@ SQLite WAL и synchronous FULL. При отсутствии state DB production 
 поддерживаются. Это хранилище anti-replay не является offline message queue:
 relay по-прежнему доставляет сообщения только онлайн-устройствам. Durable
 Android outbox и серверная очередь offline-сообщений остаются отдельными задачами.
+
+
+## Проверка идентичности Gateway в handshake
+
+После TLS и проверки pairing server отправляет gateway.session.ready с
+gateway_node_id. Android client сравнивает его с Device ID, сохранённым для
+конкретного WSS route, и отдельно сверяет собственный device_id, protocol,
+session_id и next_sequence. При несовпадении route отклоняется до отправки
+федеративных сообщений. Это обнаруживает неверно настроенный endpoint или
+не тот Gateway за доверенным URL; сам URL по-прежнему должен быть введён
+пользователем как доверенный WSS endpoint с валидным TLS сертификатом.
