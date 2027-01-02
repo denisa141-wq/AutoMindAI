@@ -334,9 +334,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val installed = QwenModelDownload.installBundledAsset(applicationContext)
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed) {
-                        if (installed && QwenModelDownload.isInstalled(applicationContext)) {
-                            embeddedModelManager = EmbeddedLocalModelManager(qwen3Model) { EmbeddedLlamaRuntime() }
-                        }
+                        // refreshQwenDownloadStatus updates the existing manager on its
+                        // lifecycle worker. Replacing the manager here leaked the old runtime.
                         refreshQwenDownloadStatus()
                     }
                 }
