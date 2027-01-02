@@ -98,7 +98,7 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "sync",
             title = "Синхронизация",
-            description = "Общий Device Gateway поддерживает проверку сообщений и резервный выбор маршрута; серверное pairing, discovery и durable Android outbox ещё интегрируются.",
+            description = "Серверный Device Gateway relay, OAuth 2.0 token introspection и постоянная защита от повторной доставки реализованы; внешний pairing/identity issuer, TLS deployment и durable Android outbox ещё требуют интеграции.",
             state = AndroidModuleState.PARTIAL,
             entryPoint = AndroidModuleEntryPoint.DEVICE_NETWORK
         ),

@@ -1272,6 +1272,7 @@ tests/test_dependency_signature_verifier.py
 tests/test_device_gateway.py
 tests/test_device_gateway_discovery.py
 tests/test_device_gateway_oauth.py
+tests/test_device_gateway_persistence.py
 tests/test_device_gateway_schema.py
 tests/test_evolution_daemon.py
 tests/test_evolution_exact_diff.py
@@ -2714,6 +2715,7 @@ tools/device_gateway.py
 tools/device_gateway_discovery.py
 tools/device_gateway_oauth.py
 tools/device_gateway_requirements.txt
+tools/device_gateway_state.py
 tools/evolution/daemon.py
 tools/evolution/exact_diff.py
 tools/evolution/model_request.py

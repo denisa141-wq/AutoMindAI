@@ -59,6 +59,8 @@ def _timestamp(value: object) -> int | None:
 class OAuth2IntrospectionVerifier:
     """Fail-closed RFC 7662 verifier with explicit AutoMindAI pairing claims."""
 
+    requires_durable_state = True
+
     def __init__(
         self,
         *,

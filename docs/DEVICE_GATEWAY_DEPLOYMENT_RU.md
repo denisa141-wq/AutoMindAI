@@ -1,6 +1,6 @@
 # Развёртывание AutoMindAI Device Gateway
 
-Статус: сервис, контракт, opt-in DNS-SD/mDNS publisher и RFC 7662 OAuth 2.0 introspection adapter реализованы; production deployment остаётся заблокирован до настройки внешнего identity/pairing issuer и TLS-сертификата.
+Статус: сервис, контракт, opt-in DNS-SD/mDNS publisher, RFC 7662 OAuth 2.0 introspection adapter и SQLite anti-replay state реализованы; production deployment остаётся заблокирован до настройки внешнего identity/pairing issuer, TLS-сертификата и постоянного state DB.
 
 ## Компоненты
 
@@ -168,3 +168,30 @@ provider только доверенным агентам.
 - RFC 7662 — OAuth 2.0 Token Introspection: https://datatracker.ietf.org/doc/html/rfc7662
 - RFC 8725 — JSON Web Token Best Current Practices: https://datatracker.ietf.org/doc/html/rfc8725
 - OWASP WebSocket Security Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
+
+
+## Постоянное anti-replay хранилище
+
+Для production Device Gateway обязателен параметр:
+
+~~~sh
+AUTOMINDAI_DEVICE_GATEWAY_STATE_DB=/var/lib/automindai/device-gateway/state.sqlite3
+~~~
+
+Создайте отдельный каталог с правами только для сервисного пользователя (0700),
+а файл базы создаётся с правами 0600. Путь должен быть абсолютным; symlink,
+:memory: и каталог с group/world permissions отклоняются. Gateway использует
+SQLite WAL и synchronous FULL. При отсутствии state DB production startup
+отказывается запускаться.
+
+В одной транзакции BEGIN IMMEDIATE сохраняются:
+- последний принятый sequence каждого device;
+- idempotency key и срок его действия;
+- sliding-window rate-limit timestamps.
+
+Это сохраняет защиту от повторов и последовательность после перезапуска и
+между несколькими процессами на одном сервере. SQLite database должна находиться
+на локальной файловой системе; NFS и общая база между разными хостами не
+поддерживаются. Это хранилище anti-replay не является offline message queue:
+relay по-прежнему доставляет сообщения только онлайн-устройствам. Durable
+Android outbox и серверная очередь offline-сообщений остаются отдельными задачами.

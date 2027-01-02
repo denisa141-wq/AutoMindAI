@@ -1,6 +1,8 @@
 import asyncio
 import base64
 import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 import sys
@@ -224,10 +226,62 @@ class OAuth2IntrospectionVerifierTests(unittest.TestCase):
                 client_id=CLIENT_ID,
                 client_secret=CLIENT_SECRET,
             )
-            app = device_gateway.create_app(verifier)
-            async with app.router.lifespan_context(app):
-                self.assertFalse(verifier._client.is_closed)
-            self.assertTrue(verifier._client.is_closed)
+            with tempfile.TemporaryDirectory() as directory:
+                app = device_gateway.create_app(
+                    verifier, state_db_path=str(Path(directory) / "gateway.sqlite3")
+                )
+                async with app.router.lifespan_context(app):
+                    self.assertFalse(verifier._client.is_closed)
+                self.assertTrue(verifier._client.is_closed)
+        asyncio.run(run())
+
+    def test_script_entrypoint_preserves_device_principal_class_identity(self):
+        script = f"""
+import importlib.util
+import sys
+sys.path.insert(0, {str(ROOT / "tools")!r})
+spec = importlib.util.spec_from_file_location("__main__", {str(ROOT / "tools" / "device_gateway.py")!r})
+module = importlib.util.module_from_spec(spec)
+sys.modules["__main__"] = module
+sys.modules.pop("device_gateway", None)
+try:
+    spec.loader.exec_module(module)
+except SystemExit as exc:
+    if "Refusing startup" not in str(exc):
+        raise
+import device_gateway_oauth
+assert device_gateway_oauth.DevicePrincipal is module.DevicePrincipal
+"""
+        environment = os.environ.copy()
+        for name in (
+            "AUTOMINDAI_DEVICE_TOKEN_VERIFIER_FACTORY",
+            "AUTOMINDAI_DEVICE_GATEWAY_TLS_CERT",
+            "AUTOMINDAI_DEVICE_GATEWAY_TLS_KEY",
+            "AUTOMINDAI_DEVICE_GATEWAY_STATE_DB",
+        ):
+            environment.pop(name, None)
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=ROOT,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_production_identity_verifier_requires_persistent_gateway_state(self):
+        async def run():
+            verifier = oauth.OAuth2IntrospectionVerifier(
+                introspection_url="https://identity.example.test/introspect",
+                issuer="https://identity.example.test/",
+                audience="gateway",
+                client_id=CLIENT_ID,
+                client_secret=CLIENT_SECRET,
+            )
+            with self.assertRaisesRegex(RuntimeError, "AUTOMINDAI_DEVICE_GATEWAY_STATE_DB"):
+                device_gateway.create_app(verifier)
+            await verifier.aclose()
         asyncio.run(run())
 
     def test_environment_factory_fails_closed_when_identity_configuration_is_missing(self):
