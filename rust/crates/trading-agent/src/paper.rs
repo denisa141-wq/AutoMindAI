@@ -50,6 +50,7 @@ impl PaperExecutionModel {
         now_ms: u64,
     ) -> Option<PaperFill> {
         if market.sequence != approved.market_sequence
+            || market != &approved.market_snapshot
             || market.symbol != approved.intent.symbol
             || now_ms < approved.checked_at_ms
             || now_ms > approved.valid_until_ms
@@ -192,6 +193,7 @@ mod tests {
         let approved = crate::risk::ApprovedOrder {
             intent: order,
             market_sequence: market.sequence,
+            market_snapshot: market.clone(),
             checked_at_ms: 1_000,
             valid_until_ms: 6_000,
             order_notional: Decimal::ONE,
@@ -202,6 +204,42 @@ mod tests {
         assert!(
             execution
                 .simulate(&approved, &changed_market, 1_000)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn rejects_changed_quote_even_when_market_sequence_is_unchanged() {
+        let (runtime, order, market, account) = fixture();
+        let approved = runtime
+            .risk
+            .validate(order, &market, &account, 1_000)
+            .unwrap();
+        let mut changed_market = market;
+        changed_market.ask += Decimal::ONE;
+
+        let execution = PaperExecutionModel::new(5, 5).unwrap();
+        assert!(
+            execution
+                .simulate(&approved, &changed_market, 1_001)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn rejects_changed_venue_even_when_market_sequence_is_unchanged() {
+        let (runtime, order, market, account) = fixture();
+        let approved = runtime
+            .risk
+            .validate(order, &market, &account, 1_000)
+            .unwrap();
+        let mut changed_market = market;
+        changed_market.venue = "different-feed".into();
+
+        let execution = PaperExecutionModel::new(5, 5).unwrap();
+        assert!(
+            execution
+                .simulate(&approved, &changed_market, 1_001)
                 .is_none()
         );
     }
