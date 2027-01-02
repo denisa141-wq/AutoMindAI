@@ -8,7 +8,7 @@
 namespace automind::sync {
 
 inline constexpr std::uint32_t kDeviceGatewayProtocolVersion = 1;
-inline constexpr std::size_t kDeviceGatewayMaxPayloadBytes = 240U * 1024U;
+inline constexpr std::size_t kDeviceGatewayMaxPayloadBytes = 48U * 1024U;
 inline constexpr std::uint32_t kDeviceGatewayMaxTtlSeconds = 24U * 60U * 60U;
 inline constexpr std::uint8_t kDeviceGatewayMaxHops = 4U;
 

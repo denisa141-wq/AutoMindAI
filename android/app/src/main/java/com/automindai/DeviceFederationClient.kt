@@ -110,7 +110,7 @@ internal class DeviceFederationClient(
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 if (text.toByteArray(Charsets.UTF_8).size > MAX_MESSAGE_BYTES) {
-                    failRoute(webSocket, "Device Gateway message exceeds 256 KiB.")
+                    failRoute(webSocket, "Device Gateway message exceeds 64 KiB.")
                     return
                 }
                 val json = runCatching { org.json.JSONObject(text) }.getOrNull()

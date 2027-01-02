@@ -350,7 +350,7 @@ async def handle_device_socket(
                 break
             raw_bytes = raw.encode("utf-8")
             if len(raw_bytes) > MAX_MESSAGE_BYTES:
-                await websocket.close(code=1009, reason="message exceeds 256 KiB")
+                await websocket.close(code=1009, reason="message exceeds 64 KiB")
                 break
             try:
                 wrapper = json.loads(raw)

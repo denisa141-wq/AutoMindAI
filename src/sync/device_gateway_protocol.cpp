@@ -71,7 +71,7 @@ DeviceMessageValidation validate_device_message(
     if (message.sequence == 0U || message.sequence > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
         return invalid(DeviceMessageStatus::InvalidSequence, "Message sequence is invalid");
     if (message.payload_json.empty() || message.payload_json.size() > kDeviceGatewayMaxPayloadBytes)
-        return invalid(DeviceMessageStatus::PayloadTooLarge, "Payload is empty or exceeds 256 KiB");
+        return invalid(DeviceMessageStatus::PayloadTooLarge, "Payload is empty or exceeds 48 KiB");
     if (!transport_secure || message.payload_encryption != "transport-tls-v1")
         return invalid(DeviceMessageStatus::InsecureTransport, "A secure transport and declared encryption mode are required");
     if (!source_authenticated)
