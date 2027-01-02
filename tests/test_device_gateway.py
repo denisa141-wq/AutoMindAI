@@ -169,10 +169,12 @@ class DeviceGatewayTests(unittest.TestCase):
             hub = gateway.DeviceGatewayHub("gateway-node")
             key = str(uuid.uuid4())
             self.assertEqual("new", await hub.reserve_message("android-primary", 1, key))
-            self.assertEqual("duplicate", await hub.reserve_message("android-primary", 2, key))
+            self.assertEqual("duplicate", await hub.reserve_message("android-primary", 1, key))
+            self.assertEqual("idempotency_conflict", await hub.reserve_message("android-primary", 2, key))
             self.assertEqual("replay", await hub.reserve_message("android-primary", 1, str(uuid.uuid4())))
             self.assertEqual("sequence_gap", await hub.reserve_message("android-primary", 3, str(uuid.uuid4())))
-            self.assertEqual(2, await hub.next_sequence("android-primary"))
+            self.assertEqual("new", await hub.reserve_message("android-primary", 2, str(uuid.uuid4())))
+            self.assertEqual(3, await hub.next_sequence("android-primary"))
         asyncio.run(run())
 
     def test_gateway_enforces_per_device_message_rate_limit(self):
