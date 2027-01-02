@@ -69,6 +69,9 @@ class MainActivitySmokeTest {
                 val send = current.findViewById<Button>(R.id.send_message)
                 val speech = current.findViewById<Button>(R.id.speech_input)
                 val output = current.findViewById<TextView>(R.id.assistant_output)
+                val backgroundVoice = views.filterIsInstance<Button>().firstOrNull {
+                    it.text.toString() == "Запустить фоновый голосовой режим"
+                }
                 val diagnosticsToggle = current.findViewById<Button>(R.id.diagnostics_toggle)
                 val diagnostics = current.findViewById<TextView>(R.id.diagnostics_content)
 
@@ -80,6 +83,8 @@ class MainActivitySmokeTest {
                 assertNotNull("Send button is missing", send)
                 assertNotNull("Speech input button is missing", speech)
                 assertNotNull("Assistant output is missing", output)
+                assertNotNull("Background voice action is missing", backgroundVoice)
+                assertTrue("Background voice action must be enabled", backgroundVoice!!.isEnabled)
                 assertNotNull("Diagnostics toggle is missing", diagnosticsToggle)
                 assertNotNull("Diagnostics content is missing", diagnostics)
 
