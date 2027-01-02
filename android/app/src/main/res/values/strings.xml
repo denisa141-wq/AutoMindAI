@@ -96,4 +96,6 @@
     <string name="phone_storage_activity_71">"Хранилище телефона AutoMindAI"</string>
     <string name="hardware_summary">"API %1$d • CPU %2$d • RAM %3$d/%4$d MB\nПрофиль: %5$s • Аватар: %6$s\nGPU inference: %7$s"</string>
     <string name="sending_audio">"Отправка аудио на Faster-Whisper…"</string>
+    <string name="devagent_event_waiting">Ожидание agent.status, agent.capabilities, agent.knowledge.proposal и agent.validation.result.</string>
+    <string name="devagent_event_log_empty">Журнал пуст. Ожидание событий DevAgent.</string>
 </resources>
