@@ -127,8 +127,11 @@ class EmbeddedLocalModelManager(
 
                 val previousFile = previous?.file
                 val previousScale = previous?.scale ?: 1.0f
+                val alreadyApplied = previousFile != null &&
+                    currentAdapter?.absoluteFile?.normalize() == previousFile.absoluteFile.normalize() &&
+                    adapterScale == previousScale
                 if (previousFile != null &&
-                    activeRuntime.loadLoraAdapter(previousFile, previousScale)
+                    (alreadyApplied || activeRuntime.loadLoraAdapter(previousFile, previousScale))
                 ) {
                     adapterFile = previousFile
                     adapterScale = previousScale
