@@ -2,7 +2,6 @@ AutoMindAI 0.4.1 unified GitHub merge candidate source manifest
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
-
 .gitattributes
 .github/dependabot.yml
 .github/scripts/run_android_instrumentation.sh
@@ -1271,6 +1270,7 @@ tests/test_dependency_signature_verifier.py
 tests/test_device_gateway.py
 tests/test_device_gateway_discovery.py
 tests/test_device_gateway_oauth.py
+tests/test_device_gateway_persistence.py
 tests/test_device_gateway_schema.py
 tests/test_evolution_daemon.py
 tests/test_evolution_exact_diff.py
@@ -2713,6 +2713,7 @@ tools/device_gateway.py
 tools/device_gateway_discovery.py
 tools/device_gateway_oauth.py
 tools/device_gateway_requirements.txt
+tools/device_gateway_state.py
 tools/evolution/daemon.py
 tools/evolution/exact_diff.py
 tools/evolution/model_request.py
