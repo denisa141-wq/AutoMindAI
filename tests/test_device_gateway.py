@@ -25,11 +25,13 @@ class FakeVerifier:
 
 
 class FakeWebSocket:
-    def __init__(self, device_id, token, incoming=(), scheme="wss"):
+    def __init__(self, device_id, token, incoming=(), scheme="wss", origin=None):
         self.headers = {
             "authorization": f"Bearer {token}",
             "x-automindai-device": device_id,
         }
+        if origin is not None:
+            self.headers["origin"] = origin
         self.scope = {"scheme": scheme}
         self.incoming = list(incoming)
         self.sent = []
@@ -204,6 +206,33 @@ class DeviceGatewayTests(unittest.TestCase):
             self.assertEqual("delivered", source.sent[-1]["status"])
             self.assertEqual(2, source.sent[-1]["next_sequence"])
             self.assertEqual("gateway.message", target.sent[0]["type"])
+        asyncio.run(run())
+
+    def test_rejects_unlisted_browser_origin_before_authentication(self):
+        async def run():
+            source = FakeWebSocket("android-primary", "a" * 32, origin="https://evil.example")
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            verifier = FakeVerifier({"a" * 32: principal("android-primary")})
+            await gateway.handle_device_socket(
+                source, verifier, hub, gateway.ConnectionLimiter(4),
+                frozenset({"https://trusted.example"})
+            )
+            self.assertEqual((1008, "websocket origin is not allowed"), source.closed)
+            self.assertFalse(source.accepted)
+            self.assertEqual([], source.sent)
+        asyncio.run(run())
+
+    def test_accepts_exact_allowlisted_browser_origin(self):
+        async def run():
+            source = FakeWebSocket("android-primary", "a" * 32, origin="https://trusted.example")
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            verifier = FakeVerifier({"a" * 32: principal("android-primary")})
+            await gateway.handle_device_socket(
+                source, verifier, hub, gateway.ConnectionLimiter(4),
+                frozenset({"https://trusted.example"})
+            )
+            self.assertTrue(source.accepted)
+            self.assertEqual("gateway.session.ready", source.sent[0]["type"])
         asyncio.run(run())
 
     def test_connection_handler_fails_closed_without_tls_or_pairing(self):
