@@ -1707,8 +1707,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun toggleBackgroundVoice() {
-        output.text = "Фоновый голосовой режим временно отключён: его отдельный сервис ещё не переведён на общий локальный Qwen3 runtime. Основной голосовой разговор в открытом приложении использует локальную модель и локальное распознавание."
-        return
         if (foregroundMicHandoffPending) {
             output.text = "Ожидаю завершения переключения микрофона."
             return
