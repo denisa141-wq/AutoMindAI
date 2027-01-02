@@ -5,6 +5,8 @@ import json
 import math
 import numbers
 
+DPO_MAX_LENGTH = 1024
+
 
 def _finite_positive_number(value, name, maximum=None):
     if isinstance(value, bool) or not isinstance(value, numbers.Real):
@@ -80,6 +82,7 @@ def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen3-0.
     config = DPOConfig(output_dir=str(output_dir), beta=beta, per_device_train_batch_size=1,
         gradient_accumulation_steps=4, num_train_epochs=epochs, learning_rate=lr,
         logging_steps=5, save_strategy="no", report_to="none", remove_unused_columns=False,
+        max_length=DPO_MAX_LENGTH, truncation_mode="keep_start",
         **_device_precision_options(torch))
     trainer = DPOTrainer(model=model, args=config, train_dataset=dataset, **tokenizer_arg)
     result = trainer.train()

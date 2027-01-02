@@ -1,4 +1,6 @@
 """Response-only holdout evaluation for baseline and candidate adapters."""
+
+from training_engine.trainers.dpo_trainer import DPO_MAX_LENGTH
 def prepare_supervised_tokens(tokenizer, row: dict, max_length: int = 512) -> dict:
     """Tokenize one SFT example and mask instruction/user tokens from the loss."""
     if not isinstance(row, dict):
@@ -87,7 +89,7 @@ def evaluate(base_model_id: str, adapter_path: str | None, eval_rows: list[dict]
         raise ValueError("holdout set contains no usable supervised responses")
     return sum(losses) / len(losses)
 
-def prepare_preference_tokens(tokenizer, row: dict, max_length: int = 512) -> dict:
+def prepare_preference_tokens(tokenizer, row: dict, max_length: int = DPO_MAX_LENGTH) -> dict:
     """Tokenize a DPO prompt and both responses using the trainer's boundary rule."""
     if not isinstance(row, dict):
         raise ValueError("holdout rows must be DPO objects")
@@ -123,7 +125,7 @@ def prepare_preference_tokens(tokenizer, row: dict, max_length: int = 512) -> di
 
 
 def evaluate_preferences(base_model_id: str, adapter_path: str | None, eval_rows: list[dict],
-                         beta: float = 0.1, max_length: int = 512) -> dict:
+                         beta: float = 0.1, max_length: int = DPO_MAX_LENGTH) -> dict:
     """Measure DPO pairwise preference loss/accuracy on an independent holdout set."""
     import math
     import torch

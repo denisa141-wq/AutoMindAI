@@ -72,3 +72,18 @@ def test_dpo_holdout_rejects_missing_or_identical_preferences():
         prepare_preference_tokens(PlainTokenizer(), {
             "prompt": "question", "chosen": "same", "rejected": "same"
         })
+
+
+def test_dpo_holdout_supports_prompts_longer_than_512_tokens():
+    from training_engine.eval.evaluator import prepare_preference_tokens
+    from training_engine.trainers.dpo_trainer import DPO_MAX_LENGTH
+
+    prompt = " ".join(["context"] * 600)
+    prepared = prepare_preference_tokens(PlainTokenizer(), {
+        "prompt": prompt, "chosen": "good answer", "rejected": "bad answer",
+    })
+
+    assert DPO_MAX_LENGTH == 1024
+    assert len(prepared["prompt_ids"]) > 512
+    assert len(prepared["prompt_ids"]) + len(prepared["chosen_ids"]) <= DPO_MAX_LENGTH
+    assert len(prepared["prompt_ids"]) + len(prepared["rejected_ids"]) <= DPO_MAX_LENGTH
