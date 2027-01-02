@@ -38,7 +38,7 @@
 | AM-030 | GitHub | Перенести PR #574 поверх актуального main после merge #570 | P0 | Готова | PR #574 merged | Main merge commit a2f530b2666c4a1965429a54680ccceff326542a |
 | AM-031 | Android | Повторить чистую сборку avatar PR на объединённой ветке | P0 | Готово и merged; combined instrumentation pending | main / PR #574 merged | 230/230 JUnit, Gradle build/APK/AndroidTest APK, native ABI, lint 0 errors; AVD PackageManager hang during final install rerun; base PR #570 instrumentation 10/10 |
 
-| AM-034 | Tests | Обновить устаревшие source contracts после PR #615 | P0 | PR #619 открыт; GitHub checks queued | fix/python-contracts-after-pr615-main81c3-20270102 | Root Python 949 passed, 128 subtests; 57 focused contracts passed; 10 files changed |
+| AM-034 | Tests | Обновить устаревшие source contracts после PR #615 | P0 | PR #619 открыт; GitHub checks queued | fix/python-contracts-after-pr615-main81c3-20270102 | Root Python 949 passed, 128 subtests in 46.46 s; 57 focused contracts passed; fake curl fixture prevents model download; 11 files changed |
 
 | AM-035 | DevAgent | Синхронизировать server worktree с GitHub main через подтверждённый Git transport | P1 | Заблокировано: HTTPS credential отсутствует, SSH host key не подтверждён | AutoMindAI-DevAgent | Local main 7e2f036 preserved in backup branch; remote main c1c75e has Ubuntu/Windows CI green; local CTest 26/26; no stale commit pushed |
 

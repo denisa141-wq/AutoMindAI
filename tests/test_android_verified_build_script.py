@@ -110,6 +110,30 @@ fi
 """,
         encoding="utf-8",
     )
+    (fake_bin / "curl").write_text(
+        """#!/usr/bin/env bash
+set -euo pipefail
+output=""
+while [[ "$#" -gt 0 ]]; do
+  case "$1" in
+    --output|-o)
+      output="$2"
+      shift 2
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+if [[ -z "$output" ]]; then
+  echo "fake curl expected --output" >&2
+  exit 2
+fi
+mkdir -p "$(dirname "$output")"
+truncate -s 639446688 "$output"
+""",
+        encoding="utf-8",
+    )
     for tool in fake_bin.iterdir():
         tool.chmod(0o755)
 
