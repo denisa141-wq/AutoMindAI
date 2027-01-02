@@ -117,3 +117,101 @@ def test_tts_inference_is_serialized():
 
     assert not errors
     assert state["maximum"] == 1
+
+
+
+def _fake_tts_modules(monkeypatch, captured):
+    import sys
+    import types
+
+    torch = types.ModuleType("torch")
+    torch.bfloat16 = "bf16"
+    torch.cuda = SimpleNamespace(
+        is_available=lambda: True,
+        get_device_capability=lambda _device: (8, 0),
+    )
+    qwen_tts = types.ModuleType("qwen_tts")
+
+    class FakeQwen3TTSModel:
+        @classmethod
+        def from_pretrained(cls, model, **kwargs):
+            captured["model"] = model
+            captured["kwargs"] = kwargs
+            return object()
+
+    qwen_tts.Qwen3TTSModel = FakeQwen3TTSModel
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "qwen_tts", qwen_tts)
+
+
+def test_tts_uses_default_attention_when_flash_attention_is_unavailable(monkeypatch):
+    import app.engines as engines_module
+
+    captured = {}
+    _fake_tts_modules(monkeypatch, captured)
+    monkeypatch.setattr(engines_module, "_flash_attention_available", lambda *_args: False)
+    settings = SimpleNamespace(
+        tts_device_map="cuda:0", tts_dtype="bfloat16", allow_cpu_tts=False,
+        tts_model="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    )
+
+    assert SpeechEngines(settings).tts() is not None
+    assert captured["model"] == settings.tts_model
+    assert captured["kwargs"] == {"device_map": "cuda:0", "dtype": "bf16"}
+
+
+def test_tts_enables_flash_attention_when_available(monkeypatch):
+    import app.engines as engines_module
+
+    captured = {}
+    _fake_tts_modules(monkeypatch, captured)
+    monkeypatch.setattr(engines_module, "_flash_attention_available", lambda *_args: True)
+    settings = SimpleNamespace(
+        tts_device_map="cuda:0", tts_dtype="bfloat16", allow_cpu_tts=False,
+        tts_model="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    )
+
+    assert SpeechEngines(settings).tts() is not None
+    assert captured["kwargs"]["attn_implementation"] == "flash_attention_2"
+
+
+def test_flash_attention_is_disabled_on_pre_ampere_cuda(monkeypatch):
+    import app.engines as engines_module
+    import types
+
+    torch = types.SimpleNamespace(cuda=types.SimpleNamespace(
+        is_available=lambda: True,
+        get_device_capability=lambda _device: (7, 5),
+    ))
+    assert not engines_module._flash_attention_available(torch, "cuda:0")
+
+
+def test_flash_attention_is_disabled_when_cuda_is_unavailable():
+    import app.engines as engines_module
+    import types
+
+    torch = types.SimpleNamespace(cuda=types.SimpleNamespace(
+        is_available=lambda: False,
+        get_device_capability=lambda _device: (_ for _ in ()).throw(AssertionError("must not probe a missing GPU")),
+    ))
+    assert not engines_module._flash_attention_available(torch, "cuda:0")
+
+
+def test_flash_attention_import_failure_uses_default_backend(monkeypatch):
+    import builtins
+    import app.engines as engines_module
+    import types
+
+    real_import = builtins.__import__
+
+    def fail_flash_attention(name, *args, **kwargs):
+        if name == "flash_attn":
+            raise ImportError("extension is not installed")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fail_flash_attention)
+    torch = types.SimpleNamespace(cuda=types.SimpleNamespace(
+        is_available=lambda: True,
+        get_device_capability=lambda _device: (8, 0),
+    ))
+    assert not engines_module._flash_attention_available(torch, "cuda:0")
