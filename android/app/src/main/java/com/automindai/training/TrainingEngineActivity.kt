@@ -148,6 +148,7 @@ class TrainingEngineActivity : Activity() {
             text = "QLoRA (требуется CUDA и bitsandbytes на сервере)"
             setTextColor(primary)
             isEnabled = false
+            setOnCheckedChangeListener { _, _ -> updateTrainingButtonState() }
             contentRoot.addView(this)
         }
         startButton = button("Запустить обучение") { submitTraining() }
@@ -244,13 +245,17 @@ class TrainingEngineActivity : Activity() {
             return
         }
         val mode = selectedMode()
-        val ready = if (mode == "dpo") healthInfo.optBoolean("dpo_cpu_training_enabled")
-                    else healthInfo.optBoolean("cpu_training_enabled")
-        val datasetReady = selectedDataset()?.type == mode
         useQlora.isEnabled = mode == "sft" && healthInfo.optBoolean("qlora_enabled")
-        if (!useQlora.isEnabled) useQlora.isChecked = false
-        val precisionReady = !useQlora.isChecked || (mode == "sft" && healthInfo.optBoolean("qlora_enabled"))
-        startButton.isEnabled = ready && datasetReady && precisionReady
+        if (!useQlora.isEnabled && useQlora.isChecked) useQlora.isChecked = false
+        val ready = TrainingEngineEndpointPolicy.canStartTraining(
+            mode = mode,
+            cpuTrainingEnabled = healthInfo.optBoolean("cpu_training_enabled"),
+            dpoCpuTrainingEnabled = healthInfo.optBoolean("dpo_cpu_training_enabled"),
+            qloraEnabled = healthInfo.optBoolean("qlora_enabled"),
+            useQlora = useQlora.isChecked,
+        )
+        val datasetReady = selectedDataset()?.type == mode
+        startButton.isEnabled = ready && datasetReady
     }
 
     private fun refreshGateway() {
