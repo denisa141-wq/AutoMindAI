@@ -80,7 +80,7 @@
 
 ## Обновление 2027-01-02 — текущий аудит PR #619/#621
 
-- AM-006: PR #621 синхронизирован с актуальной веткой PR #619 и latest main; Android unit tests 279/279 и root Python 950 + 128 subtests прошли. Полная APK/lint проверка завершается; GitHub CI ещё ожидает runners.
+- AM-006: PR #621 синхронизирован с актуальной веткой PR #619 и latest main; Android unit tests 279/279 и root Python 951 + 128 subtests прошли. Полная APK/lint проверка завершается; GitHub CI ещё ожидает runners.
 - AM-007/008: явный центральный взгляд теперь не подавляется ambient gaze; PR #620 main fix интегрирован в ветки #619/#621. Физический Filament/GPU тест остаётся pending.
 - AM-001: локальный debug APK без GGUF — только validation artifact. Полноценный offline APK должен включать pinned Qwen3 model и пройти signature/zipalign/device checks; не публиковать неполный APK как production.
 - AM-017: PR #619/#621 mergeable после синхронизации веток; merge только после зелёных обязательных CI. PR #622 нужно обновить с main 4a76cf9 перед merge.

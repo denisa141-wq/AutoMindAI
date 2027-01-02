@@ -53,3 +53,14 @@ def test_apk_embeds_full_source_revision_and_does_not_register_before_revalidati
     assert builder.index("PUBLISH_SHA=") < builder.index("BUILD_TICKET_JSON=")
     assert "find " in builder  # stale output cleanup only
     assert 'find "$ROOT"' not in builder
+
+
+def test_bundled_qwen_workflow_runs_when_pr_is_retargeted_to_main():
+    workflow = (ROOT / ".github/workflows/android-model-bundle-pr.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "types: [opened, synchronize, reopened, edited]" in workflow
+    assert "github.event.changes.base.ref != null" in workflow
+    assert "branches: [main]" in workflow
+    assert "639446688" in workflow
+    assert "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031" in workflow

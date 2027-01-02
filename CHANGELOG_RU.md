@@ -1,12 +1,19 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — исправлен запуск полного Qwen APK при retarget PR
+
+- GitHub Actions по умолчанию запускает pull_request workflow на opened/synchronize/reopened; событие retarget PR приходит как edited. В `.github/workflows/android-model-bundle-pr.yml` добавлен edited trigger с фильтром только для изменения base ref, чтобы не запускать скачивание 639-МБ модели при изменении title/body.
+- Добавлен regression contract для model-bundle trigger. Workflow publication tests: 5/5; полный root Python suite: 951 passed, 128 subtests.
+- После push изменения workflow ожидается отдельный GitHub job `Android bundled Qwen APK verification`; он должен скачать pinned GGUF (639,446,688 bytes, SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`) и проверить payload внутри APK.
+- Официальная документация GitHub Actions: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows.
+
 ## 2027-01-02 — Android integrated build: 279 tests, APK validation and TTS audit
 
 - На интегрированной ветке PR #621 + PR #619 + main 4a76cf9: Android JUnit 279/279, 0 failures/errors/skipped; Kotlin/Java compile, assembleDebug, lintDebug и CMake arm64-v8a/x86_64 — BUILD SUCCESSFUL.
 - Debug APK: 35,243,514 bytes; SHA-256 `f5eef9c005fb6d932b4555a8e3d2c87260f2e7ff81662d7e4134146ccf404ab8`; zipalign OK; APK Signature Scheme v2 verified. Version 0.4.1+7df988fed8d0, versionCode 1761.
 - APK не содержит GGUF/Qwen model, поэтому это только validation artifact, не полноценный local-first APK и не production release. Полная упаковка pinned Qwen3 model остаётся обязательной проверкой.
 - Android lint: 44 SARIF findings без error-level; основные категории — локализация строк, unused resources, deprecated APIs и подсказки обновления Filament.
-- Root Python suite: 950 passed, 128 subtests. FILE_MANIFEST current, git diff --check passed.
+- Root Python suite: 951 passed, 128 subtests. FILE_MANIFEST current, git diff --check passed.
 - PR #621 current head: cc496f8372bafee435ac2d93e5cc2505dffcbb71, base PR #619 head ea79c47; mergeable. Новые GitHub CI/Qt/instrumentation checks для этого head queued/pending на момент записи.
 - Физический Android, Filament GPU, audio E2E и полный model-bundled APK остаются непроверенными.
 

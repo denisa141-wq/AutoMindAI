@@ -10,6 +10,8 @@ on:
       - "tools/build_android_verified.sh"
       - ".github/workflows/android-model-bundle-pr.yml"
   pull_request:
+    # Retargeting a PR to main is an edited event, not synchronize.
+    types: [opened, synchronize, reopened, edited]
     branches: [main]
     paths:
       - "android/app/build.gradle.kts"
@@ -27,6 +29,8 @@ concurrency:
 
 jobs:
   verify-bundled-model:
+    # Do not download/build the 639 MB model for title/body edits; do run when the base ref changes.
+    if: ${{ github.event.action != 'edited' || github.event.changes.base.ref != null }}
     name: Build APK and verify embedded Qwen3 payload
     runs-on: ubuntu-24.04
     timeout-minutes: 90
