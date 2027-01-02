@@ -1,5 +1,15 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — синхронизация PR #619/#621 с актуальным main и TTS feedback
+
+- PR #619 синхронизирован с main `4a76cf9`; в merge commit включено исправление explicit centre gaze из PR #620, чтобы ambient micro-saccades не нарушали намеренный eye contact.
+- PR #621 синхронизирован с актуальным PR #619 head `ea79c47`; его base/head mergeable. Сохранены отмена stale Qwen3-TTS запросов, bounded queue, отмена активных OkHttp calls и удаление неиспользуемого foreground gateway client.
+- Добавлена локализованная обратная связь: MainActivity использует `voice_tts_not_ready`, background service показывает `qwen3_tts_unavailable` и выполняет Android TTS fallback.
+- Полный Python suite интегрированной ветки: 950 passed, 128 subtests. Android unit suite: 279/279, 0 failures/errors/skipped. `FILE_MANIFEST` current, `git diff --check` passed.
+- Полная локальная assembleDebug/lintDebug проверка интегрированной ветки выполняется; debug APK без Qwen GGUF не является полноценным автономным APK. Проверка полного APK с pinned model и физического Android остаётся обязательной.
+- Git inventory: 82 worktrees, 154 local branches, 103 remote-tracking branches, 0 prunable. Никакие чужие worktrees/branches не удалялись.
+- Официальные технические ссылки: Android TextToSpeech API (асинхронный speak и utterance callbacks), WorkManager persistent background work, Qwen3-0.6B-GGUF model card (Apache-2.0, Q8_0).
+
 ## 2027-01-02 — повторная инвентаризация GitHub/Termalin после PR #620
 
 - Актуальный GitHub `main`: `4a76cf9a8248e098e82b07188bde7567779a9960`; PR #615, #618 и #620 merged.

@@ -1,18 +1,23 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после синхронизации main и аудита PR.
+Обновлено: 2027-01-02 после синхронизации PR #619/#621 и повторного аудита.
 
 ## Актуальное состояние — 2027-01-02
 
-- GitHub main: `4a76cf9a8248e098e82b07188bde7567779a9960` (squash merge PR #620). Серверная копия `/mnt/data/AutoMindAI` находится на ветке PR #623, head `3e5f25611341da2a806d8b185dae202ca4faa7cb` (merge latest main into paper-trading branch); исходный `main` не переключался и не перезаписывался.
-- PR #615, #618 и #620 merged. Открытые PR: #619 (Python source-contract refresh), #621 (Qwen3 TTS cancellation/backpressure, stacked on #619), #622 (DevAgent documentation refresh), #623 (paper risk approval expiry).
-- PR #620 merged после успешных AutoMindAI CI, Qt build и Android instrumentation. PR #619: прежняя ревизия прошла AutoMindAI CI и Qt; новая ревизия с обновлёнными проектными документами ожидает повторного CI. PR #621 ожидает завершения PR #619 и актуализации base.
-- Предыдущий main 8bc289b (до merge PR #620): серверная проверка `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug` завершилась BUILD SUCCESSFUL; 276 Android unit tests passed; CMake arm64-v8a и x86_64 собраны. Debug APK SHA-256: 3e20a62d70826ff064e870e2b0f06a2e88caedc4e17cf0d4f9cd91a369d4af4f. Это debug validation APK, не production release.
-- На PR #619 root Python suite: 949 passed, 128 subtests; 57 focused Android/CI contracts passed. FILE_MANIFEST current. На сервере CTest: 105/105 passed.
-- PR #623: добавлен `valid_until_ms` для бумажного риск-одобрения; симуляция отклоняет заявку после истечения свежести исходной котировки или заявки. Rust Agent Quality run #17 — PASS; Qt build — выполняется; AutoMindAI CI run #5748 отменён при конкурирующих запусках, это не результат падения тестов. Серверная среда не содержит Rust toolchain, поэтому локальный `cargo test` не заявляется.
-- Git-инвентаризация репозитория `/home/admin/workspace/AutoMindAI-main-84017f3`: 76 worktree, 145 локальных веток, 101 remote-tracking ветка, 0 prunable. Никакие worktree, ветки или unreachable objects не удалялись; `git prune/gc` не запускались.
-- Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
-- Server integration worktree `integration/server-reconciliation-20270102` (HEAD `4e65898`) отстаёт от GitHub main на 33 коммита, но его три уникальных изменения уже присутствуют в main; cherry-pick на актуальную main подтвердил отсутствие новых изменений. Отдельный DevAgent clone `7e2f036` прошёл CMake/CTest 26/26, но его три локальных коммита слабее/устарели относительно GitHub main `c1c75e6`; они сохранены, не отправлялись.
+- GitHub main: `4a76cf9a8248e098e82b07188bde7567779a9960` (PR #620 merged). Серверный основной checkout `/mnt/data/AutoMindAI` находится на отдельной ветке PR #623; чистый detached main worktree: `/mnt/data/builds/automindai-main-4a76cf9-20270102`, совпадает с GitHub main.
+- PR #619: head `ea79c47a81e946c1f973582ba3215bbcf5f1d9e2`, base main `4a76cf9`; содержит исправления Python source-contract tests, фикстуру для model download тестов и обновлённую инвентаризацию. Последний AutoMindAI CI/Qt/instrumentation ещё выполняется/ожидает runners.
+- PR #621: head `da4700c6c6e46b5ffe6162036454f833b0b7b1eb`, stacked на PR #619 head `ea79c47`, mergeable. Включает отмену устаревших Qwen3-TTS запросов, bounded queue (1 running + 1 pending), отмену активных OkHttp calls, localized TTS fallback status и notification при сбое Qwen3-TTS. Удалён неиспользуемый foreground gateway client. CI для обновлённого head выполняется/ожидает runners.
+- PR #622 (DevAgent docs, head `f615827`) основан на старой main `8bc289b`; Qt, server gateway, avatar contract и MHR audit checks прошли, общий CI ещё выполняется. Перед merge требуется синхронизация base с актуальным main.
+- PR #623 (paper risk approval expiry, head `3e5f256`): Rust Agent Quality и Qt checks прошли; AutoMindAI CI ожидает runner. Это отдельное направление paper trading, не автомобильная диагностика.
+- PR #624 (Python training static analysis, head `404e926`): Training Engine Contract и Qt checks прошли; AutoMindAI CI выполняется.
+- Интегрированная локальная ветка PR #621 + PR #619 + latest main прошла полный Python suite: **950 passed, 128 subtests**. FILE_MANIFEST current; `git diff --check` passed.
+- Android на той же интегрированной ветке: **279/279 unit tests**, 0 failures/errors/skipped. Kotlin/Java compile успешны. Отдельная задача `:app:assembleDebug :app:lintDebug` выполняется; после завершения проверить APK, lint findings и native ABI.
+- Исправлена несовместимость старой avatar ветки: явный нулевой взгляд (eye contact) теперь имеет отдельный флаг `gazeExplicit`, поэтому ambient micro-saccades не двигают глаза при сохранении намеренного взгляда. Проверка 279 Android tests включает этот сценарий.
+- Debug APK без встроенной GGUF-модели (35 MB) является только validation artifact, не полноценной автономной сборкой. Не выдавать его за готовый local-first APK. Штатный verified build script использует pinned Qwen3-0.6B Q8_0 model; CI/полная APK проверка с моделью ещё требуется. Модельный card Qwen указывает Apache-2.0 license и Q8_0 quantization.
+- Android TTS fallback теперь использует локализованный ресурс `voice_tts_not_ready`; background Qwen3-TTS failure отображает `qwen3_tts_unavailable` и переключается на Android TTS. Android TextToSpeech API асинхронен: завершение/ошибка synthesis проверяются через utterance progress callbacks.
+- Инвентаризация Git: **82 worktree, 154 локальные ветки, 103 remote-tracking ветки, 0 prunable**. Никакие worktree/ветки не удалялись; `git worktree prune --dry-run` не выявил кандидатов. Основной checkout и параллельные ветки сохранены.
+- DevAgent standalone clone и server reconciliation worktrees сохранены; их локальные commits не перезаписывались. На Termalin нет подтверждённых production systemd units/containers для AutoMindAI services; это dev environment.
+- Физическая проверка Filament/GPU, microphone/STT/TTS E2E, screen-off/interruption и visual eye symmetry на физическом Android остаются pending. Emulator instrumentation не заменяет проверку реального устройства.
 
 ## Историческое интеграционное состояние — 2027-01-02
 
