@@ -1,6 +1,6 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-02 после merge PR #615 (main a432d50). Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02 после DevAgent validation (main 8bc289b). Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
@@ -14,7 +14,7 @@
 | AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Natural gaze и first-idle timer merged; physical GPU pending | main / PR #615 merged | Android emulator instrumentation success; local Gradle build and ABI arm64/x86_64 pass; physical device/GPU visual validation required |
 | AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | PR #574 | PCM RMS envelope связан с playback и jaw/2D mouth; phoneme/viseme alignment и физический audio E2E ещё не реализованы |
 | AM-010 | Avatar | Проверить Bevy preview и общий state contract | P1 | Открыта | main | Bevy preview остаётся отдельным экспериментальным экраном |
-| AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main | P1 | Открыта | AutoMindAI-DevAgent | CMake/CTest 26/26 passed; local HEAD 7e2f036, GitHub main 009d58; требуется safe ancestry/content comparison |
+| AM-011 | DevAgent | Поддерживать parity standalone и embedded DevAgent без копирования расходящихся файлов | P1 | В работе | AutoMindAI + AutoMindAI-DevAgent / PR #100 merged | Standalone main `c1c75e6`, PR #100 merged, C++ CI run 53175640033 success; API/tree parity требует отдельной сверки; local private clone недоступен без credentials |
 | AM-012 | DevAgent | Продолжить read-only Rust Evolution audit pipeline | P1 | Открыта | Issue #54 | Source mutation gated до trust/QA/approval |
 | AM-013 | Speech | Развернуть Speech Gateway и проверить live STT/TTS | P1 | Заблокирована | — | Unit suite 9/9; service и model runtime не развёрнуты |
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
@@ -37,6 +37,7 @@
 
 | AM-030 | GitHub | Перенести PR #574 поверх актуального main после merge #570 | P0 | Готова | PR #574 merged | Main merge commit a2f530b2666c4a1965429a54680ccceff326542a |
 | AM-031 | Android | Повторить чистую сборку avatar PR на объединённой ветке | P0 | Готово и merged; combined instrumentation pending | main / PR #574 merged | 230/230 JUnit, Gradle build/APK/AndroidTest APK, native ABI, lint 0 errors; AVD PackageManager hang during final install rerun; base PR #570 instrumentation 10/10 |
+| AM-034 | DevAgent | Проверить embedded local-model proposal/candidate/Build-Test pipeline и уточнить sandbox release gates | P1 | Локальная проверка готова; production gates открыты | main `8bc289b` | CMake Release + local LLM PASS; CTest 30 PASS / 1 Landlock-only SKIP; ChrootSeccomp Build/Test positive path PASS under root; production helper/systemd and read-only GitHub adapter not implemented |
 
 ## Правила ведения
 

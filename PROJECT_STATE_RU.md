@@ -1,10 +1,10 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после merge PR #615 и синхронизации Termalin.
+Обновлено: 2027-01-02 после проверки DevAgent; актуальная проверенная GitHub main — `8bc289b75aa372b07212275d0246d29554f9b91a`.
 
 ## Актуальное состояние — 2027-01-02
 
-- GitHub main и серверный main синхронизированы на commit a432d50ba4f58a900db6ae4ab5da83b758249a90 (merge PR #615 поверх be1cd201).
+- Актуальная GitHub main: `8bc289b75aa372b07212275d0246d29554f9b91a` (после PR #615 и последующих avatar/Android изменений). Termalin checkout `/mnt/data/AutoMindAI` fast-forward-синхронизирован с этим SHA; чистая основная worktree не изменялась.
 - PR #615 merged: единая детерминированная ambient gaze policy для Android 2D Canvas и 3D Filament MHR; явный gaze имеет приоритет; первый пакет activity idle корректно запускает 3D timer.
 - Дубли закрыты как superseded: PR #614 (CI signing fallback), #616 и #617 (дубли avatar gaze).
 - Android emulator instrumentation для PR #615: success. Qt build: Ubuntu и Windows success. Основной AutoMindAI CI run 53334385746 на момент обновления не завершён: Android Rust preview job in progress, несколько jobs в очереди; повторно проверить после завершения.
@@ -28,7 +28,7 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: a432d50ba4f58a900db6ae4ab5da83b758249a90; PR #570, #574, #577, #611 и #615 merged.
+- Текущий main: `8bc289b75aa372b07212275d0246d29554f9b91a`; PR #570, #574, #577, #611, #612, #613 и #615 merged.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
@@ -118,11 +118,12 @@
 
 ## DevAgent
 
-- GitHub DevAgent main: последний проверенный commit `009d58c030d7c174cbc8d7dab34b10d5bad65a20`; C++ CI run 545 — success.
-- Локальный checkout на Termalin: HEAD `7e2f036`; branch показывает 3 commits ahead относительно stale origin/main. Актуальный GitHub main — `009d58c030d7c174cbc8d7dab34b10d5bad65a20`; ancestry/content comparison требуется до переноса.
-- Локальная CMake build прошла, CTest 26/26 passed.
-- Не переносить локальные commits целиком без сравнения с текущим GitHub main.
-- Issue #54 описывает безопасный read-only Rust Evolution audit; source mutation остаётся gated.
+- Embedded DevAgent в `denisa141-wq/AutoMindAI`: актуальная проверенная база `main` — `8bc289b75aa372b07212275d0246d29554f9b91a`.
+- На точном embedded `main` выполнена чистая CMake Release configure/build с `AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM=ON`: PASS. CTest: 31 тест зарегистрирован, 30 PASS, 1 SKIP; пропущен только Landlock-only executor test, поскольку ядро Termalin 5.10 возвращает `ENOSYS` для `landlock_create_ruleset`.
+- Дополнительно подготовлен root-owned immutable GCC 11.4 x86_64 chroot toolchain; положительный `automindai_build_test_engine_tests` через ChrootSeccomp прошёл. Это root-run validation, не подтверждение запуска fallback из непривилегированного systemd unit.
+- Standalone `denisa141-wq/AutoMindAI-DevAgent`: PR #100 (local-model proposal/candidate verification integration) merged; push workflow C++ CI run `53175640033` завершился success на commit `c1c75e6516046f865b2cd1c94b178012dda8708d`.
+- Embedded и standalone остаются разными реализациями; каталоги не синхронизировать копированием. В текущем Termalin окружении нет аутентифицированного Git remote для private standalone (`git ls-remote` запросил credentials), поэтому локальная сборка standalone не выполнялась.
+- Оставшиеся gates: узкий read-only GitHub adapter, безопасный привилегированный helper для production ChrootSeccomp/systemd, Windows Service lifecycle и длительный fault/soak test. Source mutation и merge остаются отдельными approval-gated действиями.
 
 ## Termalin и сохранность
 
