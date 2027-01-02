@@ -128,6 +128,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var avatarActivityState: String = "idle"
     private var avatarSpeechEnvelopeAvailable: Boolean = false
     private var avatarSpeechMouthOpen: Float = 0f
+    private var avatarSpeechViseme: String = "rest"
     private var qwenStatusView: TextView? = null
     private var qwenDownloadButton: Button? = null
     private var fasterWhisperButton: Button? = null
@@ -266,7 +267,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val activeAvatarTurn = AtomicReference<String?>(null)
     private val pendingAvatarTurn = AtomicReference<String?>(null)
     private val voiceOutput = VoiceOutput(object : VoiceOutput.Listener {
+        override fun onTextRange(fragment: String) {
+            updateAvatarSpeechViseme(fragment)
+        }
+
         override fun onUtteranceStarted(utterance: VoiceOutput.UtteranceStart) {
+            avatarSpeechViseme = "rest"
             // A new TTS generation interrupts any previous avatar speech turn.
             activeAvatarTurn.getAndSet(null)?.let {
                 avatarRelay.sendSpeechEnded(it)
@@ -1108,6 +1114,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         // A new user turn pauses microphone capture until the assistant finishes speaking.
+        avatarSpeechViseme = "rest"
         if (voiceConversationEnabled) {
             voiceConversationAwaitingReply = true
             mainHandler.removeCallbacks(voiceConversationRestart)
@@ -1287,7 +1294,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             mouthOpen = if (activity == "speaking" && avatarSpeechEnvelopeAvailable) {
                 avatarSpeechMouthOpen
             } else 0f,
-            speechEnvelopeAvailable = activity == "speaking" && avatarSpeechEnvelopeAvailable
+            speechEnvelopeAvailable = activity == "speaking" && avatarSpeechEnvelopeAvailable,
+            viseme = if (activity == "speaking" && !avatarSpeechEnvelopeAvailable) {
+                avatarSpeechViseme
+            } else "rest"
         )
 
     /** Refreshes local 2D/3D views only; audio-rate updates must not flood the relay. */
@@ -1300,6 +1310,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun setAvatarSpeechEnvelopeAvailable(available: Boolean) {
         avatarSpeechEnvelopeAvailable = available
         if (!available) avatarSpeechMouthOpen = 0f
+        else avatarSpeechViseme = "rest"
         refreshAvatarFacePresentation()
         if (avatarActivityState == "speaking") {
             avatarPresentationStatus?.text = if (available) {
@@ -1308,6 +1319,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 "Аватар: приблизительная анимация речи; источник PCM-амплитуды недоступен"
             }
         }
+    }
+
+    /** Apply the latest Android TTS text range as a coarse local viseme hint. */
+    private fun updateAvatarSpeechViseme(fragment: String) {
+        if (avatarSpeechEnvelopeAvailable) return
+        avatarSpeechViseme = RussianTextVisemeMapper.fromTextRange(fragment)
+        if (avatarActivityState == "speaking") refreshAvatarFacePresentation()
     }
 
     private fun updateAvatarSpeechAmplitude(value: Float) {
@@ -1322,14 +1340,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (safeActivity != "speaking") {
             avatarSpeechEnvelopeAvailable = false
             avatarSpeechMouthOpen = 0f
+            avatarSpeechViseme = "rest"
         }
         refreshAvatarFacePresentation()
         val mode = if (activeAvatar3D) "3D MHR" else avatar2DModeName()
         avatarPresentationStatus?.text = when (safeActivity) {
-            "speaking" -> if (avatarSpeechEnvelopeAvailable) {
-                "$mode: движение рта по PCM-аудио; без точной фонемной синхронизации"
-            } else {
-                "$mode: приблизительная анимация рта; аудио-envelope недоступен"
+            "speaking" -> when {
+                avatarSpeechEnvelopeAvailable ->
+                    "$mode: движение рта по PCM-аудио; без точной фонемной синхронизации"
+                avatarSpeechViseme != "rest" ->
+                    "$mode: приблизительные viseme по текстовым диапазонам Android TTS"
+                else -> "$mode: приблизительная анимация рта; аудио-envelope недоступен"
             }
             "listening" -> "$mode • слушаю"
             "thinking" -> "$mode • анализирую запрос"
@@ -2058,6 +2079,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
+        avatarSpeechViseme = "rest"
         if (text.isBlank()) {
             onVoiceAssistantPlaybackFinished()
             return
