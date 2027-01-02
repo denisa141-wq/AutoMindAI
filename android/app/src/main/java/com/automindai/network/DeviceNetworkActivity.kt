@@ -78,21 +78,21 @@ class DeviceNetworkActivity : Activity() {
             "wss://host:port/device-gateway/ws", uri = true
         )
         orchestratorId = field(
-            root, "Device ID основного Gateway", "orchestrator_id", "например, devagent-main"
+            root, "Gateway Node ID основного узла", "orchestrator_id", "например, devagent-main"
         )
         peerEndpoint = field(
             root, "WSS прямого узла (резерв)", "peer_endpoint",
             "wss://host:port/device-gateway/ws", uri = true
         )
         peerId = field(
-            root, "Device ID прямого узла", "peer_id", "например, desktop-peer"
+            root, "Gateway Node ID прямого узла", "peer_id", "например, desktop-peer"
         )
         relayEndpoint = field(
             root, "WSS резервного relay", "relay_endpoint",
             "wss://host:port/device-gateway/ws", uri = true
         )
         relayId = field(
-            root, "Device ID relay", DeviceFederationRuntime.KEY_RELAY_ID,
+            root, "Gateway Node ID relay", DeviceFederationRuntime.KEY_RELAY_ID,
             "например, relay-eu"
         )
         targetDeviceId = field(
@@ -101,7 +101,7 @@ class DeviceNetworkActivity : Activity() {
         )
         text(root, "Токен будет отправлен только на введённые WSS-адреса. Указывайте только доверенные Gateway.", 12f, false)
         tokenInput = EditText(this).apply {
-            hint = "Токен pairing, выданный доверенным Gateway"
+            hint = "Bearer token от доверенного identity provider"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setTextColor(0xffffffff.toInt())
             setHintTextColor(0xff91a0b2.toInt())
