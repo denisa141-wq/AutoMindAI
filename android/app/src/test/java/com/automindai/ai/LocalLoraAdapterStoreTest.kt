@@ -86,6 +86,44 @@ class LocalLoraAdapterStoreTest {
     }
 
     @Test
+    fun failedNativeActivationCanRestoreTheLastKnownGoodAdapter() {
+        val root = Files.createTempDirectory("automindai-lora-previous").toFile()
+        val store = LocalLoraAdapterStore(root)
+        val originalBytes = payload()
+        val replacementBytes = payload() + byteArrayOf(2)
+        val original = descriptor(originalBytes)
+        val replacement = descriptor(replacementBytes, "v20270102_120001_deadbeef")
+        try {
+            store.install(original, ByteArrayInputStream(originalBytes))
+            store.confirmActive()
+            store.install(replacement, ByteArrayInputStream(replacementBytes))
+            assertEquals(replacement.version, store.readActive()?.version)
+
+            val restored = store.rollbackActive()
+            assertEquals(original.version, restored?.version)
+            assertEquals(original.version, store.readActive()?.version)
+            assertFalse(File(root, "previous.json").exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun failedFirstActivationRollsBackToBaseModel() {
+        val root = Files.createTempDirectory("automindai-lora-first-failure").toFile()
+        val store = LocalLoraAdapterStore(root)
+        val bytes = payload()
+        try {
+            store.install(descriptor(bytes), ByteArrayInputStream(bytes))
+            assertNull(store.rollbackActive())
+            assertNull(store.readActive())
+            assertFalse(File(root, "previous.json").exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun ownerApprovedDeactivationClearsOnlyTheActivePointer() {
         val root = Files.createTempDirectory("automindai-lora-clear").toFile()
         val store = LocalLoraAdapterStore(root)

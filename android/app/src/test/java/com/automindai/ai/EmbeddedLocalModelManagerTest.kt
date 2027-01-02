@@ -18,8 +18,9 @@ class EmbeddedLocalModelManagerTest {
         var activeAdapter: File? = null
         var adapterLoads = 0
         var acceptAdapter = true
+        var rejectedAdapter: File? = null
         override fun loadLoraAdapter(file: File, scale: Float): Boolean {
-            if (!acceptAdapter) return false
+            if (!acceptAdapter || file.absoluteFile.normalize() == rejectedAdapter?.absoluteFile?.normalize()) return false
             adapterLoads++
             activeAdapter = file
             return true
@@ -156,6 +157,43 @@ class EmbeddedLocalModelManagerTest {
             base.delete()
             adapter.delete()
             directory.delete()
+        }
+    }
+
+    @Test
+    fun lazyNativeLoadFailureRestoresPreviousApprovedAdapterFromDisk() {
+        val appFiles = java.nio.file.Files.createTempDirectory("automindai-lora-app").toFile()
+        val models = File(appFiles, "models").apply { mkdirs() }
+        val base = File(models, QwenModelDownload.MODEL_FILE).apply { writeBytes(ByteArray(1024)) }
+        val store = LocalLoraAdapterStore(File(appFiles, "local-adapters"))
+        val originalBytes = byteArrayOf('G'.code.toByte(), 'G'.code.toByte(), 'U'.code.toByte(), 'F'.code.toByte(), 1)
+        val replacementBytes = originalBytes + byteArrayOf(2)
+        fun descriptor(bytes: ByteArray, version: String) = ActiveAdapterDescriptor(
+            version, java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
+                (it.toInt() and 0xff).toString(16).padStart(2, '0')
+            }, bytes.size.toLong(), "/models/Qwen3-0.6B", LocalLoraAdapterStore.DOWNLOAD_PATH
+        )
+        val original = descriptor(originalBytes, "v20270102_120000_deadbeef")
+        val replacement = descriptor(replacementBytes, "v20270102_120001_deadbeef")
+        val runtime = FakeRuntime()
+        try {
+            store.install(original, java.io.ByteArrayInputStream(originalBytes))
+            store.confirmActive()
+            val oldInstalled = store.readActive()!!
+            store.install(replacement, java.io.ByteArrayInputStream(replacementBytes))
+            runtime.rejectedAdapter = store.readActive()!!.file
+
+            val manager = EmbeddedLocalModelManager(base) { runtime }
+            manager.updateDeviceProfile(profile(), 4096L, 8)
+            assertEquals(true, manager.updateAdapter(store.readActive()!!.file))
+            assertNotNull(manager.generateOrNull("first local response"))
+
+            assertEquals(original.version, store.readActive()?.version)
+            assertEquals(oldInstalled.file, runtime.activeAdapter)
+            assertFalse(File(appFiles, "local-adapters/previous.json").exists())
+            manager.close()
+        } finally {
+            appFiles.deleteRecursively()
         }
     }
 

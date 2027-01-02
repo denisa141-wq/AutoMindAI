@@ -36,6 +36,10 @@ class EmbeddedLocalModelManager(
     private var logicalCpuCores: Int = 0
     private var adapterFile: File? = null
     private var adapterScale: Float = 1.0f
+    private val adapterStore: LocalLoraAdapterStore? = modelFile.parentFile
+        ?.takeIf { it.name == "models" }
+        ?.parentFile
+        ?.let { LocalLoraAdapterStore(File(it, "local-adapters")) }
     private var closed = false
 
     @Synchronized
@@ -97,7 +101,10 @@ class EmbeddedLocalModelManager(
         val currentAdapter = adapterFile
         val sameAdapter = currentAdapter?.absoluteFile?.normalize() == nextAdapter?.absoluteFile?.normalize() &&
             (nextAdapter == null || adapterScale == scale)
-        if (sameAdapter) return true
+        if (sameAdapter) {
+            if (nextAdapter == null || runtime != null) adapterStore?.confirmActive()
+            return true
+        }
         val activeRuntime = runtime
         if (activeRuntime != null) {
             val applied = if (nextAdapter == null) {
@@ -106,10 +113,32 @@ class EmbeddedLocalModelManager(
             } else {
                 activeRuntime.loadLoraAdapter(nextAdapter, scale)
             }
-            if (!applied) return false
+            if (!applied) {
+                // Native adapter replacement is transactional. Restore the last
+                // known-good selection on disk and in memory; if that adapter is
+                // also unusable, fail closed to the base model.
+                val previous = adapterStore?.rollbackActive()
+                if (previous != null && activeRuntime.loadLoraAdapter(previous.file, previous.scale)) {
+                    adapterFile = previous.file
+                    adapterScale = previous.scale
+                    return true
+                }
+                activeRuntime.unloadLoraAdapter()
+                adapterFile = null
+                adapterScale = 1.0f
+                if (adapterStore != null) {
+                    adapterStore.clearActive()
+                    adapterStore.confirmActive()
+                    return true
+                }
+                return false
+            }
         }
         adapterFile = nextAdapter
         adapterScale = if (nextAdapter == null) 1.0f else scale
+        // When runtime is lazy, leave the rollback pointer pending until the
+        // first native load confirms that the adapter is actually usable.
+        if (activeRuntime != null || nextAdapter == null) adapterStore?.confirmActive()
         return true
     }
 
@@ -136,7 +165,23 @@ class EmbeddedLocalModelManager(
                     )
                     val selectedAdapter = adapterFile
                     if (selectedAdapter != null && !candidate.loadLoraAdapter(selectedAdapter, adapterScale)) {
-                        throw IllegalStateException("Verified local LoRA adapter could not be applied to the base model.")
+                        val previous = adapterStore?.rollbackActive()
+                        if (previous != null && candidate.loadLoraAdapter(previous.file, previous.scale)) {
+                            adapterFile = previous.file
+                            adapterScale = previous.scale
+                        } else {
+                            candidate.unloadLoraAdapter()
+                            adapterFile = null
+                            adapterScale = 1.0f
+                            if (adapterStore != null) {
+                                adapterStore.clearActive()
+                                adapterStore.confirmActive()
+                            } else {
+                                throw IllegalStateException("Verified local LoRA adapter could not be applied to the base model.")
+                            }
+                        }
+                    } else if (selectedAdapter != null) {
+                        adapterStore?.confirmActive()
                     }
                     runtime = candidate
                     loadedPlan = candidatePlan

@@ -37,6 +37,7 @@ data class InstalledLoraAdapter(
  */
 class LocalLoraAdapterStore(private val root: File) {
     private val activePointer = File(root, "active.json")
+    private val previousPointer = File(root, "previous.json")
 
     fun isCurrent(descriptor: ActiveAdapterDescriptor): Boolean {
         val installed = readActive() ?: return false
@@ -107,6 +108,7 @@ class LocalLoraAdapterStore(private val root: File) {
             val installed = InstalledLoraAdapter(
                 descriptor.version, destination, descriptor.sha256, descriptor.baseModel, scale
             )
+            snapshotPreviousActiveIfNeeded()
             writeActivePointer(installed)
             return installed
         } finally {
@@ -145,7 +147,74 @@ class LocalLoraAdapterStore(private val root: File) {
     @Synchronized
     fun clearActive() {
         require(root.mkdirs() || root.isDirectory) { "Cannot create local adapter directory" }
-        writePointer(JSONObject().put("version", BASE_VERSION))
+        snapshotPreviousActiveIfNeeded()
+        writePointer(activePointer, JSONObject().put("version", BASE_VERSION))
+    }
+
+    /** Keep the previous selection until llama.cpp has successfully loaded the new adapter. */
+    @Synchronized
+    fun confirmActive() {
+        if (Files.isSymbolicLink(previousPointer.toPath())) {
+            require(previousPointer.delete()) { "Cannot remove unsafe previous adapter pointer" }
+        } else if (previousPointer.exists()) {
+            require(previousPointer.delete() || !previousPointer.exists()) {
+                "Cannot clear previous adapter pointer"
+            }
+        }
+    }
+
+    /**
+     * Restore the last known-good selection. A missing or invalid previous pointer
+     * resolves to the base model rather than leaving a failed adapter selected.
+     */
+    @Synchronized
+    fun rollbackActive(): InstalledLoraAdapter? {
+        require(root.mkdirs() || root.isDirectory) { "Cannot create local adapter directory" }
+        if (Files.isSymbolicLink(previousPointer.toPath())) {
+            require(previousPointer.delete()) { "Cannot remove unsafe previous adapter pointer" }
+            writePointer(activePointer, JSONObject().put("version", BASE_VERSION))
+            return null
+        }
+        if (!previousPointer.isFile) {
+            writePointer(activePointer, JSONObject().put("version", BASE_VERSION))
+            return null
+        }
+        val previous = runCatching {
+            require(previousPointer.length() <= MAX_POINTER_BYTES)
+            JSONObject(previousPointer.readText(Charsets.UTF_8))
+        }.getOrElse {
+            writePointer(activePointer, JSONObject().put("version", BASE_VERSION))
+            confirmActive()
+            return null
+        }
+        writePointer(activePointer, previous)
+        confirmActive()
+        val restored = readActive()
+        if (previous.optString("version") != BASE_VERSION && restored == null) {
+            writePointer(activePointer, JSONObject().put("version", BASE_VERSION))
+            return null
+        }
+        return restored
+    }
+
+    /** Snapshot the old pointer once; do not overwrite it during an unconfirmed update. */
+    private fun snapshotPreviousActiveIfNeeded() {
+        require(!Files.isSymbolicLink(previousPointer.toPath())) {
+            "Previous adapter pointer must not be a symlink"
+        }
+        if (previousPointer.exists()) return
+        val metadata = if (activePointer.exists() || Files.isSymbolicLink(activePointer.toPath())) {
+            require(!Files.isSymbolicLink(activePointer.toPath()) && activePointer.isFile) {
+                "Active adapter pointer is unsafe"
+            }
+            require(activePointer.length() <= MAX_POINTER_BYTES) {
+                "Active adapter pointer exceeds the size limit"
+            }
+            JSONObject(activePointer.readText(Charsets.UTF_8))
+        } else {
+            JSONObject().put("version", BASE_VERSION)
+        }
+        writePointer(previousPointer, metadata)
     }
 
     private fun validateDescriptor(descriptor: ActiveAdapterDescriptor) {
@@ -166,7 +235,7 @@ class LocalLoraAdapterStore(private val root: File) {
     }
 
     private fun writeActivePointer(adapter: InstalledLoraAdapter) {
-        writePointer(JSONObject()
+        writePointer(activePointer, JSONObject()
             .put("schema_version", 1)
             .put("version", adapter.version)
             .put("sha256", adapter.sha256)
@@ -176,15 +245,15 @@ class LocalLoraAdapterStore(private val root: File) {
         )
     }
 
-    private fun writePointer(metadata: JSONObject) {
-        val temporary = File(root, ".active.${UUID.randomUUID()}.tmp")
+    private fun writePointer(target: File, metadata: JSONObject) {
+        val temporary = File(root, ".${target.name}.${UUID.randomUUID()}.tmp")
         try {
             FileOutputStream(temporary).use { output ->
                 output.write(metadata.toString().toByteArray(Charsets.UTF_8))
                 output.flush()
                 output.fd.sync()
             }
-            moveAtomically(temporary, activePointer, replace = true)
+            moveAtomically(temporary, target, replace = true)
         } finally {
             temporary.delete()
         }
@@ -237,6 +306,7 @@ class LocalLoraAdapterStore(private val root: File) {
         const val DOWNLOAD_PATH = "/registry/active/adapter.gguf"
         const val BASE_VERSION = "base"
         const val MAX_ADAPTER_BYTES = 1024L * 1024L * 1024L
+        private const val MAX_POINTER_BYTES = 64L * 1024L
         private val VERSION = Regex("v\\d{8}_\\d{6}_[a-f0-9]{8}")
         private val SHA256 = Regex("[a-f0-9]{64}")
     }
