@@ -331,7 +331,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // then switch the runtime to Qwen3 after the verified install is committed.
         if (!QwenModelDownload.isInstalled(this)) {
             runCatching { modelLifecycleExecutor.execute {
-                val installed = QwenModelDownload.installBundledAsset(applicationContext)
+                QwenModelDownload.installBundledAsset(applicationContext)
                 mainHandler.post {
                     if (!isFinishing && !isDestroyed) {
                         // refreshQwenDownloadStatus updates the existing manager on its
