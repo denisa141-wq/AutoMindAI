@@ -2,7 +2,7 @@
 
 - В PR #621 добавлен `actions/upload-artifact@v4` после успешной проверки APK identity, signature, zipalign и встроенной Qwen GGUF.
 - В artifact включены `app-debug.apk`, `BUILD-INFO.txt` (source SHA, version, byte sizes, hashes, checks) и `SHA256SUMS`; retention 7 дней, compression-level 0, отсутствие файлов приводит к ошибке.
-- Regression contract tests: 9/9 passed; YAML parse, FILE_MANIFEST и git diff --check passed. GitHub rerun на head `7bc074d` ещё ожидает полного завершения.
+- Regression contract tests: 9/9 passed; расширенный Android/build workflow subset 16/16 passed; exact-head root pytest 955 passed, 128 subtests; YAML parse, FILE_MANIFEST и git diff --check passed. GitHub rerun на head `7bc074d` ещё ожидает полного завершения.
 
 ## 2027-01-02 — локальная Android сборка текущего GitHub head
 

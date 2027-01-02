@@ -9,7 +9,7 @@
 - PR #623 merged в main коммитом `32c0ea8a176b393566093b530c0694d68c54041c`. Добавляет срок действия одобрения paper orders и отклоняет просроченную симуляцию. Только Paper Trading; live execution не добавлен.
 - PR #624 merged в main коммитом `d0315901cd44964f3dbbb30933eed22cb636b7f9`. После merge на новом Termalin host создана отдельная чистая worktree `/mnt/data/automindai-main-d031-20270102`; После PR #630 worktree fast-forward обновлена до `020230cf08b15080fe346d17695f67103f0db662`; tree SHA совпадает с GitHub main (`05f73d8ce67b6ebf60cb3442f7cc8315d2e4ac3c`). `FILE_MANIFEST.txt` current; Training Engine tests 100 passed; Speech Gateway tests 14 passed; Ruff F checks passed; compileall и git diff --check passed.
 - PR #622 — документация DevAgent — уже merged. PR #619, #625 и #626 закрыты без merge; их тестовые и Android изменения были консолидированы в PR #621. PR #627 и #628 закрыты как дубли PR #621.
-- PR #630 merged в main коммитом `020230cf08b15080fe346d17695f67103f0db662`. FlashAttention 2 — необязательная оптимизация; при отсутствии/ошибке импорта используется стандартный PyTorch attention. Speech Gateway tests 11/11; AutoMindAI CI, Qt, PostgreSQL, Linux ASan/UBSan, Windows checks прошли.
+- PR #630 merged в main коммитом `020230cf08b15080fe346d17695f67103f0db662`. FlashAttention 2 — необязательная оптимизация и включается только на CUDA compute capability 8.x/9.x (Ampere/Ada/Hopper); при отсутствии CUDA, неподдерживаемой архитектуре, ошибке capability probe или импорта используется стандартный PyTorch attention. Speech Gateway tests 14/14; Ruff, compileall, manifest и diff-check прошли; GitHub CI PR #630 зелёный.
 - Device Gateway PR #631 (OAuth2 introspection) открыт и stacked на PR #621 base commit `c61d1f2`; Qt CI выявил Python interpreter mismatch: install-qt-action переключал PATH на Python 3.15 после установки httpx. PR #631 фиксирует CMake Python3_EXECUTABLE на Python 3.12 с установленными зависимостями; добавлен regression contract, локально 16 tests + 5 subtests passed. GitHub CI head ожидает runners.
 - Device Gateway PR #632 (SQLite anti-replay persistence) открыт, но branch base устарел и GitHub показывает mergeable=false; его Qt run до фикса завершался из-за отсутствующего httpx в выбранном Python. PR #633 (Gateway handshake identity, Origin allowlist и frame limit) stacked поверх #632; CI ожидает runners. Требуется выровнять stacked bases после merge #621/#631.
 - Production Device Gateway ещё не готов: внешний pairing/identity issuer и TLS cert/key не настроены; Android durable outbox, offline queue, E2E encryption, desktop peer clients и multi-install tests остаются отсутствующими.
@@ -24,7 +24,7 @@
 ## Приоритеты
 
 1. Дождаться зелёного полного CI PR #621 на актуальном head 7bc074d, включая повторную сборку full APK с Qwen GGUF и upload artifact; затем merge и server fast-forward.
-2. Добавить и проверить upload-artifact для full offline APK, SHA-256 и BUILD-INFO после завершения всех проверок.
+2. Дождаться full-bundle CI #67 PR #621, проверить наличие APK/BUILD-INFO/SHA256SUMS в GitHub artifacts и скачать файл; AM-035 закрывать только после проверки SHA-256.
 3. Завершить stacked Device Gateway PR #631/#632/#633: OAuth introspection, persistent anti-replay, handshake identity/origin validation; исправить CI/merge-base и только затем рассматривать production deployment.
 4. Развернуть Chat/Speech/Memory/Device Gateway с TLS, persistent storage, health checks и backup/restore.
 5. Провести физический Android E2E для локального чата, STT/TTS и 2D/3D аватаров.
