@@ -27,8 +27,8 @@ else:  # Running the gateway as a standalone tools/device_gateway.py module.
     from device_gateway_state import SQLiteDeviceGatewayStateStore
 
 PROTOCOL_VERSION = 1
-MAX_MESSAGE_BYTES = 256 * 1024
-MAX_PAYLOAD_BYTES = 240 * 1024
+MAX_MESSAGE_BYTES = 64 * 1024
+MAX_PAYLOAD_BYTES = 48 * 1024
 MAX_TTL_SECONDS = 24 * 60 * 60
 MAX_HOPS = 4
 MAX_DEDUP_ENTRIES = 65_536
@@ -263,7 +263,7 @@ def validate_envelope(envelope: object, principal: DevicePrincipal,
     except (TypeError, ValueError):
         return None, "payload is not JSON serializable"
     if not payload_bytes or len(payload_bytes) > MAX_PAYLOAD_BYTES:
-        return None, "payload exceeds 240 KiB"
+        return None, "payload exceeds 48 KiB"
     hops = envelope.get("hop_count")
     visited = envelope.get("visited_devices")
     if (isinstance(hops, bool) or not isinstance(hops, int) or not 0 <= hops <= MAX_HOPS or
