@@ -82,6 +82,27 @@ class DeviceFederationProtocolTest {
     }
 
     @Test
+    fun androidProtocolLimitsMatchDeviceGatewayServerFrameContract() {
+        assertEquals(48 * 1024, DeviceEnvelope.MAX_PAYLOAD_BYTES)
+        assertEquals(64 * 1024, DeviceFederationClient.MAX_MESSAGE_BYTES)
+
+        val allowed = JSONObject().put(
+            "data",
+            "x".repeat(DeviceEnvelope.MAX_PAYLOAD_BYTES - 32)
+        )
+        assertNull(DeviceEnvelope.validationError(message().copy(payload = allowed), 1500))
+
+        val oversized = JSONObject().put(
+            "data",
+            "x".repeat(DeviceEnvelope.MAX_PAYLOAD_BYTES)
+        )
+        assertEquals(
+            "Payload is empty or exceeds 48 KiB",
+            DeviceEnvelope.validationError(message().copy(payload = oversized), 1500)
+        )
+    }
+
+    @Test
     fun rejectsInvalidIdentityAndEncryptionMode() {
         assertTrue(DeviceEnvelope.validationError(message().copy(targetDeviceId = "bad/peer"), 1500) != null)
         assertTrue(DeviceEnvelope.validationError(message().copy(payloadEncryption = "none"), 1500) != null)
@@ -133,3 +154,4 @@ class DeviceFederationProtocolTest {
         assertTrue(GatewayRoutePlanner.orderedRoutes(routes, "device.presence").isEmpty())
     }
 }
+

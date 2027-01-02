@@ -52,9 +52,15 @@ class DeviceGatewaySchemaTests(unittest.TestCase):
         self.assertEqual(4, self.message["properties"]["hop_count"]["maximum"])
         self.assertEqual(5, self.message["properties"]["visited_devices"]["maxItems"])
         cpp = (ROOT / "src" / "sync" / "device_gateway_protocol.hpp").read_text()
-        kotlin = (ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "automindai" / "DeviceFederationProtocol.kt").read_text()
-        self.assertIn("240U * 1024U", cpp)
-        self.assertIn("240 * 1024", kotlin)
+        kotlin_root = ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "automindai"
+        kotlin = (kotlin_root / "DeviceFederationProtocol.kt").read_text()
+        android_client = (kotlin_root / "DeviceFederationClient.kt").read_text()
+        python_gateway = (ROOT / "tools" / "device_gateway.py").read_text()
+        self.assertIn("kDeviceGatewayMaxPayloadBytes = 48U * 1024U", cpp)
+        self.assertIn("MAX_PAYLOAD_BYTES = 48 * 1024", kotlin)
+        self.assertIn("MAX_MESSAGE_BYTES = 64 * 1024", android_client)
+        self.assertIn("MAX_PAYLOAD_BYTES = 48 * 1024", python_gateway)
+        self.assertIn("MAX_MESSAGE_BYTES = 64 * 1024", python_gateway)
 
     def test_session_contract_has_ready_message_and_protocol_version(self):
         ready = next(item for item in self.session["oneOf"]
@@ -69,3 +75,4 @@ class DeviceGatewaySchemaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

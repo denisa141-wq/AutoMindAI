@@ -50,7 +50,7 @@ internal data class DeviceEnvelope(
 
     companion object {
         const val PROTOCOL_VERSION = 1
-        const val MAX_PAYLOAD_BYTES = 240 * 1024
+        const val MAX_PAYLOAD_BYTES = 48 * 1024
         const val MAX_TTL_SECONDS = 24 * 60 * 60L
         const val MAX_HOPS = 4
         const val TRANSPORT_TLS_ENCRYPTION = "transport-tls-v1"
@@ -115,7 +115,7 @@ internal data class DeviceEnvelope(
                 message.expiresAtUnix - message.createdAtUnix > MAX_TTL_SECONDS) return "Invalid or expired message time window"
             if (message.sequence <= 0) return "Invalid message sequence"
             if (message.payload.toString().toByteArray(Charsets.UTF_8).size !in 2..MAX_PAYLOAD_BYTES) {
-                return "Payload is empty or exceeds 256 KiB"
+                return "Payload is empty or exceeds 48 KiB"
             }
             if (message.payloadEncryption != TRANSPORT_TLS_ENCRYPTION) {
                 return "Unsupported payload encryption mode"
@@ -164,3 +164,4 @@ internal object GatewayRoutePlanner {
         }.sortedWith(compareBy<GatewayRoute> { rank[it.role] ?: Int.MAX_VALUE }.thenBy { it.deviceId })
     }
 }
+

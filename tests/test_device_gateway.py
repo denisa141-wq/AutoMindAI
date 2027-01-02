@@ -95,6 +95,10 @@ def envelope(source="android-primary", target="desktop-pc", sequence=1, **overri
 
 
 class DeviceGatewayTests(unittest.TestCase):
+    def test_server_frame_and_payload_limits_match_protocol_contract(self):
+        self.assertEqual(64 * 1024, gateway.MAX_MESSAGE_BYTES)
+        self.assertEqual(48 * 1024, gateway.MAX_PAYLOAD_BYTES)
+
     def test_valid_envelope_and_rejects_untyped_or_escalated_operations(self):
         source = principal("android-primary")
         valid, error = gateway.validate_envelope(envelope(), source)
@@ -288,3 +292,4 @@ class DeviceGatewayTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
