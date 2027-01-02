@@ -120,9 +120,9 @@ internal class DeviceFederationClient(
                 }
                 when (json.optString("type")) {
                     "gateway.session.ready" -> {
-                        val valid = json.optInt("protocol", -1) == DeviceEnvelope.PROTOCOL_VERSION &&
-                            json.optString("device_id") == currentDevice &&
-                            AvatarRelayClient.isValidSessionId(json.optString("session_id"))
+                        val valid = DeviceGatewaySessionContract.isReady(
+                            json, currentDevice, candidate.deviceId
+                        )
                         if (!valid) {
                             failRoute(webSocket, "Device Gateway identity or protocol mismatch.")
                             return
