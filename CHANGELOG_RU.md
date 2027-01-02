@@ -136,3 +136,21 @@
 - Основной мобильный чат — strict local Qwen3 0.6B с локальной памятью, без сетевого fallback; STT — Android on-device SpeechRecognizer (API 31+) с офлайн-пакетом русского языка, сетевой fallback выключен. Background voice service остаётся gated до интеграции local Qwen runtime.
 - GitHub Actions на точном head при последней проверке queued/pending; PR #577 открыт, merge в main не выполнен. Финальный instrumentation и физический audio E2E не заявляются как пройденные.
 - Создана резервная копия всех git refs перед синхронизацией: `/mnt/data/automindai-backups/pre-sync-20270102.bundle`; SHA-256 `5ef84e2ac582bfc656529cecf9d669d2125558ec66e7775c3c778b39afe6c71c`.
+
+## 2027-01-02 — 2D/3D аватар: процедурные микросаккады взгляда
+
+- Добавлена единая AvatarPresentationPolicy для небольших детерминированных горизонтальных/вертикальных движений глаз в idle/listening/thinking.
+- 2D Expressive и Filament MHR используют одну политику; явное направление взгляда остаётся приоритетным.
+- Для Filament обновляются только проверенные MHR morph channels 14–21; во время речи/прерывания/error ambient gaze отключён.
+- Добавлены unit tests на границы, детерминизм, activity gate и explicit gaze override.
+- Исправлена инициализация activity timer в Filament: первое состояние idle теперь также запускает локальную шкалу времени.
+- 2D Expressive и Filament используют единые resolveGazeX/resolveGazeY; процедурный взгляд ограничен разрешёнными состояниями и не затрагивает речь/error.
+- Локальная проверка: 276 Android unit tests, 16 avatar contract checks и 11 Android build-contract tests прошли; lint без ошибок; debug APK собран, подпись v2 и zipalign проверены.
+
+## 2027-01-02 — аудит main и развитие Android 2D/3D avatar
+
+- GitHub main проверен: be1cd201ebd277483364a46107062aac1d3b6b3c; PR #577 и #611 merged; открытых PR нет. Termalin online, постоянные JDK 17 и Android SDK доступны.
+- Для точного main сохранён и проверен APK 0.4.1+be1cd201ebd2 (versionCode 1754), SHA-256 2a4dfafb72d91c49e86dad6e4bbd826db05965240294ebdc35de49905e8ebd6; 272 unit tests, lint passed, zipalign и signer fingerprint verified.
+- GitHub Actions run 53331713700 остановился на отсутствии repository secret AUTOMINDAI_ANDROID_SIGNING_JSON до Gradle. В локальной ветке добавлен optional-signing путь: debug validation продолжает работу, public release job пропускается без stable signer; malformed supplied secret по-прежнему приводит к ошибке.
+- В Android 2D/3D ветке feature/android-avatar-natural-gaze-fix-20270102 добавлены общий deterministic gaze resolver, приоритет явного gaze, безопасная инициализация activity timer и тесты. 276 Android unit tests passed; 27 focused Python contracts passed; YAML workflow parsed.
+- Полная clean Gradle APK/lint сборка на этой ветке ещё не подтверждена. Не публиковать APK и не сливать ветку до завершения сборки и проверки diff.

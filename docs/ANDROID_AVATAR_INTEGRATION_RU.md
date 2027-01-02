@@ -103,3 +103,22 @@ HTTP Upgrade:
 - Unit tests должны проверять сериализацию, границы emotion channels, токен, session id и TLS-only endpoint.
 - Gradle unit tests и APK сборка выполняются последовательно (--max-workers=1) на сервере с ограниченной RAM.
 - UE5.6 Editor Runtime, mobile UE packaging, физический Android runtime и end-to-end relay проверяются отдельно на соответствующем оборудовании/сервере.
+
+## Естественные микродвижения взгляда (2027-01-02)
+
+- Для 2D Expressive и Filament MHR добавлены одинаковые детерминированные микросаккады взгляда в нейтральных состояниях idle/listening/thinking.
+- Амплитуда ограничена ±0,13 по горизонтали и ±0,07 по вертикали; активные viseme/речь не получают искусственного движения глаз.
+- Явный gaze из общего AvatarPresentationState имеет приоритет и не перезаписывается процедурной анимацией.
+- Анимация не использует случайность, сеть или дополнительные потоки; расписание привязано к elapsed time и общему presentation state.
+- Проверяются границы, воспроизводимость, activity gate и приоритет явного направления взгляда.
+
+## Естественные микродвижения взгляда и CI (2027-01-02)
+
+- Общий AvatarPresentationPolicy вычисляет детерминированные небольшие saccades для idle/listening/thinking; explicit gaze всегда приоритетнее ambient motion.
+- Android 2D Canvas и Filament MHR используют один resolver; MHR gaze записывается только в проверенные парные каналы 14–21. Для речи, interrupted и error процедурное движение отключено.
+- В MhrAvatar3DView activity timer инициализируется при первом presentation packet, а не только при смене activity.
+- Android APK workflow должен разделять validation и public release: без AUTOMINDAI_ANDROID_SIGNING_JSON разрешена проверка debug APK с runner signing, но публикация GitHub Release пропускается. Если secret задан, он валидируется и стабильный signer обязателен.
+- Физическая проверка естественности взгляда, Filament GPU и полного voice E2E остаётся обязательной перед выпуском.
+
+- Filament запускает activityStartedNanos при первом setPresentationState, даже если начальное activity уже idle; это не оставляет процедурный gaze на нулевой фазе.
+- Общие resolveGazeX/resolveGazeY сначала сохраняют ненулевой валидный явный gaze, а иначе используют локальную детерминированную микродвижущую анимацию.

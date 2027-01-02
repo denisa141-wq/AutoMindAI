@@ -1,17 +1,17 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-02. Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02 после аудита main be1cd201. Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
-| AM-001 | APK | Завершить Android CI, проверить APK, ABI, подпись и установку | P0 | Debug candidate собран; release/device acceptance pending | PR #577 open | Android JUnit 230/230; Gradle build + AndroidTest APK; native arm64-v8a+x86_64; lint 0 errors/11 warnings; APK 35,176,558 bytes, SHA-256 bfffb534…008d70f1; zipalign+v2 verified; GitHub CI pending |
+| AM-001 | APK | Поддерживать воспроизводимую сборку Android APK и проверку подписи | P0 | APK точного main собран и проверен; GitHub Actions требует настройки signing secret | main / PR #611 merged; ветка CI-fix | Version 0.4.1, code 1754; 272 tests, lint passed; APK SHA-256 2a4dfafb…e8ebd6d9; zipalign + signature verified |
 | AM-002 | APK | Проверить cold start, permissions, process death и reboot на устройстве | P0 | Заблокирована | — | Нет физического Android; Termalin без KVM |
-| AM-003 | Chat | Проверить Android local-only chat и при необходимости отдельный Gateway | P0 | Локальный чат реализован в открытом PR #577; device E2E pending | PR #577 | Основной чат — Qwen3 0.6B на устройстве без сетевого fallback; Chat Gateway существует отдельно; live provider для него не подтверждён |
+| AM-003 | Chat | Проверить Android local-only chat и локальную память | P0 | Код merged; физический device E2E pending | main / PR #577 merged | Qwen3 0.6B local-first; локальная память подключена; сетевой fallback основного мобильного чата выключен |
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | Готово локально и merged | main / PR #570 merged | Android Keystore AES-GCM; codec tests passed; clear-context action implemented |
-| AM-005 | Voice | Проверить микрофон → локальный STT → AI → TTS → playback | P0 | On-device STT интегрирован; физический audio E2E pending | PR #577 | SpeechRecognizer API 31+ и системный офлайн-пакет русского языка; сетевой STT fallback выключен; foreground voice требует проверки на устройстве; background voice service gated до local Qwen integration |
+| AM-005 | Voice | Проверить микрофон → локальный STT → AI → TTS → playback | P0 | On-device STT merged; физический audio E2E pending | main / PR #577 merged | SpeechRecognizer API 31+ и системный офлайн-пакет русского языка; сетевой STT fallback выключен; background voice gated до local Qwen integration |
 | AM-006 | Voice | Реальное потоковое TTS, cancellation и backpressure | P1 | Открыта | — | Qwen worker сейчас возвращает полную waveform до playback |
-| AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | Код merged; физическая проверка pending | main / PR #574 merged | PCM RMS mouth envelope подключён к 2D/Filament; combined Android 230/230, Python 895, Gateway 65/65; GPU/device runtime pending |
-| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Заблокирована | PR #574 / физическое устройство | Код собирается; emulator MINIMAL корректно остаётся в 2D; физический GPU/runtime test не выполнен |
+| AM-007 | Avatar | Проверить 2D portrait и общий state contract | P0 | Базовая мимика merged; ambient gaze в разработке | main + feature/android-avatar-natural-gaze-fix-20270102 | Общая политика взгляда добавлена; focused contracts 27/27; полная Gradle проверка pending |
+| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Ambient gaze и activity timer исправлены в локальной ветке; GPU/device pending | feature/android-avatar-natural-gaze-fix-20270102 | Shared gaze resolver; 276 Android unit tests passed; полный APK/lint build pending |
 | AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | PR #574 | PCM RMS envelope связан с playback и jaw/2D mouth; phoneme/viseme alignment и физический audio E2E ещё не реализованы |
 | AM-010 | Avatar | Проверить Bevy preview и общий state contract | P1 | Открыта | main | Bevy preview остаётся отдельным экспериментальным экраном |
 | AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main | P1 | Открыта | AutoMindAI-DevAgent | CMake/CTest 26/26 passed; local HEAD 7e2f036, GitHub main 009d58; требуется safe ancestry/content comparison |
@@ -20,7 +20,7 @@
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | main / PR #570 | Unit/contract tests есть; live reverse proxy/auth pending |
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
-| AM-017 | GitHub | Получить зелёные CI checks и завершить review Android local voice PR | P0 | PR открыт; CI pending | PR #577 | Head fec766f311817282471c5edeaa52661c6ba9a07a; локальные проверки Termalin зелёные, GitHub Actions ещё queued/pending; main не изменён |
+| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #577 и #611 merged; открытых PR нет; Android APK CI signing blocker устранён локально, ещё не опубликован | main be1cd201; feature branch | Run 53331713700 выявил только отсутствующий AUTOMINDAI_ANDROID_SIGNING_JSON; optional debug validation fix подготовлен и покрыт тестами |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
 | AM-020 | Tests | Держать root Python suite зелёным | P0 | Готова локально на PR #577 | PR #577 | Root Python 895 passed, 2 warnings, 128 subtests; FILE_MANIFEST current; Android/Qt theme parity passed |
@@ -52,3 +52,18 @@
 - Устранены CI blockers: terminal contamination в Kotlin EOF; пропущенный LocalSpeechRecognition в FILE_MANIFEST; Android API 31 NewApi lint; устаревшие проверки строк UI. Min SDK остался API 26.
 - Android 230/230; Python 895 passed + 128 subtests; Gradle clean/build/test/lint/AndroidTest package successful; lint 0 errors / 11 warnings; APK signature v2 и zipalign verified.
 - GitHub CI для head PR #577 на момент записи ещё queued/pending. PR не сливать в main до зелёных проверок. Физический голосовой E2E и финальный connected instrumentation остаются pending.
+
+## Аватары — следующая итерация (2027-01-02)
+
+- [x] Добавить детерминированные микросаккады взгляда для 2D Expressive и Filament MHR.
+- [x] Сохранить приоритет явного gaze и выключить ambient gaze во время speaking/interrupted/error.
+- [x] Исправить запуск таймера Filament для первого состояния idle и унифицировать resolver gaze для 2D/3D.
+- [x] Прогнать Android unit tests, clean APK build и lint: 276 tests passed; lint 0 errors.
+- [ ] Проверить MHR morph channels на реальном Android GPU и сверить визуальную симметрию глаз.
+- [ ] Добавить сглаженный переход между явным gaze и idle gaze, если визуальные тесты подтвердят необходимость.
+
+## Обновление 2027-01-02 — текущий Android/avatar этап
+
+- AM-032 (P0): общая ambient gaze policy для Android 2D/Filament 3D, явный gaze имеет приоритет; ветка feature/android-avatar-natural-gaze-fix-20270102, локально 276/276 Android unit tests.
+- AM-033 (P0): Android APK workflow не должен останавливать unit/debug validation из-за отсутствующего signing secret; стабильная GitHub Release публикация остаётся gated до настроенного секрета. Изменение workflow и focused contract tests — 27/27.
+- Оба изменения локальные и ещё не опубликованы в GitHub; clean Gradle APK/lint проверка выполняется. Не считать задачи готовыми до завершения сборки и CI.

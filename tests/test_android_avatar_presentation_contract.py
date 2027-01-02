@@ -246,6 +246,9 @@ def test_android_mhr_frame_loop_stops_with_activity_and_resumes_model_upload():
     assert "stoppedActivityNeverSchedulesOrRunsFrames" in tests
     assert "activeActivityContinuesAsynchronousUploadBeforeModelIsReady" in tests
     assert "readyModelRendersOnlyWhenSelected" in tests
+    assert "activityStartedNanos == 0L" in filament
+    assert "AvatarPresentationPolicy.resolveGazeX" in filament
+    assert "AvatarPresentationPolicy.resolveGazeY" in filament
 
 
 def test_android_voice_conversation_recovers_when_tts_reports_an_error():
@@ -286,9 +289,12 @@ def test_android_2d_expressive_rig_uses_the_shared_face_packet():
     assert "drawExpressiveFace(canvas, elapsed)" in view
     assert "drawRigEye(canvas" in view
     assert "drawRigMouth(canvas" in view
-    assert "AvatarPortraitRigPolicy.blinkWeight" in view
+    assert "fun blinkWeight" in policy
+    assert "AvatarPortraitRigPolicy.eyeOpening" in view
     assert "AvatarPortraitRigPolicy.eyeOffsetX" in view
     assert "AvatarPortraitRigPolicy.eyeOffsetY" in view
+    assert "AvatarPresentationPolicy.resolveGazeX" in policy
+    assert "AvatarPresentationPolicy.resolveGazeY" in policy
     assert "AvatarPortraitRigPolicy.smile" in view
     assert "AvatarPortraitRigPolicy.frown" in view
     assert "AvatarPortraitRigPolicy.mouthOpen" in view

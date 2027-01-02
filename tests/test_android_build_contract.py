@@ -55,11 +55,15 @@ class AndroidBuildContractTests(unittest.TestCase):
         self.assertIn('getByName("release")', gradle)
         self.assertIn('signingConfig = signingConfigs.getByName("autoMindAiStable")', gradle)
 
-    def test_android_workflow_loads_signing_key_from_one_actions_secret(self):
+    def test_android_workflow_uses_stable_signing_when_configured_and_keeps_debug_ci_available(self):
         workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
         self.assertIn("Prepare persistent Android APK signing key", workflow)
+        self.assertIn("id: signing", workflow)
         self.assertIn("secrets.AUTOMINDAI_ANDROID_SIGNING_JSON", workflow)
+        self.assertIn('echo "stable_signing=false" >> "$GITHUB_OUTPUT"', workflow)
+        self.assertIn('echo "stable_signing=true" >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn("AUTOMINDAI_REQUIRE_STABLE_SIGNING", workflow)
+        self.assertIn("needs.build.outputs.stable_signing == 'true'", workflow)
         self.assertIn('Signer certificate SHA-256:', workflow)
 
     def test_api_37_minor_level_is_explicit(self):

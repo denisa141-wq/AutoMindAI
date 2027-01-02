@@ -1,10 +1,22 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после merge PR #570 и PR #574.
+Обновлено: 2027-01-02 после проверки GitHub main и Termalin.
 
-## Текущее интеграционное состояние — 2027-01-02
+## Актуальное состояние — проверка 2027-01-02
 
-- GitHub main: d2d59eceb1049f53217ebe484aa4b1ff1a506f88.
+- GitHub main: be1cd201ebd277483364a46107062aac1d3b6b3c (PR #611, стабилизация APK signing).
+- PR #577 (локальный Android voice и persistent memory) merged: 62dd08bec7f60ec9fa60ec646f9ff5f6054855fe.
+- PR #611 merged; текущая main ревизия be1cd201. Открытых PR: 0.
+- Termalin online: host dsw-613620-5895779bc7-7sjdf, Ubuntu 22.04, Singapore. Постоянные Android SDK и JDK 17 доступны в /mnt/workspace.
+- Проверенный APK для точного main: version 0.4.1+be1cd201ebd2, versionCode 1754, 647,439,578 bytes, SHA-256 2a4dfafb72d91c49e86dad6e4bbd826db05965240294ebdc35de49905e8ebd6. BUILD-INFO: 272 unit tests, lint passed, zipalign и APK signature verified; signer SHA-256 f125bfe8830ddcce75dbae38ed8f78170252c54b012b3787e17c309c058a4386. Копия APK сохранена в /mnt/workspace/AutoMindAI-builds/2027-01-02/.
+- GitHub Actions Android APK run 53331713700 завершился до Gradle build: отсутствует repository secret AUTOMINDAI_ANDROID_SIGNING_JSON. Это конфигурационный blocker публикации, а не ошибка компиляции. На локальной ветке подготовлено исправление: debug validation продолжает работать без секрета, а публичный Release пропускается до настройки стабильной подписи.
+- Текущая локальная ветка разработки: feature/android-avatar-natural-gaze-fix-20270102. В ней — общая детерминированная политика взгляда 2D/3D, приоритет явного gaze, исправление старта activity timer и тесты; изменения ещё не опубликованы в GitHub.
+- Android unit tests на ветке: 276 passed, 0 failures/errors/skipped. Focused Python contract tests после CI-изменения: 27 passed. Полная clean Gradle сборка с lint и APK находится на проверке; результат будет записан после завершения.
+- Физическое Android-устройство не подключено; GPU/Filament runtime, физический микрофон и полный STT/TTS E2E остаются непроверенными.
+
+## Историческое интеграционное состояние — 2027-01-02
+
+- GitHub main до последних PR: d2d59eceb1049f53217ebe484aa4b1ff1a506f88.
 - PR #570 merged: 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c. Он включает Android foreground voice service, Chat Gateway, encrypted chat history и исправление connected MainActivity smoke test.
 - PR #574 merged: a2f530b2666c4a1965429a54680ccceff326542a. В main подключён PCM/WAV RMS mouth envelope для Qwen3-TTS, 2D portrait и Filament MHR jaw shape_69.
 - Совместная локальная проверка на main: Android JUnit 230/230; clean Gradle unit/APK/lint/AndroidTest APK BUILD SUCCESSFUL; native CMake arm64-v8a и x86_64; lint 0 errors/154 warnings; Python 895 passed, 2 warnings, 128 subtests; Gateway 65/65.
@@ -15,7 +27,7 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: d2d59eceb1049f53217ebe484aa4b1ff1a506f88; PR #570 и PR #574 merged.
+- Текущий main: be1cd201ebd277483364a46107062aac1d3b6b3c; PR #570, #574, #577 и #611 merged.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
@@ -181,3 +193,22 @@
 - Debug APK: **35,176,558 bytes**, SHA-256 `bfffb534eee9963a06d8ea30b74a7f16ef361ff1caf83f60a4ca04dd008d70f1`; zipalign и APK Signature Scheme v2 verified. Это debug candidate, не release.
 - Android instrumentation APK упакован, но финальная версия PR #577 не прошла подтверждённый физический/эмуляторный instrumentation run. GitHub Actions на head `fec766f` при последней проверке оставались queued/pending; PR #577 открыт и merge не выполнялся.
 - Backup Git bundle перед синхронизацией: `/mnt/data/automindai-backups/pre-sync-20270102.bundle`, SHA-256 `5ef84e2ac582bfc656529cecf9d669d2125558ec66e7775c3c778b39afe6c71c`. Исходные checkout, резервные .bak-файлы и прочие ветки сохранены.
+
+## 2027-01-02 — Разработка 2D/3D аватаров: естественный взгляд
+
+- В отдельной ветке feature/android-avatar-natural-gaze-20270102 начата следующая итерация 2D/3D мимики.
+- Добавлена общая детерминированная политика микросаккад взгляда для idle/listening/thinking; explicit gaze и речь имеют приоритет.
+- 2D Expressive применяет смещение к обоим зрачкам; Filament MHR направляет те же значения в проверенные MHR eye morph channels 14–21.
+- Амплитуды ограничены ±0,13 X и ±0,07 Y; движения не используют random/network/thread.
+- Локальная сборка и unit tests для этой итерации ещё выполняются/ожидают проверки; физический GPU/runtime не заявляется как проверенный.
+
+
+## 2027-01-02 — Итог проверки естественного взгляда и Android APK pipeline
+
+- Ветка feature/android-avatar-natural-gaze-fix-20270102 основана на актуальном main (be1cd201ebd277483364a46107062aac1d3b6b3c).
+- Исправлен стартовый таймер активности Filament и унифицировано разрешение явного/процедурного gaze в 2D и 3D.
+- Android unit tests: 276 passed, 0 failures/errors/skipped. Avatar contract checks: 16 passed. Android build contract: 11 passed.
+- :app:clean :app:testDebugUnitTest :app:lintDebug :app:assembleDebug завершилось успешно. Lint: 49 предупреждений, 0 ошибок.
+- Debug APK: SHA-256 09701e9240c6a969c79e520d1535814e458ce8825d69c192c22572d52eccc8cd; apksigner v2 и zipalign проверены. APK подписан локальным Android Debug сертификатом, это validation build, не release.
+- Workflow Android APK обновлён: без AUTOMINDAI_ANDROID_SIGNING_JSON собирается validation-only APK и загружается как Actions artifact; публичная GitHub Release публикация пропускается. Секрет не обходится, стабильный release signing по-прежнему fail-closed.
+- Проверка на физическом Android GPU и визуальная оценка симметрии глаз остаются pending.
