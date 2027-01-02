@@ -143,6 +143,11 @@ class DatasetBuilder:
         return self._write(rows(), name)
 
 
+def consented_data_allowed() -> bool:
+    """Training on real, consented and rated conversations is an explicit opt-in."""
+    return os.environ.get("AUTOMINDAI_ALLOW_CONSENTED_DATA", "").strip().lower() in {"1", "true", "yes"}
+
+
 def validate_synthetic_manifest(dataset_path: Path, dataset_type="sft") -> dict:
     dataset_path = Path(dataset_path)
     sidecar = Path(str(dataset_path) + ".manifest.json")
@@ -154,7 +159,8 @@ def validate_synthetic_manifest(dataset_path: Path, dataset_type="sft") -> dict:
         raise ValueError("dataset manifest is unreadable") from exc
     if not isinstance(manifest, dict) or type(manifest.get("schema_version")) is not int or manifest.get("schema_version") != 1:
         raise ValueError("unsupported dataset manifest schema")
-    if manifest.get("classification") != "synthetic":
+    consented = manifest.get("classification") == "consented" and consented_data_allowed()
+    if manifest.get("classification") != "synthetic" and not consented:
         raise ValueError("only synthetic datasets are accepted by default")
     if dataset_type == "sft":
         stats = DatasetValidator.validate(dataset_path)["lines"]
@@ -169,6 +175,8 @@ def validate_synthetic_manifest(dataset_path: Path, dataset_type="sft") -> dict:
     if (manifest.get("dataset_type") != dataset_type or manifest.get("dataset_sha256") != digest or
             type(manifest.get("record_count")) is not int or manifest.get("record_count") != stats):
         raise ValueError("dataset manifest does not match dataset content")
+    if consented:
+        allowed_source = "automindai_consented_conversations"
     if manifest.get("source") != allowed_source:
         raise ValueError("dataset provenance is not allowlisted")
     return manifest

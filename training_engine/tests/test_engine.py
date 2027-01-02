@@ -569,15 +569,14 @@ def test_gateway_blocks_prompt_leakage_before_training(mode, monkeypatch, tmp_pa
     for directory in (datasets, jobs, output, registry):
         directory.mkdir(parents=True, exist_ok=True)
 
-    DatasetBuilder(datasets)._write([{
-        "conversation_id": "1" * 32,
-        "instruction": "system",
-        "input": "Explain the simulated sensor value.",
-        "output": "Held-out explanation.",
-    }], "eval.jsonl", classification="synthetic",
-        source="agent_lightning_trajectory_export")
-
     if mode == "sft":
+        DatasetBuilder(datasets)._write([{
+            "conversation_id": "1" * 32,
+            "instruction": "system",
+            "input": "Explain the simulated sensor value.",
+            "output": "Held-out explanation.",
+        }], "eval.jsonl", classification="synthetic",
+            source="agent_lightning_trajectory_export")
         source = DatasetBuilder(datasets)._write([{
             "conversation_id": "2" * 32,
             "instruction": "system",
@@ -586,6 +585,12 @@ def test_gateway_blocks_prompt_leakage_before_training(mode, monkeypatch, tmp_pa
         }], "train.jsonl", classification="synthetic",
             source="agent_lightning_trajectory_export")
     else:
+        DPOBuilder(datasets).build([{
+            "prompt": "Explain the simulated sensor value.",
+            "chosen": "Held-out bounded explanation.",
+            "rejected": "Held-out invented diagnosis.",
+        }], "eval_dpo.jsonl", classification="synthetic",
+            source="automindai_synthetic_dpo_factory")
         source = DPOBuilder(datasets).build([{
             "prompt": "Explain the simulated sensor value.",
             "chosen": "A bounded explanation.",
@@ -665,7 +670,7 @@ def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
         is_bf16_supported=lambda: False,
     ))
     assert _device_precision_options(cpu) == {
-        "use_cpu": True, "fp16": False, "bf16": False
+        "use_cpu": True, "fp16": False, "bf16": False, "dataloader_pin_memory": False
     }
 
     cuda_fp16 = SimpleNamespace(cuda=SimpleNamespace(
@@ -673,7 +678,7 @@ def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
         is_bf16_supported=lambda: False,
     ))
     assert _device_precision_options(cuda_fp16) == {
-        "use_cpu": False, "fp16": True, "bf16": False
+        "use_cpu": False, "fp16": True, "bf16": False, "dataloader_pin_memory": True
     }
 
     cuda_bf16 = SimpleNamespace(cuda=SimpleNamespace(
@@ -681,7 +686,7 @@ def test_dpo_device_precision_options_are_cpu_safe_and_cuda_aware():
         is_bf16_supported=lambda: True,
     ))
     assert _device_precision_options(cuda_bf16) == {
-        "use_cpu": False, "fp16": False, "bf16": True
+        "use_cpu": False, "fp16": False, "bf16": True, "dataloader_pin_memory": True
     }
 
 
@@ -753,3 +758,51 @@ def test_splitter_handles_thousands_of_duplicate_prompts_without_recursive_find(
                 duplicate_rows += 1
     assert duplicate_rows == duplicate_count
     assert len(duplicate_splits) == 1
+
+
+def test_dataset_listing_uses_manifest_type_not_filename(tmp_path, monkeypatch):
+    import training_engine.gateway.app as gateway
+    path = DPOBuilder(tmp_path).build(
+        [{"prompt": "synthetic DPO prompt", "chosen": "preferred", "rejected": "rejected"}],
+        "preferences.jsonl", classification="synthetic", source="automindai_synthetic_dpo_factory",
+    )
+    monkeypatch.setattr(gateway, "DATASETS", tmp_path)
+    # Holdout datasets must never be selectable as training input.
+    DPOBuilder(tmp_path).build(
+        [{"prompt": "holdout prompt", "chosen": "preferred", "rejected": "rejected"}],
+        "eval_dpo.jsonl", classification="synthetic", source="automindai_synthetic_dpo_factory",
+    )
+    payload = gateway.list_datasets()
+    assert len(payload["datasets"]) == 1
+    assert payload["datasets"][0]["name"] == "preferences.jsonl"
+    assert payload["datasets"][0]["dataset_type"] == "dpo"
+    assert payload["datasets"][0]["record_count"] == 1
+
+
+def test_dpo_leakage_check_compares_prompt_to_prompt(tmp_path):
+    from training_engine.data.leakage import assert_no_prompt_overlap
+    training = tmp_path / "train-dpo.jsonl"
+    training.write_text(json.dumps({
+        "prompt": "A synthetic DPO prompt", "chosen": "good", "rejected": "bad"
+    }) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="overlapping prompt"):
+        assert_no_prompt_overlap(
+            training,
+            [{"prompt": "a SYNTHETIC DPO prompt", "chosen": "different", "rejected": "other"}],
+            training_prompt_key="prompt",
+            holdout_prompt_key="prompt",
+        )
+
+
+def test_synthetic_dpo_fixtures_support_disjoint_train_and_holdout_ranges(tmp_path):
+    from training_engine.data.synthetic_import import build_synthetic_dpo_fixture
+    from training_engine.data.leakage import assert_no_prompt_overlap
+    train = build_synthetic_dpo_fixture(tmp_path, "dpo.jsonl", start_index=0)
+    holdout = build_synthetic_dpo_fixture(tmp_path, "eval_dpo.jsonl", start_index=10000)
+    rows = [json.loads(line) for line in holdout.read_text(encoding="utf-8").splitlines()]
+    result = assert_no_prompt_overlap(
+        train, rows, training_prompt_key="prompt", holdout_prompt_key="prompt"
+    )
+    assert result["overlapping_prompts"] == 0
+    assert DPOBuilder.validate(train) == 3
+    assert DPOBuilder.validate(holdout) == 3

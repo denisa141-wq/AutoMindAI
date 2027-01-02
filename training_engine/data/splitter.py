@@ -9,7 +9,7 @@ def split_jsonl(source: Path, output_dir: Path, train=0.8, validation=0.1, test=
     if any(not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0 for value in ratios):
         raise ValueError("split ratios must be finite positive numbers")
     if abs(sum(ratios) - 1.0) > 1e-9: raise ValueError("split ratios must sum to 1")
-    validate_synthetic_manifest(source, "sft")
+    source_manifest = validate_synthetic_manifest(source, "sft")
     # Keep both conversation groups and duplicate prompts together. A prompt
     # repeated in a different conversation must not land in another split.
     groups = {}
@@ -78,8 +78,8 @@ def split_jsonl(source: Path, output_dir: Path, train=0.8, validation=0.1, test=
         count = sum(len(grouped_rows[group_id]) for group_id in group_ids)
         sidecar = Path(str(path) + ".manifest.json")
         sidecar_temp = target / f".{sidecar.name}.{uuid.uuid4().hex}.tmp"
-        manifest = {"schema_version":1, "dataset_type":"sft", "classification":"synthetic",
-                    "source":"agent_lightning_trajectory_export",
+        manifest = {"schema_version":1, "dataset_type":"sft", "classification":source_manifest["classification"],
+                    "source":source_manifest["source"],
                     "dataset_sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
                     "record_count":count}
         with sidecar_temp.open("x", encoding="utf-8") as stream:

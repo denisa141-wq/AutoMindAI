@@ -19,14 +19,22 @@ def _finite_positive_number(value, name, maximum=None):
 
 
 def _device_precision_options(torch_module):
-    """Select explicit CPU/GPU and precision flags for Transformers 5 TrainingArguments."""
+    """Select explicit CPU/GPU, precision and pinned-memory flags for Transformers 5."""
     cuda_available = bool(torch_module.cuda.is_available())
     bf16_available = bool(cuda_available and torch_module.cuda.is_bf16_supported())
     return {
         "use_cpu": not cuda_available,
         "fp16": bool(cuda_available and not bf16_available),
         "bf16": bf16_available,
+        "dataloader_pin_memory": cuda_available,
     }
+
+
+def _ensure_prompt_completion_boundary(prompt: str) -> str:
+    """Keep BPE tokenization of a prompt stable when a completion is appended."""
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise ValueError("DPO prompt must be a non-empty string")
+    return prompt if prompt[-1].isspace() else prompt + "\n"
 
 
 def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5-0.5B-Instruct",
@@ -56,6 +64,12 @@ def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5-
     model = loader.apply_lora(model)
     before = {name: param.detach().cpu().clone() for name, param in model.named_parameters() if param.requires_grad}
     dataset = load_dataset("json", data_files=str(dataset_path), split="train")
+    # TRL tokenizes prompt and prompt+completion separately. A prompt ending
+    # directly before the first completion character can change its final BPE
+    # token; the trainer then drops a token from the completion boundary.
+    # Add a deterministic newline in memory without modifying the signed source
+    # dataset or its provenance manifest.
+    dataset = dataset.map(lambda row: {"prompt": _ensure_prompt_completion_boundary(row["prompt"])})
     parameters = inspect.signature(DPOTrainer.__init__).parameters
     tokenizer_arg = {"processing_class": tokenizer} if "processing_class" in parameters else (
         {"tokenizer": tokenizer} if "tokenizer" in parameters else None)

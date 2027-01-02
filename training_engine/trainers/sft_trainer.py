@@ -33,8 +33,8 @@ def train_lora(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5
     def tokenize(row):
         messages = [{"role":"system","content":row["instruction"]}, {"role":"user","content":row["input"]}, {"role":"assistant","content":row["output"]}]
         if getattr(tokenizer, "chat_template", None):
-            prompt_ids = tokenizer.apply_chat_template(messages[:-1], tokenize=True, add_generation_prompt=True)
-            full_ids = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=False)
+            prompt_ids = tokenizer.apply_chat_template(messages[:-1], tokenize=True, return_dict=False, add_generation_prompt=True)
+            full_ids = tokenizer.apply_chat_template(messages, tokenize=True, return_dict=False, add_generation_prompt=False)
         else:
             prompt = f"### Instruction:\n{row['instruction']}\n### Input:\n{row['input']}\n### Response:\n"
             full = prompt + row["output"] + (tokenizer.eos_token or "")
@@ -53,6 +53,7 @@ def train_lora(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5
         logging_steps=5, save_strategy="epoch", report_to="none",
         fp16=bool(torch.cuda.is_available() and not torch.cuda.is_bf16_supported()),
         bf16=bool(torch.cuda.is_available() and torch.cuda.is_bf16_supported()),
+        dataloader_pin_memory=bool(torch.cuda.is_available()),
         gradient_checkpointing=bool(use_qlora), remove_unused_columns=False)
     trainer = Trainer(model=model, args=args, train_dataset=tokenized,
         data_collator=DataCollatorForSeq2Seq(tokenizer=tokenizer, padding=True, label_pad_token_id=-100))

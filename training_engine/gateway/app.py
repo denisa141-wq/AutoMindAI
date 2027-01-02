@@ -1,7 +1,7 @@
 """Loopback-only FastAPI gateway for isolated SFT/DPO training."""
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-import base64, hashlib, hmac, importlib.util, ipaddress, json, logging, math, os, re, shutil, stat, time, uuid
+import base64, hashlib, hmac, importlib.util, ipaddress, json, logging, math, os, re, shutil, stat, threading, time, uuid
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
@@ -9,7 +9,8 @@ from starlette.responses import JSONResponse
 from filelock import FileLock, Timeout
 
 from training_engine.data.recorder import ConversationRecorder
-from training_engine.data.builder import DatasetValidator, validate_synthetic_manifest
+from training_engine.data.builder import DatasetValidator, consented_data_allowed, validate_synthetic_manifest
+from training_engine.data.curation import build_from_experience
 from training_engine.data.leakage import assert_no_prompt_overlap
 from training_engine.registry.checkpoint_manager import CheckpointManager
 
@@ -21,7 +22,26 @@ for directory in (EXPERIENCE, JOBS, DATASETS, OUTPUT, REGISTRY):
     directory.mkdir(parents=True, exist_ok=True)
 
 MAX_BODY = 1_048_576
-_TRAINING_LOCK = FileLock(str(JOBS / ".training.lock"), timeout=0, thread_local=False)
+class _ExclusiveLock:
+    """Non re-entrant: excludes other threads of this process and other processes."""
+    def __init__(self, path: str):
+        self._file = FileLock(path, timeout=0, thread_local=False)
+        self._guard = threading.Lock()
+
+    def acquire(self, timeout=0):
+        if not self._guard.acquire(blocking=False):
+            raise Timeout(self._file.lock_file)
+        try:
+            self._file.acquire(timeout=timeout)
+        except BaseException:
+            self._guard.release()
+            raise
+
+    def release(self):
+        self._file.release()
+        self._guard.release()
+
+_TRAINING_LOCK = _ExclusiveLock(str(JOBS / ".training.lock"))
 
 class RequestBodyLimitMiddleware:
     def __init__(self, app, max_body_bytes=MAX_BODY):
@@ -101,6 +121,7 @@ class TrainRequest(BaseModel):
     use_qlora: bool = False
     epochs: int = Field(default=1, ge=1, le=10)
     lr: float = Field(default=2e-4, gt=0, le=0.01, allow_inf_nan=False)
+    beta: float = Field(default=0.1, gt=0, le=2, allow_inf_nan=False)
     lora_r: int = Field(default=16, ge=1, le=256)
 
     @field_validator("base_model")
@@ -281,6 +302,47 @@ def record_edit(req: EditRequest):
         raise HTTPException(400, str(exc)) from exc
     return {"id":record_id}
 
+@app.post("/datasets/from-feedback")
+def datasets_from_feedback():
+    if not (_capture_enabled() and consented_data_allowed()):
+        raise HTTPException(403, "training on conversations is disabled by configuration")
+    try:
+        return build_from_experience(EXPERIENCE / "conversations", DATASETS)
+    except (OSError, ValueError, KeyError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+@app.get("/datasets")
+def list_datasets():
+    """List only datasets whose content and provenance sidecars validate."""
+    datasets = []
+    holdout_names = {"eval.jsonl", "eval_dpo.jsonl", "validation.jsonl", "test.jsonl"}
+    for path in sorted(DATASETS.glob("*.jsonl"), key=lambda item: item.name.casefold()):
+        if path.name.casefold() in holdout_names or path.stem.casefold().endswith(("_eval", "_validation", "_test")):
+            continue
+        sidecar = Path(str(path) + ".manifest.json")
+        if path.is_symlink() or not path.is_file() or sidecar.is_symlink() or not sidecar.is_file():
+            continue
+        try:
+            if sidecar.stat().st_size > 65536:
+                continue
+            sidecar_data = json.loads(sidecar.read_text(encoding="utf-8"))
+            dataset_type = sidecar_data.get("dataset_type") if isinstance(sidecar_data, dict) else None
+            if dataset_type not in {"sft", "dpo"}:
+                continue
+            manifest = validate_synthetic_manifest(path, dataset_type)
+        except (OSError, ValueError, json.JSONDecodeError):
+            continue
+        datasets.append({
+            "name": path.name,
+            "path": str(path.resolve()),
+            "dataset_type": manifest["dataset_type"],
+            "classification": manifest["classification"],
+            "record_count": manifest["record_count"],
+            "sha256": manifest["dataset_sha256"],
+        })
+    return {"datasets": datasets}
+
+
 @app.post("/train")
 def start_training(req: TrainRequest, background: BackgroundTasks):
     job_id = uuid.uuid4().hex[:16]
@@ -317,48 +379,77 @@ def _run_job(job_id: str, request: TrainRequest):
     state = {"job_id":job_id, "status":"running", "progress":0, "started_at":time.time()}
     try:
         _atomic_json(JOBS / f"{job_id}.json", state)
-        holdout_file = DATASETS / "eval.jsonl"
+        holdout_file = DATASETS / ("eval.jsonl" if request.mode == "sft" else "eval_dpo.jsonl")
         if holdout_file.is_symlink() or not holdout_file.is_file():
-            raise RuntimeError("independent synthetic datasets/eval.jsonl holdout is required; candidate registration is blocked")
-        validate_synthetic_manifest(holdout_file)
+            raise RuntimeError(f"independent {request.mode.upper()} holdout {holdout_file.name} is required; candidate registration is blocked")
+        validate_synthetic_manifest(holdout_file, request.mode)
         training_digest = hashlib.sha256(Path(request.dataset_path).read_bytes()).digest()
         holdout_bytes = holdout_file.read_bytes()
         holdout_digest = hashlib.sha256(holdout_bytes).hexdigest()
         if training_digest == bytes.fromhex(holdout_digest):
             raise RuntimeError("training and holdout datasets must be independent")
         holdout_rows = [json.loads(line) for line in holdout_bytes.decode("utf-8").splitlines() if line.strip()]
-        # Disjointness is prompt-level for both SFT and DPO. Comparing
-        # input/output pairs would miss the same question with a different answer.
+        prompt_key = "input" if request.mode == "sft" else "prompt"
         assert_no_prompt_overlap(
             Path(request.dataset_path),
             holdout_rows,
-            training_prompt_key="input" if request.mode == "sft" else "prompt",
+            training_prompt_key=prompt_key,
+            holdout_prompt_key=prompt_key,
         )
-        eval_rows = holdout_rows
         max_regression = float(os.environ.get("AUTOMINDAI_MAX_HOLDOUT_REGRESSION", "0.05"))
         if not math.isfinite(max_regression) or not 0 <= max_regression <= 1:
             raise RuntimeError("AUTOMINDAI_MAX_HOLDOUT_REGRESSION must be finite and between 0 and 1")
-        from training_engine.eval.evaluator import evaluate
-        baseline_loss = evaluate(request.base_model, None, eval_rows)
-        state.update({"progress":10, "status":"running"})
+
+        from training_engine.eval.evaluator import evaluate, evaluate_preferences
+        if request.mode == "sft":
+            baseline = {"loss": evaluate(request.base_model, None, holdout_rows)}
+        else:
+            baseline = evaluate_preferences(request.base_model, None, holdout_rows, beta=request.beta)
+        state.update({"progress":10, "status":"running", "baseline_metrics":baseline})
         _atomic_json(JOBS / f"{job_id}.json", state)
+
         if request.mode == "sft":
             from training_engine.trainers.sft_trainer import train_lora
             adapter = train_lora(request.dataset_path, str(OUTPUT / job_id), request.use_qlora,
                 request.base_model, request.epochs, request.lr, request.lora_r)
+            candidate = {"loss": evaluate(request.base_model, adapter, holdout_rows)}
         else:
             from training_engine.trainers.dpo_trainer import train_dpo
-            adapter = train_dpo(request.dataset_path, str(OUTPUT / job_id), request.use_qlora, request.base_model, epochs=request.epochs, lr=request.lr, lora_r=request.lora_r)
-        state.update({"progress":85, "status":"running"})
+            adapter = train_dpo(
+                request.dataset_path, str(OUTPUT / job_id), request.use_qlora,
+                request.base_model, beta=request.beta, epochs=request.epochs,
+                lr=request.lr, lora_r=request.lora_r,
+            )
+            candidate = evaluate_preferences(request.base_model, adapter, holdout_rows, beta=request.beta)
+
+        state.update({"progress":95, "status":"running", "candidate_metrics":candidate})
         _atomic_json(JOBS / f"{job_id}.json", state)
-        candidate_loss = evaluate(request.base_model, adapter, eval_rows)
-        if candidate_loss > baseline_loss + max_regression:
-            raise RuntimeError(f"candidate rejected by holdout gate: loss {baseline_loss:.6f} -> {candidate_loss:.6f}")
+        if candidate["loss"] > baseline["loss"] + max_regression:
+            raise RuntimeError(
+                f"candidate rejected by {request.mode.upper()} holdout gate: "
+                f"loss {baseline['loss']:.6f} -> {candidate['loss']:.6f}"
+            )
+        if request.mode == "dpo":
+            max_accuracy_regression = float(os.environ.get("AUTOMINDAI_MAX_DPO_ACCURACY_REGRESSION", "0"))
+            if not math.isfinite(max_accuracy_regression) or not 0 <= max_accuracy_regression <= 1:
+                raise RuntimeError("AUTOMINDAI_MAX_DPO_ACCURACY_REGRESSION must be finite and between 0 and 1")
+            if candidate["accuracy"] + max_accuracy_regression < baseline["accuracy"]:
+                raise RuntimeError(
+                    f"candidate rejected by DPO holdout accuracy gate: "
+                    f"accuracy {baseline['accuracy']:.3f} -> {candidate['accuracy']:.3f}"
+                )
+
         report_path = Path(adapter) / "training_verify.json"
         metrics = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {"mode":request.mode}
-        metrics.update({"holdout_loss_before":baseline_loss, "holdout_loss_after":candidate_loss,
-                        "holdout_sha256":holdout_digest, "holdout_rows":len(holdout_rows),
-                        "promotion_state":"candidate_pending_creator_approval"})
+        metrics.update({
+            "holdout_loss_before":baseline["loss"],
+            "holdout_loss_after":candidate["loss"],
+            "holdout_sha256":holdout_digest,
+            "holdout_rows":len(holdout_rows),
+            "holdout_metrics_before":baseline,
+            "holdout_metrics_after":candidate,
+            "promotion_state":"candidate_pending_creator_approval",
+        })
         version = CheckpointManager(REGISTRY).register(Path(adapter), metrics, request.base_model)
         state.update({"status":"done", "progress":100, "version":version, "candidate":True,
                       "holdout_passed":True, "finished_at":time.time()})
@@ -422,6 +513,19 @@ def activate(req: ApprovalRequest):
         raise
     except PermissionError as exc: raise HTTPException(403, str(exc)) from exc
     except ValueError as exc: raise HTTPException(404, str(exc)) from exc
+    except RuntimeError as exc: raise HTTPException(409, str(exc)) from exc
+
+
+@app.post("/registry/deactivate")
+def deactivate(req: ApprovalRequest):
+    if req.version != "base":
+        raise HTTPException(400, "deactivate applies only to version 'base'")
+    try:
+        _checkpoint_manager().deactivate(req.signature)
+        return {"active":None, "version":"base"}
+    except HTTPException:
+        raise
+    except PermissionError as exc: raise HTTPException(403, str(exc)) from exc
     except RuntimeError as exc: raise HTTPException(409, str(exc)) from exc
 
 

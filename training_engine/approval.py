@@ -61,16 +61,21 @@ def _read_regular_key(path: Path, label: str, *, private: bool = False) -> bytes
             os.close(descriptor)
 
 
-def approval_message(action: str, version: str, manifest_sha256: str) -> bytes:
+def approval_message(action: str, version: str, manifest_sha256: str, sequence: int | None = None) -> bytes:
     """Create a domain-separated approval bound to an action, version, and exact manifest."""
-    if action not in {"activate", "rollback"}:
+    if action not in {"activate", "rollback", "deactivate"}:
         raise ValueError("unsupported approval action")
     if not isinstance(version, str) or not version:
         raise ValueError("checkpoint version is required")
     if not isinstance(manifest_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", manifest_sha256):
         raise ValueError("a valid SHA-256 manifest digest is required")
+    fields = {"action": action, "version": version, "manifest_sha256": manifest_sha256}
+    if sequence is not None:
+        if type(sequence) is not int or sequence < 1:
+            raise ValueError("sequence must be a positive integer")
+        fields["sequence"] = sequence
     payload = json.dumps(
-        {"action": action, "version": version, "manifest_sha256": manifest_sha256},
+        fields,
         sort_keys=True,
         separators=(",", ":"),
     ).encode("utf-8")
