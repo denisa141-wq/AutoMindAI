@@ -1,10 +1,10 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-02 после merge PR #618 и аудита main 8bc289b. Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02 после повторной инвентаризации; GitHub main `4a76cf9a8248e098e82b07188bde7567779a9960`. Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
-| AM-001 | APK | Проверить текущий main APK, ABI, подпись и установку | P0 | Current main debug APK verified; production Release requires stable signer | main 8bc289b / PR #618 merged | 276 Android unit tests; CMake arm64-v8a/x86_64; Gradle lint and assemble passed; APK SHA-256 3e20a62d…d4af4f; debug validation only |
+| AM-001 | APK | Проверить текущий main APK, ABI, подпись и установку | P0 | Предыдущий main 8bc289b проверен; APK для 4a76cf9 требует пересборки | main 4a76cf9 | Последняя подтверждённая сборка: 276 Android unit tests, CMake arm64-v8a/x86_64, lint 0 errors; debug APK не является production Release |
 | AM-002 | APK | Проверить cold start, permissions, process death и reboot на устройстве | P0 | Заблокирована | — | Нет физического Android; Termalin без KVM |
 | AM-003 | Chat | Проверить Android local-only chat и локальную память | P0 | Код merged; physical device E2E pending | main / PR #577 merged | Qwen3 0.6B local-first; локальная память подключена; сетевой fallback основного мобильного чата выключен |
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | Готово локально и merged | main / PR #570 merged | Android Keystore AES-GCM; codec tests passed; clear-context action implemented |
@@ -20,10 +20,10 @@
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | main / PR #570 | Unit/contract tests есть; live reverse proxy/auth pending |
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
-| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615/#618/#620 merged; PR #619/#621/#622/#623 open | main 8bc289b | PR #620 merged after CI/Qt/instrumentation passed; PR #619 latest docs head CI pending; PR #623 Rust formatting and Rust Agent Quality passed, full CI pending |
+| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615/#618/#620 merged; #619/#621/#622/#623/#624 open | main 4a76cf9 | #619 head a818c08: CI queued; #621 head c13ac99: checks not yet reported; #622 CI pending; #623 Rust Agent Quality passed, full CI pending; #624 Python static checks passed, CI pending |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
-| AM-020 | Tests | Держать root Python suite зелёным | P0 | Root suite зелёный; PR #619 open | main / PR #619 | Root Python 949 passed, 128 subtests; FILE_MANIFEST current; 57 focused contracts passed |
+| AM-020 | Tests | Держать root Python suite зелёным | P0 | Интеграционный кандидат PR #619/#620/#621 зелёный | audit/pr619-621-combined-20270102 | `python -m pytest -q`: 950 passed, 128 subtests; `FILE_MANIFEST` current; `git diff --check` passed after EOF cleanup in isolated candidate |
 | AM-021 | Tests | Gateway unit suites | P1 | Готова | main | Chat 22/22, Memory 34/34, Speech 9/9; server/run_tests.py 65/65 |
 | AM-022 | Android | Устранить voice UI lint regressions и добавить legacy backup rules | P1 | Готова | PR #570 merged | Обновления strings/resources и backup rules включены в main |
 | AM-023 | Android | Выполнить connectedDebugAndroidTest на совместимом runner | P0 | Emulator instrumentation для PR #615 пройдена | PR #615 merged | GitHub Actions run 53334385728 success; physical-device verification remains separate |
@@ -38,12 +38,12 @@
 | AM-030 | GitHub | Перенести PR #574 поверх актуального main после merge #570 | P0 | Готова | PR #574 merged | Main merge commit a2f530b2666c4a1965429a54680ccceff326542a |
 | AM-031 | Android | Повторить чистую сборку avatar PR на объединённой ветке | P0 | Готово и merged; combined instrumentation pending | main / PR #574 merged | 230/230 JUnit, Gradle build/APK/AndroidTest APK, native ABI, lint 0 errors; AVD PackageManager hang during final install rerun; base PR #570 instrumentation 10/10 |
 
-| AM-034 | Tests | Обновить устаревшие source contracts после PR #615 | P0 | PR #619 открыт; AutoMindAI CI и Qt passed | fix/python-contracts-after-pr615-main81c3-20270102 | Root Python 949 passed, 128 subtests; 57 focused contracts passed; fake curl fixture prevents model download; 10 files changed |
+| AM-034 | Tests | Обновить устаревшие source contracts после PR #615 | P0 | PR #619 открыт; новая ревизия ожидает CI | fix/python-contracts-after-pr615-main81c3-20270102 / PR #619 | Head `a818c08`; предыдущая ревизия CI/Qt passed; root suite на интеграционном кандидате 950 passed, 128 subtests; current head workflow run #5741 queued |
 
 | AM-035 | DevAgent | Синхронизировать server worktree с GitHub main через подтверждённый Git transport | P1 | Заблокировано: HTTPS credential отсутствует, SSH host key не подтверждён | AutoMindAI-DevAgent | Local main 7e2f036 preserved in backup branch; remote main c1c75e has Ubuntu/Windows CI green; local CTest 26/26; no stale commit pushed |
 
 
-| AM-036 | Trading | Истекать бумажные риск-одобрения после stale quote/order | P1 | PR #623 открыт; Rust formatting passed, Clippy/tests pending | fix/trading-paper-approval-expiry-20270102 | `valid_until_ms` ограничен свежестью quote и intent; 105/105 CTest passed; `FILE_MANIFEST` current; full CI pending |
+| AM-036 | Trading | Истекать бумажные риск-одобрения после stale quote/order | P1 | PR #623 открыт; Rust Agent Quality passed; full CI pending | fix/trading-paper-approval-expiry-20270102 / PR #623 | Head `cf2a775`; `valid_until_ms` ограничен свежестью quote и intent; 105/105 CTest passed; `FILE_MANIFEST` current; full CI run #5731 queued |
 
 ## Правила ведения
 
