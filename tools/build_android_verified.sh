@@ -21,6 +21,15 @@ VERSION_NAME="${BASE_VERSION}+${SHORT_REVISION}"
 # only after independently checking the same pinned byte length and SHA-256.
 MODEL_ASSET_ROOT="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/automindai-model-assets-${FULL_REVISION}"
 MODEL_ASSET_DIR="$MODEL_ASSET_ROOT"
+BADGING=""
+MANIFEST_DUMP=""
+cleanup() {
+  [[ -z "$BADGING" ]] || rm -f "$BADGING"
+  [[ -z "$MANIFEST_DUMP" ]] || rm -f "$MANIFEST_DUMP"
+  [[ -z "$MODEL_ASSET_ROOT" ]] || rm -rf "$MODEL_ASSET_ROOT"
+}
+# Install cleanup before downloading the large model or checking the SDK.
+trap cleanup EXIT
 MODEL_FILE="qwen3-0.6b-q8_0.gguf"
 MODEL_URL="https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf?download=true"
 MODEL_BYTES="639446688"
@@ -73,8 +82,6 @@ SOURCE_APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 
 BADGING="$(mktemp)"
 MANIFEST_DUMP="$(mktemp)"
-cleanup() { rm -f "$BADGING" "$MANIFEST_DUMP"; rm -rf "$MODEL_ASSET_ROOT"; }
-trap cleanup EXIT
 "$AAPT" dump badging "$SOURCE_APK" > "$BADGING"
 EXPECTED_PACKAGE="package: name='com.automindai' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
 grep -F "$EXPECTED_PACKAGE" "$BADGING" >/dev/null || {
