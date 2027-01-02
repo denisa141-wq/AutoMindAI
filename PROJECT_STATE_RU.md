@@ -1,22 +1,18 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после merge PR #615 и синхронизации Termalin.
+Обновлено: 2027-01-02 после синхронизации main и аудита PR.
 
 ## Актуальное состояние — 2027-01-02
 
-- GitHub main и серверный main синхронизированы на commit 81c3c7eab4b20677e8ada97ddbec827df6ec67ac; код PR #615 находится в ancestor a432d50ba4f58a900db6ae4ab5da83b758249a90.
-- PR #615 merged: единая детерминированная ambient gaze policy для Android 2D Canvas и 3D Filament MHR; явный gaze имеет приоритет; первый пакет activity idle корректно запускает 3D timer. Последующие main commits 81c3c7e обновили только проектную документацию.
-- PR #614 и #616/#617 закрыты как superseded. Дополнительные открытые PR: #618 (smoothstep blink easing) и #619 (refresh устаревших Python source contracts); оба ожидают GitHub checks.
-- Android emulator instrumentation для PR #615: success. Qt build: Ubuntu и Windows success. Основной AutoMindAI CI run 53334385746 ранее был в очереди; проверить актуальные статусы после фиксации test contracts.
-- Чистая сборка точного main 81c3c7e: Gradle clean + --no-build-cache + verifyDebugApkBuild — BUILD SUCCESSFUL; Android unit tests 276 passed, 0 failures/errors/skipped; CMake arm64-v8a и x86_64; lint passed (0 errors, 49 warnings). APK 647,439,530 bytes; SHA-256 9b707e07c7479397ca9ec33344f2d6835a0dce7eac07d59dad79bac52c8a3952; zipalign, APK v2 signature, manifest identity и bundled Qwen3 model hash verified. Persistent copy: /mnt/workspace/AutoMindAI-builds/2027-01-02/AutoMindAI-0.4.1+81c3c7eab4b2-1758.apk. Version 0.4.1+81c3c7eab4b2, versionCode 1758. Signer — Android Debug certificate, не production release.
-- Avatar contract suite: 17/17 passed. Полный root suite: 949 passed + 128 subtests; FILE_MANIFEST current и git diff --check passed.
-- DevAgent GitHub main c1c75e6516046f865b2cd1c94b178012dda8708d has green Ubuntu/Windows CI. Server clone /mnt/workspace/AutoMindAI-projects/AutoMindAI-DevAgent remains at local main 7e2f036, 3 commits ahead of stale cached origin/main faebcac; local commits preserved in backup/devagent-server-main-7e2f036-20270102.
-- DevAgent local Stage46 enqueue retry implementation is weaker than GitHub main because it does not compare the not_before timestamp; GitHub main has the stronger check and already contains unique test_temp_directory isolation. Local test-isolation commits are superseded; nothing was force-pushed or overwritten.
-- DevAgent server git fetch is blocked because the HTTPS remote has no credentials; SSH fetch is blocked by unverified GitHub host key. Keep the local backup until authenticated synchronization is available.
-- Полный root pytest на точном main после обновления устаревших source contracts: 949 passed, 128 subtests passed за 46.46 s. Повторные build-script fixtures используют fake curl и test-only model metadata, поэтому не скачивают pinned 639 MB GGUF; runtime-код не менялся ради тестов.
-- Android APK workflow допускает validation-only debug build без AUTOMINDAI_ANDROID_SIGNING_JSON; public Release остаётся отключён без стабильного signer. Локальный debug APK не публикуется как production APK.
-- PR #618 (head d419a7f) добавляет smoothstep blink easing; локально 276 Android tests и lint прошли, GitHub checks pending. Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
-- Чистый серверный main worktree: /tmp/automindai-main-build-81c3; исходные параллельные PR worktree сохранены без переключения/удаления. Bundle резервной копии refs: /mnt/data/automindai-backups/pre-pr615-sync-20270102.bundle, SHA-256 4483b5c882a0bfb2fbfc6a014306edf43f575be9cf9802d7c8d769ab0307b393.
+- GitHub main: 8bc289b75aa372b07212275d0246d29554f9b91a. Серверная рабочая копия AutoMindAI синхронизирована с удалённой веткой PR #623 на head cf2a775880d489c4bb9638db55d4ae2c8c8f50fb; main не переключался и не перезаписывался.
+- PR #615 и #618 merged. Открытые PR: #619 (Python source-contract refresh), #620 (explicit centre gaze for 2D/3D), #621 (Qwen3 TTS cancellation/backpressure, stacked on #619), #622 (DevAgent documentation refresh), #623 (paper risk approval expiry).
+- PR #620: AutoMindAI CI, Qt build и Android instrumentation завершились успешно. PR #619: AutoMindAI CI и Qt build завершились успешно; PR остаётся открытым. PR #621 ожидает завершения CI после родительского PR #619.
+- Текущий main 8bc289b: серверная проверка `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug` завершилась BUILD SUCCESSFUL; 276 Android unit tests passed; CMake arm64-v8a и x86_64 собраны. Debug APK SHA-256: 3e20a62d70826ff064e870e2b0f06a2e88caedc4e17cf0d4f9cd91a369d4af4f. Это debug validation APK, не production release.
+- На PR #619 root Python suite: 949 passed, 128 subtests; 57 focused Android/CI contracts passed. FILE_MANIFEST current. На сервере CTest: 105/105 passed.
+- PR #623: добавлен valid_until_ms для бумажного риск-одобрения; симуляция отклоняет заявку после истечения свежести исходной котировки или заявки. Первая Rust CI проверка выявила только rustfmt formatting; исправление отправлено. Повторная Rust Agent Quality проверка прошла formatting; Clippy и unit tests выполняются. Серверная среда не содержит Rust toolchain, поэтому локальный cargo test не заявляется.
+- Git-инвентаризация: 82 worktree, 142 локальные ветки и 94 remote-tracking ветки; 11 worktree помечены prunable из-за отсутствующих gitdir targets. Очистка не выполнялась. Git connectivity check показал множество unreachable объектов; они сохранены, без git prune/gc.
+- Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
+- DevAgent в отдельном репозитории сохраняет ранее зафиксированное расхождение server/GitHub; его ветки и backup не затрагивались в этом аудите.
 
 ## Историческое интеграционное состояние — 2027-01-02
 
