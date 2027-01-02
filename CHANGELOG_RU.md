@@ -1,41 +1,14 @@
 # AutoMindAI — журнал изменений
 
-## 2027-01-02 — исправлен запуск полного Qwen APK при retarget PR
+## 2027-01-02 — DevAgent: повторная сборка и проверка изоляции
 
-- GitHub Actions по умолчанию запускает pull_request workflow на opened/synchronize/reopened; событие retarget PR приходит как edited. В `.github/workflows/android-model-bundle-pr.yml` добавлен edited trigger с фильтром только для изменения base ref, чтобы не запускать скачивание 639-МБ модели при изменении title/body.
-- Добавлен regression contract для model-bundle trigger. Workflow publication tests: 5/5; полный root Python suite: 951 passed, 128 subtests.
-- После push изменения workflow ожидается отдельный GitHub job `Android bundled Qwen APK verification`; он должен скачать pinned GGUF (639,446,688 bytes, SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`) и проверить payload внутри APK.
-- Официальная документация GitHub Actions: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows.
-
-## 2027-01-02 — Android integrated build: 279 tests, APK validation and TTS audit
-
-- На интегрированной ветке PR #621 + PR #619 + main 4a76cf9: Android JUnit 279/279, 0 failures/errors/skipped; Kotlin/Java compile, assembleDebug, lintDebug и CMake arm64-v8a/x86_64 — BUILD SUCCESSFUL.
-- Debug APK: 35,243,514 bytes; SHA-256 `f5eef9c005fb6d932b4555a8e3d2c87260f2e7ff81662d7e4134146ccf404ab8`; zipalign OK; APK Signature Scheme v2 verified. Version 0.4.1+7df988fed8d0, versionCode 1761.
-- APK не содержит GGUF/Qwen model, поэтому это только validation artifact, не полноценный local-first APK и не production release. Полная упаковка pinned Qwen3 model остаётся обязательной проверкой.
-- Android lint: 44 SARIF findings без error-level; основные категории — локализация строк, unused resources, deprecated APIs и подсказки обновления Filament.
-- Root Python suite: 951 passed, 128 subtests. FILE_MANIFEST current, git diff --check passed.
-- PR #621 current head: cc496f8372bafee435ac2d93e5cc2505dffcbb71, base PR #619 head ea79c47; mergeable. Новые GitHub CI/Qt/instrumentation checks для этого head queued/pending на момент записи.
-- Физический Android, Filament GPU, audio E2E и полный model-bundled APK остаются непроверенными.
-
-## 2027-01-02 — синхронизация PR #619/#621 с актуальным main и TTS feedback
-
-- PR #619 синхронизирован с main `4a76cf9`; в merge commit включено исправление explicit centre gaze из PR #620, чтобы ambient micro-saccades не нарушали намеренный eye contact.
-- PR #621 синхронизирован с актуальным PR #619 head `ea79c47`; его base/head mergeable. Сохранены отмена stale Qwen3-TTS запросов, bounded queue, отмена активных OkHttp calls и удаление неиспользуемого foreground gateway client.
-- Добавлена локализованная обратная связь: MainActivity использует `voice_tts_not_ready`, background service показывает `qwen3_tts_unavailable` и выполняет Android TTS fallback.
-- Полный Python suite интегрированной ветки: 950 passed, 128 subtests. Android unit suite: 279/279, 0 failures/errors/skipped. `FILE_MANIFEST` current, `git diff --check` passed.
-- Полная локальная assembleDebug/lintDebug проверка интегрированной ветки выполняется; debug APK без Qwen GGUF не является полноценным автономным APK. Проверка полного APK с pinned model и физического Android остаётся обязательной.
-- Git inventory: 82 worktrees, 154 local branches, 103 remote-tracking branches, 0 prunable. Никакие чужие worktrees/branches не удалялись.
-- Официальные технические ссылки: Android TextToSpeech API (асинхронный speak и utterance callbacks), WorkManager persistent background work, Qwen3-0.6B-GGUF model card (Apache-2.0, Q8_0).
-
-## 2027-01-02 — повторная инвентаризация GitHub/Termalin после PR #620
-
-- Актуальный GitHub `main`: `4a76cf9a8248e098e82b07188bde7567779a9960`; PR #615, #618 и #620 merged.
-- Открытые PR на момент проверки: #619 (source-contract tests/docs, head `a818c08`, CI queued), #621 (TTS cancellation/backpressure + fallback status, head `c13ac99`, новые CI checks ещё не опубликованы), #622 (DevAgent docs, CI pending), #623 (paper approval expiry, Rust Agent Quality passed; full CI pending) и #624 (Python static-analysis fixes; локальные ruff/compileall/training tests passed, full CI pending).
-- Изолированная интеграция PR #619 + #620 + прежнего head PR #621 прошла без merge conflicts; root Python suite: 950 passed, 128 subtests. `FILE_MANIFEST` current; `git diff --check` passed после удаления лишних пустых строк в четырёх avatar-файлах кандидата.
-- Standalone DevAgent server checkout `7e2f036` собран: CMake Release + CTest 26/26 passed. Его три локальных коммита не перенесены: текущий GitHub main `c1c75e6` уже содержит более сильную schedule-aware idempotency и эквивалентную изоляцию тестовых временных каталогов. Fetch private repo с Termalin заблокирован отсутствующими HTTPS credentials; ветка сохранена.
-- Termalin AutoMindAI reconciliation worktree `4e65898` отстаёт от текущего main на 33 коммита, но его уникальный diff от merge-base ограничен `MainActivity.kt`, `FILE_MANIFEST.txt` и одним reconciliation report. Устаревшую ветку не переключали и не перезаписывали.
-- На Termalin нет развёрнутых AutoMindAI/DevAgent systemd units или Docker/Podman контейнеров; хост работает под `tini`. Локальный inference endpoint на 11434/8080 не слушает. Это среда разработки, а не production runtime.
-- В интеграционном кандидате подтверждено 950 Python tests и 128 subtests; отдельно standalone DevAgent CTest 26/26. Физический Android GPU/audio E2E и production service deployment остаются неподтверждёнными.
+- Проверен актуальный embedded `main` `8bc289b75aa372b07212275d0246d29554f9b91a`; исходная рабочая копия оставлена без изменений.
+- CMake Release configure/build с `AUTOMINDAI_DEVAGENT_ENABLE_LOCAL_LLM=ON` — PASS; CTest — 30 PASS, 1 SKIP из 31. Единственный SKIP — тест, требующий Landlock; ядро Termalin 5.10 возвращает `ENOSYS`.
+- Подготовлен immutable GCC 11.4 x86_64 chroot toolchain: 22,867 entries, 380,919,864 bytes; manifest SHA-256 `415746da214a7516423ec64a7112b75f19bc8c5f3601af5303d5298298b6e8f1`.
+- Положительный Build/Test Engine E2E через ChrootSeccomp прошёл в root-run test context. Это не доказывает доступность fallback для штатного непривилегированного systemd service.
+- Исправлено устаревшее описание DevAgent README: теперь документированы уже реализованные proposal/candidate/verify handlers и реальные sandbox ограничения.
+- Standalone DevAgent PR #100 merged; C++ CI run `53175640033` success на `c1c75e6516046f865b2cd1c94b178012dda8708d`.
+- Следующие этапы: read-only GitHub adapter, отдельный минимальный privileged helper с узким IPC для production ChrootSeccomp, Windows Service lifecycle и fault/soak validation. Код, GitHub PR или deployment в этой записи не менялись.
 
 
 ## 2027-01-02 — PR #615 merged: естественный взгляд 2D/3D и устойчивый Android validation CI
@@ -203,49 +176,3 @@
 - GitHub Actions run 53331713700 остановился на отсутствии repository secret AUTOMINDAI_ANDROID_SIGNING_JSON до Gradle. В локальной ветке добавлен optional-signing путь: debug validation продолжает работу, public release job пропускается без stable signer; malformed supplied secret по-прежнему приводит к ошибке.
 - В Android 2D/3D ветке feature/android-avatar-natural-gaze-fix-20270102 добавлены общий deterministic gaze resolver, приоритет явного gaze, безопасная инициализация activity timer и тесты. 276 Android unit tests passed; 27 focused Python contracts passed; YAML workflow parsed.
 - Полная clean Gradle APK/lint сборка на этой ветке ещё не подтверждена. Не публиковать APK и не сливать ветку до завершения сборки и проверки diff.
-
-## 2027-01-02 — обновление контрактных тестов после PR #615
-
-- Актуальный GitHub main: 81c3c7eab4b20677e8ada97ddbec827df6ec67ac; код PR #615 (avatar gaze + resilient APK CI) находится в ancestor a432d50ba4f58a900db6ae4ab5da83b758249a90.
-- На точном main исправлены 7 устаревших Python source-contract tests: background voice gateway wiring, avatar status handling, Build Tools 37 signer fixture, Android voice resources, exact APK workflow artifact selection и deferred WorkManager startup.
-- Root Python suite: 949 passed, 128 subtests passed; 57 focused Android/CI contracts passed; FILE_MANIFEST current; git diff --check passed.
-- Новый APK для актуального main ещё не подтверждён; сохранённый APK be1cd201 не является артефактом 81c3c7e.
-- Изменения находятся в ветке fix/python-contracts-after-pr615-main81c3-20270102; commit/PR pending.
-
-## 2027-01-02 — APK для текущего main 81c3c7e
-
-- Clean Gradle verification для точного main 81c3c7e: BUILD SUCCESSFUL; 276 Android unit tests passed; CMake arm64-v8a и x86_64; lint 0 errors / 49 warnings.
-- APK 0.4.1+81c3c7eab4b2, versionCode 1758, 647,439,530 bytes; SHA-256 9b707e07c7479397ca9ec33344f2d6835a0dce7eac07d59dad79bac52c8a3952. Manifest identity, bundled Qwen3 model size/hash, zipalign и APK Signature Scheme v2 verified.
-- Signer certificate SHA-256 598d8635e492653cc9370de2cc62449c75dbce7f9241c4e22f6b8e9c50268196 (Android Debug). Это validation APK, не production Release.
-- APK и BUILD-INFO сохранены в постоянном хранилище /mnt/workspace/AutoMindAI-builds/2027-01-02/.
-- Root Python suite: 949 passed, 128 subtests; 57 focused Android/CI contracts passed. FILE_MANIFEST current.
-- GitHub checks: Linux ASan/UBSan, Linux CMake, Windows Win32, PostgreSQL, Python Gateway and DevAgent passed; Android debug build, Windows x64 and Qt Linux/Windows ещё in progress на момент проверки.
-
-## 2027-01-02 — текущие PR
-
-- PR #618 открыт для smoothstep blink easing; head d419a7f. Локально Android unit tests 276/276 и lint 0 errors / 49 warnings; GitHub checks ожидают завершения.
-- PR #619 открыт для 7 устаревших source-contract fixes и обновления проектных документов; head 062ff68. Root Python 949 passed, 128 subtests; focused contracts 57 passed; GitHub checks queued.
-- PR #616 закрыт как superseded PR #615; PR #614 и #617 также закрыты как superseded. Ветка и история сохранены.
-
-## 2027-01-02 — аудит DevAgent server/GitHub sync
-
-- GitHub DevAgent main: c1c75e6516046f865b2cd1c94b178012dda8708d; Ubuntu and Windows CI passed; open PRs: 0.
-- Server clone remains at local main 7e2f036 (3 commits ahead of cached origin/main faebcac); CMake Debug build with GCC 11.4/CMake 3.22.1 succeeded and CTest 26/26 passed.
-- Compared local commits with GitHub main: remote RuntimeSupervisor enqueue idempotency is stronger because it also compares not_before timestamp; remote main already contains unique_temp_path test isolation. Local 805e75e/8b3c0ef/7e2f036 changes are superseded or weaker and were not pushed.
-- Created backup branch backup/devagent-server-main-7e2f036-20270102. Server git fetch is blocked by missing HTTPS credentials; SSH host key verification is unavailable. No destructive reset or force-push performed.
-
-
-## 2027-01-02 — устранён сетевой download в APK build tests
-
-- Добавлен test-only fake curl shim в repeated-build fixture. После cleanup второй build больше не обращается к Hugging Face и не скачивает pinned 639 MB GGUF.
-- Полный root Python suite повторно прошёл: 949 passed, 128 subtests passed за 46.46 s; FILE_MANIFEST current, git diff --check passed.
-
-
-## 2027-01-02 — повторный аудит репозитория и исправление trading approval expiry
-
-- Текущий GitHub main: 4a76cf9a8248e098e82b07188bde7567779a9960 после merge PR #620. PR #615, #618 и #620 merged; PR #619, #621, #622 и #623 открыты.
-- PR #620 merged после успешных AutoMindAI CI, Qt build и Android instrumentation. PR #619: прежняя ревизия прошла AutoMindAI CI и Qt; новая ревизия документов ожидает повторного CI. PR #621 зависит от #619.
-- На сервере CTest: 105/105 passed; `python3 tools/update_file_manifest.py --check`: FILE_MANIFEST current.
-- PR #623 добавляет срок действия одобрения бумажной сделки на основе свежести market quote и order intent. Первая Rust Agent Quality проверка нашла rustfmt formatting; форматирование исправлено. Следующая Rust Agent Quality проверка прошла formatting, Clippy и tests выполняются.
-- Серверная рабочая копия синхронизирована с PR #623 head cf2a775880d489c4bb9638db55d4ae2c8c8f50fb. Исходный локальный commit 051b1e7 сохранён отдельной backup branch.
-- Инвентаризация Git: 82 worktree, 142 local branches, 94 remote-tracking branches, 11 prunable worktree records. Очистка worktree и unreachable Git objects не выполнялась, чтобы не удалить данные параллельной разработки.
