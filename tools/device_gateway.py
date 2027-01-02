@@ -116,7 +116,7 @@ class DeviceGatewayHub:
         self.node_id = node_id
         self._peers: dict[str, tuple[DevicePrincipal, object, str]] = {}
         self._last_sequence: dict[str, int] = {}
-        self._idempotency: OrderedDict[str, None] = OrderedDict()
+        self._idempotency: OrderedDict[str, tuple[str, int]] = OrderedDict()
         self._message_times: dict[str, deque[float]] = {}
         self._state_store = (
             SQLiteDeviceGatewayStateStore(state_db_path) if state_db_path else None
@@ -165,8 +165,9 @@ class DeviceGatewayHub:
                     expires_at_unix=expires_at_unix,
                     now_unix=now_unix,
                 )
-            if idempotency_key in self._idempotency:
-                return "duplicate"
+            existing_idempotency = self._idempotency.get(idempotency_key)
+            if existing_idempotency is not None:
+                return "duplicate" if existing_idempotency == (device_id, sequence) else "idempotency_conflict"
             expected = self._last_sequence.get(device_id, 0) + 1
             if sequence < expected:
                 return "replay"
@@ -180,7 +181,7 @@ class DeviceGatewayHub:
                 return "rate_limited"
             times.append(now)
             self._last_sequence[device_id] = sequence
-            self._idempotency[idempotency_key] = None
+            self._idempotency[idempotency_key] = (device_id, sequence)
             while len(self._idempotency) > MAX_DEDUP_ENTRIES:
                 self._idempotency.popitem(last=False)
             return "new"
