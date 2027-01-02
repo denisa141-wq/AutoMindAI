@@ -18,6 +18,8 @@ jobs:
     name: Build and unit-test Android APK
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    outputs:
+      stable_signing: ${{ steps.signing.outputs.stable_signing }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -49,10 +51,16 @@ jobs:
         run: python3 tests/test_android_qml_theme_parity.py
 
       - name: Prepare persistent Android APK signing key
+        id: signing
         env:
           AUTOMINDAI_ANDROID_SIGNING_JSON: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON }}
         run: |
           set -euo pipefail
+          if [[ -z "${AUTOMINDAI_ANDROID_SIGNING_JSON//[[:space:]]/}" ]]; then
+            echo "stable_signing=false" >> "$GITHUB_OUTPUT"
+            echo "Persistent signing secret is not configured; validating an Actions-only debug APK. Public Release publication will be skipped."
+            exit 0
+          fi
           python3 - <<'PY'
           import base64
           import json
@@ -94,6 +102,7 @@ jobs:
                       raise SystemExit("Signing configuration contains an invalid newline.")
                   env_file.write(f"{name}={value}\n")
           PY
+          echo "stable_signing=true" >> "$GITHUB_OUTPUT"
 
       - name: Confirm workflow checkout is the current origin/main commit
         env:
@@ -124,7 +133,7 @@ jobs:
   publish:
     name: Publish verified Android APK Release
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.stable_signing == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
