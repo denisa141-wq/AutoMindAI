@@ -894,3 +894,14 @@ def test_dataset_listing_rejects_symlinked_dataset_root(tmp_path, monkeypatch):
     monkeypatch.setattr(gateway, "DATASETS", alias)
 
     assert gateway.list_datasets() == {"datasets": []}
+
+def test_training_snapshot_rejects_symlinked_dataset_root(tmp_path, monkeypatch):
+    import training_engine.gateway.app as gateway
+    target = tmp_path / "external"
+    target.mkdir()
+    alias = tmp_path / "datasets"
+    alias.symlink_to(target, target_is_directory=True)
+    monkeypatch.setattr(gateway, "DATASETS", alias)
+
+    with pytest.raises(ValueError, match="configured datasets directory must be a regular non-symlink directory"):
+        gateway._safe_dataset_snapshot(str(alias / "train.jsonl"), "a" * 16, "sft")

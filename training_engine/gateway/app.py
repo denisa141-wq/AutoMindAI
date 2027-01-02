@@ -218,6 +218,8 @@ def _validate_dpo_holdout_metrics(baseline: dict, candidate: dict) -> None:
         )
 
 def _safe_dataset_snapshot(raw_path: str, job_id: str, dataset_type: str) -> Path:
+    if DATASETS.is_symlink() or not DATASETS.is_dir():
+        raise ValueError("configured datasets directory must be a regular non-symlink directory")
     supplied = Path(raw_path)
     if supplied.is_symlink() or supplied.name in ("", ".", ".."):
         raise ValueError("dataset must be a regular file directly inside datasets directory")
