@@ -201,3 +201,13 @@
 
 - Добавлен test-only fake curl shim в repeated-build fixture. После cleanup второй build больше не обращается к Hugging Face и не скачивает pinned 639 MB GGUF.
 - Полный root Python suite повторно прошёл: 949 passed, 128 subtests passed за 46.46 s; FILE_MANIFEST current, git diff --check passed.
+
+
+## 2027-01-02 — повторный аудит репозитория и исправление trading approval expiry
+
+- Текущий GitHub main: 8bc289b75aa372b07212275d0246d29554f9b91a. PR #618 merged; PR #619, #620, #621, #622 и #623 открыты.
+- PR #620: AutoMindAI CI, Qt build и Android instrumentation завершились успешно. PR #619: AutoMindAI CI и Qt build завершились успешно; PR остаётся открытым. PR #621 зависит от #619.
+- На сервере CTest: 105/105 passed; `python3 tools/update_file_manifest.py --check`: FILE_MANIFEST current.
+- PR #623 добавляет срок действия одобрения бумажной сделки на основе свежести market quote и order intent. Первая Rust Agent Quality проверка нашла rustfmt formatting; форматирование исправлено. Следующая Rust Agent Quality проверка прошла formatting, Clippy и tests выполняются.
+- Серверная рабочая копия синхронизирована с PR #623 head cf2a775880d489c4bb9638db55d4ae2c8c8f50fb. Исходный локальный commit 051b1e7 сохранён отдельной backup branch.
+- Инвентаризация Git: 82 worktree, 142 local branches, 94 remote-tracking branches, 11 prunable worktree records. Очистка worktree и unreachable Git objects не выполнялась, чтобы не удалить данные параллельной разработки.
