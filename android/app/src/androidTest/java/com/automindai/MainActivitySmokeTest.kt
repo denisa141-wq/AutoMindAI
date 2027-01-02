@@ -85,6 +85,20 @@ class MainActivitySmokeTest {
                 assertNotNull("Assistant output is missing", output)
                 assertNotNull("Background voice action is missing", backgroundVoice)
                 assertTrue("Background voice action must be enabled", backgroundVoice!!.isEnabled)
+                val previousOutput = output.text.toString()
+                assertTrue("Background voice button did not dispatch its click", backgroundVoice.performClick())
+                val pendingField = MainActivity::class.java
+                    .getDeclaredField("backgroundVoiceStartPending")
+                    .apply { isAccessible = true }
+                val startupPending = pendingField.getBoolean(current)
+                assertTrue(
+                    "Background voice click did not enter its permission/startup flow",
+                    startupPending || output.text.toString() != previousOutput
+                )
+                assertTrue(
+                    "Background voice still reports itself disabled",
+                    !output.text.toString().contains("временно отключён", ignoreCase = true)
+                )
                 assertNotNull("Diagnostics toggle is missing", diagnosticsToggle)
                 assertNotNull("Diagnostics content is missing", diagnostics)
 
