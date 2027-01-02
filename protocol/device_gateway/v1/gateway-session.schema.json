@@ -11,7 +11,7 @@
         "protocol": {"const": 1},
         "session_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$"},
         "device_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+$"},
-        "next_sequence": {"type": "integer", "minimum": 1}
+        "next_sequence": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}
       }
     },
     {
@@ -33,7 +33,7 @@
         "session_id": {"type": "string", "minLength": 1, "maxLength": 128},
         "message_id": {"type": "string", "format": "uuid"},
         "status": {"enum": ["delivered", "duplicate", "queued", "offline", "denied"]},
-        "next_sequence": {"type": "integer", "minimum": 1}
+        "next_sequence": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}
       }
     },
     {

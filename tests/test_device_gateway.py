@@ -51,9 +51,13 @@ class FakeWebSocket:
         if self.incoming:
             item = self.incoming.pop(0)
             if item.get("text") and self.sent and self.sent[0].get("type") == "gateway.session.ready":
-                wrapper = json.loads(item["text"])
-                wrapper["session_id"] = self.sent[0]["session_id"]
-                item["text"] = json.dumps(wrapper)
+                try:
+                    wrapper = json.loads(item["text"])
+                except json.JSONDecodeError:
+                    wrapper = None
+                if isinstance(wrapper, dict):
+                    wrapper["session_id"] = self.sent[0]["session_id"]
+                    item["text"] = json.dumps(wrapper)
             return item
         return {"type": "websocket.disconnect"}
 
@@ -101,6 +105,7 @@ class DeviceGatewayTests(unittest.TestCase):
         self.assertIsNotNone(valid)
         self.assertIsNone(error)
         for changed in (
+            {"sequence": 1 << 63},
             {"type": "shell.exec", "capability": "chat.exchange"},
             {"type": "memory.query", "capability": "ecu.write", "kind": "request"},
             {"payload_encryption": "e2e-v1"},
@@ -177,8 +182,26 @@ class DeviceGatewayTests(unittest.TestCase):
             self.assertEqual("idempotency_conflict", await hub.reserve_message("android-primary", 2, key))
             self.assertEqual("replay", await hub.reserve_message("android-primary", 1, str(uuid.uuid4())))
             self.assertEqual("sequence_gap", await hub.reserve_message("android-primary", 3, str(uuid.uuid4())))
+            self.assertEqual("invalid_sequence", await hub.reserve_message("android-primary", 1 << 63, str(uuid.uuid4())))
             self.assertEqual("new", await hub.reserve_message("android-primary", 2, str(uuid.uuid4())))
             self.assertEqual(3, await hub.next_sequence("android-primary"))
+        asyncio.run(run())
+
+    def test_signed_64_bit_maximum_sequence_is_accepted_once_in_memory(self):
+        async def run():
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            maximum = gateway.MAX_SEQUENCE
+            hub._last_sequence["android-primary"] = maximum - 1
+            self.assertEqual(maximum, await hub.next_sequence("android-primary"))
+            self.assertEqual(
+                "new",
+                await hub.reserve_message("android-primary", maximum, str(uuid.uuid4())),
+            )
+            self.assertEqual(maximum, await hub.next_sequence("android-primary"))
+            self.assertEqual(
+                "replay",
+                await hub.reserve_message("android-primary", maximum, str(uuid.uuid4())),
+            )
         asyncio.run(run())
 
     def test_gateway_enforces_per_device_message_rate_limit(self):
@@ -212,6 +235,22 @@ class DeviceGatewayTests(unittest.TestCase):
             self.assertEqual("delivered", source.sent[-1]["status"])
             self.assertEqual(2, source.sent[-1]["next_sequence"])
             self.assertEqual("gateway.message", target.sent[0]["type"])
+        asyncio.run(run())
+
+    def test_websocket_frame_limit_reports_the_configured_64_kib_cap(self):
+        async def run():
+            sender = principal("android-primary")
+            verifier = FakeVerifier({"a" * 32: sender})
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            source = FakeWebSocket(
+                "android-primary", "a" * 32,
+                [{"text": "x" * (gateway.MAX_MESSAGE_BYTES + 1)}],
+            )
+            await gateway.handle_device_socket(
+                source, verifier, hub, gateway.ConnectionLimiter(2)
+            )
+            self.assertEqual((1009, "message exceeds 64 KiB"), source.closed)
+            await hub.aclose()
         asyncio.run(run())
 
     def test_rejects_unlisted_browser_origin_before_authentication(self):
@@ -270,3 +309,4 @@ class DeviceGatewayTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -93,7 +93,11 @@ internal data class DeviceEnvelope(
                 type = json.getString("type"),
                 createdAtUnix = json.getLong("created_at"),
                 expiresAtUnix = json.getLong("expires_at"),
-                sequence = json.getLong("sequence"),
+                sequence = when (val rawSequence = json.get("sequence")) {
+                    is Int -> rawSequence.toLong()
+                    is Long -> rawSequence
+                    else -> throw IllegalArgumentException("Message sequence must be a signed 64-bit integer")
+                },
                 capability = json.getString("capability"),
                 payload = json.getJSONObject("payload"),
                 hopCount = json.getInt("hop_count"),
@@ -142,13 +146,19 @@ internal object DeviceGatewaySessionContract {
         json: JSONObject,
         localDeviceId: String,
         expectedGatewayNodeId: String
-    ): Boolean =
-        json.optString("type") == "gateway.session.ready" &&
+    ): Boolean {
+        val nextSequenceIsValid = when (val rawSequence = json.opt("next_sequence")) {
+            is Int -> rawSequence > 0
+            is Long -> rawSequence > 0L
+            else -> false
+        }
+        return json.optString("type") == "gateway.session.ready" &&
             json.optInt("protocol", -1) == DeviceEnvelope.PROTOCOL_VERSION &&
             json.optString("device_id") == localDeviceId &&
             json.optString("gateway_node_id") == expectedGatewayNodeId &&
             AvatarRelayClient.isValidSessionId(json.optString("session_id")) &&
-            json.optLong("next_sequence", 0L) > 0L
+            nextSequenceIsValid
+    }
 }
 
 internal object GatewayRoutePlanner {

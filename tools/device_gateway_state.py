@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 
 
+# SQLite INTEGER and Android/Kotlin Long are signed 64-bit values.
+MAX_SEQUENCE = (1 << 63) - 1
 MAX_MESSAGES_PER_WINDOW = 120
 RATE_WINDOW_SECONDS = 60
 
@@ -98,7 +100,11 @@ class SQLiteDeviceGatewayStateStore:
                 "SELECT last_sequence FROM device_gateway_sequence WHERE device_id = ?",
                 (device_id,),
             ).fetchone()
-            return int(row[0]) + 1 if row else 1
+            if row is None:
+                return 1
+            # Saturate at the protocol limit instead of returning an integer
+            # Android/Kotlin Long cannot represent after sequence exhaustion.
+            return min(int(row[0]) + 1, MAX_SEQUENCE)
 
     def reserve_message(
         self,
@@ -109,8 +115,12 @@ class SQLiteDeviceGatewayStateStore:
         expires_at_unix: int | None = None,
         now_unix: int | None = None,
     ) -> str:
-        if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence <= 0:
-            raise ValueError("Device Gateway sequence must be a positive integer")
+        if (
+            isinstance(sequence, bool)
+            or not isinstance(sequence, int)
+            or not 0 < sequence <= MAX_SEQUENCE
+        ):
+            raise ValueError("Device Gateway sequence must fit a positive signed 64-bit integer")
         if not isinstance(device_id, str) or not device_id:
             raise ValueError("Device Gateway device id is required")
         if not isinstance(idempotency_key, str) or not idempotency_key:

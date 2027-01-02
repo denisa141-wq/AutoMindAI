@@ -103,6 +103,35 @@ class DeviceFederationProtocolTest {
     }
 
     @Test
+    fun rejectsSequenceValuesOutsideSigned64BitWhenDecoding() {
+        val overflow = JSONObject(
+            message().toJson().toString().replace(
+                "\"sequence\":1",
+                "\"sequence\":9223372036854775808"
+            )
+        )
+        assertNull(DeviceEnvelope.fromJson(overflow))
+    }
+
+    @Test
+    fun gatewayReadyRejectsSequenceValuesOutsideSigned64Bit() {
+        val ready = JSONObject()
+            .put("type", "gateway.session.ready")
+            .put("protocol", DeviceEnvelope.PROTOCOL_VERSION)
+            .put("session_id", "gateway-session-01")
+            .put("device_id", "android-primary")
+            .put("gateway_node_id", "gateway-main")
+            .put("next_sequence", 1L)
+        val overflow = JSONObject(
+            ready.toString().replace(
+                "\"next_sequence\":1",
+                "\"next_sequence\":9223372036854775808"
+            )
+        )
+        assertFalse(DeviceGatewaySessionContract.isReady(overflow, "android-primary", "gateway-main"))
+    }
+
+    @Test
     fun rejectsInvalidIdentityAndEncryptionMode() {
         assertTrue(DeviceEnvelope.validationError(message().copy(targetDeviceId = "bad/peer"), 1500) != null)
         assertTrue(DeviceEnvelope.validationError(message().copy(payloadEncryption = "none"), 1500) != null)

@@ -1,7 +1,9 @@
 #include "sync/device_gateway_protocol.hpp"
 
 #include <cassert>
+#include <limits>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace automind::sync;
@@ -61,6 +63,10 @@ int main() {
         assert(validate_device_message(typed, 1500, true, true, true).status ==
                DeviceMessageStatus::InvalidKindOrType);
     }
+    invalid_message = message;
+    invalid_message.sequence = static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) + 1U;
+    assert(validate_device_message(invalid_message, 1500, true, true, true).status ==
+           DeviceMessageStatus::InvalidSequence);
     invalid_message = message;
     invalid_message.expires_at_unix = 1500;
     assert(validate_device_message(invalid_message, 1500, true, true, true).status == DeviceMessageStatus::InvalidTimestamp);
