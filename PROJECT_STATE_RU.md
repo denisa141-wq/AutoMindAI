@@ -1,15 +1,15 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после расширенного аудита. Актуальная GitHub main: `e39106df99301782645bac003f4df503c8bc1432`.
+Обновлено: 2027-01-02 после merge PR #624 и повторной проверки Termalin. Актуальная GitHub main: `d0315901cd44964f3dbbb30933eed22cb636b7f9`.
 
 ## Актуальное состояние — 2027-01-02
 
 - PR #622 merged в main коммитом `e39106df99301782645bac003f4df503c8bc1432`. Серверная синхронизированная worktree `/mnt/data/automindai-server-sync-20270102` имеет тот же Git tree SHA `16da750d8f4a220ec53374039fcd18e80f67f8e5`; `FILE_MANIFEST.txt` проверен.
-- PR #621 открыт, base main, mergeable; после последних интеграционных изменений его обязательные CI checks перезапущены и ожидают runners. Включает отмену устаревших Qwen3-TTS запросов, bounded queue, отмену активных HTTP calls, локализованные сообщения fallback, необязательный GGUF asset path и regression tests. GitHub CI ещё ожидает runners; не считать проверки пройденными до завершения.
+- PR #621 открыт, mergeable; head `0dba321a45eb3fc7f6a82c8ad2b8a15cd98c9570`. Android instrumentation и MHR import прошли; полная сборка bundled Qwen APK run #59 и AutoMindAI CI/Qt/avatar/server checks ещё выполняются или ожидают runners. Run #60 со статусом skipped не заменяет активную полную проверку #59. Не сливать до завершения всех обязательных checks.
 - PR #623 открыт, base main; после последних изменений обязательные CI checks перезапущены и ожидают runners. Добавляет срок действия одобрения paper orders и отклоняет просроченную симуляцию. На последней проверке 2 CI checks прошли, остальные ожидали runner. Только Paper Trading; live execution не добавлен.
-- PR #624 открыт, base main. Исправляет Python static-analysis findings. Локально: Training Engine tests 100 passed, Ruff F checks на 298 first-party Python files — без замечаний, compileall — успешно; GitHub CI ещё выполняется.
+- PR #624 merged в main коммитом `d0315901cd44964f3dbbb30933eed22cb636b7f9`. После merge на новом Termalin host создана отдельная чистая worktree `/mnt/data/automindai-main-d031-20270102`; HEAD и tree SHA совпадают с GitHub main (`2c7f9665bff42704893d8f249ece5378cd5befbd`). `FILE_MANIFEST.txt` current; Training Engine tests 100 passed; Ruff F checks passed; compileall и git diff --check passed.
 - PR #622 — документация DevAgent — уже merged. PR #619, #625 и #626 закрыты без merge; их тестовые и Android изменения были консолидированы в PR #621. PR #627 и #628 закрыты как дубли PR #621.
-- PR #630 открыт: FlashAttention 2 теперь необязательная оптимизация для Qwen3-TTS; если extension отсутствует/не импортируется, используется стандартный PyTorch attention. Локально Speech Gateway tests 11/11 passed; GitHub CI ожидает runners.
+- PR #630 открыт, head `643a6fc4d4990944186acb7e0c6da9734b101d7a`: FlashAttention 2 — необязательная оптимизация; при отсутствии/ошибке импорта используется стандартный PyTorch attention. Speech Gateway tests 11/11 и Qt build прошли; AutoMindAI CI ещё queued, часть Linux/Windows/DB checks queued или in progress.
 - Объединённая проверка Python contracts для предложенных Android/build/memory исправлений: 949 passed, 2 warnings, 128 subtests passed. Android: 277 unit tests passed, 0 failures/errors/skipped; `assembleDebug` и `lintDebug` завершились успешно. Последний локальный lint: 44 warnings, 0 errors.
 - Debug APK validation: 35,243,590 bytes, ABI arm64-v8a и x86_64, APK Signature Scheme v2 и zipalign проверены. SHA-256 `ef122c256f4ce15dc73908946dd4dca8379d4d1e85ab4e221f2fe51706d79e21`. Это debug APK без встроенного GGUF, подписан debug key; это не production release и не подтверждение работы на физическом телефоне.
 - Embedded DevAgent CTest: 29 passed, 2 skipped, 0 failures из 31 теста. Standalone DevAgent GitHub main `c1c75e6516046f865b2cd1c94b178012dda8708d`: Linux и Windows CI успешны. Отдельная серверная копия standalone DevAgent отстаёт/расходится с GitHub; три локальных коммита сохранены, но не отправлялись, поскольку GitHub main уже содержит более новые изменения, а серверный Git fetch заблокирован отсутствующими credentials. Не перезаписывать эту копию вслепую.
@@ -18,8 +18,9 @@
 - Автомобильная диагностика в текущем этапе не разрабатывается.
 
 ## Приоритеты
-1. Дождаться полного CI PR #621, исправить возможные ошибки и слить; затем синхронизировать серверную основную worktree с GitHub main.
-2. Завершить CI и слить PR #623 и #624 после зелёных обязательных checks.
+1. Дождаться полного CI PR #621, включая сборку APK с Qwen GGUF; исправить возможные ошибки и слить, затем синхронизировать серверную worktree.
+2. Дождаться AutoMindAI CI PR #630 и слить optional FlashAttention fallback после всех зелёных checks.
+3. PR #624 уже merged; PR #623 относится к отдельному paper-trading направлению и не имеет приоритета над Android/voice/backend.
 3. Собрать full offline APK с закреплённым Qwen3 GGUF, проверить payload/hash/signature и предоставить артефакт; отдельно сохранить компактный APK с загрузкой модели по Wi-Fi.
 4. Провести физический Android E2E для локального чата, STT/TTS и 2D/3D аватаров.
 5. Развернуть Chat/Speech/Memory Gateway с persistent storage, TLS, health checks и backup/restore.
@@ -38,7 +39,7 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: `8bc289b75aa372b07212275d0246d29554f9b91a`; PR #570, #574, #577, #611, #612, #613 и #615 merged.
+- Текущий main на момент исторической записи: `8bc289b75aa372b07212275d0246d29554f9b91a`; актуальный main см. в начале документа.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
