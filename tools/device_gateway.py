@@ -14,11 +14,17 @@ import importlib
 import json
 import os
 import re
+import sys
 import time
 import uuid
 from collections import OrderedDict, deque
 from dataclasses import dataclass
 from typing import Protocol
+
+if __package__:
+    from .device_gateway_state import SQLiteDeviceGatewayStateStore
+else:  # Running the gateway as a standalone tools/device_gateway.py module.
+    from device_gateway_state import SQLiteDeviceGatewayStateStore
 
 PROTOCOL_VERSION = 1
 MAX_MESSAGE_BYTES = 256 * 1024
@@ -102,9 +108,9 @@ class ConnectionLimiter:
 
 
 class DeviceGatewayHub:
-    """In-memory live peer registry. Durable/offline delivery is deliberately separate."""
+    """Live peer registry with optional durable anti-replay state."""
 
-    def __init__(self, node_id: str):
+    def __init__(self, node_id: str, state_db_path: str | None = None):
         if not DEVICE_RE.fullmatch(node_id):
             raise ValueError("invalid gateway node id")
         self.node_id = node_id
@@ -112,7 +118,15 @@ class DeviceGatewayHub:
         self._last_sequence: dict[str, int] = {}
         self._idempotency: OrderedDict[str, None] = OrderedDict()
         self._message_times: dict[str, deque[float]] = {}
+        self._state_store = (
+            SQLiteDeviceGatewayStateStore(state_db_path) if state_db_path else None
+        )
         self._lock = asyncio.Lock()
+
+    async def aclose(self) -> None:
+        async with self._lock:
+            if self._state_store is not None:
+                await asyncio.to_thread(self._state_store.close)
 
     async def register(self, principal: DevicePrincipal, websocket: object, session_id: str) -> bool:
         async with self._lock:
@@ -129,10 +143,28 @@ class DeviceGatewayHub:
 
     async def next_sequence(self, device_id: str) -> int:
         async with self._lock:
+            if self._state_store is not None:
+                return await asyncio.to_thread(self._state_store.next_sequence, device_id)
             return self._last_sequence.get(device_id, 0) + 1
 
-    async def reserve_message(self, device_id: str, sequence: int, idempotency_key: str) -> str:
+    async def reserve_message(
+        self,
+        device_id: str,
+        sequence: int,
+        idempotency_key: str,
+        expires_at_unix: int | None = None,
+        now_unix: int | None = None,
+    ) -> str:
         async with self._lock:
+            if self._state_store is not None:
+                return await asyncio.to_thread(
+                    self._state_store.reserve_message,
+                    device_id,
+                    sequence,
+                    idempotency_key,
+                    expires_at_unix=expires_at_unix,
+                    now_unix=now_unix,
+                )
             if idempotency_key in self._idempotency:
                 return "duplicate"
             expected = self._last_sequence.get(device_id, 0) + 1
@@ -339,7 +371,10 @@ async def handle_device_socket(websocket, verifier: DeviceTokenVerifier | None,
                                            "session_id": session_id, "message": "target or capability is not authorized"})
                 continue
             reservation = await hub.reserve_message(
-                principal.device_id, envelope["sequence"], envelope["idempotency_key"]
+                principal.device_id,
+                envelope["sequence"],
+                envelope["idempotency_key"],
+                envelope["expires_at"],
             )
             if reservation == "duplicate":
                 status = "duplicate"
@@ -369,12 +404,21 @@ async def handle_device_socket(websocket, verifier: DeviceTokenVerifier | None,
         await limiter.release()
 
 
-def create_app(verifier: DeviceTokenVerifier | None, node_id: str = "gateway-server",
-               max_connections: int = 32):
+def create_app(
+    verifier: DeviceTokenVerifier | None,
+    node_id: str = "gateway-server",
+    max_connections: int = 32,
+    state_db_path: str | None = None,
+):
     try:
         from fastapi import FastAPI, WebSocket
     except ImportError as exc:
         raise RuntimeError("Install tools/device_gateway_requirements.txt") from exc
+    if state_db_path is None:
+        state_db_path = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_STATE_DB", "").strip() or None
+    if getattr(verifier, "requires_durable_state", False) and not state_db_path:
+        raise RuntimeError("Production Device Gateway identity requires AUTOMINDAI_DEVICE_GATEWAY_STATE_DB")
+    hub = DeviceGatewayHub(node_id, state_db_path=state_db_path)
     @asynccontextmanager
     async def lifespan(app):
         advertiser = None
@@ -409,9 +453,12 @@ def create_app(verifier: DeviceTokenVerifier | None, node_id: str = "gateway-ser
             if advertiser is not None:
                 advertiser.close()
             app.state.device_gateway_advertiser = None
-            close_verifier = getattr(verifier, "aclose", None)
-            if callable(close_verifier):
-                await close_verifier()
+            try:
+                await hub.aclose()
+            finally:
+                close_verifier = getattr(verifier, "aclose", None)
+                if callable(close_verifier):
+                    await close_verifier()
 
     app = FastAPI(
         title="AutoMindAI Device Gateway",
@@ -419,7 +466,6 @@ def create_app(verifier: DeviceTokenVerifier | None, node_id: str = "gateway-ser
         redoc_url=None,
         lifespan=lifespan,
     )
-    hub = DeviceGatewayHub(node_id)
     limiter = ConnectionLimiter(max_connections)
 
     async def device_gateway(websocket):
@@ -445,13 +491,19 @@ def main() -> None:
     spec = os.environ.get("AUTOMINDAI_DEVICE_TOKEN_VERIFIER_FACTORY", "")
     cert = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_TLS_CERT", "")
     key = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_TLS_KEY", "")
-    if not spec or not cert or not key:
-        raise SystemExit("Refusing startup: identity verifier and TLS certificate/key are required")
+    state_db_path = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_STATE_DB", "").strip()
+    if not spec or not cert or not key or not state_db_path:
+        raise SystemExit(
+            "Refusing startup: identity verifier, TLS certificate/key and persistent state database are required"
+        )
     import uvicorn
     verifier = _load_verifier(spec)
-    app = create_app(verifier,
-                     node_id=os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_NODE_ID", "gateway-server"),
-                     max_connections=int(os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_MAX_CONNECTIONS", "32")))
+    app = create_app(
+        verifier,
+        node_id=os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_NODE_ID", "gateway-server"),
+        max_connections=int(os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_MAX_CONNECTIONS", "32")),
+        state_db_path=state_db_path,
+    )
     uvicorn.run(app,
                 host=os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_HOST", "127.0.0.1"),
                 port=int(os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_PORT", "8766")),
@@ -460,4 +512,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # Keep the verifier's DevicePrincipal import identical to this script module.
+    import sys
+    sys.modules["device_gateway"] = sys.modules[__name__]
     main()
