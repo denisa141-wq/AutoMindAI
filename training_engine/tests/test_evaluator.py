@@ -87,3 +87,14 @@ def test_dpo_holdout_supports_prompts_longer_than_512_tokens():
     assert len(prepared["prompt_ids"]) > 512
     assert len(prepared["prompt_ids"]) + len(prepared["chosen_ids"]) <= DPO_MAX_LENGTH
     assert len(prepared["prompt_ids"]) + len(prepared["rejected_ids"]) <= DPO_MAX_LENGTH
+
+def test_dpo_holdout_rejects_prompt_that_leaves_no_completion_budget():
+    import pytest
+    from training_engine.eval.evaluator import prepare_preference_tokens
+    from training_engine.trainers.dpo_trainer import DPO_MAX_LENGTH
+
+    prompt = " ".join(["context"] * DPO_MAX_LENGTH)
+    with pytest.raises(ValueError, match="leaves no room for a completion"):
+        prepare_preference_tokens(PlainTokenizer(), {
+            "prompt": prompt, "chosen": "good answer", "rejected": "bad answer",
+        })

@@ -1,6 +1,6 @@
 """Response-only holdout evaluation for baseline and candidate adapters."""
 
-from training_engine.trainers.dpo_trainer import DPO_MAX_LENGTH
+from training_engine.trainers.dpo_trainer import DPO_MAX_LENGTH, _validate_dpo_prompt_budget
 def prepare_supervised_tokens(tokenizer, row: dict, max_length: int = 512) -> dict:
     """Tokenize one SFT example and mask instruction/user tokens from the loss."""
     if not isinstance(row, dict):
@@ -101,10 +101,7 @@ def prepare_preference_tokens(tokenizer, row: dict, max_length: int = DPO_MAX_LE
     if type(max_length) is not int or not 16 <= max_length <= 32768:
         raise ValueError("max_length must be an integer between 16 and 32768")
 
-    prompt_text = row["prompt"] if row["prompt"][-1].isspace() else row["prompt"] + "\n"
-    prompt_ids = list(tokenizer(prompt_text, add_special_tokens=True)["input_ids"])
-    if not prompt_ids:
-        raise ValueError("DPO holdout prompt tokenized to an empty sequence")
+    prompt_text, prompt_ids = _validate_dpo_prompt_budget(tokenizer, row["prompt"], max_length)
 
     def completion_ids(text: str) -> list[int]:
         full = list(tokenizer(prompt_text + text, add_special_tokens=True)["input_ids"])

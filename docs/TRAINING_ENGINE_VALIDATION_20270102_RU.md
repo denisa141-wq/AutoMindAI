@@ -5,7 +5,7 @@
 - GitHub base после rebase: `8ccd73f9abdadad361d9582c4357240b27d60e3a`. Ветка перебазирована с сохранением новых WebSocket/reconnect и cold-start изменений main (`bbc0094`, `8ccd73f`).
 - Runtime в изолированном окружении `.venv-ml`: PyTorch 2.9.1 CPU, Transformers 5.3.0, TRL 0.29.1, PEFT 0.18.1, Datasets 3.6.0.
 - `python -m compileall -q training_engine` — успешно.
-- `python -m pytest -q training_engine/tests tests/test_synthetic_trajectory_factory.py` — 100 passed, 5 subtests passed. Два warning приходят из SWIG test dependency.
+- `python -m pytest -q training_engine/tests tests/test_synthetic_trajectory_factory.py` — 101 passed, 5 subtests passed. Два warning приходят из SWIG test dependency.
 - `docker-compose.yml` прошёл YAML parse; контейнер на этом сервере не собирался, Docker daemon отсутствует.
 
 ## Реальные локальные CPU smoke runs

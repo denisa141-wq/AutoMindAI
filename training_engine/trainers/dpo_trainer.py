@@ -39,6 +39,21 @@ def _ensure_prompt_completion_boundary(prompt: str) -> str:
     return prompt if prompt[-1].isspace() else prompt + "\n"
 
 
+def _validate_dpo_prompt_budget(tokenizer, prompt: str, max_length: int = DPO_MAX_LENGTH):
+    """Normalize and validate a prompt leaves at least one completion token."""
+    if type(max_length) is not int or max_length < 2:
+        raise ValueError("DPO max_length must be an integer of at least 2")
+    normalized = _ensure_prompt_completion_boundary(prompt)
+    prompt_ids = tokenizer(text=normalized)["input_ids"]
+    if not prompt_ids:
+        raise ValueError("DPO prompt tokenized to an empty sequence")
+    if len(prompt_ids) >= max_length:
+        raise ValueError(
+            f"DPO prompt exceeds the {max_length - 1}-token budget and leaves no room for a completion"
+        )
+    return normalized, list(prompt_ids)
+
+
 def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen3-0.6B",
               beta=0.1, epochs=1, lr=5e-5, lora_r=16):
     # Reject invalid configuration before importing heavyweight ML dependencies.
@@ -71,7 +86,9 @@ def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen3-0.
     # token; the trainer then drops a token from the completion boundary.
     # Add a deterministic newline in memory without modifying the signed source
     # dataset or its provenance manifest.
-    dataset = dataset.map(lambda row: {"prompt": _ensure_prompt_completion_boundary(row["prompt"])})
+    dataset = dataset.map(lambda row: {
+        "prompt": _validate_dpo_prompt_budget(tokenizer, row["prompt"])[0]
+    })
     parameters = inspect.signature(DPOTrainer.__init__).parameters
     tokenizer_arg = {"processing_class": tokenizer} if "processing_class" in parameters else (
         {"tokenizer": tokenizer} if "tokenizer" in parameters else None)
