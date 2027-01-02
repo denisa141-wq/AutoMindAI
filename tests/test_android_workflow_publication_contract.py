@@ -14,7 +14,12 @@ def test_authoritative_workflow_is_main_only_and_rechecks_before_upload():
     assert "AUTOMINDAI_EXPECTED_SOURCE_REVISION: " + d + "{{ github.sha }}" in workflow
     assert "id: verified_build" in workflow
     assert d + "{{ steps.verified_build.outputs.apk_path }}" in workflow
-    assert "AutoMindAI-*.apk" not in workflow
+    # The release workflow discovers the single versioned artifact only after
+    # it has been built and downloaded from the verified Actions artifact.
+    assert 'APK_FILES=("$VERIFIED_DIR"/AutoMindAI-*.apk)' in workflow
+    assert '[[ "${#APK_FILES[@]}" -eq 1 ]]' in workflow
+    assert 'PUBLIC_APK_PATH="$RUNNER_TEMP/AutoMindAI.apk"' in workflow
+    assert 'gh release upload "$RELEASE_TAG" "$PUBLIC_APK_PATH" "$BUILD_INFO"' in workflow
     assert "app-debug.apk" not in workflow
 
 
