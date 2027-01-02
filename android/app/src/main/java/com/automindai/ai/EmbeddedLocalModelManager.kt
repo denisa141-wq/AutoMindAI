@@ -114,23 +114,43 @@ class EmbeddedLocalModelManager(
                 activeRuntime.loadLoraAdapter(nextAdapter, scale)
             }
             if (!applied) {
-                // Native adapter replacement is transactional. Restore the last
-                // known-good selection on disk and in memory; if that adapter is
-                // also unusable, fail closed to the base model.
+                // Keep the last known-good adapter selected when the native
+                // runtime rejects a replacement. The in-memory selection is
+                // authoritative when no persistent adapter store is attached
+                // (for example, isolated runtime tests and temporary models).
                 val previous = adapterStore?.rollbackActive()
-                if (previous != null && activeRuntime.loadLoraAdapter(previous.file, previous.scale)) {
-                    adapterFile = previous.file
-                    adapterScale = previous.scale
-                    return true
+                // Without a persistent store, a failed native replacement is
+                // required to leave the previously loaded adapter untouched.
+                // Do not unload or retry it: the runtime's false result means
+                // the replacement was rejected, not that the old adapter vanished.
+                if (previous == null && currentAdapter != null) return false
+
+                val previousFile = previous?.file
+                val previousScale = previous?.scale ?: 1.0f
+                if (previousFile != null &&
+                    activeRuntime.loadLoraAdapter(previousFile, previousScale)
+                ) {
+                    adapterFile = previousFile
+                    adapterScale = previousScale
+                    return false
                 }
+
+                // If there was no previous adapter, restore the base model.
+                if (previousFile == null) {
+                    activeRuntime.unloadLoraAdapter()
+                    adapterFile = null
+                    adapterScale = 1.0f
+                    adapterStore?.confirmActive()
+                    return false
+                }
+
+                // The previous adapter also failed to reload: fail closed to
+                // the base model and clear the unusable persisted selection.
                 activeRuntime.unloadLoraAdapter()
                 adapterFile = null
                 adapterScale = 1.0f
-                if (adapterStore != null) {
-                    adapterStore.clearActive()
-                    adapterStore.confirmActive()
-                    return true
-                }
+                adapterStore?.clearActive()
+                adapterStore?.confirmActive()
                 return false
             }
         }
