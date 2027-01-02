@@ -136,3 +136,10 @@
 - Основной мобильный чат — strict local Qwen3 0.6B с локальной памятью, без сетевого fallback; STT — Android on-device SpeechRecognizer (API 31+) с офлайн-пакетом русского языка, сетевой fallback выключен. Background voice service остаётся gated до интеграции local Qwen runtime.
 - GitHub Actions на точном head при последней проверке queued/pending; PR #577 открыт, merge в main не выполнен. Финальный instrumentation и физический audio E2E не заявляются как пройденные.
 - Создана резервная копия всех git refs перед синхронизацией: `/mnt/data/automindai-backups/pre-sync-20270102.bundle`; SHA-256 `5ef84e2ac582bfc656529cecf9d669d2125558ec66e7775c3c778b39afe6c71c`.
+
+## 2027-01-02 — 2D/3D аватар: процедурные микросаккады взгляда
+
+- Добавлена единая AvatarPresentationPolicy для небольших детерминированных горизонтальных/вертикальных движений глаз в idle/listening/thinking.
+- 2D Expressive и Filament MHR используют одну политику; явное направление взгляда остаётся приоритетным.
+- Для Filament обновляются только проверенные MHR morph channels 14–21; во время речи/прерывания/error ambient gaze отключён.
+- Добавлены unit tests на границы, детерминизм, activity gate и explicit gaze override. Проверки: Android 275/275 unit tests, lint и debug APK build прошли; APK signature v2 и zipalign verified.

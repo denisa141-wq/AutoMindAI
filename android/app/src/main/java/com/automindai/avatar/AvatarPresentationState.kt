@@ -200,6 +200,48 @@ object AvatarPresentationPolicy {
         }
     }
 
+    /**
+     * Small deterministic eye saccades make a neutral avatar feel attentive
+     * without random motion, network input, or overriding an explicit gaze.
+     * Values are normalized to the MHR eye-channel range [-1, 1].
+     */
+    @JvmStatic
+    fun ambientGazeX(elapsedMs: Long, activity: String): Float =
+        ambientSaccade(elapsedMs, periodMs = 5_200L, activeStartMs = 1_100L, activeDurationMs = 720L,
+            amplitude = 0.13f, direction = 1f, activity = activity)
+
+    @JvmStatic
+    fun ambientGazeY(elapsedMs: Long, activity: String): Float =
+        ambientSaccade(elapsedMs, periodMs = 6_400L, activeStartMs = 2_650L, activeDurationMs = 620L,
+            amplitude = 0.07f, direction = -1f, activity = activity)
+
+    private fun ambientSaccade(
+        elapsedMs: Long,
+        periodMs: Long,
+        activeStartMs: Long,
+        activeDurationMs: Long,
+        amplitude: Float,
+        direction: Float,
+        activity: String
+    ): Float {
+        val normalizedActivity = normalizeActivity(activity)
+        if (normalizedActivity != "idle" && normalizedActivity != "listening" && normalizedActivity != "thinking") {
+            return 0f
+        }
+        val phase = elapsedMs.coerceAtLeast(0L) % periodMs
+        val position = phase - activeStartMs
+        if (position < 0L || position >= activeDurationMs) return 0f
+        val normalized = position.toFloat() / activeDurationMs
+        val ramp = when {
+            normalized < 0.18f -> normalized / 0.18f
+            normalized > 0.78f -> (1f - normalized) / 0.22f
+            else -> 1f
+        }.coerceIn(0f, 1f)
+        // Smoothstep avoids a visible jump at the beginning and end of a saccade.
+        val smooth = ramp * ramp * (3f - 2f * ramp)
+        return amplitude * direction * smooth
+    }
+
     @JvmStatic
     fun mhrTargetIndex(coefficientIndex: Int): Int =
         if (coefficientIndex in 0 until AvatarPresentationState.MHR_EXPRESSION_COUNT) {
