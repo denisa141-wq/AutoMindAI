@@ -111,7 +111,7 @@ These utilities are not yet integrated into the application's automatic backup s
 
 ### Federated device network
 
-The shared Device Gateway v1 contract and capability allowlist live in `protocol/device_gateway/v1/`. Android is the temporary primary home and includes a WSS client with orchestrator → trusted direct peer → relay failover. The C++ core contains message validation and route selection policy. The Device Gateway relay and an RFC 7662 OAuth 2.0 token-introspection adapter are implemented. Production rollout still requires a configured external pairing/identity issuer, TLS certificate/key, Android durable outbox, desktop clients, end-to-end encryption and multi-install integration tests. See `docs/DEVICE_FEDERATION_ARCHITECTURE_RU.md` for the verified implementation boundary.
+The shared Device Gateway v1 contract and capability allowlist live in `protocol/device_gateway/v1/`. Android is the temporary primary home and includes a WSS client with orchestrator → trusted direct peer → relay failover. The C++ core contains message validation and route selection policy. The Device Gateway relay, RFC 7662 OAuth 2.0 token-introspection adapter and SQLite-backed anti-replay state are implemented. Production rollout still requires a configured external pairing/identity issuer, TLS certificate/key, Android durable outbox, desktop clients, end-to-end encryption and multi-install integration tests. See `docs/DEVICE_FEDERATION_ARCHITECTURE_RU.md` for the verified implementation boundary.
 
 Device Gateway deployment and identity-provider requirements: `docs/DEVICE_GATEWAY_DEPLOYMENT_RU.md`. The service intentionally refuses startup without a production token verifier and TLS keypair.
 
