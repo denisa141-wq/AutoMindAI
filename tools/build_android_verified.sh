@@ -16,6 +16,29 @@ BASE_VERSION="$(sed -n 's/^val autoMindAiVersionName = "\([^"]*\)"/\1/p' android
 VERSION_CODE="$(git rev-list --count "$FULL_REVISION")"
 VERSION_NAME="${BASE_VERSION}+${SHORT_REVISION}"
 
+# Fetch the exact upstream GGUF outside the checkout so the source tree stays clean.
+# The APK build will package it as an asset; Android installs it into private storage
+# only after independently checking the same pinned byte length and SHA-256.
+MODEL_ASSET_ROOT="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/automindai-model-assets-${FULL_REVISION}"
+MODEL_ASSET_DIR="$MODEL_ASSET_ROOT"
+MODEL_FILE="qwen3-0.6b-q8_0.gguf"
+MODEL_URL="https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf?download=true"
+MODEL_BYTES="639446688"
+MODEL_SHA256="9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+mkdir -p "$MODEL_ASSET_DIR/models"
+MODEL_PATH="$MODEL_ASSET_DIR/models/$MODEL_FILE"
+if [[ ! -s "$MODEL_PATH" ]] || [[ "$(stat -c '%s' "$MODEL_PATH" 2>/dev/null || stat -f '%z' "$MODEL_PATH")" != "$MODEL_BYTES" ]] || [[ "$(sha256sum "$MODEL_PATH" | awk '{print $1}')" != "$MODEL_SHA256" ]]; then
+  rm -f "$MODEL_PATH"
+  curl --fail --location --retry 3 --retry-delay 2 "$MODEL_URL" --output "$MODEL_PATH"
+fi
+ACTUAL_MODEL_BYTES="$(stat -c '%s' "$MODEL_PATH" 2>/dev/null || stat -f '%z' "$MODEL_PATH")"
+ACTUAL_MODEL_SHA256="$(sha256sum "$MODEL_PATH" | awk '{print $1}')"
+[[ "$ACTUAL_MODEL_BYTES" == "$MODEL_BYTES" && "$ACTUAL_MODEL_SHA256" == "$MODEL_SHA256" ]] || {
+  echo "ERROR: downloaded Qwen GGUF does not match the pinned size and SHA-256." >&2
+  exit 1
+}
+export AUTOMINDAI_MODEL_ASSET_DIR="$MODEL_ASSET_DIR"
+
 ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 if [[ -z "$ANDROID_HOME" ]]; then
   echo "ERROR: set ANDROID_HOME or ANDROID_SDK_ROOT." >&2
@@ -50,7 +73,7 @@ SOURCE_APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 
 BADGING="$(mktemp)"
 MANIFEST_DUMP="$(mktemp)"
-cleanup() { rm -f "$BADGING" "$MANIFEST_DUMP"; }
+cleanup() { rm -f "$BADGING" "$MANIFEST_DUMP"; rm -rf "$MODEL_ASSET_ROOT"; }
 trap cleanup EXIT
 "$AAPT" dump badging "$SOURCE_APK" > "$BADGING"
 EXPECTED_PACKAGE="package: name='com.automindai' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
@@ -146,6 +169,7 @@ APK alignment: zipalign verified
 APK signature: apksigner verified
 Git freshness: origin/main verified before and after build
 Gradle: clean + --no-build-cache + verifyDebugApkBuild
+Bundled Qwen3-0.6B Q8_0: pinned size and SHA-256 verified
 Artifact registry build ID: $BUILD_ID
 EOF_INFO
 mv "$DEST_DIR/BUILD-INFO.txt.tmp" "$DEST_DIR/BUILD-INFO.txt"
