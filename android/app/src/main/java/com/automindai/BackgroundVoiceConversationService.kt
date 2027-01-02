@@ -448,7 +448,9 @@ class BackgroundVoiceConversationService : Service() {
                 onStarted = { updateNotification("Воспроизвожу ответ Qwen3-TTS…") },
                 onFinished = { finishPlayback() },
                 onFailure = { error ->
-                    updateNotification(getString(R.string.qwen3_tts_unavailable, error))
+                    val failureStatus = getString(R.string.qwen3_tts_unavailable, error.take(240))
+                    saveStatus(failureStatus)
+                    updateNotification(failureStatus)
                     speakWithAndroidTts(text)
                 },
                 // The background service has no attached avatar renderer; keep PCM
