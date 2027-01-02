@@ -14,6 +14,7 @@ import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
 import kotlin.math.max
+import kotlin.math.exp
 import kotlin.math.min
 import com.automindai.avatar.AvatarPresentationPolicy
 import com.automindai.avatar.AvatarPresentationState
@@ -57,6 +58,8 @@ class AvatarPortraitView @JvmOverloads constructor(
     private var animationStartedAt = SystemClock.uptimeMillis()
     private var reducedAnimationRate = false
     private var presentationState = AvatarPresentationState()
+    private var smoothedMouthOpening = 0f
+    private var lastMouthFrameAt = SystemClock.uptimeMillis()
 
     var activity: String = AvatarPortraitMotion.IDLE
         set(value) {
@@ -114,7 +117,8 @@ class AvatarPortraitView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
 
-        val elapsed = (SystemClock.uptimeMillis() - animationStartedAt).coerceAtLeast(0L)
+        val frameTime = SystemClock.uptimeMillis()
+        val elapsed = (frameTime - animationStartedAt).coerceAtLeast(0L)
         if (style == Style.EXPRESSIVE) {
             drawExpressiveFace(canvas, elapsed)
             if (isShown) postInvalidateDelayed(if (reducedAnimationRate) 250L else 83L)
@@ -249,6 +253,15 @@ class AvatarPortraitView @JvmOverloads constructor(
         rigPaint.color = 0xff4b7890.toInt()
         canvas.drawPath(rigPath, rigPaint)
 
+        val state = presentationState.normalized()
+        val headTilt = AvatarPortraitRigPolicy.headTiltDegrees(state, elapsedMs)
+        val headBob = AvatarPortraitRigPolicy.headBobPixels(state, elapsedMs)
+
+        // Only the head rig moves; the background and shoulders remain steady.
+        canvas.withSave {
+        rotate(headTilt, 90f, 88f)
+        translate(0f, headBob)
+
         // Neck, ears and face.
         rigPaint.color = 0xffdcae96.toInt()
         rigRect.set(75f, 112f, 105f, 145f)
@@ -271,14 +284,14 @@ class AvatarPortraitView @JvmOverloads constructor(
         rigPaint.color = 0xffd4dce4.toInt()
         canvas.drawPath(rigPath, rigPaint)
 
-        val state = presentationState.normalized()
         val eyeOpening = AvatarPortraitRigPolicy.eyeOpening(state, elapsedMs)
         val eyeX = AvatarPortraitRigPolicy.eyeOffsetX(state)
         val eyeY = AvatarPortraitRigPolicy.eyeOffsetY(state)
         val smile = AvatarPortraitRigPolicy.smile(state)
         val frown = AvatarPortraitRigPolicy.frown(state)
         val browRaise = max(state.surprise, max(state.interest * 0.45f, state.curiosity * 0.55f))
-        val mouthOpen = AvatarPortraitRigPolicy.mouthOpen(state, elapsedMs)
+        val targetMouthOpen = AvatarPortraitRigPolicy.mouthOpen(state, elapsedMs)
+        val mouthOpen = smoothMouthOpening(targetMouthOpen, SystemClock.uptimeMillis())
 
         // Cheek color is subtle and responds to positive social affect.
         val cheekAlpha = (18 + 34 * max(smile, state.empathy)).toInt().coerceIn(0, 60)
@@ -318,8 +331,9 @@ class AvatarPortraitView @JvmOverloads constructor(
         canvas.drawCircle(90f, 94f, 1.8f, rigPaint)
 
         drawRigMouth(canvas, mouthOpen, smile, frown, state.viseme)
+        }
 
-        // Neckline and small pendant.
+        // Neckline and small pendant stay anchored to the torso.
         rigPath.reset()
         rigPath.moveTo(69f, 145f)
         rigPath.quadTo(90f, 159f, 111f, 145f)
@@ -332,6 +346,16 @@ class AvatarPortraitView @JvmOverloads constructor(
         canvas.drawCircle(90f, 150f, 3f, rigPaint)
 
         }
+    }
+
+    private fun smoothMouthOpening(target: Float, nowMs: Long): Float {
+        val safeTarget = if (target.isFinite()) target.coerceIn(0f, 1f) else 0f
+        val deltaMs = (nowMs - lastMouthFrameAt).coerceIn(0L, 120L)
+        lastMouthFrameAt = nowMs
+        val timeConstantMs = if (safeTarget < smoothedMouthOpening) 30.0 else 68.0
+        val blend = (1.0 - exp(-deltaMs / timeConstantMs)).toFloat().coerceIn(0f, 1f)
+        smoothedMouthOpening += (safeTarget - smoothedMouthOpening) * blend
+        return smoothedMouthOpening.coerceIn(0f, 1f)
     }
 
     private fun drawRigEye(
@@ -378,7 +402,7 @@ class AvatarPortraitView @JvmOverloads constructor(
         val widthFactor = if (viseme == "ee" || viseme == "ih" || viseme == "l" || viseme == "th") 1.25f else 1f
         val halfWidth = 12f + smile * 3f
         val centerY = 111f
-        if (viseme == "mbp") {
+        if (viseme == "mbp" && opening < 0.12f) {
             rigPaint.color = 0xff8d4e4b.toInt()
             rigPaint.style = Paint.Style.STROKE
             rigPaint.strokeWidth = 2.8f
