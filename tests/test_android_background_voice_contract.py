@@ -51,12 +51,9 @@ def test_background_service_uses_encrypted_history_and_chat_gateway():
     assert "ConversationHistoryStore" not in service
     # The service reads encrypted gateway settings defensively and passes the
     # resulting values into the provider/failover policy.
-    assert "settings.readChatGatewayUrl()" in service
-    assert "settings.readChatGatewayToken()" in service
-    assert "chatGatewayUrl, chatGatewayToken" in service
-
-    assert "chatGatewayBaseUrl = gatewayBaseUrl" in service
-    assert "chatGatewayToken = gatewayToken" in service
+    assert 'val chatGatewayUrl = runCatching { settings.readChatGatewayUrl() }.getOrDefault("")' in service
+    assert 'val chatGatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")' in service
+    assert "localUrl, localModel, chatGatewayUrl, chatGatewayToken," in service
     assert "OpenAiChatEndpointPolicy.validateGatewayBaseUrl(chatGatewayUrl)" in service
 
 
