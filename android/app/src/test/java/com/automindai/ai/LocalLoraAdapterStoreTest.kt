@@ -1,6 +1,7 @@
 package com.automindai.ai
 
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
 import org.junit.Assert.assertEquals
@@ -8,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalLoraAdapterStoreTest {
