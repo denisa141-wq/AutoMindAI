@@ -137,6 +137,20 @@ internal data class DeviceEnvelope(
     }
 }
 
+internal object DeviceGatewaySessionContract {
+    fun isReady(
+        json: JSONObject,
+        localDeviceId: String,
+        expectedGatewayNodeId: String
+    ): Boolean =
+        json.optString("type") == "gateway.session.ready" &&
+            json.optInt("protocol", -1) == DeviceEnvelope.PROTOCOL_VERSION &&
+            json.optString("device_id") == localDeviceId &&
+            json.optString("gateway_node_id") == expectedGatewayNodeId &&
+            AvatarRelayClient.isValidSessionId(json.optString("session_id")) &&
+            json.optLong("next_sequence", 0L) > 0L
+}
+
 internal object GatewayRoutePlanner {
     fun orderedRoutes(routes: List<GatewayRoute>, requiredCapability: String): List<GatewayRoute> {
         val rank = mapOf(
