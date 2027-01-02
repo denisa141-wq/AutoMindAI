@@ -96,6 +96,11 @@ check(!autoMindAiShallowGitCheckout) {
 }
 
 android {
+    // The verified build script supplies the pinned GGUF from a temporary directory.
+    // Keeping the 610 MiB model out of Git avoids a huge binary repository history.
+    providers.environmentVariable("AUTOMINDAI_MODEL_ASSET_DIR").orNull?.let { modelAssetDir ->
+        sourceSets.getByName("main").assets.srcDir(modelAssetDir)
+    }
     namespace = "com.automindai"
     // Android API 37 is published as SDK platform 37.0. Pin the minor API
     // explicitly so AGP resolves platforms/android-37.0 rather than android-37.
