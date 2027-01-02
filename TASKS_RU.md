@@ -94,3 +94,5 @@
 | AM-023 | Speech Gateway | Сделать FlashAttention 2 необязательным runtime optimization | P2 | Готово, PR #630 merged в `020230c` | main | Speech, Android, CMake, PostgreSQL, ASan/UBSan, Windows и Qt CI прошли |
 
 | AM-024 | Android APK | Проверить full offline APK с закреплённым Qwen GGUF | P0 | Bundled APK CI успешно завершён на предыдущем head PR #621 / workflow run #59 | GGUF verification, Bevy AArch64 native build, APK build/test/lint, identity/signature/alignment и embedded model checks — success; downloadable artifact не сохранён (0 artifacts) |
+
+| AM-025 | Android APK | Сохранять проверенный full-offline APK как GitHub Actions artifact вместе с SHA-256 и BUILD-INFO | P0 | Не реализовано | Следующий PR после #621 | Текущий workflow успешно проверяет APK, но artifacts endpoint возвращает `total_count: 0`; пользователю недоступен установочный файл из CI |
