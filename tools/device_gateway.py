@@ -22,9 +22,9 @@ from dataclasses import dataclass
 from typing import Protocol
 
 if __package__:
-    from .device_gateway_state import SQLiteDeviceGatewayStateStore
+    from .device_gateway_state import MAX_SEQUENCE, SQLiteDeviceGatewayStateStore
 else:  # Running the gateway as a standalone tools/device_gateway.py module.
-    from device_gateway_state import SQLiteDeviceGatewayStateStore
+    from device_gateway_state import MAX_SEQUENCE, SQLiteDeviceGatewayStateStore
 
 PROTOCOL_VERSION = 1
 MAX_MESSAGE_BYTES = 64 * 1024
@@ -145,7 +145,7 @@ class DeviceGatewayHub:
         async with self._lock:
             if self._state_store is not None:
                 return await asyncio.to_thread(self._state_store.next_sequence, device_id)
-            return self._last_sequence.get(device_id, 0) + 1
+            return min(self._last_sequence.get(device_id, 0) + 1, MAX_SEQUENCE)
 
     async def reserve_message(
         self,
@@ -155,6 +155,8 @@ class DeviceGatewayHub:
         expires_at_unix: int | None = None,
         now_unix: int | None = None,
     ) -> str:
+        if isinstance(sequence, bool) or not isinstance(sequence, int) or not 0 < sequence <= MAX_SEQUENCE:
+            return "invalid_sequence"
         async with self._lock:
             if self._state_store is not None:
                 return await asyncio.to_thread(
@@ -252,8 +254,8 @@ def validate_envelope(envelope: object, principal: DevicePrincipal,
             created <= 0 or expires <= created or created > now + 300 or
             expires <= now or expires - created > MAX_TTL_SECONDS):
         return None, "message is expired or has an invalid time window"
-    if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence <= 0:
-        return None, "invalid message sequence"
+    if isinstance(sequence, bool) or not isinstance(sequence, int) or not 0 < sequence <= MAX_SEQUENCE:
+        return None, "invalid message sequence; expected a positive signed 64-bit integer"
     if not isinstance(envelope.get("payload_encryption"), str) or envelope["payload_encryption"] != "transport-tls-v1":
         return None, "only the configured TLS transport is currently supported"
     payload = envelope.get("payload")
@@ -350,7 +352,7 @@ async def handle_device_socket(
                 break
             raw_bytes = raw.encode("utf-8")
             if len(raw_bytes) > MAX_MESSAGE_BYTES:
-                await websocket.close(code=1009, reason="message exceeds 256 KiB")
+                await websocket.close(code=1009, reason="message exceeds 64 KiB")
                 break
             try:
                 wrapper = json.loads(raw)
