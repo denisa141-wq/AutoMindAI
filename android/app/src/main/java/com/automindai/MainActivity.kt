@@ -39,7 +39,6 @@ import com.automindai.ai.Qwen4ProviderProfile
 import com.automindai.ai.OpenAiChatEndpointPolicy
 import com.automindai.runtime.AndroidRuntimeMonitor
 import com.automindai.speech.SpeechEngineGateway
-import com.automindai.speech.Qwen3TtsPlayback
 import com.automindai.knowledge.RemoteSemanticMemoryGateway
 import com.automindai.knowledge.MemorySyncWorkScheduler
 import com.automindai.runtime.AndroidRuntimeWorkloadController
@@ -70,7 +69,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val ttsExecutor = Executors.newSingleThreadExecutor()
     private val speechCapture = AndroidPcmAudioRecorder()
     private val speechNetworkExecutor = Executors.newSingleThreadExecutor()
-    private lateinit var qwen3TtsPlayback: Qwen3TtsPlayback
     private val speechCaptureActive = AtomicBoolean(false)
     // Serializes inference/profile work with a hard queue bound.
     private val localModelExecutor = ThreadPoolExecutor(
@@ -335,7 +333,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
         conversationHistory += settings.readConversationHistory()
-        qwen3TtsPlayback = Qwen3TtsPlayback(this)
         // The APK carries the pinned GGUF. Copy and hash it off the UI thread,
         // then switch the runtime to Qwen3 after the verified install is committed.
         if (!QwenModelDownload.isInstalled(this)) {
@@ -1991,7 +1988,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         voiceConversationButton?.text = "Начать голосовой разговор"
         runCatching { voiceOutput.stop() }
-        if (::qwen3TtsPlayback.isInitialized) qwen3TtsPlayback.stop()
         if (::emotionStatus.isInitialized) publishAvatarState("idle")
         if (::output.isInitialized && !isFinishing) output.text = "Голосовой разговор остановлен."
 
@@ -2392,7 +2388,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         avatarRelay.disconnect()
         ttsReady = false
         voiceOutput.close()
-        if (::qwen3TtsPlayback.isInitialized) qwen3TtsPlayback.close()
         tts?.shutdown()
         tts = null
         runtimeWorkloads.close()
