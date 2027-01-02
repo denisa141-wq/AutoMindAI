@@ -4,15 +4,15 @@
 
 ## Актуальное состояние — 2027-01-02
 
-- GitHub main: 4a76cf9a8248e098e82b07188bde7567779a9960 (squash merge PR #620). Серверная рабочая копия AutoMindAI синхронизирована с удалённой веткой PR #623 на head cf2a775880d489c4bb9638db55d4ae2c8c8f50fb; main не переключался и не перезаписывался.
+- GitHub main: `4a76cf9a8248e098e82b07188bde7567779a9960` (squash merge PR #620). Серверная копия `/mnt/data/AutoMindAI` находится на ветке PR #623, head `3e5f25611341da2a806d8b185dae202ca4faa7cb` (merge latest main into paper-trading branch); исходный `main` не переключался и не перезаписывался.
 - PR #615, #618 и #620 merged. Открытые PR: #619 (Python source-contract refresh), #621 (Qwen3 TTS cancellation/backpressure, stacked on #619), #622 (DevAgent documentation refresh), #623 (paper risk approval expiry).
 - PR #620 merged после успешных AutoMindAI CI, Qt build и Android instrumentation. PR #619: прежняя ревизия прошла AutoMindAI CI и Qt; новая ревизия с обновлёнными проектными документами ожидает повторного CI. PR #621 ожидает завершения PR #619 и актуализации base.
 - Предыдущий main 8bc289b (до merge PR #620): серверная проверка `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug` завершилась BUILD SUCCESSFUL; 276 Android unit tests passed; CMake arm64-v8a и x86_64 собраны. Debug APK SHA-256: 3e20a62d70826ff064e870e2b0f06a2e88caedc4e17cf0d4f9cd91a369d4af4f. Это debug validation APK, не production release.
 - На PR #619 root Python suite: 949 passed, 128 subtests; 57 focused Android/CI contracts passed. FILE_MANIFEST current. На сервере CTest: 105/105 passed.
-- PR #623: добавлен valid_until_ms для бумажного риск-одобрения; симуляция отклоняет заявку после истечения свежести исходной котировки или заявки. Первая Rust CI проверка выявила только rustfmt formatting; исправление отправлено. Повторная Rust Agent Quality проверка прошла formatting; Clippy и unit tests выполняются. Серверная среда не содержит Rust toolchain, поэтому локальный cargo test не заявляется.
-- Git-инвентаризация: 82 worktree, 142 локальные ветки и 94 remote-tracking ветки; 11 worktree помечены prunable из-за отсутствующих gitdir targets. Очистка не выполнялась. Git connectivity check показал множество unreachable объектов; они сохранены, без git prune/gc.
+- PR #623: добавлен `valid_until_ms` для бумажного риск-одобрения; симуляция отклоняет заявку после истечения свежести исходной котировки или заявки. Rust Agent Quality run #17 — PASS; Qt build — выполняется; AutoMindAI CI run #5748 отменён при конкурирующих запусках, это не результат падения тестов. Серверная среда не содержит Rust toolchain, поэтому локальный `cargo test` не заявляется.
+- Git-инвентаризация репозитория `/home/admin/workspace/AutoMindAI-main-84017f3`: 76 worktree, 145 локальных веток, 101 remote-tracking ветка, 0 prunable. Никакие worktree, ветки или unreachable objects не удалялись; `git prune/gc` не запускались.
 - Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
-- DevAgent в отдельном репозитории сохраняет ранее зафиксированное расхождение server/GitHub; его ветки и backup не затрагивались в этом аудите.
+- Server integration worktree `integration/server-reconciliation-20270102` (HEAD `4e65898`) отстаёт от GitHub main на 33 коммита, но его три уникальных изменения уже присутствуют в main; cherry-pick на актуальную main подтвердил отсутствие новых изменений. Отдельный DevAgent clone `7e2f036` прошёл CMake/CTest 26/26, но его три локальных коммита слабее/устарели относительно GitHub main `c1c75e6`; они сохранены, не отправлялись.
 
 ## Историческое интеграционное состояние — 2027-01-02
 
