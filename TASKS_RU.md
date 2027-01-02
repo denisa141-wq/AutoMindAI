@@ -84,3 +84,6 @@
 | AM-019 | DevAgent | Закрыть production sandbox, systemd least-privilege и Windows Service lifecycle | P1 | Unit/CI проходят, production deployment и privileged boundary не подтверждены |
 | AM-020 | Training | Слить Python static-analysis fixes после обязательного CI | P1 | PR #624; локально 100 tests, Ruff и compileall прошли |
 | AM-021 | Paper Trading | Проверить expiry risk approvals только в симуляции | P2 | PR #623; live trading не включать |
+
+| AM-022 | Speech Gateway | Развернуть воспроизводимый GPU/CPU deployment artifact для Speech Gateway | P1 | Не реализовано | server/speech_gateway | Сейчас только ручная venv-инструкция; нет Dockerfile/Compose/systemd unit. Нужен GPU host, pinned CUDA/PyTorch/Qwen dependencies и model-cache preparation |
+| AM-023 | Speech Gateway | Сделать FlashAttention 2 необязательным runtime optimization | P2 | Исправление подготовлено | PR #630 | 11 speech tests passed; CI pending |
