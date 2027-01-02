@@ -2,6 +2,7 @@ AutoMindAI 0.4.1 unified GitHub merge candidate source manifest
 Historical archives, legacy snapshots, and generated release archives are intentionally excluded.
 Regenerate with: python tools/update_file_manifest.py
 Validate with: python tools/update_file_manifest.py --check
+
 .gitattributes
 .github/dependabot.yml
 .github/scripts/run_android_instrumentation.sh
