@@ -598,6 +598,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         AndroidModuleEntryPoint.TRAINING_ENGINE -> {
                             startActivity(Intent(this@MainActivity, com.automindai.training.TrainingEngineActivity::class.java))
                         }
+                        AndroidModuleEntryPoint.DEV_AGENT -> {
+                            startActivity(Intent(this@MainActivity, DevAgentActivity::class.java))
+                        }
                         AndroidModuleEntryPoint.SETTINGS -> {
                             openSettingsPanel?.invoke()
                             output.text = getString(R.string.main_activity_53)
