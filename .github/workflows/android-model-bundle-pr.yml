@@ -1,0 +1,142 @@
+name: Android bundled Qwen APK verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/java/com/automindai/MainActivity.kt"
+      - "android/app/src/main/java/com/automindai/ai/QwenModelDownload.kt"
+      - "tools/build_android_verified.sh"
+      - ".github/workflows/android-model-bundle-pr.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-qwen-bundle-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify-bundled-model:
+    name: Build APK and verify embedded Qwen3 payload
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" \
+            "ndk;27.2.12479018" "cmake;3.22.1" "platform-tools"
+
+      - name: Set up Rust toolchain for Android Bevy preview
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+          components: rustfmt
+
+      - name: Build Bevy MHR AArch64 native library
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?ANDROID_HOME is not set}}"
+          NDK_DIR="$SDK_ROOT/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$TOOLCHAIN/aarch64-linux-android26-clang"
+          export ANDROID_NDK_HOME="$NDK_DIR"
+          export ANDROID_NDK_ROOT="$NDK_DIR"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android26-clang"
+          export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android26-clang"
+          export CXX_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android26-clang++"
+          export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cargo fmt --manifest-path tools/bevy-mhr-preview/Cargo.toml --all -- --check
+          cargo test --locked --manifest-path tools/bevy-mhr-preview/Cargo.toml --all-targets
+          cargo build --locked --manifest-path tools/bevy-mhr-preview/Cargo.toml --lib --release --target aarch64-linux-android
+          LIB="tools/bevy-mhr-preview/target/aarch64-linux-android/release/libautomindai_bevy_mhr_preview.so"
+          test -s "$LIB"
+          "$TOOLCHAIN/llvm-strip" --strip-debug "$LIB"
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          install -m 0644 "$LIB" android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so
+          readelf -h android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so | grep -q AArch64
+          readelf -lW android/app/src/main/jniLibs/arm64-v8a/libautomindai_bevy_mhr_preview.so | grep -q '0x4000'
+
+      - name: Download and verify pinned Qwen3 GGUF
+        shell: bash
+        run: |
+          set -euo pipefail
+          ASSET_ROOT="$RUNNER_TEMP/automindai-model-assets"
+          MODEL_PATH="$ASSET_ROOT/models/qwen3-0.6b-q8_0.gguf"
+          MODEL_URL="https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf?download=true"
+          mkdir -p "$(dirname "$MODEL_PATH")"
+          curl --fail --location --retry 3 --retry-delay 2 "$MODEL_URL" --output "$MODEL_PATH"
+          test "$(stat -c '%s' "$MODEL_PATH")" = "639446688"
+          echo "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  $MODEL_PATH" | sha256sum --check
+          echo "AUTOMINDAI_MODEL_ASSET_DIR=$ASSET_ROOT" >> "$GITHUB_ENV"
+
+      - name: Build, test and lint Android APK with bundled model
+        working-directory: android
+        run: gradle --no-daemon --no-build-cache clean :app:verifyDebugApkBuild
+
+      - name: Verify APK identity, signature, alignment and embedded model
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APK_BYTES="$(stat -c '%s' "$APK")"
+          test "$APK_BYTES" -gt 350000000
+
+          REVISION="$(git rev-parse HEAD)"
+          SHORT_REVISION="${REVISION:0:12}"
+          MAIN_REVISION="$(git rev-parse --verify 'origin/main^{commit}')"
+          BASE_VERSION="$(sed -n 's/^val autoMindAiVersionName = "\([^"]*\)"/\1/p' android/app/build.gradle.kts)"
+          if [[ "$REVISION" == "$MAIN_REVISION" ]]; then
+            VERSION_BASE="HEAD"
+            VERSION_OFFSET=0
+          else
+            VERSION_BASE="origin/main"
+            VERSION_OFFSET=1
+          fi
+          VERSION_CODE="$(( $(git rev-list --count "$VERSION_BASE") + VERSION_OFFSET ))"
+          VERSION_NAME="${BASE_VERSION}+${SHORT_REVISION}"
+
+          AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/37.0.0/zipalign"
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -F "package: name='com.automindai' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'" "$RUNNER_TEMP/apk-badging.txt"
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/apk-manifest.txt"
+          grep -F "$REVISION" "$RUNNER_TEMP/apk-manifest.txt"
+          "$ZIPALIGN" -c 4 "$APK"
+          "$APKSIGNER" verify --verbose "$APK"
+
+          MODEL_FILE="qwen3-0.6b-q8_0.gguf"
+          EMBEDDED_BYTES="$(unzip -l "$APK" "assets/models/$MODEL_FILE" | awk -v name="assets/models/$MODEL_FILE" '$4 == name {print $1}')"
+          EMBEDDED_SHA="$(unzip -p "$APK" "assets/models/$MODEL_FILE" | sha256sum | awk '{print $1}')"
+          test "$EMBEDDED_BYTES" = "639446688"
+          test "$EMBEDDED_SHA" = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+          echo "Verified APK bytes: $APK_BYTES"
+          echo "Verified embedded Qwen bytes: $EMBEDDED_BYTES"
+          echo "Verified embedded Qwen SHA-256: $EMBEDDED_SHA"
+          echo "Verified source SHA: $REVISION"
