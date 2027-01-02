@@ -112,6 +112,11 @@ class TrainingEngineActivity : Activity() {
             status.text = "Настройки сохранены. Проверяю подключение…"
             refreshGateway()
         }
+        button("Удалить сохранённый ключ") {
+            settings.clearTrainingGatewayToken()
+            token.text.clear()
+            status.text = "Сохранённый Training API key удалён с этого устройства."
+        }
         button("Обновить gateway, датасеты и реестр") { refreshGateway() }
 
         status = TextView(this).apply {
