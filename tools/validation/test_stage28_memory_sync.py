@@ -154,7 +154,13 @@ class Stage28IntegrationSourceTests(unittest.TestCase):
         self.assertIn("store.markSyncFailed(", self.worker)
 
     def test_application_start_restarts_periodic_and_pending_work(self):
-        self.assertIn("MemorySyncWorkScheduler.onApplicationStart(this)", self.application)
+        # Startup scheduling is deferred to the application executor so
+        # WorkManager/token access cannot delay the first rendered frame.
+        self.assertIn("startupExecutor.execute {", self.application)
+        self.assertIn(
+            "MemorySyncWorkScheduler.onApplicationStart(this@AutoMindAIApplication)",
+            self.application,
+        )
 
     def test_saving_gateway_settings_triggers_immediate_delivery(self):
         self.assertIn("MemorySyncWorkScheduler.enqueueNow(applicationContext)", self.main_activity)
