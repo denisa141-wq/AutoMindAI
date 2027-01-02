@@ -22,6 +22,8 @@ data class AvatarPresentationState(
     val curiosity: Float = 0f,
     val gazeX: Float = 0f,
     val gazeY: Float = 0f,
+    /** Distinguishes an intentional centre gaze (0, 0) from unspecified gaze. */
+    val gazeExplicit: Boolean = false,
     val blink: Float = 0f,
     val viseme: String = "rest",
     val mouthOpen: Float = 0f,
@@ -41,6 +43,7 @@ data class AvatarPresentationState(
         curiosity = curiosity.safeUnit(),
         gazeX = gazeX.safeSigned(),
         gazeY = gazeY.safeSigned(),
+        gazeExplicit = gazeExplicit,
         blink = blink.safeUnit(),
         viseme = AvatarPresentationPolicy.normalizeViseme(viseme),
         mouthOpen = mouthOpen.safeUnit(),
@@ -72,6 +75,7 @@ data class AvatarPresentationState(
             curiosity: Float,
             gazeX: Float = 0f,
             gazeY: Float = 0f,
+            gazeExplicit: Boolean = false,
             blink: Float = 0f,
             viseme: String = "rest",
             mouthOpen: Float = 0f,
@@ -158,6 +162,7 @@ data class AvatarPresentationState(
                 curiosity = c,
                 gazeX = gx,
                 gazeY = gy,
+                gazeExplicit = gazeExplicit,
                 blink = b,
                 viseme = safeViseme,
                 mouthOpen = safeMouthOpen,
@@ -217,16 +222,26 @@ object AvatarPresentationPolicy {
 
     /** Resolve an explicit horizontal gaze first, otherwise use subtle local motion. */
     @JvmStatic
-    fun resolveGazeX(explicitGaze: Float, elapsedMs: Long, activity: String): Float =
-        resolveExplicitGaze(explicitGaze) ?: ambientGazeX(elapsedMs, activity)
+    fun resolveGazeX(
+        explicitGaze: Float,
+        elapsedMs: Long,
+        activity: String,
+        gazeExplicit: Boolean = false
+    ): Float = resolveExplicitGaze(explicitGaze, gazeExplicit) ?: ambientGazeX(elapsedMs, activity)
 
     /** Resolve an explicit vertical gaze first, otherwise use subtle local motion. */
     @JvmStatic
-    fun resolveGazeY(explicitGaze: Float, elapsedMs: Long, activity: String): Float =
-        resolveExplicitGaze(explicitGaze) ?: ambientGazeY(elapsedMs, activity)
+    fun resolveGazeY(
+        explicitGaze: Float,
+        elapsedMs: Long,
+        activity: String,
+        gazeExplicit: Boolean = false
+    ): Float = resolveExplicitGaze(explicitGaze, gazeExplicit) ?: ambientGazeY(elapsedMs, activity)
 
-    private fun resolveExplicitGaze(value: Float): Float? =
-        value.takeIf { it.isFinite() && abs(it) > 0.001f }?.coerceIn(-1f, 1f)
+    private fun resolveExplicitGaze(value: Float, gazeExplicit: Boolean): Float? {
+        if (gazeExplicit) return value.takeIf { it.isFinite() }?.coerceIn(-1f, 1f) ?: 0f
+        return value.takeIf { it.isFinite() && abs(it) > 0.001f }?.coerceIn(-1f, 1f)
+    }
 
     private fun ambientSaccade(
         elapsedMs: Long,
@@ -261,3 +276,4 @@ object AvatarPresentationPolicy {
             AvatarPresentationState.MHR_TARGET_OFFSET + coefficientIndex
         } else -1
 }
+
