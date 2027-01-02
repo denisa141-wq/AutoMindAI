@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -74,52 +74,149 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish the verified APK as a public Release asset
+  publish:
+    name: Publish verified Android APK Release
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout the exact source revision
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download the verified APK artifact from this run
+        uses: actions/download-artifact@v7
+        with:
+          name: AutoMindAI-Android-main-verified
+          path: ${{ runner.temp }}/automindai-verified-apk
+
+      - name: Validate source, APK digest and release tag before publishing
         env:
           GH_TOKEN: ${{ github.token }}
-          APK_PATH: ${{ steps.verified_build.outputs.apk_path }}
-          SOURCE_SHA: ${{ steps.verified_build.outputs.source_sha }}
-          VERSION_CODE: ${{ steps.verified_build.outputs.version_code }}
         run: |
           set -euo pipefail
 
-          [[ "$SOURCE_SHA" == "$GITHUB_SHA" ]] || {
-            echo "ERROR: APK source SHA does not match this workflow run." >&2
-            exit 1
-          }
-          CURRENT_MAIN_SHA="$(bash tools/verify_android_main_revision.sh)"
-          [[ "$CURRENT_MAIN_SHA" == "$GITHUB_SHA" ]] || {
-            echo "ERROR: origin/main changed before public APK publication." >&2
-            exit 1
-          }
-          [[ -s "$APK_PATH" ]] || {
-            echo "ERROR: verified APK file is missing." >&2
-            exit 1
-          }
-          [[ -s android/app/build/verified/BUILD-INFO.txt ]] || {
+          VERIFIED_DIR="$RUNNER_TEMP/automindai-verified-apk"
+          BUILD_INFO="$VERIFIED_DIR/BUILD-INFO.txt"
+          [[ -s "$BUILD_INFO" ]] || {
             echo "ERROR: verified build information is missing." >&2
             exit 1
           }
 
-          cp "$APK_PATH" "$RUNNER_TEMP/AutoMindAI.apk"
-          cp android/app/build/verified/BUILD-INFO.txt "$RUNNER_TEMP/BUILD-INFO.txt"
+          shopt -s nullglob
+          APK_FILES=("$VERIFIED_DIR"/AutoMindAI-*.apk)
+          [[ "${#APK_FILES[@]}" -eq 1 ]] || {
+            echo "ERROR: expected exactly one verified AutoMindAI APK, found ${#APK_FILES[@]}." >&2
+            exit 1
+          }
+          APK_PATH="${APK_FILES[0]}"
+
+          SOURCE_SHA="$(sed -n 's/^Source revision: //p' "$BUILD_INFO" | head -n 1)"
+          APK_SHA256="$(sed -n 's/^SHA-256: //p' "$BUILD_INFO" | head -n 1)"
+          VERSION_CODE="$(sed -n 's/^Version code: //p' "$BUILD_INFO" | head -n 1)"
+
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_SHA" == "$GITHUB_SHA" ]] || {
+            echo "ERROR: artifact source SHA does not match this workflow run." >&2
+            exit 1
+          }
+          [[ "$APK_SHA256" =~ ^[0-9a-f]{64}$ ]] || {
+            echo "ERROR: BUILD-INFO.txt contains an invalid APK SHA-256." >&2
+            exit 1
+          }
+          [[ -n "$VERSION_CODE" ]] || {
+            echo "ERROR: verified version code is missing." >&2
+            exit 1
+          }
+
+          ACTUAL_APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
+          [[ "$ACTUAL_APK_SHA256" == "$APK_SHA256" ]] || {
+            echo "ERROR: downloaded APK digest does not match BUILD-INFO.txt." >&2
+            exit 1
+          }
+
+          # Publish under the stable direct-download name, not the versioned artifact name.
+          PUBLIC_APK_PATH="$RUNNER_TEMP/AutoMindAI.apk"
+          install -m 0644 "$APK_PATH" "$PUBLIC_APK_PATH"
+          PUBLIC_APK_SHA256="$(sha256sum "$PUBLIC_APK_PATH" | awk '{print $1}')"
+          [[ "$PUBLIC_APK_SHA256" == "$APK_SHA256" ]] || {
+            echo "ERROR: public APK copy does not match the verified build digest." >&2
+            exit 1
+          }
+
+          export AUTOMINDAI_EXPECTED_SOURCE_REVISION="$SOURCE_SHA"
+          CURRENT_MAIN_SHA="$(bash tools/verify_android_main_revision.sh)"
+          [[ "$CURRENT_MAIN_SHA" == "$SOURCE_SHA" ]] || {
+            echo "ERROR: origin/main changed before public APK publication." >&2
+            exit 1
+          }
+
           RELEASE_TAG="android-build-$SOURCE_SHA"
 
+          resolve_release_tag_commit() {
+            local refs peeled direct
+            refs="$(git ls-remote origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")"
+            peeled="$(awk -v ref="refs/tags/$RELEASE_TAG^{}" '$2 == ref { print $1; exit }' <<< "$refs")"
+            direct="$(awk -v ref="refs/tags/$RELEASE_TAG" '$2 == ref { print $1; exit }' <<< "$refs")"
+            printf '%s' "${peeled:-$direct}"
+          }
+
+          verify_release_tag_target() {
+            local resolved_tag_sha
+            resolved_tag_sha="$(resolve_release_tag_commit)"
+            [[ "$resolved_tag_sha" =~ ^[0-9a-f]{40}$ && "$resolved_tag_sha" == "$SOURCE_SHA" ]] || {
+              echo "ERROR: release tag $RELEASE_TAG resolves to '$resolved_tag_sha', not $SOURCE_SHA." >&2
+              exit 1
+            }
+          }
+
+          RELEASE_TITLE="AutoMindAI Android build $VERSION_CODE"
+          RELEASE_NOTES="Verified Android APK built from main commit $SOURCE_SHA. BUILD-INFO.txt records APK SHA-256, model verification, signing, alignment and test results."
+
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" \
-              "$RUNNER_TEMP/AutoMindAI.apk" \
-              "$RUNNER_TEMP/BUILD-INFO.txt" \
-              --clobber --repo "$GITHUB_REPOSITORY"
+            # Never overwrite assets on a release whose tag was moved to another commit.
+            verify_release_tag_target
           else
-            gh release create "$RELEASE_TAG" \
-              "$RUNNER_TEMP/AutoMindAI.apk" \
-              "$RUNNER_TEMP/BUILD-INFO.txt" \
-              --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
-              --title "AutoMindAI Android build $VERSION_CODE" \
-              --notes "Verified Android APK built from main commit $SOURCE_SHA. The attached BUILD-INFO.txt records APK SHA-256, model verification, signing, alignment and test results."
+            EXISTING_TAG_SHA="$(resolve_release_tag_commit)"
+            if [[ -n "$EXISTING_TAG_SHA" ]]; then
+              [[ "$EXISTING_TAG_SHA" == "$SOURCE_SHA" ]] || {
+                echo "ERROR: existing release tag points to a different commit." >&2
+                exit 1
+              }
+              gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+                --verify-tag --title "$RELEASE_TITLE" --notes "$RELEASE_NOTES"
+            else
+              gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+                --target "$SOURCE_SHA" --title "$RELEASE_TITLE" --notes "$RELEASE_NOTES"
+            fi
+            # Resolve the tag from GitHub after creation; --target alone is not proof.
+            verify_release_tag_target
           fi
 
-          RELEASE_ASSET_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/AutoMindAI.apk"
-          echo "Public APK: $RELEASE_ASSET_URL"
+          # Recheck main immediately before uploading the public files.
+          CURRENT_MAIN_SHA="$(bash tools/verify_android_main_revision.sh)"
+          [[ "$CURRENT_MAIN_SHA" == "$SOURCE_SHA" ]] || {
+            echo "ERROR: origin/main changed before release asset upload." >&2
+            exit 1
+          }
+          gh release upload "$RELEASE_TAG" "$PUBLIC_APK_PATH" "$BUILD_INFO" \
+            --clobber --repo "$GITHUB_REPOSITORY"
+
+          # Verify the tag was not moved during publication.
+          verify_release_tag_target
+
+          # Confirm GitHub stored the exact verified bytes under the promised filename.
+          REMOTE_APK_DIGEST="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" \
+            --jq '.assets[] | select(.name == "AutoMindAI.apk") | .digest')"
+          [[ "$REMOTE_APK_DIGEST" == "sha256:$APK_SHA256" ]] || {
+            echo "ERROR: GitHub Release APK digest '$REMOTE_APK_DIGEST' does not match '$APK_SHA256'." >&2
+            exit 1
+          }
+
+          echo "Public APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/AutoMindAI.apk"
           echo "Published source SHA: $SOURCE_SHA"
+          echo "Published APK SHA-256: $REMOTE_APK_DIGEST"
