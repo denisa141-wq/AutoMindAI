@@ -136,6 +136,44 @@ class DeviceGatewayPersistentStateTests(unittest.TestCase):
                 await hub.aclose()
         asyncio.run(run())
 
+
+    def test_sequence_must_fit_sqlite_signed_integer(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                hub = device_gateway.DeviceGatewayHub(
+                    "gateway-node", str(Path(directory) / "state.sqlite3")
+                )
+                self.assertEqual(
+                    "invalid_sequence",
+                    await hub.reserve_message("android-primary", 1 << 63, str(uuid.uuid4())),
+                )
+                with self.assertRaisesRegex(ValueError, "signed 64-bit"):
+                    hub._state_store.reserve_message(
+                        "android-primary", 1 << 63, str(uuid.uuid4())
+                    )
+                await hub.aclose()
+        asyncio.run(run())
+
+    def test_next_sequence_saturates_at_signed_integer_limit(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                hub = device_gateway.DeviceGatewayHub(
+                    "gateway-node", str(Path(directory) / "state.sqlite3")
+                )
+                hub._state_store._connection.execute(
+                    "INSERT INTO device_gateway_sequence(device_id, last_sequence) VALUES (?, ?)",
+                    ("android-primary", device_gateway.MAX_SEQUENCE),
+                )
+                self.assertEqual(device_gateway.MAX_SEQUENCE, await hub.next_sequence("android-primary"))
+                self.assertEqual(
+                    "replay",
+                    await hub.reserve_message(
+                        "android-primary", device_gateway.MAX_SEQUENCE, str(uuid.uuid4())
+                    ),
+                )
+                await hub.aclose()
+        asyncio.run(run())
+
     def test_database_file_permissions_are_restricted(self):
         if os.name != "posix":
             self.skipTest("POSIX file permission bits are not portable to Windows ACLs")
