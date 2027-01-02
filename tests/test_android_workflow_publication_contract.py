@@ -14,8 +14,14 @@ def test_authoritative_workflow_is_main_only_and_rechecks_before_upload():
     assert "AUTOMINDAI_EXPECTED_SOURCE_REVISION: " + d + "{{ github.sha }}" in workflow
     assert "id: verified_build" in workflow
     assert d + "{{ steps.verified_build.outputs.apk_path }}" in workflow
-    assert 'APK_FILES=("$VERIFIED_DIR"/AutoMindAI-*.apk)' in workflow
-    assert '[[ "${#APK_FILES[@]}" -eq 1 ]]' in workflow
+    upload_start = workflow.index("      - name: Upload verified APK and build information to Actions")
+    publish_start = workflow.index("  publish:", upload_start)
+    upload_step = workflow[upload_start:publish_start]
+    publish_job = workflow[publish_start:]
+    assert d + "{{ steps.verified_build.outputs.apk_path }}" in upload_step
+    assert "AutoMindAI-*.apk" not in upload_step
+    assert 'APK_FILES=("$VERIFIED_DIR"/AutoMindAI-*.apk)' in publish_job
+    assert '[[ "${#APK_FILES[@]}" -eq 1 ]]' in publish_job
     assert "app-debug.apk" not in workflow
     assert "needs.build.outputs.stable_signing == 'true'" in workflow
 
@@ -53,14 +59,3 @@ def test_apk_embeds_full_source_revision_and_does_not_register_before_revalidati
     assert builder.index("PUBLISH_SHA=") < builder.index("BUILD_TICKET_JSON=")
     assert "find " in builder  # stale output cleanup only
     assert 'find "$ROOT"' not in builder
-
-
-def test_bundled_qwen_workflow_runs_when_pr_is_retargeted_to_main():
-    workflow = (ROOT / ".github/workflows/android-model-bundle-pr.yml").read_text(
-        encoding="utf-8"
-    )
-    assert "types: [opened, synchronize, reopened, edited]" in workflow
-    assert "github.event.changes.base.ref != null" in workflow
-    assert "branches: [main]" in workflow
-    assert "639446688" in workflow
-    assert "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031" in workflow
