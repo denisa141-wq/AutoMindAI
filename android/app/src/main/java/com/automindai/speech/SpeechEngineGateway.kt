@@ -1,5 +1,6 @@
 package com.automindai.speech
 
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -8,7 +9,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONObject
 import java.io.Closeable
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Client for the AutoMindAI on-premises speech gateway.
@@ -28,6 +32,9 @@ class SpeechEngineGateway(
         .build()
 ) : Closeable {
     data class SpeechResult(val bytes: ByteArray, val contentType: String)
+
+    private val activeCalls = ConcurrentHashMap.newKeySet<Call>()
+    private val cancelled = AtomicBoolean(false)
 
     init {
         require(validateBaseUrl(baseUrl) == null) {
@@ -58,11 +65,11 @@ class SpeechEngineGateway(
         val request = request("$baseUrl/v1/audio/transcriptions")
             .post(multipart)
             .build()
-        execute(request).use { response ->
+        return execute(request) { response ->
             val body = response.body?.string().orEmpty()
             check(response.isSuccessful) { safeError(response, body) }
             val json = JSONObject(body)
-            return json.optString("text").trim().also {
+            json.optString("text").trim().also {
                 check(it.isNotEmpty()) { "Speech gateway returned empty transcription" }
             }
         }
@@ -82,7 +89,7 @@ class SpeechEngineGateway(
         val request = request("$baseUrl/v1/audio/speech")
             .post(payload)
             .build()
-        execute(request).use { response ->
+        return execute(request) { response ->
             check(response.isSuccessful) {
                 safeError(response, response.body?.string().orEmpty())
             }
@@ -92,7 +99,7 @@ class SpeechEngineGateway(
             }
             val bytes = response.body?.bytes() ?: ByteArray(0)
             check(bytes.isNotEmpty() && bytes.size <= MAX_TTS_BYTES) { "TTS audio size is invalid" }
-            return SpeechResult(bytes, type)
+            SpeechResult(bytes, type)
         }
     }
 
@@ -101,13 +108,32 @@ class SpeechEngineGateway(
         .header("Authorization", "Bearer $bearerToken")
         .header("Accept", "application/json, audio/wav, audio/mpeg, audio/ogg")
 
-    private fun execute(request: Request): Response {
-        val response = client.newCall(request).execute()
-        if (response.code == 401 || response.code == 403) {
-            response.close()
-            error("Speech gateway authorization failed")
+    /**
+     * Cancel every request currently owned by this gateway. Safe to call from
+     * the UI thread while execute() is blocked on network I/O.
+     */
+    internal fun cancelCurrentRequest() {
+        // Mark cancellation before taking the snapshot so execute() also
+        // rejects a call that is registered just after this method begins.
+        cancelled.set(true)
+        activeCalls.toList().forEach { call -> call.cancel() }
+    }
+
+    private inline fun <T> execute(request: Request, block: (Response) -> T): T {
+        if (cancelled.get()) throw IOException("Speech gateway request cancelled")
+        val call = client.newCall(request)
+        activeCalls.add(call)
+        if (cancelled.get()) call.cancel()
+        try {
+            return call.execute().use { response ->
+                if (response.code == 401 || response.code == 403) {
+                    error("Speech gateway authorization failed")
+                }
+                block(response)
+            }
+        } finally {
+            activeCalls.remove(call)
         }
-        return response
     }
 
     private fun safeError(response: Response, body: String): String {
@@ -117,7 +143,7 @@ class SpeechEngineGateway(
     }
 
     override fun close() {
-        client.dispatcher.cancelAll()
+        cancelCurrentRequest()
         client.connectionPool.evictAll()
     }
 

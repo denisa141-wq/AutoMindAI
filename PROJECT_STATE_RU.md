@@ -1,19 +1,23 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после проверки DevAgent; актуальная проверенная GitHub main — `8bc289b75aa372b07212275d0246d29554f9b91a`.
+Обновлено: 2027-01-02 после повторного аудита Android/DevAgent и синхронизации PR #621.
 
 ## Актуальное состояние — 2027-01-02
 
-- Актуальная GitHub main: `8bc289b75aa372b07212275d0246d29554f9b91a` (после PR #615 и последующих avatar/Android изменений). Termalin checkout `/mnt/data/AutoMindAI` fast-forward-синхронизирован с этим SHA; чистая основная worktree не изменялась.
-- PR #615 merged: единая детерминированная ambient gaze policy для Android 2D Canvas и 3D Filament MHR; явный gaze имеет приоритет; первый пакет activity idle корректно запускает 3D timer.
-- Дубли закрыты как superseded: PR #614 (CI signing fallback), #616 и #617 (дубли avatar gaze).
-- Android emulator instrumentation для PR #615: success. Qt build: Ubuntu и Windows success. Основной AutoMindAI CI run 53334385746 на момент обновления не завершён: Android Rust preview job in progress, несколько jobs в очереди; повторно проверить после завершения.
-- Независимая чистая локальная Gradle-проверка эквивалентной реализации: Kotlin/Java compile, 274 Android unit tests (0 failures), assembleDebug, CMake arm64-v8a и x86_64, lintDebug — успешно. Debug APK: 35,243,734 bytes; SHA-256 67feeb67a20eff040d30a37f995d87b4cd443a278578f4622c22f23e8b9edf1c; zipalign и APK Signature Scheme v2 verified. Это validation debug APK, не release; версия 0.4.1+be1cd201ebd2, versionCode 1754.
-- Avatar contract suite в восстановленной ветке: 17/17 passed. FILE_MANIFEST current и git diff --check passed.
-- Полный root pytest на независимой восстановленной ветке: 943 passed, 128 subtests passed, 7 failures в legacy source-contract tests разных Android/build/memory подсистем вне avatar gaze. Их не скрывать и исправлять отдельно, не подменяя runtime-код ради устаревших текстовых assertions.
-- Android APK workflow теперь допускает validation-only debug build без AUTOMINDAI_ANDROID_SIGNING_JSON; public Release остаётся отключён без стабильного signer. Debug signer не публикуется как production APK.
-- Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
-- Чистый серверный main worktree: /tmp/automindai-current-main-build; исходные параллельные PR worktree сохранены без переключения/удаления. Bundle резервной копии refs: /mnt/data/automindai-backups/pre-pr615-sync-20270102.bundle, SHA-256 4483b5c882a0bfb2fbfc6a014306edf43f575be9cf9802d7c8d769ab0307b393.
+- GitHub main: `e39106df99301782645bac003f4df503c8bc1432` — PR #622 (DevAgent validation/docs) merged поверх `4a76cf9`. Серверный основной checkout `/mnt/data/AutoMindAI` сохранён на отдельной рабочей ветке; чистый main snapshot: `/mnt/data/builds/automindai-main-4a76cf9-20270102` (требуется fast-forward до e391 после интеграции).
+- Канонический интеграционный PR #621: head `e94d95f9ea43159865085dbf056b3c4494854a1d`, base main `e39106d`. Включает PR #619 contract/test fixture refresh, актуальный main gaze fix, Qwen3-TTS cancellation/backpressure, optional GGUF asset handling, локализованный TTS failure feedback и trigger fix для model-bundle workflow. PR #619, #625, #626 и #627 закрыты как superseded; их изменения включены в #621, ветки сохранены.
+- Другие открытые PR: #623 (paper risk approval expiry; отдельное trading-направление, не автомобильная диагностика) и #624 (Python training static analysis). Их ветки/работа не изменялись.
+- Полный root Python suite интегрированной локальной ветки: **951 passed, 128 subtests**. FILE_MANIFEST current; `git diff --check` passed.
+- Android на интегрированной ветке: **280/280 unit tests**, 0 failures/errors/skipped. Kotlin/Java compile, `:app:assembleDebug`, `:app:lintDebug`, CMake arm64-v8a и x86_64 — BUILD SUCCESSFUL.
+- Debug APK: 35,243,658 bytes; SHA-256 `160f620c7288cdc4e149b2f3a7a01da3cf63251913d2598476eecdcbaeeb02a1`; zipalign и APK Signature Scheme v2 verified. Version 0.4.1, versionCode 1761. SARIF lint: 44 findings, без error-level (SetTextI18n, unused resources, deprecated APIs и Filament version hints).
+- Этот debug APK не содержит GGUF/Qwen. Он проверяет APK без bundled model, но не является полноценным автономным APK или production release. Optional-asset logic теперь различает full offline bundle (установить bundled model после проверки) и validation/lite APK (не падать, показать явный Wi-Fi download flow). П pinned Qwen3-0.6B Q8_0 asset: 639,446,688 bytes, SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`. Полная bundled APK проверка GitHub Actions остаётся обязательной.
+- Qwen3-TTS: одна активная задача + одна pending; новые запросы очищают устаревшую очередь; stop/close отменяет активные OkHttp calls. Ошибка background Qwen3-TTS сохраняется в статусе/notification и переключается на Android TTS. Foreground использует локализованный `voice_tts_not_ready`. True chunked waveform generation ещё не реализован.
+- Workflow `android-model-bundle-pr.yml` теперь запускает проверку на PR base-ref retarget (edited event), не запускает дорогую модельную сборку на title/body-only edits. Contract tests покрывают этот триггер. Текущий GitHub CI для head #621 ожидает/выполняет jobs; проверить итог перед merge.
+- Explicit centre gaze в 2D/3D отделён от ambient micro-saccades; намеренный нулевой взгляд не сдвигается. First-idle activity timer запускается корректно.
+- DevAgent: PR #622 merged; CMake Release + CTest 30 PASS / 1 SKIP (Landlock недоступен на ядре Termalin 5.10, ENOSYS). Standalone DevAgent PR #100 merged; read-only GitHub adapter, privileged helper и Windows Service lifecycle остаются отдельными задачами.
+- Инвентаризация Git: worktrees/branches не удалялись; все параллельные ветки сохранены. Серверный checkout `/mnt/data/AutoMindAI` не переключался на main поверх чужой работы.
+- Физическая проверка Filament/GPU, microphone/STT/TTS E2E, screen-off/interruption, визуальная eye symmetry на реальном Android и полный model-bundled APK остаются pending.
+- Технические источники: Android TextToSpeech API — https://developer.android.com/reference/android/speech/tts/TextToSpeech ; WorkManager — https://developer.android.com/develop/background-work/background-tasks/persistent ; GitHub Actions events — https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows ; Qwen3 GGUF model card — https://huggingface.co/Qwen/Qwen3-0.6B-GGUF.
 
 ## Историческое интеграционное состояние — 2027-01-02
 
@@ -28,7 +32,7 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: `8bc289b75aa372b07212275d0246d29554f9b91a`; PR #570, #574, #577, #611, #612, #613 и #615 merged.
+- Текущий main: `e39106df99301782645bac003f4df503c8bc1432`; PR #570, #574, #577, #611, #612, #613, #615, #620 и #622 merged.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).

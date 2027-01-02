@@ -110,4 +110,3 @@ object AvatarPortraitRigPolicy {
     @JvmStatic
     fun frown(state: AvatarPresentationState): Float = state.normalized().sadness
 }
-

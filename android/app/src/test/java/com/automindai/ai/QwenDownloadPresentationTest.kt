@@ -48,17 +48,34 @@ class QwenDownloadPresentationTest {
     }
 
     @Test
-    fun idleStateExplainsAutomaticWifiProvisioningAndStorageFailure() {
-        val automatic = QwenDownloadPresentation.from(
-            QwenModelDownload.Snapshot(QwenModelDownload.STATE_IDLE), "неизвестна"
+    fun idleStateExplainsManualWifiProvisioningAndStorageFailure() {
+        val notBundled = QwenDownloadPresentation.from(
+            QwenModelDownload.Snapshot(QwenModelDownload.STATE_NOT_BUNDLED), "неизвестна"
         )
-        assertTrue(automatic.statusText.contains("автоматически загружается по Wi-Fi"))
-        assertEquals("Загрузить Qwen3 вручную", automatic.buttonText)
+        assertTrue(notBundled.statusText.contains("не включена в этот APK"))
+        assertTrue(notBundled.statusText.contains("только Wi-Fi"))
+        assertEquals("Загрузить Qwen3 вручную", notBundled.buttonText)
 
         val noSpace = QwenDownloadPresentation.from(
             QwenModelDownload.Snapshot(QwenModelDownload.STATE_IDLE), "Освободите 1,4 ГБ"
         )
         assertTrue(noSpace.statusText.contains("Освободите 1,4 ГБ"))
+    }
+
+    @Test
+    fun firstRunPromptIsOnlyShownForMissingModelAndReleaseBuild() {
+        assertTrue(QwenDownloadPresentation.shouldPromptForModelSetup(
+            QwenModelDownload.STATE_NOT_BUNDLED, false, isDebugBuild = false
+        ))
+        assertFalse(QwenDownloadPresentation.shouldPromptForModelSetup(
+            QwenModelDownload.STATE_NOT_BUNDLED, true, isDebugBuild = false
+        ))
+        assertFalse(QwenDownloadPresentation.shouldPromptForModelSetup(
+            QwenModelDownload.STATE_READY, false, isDebugBuild = false
+        ))
+        assertFalse(QwenDownloadPresentation.shouldPromptForModelSetup(
+            QwenModelDownload.STATE_NOT_BUNDLED, false, isDebugBuild = true
+        ))
     }
 
     @Test
@@ -68,7 +85,7 @@ class QwenDownloadPresentationTest {
         )
         assertTrue(result.downloadEnabled)
         assertEquals("Загрузить Qwen3 вручную", result.buttonText)
-        assertTrue(result.statusText.contains("автоматически загружается по Wi-Fi"))
+        assertTrue(result.statusText.contains("не установлена"))
     }
     @Test
     fun completedDownloadOffersInstallationInsteadOfCancellation() {

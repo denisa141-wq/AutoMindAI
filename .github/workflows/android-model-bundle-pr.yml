@@ -2,7 +2,7 @@ name: Android bundled Qwen APK verification
 
 on:
   push:
-    branches: ["feat/**"]
+    branches: [main, "feat/**"]
     paths:
       - "android/app/build.gradle.kts"
       - "android/app/src/main/java/com/automindai/MainActivity.kt"
@@ -10,6 +10,8 @@ on:
       - "tools/build_android_verified.sh"
       - ".github/workflows/android-model-bundle-pr.yml"
   pull_request:
+    # Retargeted PRs are validated on main; title/body-only edits are skipped.
+    types: [opened, synchronize, reopened, edited]
     branches: [main]
     paths:
       - "android/app/build.gradle.kts"
@@ -22,11 +24,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-qwen-bundle-${{ github.event.pull_request.number }}
+  # Push and PR events for one head branch share a slot; unrelated branches do not.
+  # A title/body-only edit gets a unique slot so its skipped job cannot cancel a build.
+  group: android-qwen-bundle-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event.action == 'edited' && github.event.changes.base.ref == null && github.run_id || 'active' }}
   cancel-in-progress: true
 
 jobs:
   verify-bundled-model:
+    # Do not download/build the 639 MB model for title/body edits; do run when the base ref changes.
+    if: ${{ github.event.action != 'edited' || github.event.changes.base.ref != null }}
     name: Build APK and verify embedded Qwen3 payload
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -144,7 +150,40 @@ jobs:
           EMBEDDED_SHA="$(unzip -p "$APK" "assets/models/$MODEL_FILE" | sha256sum | awk '{print $1}')"
           test "$EMBEDDED_BYTES" = "639446688"
           test "$EMBEDDED_SHA" = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+          APK_SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          ARTIFACT_DIR="$(dirname "$APK")"
+          BUILD_INFO="$ARTIFACT_DIR/AutoMindAI-offline-apk-build-info.txt"
+          CHECKSUM="$ARTIFACT_DIR/AutoMindAI-offline-apk.sha256"
+          {
+            echo "artifact_kind=verified-offline-debug-apk"
+            echo "package=com.automindai"
+            echo "version_name=$VERSION_NAME"
+            echo "version_code=$VERSION_CODE"
+            echo "source_revision=$REVISION"
+            echo "apk_bytes=$APK_BYTES"
+            echo "apk_sha256=$APK_SHA"
+            echo "embedded_model_file=$MODEL_FILE"
+            echo "embedded_model_bytes=$EMBEDDED_BYTES"
+            echo "embedded_model_sha256=$EMBEDDED_SHA"
+            echo "signature=apksigner verify passed; Android debug certificate; not release-signed"
+            echo "alignment=zipalign -c 4 passed"
+            echo "build_task=:app:verifyDebugApkBuild"
+          } > "$BUILD_INFO"
+          printf '%s  %s\n' "$APK_SHA" "$(basename "$APK")" > "$CHECKSUM"
           echo "Verified APK bytes: $APK_BYTES"
+          echo "Verified APK SHA-256: $APK_SHA"
           echo "Verified embedded Qwen bytes: $EMBEDDED_BYTES"
           echo "Verified embedded Qwen SHA-256: $EMBEDDED_SHA"
           echo "Verified source SHA: $REVISION"
+
+      - name: Upload verified full offline APK and build metadata
+        uses: actions/upload-artifact@v7
+        with:
+          name: AutoMindAI-Android-offline-${{ github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/AutoMindAI-offline-apk-build-info.txt
+            android/app/build/outputs/apk/debug/AutoMindAI-offline-apk.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

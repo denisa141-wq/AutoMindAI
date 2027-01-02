@@ -6,7 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import java.io.File
 import java.io.FileOutputStream
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -19,13 +21,23 @@ import java.util.concurrent.atomic.AtomicLong
 internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
-    private val worker = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "AutoMindAI-Qwen3TTS").apply { isDaemon = true }
-    }
+    // A single running synthesis plus one pending slot is sufficient. New
+    // requests discard stale queued work instead of building an unbounded
+    // backlog when the gateway is slow.
+    private val worker = ThreadPoolExecutor(
+        1,
+        1,
+        0L,
+        TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(1),
+        { task -> Thread(task, "AutoMindAI-Qwen3TTS").apply { isDaemon = true } },
+        ThreadPoolExecutor.AbortPolicy()
+    )
     private val generation = AtomicLong(0)
     private val lock = Any()
     private var player: MediaPlayer? = null
     private var audioFile: File? = null
+    private var activeGateway: SpeechEngineGateway? = null
     private var amplitudeTicker: Runnable? = null
     private var amplitudeTickerRequestId: Long? = null
     @Volatile private var closed = false
@@ -43,10 +55,31 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
         if (closed || text.isBlank()) return
         val requestId = generation.incrementAndGet()
         stopCurrent()
+        worker.queue.clear()
         try {
             worker.execute {
                 val result = runCatching {
-                    SpeechEngineGateway(baseUrl, token).use { it.synthesize(text) }
+                    val gateway = SpeechEngineGateway(baseUrl, token)
+                    val shouldStart = synchronized(lock) {
+                        if (closed || generation.get() != requestId) {
+                            false
+                        } else {
+                            activeGateway = gateway
+                            true
+                        }
+                    }
+                    if (!shouldStart) {
+                        gateway.close()
+                        throw java.util.concurrent.CancellationException("Superseded TTS request")
+                    }
+                    try {
+                        gateway.synthesize(text)
+                    } finally {
+                        synchronized(lock) {
+                            if (activeGateway === gateway) activeGateway = null
+                        }
+                        gateway.close()
+                    }
                 }
                 if (closed || generation.get() != requestId) return@execute
                 result.fold(
@@ -97,7 +130,9 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
                 )
             }
         } catch (error: java.util.concurrent.RejectedExecutionException) {
-            onFailure("Очередь Qwen3-TTS закрыта.")
+            if (!closed && generation.get() == requestId) {
+                onFailure("Очередь Qwen3-TTS закрыта.")
+            }
         }
     }
 
@@ -105,6 +140,8 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
     fun stop() {
         if (closed) return
         generation.incrementAndGet()
+        worker.queue.clear()
+        cancelActiveGateway()
         main.post {
             if (!closed) stopCurrent()
         }
@@ -230,8 +267,16 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
         return current && !closed
     }
 
+    private fun cancelActiveGateway() {
+        val gateway = synchronized(lock) {
+            activeGateway.also { activeGateway = null }
+        }
+        gateway?.cancelCurrentRequest()
+    }
+
     private fun stopCurrent() {
         stopAmplitudeTicker()
+        cancelActiveGateway()
         synchronized(lock) {
             player?.let { current ->
                 runCatching { current.stop() }
@@ -248,6 +293,7 @@ internal class Qwen3TtsPlayback(context: Context) : AutoCloseable {
         if (closed) return
         closed = true
         generation.incrementAndGet()
+        worker.queue.clear()
         stopCurrent()
         worker.shutdownNow()
     }

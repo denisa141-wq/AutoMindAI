@@ -1,5 +1,16 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — Android integration PR #621: model optionality, TTS cancellation and feedback
+
+- PR #621 объединяет contract/test refresh (#619), optional Qwen GGUF asset handling (#626), localized TTS failure feedback (#627), TTS cancellation/backpressure и latest avatar main fixes. Дубли PR #619/#625/#626/#627 закрыты как superseded; ветки сохранены.
+- Исправлен merge regression: удалена лишняя foreground `Qwen3TtsPlayback` инициализация без поля/потребителя; background service остаётся владельцем playback. После исправления Android Kotlin/Java compile прошёл.
+- Android unit tests: 280/280, 0 failures/errors/skipped. Root Python: 951 passed, 128 subtests. Kotlin/Java compile, assembleDebug, lintDebug, CMake arm64-v8a/x86_64 — BUILD SUCCESSFUL.
+- Debug APK: 35,243,658 bytes; SHA-256 `160f620c7288cdc4e149b2f3a7a01da3cf63251913d2598476eecdcbaeeb02a1`; zipalign OK; APK Signature Scheme v2 verified. Version 0.4.1, versionCode 1761.
+- Debug APK не содержит GGUF. Optional asset policy теперь не считает отсутствие bundled model ошибкой и показывает ручной Wi-Fi download flow; full bundle installs pinned model only when asset exists.
+- Lint: 44 findings без error-level; категории SetTextI18n, unused resources, deprecated APIs, Filament newer-version hints.
+- Workflow model-bundle теперь обрабатывает PR base-ref retarget (edited) и пропускает title/body-only edits. GitHub full bundled Qwen workflow обязателен перед признанием APK автономным.
+- PR #621 base main e39106d; локальная интеграция проверена. GitHub required checks и full bundled-model workflow ещё pending; физическое Android/GPU/audio E2E остаётся pending.
+
 ## 2027-01-02 — DevAgent: повторная сборка и проверка изоляции
 
 - Проверен актуальный embedded `main` `8bc289b75aa372b07212275d0246d29554f9b91a`; исходная рабочая копия оставлена без изменений.

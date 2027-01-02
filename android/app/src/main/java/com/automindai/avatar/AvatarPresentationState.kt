@@ -282,4 +282,3 @@ object AvatarPresentationPolicy {
             AvatarPresentationState.MHR_TARGET_OFFSET + coefficientIndex
         } else -1
 }
-

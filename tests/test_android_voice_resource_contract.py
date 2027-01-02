@@ -23,16 +23,22 @@ def test_voice_status_strings_are_android_resources():
         "android_error_fallback",
         "voice_conversation_enabled",
         "voice_start_listening_failed",
-        "qwen3_tts_unavailable",
-        "voice_tts_not_ready",
     }
     assert required <= names
 
     activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
     )
-    for name in required:
+    # Android TTS diagnostics are displayed in the foreground Activity, while
+    # the optional remote Qwen3-TTS failure belongs to the background service.
+    for name in required - {"qwen3_tts_unavailable"}:
         assert f"R.string.{name}" in activity
+
+    background_service = (
+        ROOT / "android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt"
+    ).read_text(encoding="utf-8")
+    assert "R.string.qwen3_tts_unavailable" in background_service
+    assert "speakWithAndroidTts(text)" in background_service
 
 
 def test_legacy_and_modern_backup_rules_both_exclude_private_data():
@@ -46,3 +52,20 @@ def test_legacy_and_modern_backup_rules_both_exclude_private_data():
     rules = ET.parse(ROOT / "android/app/src/main/res/xml/full_backup_content.xml").getroot()
     domains = {node.attrib["domain"] for node in rules.findall("exclude")}
     assert domains == {"root", "file", "database", "sharedpref", "external"}
+
+
+def test_qwen3_tts_cancellation_and_queue_backpressure_are_bounded():
+    playback = (ROOT / "android/app/src/main/java/com/automindai/speech/Qwen3TtsPlayback.kt").read_text(
+        encoding="utf-8"
+    )
+    gateway = (ROOT / "android/app/src/main/java/com/automindai/speech/SpeechEngineGateway.kt").read_text(
+        encoding="utf-8"
+    )
+
+    assert "ArrayBlockingQueue(1)" in playback
+    assert "worker.queue.clear()" in playback
+    assert "cancelActiveGateway()" in playback
+    assert "activeGateway = gateway" in playback
+    assert "activeCalls" in gateway
+    assert "cancelled.set(true)" in gateway
+    assert "if (cancelled.get()) call.cancel()" in gateway

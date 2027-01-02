@@ -579,4 +579,3 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
                 : message;
     }
 }
-
