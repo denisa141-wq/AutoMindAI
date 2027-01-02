@@ -1,5 +1,16 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — повторная инвентаризация GitHub/Termalin после PR #620
+
+- Актуальный GitHub `main`: `4a76cf9a8248e098e82b07188bde7567779a9960`; PR #615, #618 и #620 merged.
+- Открытые PR на момент проверки: #619 (source-contract tests/docs, head `a818c08`, CI queued), #621 (TTS cancellation/backpressure + fallback status, head `c13ac99`, новые CI checks ещё не опубликованы), #622 (DevAgent docs, CI pending), #623 (paper approval expiry, Rust Agent Quality passed; full CI pending) и #624 (Python static-analysis fixes; локальные ruff/compileall/training tests passed, full CI pending).
+- Изолированная интеграция PR #619 + #620 + прежнего head PR #621 прошла без merge conflicts; root Python suite: 950 passed, 128 subtests. `FILE_MANIFEST` current; `git diff --check` passed после удаления лишних пустых строк в четырёх avatar-файлах кандидата.
+- Standalone DevAgent server checkout `7e2f036` собран: CMake Release + CTest 26/26 passed. Его три локальных коммита не перенесены: текущий GitHub main `c1c75e6` уже содержит более сильную schedule-aware idempotency и эквивалентную изоляцию тестовых временных каталогов. Fetch private repo с Termalin заблокирован отсутствующими HTTPS credentials; ветка сохранена.
+- Termalin AutoMindAI reconciliation worktree `4e65898` отстаёт от текущего main на 33 коммита, но его уникальный diff от merge-base ограничен `MainActivity.kt`, `FILE_MANIFEST.txt` и одним reconciliation report. Устаревшую ветку не переключали и не перезаписывали.
+- На Termalin нет развёрнутых AutoMindAI/DevAgent systemd units или Docker/Podman контейнеров; хост работает под `tini`. Локальный inference endpoint на 11434/8080 не слушает. Это среда разработки, а не production runtime.
+- В интеграционном кандидате подтверждено 950 Python tests и 128 subtests; отдельно standalone DevAgent CTest 26/26. Физический Android GPU/audio E2E и production service deployment остаются неподтверждёнными.
+
+
 ## 2027-01-02 — PR #615 merged: естественный взгляд 2D/3D и устойчивый Android validation CI
 
 - PR #615 merged в GitHub main: a432d50ba4f58a900db6ae4ab5da83b758249a90; серверный main fast-forward-синхронизирован с тем же SHA.
