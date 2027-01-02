@@ -117,3 +117,55 @@ def test_tts_inference_is_serialized():
 
     assert not errors
     assert state["maximum"] == 1
+
+
+
+def _fake_tts_modules(monkeypatch, captured):
+    import sys
+    import types
+
+    torch = types.ModuleType("torch")
+    torch.bfloat16 = "bf16"
+    qwen_tts = types.ModuleType("qwen_tts")
+
+    class FakeQwen3TTSModel:
+        @classmethod
+        def from_pretrained(cls, model, **kwargs):
+            captured["model"] = model
+            captured["kwargs"] = kwargs
+            return object()
+
+    qwen_tts.Qwen3TTSModel = FakeQwen3TTSModel
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "qwen_tts", qwen_tts)
+
+
+def test_tts_uses_default_attention_when_flash_attention_is_unavailable(monkeypatch):
+    import app.engines as engines_module
+
+    captured = {}
+    _fake_tts_modules(monkeypatch, captured)
+    monkeypatch.setattr(engines_module, "_flash_attention_available", lambda: False)
+    settings = SimpleNamespace(
+        tts_device_map="cuda:0", tts_dtype="bfloat16", allow_cpu_tts=False,
+        tts_model="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    )
+
+    assert SpeechEngines(settings).tts() is not None
+    assert captured["model"] == settings.tts_model
+    assert captured["kwargs"] == {"device_map": "cuda:0", "dtype": "bf16"}
+
+
+def test_tts_enables_flash_attention_when_available(monkeypatch):
+    import app.engines as engines_module
+
+    captured = {}
+    _fake_tts_modules(monkeypatch, captured)
+    monkeypatch.setattr(engines_module, "_flash_attention_available", lambda: True)
+    settings = SimpleNamespace(
+        tts_device_map="cuda:0", tts_dtype="bfloat16", allow_cpu_tts=False,
+        tts_model="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+    )
+
+    assert SpeechEngines(settings).tts() is not None
+    assert captured["kwargs"]["attn_implementation"] == "flash_attention_2"

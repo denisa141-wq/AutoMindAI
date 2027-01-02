@@ -1,11 +1,26 @@
 from __future__ import annotations
 import io
+import logging
 import os
 import threading
 import wave
 
+logger = logging.getLogger(__name__)
+
+
 class EngineUnavailable(RuntimeError):
     pass
+
+
+def _flash_attention_available() -> bool:
+    """Return whether the optional FlashAttention 2 extension imports cleanly."""
+    try:
+        import flash_attn  # noqa: F401
+    except Exception as exc:
+        logger.info("FlashAttention 2 unavailable; using the default attention backend (%s)", type(exc).__name__)
+        return False
+    return True
+
 
 class SpeechEngines:
     """Lazy model holder. Models load only when the relevant endpoint is first used."""
@@ -80,7 +95,7 @@ class SpeechEngines:
                     if dtype is None:
                         raise ValueError("Unsupported QWEN_TTS_DTYPE")
                     kwargs = {"device_map": self.settings.tts_device_map, "dtype": dtype}
-                    if self.settings.tts_device_map.startswith("cuda"):
+                    if self.settings.tts_device_map.startswith("cuda") and _flash_attention_available():
                         kwargs["attn_implementation"] = "flash_attention_2"
                     self._tts = Qwen3TTSModel.from_pretrained(self.settings.tts_model, **kwargs)
                 except Exception as exc:
