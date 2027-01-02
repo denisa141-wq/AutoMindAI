@@ -14,12 +14,20 @@ object AvatarPortraitRigPolicy {
     }
 
     @JvmStatic
-    fun eyeOffsetX(state: AvatarPresentationState): Float =
-        state.normalized().gazeX * 3.2f
+    fun eyeOffsetX(state: AvatarPresentationState, elapsedMs: Long = 0L): Float {
+        val safe = state.normalized()
+        val gaze = if (kotlin.math.abs(safe.gazeX) > 0.001f) safe.gazeX
+            else AvatarPresentationPolicy.ambientGazeX(elapsedMs, safe.activity)
+        return (gaze * 3.2f).coerceIn(-3.7f, 3.7f)
+    }
 
     @JvmStatic
-    fun eyeOffsetY(state: AvatarPresentationState): Float =
-        state.normalized().gazeY * 2.4f
+    fun eyeOffsetY(state: AvatarPresentationState, elapsedMs: Long = 0L): Float {
+        val safe = state.normalized()
+        val gaze = if (kotlin.math.abs(safe.gazeY) > 0.001f) safe.gazeY
+            else AvatarPresentationPolicy.ambientGazeY(elapsedMs, safe.activity)
+        return (gaze * 2.4f).coerceIn(-2.6f, 2.6f)
+    }
 
     /** Eye aperture combines blink, fatigue and alertness without changing gaze. */
     @JvmStatic
@@ -104,3 +112,4 @@ object AvatarPortraitRigPolicy {
     @JvmStatic
     fun frown(state: AvatarPresentationState): Float = state.normalized().sadness
 }
+

@@ -285,8 +285,8 @@ class AvatarPortraitView @JvmOverloads constructor(
         canvas.drawPath(rigPath, rigPaint)
 
         val eyeOpening = AvatarPortraitRigPolicy.eyeOpening(state, elapsedMs)
-        val eyeX = AvatarPortraitRigPolicy.eyeOffsetX(state)
-        val eyeY = AvatarPortraitRigPolicy.eyeOffsetY(state)
+        val eyeX = AvatarPortraitRigPolicy.eyeOffsetX(state, elapsedMs)
+        val eyeY = AvatarPortraitRigPolicy.eyeOffsetY(state, elapsedMs)
         val smile = AvatarPortraitRigPolicy.smile(state)
         val frown = AvatarPortraitRigPolicy.frown(state)
         val browRaise = max(state.surprise, max(state.interest * 0.45f, state.curiosity * 0.55f))
@@ -476,3 +476,4 @@ class AvatarPortraitView @JvmOverloads constructor(
         private const val FRAME_COUNT = 4
     }
 }
+

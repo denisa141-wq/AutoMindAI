@@ -52,3 +52,13 @@
 - Устранены CI blockers: terminal contamination в Kotlin EOF; пропущенный LocalSpeechRecognition в FILE_MANIFEST; Android API 31 NewApi lint; устаревшие проверки строк UI. Min SDK остался API 26.
 - Android 230/230; Python 895 passed + 128 subtests; Gradle clean/build/test/lint/AndroidTest package successful; lint 0 errors / 11 warnings; APK signature v2 и zipalign verified.
 - GitHub CI для head PR #577 на момент записи ещё queued/pending. PR не сливать в main до зелёных проверок. Физический голосовой E2E и финальный connected instrumentation остаются pending.
+
+## Аватары — следующая итерация (2027-01-02)
+
+- [x] Добавить детерминированные микросаккады взгляда для 2D Expressive и Filament MHR.
+- [x] Сохранить приоритет явного gaze и выключить ambient gaze во время speaking/interrupted/error.
+- [x] Прогнать Android unit tests (275/275) и lint (успешно).
+- [ ] Завершить clean APK build и проверить подпись/выравнивание.
+- [ ] Проверить MHR morph channels на реальном Android GPU и сверить визуальную симметрию глаз.
+- [ ] Добавить сглаженный переход между явным gaze и idle gaze, если визуальные тесты подтвердят необходимость.
+

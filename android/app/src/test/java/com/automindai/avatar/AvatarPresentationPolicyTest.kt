@@ -1,6 +1,7 @@
 package com.automindai.avatar
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AvatarPresentationPolicyTest {
@@ -111,6 +112,26 @@ class AvatarPresentationPolicyTest {
     }
 
     @Test
+    fun ambientGazeSaccadesAreSmallDeterministicAndActivityGated() {
+        val x = AvatarPresentationPolicy.ambientGazeX(1_460L, "idle")
+        val y = AvatarPresentationPolicy.ambientGazeY(2_960L, "listening")
+        assertEquals(x, AvatarPresentationPolicy.ambientGazeX(1_460L, "idle"), 0.0001f)
+        assertEquals(true, x in 0f..0.13f)
+        assertEquals(true, y in -0.07f..0f)
+        assertEquals(0f, AvatarPresentationPolicy.ambientGazeX(1_460L, "speaking"), 0.0001f)
+        assertEquals(0f, AvatarPresentationPolicy.ambientGazeY(2_960L, "error"), 0.0001f)
+        assertEquals(0f, AvatarPresentationPolicy.ambientGazeX(0L, "idle"), 0.0001f)
+    }
+
+    @Test
+    fun ambientGazeIsBoundedAcrossLongTimelines() {
+        for (elapsed in 0L..120_000L step 37L) {
+            assertTrue(AvatarPresentationPolicy.ambientGazeX(elapsed, "thinking") in -0.13f..0.13f)
+            assertTrue(AvatarPresentationPolicy.ambientGazeY(elapsed, "idle") in -0.07f..0.07f)
+        }
+    }
+
+    @Test
     fun blinkEnvelopeIsBoundedAndReturnsToOpenState() {
         assertEquals(0f, AvatarPresentationPolicy.blinkAt(250L), 0.0001f)
         assertEquals(1f, AvatarPresentationPolicy.blinkAt(100L), 0.0001f)
@@ -177,3 +198,4 @@ class AvatarPresentationPolicyTest {
     }
 
 }
+

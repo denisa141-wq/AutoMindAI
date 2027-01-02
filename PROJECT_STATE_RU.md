@@ -181,3 +181,12 @@
 - Debug APK: **35,176,558 bytes**, SHA-256 `bfffb534eee9963a06d8ea30b74a7f16ef361ff1caf83f60a4ca04dd008d70f1`; zipalign и APK Signature Scheme v2 verified. Это debug candidate, не release.
 - Android instrumentation APK упакован, но финальная версия PR #577 не прошла подтверждённый физический/эмуляторный instrumentation run. GitHub Actions на head `fec766f` при последней проверке оставались queued/pending; PR #577 открыт и merge не выполнялся.
 - Backup Git bundle перед синхронизацией: `/mnt/data/automindai-backups/pre-sync-20270102.bundle`, SHA-256 `5ef84e2ac582bfc656529cecf9d669d2125558ec66e7775c3c778b39afe6c71c`. Исходные checkout, резервные .bak-файлы и прочие ветки сохранены.
+
+## 2027-01-02 — Разработка 2D/3D аватаров: естественный взгляд
+
+- В отдельной ветке feature/android-avatar-natural-gaze-20270102 начата следующая итерация 2D/3D мимики.
+- Добавлена общая детерминированная политика микросаккад взгляда для idle/listening/thinking; explicit gaze и речь имеют приоритет.
+- 2D Expressive применяет смещение к обоим зрачкам; Filament MHR направляет те же значения в проверенные MHR eye morph channels 14–21.
+- Амплитуды ограничены ±0,13 X и ±0,07 Y; движения не используют random/network/thread.
+- На сервере проверено: 275/275 Android unit tests, `lintDebug` и 16/16 Python avatar-contract tests — успешно. Полная APK сборка проверяется отдельно; реальный Android GPU/runtime ещё не проверен.
+

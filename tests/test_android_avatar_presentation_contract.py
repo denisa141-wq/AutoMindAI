@@ -286,9 +286,12 @@ def test_android_2d_expressive_rig_uses_the_shared_face_packet():
     assert "drawExpressiveFace(canvas, elapsed)" in view
     assert "drawRigEye(canvas" in view
     assert "drawRigMouth(canvas" in view
-    assert "AvatarPortraitRigPolicy.blinkWeight" in view
+    assert "fun blinkWeight" in policy
+    assert "AvatarPortraitRigPolicy.eyeOpening" in view
     assert "AvatarPortraitRigPolicy.eyeOffsetX" in view
     assert "AvatarPortraitRigPolicy.eyeOffsetY" in view
+    assert "AvatarPresentationPolicy.ambientGazeX" in policy
+    assert "AvatarPresentationPolicy.ambientGazeY" in policy
     assert "AvatarPortraitRigPolicy.smile" in view
     assert "AvatarPortraitRigPolicy.frown" in view
     assert "AvatarPortraitRigPolicy.mouthOpen" in view
@@ -300,3 +303,4 @@ def test_android_2d_expressive_rig_uses_the_shared_face_packet():
     assert "mouthOpeningUsesTypedVisemePresetsAndSpeechEnvelope" in tests
     assert "Style.CLASSIC -> AvatarPortraitView.Style.EXPRESSIVE" in activity
     assert "2D режим: живая мимика" in activity
+
