@@ -63,14 +63,18 @@ jobs:
 
       - name: Configure
         shell: bash
-        run: >-
-          cmake -S . -B build
-          -G "${{ matrix.generator }}"
-          ${{ runner.os == 'Windows' && '-A x64' || '' }}
-          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
-          -DCMAKE_BUILD_TYPE=Release
-          -DBUILD_TESTING=ON
-          -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=ON
+        run: |
+          # Keep CMake's Python interpreter aligned with the interpreter where
+          # the Device Gateway test dependencies were installed above.
+          python_executable="$(python -c 'import sys; print(sys.executable)')"
+          cmake -S . -B build \
+            -G "${{ matrix.generator }}" \
+            ${{ runner.os == 'Windows' && '-A x64' || '' }} \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=ON \
+            -DAUTOMINDAI_BUILD_QT_TRAINING_TESTS=ON \
+            "-DPython3_EXECUTABLE=$python_executable"
 
       - name: Build core, GUI and QML module
         run: cmake --build build --config Release --parallel
