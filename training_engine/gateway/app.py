@@ -211,10 +211,10 @@ def _validate_dpo_holdout_metrics(baseline: dict, candidate: dict) -> None:
             f"candidate rejected by DPO holdout accuracy regression gate: "
             f"accuracy {baseline_accuracy:.3f} -> {candidate_accuracy:.3f}"
         )
-    if candidate_accuracy < min_accuracy:
+    if candidate_accuracy <= min_accuracy:
         raise RuntimeError(
             f"candidate rejected by DPO minimum holdout accuracy gate: "
-            f"accuracy {candidate_accuracy:.3f} is below required {min_accuracy:.3f}"
+            f"accuracy {candidate_accuracy:.3f} does not exceed required {min_accuracy:.3f}"
         )
 
 def _training_failure_details(exc: Exception) -> dict[str, str]:
