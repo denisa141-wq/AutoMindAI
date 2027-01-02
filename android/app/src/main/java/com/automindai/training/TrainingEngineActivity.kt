@@ -40,6 +40,7 @@ class TrainingEngineActivity : Activity() {
     private lateinit var loraRank: EditText
     private lateinit var useQlora: CheckBox
     private lateinit var jobId: EditText
+    private lateinit var jobMonitorSummary: TextView
     private lateinit var approvalVersion: EditText
     private lateinit var approvalAction: Spinner
     private lateinit var approvalSignature: EditText
@@ -163,6 +164,14 @@ class TrainingEngineActivity : Activity() {
 
         label("Задание и прогресс", 19f)
         jobId = field("ID задания (16 hex)")
+        jobMonitorSummary = TextView(this).apply {
+            text = "Фоновый контроль заданий ещё не настроен."
+            textSize = 12f
+            setTextColor(secondary)
+            setPadding(0, 8, 0, 8)
+            contentRoot.addView(this)
+        }
+        button("Продолжить фоновый контроль") { resumeBackgroundMonitoring() }
         button("Проверить задание") { refreshJob() }
 
         label("Подтверждение кандидата", 19f)
@@ -199,6 +208,13 @@ class TrainingEngineActivity : Activity() {
             setOnClickListener { finish() }
         })
         setContentView(ScrollView(this).apply { addView(contentRoot) })
+        TrainingJobMonitor.latestSnapshot(this)?.let { latest ->
+            jobId.setText(latest.jobId)
+            jobMonitorSummary.text = latest.displayText()
+            if (TrainingJobMonitorPolicy.shouldContinue(latest.status)) {
+                TrainingJobMonitor.enqueue(this, latest.jobId)
+            }
+        }
         if (settings.readTrainingGatewayUrl().isNotBlank()) refreshGateway()
     }
 
@@ -361,11 +377,17 @@ class TrainingEngineActivity : Activity() {
                     qlora, parsedEpochs, parsedRate, parsedBeta, parsedRank,
                 )
                 val id = response.optString("job_id")
-                require(id.matches(Regex("[a-f0-9]{16}"))) { "Gateway returned an invalid job ID" }
+                require(TrainingJobMonitorPolicy.isValidJobId(id)) { "Gateway returned an invalid job ID" }
+                val backgroundMonitorScheduled = TrainingJobMonitor.enqueue(applicationContext, id)
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
                         jobId.setText(id)
-                        status.text = "Задание $id поставлено в очередь. Автоматически проверяю состояние…"
+                        jobMonitorSummary.text = if (backgroundMonitorScheduled) {
+                            "Фоновый контроль $id запущен через WorkManager. Он продолжится после закрытия экрана."
+                        } else {
+                            "Задание $id создано; сохраните URL Training Gateway для фонового контроля."
+                        }
+                        status.text = "Задание $id поставлено в очередь. Проверяю состояние…"
                     }
                 }
                 poller.execute { pollJob(id, generation) }
@@ -381,6 +403,7 @@ class TrainingEngineActivity : Activity() {
             if (generation != pollGeneration || Thread.currentThread().isInterrupted) return
             try {
                 val state = currentClient().job(id)
+                TrainingJobMonitor.persistState(applicationContext, id, state)
                 val jobStatus = state.optString("status", "unknown")
                 val progress = state.optInt("progress", 0)
                 val message = buildString {
@@ -390,6 +413,11 @@ class TrainingEngineActivity : Activity() {
                     if (state.has("error")) append("\nОшибка: ").append(state.optString("error"))
                 }
                 updateStatus(message)
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        jobMonitorSummary.text = TrainingJobMonitor.latestSnapshot(applicationContext)?.displayText().orEmpty()
+                    }
+                }
                 if (jobStatus == "done" || jobStatus == "failed") {
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
@@ -411,6 +439,20 @@ class TrainingEngineActivity : Activity() {
         updateStatus("Автоматический мониторинг остановлен по тайм-ауту. Введите ID задания и проверьте его вручную.")
     }
 
+    private fun resumeBackgroundMonitoring() {
+        val id = jobId.text.toString().trim()
+        if (!TrainingJobMonitorPolicy.isValidJobId(id)) {
+            status.text = "ID задания должен содержать 16 hex-символов."
+            return
+        }
+        if (TrainingJobMonitor.enqueue(this, id)) {
+            jobMonitorSummary.text = "Фоновый контроль задания $id запущен. Он продолжится после закрытия экрана и перезапуска приложения."
+            status.text = "Мониторинг передан Android WorkManager."
+        } else {
+            jobMonitorSummary.text = "Сначала сохраните URL Training Gateway. API key остаётся в Android Keystore."
+        }
+    }
+
     private fun refreshJob() {
         val id = jobId.text.toString().trim()
         if (!id.matches(Regex("[a-f0-9]{16}"))) {
@@ -420,6 +462,15 @@ class TrainingEngineActivity : Activity() {
         worker.execute {
             try {
                 val state = currentClient().job(id)
+                TrainingJobMonitor.persistState(applicationContext, id, state)
+                if (TrainingJobMonitorPolicy.shouldContinue(state.optString("status"))) {
+                    TrainingJobMonitor.enqueue(applicationContext, id)
+                }
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        jobMonitorSummary.text = TrainingJobMonitor.latestSnapshot(applicationContext)?.displayText().orEmpty()
+                    }
+                }
                 val message = "Задание $id: ${state.optString("status")} · ${state.optInt("progress")}%\n" +
                     state.optString("version", state.optString("error", ""))
                 updateStatus(message)
