@@ -16,6 +16,51 @@ BASE_VERSION="$(sed -n 's/^val autoMindAiVersionName = "\([^"]*\)"/\1/p' android
 VERSION_CODE="$(git rev-list --count "$FULL_REVISION")"
 VERSION_NAME="${BASE_VERSION}+${SHORT_REVISION}"
 
+SIGNING_KEYSTORE_FILE="${AUTOMINDAI_ANDROID_KEYSTORE_FILE:-}"
+SIGNING_KEYSTORE_PASSWORD="${AUTOMINDAI_ANDROID_KEYSTORE_PASSWORD:-}"
+SIGNING_KEY_ALIAS="${AUTOMINDAI_ANDROID_KEY_ALIAS:-}"
+SIGNING_KEY_PASSWORD="${AUTOMINDAI_ANDROID_KEY_PASSWORD:-}"
+SIGNING_KEYSTORE_TYPE="${AUTOMINDAI_ANDROID_KEYSTORE_TYPE:-PKCS12}"
+STABLE_SIGNING_REQUIRED="${AUTOMINDAI_REQUIRE_STABLE_SIGNING:-0}"
+STABLE_SIGNING_CONFIGURED=0
+EXPECTED_SIGNER_SHA256=""
+
+case "$STABLE_SIGNING_REQUIRED" in
+  0|1) ;;
+  *) echo "ERROR: AUTOMINDAI_REQUIRE_STABLE_SIGNING must be 0 or 1." >&2; exit 2 ;;
+esac
+
+SIGNING_VALUES_PRESENT=0
+for value in "$SIGNING_KEYSTORE_FILE" "$SIGNING_KEYSTORE_PASSWORD" "$SIGNING_KEY_ALIAS" "$SIGNING_KEY_PASSWORD"; do
+  [[ -z "$value" ]] || SIGNING_VALUES_PRESENT=1
+done
+
+if [[ "$SIGNING_VALUES_PRESENT" == "1" || "$STABLE_SIGNING_REQUIRED" == "1" ]]; then
+  for required in SIGNING_KEYSTORE_FILE SIGNING_KEYSTORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+    [[ -n "${!required}" ]] || {
+      if [[ "$STABLE_SIGNING_REQUIRED" == "1" ]]; then
+        echo "ERROR: distributable Android builds require GitHub secret AUTOMINDAI_ANDROID_SIGNING_JSON." >&2
+      else
+        echo "ERROR: persistent Android signing configuration is incomplete." >&2
+      fi
+      exit 2
+    }
+  done
+  [[ -s "$SIGNING_KEYSTORE_FILE" ]] || {
+    echo "ERROR: persistent Android signing keystore is missing or empty." >&2
+    exit 2
+  }
+  command -v keytool >/dev/null 2>&1 || { echo "ERROR: JDK keytool is required to verify the signer." >&2; exit 2; }
+  EXPECTED_SIGNER_SHA256="$(keytool -exportcert -alias "$SIGNING_KEY_ALIAS" -keystore "$SIGNING_KEYSTORE_FILE" -storetype "$SIGNING_KEYSTORE_TYPE" -storepass "$SIGNING_KEYSTORE_PASSWORD" 2>/dev/null | sha256sum | awk '{print $1}')"
+  [[ "$EXPECTED_SIGNER_SHA256" =~ ^[0-9a-f]{64}$ ]] || {
+    echo "ERROR: could not read the expected SHA-256 fingerprint from the signing keystore." >&2
+    exit 2
+  }
+  STABLE_SIGNING_CONFIGURED=1
+else
+  echo "Persistent signer not supplied; continuing with validation-only Android debug signing."
+fi
+
 # Fetch the exact upstream GGUF outside the checkout so the source tree stays clean.
 # The APK build will package it as an asset; Android installs it into private storage
 # only after independently checking the same pinned byte length and SHA-256.
@@ -96,7 +141,18 @@ grep -F "$FULL_REVISION" "$MANIFEST_DUMP" >/dev/null || {
   exit 1
 }
 "$ZIPALIGN" -c 4 "$SOURCE_APK"
-"$APKSIGNER" verify --verbose "$SOURCE_APK"
+SIGNER_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$SOURCE_APK")"
+ACTUAL_SIGNER_SHA256="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$SIGNER_OUTPUT" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+[[ "$ACTUAL_SIGNER_SHA256" =~ ^[0-9a-f]{64}$ ]] || {
+  echo "ERROR: APK signing certificate fingerprint could not be read." >&2
+  exit 1
+}
+if [[ "$STABLE_SIGNING_CONFIGURED" == "1" && "$ACTUAL_SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]]; then
+  echo "ERROR: APK signing certificate does not match the persistent release key." >&2
+  echo "Expected certificate SHA-256: $EXPECTED_SIGNER_SHA256" >&2
+  echo "Actual certificate SHA-256:   $ACTUAL_SIGNER_SHA256" >&2
+  exit 1
+fi
 
 # Inspect the actual APK payload, not just the build input directory.
 EMBEDDED_MODEL_CHECK="$(unzip -p "$SOURCE_APK" "assets/models/$MODEL_FILE" | sha256sum)"
@@ -184,6 +240,7 @@ Source SHA embedded in AndroidManifest: verified
 APK identity: aapt verified
 APK alignment: zipalign verified
 APK signature: apksigner verified
+Signer certificate SHA-256: $ACTUAL_SIGNER_SHA256
 Git freshness: origin/main verified before and after build
 Gradle: clean + --no-build-cache + verifyDebugApkBuild
 Bundled Qwen3-0.6B Q8_0: APK payload size and SHA-256 independently verified
@@ -197,6 +254,7 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "apk_name=$ARTIFACT_NAME"
     echo "source_sha=$FULL_REVISION"
     echo "apk_sha256=$ARTIFACT_SHA256"
+    echo "signer_sha256=$ACTUAL_SIGNER_SHA256"
     echo "version_code=$VERSION_CODE"
   } >> "$GITHUB_OUTPUT"
 fi
@@ -206,3 +264,4 @@ printf 'VERSION: %s (%s)\n' "$VERSION_NAME" "$VERSION_CODE"
 printf 'SOURCE SHA: %s\n' "$FULL_REVISION"
 printf 'SHA256: %s\n%s\n' "$ARTIFACT_SHA256" "$TEST_SUMMARY"
 printf 'Lint: %s\n' "$LINT_RESULT"
+

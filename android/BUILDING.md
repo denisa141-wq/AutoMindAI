@@ -37,6 +37,25 @@ BUILD-INFO.txt with the full source SHA, version, versionCode, APK SHA-256,
 test summary, lint state and signature/alignment results. It publishes to the
 artifact registry only after the final live-main SHA check succeeds.
 
+## Persistent Android APK signing
+
+Public APKs are signed with one persistent certificate for every build. The
+GitHub Actions workflow reads one repository secret named
+AUTOMINDAI_ANDROID_SIGNING_JSON; it must contain a JSON object with
+keystore_base64, store_password, key_password, key_alias, and optional
+store_type (default PKCS12). The keystore is decoded only into the runner's
+temporary directory and is never committed or uploaded as an artifact.
+
+The verified builder checks that the APK certificate SHA-256 equals the
+certificate exported from that keystore. BUILD-INFO.txt records the public
+certificate fingerprint so successive releases can be compared.
+
+Do not generate a new signing key for every workflow run. Replacing the
+certificate later prevents Android from updating an installation signed by
+the previous key. Existing APKs signed by the old GitHub-hosted ephemeral
+debug keys cannot be upgraded with the stable key; an existing such install
+must be backed up and removed once before installing the stable build.
+
 ## Toolchain
 
 - JDK 17
@@ -66,3 +85,4 @@ paths as a release.
 CI compilation and emulator instrumentation do not prove operation on every
 physical Android device. Record physical-device installation, microphone,
 audio playback, network permissions and native inference checks separately.
+
