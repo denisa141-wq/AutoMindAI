@@ -200,6 +200,7 @@ class DeviceGatewayTests(unittest.TestCase):
             await gateway.handle_device_socket(source, verifier, hub, gateway.ConnectionLimiter(4))
             self.assertTrue(source.accepted)
             self.assertEqual("gateway.session.ready", source.sent[0]["type"])
+            self.assertEqual("gateway-node", source.sent[0]["gateway_node_id"])
             self.assertEqual("delivered", source.sent[-1]["status"])
             self.assertEqual(2, source.sent[-1]["next_sequence"])
             self.assertEqual("gateway.message", target.sent[0]["type"])
