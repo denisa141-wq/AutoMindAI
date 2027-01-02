@@ -1,3 +1,10 @@
+## 2027-01-02 — full offline APK with Qwen GGUF verified in GitHub Actions
+
+- PR #621 workflow run #59 (`53353111285`) completed successfully for head `0dba321a45eb3fc7f6a82c8ad2b8a15cd98c9570`.
+- GitHub Actions downloaded and verified the pinned Qwen3 GGUF, built Bevy MHR AArch64 native library, built/tested/linted the Android APK with bundled model, then verified APK identity, signature, alignment and embedded model.
+- Workflow artifacts endpoint returned `total_count: 0`; APK was verified during CI but no downloadable APK was retained. Do not claim a user-downloadable APK exists.
+- PR #621 overall AutoMindAI CI/Qt/server/legacy inventory checks remain pending/in progress; merge is still blocked until all required checks finish successfully.
+
 ## 2027-01-02 — PR #624 merged и серверная синхронизация
 
 - PR #624 (Python static-analysis fixes) merged в GitHub main: `d0315901cd44964f3dbbb30933eed22cb636b7f9`; tree SHA `2c7f9665bff42704893d8f249ece5378cd5befbd`.
