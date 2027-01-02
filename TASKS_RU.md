@@ -20,7 +20,7 @@
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | main / PR #570 | Unit/contract tests есть; live reverse proxy/auth pending |
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
-| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615/#618/#620 merged; #619/#621/#622/#623/#624 open | main 4a76cf9 | #619 head a818c08: CI queued; #621 head c13ac99: checks not yet reported; #622 CI pending; #623 Rust Agent Quality passed, full CI pending; #624 Python static checks passed, CI pending |
+| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615/#618/#620 merged; #619/#621/#622/#623/#624 open | main 4a76cf9 | #619 head 26efc40: CI queued (#5758); #621 head 376f4b6: CI queued (#5754); #622 CI #5724 in progress; #623 head 3e5f256: Rust Agent Quality #17 passed, Qt in progress, CI #5748 cancelled by concurrency; #624 Training Engine Contract #214 and Qt passed, CI #5746 queued |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
 | AM-020 | Tests | Держать root Python suite зелёным | P0 | Интеграционный кандидат PR #619/#620/#621 зелёный | audit/pr619-621-combined-20270102 | `python -m pytest -q`: 950 passed, 128 subtests; `FILE_MANIFEST` current; `git diff --check` passed after EOF cleanup in isolated candidate |
@@ -43,7 +43,7 @@
 | AM-035 | DevAgent | Синхронизировать server worktree с GitHub main через подтверждённый Git transport | P1 | Заблокировано: HTTPS credential отсутствует, SSH host key не подтверждён | AutoMindAI-DevAgent | Local main 7e2f036 preserved in backup branch; remote main c1c75e has Ubuntu/Windows CI green; local CTest 26/26; no stale commit pushed |
 
 
-| AM-036 | Trading | Истекать бумажные риск-одобрения после stale quote/order | P1 | PR #623 открыт; Rust Agent Quality passed; full CI pending | fix/trading-paper-approval-expiry-20270102 / PR #623 | Head `cf2a775`; `valid_until_ms` ограничен свежестью quote и intent; 105/105 CTest passed; `FILE_MANIFEST` current; full CI run #5731 queued |
+| AM-036 | Trading | Истекать бумажные риск-одобрения после stale quote/order | P1 | PR #623 открыт; Rust Agent Quality #17 passed; full CI rerun pending | fix/trading-paper-approval-expiry-20270102 / PR #623 | Head `3e5f256`; `valid_until_ms` ограничен свежестью quote и intent; 105/105 CTest passed; `FILE_MANIFEST` current; prior full CI run cancelled by concurrency |
 | AM-037 | Training | Исправить Python static-analysis findings в evaluator/gateway/tests | P1 | PR #624 открыт; локальные проверки прошли, full CI pending | fix/training-static-analysis-20270102 / PR #624 | Head `404e926`; Ruff 0.15.6 `F` checks PASS; compileall PASS; training_engine tests 100 passed; manifest current; Training Engine Contract run #214 success |
 
 ## Правила ведения
