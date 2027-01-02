@@ -19,6 +19,8 @@ jobs:
     outputs:
       stable_signing: ${{ steps.signing.outputs.stable_signing || steps.signing_fallback.outputs.stable_signing }}
     runs-on: ubuntu-24.04
+    env:
+      AUTOMINDAI_HAS_STABLE_SIGNING: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON != '' }}
     timeout-minutes: 45
     steps:
       - name: Checkout
@@ -52,7 +54,7 @@ jobs:
 
       - name: Prepare persistent Android APK signing key
         id: signing
-        if: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON != '' }}
+        if: env.AUTOMINDAI_HAS_STABLE_SIGNING == 'true'
         env:
           AUTOMINDAI_ANDROID_SIGNING_JSON: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON }}
         run: |
@@ -102,7 +104,7 @@ jobs:
 
       - name: Continue with validation-only debug signing
         id: signing_fallback
-        if: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON == '' }}
+        if: env.AUTOMINDAI_HAS_STABLE_SIGNING == 'false'
         run: |
           echo "::warning::Stable Android signing secret is not configured. Building and uploading a validation-only APK; public Release publication is disabled."
           echo "stable_signing=false" >> "$GITHUB_OUTPUT"
@@ -285,5 +287,6 @@ jobs:
           echo "Published source SHA: $SOURCE_SHA"
           echo "Published APK SHA-256: $REMOTE_APK_DIGEST"
           echo "Published signer certificate SHA-256: $SIGNER_SHA256"
+
 
 
