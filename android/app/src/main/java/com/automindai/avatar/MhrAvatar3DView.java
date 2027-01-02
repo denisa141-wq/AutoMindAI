@@ -69,6 +69,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
     private float mouthOpen;
     private float gazeX;
     private float gazeY;
+    private boolean gazeExplicit;
     private boolean speechEnvelopeAvailable;
     private float blink;
     private boolean frameScheduled;
@@ -218,6 +219,7 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         mouthOpen = normalized.getMouthOpen();
         gazeX = normalized.getGazeX();
         gazeY = normalized.getGazeY();
+        gazeExplicit = normalized.getGazeExplicit();
         speechEnvelopeAvailable = normalized.getSpeechEnvelopeAvailable();
         scheduleFrame();
     }
@@ -498,9 +500,9 @@ public final class MhrAvatar3DView extends FrameLayout implements Choreographer.
         long activityElapsedMs = activityStartedNanos == 0L ? 0L :
                 Math.max(0L, (frameTimeNanos - activityStartedNanos) / 1_000_000L);
         float effectiveGazeX = AvatarPresentationPolicy.resolveGazeX(
-                gazeX, activityElapsedMs, lastActivity);
+                gazeX, activityElapsedMs, lastActivity, gazeExplicit);
         float effectiveGazeY = AvatarPresentationPolicy.resolveGazeY(
-                gazeY, activityElapsedMs, lastActivity);
+                gazeY, activityElapsedMs, lastActivity, gazeExplicit);
         // MHR catalog channels: 14/15 down, 16/17 left, 18/19 right, 20/21 up.
         for (int index = 14; index <= 21; index++) {
             morphWeights[AvatarPresentationState.MHR_TARGET_OFFSET + index] = 0f;
