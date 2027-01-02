@@ -3,6 +3,7 @@ package com.automindai
 import com.automindai.avatar.AvatarPresentationPolicy
 import com.automindai.avatar.AvatarPresentationState
 import kotlin.math.max
+import kotlin.math.sin
 
 /** Pure, deterministic inputs for the optional Canvas-based expressive 2D face. */
 object AvatarPortraitRigPolicy {
@@ -27,6 +28,43 @@ object AvatarPortraitRigPolicy {
         val blink = blinkWeight(safe, elapsedMs)
         return ((1f - blink * 0.94f) * (1f - safe.fatigue * 0.35f) *
             (1f + safe.surprise * 0.18f + safe.interest * 0.08f)).coerceIn(0.06f, 1.15f)
+    }
+
+    /** Small deterministic head lean keyed to conversation activity and local mood. */
+    @JvmStatic
+    fun headTiltDegrees(state: AvatarPresentationState, elapsedMs: Long): Float {
+        val safe = state.normalized()
+        val seconds = elapsedMs.coerceAtLeast(0L) / 1_000f
+        val (bias, amplitude, frequency) = when (safe.activity) {
+            "listening" -> Triple(-1.6f, 1.1f, 1.0f)
+            "thinking" -> Triple(1.6f, 1.35f, 0.64f)
+            "speaking" -> Triple(0f, 0.8f, 2.5f)
+            "interrupted" -> Triple(-0.5f, 1.0f, 1.2f)
+            "error" -> Triple(1.0f, 0.3f, 0.45f)
+            else -> Triple(0f, 1.0f, 0.78f)
+        }
+        val moodLean = safe.curiosity * 0.9f + safe.interest * 0.5f + safe.joy * 0.25f -
+            safe.sadness * 0.85f - safe.fatigue * 0.3f
+        return (bias + amplitude * sin(seconds * frequency) + moodLean + safe.gazeX * 0.4f)
+            .coerceIn(-5f, 5f)
+    }
+
+    /** Subtle vertical nod; kept within a small pixel range for low-motion comfort. */
+    @JvmStatic
+    fun headBobPixels(state: AvatarPresentationState, elapsedMs: Long): Float {
+        val safe = state.normalized()
+        val seconds = elapsedMs.coerceAtLeast(0L) / 1_000f
+        val (amplitude, frequency) = when (safe.activity) {
+            "listening" -> 0.7f to 1.1f
+            "thinking" -> 0.9f to 0.7f
+            "speaking" -> 0.65f to 3.0f
+            "interrupted" -> 0.35f to 1.2f
+            "error" -> 0.2f to 0.45f
+            else -> 0.45f to 0.8f
+        }
+        val wave = if (safe.activity == "speaking") kotlin.math.abs(sin(seconds * frequency))
+            else sin(seconds * frequency)
+        return (wave * amplitude).coerceIn(-1.2f, 1.2f)
     }
 
     @JvmStatic
