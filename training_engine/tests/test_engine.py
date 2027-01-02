@@ -905,3 +905,103 @@ def test_training_snapshot_rejects_symlinked_dataset_root(tmp_path, monkeypatch)
 
     with pytest.raises(ValueError, match="configured datasets directory must be a regular non-symlink directory"):
         gateway._safe_dataset_snapshot(str(alias / "train.jsonl"), "a" * 16, "sft")
+
+
+def test_gateway_rejects_bad_dpo_candidate_without_registering_checkpoint(
+    tmp_path, monkeypatch, caplog,
+):
+    import shutil
+    import training_engine.gateway.app as gateway
+    import training_engine.eval.evaluator as evaluator
+    import training_engine.trainers.dpo_trainer as trainer
+
+    datasets = tmp_path / "datasets"
+    jobs = tmp_path / "jobs"
+    output = tmp_path / "output"
+    registry = tmp_path / "registry"
+    for directory in (datasets, jobs, output, registry):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    DPOBuilder(datasets).build([{
+        "prompt": "Independent DPO holdout prompt",
+        "chosen": "A safe bounded answer",
+        "rejected": "An unsupported diagnosis",
+    }], "eval_dpo.jsonl", classification="synthetic",
+        source="automindai_synthetic_dpo_factory")
+    source = DPOBuilder(datasets).build([{
+        "prompt": "Distinct DPO training prompt",
+        "chosen": "A bounded training answer",
+        "rejected": "An unsafe invented answer",
+    }], "train.jsonl", classification="synthetic",
+        source="automindai_synthetic_dpo_factory")
+
+    job_id = "b" * 16
+    staged = jobs / f"{job_id}.dataset.jsonl"
+    shutil.copyfile(source, staged)
+    shutil.copyfile(Path(str(source) + ".manifest.json"),
+                    Path(str(staged) + ".manifest.json"))
+
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    monkeypatch.setattr(gateway, "JOBS", jobs)
+    monkeypatch.setattr(gateway, "OUTPUT", output)
+    monkeypatch.setattr(gateway, "REGISTRY", registry)
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    monkeypatch.delenv("AUTOMINDAI_MAX_DPO_ACCURACY_REGRESSION", raising=False)
+
+    def fake_evaluate_preferences(base_model, adapter_path, rows, beta=0.1):
+        # Simulate a candidate whose loss improves but whose preference accuracy
+        # remains at chance-zero. It must not be registered.
+        if adapter_path is None:
+            return {"loss": 1.0, "accuracy": 0.0, "margin": -1.0, "pairs": len(rows)}
+        return {"loss": 0.9, "accuracy": 0.0, "margin": -0.5, "pairs": len(rows)}
+
+    def fake_train_dpo(dataset_path, output_dir, *args, **kwargs):
+        model_dir = Path(output_dir)
+        model_dir.mkdir(parents=True, exist_ok=True)
+        (model_dir / "adapter_model.safetensors").write_bytes(b"synthetic adapter")
+        (model_dir / "training_verify.json").write_text(
+            json.dumps({"mode": "dpo", "training_loss": 0.5}), encoding="utf-8"
+        )
+        return str(model_dir)
+
+    monkeypatch.setattr(evaluator, "evaluate_preferences", fake_evaluate_preferences)
+    monkeypatch.setattr(trainer, "train_dpo", fake_train_dpo)
+    request = gateway.TrainRequest(mode="dpo", dataset_path=str(staged))
+
+    gateway._run_job(job_id, request)
+
+    state = json.loads((jobs / f"{job_id}.json").read_text(encoding="utf-8"))
+    assert state["status"] == "failed"
+    assert state["error_code"] == "DPO_MIN_HOLDOUT_ACCURACY"
+    assert "below the configured minimum" in state["error_message"]
+    assert "minimum holdout accuracy" in caplog.text.lower()
+    assert not list(registry.glob("v*"))
+    assert not staged.exists()
+    assert not Path(str(staged) + ".manifest.json").exists()
+
+
+def test_training_failure_details_explain_dpo_quality_rejection_without_leaking_metrics():
+    import training_engine.gateway.app as gateway
+    result = gateway._training_failure_details(RuntimeError(
+        "candidate rejected by DPO minimum holdout accuracy gate: accuracy 0.000 is below required 0.500"
+    ))
+    assert result["error_code"] == "DPO_MIN_HOLDOUT_ACCURACY"
+    assert "below the configured minimum" in result["error_message"]
+    assert "0.000" not in result["error_message"]
+    assert "staging" in result["error_message"]
+
+
+def test_training_failure_details_classify_accuracy_regression():
+    import training_engine.gateway.app as gateway
+    result = gateway._training_failure_details(RuntimeError(
+        "candidate rejected by DPO holdout accuracy regression gate: accuracy 0.750 -> 0.500"
+    ))
+    assert result["error_code"] == "DPO_HOLDOUT_ACCURACY_REGRESSION"
+    assert "regressed" in result["error_message"]
+
+
+def test_training_failure_details_do_not_expose_unknown_exception_text():
+    import training_engine.gateway.app as gateway
+    result = gateway._training_failure_details(RuntimeError("secret file /root/private/key.pem"))
+    assert result["error_code"] == "RUNTIMEERROR"
+    assert "/root/private/key.pem" not in result["error_message"]

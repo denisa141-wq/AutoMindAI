@@ -217,6 +217,32 @@ def _validate_dpo_holdout_metrics(baseline: dict, candidate: dict) -> None:
             f"accuracy {candidate_accuracy:.3f} is below required {min_accuracy:.3f}"
         )
 
+def _training_failure_details(exc: Exception) -> dict[str, str]:
+    """Return bounded, non-sensitive failure details suitable for job polling."""
+    message = str(exc).casefold()
+    if "minimum holdout accuracy gate" in message:
+        code = "DPO_MIN_HOLDOUT_ACCURACY"
+        detail = (
+            "DPO candidate rejected: independent holdout accuracy is below the configured minimum. "
+            "Adapter remains in staging; no registry version was created."
+        )
+    elif "holdout accuracy regression gate" in message:
+        code = "DPO_HOLDOUT_ACCURACY_REGRESSION"
+        detail = (
+            "DPO candidate rejected: holdout accuracy regressed beyond the configured threshold. "
+            "Adapter remains in staging; no registry version was created."
+        )
+    elif "candidate rejected by" in message and "holdout gate" in message:
+        code = "HOLDOUT_LOSS_GATE"
+        detail = (
+            "Training candidate rejected by the independent holdout loss gate. "
+            "Adapter remains in staging; no registry version was created."
+        )
+    else:
+        code = type(exc).__name__.upper()[:64]
+        detail = "Training/evaluation failed. Inspect restricted server logs; no registry version was created."
+    return {"error_code": code, "error_message": detail, "error": f"{code}: {detail}"}
+
 def _safe_dataset_snapshot(raw_path: str, job_id: str, dataset_type: str) -> Path:
     if DATASETS.is_symlink() or not DATASETS.is_dir():
         raise ValueError("configured datasets directory must be a regular non-symlink directory")
@@ -517,8 +543,7 @@ def _run_job(job_id: str, request: TrainRequest):
                       "holdout_passed":True, "finished_at":time.time()})
     except Exception as exc:
         logger.exception("Training job %s failed", job_id)
-        state.update({"status":"failed", "error":f"{type(exc).__name__}: training/evaluation failed; inspect server logs",
-                      "finished_at":time.time()})
+        state.update({"status": "failed", **_training_failure_details(exc), "finished_at": time.time()})
     finally:
         with suppress(Exception): _atomic_json(JOBS / f"{job_id}.json", state)
         staged = Path(request.dataset_path)
