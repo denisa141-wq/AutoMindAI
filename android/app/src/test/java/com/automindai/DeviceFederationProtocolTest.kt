@@ -90,6 +90,28 @@ class DeviceFederationProtocolTest {
     }
 
     @Test
+    fun gatewayReadyMustMatchTheConfiguredGatewayAndLocalDeviceIdentity() {
+        val ready = JSONObject()
+            .put("type", "gateway.session.ready")
+            .put("protocol", DeviceEnvelope.PROTOCOL_VERSION)
+            .put("session_id", "gateway-session-01")
+            .put("device_id", "android-primary")
+            .put("gateway_node_id", "gateway-main")
+            .put("next_sequence", 1L)
+
+        assertTrue(DeviceGatewaySessionContract.isReady(ready, "android-primary", "gateway-main"))
+        assertFalse(DeviceGatewaySessionContract.isReady(ready, "android-primary", "gateway-other"))
+        assertFalse(DeviceGatewaySessionContract.isReady(ready, "android-other", "gateway-main"))
+        assertFalse(
+            DeviceGatewaySessionContract.isReady(
+                JSONObject(ready.toString()).put("gateway_node_id", ""),
+                "android-primary",
+                "gateway-main"
+            )
+        )
+    }
+
+    @Test
     fun routePlannerPrefersOrchestratorThenDirectPeerThenRelay() {
         val routes = listOf(
             GatewayRoute("wss://relay.example/ws", GatewayRouteRole.RELAY, "relay", true, true, setOf("device.presence")),
