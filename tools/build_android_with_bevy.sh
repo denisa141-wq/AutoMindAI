@@ -2,6 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+MAIN_SOURCE_SHA="$(bash "$ROOT/tools/verify_android_main_revision.sh")"
 ANDROID_DIR="$ROOT/android"
 JNI_LIBS="$ANDROID_DIR/app/src/main/jniLibs"
 SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -37,14 +39,9 @@ fi
 "$LLVM_STRIP" --strip-unneeded \
   "$JNI_LIBS/arm64-v8a/libautomindai_bevy_mhr_preview.so"
 
-cd "$ANDROID_DIR"
-./gradlew :app:assembleDebug --no-daemon --max-workers=1
-
-APK="$ANDROID_DIR/app/build/outputs/apk/debug/app-debug.apk"
-test -s "$APK"
-APKSIGNER="$(find "$SDK_ROOT/build-tools" -mindepth 2 -maxdepth 2 -type f -name apksigner -print | sort -V | tail -1)"
-if [[ -n "$APKSIGNER" ]]; then
-  "$APKSIGNER" verify "$APK"
-fi
-sha256sum "$APK"
-printf 'APK: %s\n' "$APK"
+cd "$ROOT"
+# Revalidate after the optional native Bevy build. The common verified builder
+# performs clean Gradle compilation, tests, lint, source-SHA, signature and
+# alignment checks, then publishes only after confirming main is still current.
+export AUTOMINDAI_EXPECTED_SOURCE_REVISION="$MAIN_SOURCE_SHA"
+bash "$ROOT/tools/build_android_verified.sh"

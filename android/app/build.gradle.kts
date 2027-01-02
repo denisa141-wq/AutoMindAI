@@ -18,6 +18,10 @@ val autoMindAiRegistryDir = providers.environmentVariable("AUTOMINDAI_ARTIFACT_R
     .orElse(autoMindAiDefaultRegistry.absolutePath)
 
 fun runAutoMindAiRegistryCommand(arguments: List<String>): String? {
+    if (System.getenv("AUTOMINDAI_DEFER_ARTIFACT_PUBLICATION") == "1") {
+        logger.lifecycle("AutoMindAI artifact registry publication is deferred to the verified build script.")
+        return null
+    }
     val script = File(autoMindAiRoot, "tools/artifact_registry.py")
     if (!script.isFile) {
         logger.warn("AutoMindAI artifact registry script is missing: ${script.absolutePath}")
@@ -63,6 +67,10 @@ fun finishAutoMindAiBuild(buildId: String?, status: String) {
 }
 
 fun registerAutoMindAiArtifact(artifact: File, validation: String, channel: String, buildId: String?): Boolean {
+    if (System.getenv("AUTOMINDAI_DEFER_ARTIFACT_PUBLICATION") == "1") {
+        logger.lifecycle("AutoMindAI artifact registration deferred until post-build freshness checks pass.")
+        return true
+    }
     if (buildId == null) {
         logger.warn("Skipping AutoMindAI artifact registration: no build ticket was reserved")
         return false
@@ -117,6 +125,7 @@ android {
         versionName = autoMindAiVersionName
         // Fixed-length prefix of the full commit SHA keeps APK identity identical across clones.
         versionNameSuffix = "+" + gitHead.take(12)
+        manifestPlaceholders["automindaiSourceRevision"] = gitHead
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // arm64-v8a is the production device ABI; x86_64 is required by the
@@ -178,9 +187,6 @@ dependencies {
 var debugApkBuildId: String? = null
 var releaseApkBuildId: String? = null
 var releaseAabBuildId: String? = null
-var debugPublishBuildId: String? = null
-var releaseApkPublishBuildId: String? = null
-var releaseAabPublishBuildId: String? = null
 
 val reserveDebugApkBuildTicket = tasks.register("reserveDebugApkBuildTicket") {
     doLast { debugApkBuildId = beginAutoMindAiBuild("debug-apk") }
@@ -221,7 +227,7 @@ tasks.configureEach {
         // invocation and prevent a stale package output from being restored from
         // the Gradle build cache.
         val verifyRequested = gradle.startParameter.taskNames.any {
-            it.substringAfterLast(':') == "verifyAndPublishDebugApkArtifact"
+            it.substringAfterLast(':') == "verifyDebugApkBuild"
         }
         if (verifyRequested) {
             outputs.upToDateWhen { false }
@@ -250,6 +256,13 @@ tasks.configureEach {
     if (name == "packageRelease") {
         dependsOn(reserveReleaseApkBuildTicket)
         finalizedBy(registerReleaseApkArtifact)
+        val verifyRequested = gradle.startParameter.taskNames.any {
+            it.substringAfterLast(':') == "verifyReleaseApkBuild"
+        }
+        if (verifyRequested) {
+            outputs.upToDateWhen { false }
+            outputs.cacheIf("Verified release APKs must be packaged in this invocation") { false }
+        }
     }
 }
 
@@ -273,48 +286,72 @@ tasks.configureEach {
     if (name == "packageReleaseBundle") {
         dependsOn(reserveReleaseAabBuildTicket)
         finalizedBy(registerReleaseAabArtifact)
+        val verifyRequested = gradle.startParameter.taskNames.any {
+            it.substringAfterLast(':') == "verifyReleaseAabBuild"
+        }
+        if (verifyRequested) {
+            outputs.upToDateWhen { false }
+            outputs.cacheIf("Verified release AABs must be packaged in this invocation") { false }
+        }
     }
 }
 
-// Verification tasks reserve their own ticket after all dependencies have passed.
-// This also permits an already up-to-date output to be deliberately re-verified
-// without pretending that assembleDebug/Release rebuilt it.
-tasks.register("verifyAndPublishDebugApkArtifact") {
+// The verified release builder performs the remote-main checks and publishes
+// only after APK identity, source SHA, tests, lint, alignment and signature pass.
+tasks.register("verifyDebugApkBuild") {
     group = "verification"
-    description = "Run Android unit tests and lint, then publish the verified debug APK to the artifact registry."
+    description = "Build and test the debug APK without publishing; the verified shell script publishes after remote-main revalidation."
     dependsOn("assembleDebug", "testDebugUnitTest", "lintDebug")
-    doFirst { debugPublishBuildId = beginAutoMindAiBuild("debug-apk") }
     doLast {
         val packaging = tasks.named("packageDebug").get().state
         if (!taskProducedOrRestoredOutputs(packaging)) {
-            finishAutoMindAiBuild(debugPublishBuildId, "failed")
             throw GradleException(
-                "Refusing to publish a debug APK: packageDebug did not create an APK in this verification invocation."
+                "Refusing to verify a debug APK: packageDebug did not create an APK in this invocation."
             )
         }
-        if (!registerAutoMindAiArtifact(file("$buildDir/outputs/apk/debug/app-debug.apk"), "passed", "debug-apk", debugPublishBuildId)) {
-            finishAutoMindAiBuild(debugPublishBuildId, "failed")
-            throw GradleException("Debug APK passed checks but could not be published to the artifact registry.")
+        val artifact = file("$buildDir/outputs/apk/debug/app-debug.apk")
+        if (!artifact.isFile || artifact.length() <= 0L) {
+            throw GradleException("The debug APK produced by packageDebug is missing or empty.")
         }
     }
 }
 
-tasks.register("verifyAndPublishReleaseApkArtifact") {
-    group = "verification"
-    description = "Run release unit tests and lint, then publish the verified release APK."
-    dependsOn("assembleRelease", "testReleaseUnitTest", "lintRelease")
-    doFirst { releaseApkPublishBuildId = beginAutoMindAiBuild("release-apk") }
-    doLast {
-        registerAutoMindAiArtifact(file("$buildDir/outputs/apk/release/app-release.apk"), "passed", "release-apk", releaseApkPublishBuildId)
+fun requireCurrentAndroidMainRevision() {
+    val guard = File(autoMindAiRoot, "tools/verify_android_main_revision.sh")
+    check(guard.isFile) { "Android release guard is missing: " + guard.absolutePath }
+    val process = ProcessBuilder("bash", guard.absolutePath)
+        .directory(autoMindAiRoot)
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+    val exitCode = process.waitFor()
+    check(exitCode == 0) {
+        "Refusing to publish an Android release not built from current origin/main. " + output
     }
 }
 
-tasks.register("verifyAndPublishReleaseAabArtifact") {
+tasks.register("verifyReleaseApkBuild") {
     group = "verification"
-    description = "Run release unit tests and lint, then publish the verified release AAB."
-    dependsOn("bundleRelease", "testReleaseUnitTest", "lintRelease")
-    doFirst { releaseAabPublishBuildId = beginAutoMindAiBuild("release-aab") }
+    description = "Build and test the release APK for validation only; this Gradle task does not publish artifacts."
+    dependsOn("assembleRelease", "testReleaseUnitTest", "lintRelease")
     doLast {
-        registerAutoMindAiArtifact(file("$buildDir/outputs/bundle/release/app-release.aab"), "passed", "release-aab", releaseAabPublishBuildId)
+        val packaging = tasks.named("packageRelease").get().state
+        if (!taskProducedOrRestoredOutputs(packaging)) {
+            throw GradleException("Release APK packaging did not produce an output in this invocation.")
+        }
+        requireCurrentAndroidMainRevision()
+    }
+}
+
+tasks.register("verifyReleaseAabBuild") {
+    group = "verification"
+    description = "Build and test the release AAB for validation only; this Gradle task does not publish artifacts."
+    dependsOn("bundleRelease", "testReleaseUnitTest", "lintRelease")
+    doLast {
+        val packaging = tasks.named("packageReleaseBundle").get().state
+        if (!taskProducedOrRestoredOutputs(packaging)) {
+            throw GradleException("Release AAB packaging did not produce an output in this invocation.")
+        }
+        requireCurrentAndroidMainRevision()
     }
 }

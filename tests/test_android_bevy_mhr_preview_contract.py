@@ -35,4 +35,6 @@ def test_bevy_preview_loads_the_canonical_mobile_mhr_assets():
     build_script = (ROOT / "tools/build_android_with_bevy.sh").read_text(encoding="utf-8")
     assert "cargo ndk -t arm64-v8a -P 26" in build_script
     assert "build --release --lib" in build_script
-    assert "./gradlew :app:assembleDebug" in build_script
+    assert "verify_android_main_revision.sh" in build_script
+    assert "build_android_verified.sh" in build_script
+    assert "./gradlew :app:assembleDebug" not in build_script

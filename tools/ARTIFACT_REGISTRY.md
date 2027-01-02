@@ -41,43 +41,46 @@ Artifact records include a build-ticket suffix in their ID. This retains
 separate provenance entries even when two build generations produce byte-for-
 byte identical outputs. The payload itself is deduplicated by its SHA-256 path.
 
-## Automatic Android registration
+## Verified Android publication
 
-The Android Gradle Plugin exposes assembleDebug, assembleRelease and
-bundleRelease as aggregate tasks. They have no outputs of their own and can
-report UP-TO-DATE even when the packaging dependency produced an APK/AAB in
-the same invocation. Therefore the build-ticket hooks are attached lazily to
-the output-producing tasks packageDebug, packageRelease and
-packageReleaseBundle, not to those aggregate tasks.
+Gradle ordinary assembleDebug/assembleRelease tasks can create local build
+outputs for tests, but they are not distributable-release entry points. The
+Gradle debug verification task is verifyDebugApkBuild; it runs assembleDebug,
+unit tests and lint, and deliberately does not publish an APK.
 
-The corresponding ticket is reserved before packaging. The finalizer inspects
-the packaging task state after it completes: an UP-TO-DATE packaging task is
-not registered again and its ticket is closed as cancelled, so an old file
-left in build/outputs is not presented as a newly produced artifact. A
-FROM-CACHE result is registered because Gradle restored the output into the
-current build directory; an actually executed packaging task is registered as
-well. A failed packaging task closes its ticket as failed.
+The only verified debug APK publisher is tools/build_android_verified.sh.
+Before building it runs tools/verify_android_main_revision.sh, which always
+fetches origin/main, compares full local, fetched and live-remote commit SHAs,
+checks the expected workflow SHA and rejects dirty trees, non-main branches
+and unconfirmed detached checkouts. It runs Gradle clean with --no-build-cache,
+verifies the exact APK produced in that invocation, checks the full source SHA
+embedded in AndroidManifest, app ID/version/versionCode, unit tests, lint,
+zipalign and apksigner, then repeats the live-main check. Only then does the
+shell script register the artifact as passed.
 
-The `verifyAndPublishDebugApkArtifact`,
-`verifyAndPublishReleaseApkArtifact` and
-`verifyAndPublishReleaseAabArtifact` tasks run the relevant packaging task,
-Android unit tests and lint. They reserve their own verification ticket only
-after all dependencies have succeeded; only then can the exact output be
-registered as `passed` and update its channel's current pointer. An up-to-date
-APK can be deliberately re-verified without claiming that Gradle rebuilt it.
+The build script clears previous APKs from android/app/build/verified and
+writes one uniquely named APK plus BUILD-INFO.txt. GitHub Actions uploads
+only the exact APK path emitted to GITHUB_OUTPUT; it never uploads a wildcard
+that could include an older APK. tools/build_android_current_main.sh is the
+preferred server entry point because it creates an isolated clean worktree of
+the newest main commit.
 
-```sh
-cd android
-./gradlew assembleDebug
-./gradlew verifyAndPublishDebugApkArtifact
-./gradlew verifyAndPublishReleaseApkArtifact
-./gradlew verifyAndPublishReleaseAabArtifact
-```
+Release APK/AAB Gradle tasks are validation-only. They require a successful
+current-main check and a fresh packaging output, but deliberately do not
+publish to the artifact registry. A future release-signing pipeline must use
+the same full SHA, signature, alignment, test and post-build freshness gates
+before it may publish a release variant.
 
-Registry failures are logged and do not interrupt APK compilation; in that case
-the build output is not published to the catalog. This keeps the build usable
-when the optional catalog directory is unavailable without falsely promoting
-an old package.
+Preferred server build: bash tools/build_android_current_main.sh
+Direct build: bash tools/build_android_verified.sh (only from a clean current
+origin/main checkout).
+
+The CI-only assembleDebug invocations used for PR and instrumentation
+validation are not downloadable releases and must not be copied as release
+artifacts.
+
+Registry failures are fatal for the verified publishing script. A compilation
+may not be described as a verified release when artifact registration fails.
 
 ## Desktop registration
 

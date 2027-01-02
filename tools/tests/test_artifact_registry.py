@@ -159,9 +159,10 @@ def test_android_gradle_uses_build_ticket_and_skips_up_to_date_output():
     assert 'val packaging = tasks.named("packageDebug").get().state' in gradle
     assert 'val packaging = tasks.named("packageRelease").get().state' in gradle
     assert 'val packaging = tasks.named("packageReleaseBundle").get().state' in gradle
-    # Debug APK, release APK, release AAB, and the verify/publish gate itself
-    # must all prove that packaging actually ran before a new artifact is published.
-    assert gradle.count("taskProducedOrRestoredOutputs(packaging)") == 4
+    # Debug and release packaging tasks must prove that this invocation materialized outputs.
+    assert gradle.count("taskProducedOrRestoredOutputs(packaging)") == 6
+    assert 'tasks.register("verifyDebugApkBuild")' in gradle
+    assert 'System.getenv("AUTOMINDAI_DEFER_ARTIFACT_PUBLICATION") == "1"' in gradle
     assert "taskProducedOrRestoredOutputs(assemble)" not in gradle
     assert "taskProducedOrRestoredOutputs(bundle)" not in gradle
     assert 'state.skipMessage?.contains("FROM-CACHE"' in gradle

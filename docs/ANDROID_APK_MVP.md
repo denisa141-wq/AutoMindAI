@@ -76,15 +76,22 @@ Server response accepts JSON with the first non-empty field among `text`, `conte
 
 ## Build and tests
 
-From this directory, with JDK 17, Gradle 9.9.4, Android SDK Platform 37.0 and Build Tools 37.0.0:
+The downloadable APK is produced only from the exact current origin/main
+commit. From a clean checkout, run bash tools/build_android_verified.sh, or
+use bash tools/build_android_current_main.sh on the build server to fetch
+main and build in an isolated worktree.
 
-```bash
-gradle :app:testDebugUnitTest
-gradle :app:assembleDebug
-gradle :app:connectedDebugAndroidTest
-```
+The verified builder runs Gradle clean with build-cache restoration disabled,
+unit tests, APK packaging and lint. It validates applicationId, version,
+monotonic versionCode, full source SHA embedded in AndroidManifest,
+zipalign, apksigner, JUnit results and lint report. It then fetches main
+again and refuses publication if main advanced during compilation. The exact
+verified APK and BUILD-INFO.txt are written to
+android/app/build/verified/.
 
-The debug artifact is generated at `app/build/outputs/apk/debug/app-debug.apk`. CI uploads it as an artifact; this workflow does not sign a release APK.
+Direct assembleDebug commands remain available to CI and instrumentation
+tests as non-distributable build steps. Their generic build outputs are not
+release APKs and are not uploaded as downloadable artifacts.
 
 ## Release blockers
 

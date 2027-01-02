@@ -1222,7 +1222,9 @@ tests/test_android_chat_history_contract.py
 tests/test_android_gradle_artifact_provenance_contract.py
 tests/test_android_network_pairing_form_contract.py
 tests/test_android_qml_theme_parity.py
+tests/test_android_verified_build_script.py
 tests/test_android_voice_resource_contract.py
+tests/test_android_workflow_publication_contract.py
 tests/test_audio2face_ue_bridge_contract.py
 tests/test_audio_session_protocol.py
 tests/test_audio_whisper_integration.py
@@ -2763,6 +2765,7 @@ tools/validation/jni/com/automindai/ai/EmbeddedLlamaRuntime.java
 tools/validation/run_jni_defensive_smoke.sh
 tools/validation/test_stage28_memory_sync.py
 tools/validation/test_stage29_atomic_note_delete.py
+tools/verify_android_main_revision.sh
 tools/verify_bonehub_skull_source_match.py
 tools/whisper_stt_worker.py
 training_engine/Dockerfile

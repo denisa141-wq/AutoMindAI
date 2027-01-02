@@ -1,22 +1,13 @@
 name: Android APK
 
 on:
-  pull_request:
-    paths:
-      - "android/**"
-      - ".github/workflows/android-apk.yml"
-      - "tools/build_android_verified.sh"
-      - "tools/build_android_current_main.sh"
-      - "tools/update_file_manifest.py"
-      - "FILE_MANIFEST.txt"
-      - "docs/ANDROID_COMPATIBILITY.md"
-      - "docs/ANDROID_APK_MVP.md"
   push:
     branches: [main]
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
       - "tools/build_android_verified.sh"
+      - "tools/verify_android_main_revision.sh"
       - "tools/build_android_current_main.sh"
       - "tools/update_file_manifest.py"
       - "FILE_MANIFEST.txt"
@@ -66,18 +57,28 @@ jobs:
       - name: Verify Android and Qt theme token parity
         run: python3 tests/test_android_qml_theme_parity.py
 
-      - name: Build, test and verify APK provenance
+      - name: Confirm workflow checkout is the current origin/main commit
         env:
           AUTOMINDAI_EXPECTED_SOURCE_REVISION: ${{ github.sha }}
-          AUTOMINDAI_REQUIRE_MAIN: ${{ github.ref == 'refs/heads/main' && '1' || '0' }}
+        run: bash tools/verify_android_main_revision.sh
+
+      - name: Build, test and verify the exact current-main APK
+        id: verified_build
+        env:
+          AUTOMINDAI_EXPECTED_SOURCE_REVISION: ${{ github.sha }}
         run: bash tools/build_android_verified.sh
 
-      - name: Upload verified APK and build information
+      - name: Reconfirm main before making the APK downloadable
+        env:
+          AUTOMINDAI_EXPECTED_SOURCE_REVISION: ${{ github.sha }}
+        run: bash tools/verify_android_main_revision.sh
+
+      - name: Upload only this invocation's verified APK and build information
         uses: actions/upload-artifact@v7
         with:
-          name: AutoMindAI-Android-verified
+          name: AutoMindAI-Android-main-verified
           path: |
-            android/app/build/verified/AutoMindAI-*.apk
+            ${{ steps.verified_build.outputs.apk_path }}
             android/app/build/verified/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 14
