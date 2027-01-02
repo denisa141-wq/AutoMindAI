@@ -806,3 +806,24 @@ def test_synthetic_dpo_fixtures_support_disjoint_train_and_holdout_ranges(tmp_pa
     assert result["overlapping_prompts"] == 0
     assert DPOBuilder.validate(train) == 3
     assert DPOBuilder.validate(holdout) == 3
+
+def test_dataset_snapshot_rejects_fifo_without_blocking(tmp_path, monkeypatch):
+    import os
+    import training_engine.gateway.app as gateway
+
+    if not hasattr(os, "mkfifo") or not hasattr(os, "O_NONBLOCK"):
+        pytest.skip("FIFO non-blocking open is supported only on POSIX")
+
+    datasets = tmp_path / "datasets"
+    jobs = tmp_path / "jobs"
+    datasets.mkdir()
+    jobs.mkdir()
+    fifo = datasets / "named-pipe.jsonl"
+    os.mkfifo(fifo)
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    monkeypatch.setattr(gateway, "JOBS", jobs)
+    monkeypatch.setattr(gateway, "validate_synthetic_manifest", lambda *args: {})
+
+    with pytest.raises(ValueError, match="regular file"):
+        gateway._safe_dataset_snapshot(str(fifo), "a" * 16, "sft")
+    assert not list(jobs.iterdir())

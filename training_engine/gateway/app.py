@@ -192,8 +192,14 @@ def _safe_dataset_snapshot(raw_path: str, job_id: str, dataset_type: str) -> Pat
     if supplied.parent.resolve() != DATASETS.resolve():
         raise ValueError("dataset must be directly inside configured datasets directory")
     validate_synthetic_manifest(supplied, dataset_type)
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
-    descriptor = os.open(str(supplied), flags)
+    read_flags = (
+        os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_CLOEXEC", 0)
+    )
+    descriptor = os.open(str(supplied), read_flags)
+    target_fd = -1
+    manifest_source_fd = -1
+    manifest_fd = -1
     staged = JOBS / f"{job_id}.dataset.jsonl"
     try:
         source_info = os.fstat(descriptor)
@@ -201,30 +207,57 @@ def _safe_dataset_snapshot(raw_path: str, job_id: str, dataset_type: str) -> Pat
             raise ValueError("dataset must be a regular file")
         if source_info.st_size > DatasetValidator.MAX_DATASET_BYTES:
             raise ValueError("dataset exceeds 256 MiB gateway limit")
-        target_fd = os.open(str(staged), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-        with os.fdopen(descriptor, "rb", closefd=True) as source, os.fdopen(target_fd, "wb") as target:
-            shutil.copyfileobj(source, target, length=1024 * 1024)
-            target.flush(); os.fsync(target.fileno())
+        target_fd = os.open(
+            str(staged), os.O_WRONLY | os.O_CREAT | os.O_EXCL
+            | getattr(os, "O_BINARY", 0) | getattr(os, "O_CLOEXEC", 0), 0o600
+        )
+
+        # Transfer descriptor ownership to the file objects. Reset the integer
+        # immediately so exception cleanup cannot double-close a reused FD.
+        with os.fdopen(descriptor, "rb", closefd=True) as source:
+            descriptor = -1
+            with os.fdopen(target_fd, "wb", closefd=True) as target:
+                target_fd = -1
+                copied = 0
+                while True:
+                    chunk = source.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    copied += len(chunk)
+                    if copied > DatasetValidator.MAX_DATASET_BYTES:
+                        raise ValueError("dataset exceeds 256 MiB gateway limit")
+                    target.write(chunk)
+                target.flush()
+                os.fsync(target.fileno())
+
         staged_manifest = Path(str(staged) + ".manifest.json")
         source_manifest = Path(str(supplied) + ".manifest.json")
-        manifest_source_fd = os.open(str(source_manifest), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
-        try:
-            manifest_info = os.fstat(manifest_source_fd)
-            if not stat.S_ISREG(manifest_info.st_mode) or manifest_info.st_size > 65536:
-                raise ValueError("dataset manifest must be a regular file no larger than 64 KiB")
-            with os.fdopen(manifest_source_fd, "rb", closefd=True) as manifest_source:
-                manifest_bytes = manifest_source.read()
-        except Exception:
-            with suppress(OSError): os.close(manifest_source_fd)
-            raise
-        manifest_fd = os.open(str(staged_manifest), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-        with os.fdopen(manifest_fd, "wb") as manifest_stream:
+        manifest_source_fd = os.open(str(source_manifest), read_flags)
+        manifest_info = os.fstat(manifest_source_fd)
+        if not stat.S_ISREG(manifest_info.st_mode) or manifest_info.st_size > 65536:
+            raise ValueError("dataset manifest must be a regular file no larger than 64 KiB")
+        with os.fdopen(manifest_source_fd, "rb", closefd=True) as manifest_source:
+            manifest_source_fd = -1
+            manifest_bytes = manifest_source.read(65537)
+        if len(manifest_bytes) > 65536:
+            raise ValueError("dataset manifest must be a regular file no larger than 64 KiB")
+
+        manifest_fd = os.open(
+            str(staged_manifest), os.O_WRONLY | os.O_CREAT | os.O_EXCL
+            | getattr(os, "O_BINARY", 0) | getattr(os, "O_CLOEXEC", 0), 0o600
+        )
+        with os.fdopen(manifest_fd, "wb", closefd=True) as manifest_stream:
+            manifest_fd = -1
             manifest_stream.write(manifest_bytes)
-            manifest_stream.flush(); os.fsync(manifest_stream.fileno())
+            manifest_stream.flush()
+            os.fsync(manifest_stream.fileno())
         validate_synthetic_manifest(staged, dataset_type)
         return staged
     except Exception:
-        with suppress(OSError): os.close(descriptor)
+        for open_fd in (descriptor, target_fd, manifest_source_fd, manifest_fd):
+            if open_fd >= 0:
+                with suppress(OSError):
+                    os.close(open_fd)
         staged.unlink(missing_ok=True)
         Path(str(staged) + ".manifest.json").unlink(missing_ok=True)
         raise
