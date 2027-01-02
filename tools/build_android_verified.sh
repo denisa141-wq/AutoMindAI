@@ -91,6 +91,16 @@ grep -F "$FULL_REVISION" "$MANIFEST_DUMP" >/dev/null || {
 "$ZIPALIGN" -c 4 "$SOURCE_APK"
 "$APKSIGNER" verify --verbose "$SOURCE_APK"
 
+# Inspect the actual APK payload, not just the build input directory.
+EMBEDDED_MODEL_CHECK="$(unzip -p "$SOURCE_APK" "assets/models/$MODEL_FILE" | sha256sum)"
+EMBEDDED_MODEL_SHA256="$(awk '{print $1}' <<< "$EMBEDDED_MODEL_CHECK")"
+EMBEDDED_MODEL_BYTES="$(unzip -l "$SOURCE_APK" "assets/models/$MODEL_FILE" | awk 'END {print $1}')"
+[[ "$EMBEDDED_MODEL_BYTES" == "$MODEL_BYTES" && "$EMBEDDED_MODEL_SHA256" == "$MODEL_SHA256" ]] || {
+  echo "ERROR: APK does not contain the exact pinned Qwen GGUF payload." >&2
+  echo "Embedded size: $EMBEDDED_MODEL_BYTES; SHA-256: $EMBEDDED_MODEL_SHA256" >&2
+  exit 1
+}
+
 TEST_SUMMARY="$(python3 - "$ROOT/android/app/build/test-results/testDebugUnitTest" <<'PYTEST'
 import glob, sys, xml.etree.ElementTree as ET
 files = sorted(glob.glob(sys.argv[1] + '/TEST-*.xml'))
@@ -169,7 +179,7 @@ APK alignment: zipalign verified
 APK signature: apksigner verified
 Git freshness: origin/main verified before and after build
 Gradle: clean + --no-build-cache + verifyDebugApkBuild
-Bundled Qwen3-0.6B Q8_0: pinned size and SHA-256 verified
+Bundled Qwen3-0.6B Q8_0: APK payload size and SHA-256 independently verified
 Artifact registry build ID: $BUILD_ID
 EOF_INFO
 mv "$DEST_DIR/BUILD-INFO.txt.tmp" "$DEST_DIR/BUILD-INFO.txt"
