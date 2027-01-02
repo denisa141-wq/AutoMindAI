@@ -106,14 +106,28 @@ object QwenModelDownload {
      * copying and hashing the 610 MiB asset is intentionally not done on UI.
      * The same pinned length and SHA-256 gate used by network provisioning applies.
      */
+    @Synchronized
     fun installBundledAsset(context: Context): Boolean {
-        if (isInstalled(context)) return true
         val dir = File(context.filesDir, "models")
         if (!dir.exists() && !dir.mkdirs()) return false
         val target = File(dir, MODEL_FILE)
         val temp = File(dir, "$MODEL_FILE.bundled.part")
         val identity = File(dir, "$MODEL_FILE.sha256")
+        val identityTemp = File(dir, "$MODEL_FILE.sha256.part")
+        val backup = File(dir, "$MODEL_FILE.previous")
+        val identityBackup = File(dir, "$MODEL_FILE.sha256.previous")
+
         return try {
+            // Recover an interrupted model/identity pair before checking installation.
+            // These backup names match the DownloadManager installer and recovery helper.
+            recoverInstallState(dir)
+            if (isInstalled(context)) return true
+
+            val availableBytes = StatFs(dir.absolutePath).availableBytes
+            require(availableBytes >= MIN_FREE_BYTES_FOR_INSTALL) {
+                "Для установки встроенной модели Qwen3 требуется не менее 730 МБ свободного места."
+            }
+
             val digest = MessageDigest.getInstance("SHA-256")
             var copied = 0L
             context.assets.open("models/$MODEL_FILE").use { input ->
@@ -136,34 +150,65 @@ object QwenModelDownload {
             require(copied == EXPECTED_BYTES && hash == EXPECTED_SHA256) {
                 "Bundled Qwen model failed size or SHA-256 verification."
             }
-            val backup = File(dir, "$MODEL_FILE.bundled.previous")
-            if (target.exists()) {
-                backup.delete()
-                check(target.renameTo(backup)) { "Cannot preserve existing Qwen model." }
-            }
+
+            var targetBackedUp = false
+            var identityBackedUp = false
+            var newTargetInstalled = false
+            var newIdentityInstalled = false
             try {
-                check(temp.renameTo(target)) { "Cannot install bundled Qwen model." }
-                identity.writeText(EXPECTED_SHA256 + "\n")
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) {
-                    putLong(KEY_VERIFIED_LENGTH, target.length())
-                    putLong(KEY_VERIFIED_MODIFIED, target.lastModified())
-                    putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
-                    putString(KEY_STATE, STATE_READY)
-                    remove(KEY_ERROR)
+                if (target.exists()) {
+                    backup.delete()
+                    check(target.renameTo(backup)) { "Cannot preserve existing Qwen model." }
+                    targetBackedUp = true
                 }
+                if (identity.exists()) {
+                    identityBackup.delete()
+                    check(identity.renameTo(identityBackup)) { "Cannot preserve existing Qwen model identity." }
+                    identityBackedUp = true
+                }
+                check(temp.renameTo(target)) { "Cannot install bundled Qwen model." }
+                newTargetInstalled = true
+
+                FileOutputStream(identityTemp).use { output ->
+                    output.write((EXPECTED_SHA256 + "\n").toByteArray(Charsets.UTF_8))
+                    output.fd.sync()
+                }
+                check(identityTemp.renameTo(identity)) { "Cannot commit bundled model identity." }
+                newIdentityInstalled = true
+                check(target.length() == EXPECTED_BYTES && sha256(target) == EXPECTED_SHA256) {
+                    "Committed bundled model failed integrity verification."
+                }
+                val committed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putLong(KEY_VERIFIED_LENGTH, target.length())
+                    .putLong(KEY_VERIFIED_MODIFIED, target.lastModified())
+                    .putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
+                    .putString(KEY_STATE, STATE_READY)
+                    .remove(KEY_ERROR)
+                    .commit()
+                check(committed) { "Cannot persist verified bundled model state." }
+
                 backup.delete()
+                identityBackup.delete()
                 true
             } catch (error: Exception) {
-                target.delete()
-                if (backup.exists()) backup.renameTo(target)
+                identityTemp.delete()
+                if (newIdentityInstalled) identity.delete()
+                if (newTargetInstalled) target.delete()
+                if (identityBackedUp && identityBackup.exists()) {
+                    check(identityBackup.renameTo(identity)) { "Cannot restore previous model identity." }
+                }
+                if (targetBackedUp && backup.exists()) {
+                    check(backup.renameTo(target)) { "Cannot restore previous model." }
+                }
                 throw error
             }
         } catch (error: Exception) {
             temp.delete()
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) {
-                putString(KEY_STATE, STATE_FAILED)
-                putString(KEY_ERROR, "Bundled model installation failed: ${error.message}")
-            }
+            identityTemp.delete()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_STATE, STATE_FAILED)
+                .putString(KEY_ERROR, "Bundled model installation failed: \${error.message}")
+                .commit()
             false
         }
     }
