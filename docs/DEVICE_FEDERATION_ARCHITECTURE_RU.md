@@ -162,7 +162,7 @@ Android остаётся временной основной пользоват�
 Добавлен `tools/device_gateway.py` — fail-closed FastAPI WebSocket relay. Он требует внедрённый identity provider (`verify` + `authorize_target`), проверяет pairing и capability перед приёмом/маршрутизацией каждого сообщения, повторно валидирует token в сессии, применяет лимит соединений и 120 сообщений/минуту на устройство, ограничивает payload и маршрут, пересылает только доверенным peer того же account и возвращает ACK. Запуск без TLS cert/key и identity provider запрещён. Gateway хранит только живые соединения и краткосрочную дедупликацию в памяти.
 
 Границы текущей реализации:
-- Серверный Device Gateway relay и endpoint WebSocket реализованы, но не развернуты. Реального production identity-provider / pairing issuer ещё нет; без них gateway намеренно закрывает подключения.
+- Серверный Device Gateway relay и endpoint WebSocket реализованы, добавлен RFC 7662 OAuth 2.0 Token Introspection adapter. Gateway не развернут: требуется настроить внешний production identity-provider / pairing issuer и TLS certificate/key; без этих настроек он намеренно закрывает подключения.
 - Ввод endpoint вручную; mDNS/DNS-SD discovery пока не подключён.
 - Текущий Android client использует TLS транспорт и bearer pairing token. E2E encryption не реализовано и `e2e-v1` намеренно отклоняется.
 - Android durable outbox/inbox и гарантированная доставка офлайн ещё не подключены. Серверный relay пересылает только онлайн-получателям и отвечает `offline`, если peer не подключён. Существующий C++ `DurableSyncQueue` относится к подписанным sync events и не считается автоматической очередью нового gateway envelope.
