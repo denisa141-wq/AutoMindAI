@@ -247,11 +247,22 @@ def make_mutation_store(monkeypatch, fail=False):
 
 def test_upsert_commits_note_and_outbox_before_qdrant_delivery(monkeypatch):
     store, connection, events = make_mutation_store(monkeypatch)
+    captured = {}
+    original_execute = connection.execute
 
+    def capture(statement, params):
+        sql = str(statement)
+        if "INSERT INTO knowledge_notes" in sql:
+            captured["sql"] = sql
+        return original_execute(statement, params)
+
+    connection.execute = capture
     accepted = store.upsert("a2f4d0c0-ec54-4b9f-8f3d-7f6d2d7a10a1",
                             "device-123", "title", "body", 1234, [0.1, 0.2])
 
     assert accepted is True
+    assert "updated_at=EXCLUDED.updated_at" in captured["sql"]
+    assert "updated_at=EXCLUDED.updated," not in captured["sql"]
     assert events == [
         "transaction-enter", "note-write", "outbox-enqueue", "transaction-commit",
         "transaction-enter", "qdrant-upsert", "transaction-commit",
