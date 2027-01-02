@@ -1,3 +1,10 @@
+## 2027-01-02 — локальная Android сборка текущего GitHub head
+
+- Worktree приведена к точному GitHub PR #621 head `bb47868573b1ac90006c748b63c65ca22552ee78` (tree `38e082d0c9efea10e3ade218328b5c75a47395d9`).
+- `testDebugUnitTest`, `assembleDebug`, `lintDebug` прошли на этой tree; JUnit 283 passed, 0 failures/errors/skipped.
+- APK debug: 35,262,006 bytes, SHA-256 `0408d43006b90d9e29669797bca632f446a8aeb6ba030a48bfb91e668423dde7` на локальном merge commit до пересборки с точным GitHub SHA; ZIP alignment и APK Signature Scheme v2 verified. APK не содержит GGUF и не является full-offline bundle.
+- `lintDebug`: 40 non-fatal findings (36 SetTextI18n, 3 UnusedResources, 1 UseKtx), 0 errors. Добавлена задача AM-026 для контролируемой локализации/cleanup.
+
 ## 2027-01-02 — Device Gateway audit and CI interpreter regression fix
 
 - В Qt GitHub Actions установлен точный источник CI failure: `install-qt-action` меняет активный Python на 3.15, а CTest OAuth suite запускался через Python без `httpx`. PR #631 фиксирует `Python3_EXECUTABLE` на dependency-equipped Python 3.12; regression contract локально 16 tests + 5 subtests passed.
