@@ -221,3 +221,10 @@ AUTOMINDAI_DEVICE_GATEWAY_ALLOWED_ORIGINS=https://app.example.com,https://admin.
 substring matching и неуказанные browser origins запрещены. Если переменная
 пуста, любые запросы с Origin отклоняются; native WSS-клиенты без Origin
 продолжают работать. Это дополняет bearer authentication, но не заменяет TLS.
+
+
+## Ограничение размера WebSocket сообщений
+
+Размер сериализованного WebSocket frame ограничен 64 KiB; payload — 48 KiB,
+чтобы оставить место для envelope metadata. Ограничение действует на Android
+client и сервере, oversized frames отклоняются.
