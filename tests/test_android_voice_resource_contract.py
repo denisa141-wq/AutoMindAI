@@ -23,8 +23,6 @@ def test_voice_status_strings_are_android_resources():
         "android_error_fallback",
         "voice_conversation_enabled",
         "voice_start_listening_failed",
-        "qwen3_tts_unavailable",
-        "voice_tts_not_ready",
     }
     assert required <= names
 

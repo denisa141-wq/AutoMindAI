@@ -4,14 +4,14 @@
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
-| AM-001 | APK | Поддерживать воспроизводимую сборку Android APK и проверку подписи | P0 | Validation APK CI может собираться без release secret; production Release требует стабильного signer | main / PR #615 merged | Debug validation не публикуется как Release; локально assembleDebug, v2 signature и zipalign прошли |
+| AM-001 | APK | Проверить текущий main APK, ABI, подпись и установку | P0 | Current main debug APK verified; production Release requires stable signer | main 81c3c7e / PR #615 merged | Version 0.4.1, code 1758; 276 tests; lint 0 errors/49 warnings; APK SHA-256 9b707e07…c8a3952; v2 signature + zipalign verified |
 | AM-002 | APK | Проверить cold start, permissions, process death и reboot на устройстве | P0 | Заблокирована | — | Нет физического Android; Termalin без KVM |
-| AM-003 | Chat | Проверить Android local-only chat и локальную память | P0 | Код merged; физический device E2E pending | main / PR #577 merged | Qwen3 0.6B local-first; локальная память подключена; сетевой fallback основного мобильного чата выключен |
+| AM-003 | Chat | Проверить Android local-only chat и локальную память | P0 | Код merged; physical device E2E pending | main / PR #577 merged | Qwen3 0.6B local-first; локальная память подключена; сетевой fallback основного мобильного чата выключен |
 | AM-004 | Chat | Сохранять историю диалога зашифрованно и дать очистку контекста | P0 | Готово локально и merged | main / PR #570 merged | Android Keystore AES-GCM; codec tests passed; clear-context action implemented |
-| AM-005 | Voice | Проверить микрофон → локальный STT → AI → TTS → playback | P0 | On-device STT merged; физический audio E2E pending | main / PR #577 merged | SpeechRecognizer API 31+ и системный офлайн-пакет русского языка; сетевой STT fallback выключен; background voice gated до local Qwen integration |
+| AM-005 | Voice | Проверить микрофон → локальный STT → AI → TTS → playback | P0 | On-device STT merged; физический audio E2E pending | main / PR #577 merged | SpeechRecognizer API 31+ и системный офлайн-пакет русского языка; сетевой STT fallback выключен; physical audio E2E pending |
 | AM-006 | Voice | Реальное потоковое TTS, cancellation и backpressure | P1 | Открыта | — | Qwen worker сейчас возвращает полную waveform до playback |
-| AM-007 | Avatar | Проверить 2D portrait и общий state contract | P0 | Общая natural gaze policy merged | main / PR #615 merged | Avatar contract 17/17 на независимой ветке; 2D gaze uses shared resolver; physical visual check pending |
-| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Natural gaze и first-idle timer merged; physical GPU pending | main / PR #615 merged | Android emulator instrumentation success; local Gradle build and ABI arm64/x86_64 pass; physical device/GPU visual validation required |
+| AM-007 | Avatar | Проверить 2D portrait и state contract на Android | P0 | Natural gaze merged; physical visual check pending | main / PR #615 merged | Shared deterministic gaze resolver for 2D/3D; root Python 949 passed; GPU/device runtime pending |
+| AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Natural gaze code merged; GPU/device pending | main / PR #615 merged | 276 Android tests; clean Gradle/CMake/lint successful; physical GPU/runtime test not performed |
 | AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | PR #574 | PCM RMS envelope связан с playback и jaw/2D mouth; phoneme/viseme alignment и физический audio E2E ещё не реализованы |
 | AM-010 | Avatar | Проверить Bevy preview и общий state contract | P1 | Открыта | main | Bevy preview остаётся отдельным экспериментальным экраном |
 | AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main | P1 | Открыта | AutoMindAI-DevAgent | CMake/CTest 26/26 passed; local HEAD 7e2f036, GitHub main 009d58; требуется safe ancestry/content comparison |
@@ -20,10 +20,10 @@
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | main / PR #570 | Unit/contract tests есть; live reverse proxy/auth pending |
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
-| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615 merged; #614/#616/#617 закрыты как дубли; GitHub и серверный main синхронизированы | main a432d50 | Qt + emulator instrumentation passed; AutoMindAI CI run 53334385746 ещё queued/in progress на момент обновления; повторно проверить |
+| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615 merged; открытых PR нет; current CI suite running | main 81c3c7e | Linux ASan, Linux CMake, Windows Win32, PostgreSQL, Python Gateway and DevAgent passed; Android, Windows x64 and Qt checks in progress |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
-| AM-020 | Tests | Держать root Python suite зелёным | P0 | Готова локально на PR #577 | PR #577 | Root Python 895 passed, 2 warnings, 128 subtests; FILE_MANIFEST current; Android/Qt theme parity passed |
+| AM-020 | Tests | Держать root Python suite зелёным | P0 | Готова локально на main 81c3c7e; PR с обновлением contracts pending | main / fix/python-contracts-after-pr615-main81c3-20270102 | Root Python 949 passed, 128 subtests; FILE_MANIFEST current; 57 focused contracts passed |
 | AM-021 | Tests | Gateway unit suites | P1 | Готова | main | Chat 22/22, Memory 34/34, Speech 9/9; server/run_tests.py 65/65 |
 | AM-022 | Android | Устранить voice UI lint regressions и добавить legacy backup rules | P1 | Готова | PR #570 merged | Обновления strings/resources и backup rules включены в main |
 | AM-023 | Android | Выполнить connectedDebugAndroidTest на совместимом runner | P0 | Emulator instrumentation для PR #615 пройдена | PR #615 merged | GitHub Actions run 53334385728 success; physical-device verification remains separate |
@@ -37,6 +37,8 @@
 
 | AM-030 | GitHub | Перенести PR #574 поверх актуального main после merge #570 | P0 | Готова | PR #574 merged | Main merge commit a2f530b2666c4a1965429a54680ccceff326542a |
 | AM-031 | Android | Повторить чистую сборку avatar PR на объединённой ветке | P0 | Готово и merged; combined instrumentation pending | main / PR #574 merged | 230/230 JUnit, Gradle build/APK/AndroidTest APK, native ABI, lint 0 errors; AVD PackageManager hang during final install rerun; base PR #570 instrumentation 10/10 |
+
+| AM-034 | Tests | Обновить устаревшие source contracts после PR #615 | P0 | Локально исправлено; PR ещё не создан | fix/python-contracts-after-pr615-main81c3-20270102 | Root Python 949 passed, 128 subtests; 57 focused contracts passed; current main unchanged |
 
 ## Правила ведения
 

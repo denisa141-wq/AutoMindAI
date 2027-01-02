@@ -68,6 +68,51 @@ def make_fixture(tmp_path: Path):
     build_tools = sdk / "build-tools/37.0.0"
     build_tools.mkdir(parents=True)
 
+    # Model validation is exercised without downloading or storing 609 MB per
+    # fixture. The test-only sha256sum/unzip shims report the pinned model
+    # metadata while real APK and artifact hashes still use /usr/bin/sha256sum.
+    model_sha256 = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+    model_bytes = 639446688
+    runner_temp = tmp_path / "runner-temp"
+    model_root = runner_temp / f"automindai-model-assets-{git(seed, 'rev-parse', 'HEAD').stdout.strip()}"
+    model_path = model_root / "models/qwen3-0.6b-q8_0.gguf"
+    model_path.parent.mkdir(parents=True)
+    with model_path.open("wb") as model_file:
+        model_file.truncate(model_bytes)
+
+    fake_bin = tmp_path / "fake-bin"
+    fake_bin.mkdir()
+    (fake_bin / "sha256sum").write_text(
+        """#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$#" -eq 0 ]]; then
+  printf '%s  -\\n' "$AUTOMINDAI_TEST_MODEL_SHA256"
+elif [[ "$#" -eq 1 && "$1" == *qwen3-0.6b-q8_0.gguf ]]; then
+  printf '%s  %s\\n' "$AUTOMINDAI_TEST_MODEL_SHA256" "$1"
+else
+  exec /usr/bin/sha256sum "$@"
+fi
+""",
+        encoding="utf-8",
+    )
+    (fake_bin / "unzip").write_text(
+        """#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == "-p" ]]; then
+  exit 0
+elif [[ "$1" == "-l" ]]; then
+  echo "Archive: $2"
+  echo "Length Date Time Name"
+  echo "639446688 0 0 assets/models/qwen3-0.6b-q8_0.gguf"
+else
+  exit 2
+fi
+""",
+        encoding="utf-8",
+    )
+    for tool in fake_bin.iterdir():
+        tool.chmod(0o755)
+
     aapt = build_tools / "aapt"
     aapt.write_text(
         """#!/usr/bin/env bash
@@ -83,10 +128,23 @@ fi
 """,
         encoding="utf-8",
     )
-    for tool in ("apksigner", "zipalign"):
-        (build_tools / tool).write_text(
-            "#!/usr/bin/env bash\nset -euo pipefail\nexit 0\n", encoding="utf-8"
-        )
+    signer_sha256 = "f125bfe8830ddcce75dbae38ed8f78170252c54b012b3787e17c309c058a4386"
+    (build_tools / "apksigner").write_text(
+        f"""#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == "verify" ]]; then
+  echo "V2 Signer: certificate SHA-256 digest: {signer_sha256}"
+fi
+""",
+        encoding="utf-8",
+    )
+    (build_tools / "zipalign").write_text(
+        """#!/usr/bin/env bash
+set -euo pipefail
+exit 0
+""",
+        encoding="utf-8",
+    )
     for tool in (build_tools / "aapt", build_tools / "apksigner", build_tools / "zipalign"):
         tool.chmod(0o755)
 
@@ -133,8 +191,10 @@ printf '{"version":1,"runs":[]}' > "$REPO_ROOT/android/app/build/reports/lint-re
         "ANDROID_HOME": sdk,
         "ANDROID_SDK_ROOT": sdk,
         "AUTOMINDAI_ARTIFACT_REGISTRY_DIR": tmp_path / "registry",
-        "PATH": os.environ.get("PATH", ""),
+        "PATH": str(fake_bin) + ":" + os.environ.get("PATH", ""),
         "HOME": tmp_path / "home",
+        "RUNNER_TEMP": runner_temp,
+        "AUTOMINDAI_TEST_MODEL_SHA256": model_sha256,
         "APK_BUILD_MARKER": "first",
         "ADVANCE_MAIN_REPO": "",
     }

@@ -14,8 +14,10 @@ def test_authoritative_workflow_is_main_only_and_rechecks_before_upload():
     assert "AUTOMINDAI_EXPECTED_SOURCE_REVISION: " + d + "{{ github.sha }}" in workflow
     assert "id: verified_build" in workflow
     assert d + "{{ steps.verified_build.outputs.apk_path }}" in workflow
-    assert "AutoMindAI-*.apk" not in workflow
+    assert 'APK_FILES=("$VERIFIED_DIR"/AutoMindAI-*.apk)' in workflow
+    assert '[[ "${#APK_FILES[@]}" -eq 1 ]]' in workflow
     assert "app-debug.apk" not in workflow
+    assert "needs.build.outputs.stable_signing == 'true'" in workflow
 
 
 def test_general_ci_does_not_upload_a_branch_build_as_a_release_apk():

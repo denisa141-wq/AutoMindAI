@@ -165,3 +165,20 @@
 - GitHub Actions run 53331713700 остановился на отсутствии repository secret AUTOMINDAI_ANDROID_SIGNING_JSON до Gradle. В локальной ветке добавлен optional-signing путь: debug validation продолжает работу, public release job пропускается без stable signer; malformed supplied secret по-прежнему приводит к ошибке.
 - В Android 2D/3D ветке feature/android-avatar-natural-gaze-fix-20270102 добавлены общий deterministic gaze resolver, приоритет явного gaze, безопасная инициализация activity timer и тесты. 276 Android unit tests passed; 27 focused Python contracts passed; YAML workflow parsed.
 - Полная clean Gradle APK/lint сборка на этой ветке ещё не подтверждена. Не публиковать APK и не сливать ветку до завершения сборки и проверки diff.
+
+## 2027-01-02 — обновление контрактных тестов после PR #615
+
+- Актуальный GitHub main: 81c3c7eab4b20677e8ada97ddbec827df6ec67ac; код PR #615 (avatar gaze + resilient APK CI) находится в ancestor a432d50ba4f58a900db6ae4ab5da83b758249a90.
+- На точном main исправлены 7 устаревших Python source-contract tests: background voice gateway wiring, avatar status handling, Build Tools 37 signer fixture, Android voice resources, exact APK workflow artifact selection и deferred WorkManager startup.
+- Root Python suite: 949 passed, 128 subtests passed; 57 focused Android/CI contracts passed; FILE_MANIFEST current; git diff --check passed.
+- Новый APK для актуального main ещё не подтверждён; сохранённый APK be1cd201 не является артефактом 81c3c7e.
+- Изменения находятся в ветке fix/python-contracts-after-pr615-main81c3-20270102; commit/PR pending.
+
+## 2027-01-02 — APK для текущего main 81c3c7e
+
+- Clean Gradle verification для точного main 81c3c7e: BUILD SUCCESSFUL; 276 Android unit tests passed; CMake arm64-v8a и x86_64; lint 0 errors / 49 warnings.
+- APK 0.4.1+81c3c7eab4b2, versionCode 1758, 647,439,530 bytes; SHA-256 9b707e07c7479397ca9ec33344f2d6835a0dce7eac07d59dad79bac52c8a3952. Manifest identity, bundled Qwen3 model size/hash, zipalign и APK Signature Scheme v2 verified.
+- Signer certificate SHA-256 598d8635e492653cc9370de2cc62449c75dbce7f9241c4e22f6b8e9c50268196 (Android Debug). Это validation APK, не production Release.
+- APK и BUILD-INFO сохранены в постоянном хранилище /mnt/workspace/AutoMindAI-builds/2027-01-02/.
+- Root Python suite: 949 passed, 128 subtests; 57 focused Android/CI contracts passed. FILE_MANIFEST current.
+- GitHub checks: Linux ASan/UBSan, Linux CMake, Windows Win32, PostgreSQL, Python Gateway and DevAgent passed; Android debug build, Windows x64 and Qt Linux/Windows ещё in progress на момент проверки.

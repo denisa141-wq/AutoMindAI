@@ -21,8 +21,9 @@ def test_avatar_backend_failures_do_not_mark_the_local_portrait_as_broken():
     )
     assert 'setAvatarSubsystemError("Аватар доступен; модель ИИ не ответила.")' in source
     assert 'setAvatarSubsystemError("Портрет работает; ошибка распознавания речи.")' in source
-    assert 'setAvatarSubsystemError("Аватар доступен; синтез речи не настроен.")' in source
-    assert 'setAvatarSubsystemError("Аватар доступен; русский голос TTS не установлен.")' in source
+    # Only actual model and recognizer failures are reported through this
+    # avatar subsystem status hook; TTS status is presented by its own UI path.
+    assert source.count("setAvatarSubsystemError(") == 3
 
 
 def test_android_reports_2d_photo_separately_from_real_3d_mhr_model():
