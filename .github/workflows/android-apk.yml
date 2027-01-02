@@ -16,6 +16,8 @@ concurrency:
 jobs:
   build:
     name: Build and unit-test Android APK
+    outputs:
+      stable_signing: ${{ steps.signing.outputs.stable_signing || steps.signing_fallback.outputs.stable_signing }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -49,6 +51,8 @@ jobs:
         run: python3 tests/test_android_qml_theme_parity.py
 
       - name: Prepare persistent Android APK signing key
+        id: signing
+        if: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON != '' }}
         env:
           AUTOMINDAI_ANDROID_SIGNING_JSON: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON }}
         run: |
@@ -94,6 +98,14 @@ jobs:
                       raise SystemExit("Signing configuration contains an invalid newline.")
                   env_file.write(f"{name}={value}\n")
           PY
+          echo "stable_signing=true" >> "$GITHUB_OUTPUT"
+
+      - name: Continue with validation-only debug signing
+        id: signing_fallback
+        if: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON == '' }}
+        run: |
+          echo "::warning::Stable Android signing secret is not configured. Building and uploading a validation-only APK; public Release publication is disabled."
+          echo "stable_signing=false" >> "$GITHUB_OUTPUT"
 
       - name: Confirm workflow checkout is the current origin/main commit
         env:
@@ -124,7 +136,7 @@ jobs:
   publish:
     name: Publish verified Android APK Release
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.stable_signing == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -273,4 +285,5 @@ jobs:
           echo "Published source SHA: $SOURCE_SHA"
           echo "Published APK SHA-256: $REMOTE_APK_DIGEST"
           echo "Published signer certificate SHA-256: $SIGNER_SHA256"
+
 
