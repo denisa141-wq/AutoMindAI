@@ -235,6 +235,16 @@ class DeviceGatewayTests(unittest.TestCase):
             self.assertEqual("gateway.session.ready", source.sent[0]["type"])
         asyncio.run(run())
 
+    def test_idempotency_key_reuse_by_another_device_is_not_a_duplicate(self):
+        async def run():
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            key = "a" * 36
+            self.assertEqual("new", await hub.reserve_message("android-primary", 1, key))
+            self.assertEqual("duplicate", await hub.reserve_message("android-primary", 1, key))
+            self.assertEqual("idempotency_conflict", await hub.reserve_message("desktop-pc", 1, key))
+            await hub.aclose()
+        asyncio.run(run())
+
     def test_connection_handler_fails_closed_without_tls_or_pairing(self):
         async def run():
             source = principal("android-primary")
