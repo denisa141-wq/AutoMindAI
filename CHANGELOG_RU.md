@@ -186,7 +186,7 @@
 ## 2027-01-02 — текущие PR
 
 - PR #618 открыт для smoothstep blink easing; head d419a7f. Локально Android unit tests 276/276 и lint 0 errors / 49 warnings; GitHub checks ожидают завершения.
-- PR #619 открыт для 7 устаревших source-contract fixes и обновления проектных документов; head 062ff68. Root Python 949 passed, 128 subtests; focused contracts 57 passed; GitHub checks queued.
+- PR #619 открыт для 7 устаревших source-contract fixes и обновления проектных документов; head 12cee47. Root Python 949 passed, 128 subtests; focused contracts 57 passed; GitHub checks queued.
 - PR #616 закрыт как superseded PR #615; PR #614 и #617 также закрыты как superseded. Ветка и история сохранены.
 
 ## 2027-01-02 — аудит DevAgent server/GitHub sync
@@ -201,3 +201,11 @@
 
 - Добавлен test-only fake curl shim в repeated-build fixture. После cleanup второй build больше не обращается к Hugging Face и не скачивает pinned 639 MB GGUF.
 - Полный root Python suite повторно прошёл: 949 passed, 128 subtests passed за 46.46 s; FILE_MANIFEST current, git diff --check passed.
+
+## 2027-01-02 — Qwen3-TTS cancellation and bounded backpressure
+
+- Added active OkHttp Call tracking and cancellation to SpeechEngineGateway. Cancellation is marked before call registration and checked again after registration, closing the stop-before-network-start race.
+- Qwen3TtsPlayback now uses a single worker with one pending queue slot; new requests clear stale queued work, and stop/close immediately cancel the active gateway request.
+- Added Android unit tests for in-flight cancellation and cancellation before OkHttp call registration; Android suite 278/278 passed.
+- Root Python suite on stacked PR #620 branch: 950 passed, 128 subtests; 58 focused Android/CI contracts passed. Lint 0 errors / 49 warnings; CMake arm64-v8a/x86_64 passed.
+- True streaming TTS is still pending: the gateway returns a complete waveform before playback. This change addresses cancellation and bounded backpressure, not chunked waveform generation.
