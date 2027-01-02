@@ -1,6 +1,6 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-02 после merge PR #624; GitHub main `d0315901cd44964f3dbbb30933eed22cb636b7f9`. Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02 после merge PR #624; GitHub main `020230cf08b15080fe346d17695f67103f0db662`. Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
@@ -20,7 +20,7 @@
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | main / PR #570 | Unit/contract tests есть; live reverse proxy/auth pending |
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
-| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #624 merged; main `d0315901`; отдельная серверная worktree синхронизирована по commit/tree SHA | main d0315901 | Manifest, 100 Training Engine tests, Ruff F, compileall и diff-check прошли; PR #621/#630 CI ещё выполняется |
+| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #624 merged; main `d0315901`; отдельная серверная worktree синхронизирована по commit/tree SHA | main d0315901 | Manifest, 100 Training Engine tests, 14 Speech Gateway tests, Ruff F, compileall и diff-check прошли; PR #621 CI ещё выполняется |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
 | AM-020 | Tests | Держать root Python suite зелёным | P0 | Готова локально на PR #577 | PR #577 | Root Python 895 passed, 2 warnings, 128 subtests; FILE_MANIFEST current; Android/Qt theme parity passed |
