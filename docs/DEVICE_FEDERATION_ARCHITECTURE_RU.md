@@ -145,7 +145,7 @@ Android остаётся временной основной пользоват�
 - Android является временным primary home.
 - Существующий CompanionServer — loopback-only локальный транспорт Qt ↔ UE5 Companion; это не сетевой mesh и не multi-device gateway.
 - Android AvatarRelayClient — отдельный клиентский контур для avatar relay; он не реализует peer federation.
-- Общий Device Gateway relay, WebSocket protocol, DNS-SD/mDNS discovery publisher и RFC 7662 OAuth 2.0 introspection adapter реализованы. Для production ещё нужны внешний pairing/identity issuer и TLS certificate/key; durable outbox, E2E, desktop peer clients и multi-install sync остаются незавершёнными.
+- Общий Device Gateway relay, WebSocket protocol, DNS-SD/mDNS discovery publisher, RFC 7662 OAuth 2.0 introspection adapter и SQLite anti-replay state реализованы. Для production ещё нужны внешний pairing/identity issuer и TLS certificate/key; durable offline outbox, E2E, desktop peer clients и multi-install sync остаются незавершёнными.
 - Этот документ фиксирует архитектурные требования и критерии проверки, а не утверждает готовность функций.
 
 ## 13. Реализация первого контура (2026-12-27)
