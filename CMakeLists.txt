@@ -908,7 +908,6 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     )
 
     add_test(
-    add_test(
         NAME device_gateway_persistence_tests
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_device_gateway_persistence.py
     )
@@ -921,8 +920,6 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_android_workflow_publication_contract.py
     )
     set_tests_properties(qt_workflow_python_dependencies_contract PROPERTIES
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    )
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     )
 
