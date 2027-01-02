@@ -344,7 +344,7 @@ internal class DeviceFederationClient(
     }
 
     companion object {
-        const val MAX_MESSAGE_BYTES = 256 * 1024
+        const val MAX_MESSAGE_BYTES = 64 * 1024
         const val MAX_ERROR_CHARS = 256
         const val MAX_INBOUND_DEDUP_ENTRIES = 4096
     }
