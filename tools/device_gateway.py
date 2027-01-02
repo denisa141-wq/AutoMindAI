@@ -289,9 +289,17 @@ async def _verify_current(verifier: DeviceTokenVerifier, token: str,
             current.target_devices == original.target_devices)
 
 
-async def handle_device_socket(websocket, verifier: DeviceTokenVerifier | None,
-                               hub: DeviceGatewayHub | None,
-                               limiter: ConnectionLimiter) -> None:
+async def handle_device_socket(
+    websocket,
+    verifier: DeviceTokenVerifier | None,
+    hub: DeviceGatewayHub | None,
+    limiter: ConnectionLimiter,
+    allowed_origins: frozenset[str] = frozenset(),
+) -> None:
+    origin = websocket.headers.get("origin")
+    if origin is not None and origin not in allowed_origins:
+        await websocket.close(code=1008, reason="websocket origin is not allowed")
+        return
     token = _bearer(websocket.headers)
     device_header = websocket.headers.get("x-automindai-device", "")
     scheme = websocket.scope.get("scheme", "")
@@ -420,6 +428,11 @@ def create_app(
     if getattr(verifier, "requires_durable_state", False) and not state_db_path:
         raise RuntimeError("Production Device Gateway identity requires AUTOMINDAI_DEVICE_GATEWAY_STATE_DB")
     hub = DeviceGatewayHub(node_id, state_db_path=state_db_path)
+    allowed_origins = frozenset(
+        item.strip()
+        for item in os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_ALLOWED_ORIGINS", "").split(",")
+        if item.strip()
+    )
     @asynccontextmanager
     async def lifespan(app):
         advertiser = None
@@ -470,7 +483,7 @@ def create_app(
     limiter = ConnectionLimiter(max_connections)
 
     async def device_gateway(websocket):
-        await handle_device_socket(websocket, verifier, hub, limiter)
+        await handle_device_socket(websocket, verifier, hub, limiter, allowed_origins)
 
     device_gateway.__annotations__["websocket"] = WebSocket
     app.websocket("/v1/device-gateway/ws")(device_gateway)
