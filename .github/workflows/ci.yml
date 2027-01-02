@@ -16,6 +16,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  gateway-contract-tests:
+    name: Python Memory and Speech Gateway contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install lightweight service test dependencies
+        run: python -m pip install pytest fastapi httpx sqlalchemy numpy soundfile python-multipart
+      - name: Test Memory Gateway
+        working-directory: server/memory_gateway
+        run: python -m pytest -q tests
+      - name: Test Speech Gateway
+        working-directory: server/speech_gateway
+        run: python -m pytest -q tests
   linux-core:
     name: Linux CMake Debug + tests
     runs-on: ubuntu-24.04
@@ -207,6 +222,7 @@ jobs:
   android:
     name: Android debug build
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: android
