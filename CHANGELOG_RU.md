@@ -1,3 +1,9 @@
+## 2027-01-02 — PR #623 и PR #630 merged в main
+
+- PR #623 merged: `32c0ea8a176b393566093b530c0694d68c54041c`; paper approval expiry остаётся исключительно в simulation/paper trading.
+- PR #630 merged: `020230cf08b15080fe346d17695f67103f0db662`; FlashAttention 2 optional, PyTorch attention fallback сохраняет запуск Speech Gateway без extension.
+- PR #621 получил merge latest main; новая ветка проверяется отдельным CI head `bb47868573b1ac90006c748b63c65ca22552ee78`.
+
 ## 2027-01-02 — full offline APK with Qwen GGUF verified in GitHub Actions
 
 - PR #621 workflow run #59 (`53353111285`) completed successfully for head `0dba321a45eb3fc7f6a82c8ad2b8a15cd98c9570`.
