@@ -32,6 +32,10 @@ class DeviceGatewayPersistentStateTests(unittest.TestCase):
                 self.assertEqual(2, await restarted.next_sequence("android-primary"))
                 self.assertEqual(
                     "duplicate",
+                    await restarted.reserve_message("android-primary", 1, key),
+                )
+                self.assertEqual(
+                    "idempotency_conflict",
                     await restarted.reserve_message("android-primary", 2, key),
                 )
                 self.assertEqual(
