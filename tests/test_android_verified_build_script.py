@@ -96,6 +96,7 @@ fi
 set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 mkdir -p "$REPO_ROOT/android/app/build"
+rm -rf "$REPO_ROOT/android/app/build/verified"
 printf '%s\\n' "$@" > "$REPO_ROOT/android/app/build/gradle-args.txt"
 [[ " $* " == *" --no-build-cache "* ]]
 [[ " $* " == *" clean "* ]]
@@ -250,6 +251,8 @@ def test_builder_is_fail_closed_and_uses_exact_output_not_a_glob():
     assert "git fetch" in helper
     assert ":app:verifyDebugApkBuild" in source
     assert "--no-build-cache clean" in source
+    gradle_task = source.index(":app:verifyDebugApkBuild")
+    assert source.index('mkdir -p "$DEST_DIR"', gradle_task) > gradle_task
     assert "dump xmltree" in source
     assert '-c 4 "$SOURCE_APK"' in source
     assert '"$APKSIGNER" verify' in source
