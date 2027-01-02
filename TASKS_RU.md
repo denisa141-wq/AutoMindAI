@@ -83,7 +83,7 @@
 | AM-018 | Voice | Реализовать настоящий waveform/token streaming и отмену JNI generation | P1 | Не реализовано; требует профилирования и тестов на устройстве |
 | AM-019 | DevAgent | Закрыть production sandbox, systemd least-privilege и Windows Service lifecycle | P1 | Unit/CI проходят, production deployment и privileged boundary не подтверждены |
 | AM-020 | Training | Поддерживать Python static-analysis и contract tests | P1 | Готово, PR #624 merged в `d0315901` |
-| AM-021 | Paper Trading | Проверить expiry risk approvals только в симуляции | P2 | PR #623; live trading не включать |
+| AM-021 | Paper Trading | Проверить expiry risk approvals только в симуляции | P2 | Готово, PR #623 merged в `32c0ea8` |
 
 
 ## Дополнительные задачи после аудита
@@ -91,6 +91,6 @@
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
 | AM-022 | Speech Gateway | Развернуть воспроизводимый GPU/CPU deployment artifact для Speech Gateway | P1 | Не реализовано | server/speech_gateway | Сейчас только ручная venv-инструкция; нет Dockerfile/Compose/systemd unit. Нужен GPU host, pinned CUDA/PyTorch/Qwen dependencies и model-cache preparation |
-| AM-023 | Speech Gateway | Сделать FlashAttention 2 необязательным runtime optimization | P2 | Исправление подготовлено; AutoMindAI CI pending | PR #630 | 11 speech tests и Qt build passed; остальные checks queued/in progress |
+| AM-023 | Speech Gateway | Сделать FlashAttention 2 необязательным runtime optimization | P2 | Готово, PR #630 merged в `020230c` | main | Speech, Android, CMake, PostgreSQL, ASan/UBSan, Windows и Qt CI прошли |
 
-| AM-024 | Android APK | Проверить full offline APK с закреплённым Qwen GGUF | P0 | Bundled APK CI успешно завершён | PR #621 / workflow run #59 | GGUF verification, Bevy AArch64 native build, APK build/test/lint, identity/signature/alignment и embedded model checks — success; downloadable artifact не сохранён (0 artifacts) |
+| AM-024 | Android APK | Проверить full offline APK с закреплённым Qwen GGUF | P0 | Bundled APK CI успешно завершён на предыдущем head PR #621 / workflow run #59 | GGUF verification, Bevy AArch64 native build, APK build/test/lint, identity/signature/alignment и embedded model checks — success; downloadable artifact не сохранён (0 artifacts) |
