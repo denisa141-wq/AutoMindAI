@@ -51,6 +51,31 @@ class EmbeddedLocalModelManagerTest {
         )
 
     @Test
+    fun localAvailabilityRequiresReadableModelAndAdmittingDeviceProfile() {
+        val file = File.createTempFile("automindai-model", ".gguf")
+        file.writeBytes(ByteArray(1024))
+        try {
+            val manager = EmbeddedLocalModelManager(file) { FakeRuntime() }
+            assertFalse(manager.isLocalInferenceAvailable())
+
+            manager.updateDeviceProfile(profile(AndroidInferenceMode.CLOUD_PREFERRED), 4096L, 8)
+            assertFalse(manager.isLocalInferenceAvailable())
+
+            manager.updateDeviceProfile(profile(), 4096L, 8)
+            assertEquals(true, manager.isLocalInferenceAvailable())
+
+            manager.updateDeviceProfile(profile(), 1024L, 8)
+            assertFalse(manager.isLocalInferenceAvailable())
+
+            manager.updateDeviceProfile(profile(), 4096L, 8)
+            manager.close()
+            assertFalse(manager.isLocalInferenceAvailable())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun loadsOnlyOnceAndReusesRuntimeForRepeatedPrompts() {
         val file = File.createTempFile("automindai-model", ".gguf")
         file.writeBytes(ByteArray(1024))
