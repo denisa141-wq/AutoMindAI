@@ -119,8 +119,14 @@ class EmbeddedLocalModelManager(
                 // authoritative when no persistent adapter store is attached
                 // (for example, isolated runtime tests and temporary models).
                 val previous = adapterStore?.rollbackActive()
-                val previousFile = previous?.file ?: currentAdapter
-                val previousScale = previous?.scale ?: adapterScale
+                // Without a persistent store, a failed native replacement is
+                // required to leave the previously loaded adapter untouched.
+                // Do not unload or retry it: the runtime's false result means
+                // the replacement was rejected, not that the old adapter vanished.
+                if (previous == null && currentAdapter != null) return false
+
+                val previousFile = previous?.file
+                val previousScale = previous?.scale ?: 1.0f
                 if (previousFile != null &&
                     activeRuntime.loadLoraAdapter(previousFile, previousScale)
                 ) {
