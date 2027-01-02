@@ -1,3 +1,8 @@
+## 2027-01-02 — обнаружен недостающий APK artifact upload
+
+- Workflow `android-model-bundle-pr.yml` успешно собирает и проверяет full offline APK с Qwen GGUF, но после успешной проверки не вызывает `actions/upload-artifact`.
+- GitHub Actions run #59 для head `0dba321` имел `artifacts.total_count = 0`. Добавлена задача AM-025: публиковать APK, SHA-256 и BUILD-INFO как временный CI artifact после всех проверок. Изменение отложено до merge PR #621, чтобы не перезапускать уже выполняющуюся интеграцию.
+
 ## 2027-01-02 — повторная серверная проверка объединённого Android PR #621
 
 - После merge PR #630 серверный main worktree `/mnt/data/automindai-main-d031-20270102` fast-forward обновлён до `020230cf08b15080fe346d17695f67103f0db662`; Git tree `05f73d8ce67b6ebf60cb3442f7cc8315d2e4ac3c` совпадает с GitHub.
