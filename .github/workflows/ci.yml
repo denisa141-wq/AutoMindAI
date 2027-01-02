@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  # Prefer the newest commit; do not keep expensive CI running for stale pushes.
+  cancel-in-progress: true
 
 jobs:
   linux-core:
