@@ -194,6 +194,7 @@ android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt
 android/app/src/main/java/com/automindai/BevyAvatarActivity.kt
 android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
+android/app/src/main/java/com/automindai/DevAgentActivity.kt
 android/app/src/main/java/com/automindai/DeviceFederationClient.kt
 android/app/src/main/java/com/automindai/DeviceFederationEventBus.kt
 android/app/src/main/java/com/automindai/DeviceFederationProtocol.kt

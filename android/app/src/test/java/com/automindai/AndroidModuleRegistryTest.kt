@@ -55,6 +55,8 @@ class AndroidModuleRegistryTest {
             AndroidModuleEntryPoint.PHONE_STORAGE,
             AndroidModuleRegistry.find("phone_storage")?.entryPoint
         )
+        assertEquals(AndroidModuleState.PARTIAL, AndroidModuleRegistry.find("devagent")?.state)
+        assertEquals(AndroidModuleEntryPoint.DEV_AGENT, AndroidModuleRegistry.find("devagent")?.entryPoint)
         assertEquals(
             AndroidModuleState.PARTIAL,
             AndroidModuleRegistry.find("knowledge")?.state
@@ -79,7 +81,7 @@ class AndroidModuleRegistryTest {
         assertTrue(ids.containsAll(setOf(
             "home", "diagnostics", "ecu", "chat", "knowledge", "voice",
             "avatar", "sync", "settings", "maps", "damos", "tuning",
-            "learning", "media", "system", "backups"
+            "learning", "devagent", "media", "system", "backups"
         )))
         assertTrue(ids.all { it == it.trim() && it.isNotBlank() })
     }
