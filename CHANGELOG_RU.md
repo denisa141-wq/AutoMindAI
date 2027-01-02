@@ -1,8 +1,8 @@
 ## 2027-01-02 — Device Gateway sequence overflow hardening
 
 - Audit PR #631/#632/#633 found that message `sequence` accepted arbitrary positive Python integers, while SQLite INTEGER and Android/Kotlin Long are signed 64-bit. A value above `2^63-1` could raise `OverflowError` during durable reservation or be unrepresentable on Android.
-- PR #637 bounds sequences at the envelope, in-memory hub and SQLite store; `next_sequence` saturates at the protocol maximum. The WebSocket close reason now matches the enforced 64 KiB frame limit instead of incorrectly saying 256 KiB.
-- Device Gateway tests: 34 passed, 5 subtests; Ruff, compileall, FILE_MANIFEST and `git diff --check` passed. GitHub CI for PR #637 is queued; merge remains gated on the stacked PR chain.
+- PR #639 rebases the sequence-bound fix on the latest PR #633 head `ad23b82`: bounds are enforced at the envelope, in-memory hub and SQLite store; `next_sequence` saturates at the protocol maximum. The 64 KiB close reason was already corrected in PR #633.
+- Device Gateway tests: 35 passed, 5 subtests; Ruff, compileall, FILE_MANIFEST and `git diff --check` passed. GitHub CI for PR #639 is queued; merge remains gated on the stacked PR chain.
 
 ## 2027-01-02 — full offline APK artifact upload added and hardened
 
