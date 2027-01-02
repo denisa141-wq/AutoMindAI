@@ -1078,3 +1078,15 @@ def test_consented_feedback_curates_pii_scrubbed_sft_and_dpo_manifests(tmp_path,
     assert "[VIN]" in sft_text and "1HGCM82633A004352" not in sft_text
     assert "[PHONE]" in dpo_text and "+371 20000000" not in dpo_text
     assert "Unrated answer" not in sft_text
+
+def test_training_docker_default_binds_container_interface_and_compose_restricts_host_port():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    compose = (root / "docker-compose.yml").read_text(encoding="utf-8")
+
+    assert '"--host", "0.0.0.0"' in dockerfile
+    assert '"--host", "127.0.0.1"' not in dockerfile
+    assert '"--host", "0.0.0.0"' in compose
+    assert '"127.0.0.1:8765:8765"' in compose

@@ -14,4 +14,4 @@ COPY training_engine /app/training_engine
 COPY tools/learning/agent_lightning/trajectory_export.py /app/tools/learning/agent_lightning/trajectory_export.py
 USER automindai
 EXPOSE 8765
-CMD ["uvicorn", "training_engine.gateway.app:app", "--host", "127.0.0.1", "--port", "8765"]
+CMD ["uvicorn", "training_engine.gateway.app:app", "--host", "0.0.0.0", "--port", "8765"]
