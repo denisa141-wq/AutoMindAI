@@ -5,6 +5,8 @@ import androidx.work.Configuration
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
+import java.util.concurrent.Executors
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.knowledge.KnowledgeFederationAdapter
 import com.automindai.knowledge.KnowledgeNoteStore
@@ -221,6 +223,12 @@ internal class DeviceFederationRuntime(context: Context) {
 }
 
 class AutoMindAIApplication : android.app.Application(), Configuration.Provider {
+    // Keep optional startup work (WorkManager initialization and credential-backed
+    // gateway reconnect) off the main thread so the launcher screen can render first.
+    private val startupExecutor = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "automindai-app-startup").apply { isDaemon = true }
+    }
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setJobSchedulerJobIdRange(WORK_MANAGER_JOB_ID_MIN, WORK_MANAGER_JOB_ID_MAX)
@@ -245,14 +253,20 @@ class AutoMindAIApplication : android.app.Application(), Configuration.Provider 
         knowledgeNoteStore = KnowledgeNoteStore(this)
         // Install persistent module consumers before restoring the network session.
         knowledgeFederation = KnowledgeFederationAdapter(this, deviceFederation, knowledgeNoteStore)
-        MemorySyncWorkScheduler.onApplicationStart(this)
-        // Discover local services automatically. Discovery cannot create a trusted route.
+        // Discovery is asynchronous and remains tied to Android's NSD callbacks.
+        // Restore optional background work and trusted routes after Application.onCreate
+        // returns; encrypted token access and WorkManager startup must not delay first draw.
         deviceFederation.startLocalDiscovery()
-        // Reconnect only when a user has already paired and explicitly configured routes.
-        deviceFederation.connectFromStoredSettings()
+        startupExecutor.execute {
+            runCatching { MemorySyncWorkScheduler.onApplicationStart(this@AutoMindAIApplication) }
+                .onFailure { Log.w("AutoMindAI", "Deferred memory-sync scheduling failed", it) }
+            runCatching { deviceFederation.connectFromStoredSettings() }
+                .onFailure { Log.w("AutoMindAI", "Deferred gateway reconnect failed", it) }
+        }
     }
 
     override fun onTerminate() {
+        startupExecutor.shutdownNow()
         if (::knowledgeFederation.isInitialized) knowledgeFederation.close()
         if (::deviceFederation.isInitialized) deviceFederation.shutdown()
         super.onTerminate()
