@@ -2337,9 +2337,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     installed?.scale ?: 1.0f
                 )
                 if (!applied && installed != null) {
-                    // Fail closed to the known base model if a native adapter
-                    // switch fails; do not keep an unknown partially applied state.
-                    embeddedModelManager.updateAdapter(null)
+                    // updateAdapter owns rollback semantics: it restores the last
+                    // known-good adapter, or falls back to the base model if needed.
+                    // Do not clear the selection again here, because that would unload
+                    // an adapter that the manager has just successfully restored.
+                    android.util.Log.w(
+                        "AutoMindAI",
+                        "Native LoRA switch was rejected; the model manager completed rollback/fallback."
+                    )
                 }
             }
         }

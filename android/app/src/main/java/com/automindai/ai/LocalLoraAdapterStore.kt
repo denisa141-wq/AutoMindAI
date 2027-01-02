@@ -121,6 +121,9 @@ class LocalLoraAdapterStore(private val root: File) {
     fun readActive(): InstalledLoraAdapter? {
         if (!activePointer.isFile || Files.isSymbolicLink(activePointer.toPath())) return null
         return runCatching {
+            require(activePointer.length() <= MAX_POINTER_BYTES) {
+                "Active adapter pointer exceeds the size limit"
+            }
             val metadata = JSONObject(activePointer.readText(Charsets.UTF_8))
             val version = metadata.optString("version")
             if (version == BASE_VERSION) return null
