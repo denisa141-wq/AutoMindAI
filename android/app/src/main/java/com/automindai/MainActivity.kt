@@ -327,12 +327,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         embeddedModelManager = EmbeddedLocalModelManager(
             verifiedQwen3Model ?: legacyQwen25Model
         ) { EmbeddedLlamaRuntime() }
-        // Never hash the ~610 MB model on the UI thread. A newly verified model
-        // becomes eligible on the next launch; until then the legacy model remains selected.
-        if (!QwenModelDownload.isInstalled(this) && qwen3Model.isFile) {
+        // The APK carries the pinned GGUF. Copy and hash it off the UI thread,
+        // then switch the runtime to Qwen3 after the verified install is committed.
+        if (!QwenModelDownload.isInstalled(this)) {
             runCatching { modelLifecycleExecutor.execute {
-                QwenModelDownload.verifyInstalled(applicationContext)
-                mainHandler.post { if (!isFinishing && !isDestroyed) refreshQwenDownloadStatus() }
+                val installed = QwenModelDownload.installBundledAsset(applicationContext)
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        if (installed && QwenModelDownload.isInstalled(applicationContext)) {
+                            embeddedModelManager = EmbeddedLocalModelManager(qwen3Model) { EmbeddedLlamaRuntime() }
+                        }
+                        refreshQwenDownloadStatus()
+                    }
+                }
             } }
         }
         buildInterface()
