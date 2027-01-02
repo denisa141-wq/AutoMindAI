@@ -7,6 +7,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class AndroidBuildContractTests(unittest.TestCase):
+    def test_android_apk_workflow_runs_for_every_main_commit(self):
+        workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
+        self.assertIn("  push:\n    branches: [main]", workflow)
+        push_section = workflow.split("  workflow_dispatch:", 1)[0]
+        self.assertNotIn("    paths:", push_section)
+
     def test_api_37_minor_level_is_explicit(self):
         gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn("compileSdk {", gradle)

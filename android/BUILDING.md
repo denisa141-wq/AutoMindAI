@@ -47,8 +47,12 @@ artifact registry only after the final live-main SHA check succeeds.
 - CMake 3.22.1
 
 The authoritative GitHub workflow is Android APK
-(../.github/workflows/android-apk.yml). It runs only for main pushes or a
-manual dispatch whose checked-out SHA is still the exact current origin/main.
+(../.github/workflows/android-apk.yml). It runs on every push to `main`
+(without a path filter) and on manual dispatch. The workflow is intentionally
+not path-filtered because each APK embeds the full source SHA; even a backend,
+training, documentation or tooling commit changes that identity and must
+produce a fresh APK tied to the exact current `main` revision.
+
 It uploads one exact path returned by the verified build script, plus
 BUILD-INFO.txt; it does not use a filename wildcard.
 
