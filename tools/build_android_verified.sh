@@ -41,6 +41,10 @@ export AUTOMINDAI_DEFER_ARTIFACT_PUBLICATION=1
 "$ROOT/android/gradlew" -p "$ROOT/android" --no-daemon --no-build-cache clean \
   :app:verifyDebugApkBuild
 
+# Gradle clean removes the whole app/build tree, including this distribution directory.
+# Recreate it only after the clean build has completed.
+mkdir -p "$DEST_DIR"
+
 SOURCE_APK="$ROOT/android/app/build/outputs/apk/debug/app-debug.apk"
 [[ -s "$SOURCE_APK" ]] || { echo "ERROR: Gradle did not produce the expected APK in this invocation." >&2; exit 1; }
 
