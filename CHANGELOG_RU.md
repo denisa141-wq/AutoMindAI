@@ -1,8 +1,16 @@
+
+
+## 2027-01-02 — Device Gateway signed-sequence schema and Android parser hardening
+
+- Cross-language protocol schema now explicitly caps `sequence` and `next_sequence` at `2^63-1`, matching SQLite INTEGER, C++ validation and Kotlin Long.
+- Android `JSONObject.getLong/optLong` could coerce an out-of-range JSON number; DeviceEnvelope and gateway-session parsing now accept only exact integer Number types and reject overflow values.
+- Added Python schema assertions, Kotlin envelope/session overflow tests and a C++ maximum-sequence rejection test. PR #639 head `8c9c39c`; Android-specific JUnit for the new parser tests still pending.
+- Local validation: Device Gateway Python 45 passed + 5 subtests; CTest 5/5; full root pytest 986 passed, 1 warning, 133 subtests; Ruff, compileall, manifest and diff-check passed.
 ## 2027-01-02 — Device Gateway sequence overflow hardening
 
 - Audit PR #631/#632/#633 found that message `sequence` accepted arbitrary positive Python integers, while SQLite INTEGER and Android/Kotlin Long are signed 64-bit. A value above `2^63-1` could raise `OverflowError` during durable reservation or be unrepresentable on Android.
-- PR #639 rebases the sequence-bound fix on the latest PR #633 head `ad23b82`: bounds are enforced at the envelope, in-memory hub and SQLite store; `next_sequence` saturates at the protocol maximum. The 64 KiB close reason was already corrected in PR #633.
-- Device Gateway tests: 35 passed, 5 subtests; Ruff, compileall, FILE_MANIFEST and `git diff --check` passed. GitHub CI for PR #639 is queued; merge remains gated on the stacked PR chain.
+- PR #639 head `8c9c39c38a41506bf10193b29deb6cf0fbe03703` adds explicit JSON Schema maximum `9223372036854775807` to message and session sequence fields. Android decoding now rejects JSON numeric values outside signed 64-bit instead of allowing `getLong/optLong` coercion; C++ and Kotlin overflow regressions were added.
+- Device Gateway Python tests: 45 passed + 5 subtests; targeted CTest: 5/5; full root Python suite: 986 passed, 1 warning, 133 subtests. Ruff, compileall, FILE_MANIFEST and `git diff --check` passed. Android JUnit and GitHub CI for PR #639 remain pending; merge is gated on the stacked PR chain.
 
 ## 2027-01-02 — full offline APK artifact upload added and hardened
 
