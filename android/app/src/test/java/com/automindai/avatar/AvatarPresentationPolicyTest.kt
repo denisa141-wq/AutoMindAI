@@ -142,8 +142,11 @@ class AvatarPresentationPolicyTest {
 
     @Test
     fun blinkEnvelopeIsBoundedAndReturnsToOpenState() {
-        assertEquals(0f, AvatarPresentationPolicy.blinkAt(250L), 0.0001f)
+        assertEquals(0f, AvatarPresentationPolicy.blinkAt(0L), 0.0001f)
+        assertEquals(0.5f, AvatarPresentationPolicy.blinkAt(45L), 0.0001f)
         assertEquals(1f, AvatarPresentationPolicy.blinkAt(100L), 0.0001f)
+        assertEquals(0.5f, AvatarPresentationPolicy.blinkAt(190L), 0.0001f)
+        assertEquals(0f, AvatarPresentationPolicy.blinkAt(250L), 0.0001f)
         assertEquals(0f, AvatarPresentationPolicy.blinkAt(4_200L), 0.0001f)
     }
 

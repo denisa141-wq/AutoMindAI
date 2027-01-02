@@ -193,11 +193,17 @@ object AvatarPresentationPolicy {
     fun blinkAt(elapsedMs: Long): Float {
         val phase = elapsedMs.coerceAtLeast(0L) % 4_200L
         return when {
-            phase < 90L -> (phase / 90f).coerceIn(0f, 1f)
+            phase < 90L -> smoothStep(phase / 90f)
             phase < 130L -> 1f
-            phase < 250L -> (1f - (phase - 130L) / 120f).coerceIn(0f, 1f)
+            phase < 250L -> 1f - smoothStep((phase - 130L) / 120f)
             else -> 0f
         }
+    }
+
+    /** Smooth eyelid acceleration/deceleration avoids a linear, mechanical blink. */
+    private fun smoothStep(value: Float): Float {
+        val t = value.coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
     }
 
     /**
