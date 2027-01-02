@@ -65,8 +65,9 @@ class AndroidBuildContractTests(unittest.TestCase):
     def test_missing_stable_signing_secret_allows_validation_but_blocks_public_release(self):
         workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
         self.assertIn("stable_signing: ${{ steps.signing.outputs.stable_signing || steps.signing_fallback.outputs.stable_signing }}", workflow)
-        self.assertIn("if: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON != '' }}", workflow)
-        self.assertIn("if: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON == '' }}", workflow)
+        self.assertIn("AUTOMINDAI_HAS_STABLE_SIGNING: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON != '' }}", workflow)
+        self.assertIn("if: env.AUTOMINDAI_HAS_STABLE_SIGNING == 'true'", workflow)
+        self.assertIn("if: env.AUTOMINDAI_HAS_STABLE_SIGNING == 'false'", workflow)
         self.assertIn('echo "stable_signing=false" >> "$GITHUB_OUTPUT"', workflow)
         self.assertIn("needs.build.outputs.stable_signing == 'true'", workflow)
         self.assertIn("id: signing_fallback", workflow)
@@ -124,5 +125,6 @@ class AndroidBuildContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
