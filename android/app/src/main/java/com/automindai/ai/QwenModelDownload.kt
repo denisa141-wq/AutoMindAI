@@ -101,6 +101,73 @@ object QwenModelDownload {
         file.isFile && file.canRead() && file.length() == expectedBytes &&
             runCatching { sha256(file) == expectedSha256 }.getOrDefault(false)
 
+    /**
+     * Installs the model shipped inside the APK. Call from a worker thread:
+     * copying and hashing the 610 MiB asset is intentionally not done on UI.
+     * The same pinned length and SHA-256 gate used by network provisioning applies.
+     */
+    fun installBundledAsset(context: Context): Boolean {
+        if (isInstalled(context)) return true
+        val dir = File(context.filesDir, "models")
+        if (!dir.exists() && !dir.mkdirs()) return false
+        val target = File(dir, MODEL_FILE)
+        val temp = File(dir, "$MODEL_FILE.bundled.part")
+        val identity = File(dir, "$MODEL_FILE.sha256")
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            var copied = 0L
+            context.assets.open("models/$MODEL_FILE").use { input ->
+                FileOutputStream(temp).use { output ->
+                    val buffer = ByteArray(1024 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        copied += count
+                        require(copied <= EXPECTED_BYTES) { "Bundled Qwen model is larger than expected." }
+                        digest.update(buffer, 0, count)
+                        output.write(buffer, 0, count)
+                    }
+                    output.fd.sync()
+                }
+            }
+            val hash = digest.digest().joinToString("") {
+                (it.toInt() and 0xff).toString(16).padStart(2, '0')
+            }
+            require(copied == EXPECTED_BYTES && hash == EXPECTED_SHA256) {
+                "Bundled Qwen model failed size or SHA-256 verification."
+            }
+            val backup = File(dir, "$MODEL_FILE.bundled.previous")
+            if (target.exists()) {
+                backup.delete()
+                check(target.renameTo(backup)) { "Cannot preserve existing Qwen model." }
+            }
+            try {
+                check(temp.renameTo(target)) { "Cannot install bundled Qwen model." }
+                identity.writeText(EXPECTED_SHA256 + "\n")
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+                    putLong(KEY_VERIFIED_LENGTH, target.length())
+                    putLong(KEY_VERIFIED_MODIFIED, target.lastModified())
+                    putString(KEY_VERIFIED_HASH, EXPECTED_SHA256)
+                    putString(KEY_STATE, STATE_READY)
+                    remove(KEY_ERROR)
+                }
+                backup.delete()
+                true
+            } catch (error: Exception) {
+                target.delete()
+                if (backup.exists()) backup.renameTo(target)
+                throw error
+            }
+        } catch (error: Exception) {
+            temp.delete()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+                putString(KEY_STATE, STATE_FAILED)
+                putString(KEY_ERROR, "Bundled model installation failed: ${error.message}")
+            }
+            false
+        }
+    }
+
     /** Fast metadata-only check; full hashing must run on a worker thread. */
     fun isInstalled(context: Context): Boolean {
         val model = File(context.filesDir, "models/$MODEL_FILE")
