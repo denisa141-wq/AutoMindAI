@@ -122,7 +122,7 @@ class MemoryStore:
                 VALUES (:id,:device,:title,:body,:updated,NULL)
                 ON CONFLICT(id) DO UPDATE SET device_id=EXCLUDED.device_id,
                     title=EXCLUDED.title, body=EXCLUDED.body,
-                    updated_at=EXCLUDED.updated, deleted_at=NULL
+                    updated_at=EXCLUDED.updated_at, deleted_at=NULL
                 WHERE knowledge_notes.device_id = EXCLUDED.device_id
                   AND knowledge_notes.updated_at <= EXCLUDED.updated_at
                   AND (knowledge_notes.deleted_at IS NULL
