@@ -574,6 +574,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         AndroidModuleEntryPoint.PHONE_STORAGE -> {
                             startActivity(Intent(this@MainActivity, PhoneStorageActivity::class.java))
                         }
+                        AndroidModuleEntryPoint.TRAINING_ENGINE -> {
+                            startActivity(Intent(this@MainActivity, com.automindai.training.TrainingEngineActivity::class.java))
+                        }
                         AndroidModuleEntryPoint.SETTINGS -> {
                             openSettingsPanel?.invoke()
                             output.text = getString(R.string.main_activity_53)
@@ -2321,3 +2324,4 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onDestroy()
     }
 }
+

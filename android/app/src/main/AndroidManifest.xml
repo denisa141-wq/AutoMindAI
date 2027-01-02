@@ -54,6 +54,9 @@
             android:name=".knowledge.KnowledgeLibraryActivity"
             android:exported="false" />
         <activity
+            android:name=".training.TrainingEngineActivity"
+            android:exported="false" />
+        <activity
             android:name=".AndroidModuleInfoActivity"
             android:exported="false" />
         <activity
@@ -78,3 +81,4 @@
         </activity>
     </application>
 </manifest>
+

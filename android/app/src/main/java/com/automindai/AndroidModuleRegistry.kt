@@ -31,6 +31,7 @@ internal enum class AndroidModuleEntryPoint {
     AVATAR,
     DEVICE_NETWORK,
     PHONE_STORAGE,
+    TRAINING_ENGINE,
     SETTINGS,
     INFORMATION
 }
@@ -131,9 +132,9 @@ internal object AndroidModuleRegistry {
         AndroidModule(
             id = "learning",
             title = "Обучение ИИ",
-            description = "Управление наборами данных, обучением и оценкой моделей требует серверной интеграции.",
-            state = AndroidModuleState.INTEGRATION_REQUIRED,
-            entryPoint = AndroidModuleEntryPoint.INFORMATION
+            description = "Панель состояния Training Gateway и реестра моделей; фактическое SFT/DPO выполняется на отдельном training host. Локальное обучение на Android ещё не реализовано.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.TRAINING_ENGINE
         ),
         AndroidModule(
             id = "media",
@@ -169,3 +170,4 @@ internal object AndroidModuleRegistry {
         AndroidModuleState.PLANNED -> "В ПЛАНЕ"
     }
 }
+
