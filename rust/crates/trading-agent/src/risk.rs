@@ -63,6 +63,8 @@ pub struct ApprovedOrder {
     pub intent: OrderIntent,
     pub market_sequence: u64,
     pub checked_at_ms: u64,
+    /// Latest time this approval may be simulated while its source data remains fresh.
+    pub valid_until_ms: u64,
     pub order_notional: Decimal,
 }
 
@@ -175,10 +177,19 @@ impl RiskEngine {
             return Err(RiskError::PositionLimitExceeded);
         }
 
+        let valid_until_ms = market
+            .observed_at_ms
+            .saturating_add(self.limits.max_market_data_age_ms)
+            .min(
+                order
+                    .created_at_ms
+                    .saturating_add(self.limits.max_market_data_age_ms),
+            );
         Ok(ApprovedOrder {
             intent: order,
             market_sequence: market.sequence,
             checked_at_ms: now_ms,
+            valid_until_ms,
             order_notional,
         })
     }

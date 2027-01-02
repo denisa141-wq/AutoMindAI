@@ -52,6 +52,7 @@ impl PaperExecutionModel {
         if market.sequence != approved.market_sequence
             || market.symbol != approved.intent.symbol
             || now_ms < approved.checked_at_ms
+            || now_ms > approved.valid_until_ms
             || market.bid <= Decimal::ZERO
             || market.ask < market.bid
         {
@@ -192,6 +193,7 @@ mod tests {
             intent: order,
             market_sequence: market.sequence,
             checked_at_ms: 1_000,
+            valid_until_ms: 6_000,
             order_notional: Decimal::ONE,
         };
         let mut changed_market = market;
@@ -200,6 +202,28 @@ mod tests {
         assert!(
             execution
                 .simulate(&approved, &changed_market, 1_000)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn rejects_expired_approval_even_when_market_sequence_is_unchanged() {
+        let (runtime, order, market, account) = fixture();
+        let approved = runtime
+            .risk
+            .validate(order, &market, &account, 1_000)
+            .unwrap();
+
+        assert!(
+            runtime
+                .execution
+                .simulate(&approved, &market, 6_000)
+                .is_some()
+        );
+        assert!(
+            runtime
+                .execution
+                .simulate(&approved, &market, 6_001)
                 .is_none()
         );
     }
