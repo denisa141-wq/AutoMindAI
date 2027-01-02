@@ -2094,7 +2094,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (engine !== tts || isFinishing || isDestroyed) return
         ttsReady = status == TextToSpeech.SUCCESS
         if (!ttsReady) {
-            offlineVoiceStatusView?.text = "Android TTS не инициализировался (status=$status). Проверьте системный движок синтеза речи."
+            offlineVoiceStatusView?.text = getString(R.string.voice_tts_not_ready)
             return
         }
         val language = engine.setLanguage(Locale.Builder().setLanguage("ru").setRegion("RU").build())

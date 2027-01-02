@@ -31,8 +31,16 @@ def test_voice_status_strings_are_android_resources():
     activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
     )
-    for name in required:
+    # Android TTS diagnostics are displayed in the foreground Activity, while
+    # the optional remote Qwen3-TTS failure belongs to the background service.
+    for name in required - {"qwen3_tts_unavailable"}:
         assert f"R.string.{name}" in activity
+
+    background_service = (
+        ROOT / "android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt"
+    ).read_text(encoding="utf-8")
+    assert "R.string.qwen3_tts_unavailable" in background_service
+    assert "speakWithAndroidTts(text)" in background_service
 
 
 def test_legacy_and_modern_backup_rules_both_exclude_private_data():
