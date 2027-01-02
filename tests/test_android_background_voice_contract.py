@@ -116,4 +116,3 @@ def test_background_stop_result_updates_process_gate_before_activity_teardown_ch
     assert release_failure < lifecycle_guard
     assert "if (microphoneReleased) {" in callback
     assert callback.index("onStopped()") > lifecycle_guard
-

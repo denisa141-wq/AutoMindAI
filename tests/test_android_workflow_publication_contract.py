@@ -92,4 +92,3 @@ def test_qt_workflow_pins_cmake_to_dependency_equipped_python():
     # The workflow contract is a pytest test and must not be registered as a
     # plain Python CTest script (which would import it without running tests).
     assert "qt_workflow_python_dependencies_contract" not in cmake
-
