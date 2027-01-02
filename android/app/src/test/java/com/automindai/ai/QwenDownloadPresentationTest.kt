@@ -52,7 +52,8 @@ class QwenDownloadPresentationTest {
         val automatic = QwenDownloadPresentation.from(
             QwenModelDownload.Snapshot(QwenModelDownload.STATE_IDLE), "неизвестна"
         )
-        assertTrue(automatic.statusText.contains("автоматически загружается по Wi-Fi"))
+        assertTrue(automatic.statusText.contains("не установлена"))
+        assertTrue(automatic.statusText.contains("только по Wi-Fi"))
         assertEquals("Загрузить Qwen3 вручную", automatic.buttonText)
 
         val noSpace = QwenDownloadPresentation.from(
@@ -68,7 +69,7 @@ class QwenDownloadPresentationTest {
         )
         assertTrue(result.downloadEnabled)
         assertEquals("Загрузить Qwen3 вручную", result.buttonText)
-        assertTrue(result.statusText.contains("автоматически загружается по Wi-Fi"))
+        assertTrue(result.statusText.contains("не установлена"))
     }
     @Test
     fun completedDownloadOffersInstallationInsteadOfCancellation() {

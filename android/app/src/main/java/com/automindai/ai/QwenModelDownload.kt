@@ -54,6 +54,18 @@ object QwenModelDownload {
 
     internal fun hasEnoughFreeBytesToDownload(availableBytes: Long): Boolean =
         availableBytes >= MIN_FREE_BYTES_FOR_DOWNLOAD
+
+    /**
+     * A validation/debug APK may intentionally omit the 639 MiB model asset.
+     * In that case the user can download the same pinned model on demand; the
+     * missing optional asset must not be reported as a failed installation.
+     */
+    internal fun shouldInstallBundledAsset(installed: Boolean, bundledAssetAvailable: Boolean): Boolean =
+        !installed && bundledAssetAvailable
+
+    fun hasBundledAsset(context: Context): Boolean = runCatching {
+        context.assets.open("models/$MODEL_FILE").use { true }
+    }.getOrDefault(false)
     private const val URL =
         "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf?download=true"
 

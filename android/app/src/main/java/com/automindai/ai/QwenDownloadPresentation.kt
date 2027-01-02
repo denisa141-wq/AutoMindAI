@@ -33,9 +33,9 @@ internal data class QwenDownloadPresentation(
                 QwenModelDownload.STATE_CANCELLED ->
                     "Загрузка отменена. Можно запустить повторно."
                 else -> if (error.isNotBlank() && error != "неизвестна") {
-                    "Автоматическая загрузка Qwen3 не запущена: $error"
+                    "Автоматическая установка Qwen3 не завершена: $error"
                 } else {
-                    "Qwen3 0.6B автоматически загружается по Wi-Fi при первом запуске. После установки модель работает без интернета."
+                    "Локальная модель Qwen3 0.6B не установлена. Нажмите «Загрузить Qwen3 вручную»; загрузка выполняется только по Wi-Fi. После установки чат и память работают офлайн."
                 }
             }
             val buttonText = when (snapshot.state) {
