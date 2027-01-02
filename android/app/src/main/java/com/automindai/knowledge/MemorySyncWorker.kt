@@ -26,14 +26,12 @@ internal object MemorySyncWorkScheduler {
 
     fun onApplicationStart(context: Context) {
         val appContext = context.applicationContext
-        if (isEnabled(appContext)) {
-            ensurePeriodic(appContext)
-            enqueueNow(appContext)
-        } else {
-            val manager = WorkManager.getInstance(appContext)
-            manager.cancelUniqueWork(ONE_TIME_WORK_NAME)
-            manager.cancelUniqueWork(PERIODIC_WORK_NAME)
-        }
+        // Synchronization is opt-in. Avoid initializing WorkManager on every cold
+        // launch when the user has not enabled memory synchronization. Disabling
+        // explicitly still cancels both unique jobs in setEnabled(false).
+        if (!isEnabled(appContext)) return
+        ensurePeriodic(appContext)
+        enqueueNow(appContext)
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
