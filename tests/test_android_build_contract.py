@@ -62,6 +62,16 @@ class AndroidBuildContractTests(unittest.TestCase):
         self.assertIn("AUTOMINDAI_REQUIRE_STABLE_SIGNING", workflow)
         self.assertIn('Signer certificate SHA-256:', workflow)
 
+    def test_missing_stable_signing_secret_allows_validation_but_blocks_public_release(self):
+        workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
+        self.assertIn("stable_signing: ${{ steps.signing.outputs.stable_signing || steps.signing_fallback.outputs.stable_signing }}", workflow)
+        self.assertIn("if: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON != '' }}", workflow)
+        self.assertIn("if: ${{ secrets.AUTOMINDAI_ANDROID_SIGNING_JSON == '' }}", workflow)
+        self.assertIn('echo "stable_signing=false" >> "$GITHUB_OUTPUT"', workflow)
+        self.assertIn("needs.build.outputs.stable_signing == 'true'", workflow)
+        self.assertIn("id: signing_fallback", workflow)
+        self.assertIn("validation-only APK", workflow)
+
     def test_api_37_minor_level_is_explicit(self):
         gradle = (ROOT / "android/app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn("compileSdk {", gradle)
@@ -114,4 +124,5 @@ class AndroidBuildContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
