@@ -295,6 +295,13 @@ class CheckpointManager:
                     sequence = 1
                 else:
                     raise RuntimeError("active checkpoint metadata schema is invalid")
+            elif self._load():
+                # A non-empty registry can have outstanding approval payloads.
+                # If active.json and both replay-state files disappear together,
+                # do not mistake the damaged registry for a first-time migration.
+                raise RuntimeError(
+                    "approval sequence state is missing for a non-empty registry; owner approval is disabled"
+                )
             self._atomic(self.sequence_file, {"schema_version": 1, "sequence": sequence})
             self._atomic(self.sequence_marker, {"schema_version": 1, "initialized": True})
             return

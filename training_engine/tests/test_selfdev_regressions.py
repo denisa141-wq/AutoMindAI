@@ -124,3 +124,35 @@ def test_missing_approval_marker_recovers_without_resetting_replay_counter(tmp_p
     assert recovered.approval_request(version) != old_payload
     with pytest.raises(PermissionError):
         recovered.activate(version, old_signature)
+
+def test_removing_all_approval_state_fails_closed_for_non_empty_registry(tmp_path):
+    import pytest
+    from training_engine.registry.checkpoint_manager import CheckpointManager
+    from training_engine.approval import generate_keys, sign
+
+    private_key = tmp_path / "owner-private.pem"
+    public_key = tmp_path / "owner-public.pem"
+    password = b"all-state-deletion-test"
+    generate_keys(private_key, public_key, password)
+    adapter = tmp_path / "adapter"
+    adapter.mkdir()
+    (adapter / "adapter_model.safetensors").write_bytes(b"candidate adapter")
+
+    root = tmp_path / "registry"
+    manager = CheckpointManager(root, public_key)
+    version = manager.register(adapter, {"loss": 0.1}, "local-test-model")
+    payload = manager.approval_request(version)
+    stale_signature = sign(private_key, password, payload)
+    assert stale_signature
+
+    # Deleting active.json, the durable sequence and its marker together must
+    # not let initialization reset the counter while registered candidates exist.
+    for state_file in (
+        root / "active.json",
+        root / "approval-sequence.json",
+        root / ".approval-sequence.initialized",
+    ):
+        state_file.unlink(missing_ok=True)
+
+    with pytest.raises(RuntimeError, match="non-empty registry"):
+        CheckpointManager(root, public_key)
