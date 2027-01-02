@@ -1,3 +1,10 @@
+## 2027-01-02 — повторная серверная проверка объединённого Android PR #621
+
+- После merge PR #630 серверный main worktree `/mnt/data/automindai-main-d031-20270102` fast-forward обновлён до `020230cf08b15080fe346d17695f67103f0db662`; Git tree `05f73d8ce67b6ebf60cb3442f7cc8315d2e4ac3c` совпадает с GitHub.
+- На PR #621 branch после merge latest main: полный root pytest — 954 passed, 128 subtests; Android verified-build fixture — 7 passed; Training Engine — 100 passed; Speech Gateway — 14 passed; Ruff F, compileall, manifest и diff-check — passed.
+- В старом main snapshot root pytest тесты `test_android_verified_build_script` реально загружали 639 MB GGUF в fixture; PR #621 включает fake curl/sha256sum/unzip fixture и устраняет этот сетевой побочный эффект. Старые тестовые процессы остановлены после подтверждения причины; новый полный suite на исправленном PR branch прошёл.
+- PR #621 head `bb47868573b1ac90006c748b63c65ca22552ee78` обновлён merge-коммитом с main `020230c`; GitHub CI запущен заново, пока queued/in progress.
+
 ## 2027-01-02 — PR #623 и PR #630 merged в main
 
 - PR #623 merged: `32c0ea8a176b393566093b530c0694d68c54041c`; paper approval expiry остаётся исключительно в simulation/paper trading.
