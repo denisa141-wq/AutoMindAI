@@ -1,6 +1,6 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-02 после расширенного аудита (GitHub main e39106df9930). Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02 после merge PR #624; GitHub main `d0315901cd44964f3dbbb30933eed22cb636b7f9`. Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
@@ -20,7 +20,7 @@
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
 | AM-015 | API | Проверить REST, WebSocket, TLS, bearer auth и reconnect | P1 | Открыта | main / PR #570 | Unit/contract tests есть; live reverse proxy/auth pending |
 | AM-016 | Integration | Проверить Android ↔ Chat/Speech/Memory/Avatar/DevAgent contracts | P1 | Открыта | PR #570 | После deploy gateway services и device tests |
-| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #615 merged; #614/#616/#617 закрыты как дубли; GitHub и серверный main синхронизированы | main a432d50 | Qt + emulator instrumentation passed; AutoMindAI CI run 53334385746 ещё queued/in progress на момент обновления; повторно проверить |
+| AM-017 | GitHub | Поддерживать зелёный CI и синхронизировать main | P0 | PR #624 merged; main `d0315901`; отдельная серверная worktree синхронизирована по commit/tree SHA | main d0315901 | Manifest, 100 Training Engine tests, Ruff F, compileall и diff-check прошли; PR #621/#630 CI ещё выполняется |
 | AM-018 | Server | Сохранить незакоммиченные изменения и включить backup | P0 | На проверке | Termalin | Patch/archive/3 bundles сохранены; daily backup draft ожидает подтверждения |
 | AM-019 | Docs | Добавить PROJECT_STATE, TASKS и CHANGELOG в репозиторий | P1 | Готова | PR #571 merged | Документы добавлены в main commit e726a23; FILE_MANIFEST paths уже были актуальны |
 | AM-020 | Tests | Держать root Python suite зелёным | P0 | Готова локально на PR #577 | PR #577 | Root Python 895 passed, 2 warnings, 128 subtests; FILE_MANIFEST current; Android/Qt theme parity passed |
@@ -82,7 +82,7 @@
 | AM-017 | Backend | Развернуть Chat/Speech/Memory Gateway с persistent volumes, TLS и health checks | P1 | Сервисы на Termalin не запущены; Docker/Podman отсутствуют |
 | AM-018 | Voice | Реализовать настоящий waveform/token streaming и отмену JNI generation | P1 | Не реализовано; требует профилирования и тестов на устройстве |
 | AM-019 | DevAgent | Закрыть production sandbox, systemd least-privilege и Windows Service lifecycle | P1 | Unit/CI проходят, production deployment и privileged boundary не подтверждены |
-| AM-020 | Training | Слить Python static-analysis fixes после обязательного CI | P1 | PR #624; локально 100 tests, Ruff и compileall прошли |
+| AM-020 | Training | Поддерживать Python static-analysis и contract tests | P1 | Готово, PR #624 merged в `d0315901` |
 | AM-021 | Paper Trading | Проверить expiry risk approvals только в симуляции | P2 | PR #623; live trading не включать |
 
 
@@ -91,4 +91,6 @@
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
 | AM-022 | Speech Gateway | Развернуть воспроизводимый GPU/CPU deployment artifact для Speech Gateway | P1 | Не реализовано | server/speech_gateway | Сейчас только ручная venv-инструкция; нет Dockerfile/Compose/systemd unit. Нужен GPU host, pinned CUDA/PyTorch/Qwen dependencies и model-cache preparation |
-| AM-023 | Speech Gateway | Сделать FlashAttention 2 необязательным runtime optimization | P2 | Исправление подготовлено | PR #630 | 11 speech tests passed; CI pending |
+| AM-023 | Speech Gateway | Сделать FlashAttention 2 необязательным runtime optimization | P2 | Исправление подготовлено; AutoMindAI CI pending | PR #630 | 11 speech tests и Qt build passed; остальные checks queued/in progress |
+
+| AM-024 | Android APK | Проверить full offline APK с закреплённым Qwen GGUF | P0 | CI build in progress | PR #621 / workflow run #59 | Run #60 skipped не является заменой; дождаться результата полного bundled APK, проверить hash и signature |
