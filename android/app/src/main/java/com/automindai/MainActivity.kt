@@ -333,7 +333,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
         conversationHistory += settings.readConversationHistory()
-        qwen3TtsPlayback = Qwen3TtsPlayback(this)
         // Full offline-bundle APKs may carry the pinned GGUF. Validation/lite
         // APKs omit this 639 MiB asset and use the explicit Wi-Fi download action.
         // Do not turn an intentionally absent optional asset into a failed state.
