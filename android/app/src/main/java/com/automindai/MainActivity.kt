@@ -31,7 +31,6 @@ import com.automindai.DeviceFederationRuntime
 import com.automindai.ai.FailoverChatClient
 import com.automindai.ai.ConversationPrompt
 import com.automindai.ai.ConversationTurn
-import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
 import com.automindai.ai.LocalLoraAdapterStore
 import com.automindai.ai.QwenModelDownload
@@ -66,7 +65,8 @@ import org.json.JSONObject
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private val runtimeWorkloads = AndroidRuntimeWorkloadController()
-    private lateinit var embeddedModelManager: EmbeddedLocalModelManager
+    private val embeddedModelManager: EmbeddedLocalModelManager
+        get() = (application as AutoMindAIApplication).embeddedLocalModelManager
     private val ttsExecutor = Executors.newSingleThreadExecutor()
     private val speechCapture = AndroidPcmAudioRecorder()
     private val speechNetworkExecutor = Executors.newSingleThreadExecutor()
@@ -321,12 +321,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         settings = EncryptedAiSettings(this)
         conversationHistory += settings.readConversationHistory()
         qwen3TtsPlayback = Qwen3TtsPlayback(this)
-        val qwen3Model = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
-        val legacyQwen25Model = java.io.File(filesDir, "models/automindai.gguf")
-        val verifiedQwen3Model = qwen3Model.takeIf { QwenModelDownload.isInstalled(this) }
-        embeddedModelManager = EmbeddedLocalModelManager(
-            verifiedQwen3Model ?: legacyQwen25Model
-        ) { EmbeddedLlamaRuntime() }
         // The APK carries the pinned GGUF. Copy and hash it off the UI thread,
         // then switch the runtime to Qwen3 after the verified install is committed.
         if (!QwenModelDownload.isInstalled(this)) {
@@ -1750,8 +1744,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val localName = runCatching { settings.readLocalChatModel() }.getOrDefault("")
         val gatewayEndpoint = runCatching { settings.readChatGatewayUrl() }.getOrDefault("")
         val gatewayToken = runCatching { settings.readChatGatewayToken() }.getOrDefault("")
+        val localModelAvailable = embeddedModelManager.isLocalInferenceAvailable()
         if (!BackgroundVoiceProviderPolicy.hasConfiguredProvider(
-                cloudEndpoint, cloudName, cloudKey, localEndpoint, localName, gatewayEndpoint, gatewayToken
+                cloudEndpoint, cloudName, cloudKey, localEndpoint, localName, gatewayEndpoint, gatewayToken,
+                embeddedLocalModelAvailable = localModelAvailable
             )) {
             backgroundVoiceStartPending = false
             output.text = getString(R.string.main_activity_25)
@@ -2202,7 +2198,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         try {
             modelLifecycleExecutor.execute {
                 try {
-                    if (::embeddedModelManager.isInitialized) embeddedModelManager.unload()
+                    // Recheck because background voice may have started after the
+                    // Activity queued this memory-pressure cleanup.
+                    if (!BackgroundVoiceConversationService.isRunning(this)) {
+                        embeddedModelManager.unload()
+                    }
                 } finally {
                     modelUnloadScheduled.set(false)
                 }
@@ -2230,12 +2230,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     // immediately, without requiring an Activity/process restart.
                     val downloadedModel = java.io.File(filesDir, "models/qwen3-0.6b-q8_0.gguf")
                     val legacyModel = java.io.File(filesDir, "models/automindai.gguf")
-                    if (::embeddedModelManager.isInitialized) {
-                        val selectedModel = downloadedModel.takeIf {
-                            QwenModelDownload.isInstalled(applicationContext)
-                        } ?: legacyModel
-                        embeddedModelManager.updateModelFile(selectedModel)
-                    }
+                    val selectedModel = downloadedModel.takeIf {
+                        QwenModelDownload.isInstalled(applicationContext)
+                    } ?: legacyModel
+                    embeddedModelManager.updateModelFile(selectedModel)
                     val snapshot = QwenModelDownload.snapshot(applicationContext)
                     val error = getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE)
                         .getString(QwenModelDownload.KEY_ERROR, "неизвестна") ?: "неизвестна"
@@ -2318,7 +2316,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= TRIM_MEMORY_RUNNING_LOW && ::embeddedModelManager.isInitialized) {
+        // A running background voice session shares the same native model owner.
+        // Do not unload its runtime while the Activity is leaving the foreground.
+        if (level >= TRIM_MEMORY_RUNNING_LOW &&
+            !BackgroundVoiceConversationService.isRunning(this)) {
             scheduleModelUnload()
         }
         if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
@@ -2326,26 +2327,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onResume() {
         super.onResume()
-        if (::embeddedModelManager.isInitialized) {
-            modelLifecycleExecutor.execute {
-                // TrainingEngineActivity writes the verified pointer while this
-                // Activity is stopped. Re-read it off the UI thread and update
-                // the native runtime when the user returns to the chat.
-                val installed = LocalLoraAdapterStore(File(filesDir, "local-adapters")).readActive()
-                val applied = embeddedModelManager.updateAdapter(
-                    installed?.file,
-                    installed?.scale ?: 1.0f
+        modelLifecycleExecutor.execute {
+            // TrainingEngineActivity writes the verified pointer while this
+            // Activity is stopped. Re-read it off the UI thread and update
+            // the native runtime when the user returns to the chat.
+            val installed = LocalLoraAdapterStore(File(filesDir, "local-adapters")).readActive()
+            val applied = embeddedModelManager.updateAdapter(
+                installed?.file,
+                installed?.scale ?: 1.0f
+            )
+            if (!applied && installed != null) {
+                // updateAdapter owns rollback semantics: it restores the last
+                // known-good adapter, or falls back to the base model if needed.
+                // Do not clear the selection again here, because that would unload
+                // an adapter that the manager has just successfully restored.
+                android.util.Log.w(
+                    "AutoMindAI",
+                    "Native LoRA switch was rejected; the model manager completed rollback/fallback."
                 )
-                if (!applied && installed != null) {
-                    // updateAdapter owns rollback semantics: it restores the last
-                    // known-good adapter, or falls back to the base model if needed.
-                    // Do not clear the selection again here, because that would unload
-                    // an adapter that the manager has just successfully restored.
-                    android.util.Log.w(
-                        "AutoMindAI",
-                        "Native LoRA switch was rejected; the model manager completed rollback/fallback."
-                    )
-                }
             }
         }
     }
@@ -2377,8 +2376,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         tts = null
         runtimeWorkloads.close()
         pendingModelProfile.set(null)
-        if (::embeddedModelManager.isInitialized) {
-            runCatching { modelLifecycleExecutor.execute { embeddedModelManager.close() } }
+        // Keep the application-owned manager alive for a background voice service,
+        // but release resident weights when no service still needs the shared runtime.
+        runCatching {
+            modelLifecycleExecutor.execute {
+                if (!BackgroundVoiceConversationService.isRunning(this)) {
+                    embeddedModelManager.unload()
+                }
+            }
         }
         modelLifecycleExecutor.shutdown()
         localModelExecutor.shutdown()
