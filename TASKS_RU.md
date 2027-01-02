@@ -1,6 +1,6 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-02 после DevAgent validation (main 8bc289b). Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02 после расширенного аудита (GitHub main e39106df9930). Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
@@ -70,3 +70,17 @@
 - PR #614, #616 и #617 закрыты как дубли/замещённые PR #615.
 - Локальная независимая Gradle проверка: 274 Android unit tests, assembleDebug, lintDebug, CMake arm64-v8a/x86_64; emulator instrumentation для canonical PR #615 — success. Полный общий CI run 53334385746 на момент обновления ещё выполнялся/ожидал runner.
 - Открытая проверка: реальный Android GPU/Filament и визуальная симметрия глаз на физическом устройстве.
+
+
+## Аудит и незакрытые блокеры — 2027-01-02
+
+| ID | Направление | Задача | Приоритет | Статус / следующий шаг |
+|---|---|---|---|---|
+| AM-014 | Android | Завершить отмену Qwen3-TTS и ограничение очереди | P0 | В PR #621; ждать полный CI и merge |
+| AM-015 | Android | Поддерживать компактный APK без встроенной модели и full offline APK с GGUF | P0 | В PR #621; проверить оба варианта, hash и подпись |
+| AM-016 | Android | Проверить локальный чат, микрофон, STT/TTS, Filament 2D/3D на физическом устройстве | P0 | Заблокировано отсутствием adb/устройства на Termalin |
+| AM-017 | Backend | Развернуть Chat/Speech/Memory Gateway с persistent volumes, TLS и health checks | P1 | Сервисы на Termalin не запущены; Docker/Podman отсутствуют |
+| AM-018 | Voice | Реализовать настоящий waveform/token streaming и отмену JNI generation | P1 | Не реализовано; требует профилирования и тестов на устройстве |
+| AM-019 | DevAgent | Закрыть production sandbox, systemd least-privilege и Windows Service lifecycle | P1 | Unit/CI проходят, production deployment и privileged boundary не подтверждены |
+| AM-020 | Training | Слить Python static-analysis fixes после обязательного CI | P1 | PR #624; локально 100 tests, Ruff и compileall прошли |
+| AM-021 | Paper Trading | Проверить expiry risk approvals только в симуляции | P2 | PR #623; live trading не включать |

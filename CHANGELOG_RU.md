@@ -1,5 +1,16 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — расширенный аудит и синхронизация проекта
+
+- PR #622 (DevAgent validation/sandbox documentation) merged в main: `e39106df99301782645bac003f4df503c8bc1432`. Серверная worktree синхронизирована с GitHub main; Git tree SHA совпадает, manifest проверен.
+- PR #621 консолидирует TTS cancellation/backpressure, локализованные fallback status, optional Qwen GGUF asset path и обновлённые source-contract tests. CI ожидает завершения; PR пока не объявляется проверенным или merged.
+- PR #623: expiry для paper risk approvals; live order execution не добавлен. PR #624: Python static-analysis fixes. Оба PR ожидают обязательные CI checks.
+- Combined Python suite: 949 passed, 2 warnings, 128 subtests. Android JUnit: 27 passed; assembleDebug и lintDebug successful; lint: 44 warnings, 0 errors.
+- Debug APK validation: 35,243,590 bytes, arm64-v8a + x86_64, zipalign и v2 signature verified; SHA-256 `ef122c256f4ce15dc73908946dd4dca8379d4d1e85ab4e221f2fe51706d79e21`. Debug-only, без встроенного GGUF, не проверен на физическом устройстве.
+- Embedded DevAgent CTest: 31 tests, 0 failures, 2 skipped. Standalone DevAgent GitHub main CI Linux/Windows successful; устаревшая локальная standalone копия сохранена без принудительного push.
+- Chat/Speech/Memory Gateway live deployment не подтверждён: сервисы не запущены на Termalin. Физический Android E2E остаётся блокером.
+- PR #619, #625 и #626 закрыты как superseded; #627 и #628 закрыты как дубли PR #621.
+
 ## 2027-01-02 — DevAgent: повторная сборка и проверка изоляции
 
 - Проверен актуальный embedded `main` `8bc289b75aa372b07212275d0246d29554f9b91a`; исходная рабочая копия оставлена без изменений.

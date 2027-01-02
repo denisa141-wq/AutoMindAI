@@ -1,19 +1,28 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после проверки DevAgent; актуальная проверенная GitHub main — `8bc289b75aa372b07212275d0246d29554f9b91a`.
+Обновлено: 2027-01-02 после расширенного аудита. Актуальная GitHub main: `e39106df99301782645bac003f4df503c8bc1432`.
 
 ## Актуальное состояние — 2027-01-02
 
-- Актуальная GitHub main: `8bc289b75aa372b07212275d0246d29554f9b91a` (после PR #615 и последующих avatar/Android изменений). Termalin checkout `/mnt/data/AutoMindAI` fast-forward-синхронизирован с этим SHA; чистая основная worktree не изменялась.
-- PR #615 merged: единая детерминированная ambient gaze policy для Android 2D Canvas и 3D Filament MHR; явный gaze имеет приоритет; первый пакет activity idle корректно запускает 3D timer.
-- Дубли закрыты как superseded: PR #614 (CI signing fallback), #616 и #617 (дубли avatar gaze).
-- Android emulator instrumentation для PR #615: success. Qt build: Ubuntu и Windows success. Основной AutoMindAI CI run 53334385746 на момент обновления не завершён: Android Rust preview job in progress, несколько jobs в очереди; повторно проверить после завершения.
-- Независимая чистая локальная Gradle-проверка эквивалентной реализации: Kotlin/Java compile, 274 Android unit tests (0 failures), assembleDebug, CMake arm64-v8a и x86_64, lintDebug — успешно. Debug APK: 35,243,734 bytes; SHA-256 67feeb67a20eff040d30a37f995d87b4cd443a278578f4622c22f23e8b9edf1c; zipalign и APK Signature Scheme v2 verified. Это validation debug APK, не release; версия 0.4.1+be1cd201ebd2, versionCode 1754.
-- Avatar contract suite в восстановленной ветке: 17/17 passed. FILE_MANIFEST current и git diff --check passed.
-- Полный root pytest на независимой восстановленной ветке: 943 passed, 128 subtests passed, 7 failures в legacy source-contract tests разных Android/build/memory подсистем вне avatar gaze. Их не скрывать и исправлять отдельно, не подменяя runtime-код ради устаревших текстовых assertions.
-- Android APK workflow теперь допускает validation-only debug build без AUTOMINDAI_ANDROID_SIGNING_JSON; public Release остаётся отключён без стабильного signer. Debug signer не публикуется как production APK.
-- Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
-- Чистый серверный main worktree: /tmp/automindai-current-main-build; исходные параллельные PR worktree сохранены без переключения/удаления. Bundle резервной копии refs: /mnt/data/automindai-backups/pre-pr615-sync-20270102.bundle, SHA-256 4483b5c882a0bfb2fbfc6a014306edf43f575be9cf9802d7c8d769ab0307b393.
+- PR #622 merged в main коммитом `e39106df99301782645bac003f4df503c8bc1432`. Серверная синхронизированная worktree `/mnt/data/automindai-server-sync-20270102` имеет тот же Git tree SHA `16da750d8f4a220ec53374039fcd18e80f67f8e5`; `FILE_MANIFEST.txt` проверен.
+- PR #621 открыт, head `e94d95f9ea43159865085dbf056b3c4494854a1d`, base main, mergeable. Включает отмену устаревших Qwen3-TTS запросов, bounded queue, отмену активных HTTP calls, локализованные сообщения fallback, необязательный GGUF asset path и regression tests. GitHub CI ещё ожидает runners; не считать проверки пройденными до завершения.
+- PR #623 открыт, head `6df0084`, base main. Добавляет срок действия одобрения paper orders и отклоняет просроченную симуляцию. На последней проверке 2 CI checks прошли, остальные ожидали runner. Только Paper Trading; live execution не добавлен.
+- PR #624 открыт, head `753d991`, base main. Исправляет Python static-analysis findings. Локально: Training Engine tests 100 passed, Ruff F checks на 298 first-party Python files — без замечаний, compileall — успешно; GitHub CI ещё выполняется.
+- PR #622 — документация DevAgent — уже merged. PR #619, #625 и #626 закрыты без merge; их тестовые и Android изменения были консолидированы в PR #621. PR #627 и #628 закрыты как дубли PR #621.
+- Объединённая проверка Python contracts для предложенных Android/build/memory исправлений: 949 passed, 2 warnings, 128 subtests passed. Android: 27 unit tests passed; `assembleDebug` и `lintDebug` завершились успешно. Последний локальный lint: 44 warnings, 0 errors.
+- Debug APK validation: 35,243,590 bytes, ABI arm64-v8a и x86_64, APK Signature Scheme v2 и zipalign проверены. SHA-256 `ef122c256f4ce15dc73908946dd4dca8379d4d1e85ab4e221f2fe51706d79e21`. Это debug APK без встроенного GGUF, подписан debug key; это не production release и не подтверждение работы на физическом телефоне.
+- Embedded DevAgent CTest: 31/31 тестов завершились без failure; 2 теста были пропущены средой. Standalone DevAgent GitHub main `c1c75e6516046f865b2cd1c94b178012dda8708d`: Linux и Windows CI успешны. Отдельная серверная копия standalone DevAgent отстаёт/расходится с GitHub; три локальных коммита сохранены, но не отправлялись, поскольку GitHub main уже содержит более новые изменения, а серверный Git fetch заблокирован отсутствующими credentials. Не перезаписывать эту копию вслепую.
+- Chat/Speech/Memory Gateway на проверенном Termalin не запущены; Docker/Podman отсутствуют, сервисные порты не слушают. Production deployment, persistent storage, TLS, backups и live inference не подтверждены.
+- Физическая проверка Android (GPU/Filament, микрофон, локальный STT/TTS, cold start, process death, screen-off, thermal throttling) заблокирована: на Termalin нет adb и KVM. Эмуляторные и unit tests не заменяют этот этап.
+- Автомобильная диагностика в текущем этапе не разрабатывается.
+
+## Приоритеты
+1. Дождаться полного CI PR #621, исправить возможные ошибки и слить; затем синхронизировать серверную основную worktree с GitHub main.
+2. Завершить CI и слить PR #623 и #624 после зелёных обязательных checks.
+3. Собрать full offline APK с закреплённым Qwen3 GGUF, проверить payload/hash/signature и предоставить артефакт; отдельно сохранить компактный APK с загрузкой модели по Wi-Fi.
+4. Провести физический Android E2E для локального чата, STT/TTS и 2D/3D аватаров.
+5. Развернуть Chat/Speech/Memory Gateway с persistent storage, TLS, health checks и backup/restore.
+6. Закрыть DevAgent production sandbox/systemd/least-privilege gates; затем продолжить token streaming и cancellation для JNI inference.
 
 ## Историческое интеграционное состояние — 2027-01-02
 
