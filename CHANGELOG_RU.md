@@ -1,3 +1,11 @@
+## 2027-01-02 — PR #624 merged и серверная синхронизация
+
+- PR #624 (Python static-analysis fixes) merged в GitHub main: `d0315901cd44964f3dbbb30933eed22cb636b7f9`; tree SHA `2c7f9665bff42704893d8f249ece5378cd5befbd`.
+- На текущем Termalin host создана отдельная worktree `/mnt/data/automindai-main-d031-20270102`; commit и tree SHA совпадают с GitHub main. Активная worktree paper-trading PR #623 не переключалась и не изменялась.
+- Проверки на сервере: Training Engine 100 passed; Ruff F checks passed; compileall passed; `git diff --check` passed; FILE_MANIFEST current.
+- Полный root pytest сначала завершился collection errors из-за отсутствующего PYTHONPATH; повторный запуск с `PYTHONPATH=$PWD` выполняется в background job. Не объявлять root suite зелёным до получения итогового exit code.
+- Новый Termalin host доступен, но это свежая Ubuntu 22.04 среда без Docker/Podman, NVIDIA runtime и активных Chat/Speech/Memory services. Production deployment не подтверждён.
+
 # AutoMindAI — журнал изменений
 
 ## 2027-01-02 — Speech Gateway: optional FlashAttention fallback
