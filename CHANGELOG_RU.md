@@ -182,3 +182,9 @@
 - APK и BUILD-INFO сохранены в постоянном хранилище /mnt/workspace/AutoMindAI-builds/2027-01-02/.
 - Root Python suite: 949 passed, 128 subtests; 57 focused Android/CI contracts passed. FILE_MANIFEST current.
 - GitHub checks: Linux ASan/UBSan, Linux CMake, Windows Win32, PostgreSQL, Python Gateway and DevAgent passed; Android debug build, Windows x64 and Qt Linux/Windows ещё in progress на момент проверки.
+
+## 2027-01-02 — текущие PR
+
+- PR #618 открыт для smoothstep blink easing; head d419a7f. Локально Android unit tests 276/276 и lint 0 errors / 49 warnings; GitHub checks ожидают завершения.
+- PR #619 открыт для 7 устаревших source-contract fixes и обновления проектных документов; head a1e7791. Root Python 949 passed, 128 subtests; focused contracts 57 passed; GitHub checks queued.
+- PR #616 закрыт как superseded PR #615; PR #614 и #617 также закрыты как superseded. Ветка и история сохранены.

@@ -6,13 +6,13 @@
 
 - GitHub main и серверный main синхронизированы на commit 81c3c7eab4b20677e8ada97ddbec827df6ec67ac; код PR #615 находится в ancestor a432d50ba4f58a900db6ae4ab5da83b758249a90.
 - PR #615 merged: единая детерминированная ambient gaze policy для Android 2D Canvas и 3D Filament MHR; явный gaze имеет приоритет; первый пакет activity idle корректно запускает 3D timer. Последующие main commits 81c3c7e обновили только проектную документацию.
-- Дубли закрыты как superseded: PR #614 (CI signing fallback), #616 и #617 (дубли avatar gaze).
+- PR #614 и #616/#617 закрыты как superseded. Дополнительные открытые PR: #618 (smoothstep blink easing) и #619 (refresh устаревших Python source contracts); оба ожидают GitHub checks.
 - Android emulator instrumentation для PR #615: success. Qt build: Ubuntu и Windows success. Основной AutoMindAI CI run 53334385746 ранее был в очереди; проверить актуальные статусы после фиксации test contracts.
 - Чистая сборка точного main 81c3c7e: Gradle clean + --no-build-cache + verifyDebugApkBuild — BUILD SUCCESSFUL; Android unit tests 276 passed, 0 failures/errors/skipped; CMake arm64-v8a и x86_64; lint passed (0 errors, 49 warnings). APK 647,439,530 bytes; SHA-256 9b707e07c7479397ca9ec33344f2d6835a0dce7eac07d59dad79bac52c8a3952; zipalign, APK v2 signature, manifest identity и bundled Qwen3 model hash verified. Persistent copy: /mnt/workspace/AutoMindAI-builds/2027-01-02/AutoMindAI-0.4.1+81c3c7eab4b2-1758.apk. Version 0.4.1+81c3c7eab4b2, versionCode 1758. Signer — Android Debug certificate, не production release.
 - Avatar contract suite: 17/17 passed. Полный root suite: 949 passed + 128 subtests; FILE_MANIFEST current и git diff --check passed.
 - Полный root pytest на точном main после обновления устаревших source contracts: 949 passed, 128 subtests passed. Исправлены 7 legacy contract assertions для текущего Android/build/memory source; runtime-код не менялся ради тестов.
 - Android APK workflow допускает validation-only debug build без AUTOMINDAI_ANDROID_SIGNING_JSON; public Release остаётся отключён без стабильного signer. Локальный debug APK не публикуется как production APK.
-- Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
+- PR #618 (head d419a7f) добавляет smoothstep blink easing; локально 276 Android tests и lint прошли, GitHub checks pending. Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
 - Чистый серверный main worktree: /tmp/automindai-main-build-81c3; исходные параллельные PR worktree сохранены без переключения/удаления. Bundle резервной копии refs: /mnt/data/automindai-backups/pre-pr615-sync-20270102.bundle, SHA-256 4483b5c882a0bfb2fbfc6a014306edf43f575be9cf9802d7c8d769ab0307b393.
 
 ## Историческое интеграционное состояние — 2027-01-02
