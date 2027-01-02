@@ -83,10 +83,21 @@ fi
 """,
         encoding="utf-8",
     )
-    for tool in ("apksigner", "zipalign"):
-        (build_tools / tool).write_text(
-            "#!/usr/bin/env bash\nset -euo pipefail\nexit 0\n", encoding="utf-8"
-        )
+    (build_tools / "apksigner").write_text(
+        """#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == verify ]]; then
+  printf 'V2 Signer: certificate SHA-256 digest: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n'
+  exit 0
+fi
+echo 'unexpected fake apksigner arguments' "$@" >&2
+exit 2
+""",
+        encoding="utf-8",
+    )
+    (build_tools / "zipalign").write_text(
+        "#!/usr/bin/env bash\nset -euo pipefail\nexit 0\n", encoding="utf-8"
+    )
     for tool in (build_tools / "aapt", build_tools / "apksigner", build_tools / "zipalign"):
         tool.chmod(0o755)
 
@@ -129,11 +140,66 @@ printf '{"version":1,"runs":[]}' > "$REPO_ROOT/android/app/build/reports/lint-re
     gradlew.write_text(gradlew_content, encoding="utf-8")
     gradlew.chmod(0o755)
 
+    # The verified builder normally downloads a 639 MB pinned GGUF. These
+    # tests exercise the shell orchestration, not the upstream model payload,
+    # so fake the external asset utilities and keep the suite fully offline.
+    command_fakes = tmp_path / "command-fakes"
+    command_fakes.mkdir()
+    real_stat = shutil.which("stat")
+    real_sha256sum = shutil.which("sha256sum")
+    if not real_stat or not real_sha256sum:
+        raise RuntimeError("stat and sha256sum are required by the verified builder tests")
+
+    (command_fakes / "curl").write_text(
+        "#!/usr/bin/env bash\nset -euo pipefail\n"
+        "while (($#)); do if [[ $1 == --output ]]; then out=$2; shift 2; else shift; fi; done\n"
+        "[[ -n ${out:-} ]]\nprintf 'fixture model\\n' > \"$out\"\n",
+        encoding="utf-8",
+    )
+    (command_fakes / "stat").write_text(
+        "#!/usr/bin/env bash\nset -euo pipefail\n"
+        "if [[ $1 == -c && $2 == %s && $3 == *qwen3-0.6b-q8_0.gguf ]]; then "
+        "printf '639446688\\n'; exit 0; fi\n"
+        f'exec "{real_stat}" "$@"\n',
+        encoding="utf-8",
+    )
+    (command_fakes / "sha256sum").write_text(
+        f"""#!/usr/bin/env bash
+set -euo pipefail
+if [[ $# -eq 1 && $1 == *qwen3-0.6b-q8_0.gguf ]]; then
+  printf '9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  %s\\n' "$1"
+  exit 0
+fi
+if [[ $# -eq 0 ]]; then
+  cat >/dev/null
+  printf '9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  -\\n'
+  exit 0
+fi
+exec "{real_sha256sum}" "$@"
+""",
+        encoding="utf-8",
+    )
+    (command_fakes / "unzip").write_text(
+        """#!/usr/bin/env bash
+set -euo pipefail
+if [[ $1 == -p ]]; then printf 'fixture model\\n'; exit 0; fi
+if [[ $1 == -l ]]; then
+  printf 'Archive: %s\\nLength Date Time Name\\n639446688 2027-01-02 00:00 assets/models/qwen3-0.6b-q8_0.gguf\\n' "$2"
+  exit 0
+fi
+echo 'unexpected fake unzip arguments' "$@" >&2
+exit 2
+""",
+        encoding="utf-8",
+    )
+    for tool in (command_fakes / "curl", command_fakes / "stat", command_fakes / "sha256sum", command_fakes / "unzip"):
+        tool.chmod(0o755)
+
     env = {
         "ANDROID_HOME": sdk,
         "ANDROID_SDK_ROOT": sdk,
         "AUTOMINDAI_ARTIFACT_REGISTRY_DIR": tmp_path / "registry",
-        "PATH": os.environ.get("PATH", ""),
+        "PATH": os.pathsep.join((str(command_fakes), os.environ.get("PATH", ""))),
         "HOME": tmp_path / "home",
         "APK_BUILD_MARKER": "first",
         "ADVANCE_MAIN_REPO": "",
