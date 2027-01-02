@@ -9,7 +9,7 @@
 ## 2027-01-02 — Device Gateway sequence overflow hardening
 
 - Audit PR #631/#632/#633 found that message `sequence` accepted arbitrary positive Python integers, while SQLite INTEGER and Android/Kotlin Long are signed 64-bit. A value above `2^63-1` could raise `OverflowError` during durable reservation or be unrepresentable on Android.
-- PR #639 current head `59281ab64851ffa73b975107ea2eb3467432f30b` merges the latest PR #633 handshake fixes and adds explicit JSON Schema maximum `9223372036854775807` to message and session sequence fields. Android decoding now rejects JSON numeric values outside signed 64-bit instead of allowing `getLong/optLong` coercion; C++ and Kotlin overflow regressions were added.
+- PR #639 current head `bc8ca517725d2e0180b042f434be99c3cae2db8d` merges the latest PR #633 handshake fixes, cleans up two contract fixtures and adds explicit JSON Schema maximum `9223372036854775807` to message and session sequence fields. Android decoding now rejects JSON numeric values outside signed 64-bit instead of allowing `getLong/optLong` coercion; C++ and Kotlin overflow regressions were added.
 - Device Gateway Python tests: 45 passed + 5 subtests; targeted CTest: 5/5; full root Python suite: 986 passed, 1 warning, 133 subtests. Ruff, compileall, FILE_MANIFEST and `git diff --check` passed. Android JUnit and GitHub CI for PR #639 remain pending; merge is gated on the stacked PR chain.
 
 ## 2027-01-02 — full offline APK artifact upload added and hardened
