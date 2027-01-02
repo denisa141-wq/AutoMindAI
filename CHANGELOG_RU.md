@@ -195,3 +195,10 @@
 - Server clone remains at local main 7e2f036 (3 commits ahead of cached origin/main faebcac); CMake Debug build with GCC 11.4/CMake 3.22.1 succeeded and CTest 26/26 passed.
 - Compared local commits with GitHub main: remote RuntimeSupervisor enqueue idempotency is stronger because it also compares not_before timestamp; remote main already contains unique_temp_path test isolation. Local 805e75e/8b3c0ef/7e2f036 changes are superseded or weaker and were not pushed.
 - Created backup branch backup/devagent-server-main-7e2f036-20270102. Server git fetch is blocked by missing HTTPS credentials; SSH host key verification is unavailable. No destructive reset or force-push performed.
+
+## 2027-01-02 — аудит DevAgent server/GitHub sync
+
+- GitHub DevAgent main: c1c75e6516046f865b2cd1c94b178012dda8708d; Ubuntu and Windows CI passed; open PRs: 0.
+- Server clone remains at local main 7e2f036 (3 commits ahead of cached origin/main faebcac); CMake Debug build with GCC 11.4/CMake 3.22.1 succeeded and CTest 26/26 passed.
+- Compared local commits with GitHub main: remote RuntimeSupervisor enqueue idempotency is stronger because it also compares not_before timestamp; remote main already contains unique_temp_path test isolation. Local 805e75e/8b3c0ef/7e2f036 changes are superseded or weaker and were not pushed.
+- Created backup branch backup/devagent-server-main-7e2f036-20270102. Server git fetch is blocked by missing HTTPS credentials; SSH host key verification is unavailable. No destructive reset or force-push performed.
