@@ -196,7 +196,6 @@ android/app/src/main/java/com/automindai/ChatSocketClient.kt
 android/app/src/main/java/com/automindai/ConversationMoodAnalyzer.kt
 android/app/src/main/java/com/automindai/DevAgentActivity.kt
 android/app/src/main/java/com/automindai/DeviceFederationClient.kt
-android/app/src/main/java/com/automindai/DevAgentActivity.kt
 android/app/src/main/java/com/automindai/DeviceFederationEventBus.kt
 android/app/src/main/java/com/automindai/DeviceFederationProtocol.kt
 android/app/src/main/java/com/automindai/DeviceFederationRuntime.kt
@@ -207,7 +206,6 @@ android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage17-async-statu
 android/app/src/main/java/com/automindai/MainActivity.kt.pre-stage18-qwen-presentation.bak
 android/app/src/main/java/com/automindai/MicrophoneReleaseBarrier.kt
 android/app/src/main/java/com/automindai/MicrophoneReleaseGate.kt
-android/app/src/main/java/com/automindai/RussianTextVisemeMapper.kt
 android/app/src/main/java/com/automindai/RussianTextVisemeMapper.kt
 android/app/src/main/java/com/automindai/SpeechText.java
 android/app/src/main/java/com/automindai/VoiceOutput.java
@@ -291,7 +289,6 @@ android/app/src/test/java/com/automindai/DeviceFederationReconnectPolicyTest.kt
 android/app/src/test/java/com/automindai/LocalGatewayDiscoveryTest.kt
 android/app/src/test/java/com/automindai/MicrophoneReleaseBarrierTest.kt
 android/app/src/test/java/com/automindai/MicrophoneReleaseGateTest.kt
-android/app/src/test/java/com/automindai/RussianTextVisemeMapperTest.kt
 android/app/src/test/java/com/automindai/RussianTextVisemeMapperTest.kt
 android/app/src/test/java/com/automindai/SpeechTextTest.java
 android/app/src/test/java/com/automindai/ai/AndroidLocalModelPolicyTest.kt
