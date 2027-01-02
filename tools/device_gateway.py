@@ -324,6 +324,7 @@ async def handle_device_socket(websocket, verifier: DeviceTokenVerifier | None,
             "protocol": PROTOCOL_VERSION,
             "session_id": session_id,
             "device_id": principal.device_id,
+            "gateway_node_id": hub.node_id,
             "next_sequence": await hub.next_sequence(principal.device_id),
         })
         while True:
