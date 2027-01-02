@@ -32,6 +32,7 @@ internal enum class AndroidModuleEntryPoint {
     DEVICE_NETWORK,
     PHONE_STORAGE,
     TRAINING_ENGINE,
+    DEV_AGENT,
     SETTINGS,
     INFORMATION
 }
@@ -128,6 +129,13 @@ internal object AndroidModuleRegistry {
             description = "Рабочие процессы калибровки и проверки изменений требуют реализации.",
             state = AndroidModuleState.PLANNED,
             entryPoint = AndroidModuleEntryPoint.INFORMATION
+        ),
+        AndroidModule(
+            id = "devagent",
+            title = "DevAgent",
+            description = "Мониторинг статуса, возможностей, предложений знаний и результатов проверки подключённых агентов. Команды и выполнение кода с телефона не разрешены.",
+            state = AndroidModuleState.PARTIAL,
+            entryPoint = AndroidModuleEntryPoint.DEV_AGENT
         ),
         AndroidModule(
             id = "learning",
