@@ -94,7 +94,7 @@ grep -F "$FULL_REVISION" "$MANIFEST_DUMP" >/dev/null || {
 # Inspect the actual APK payload, not just the build input directory.
 EMBEDDED_MODEL_CHECK="$(unzip -p "$SOURCE_APK" "assets/models/$MODEL_FILE" | sha256sum)"
 EMBEDDED_MODEL_SHA256="$(awk '{print $1}' <<< "$EMBEDDED_MODEL_CHECK")"
-EMBEDDED_MODEL_BYTES="$(unzip -l "$SOURCE_APK" "assets/models/$MODEL_FILE" | awk 'END {print $1}')"
+EMBEDDED_MODEL_BYTES="$(unzip -l "$SOURCE_APK" "assets/models/$MODEL_FILE" | awk -v name="assets/models/$MODEL_FILE" '$4 == name {print $1}')"
 [[ "$EMBEDDED_MODEL_BYTES" == "$MODEL_BYTES" && "$EMBEDDED_MODEL_SHA256" == "$MODEL_SHA256" ]] || {
   echo "ERROR: APK does not contain the exact pinned Qwen GGUF payload." >&2
   echo "Embedded size: $EMBEDDED_MODEL_BYTES; SHA-256: $EMBEDDED_MODEL_SHA256" >&2
