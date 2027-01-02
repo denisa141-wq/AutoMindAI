@@ -6,10 +6,10 @@
 
 ## 2027-01-02 — full offline APK artifact upload added and hardened
 
-- В PR #621 head `2c79f07` workflow использует `actions/upload-artifact@v7` после проверки APK identity, signature, zipalign и встроенной Qwen GGUF.
+- В PR #621 head `55cd0d5` workflow использует `actions/upload-artifact@v7` после проверки APK identity, signature, zipalign и встроенной Qwen GGUF.
 - В один flat artifact `AutoMindAI-Android-offline-${github.sha}` включаются `app-debug.apk`, `AutoMindAI-offline-apk-build-info.txt` и `AutoMindAI-offline-apk.sha256`; metadata содержит source revision, package/version, APK/model byte sizes и hashes, а также явно указывает Debug certificate (not release-signed).
 - Retention 14 дней, compression-level 0, `if-no-files-found: error`. Artifact upload не выполняется до успешного прохождения всех проверок.
-- Regression contract tests: 9/9 passed; расширенный Android/build workflow subset 16/16 passed; exact-head root pytest 955 passed, 128 subtests; YAML parse, FILE_MANIFEST и git diff --check passed. Full-bundle run #76 (`53360999312`) на текущем head pending; файл пока не объявляется доступным для скачивания.
+- Exact-head root pytest 954 passed / 128 subtests; focused voice/APK/model-bundle contracts 15 passed; Android JUnit 283 passed; YAML parse, FILE_MANIFEST и git diff --check passed. Full-bundle run #81 (`53362072446`) на текущем head pending; файл пока не объявляется доступным для скачивания.
 
 ## 2027-01-02 — локальная Android сборка текущего GitHub head
 
