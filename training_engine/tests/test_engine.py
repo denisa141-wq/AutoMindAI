@@ -784,7 +784,7 @@ def test_splitter_handles_thousands_of_duplicate_prompts_without_recursive_find(
 
 def test_dataset_listing_uses_manifest_type_not_filename(tmp_path, monkeypatch):
     import training_engine.gateway.app as gateway
-    path = DPOBuilder(tmp_path).build(
+    DPOBuilder(tmp_path).build(
         [{"prompt": "synthetic DPO prompt", "chosen": "preferred", "rejected": "rejected"}],
         "preferences.jsonl", classification="synthetic", source="automindai_synthetic_dpo_factory",
     )
