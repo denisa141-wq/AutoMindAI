@@ -6,7 +6,7 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 GUARD="$ROOT/tools/verify_android_main_revision.sh"
-[[ -x "$GUARD" ]] || { echo "ERROR: missing Android main-revision guard: $GUARD" >&2; exit 2; }
+[[ -f "$GUARD" ]] || { echo "ERROR: missing Android main-revision guard: $GUARD" >&2; exit 2; }
 
 # The guard fetches origin/main before checking HEAD, branch, expected SHA and cleanliness.
 FULL_REVISION="$(bash "$GUARD")"
