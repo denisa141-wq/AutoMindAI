@@ -23,6 +23,7 @@ public final class VoiceOutput {
         default void onUtteranceStarted(UtteranceStart utterance) {}
         /** Called only when Android TTS reports that audio playback actually starts. */
         default void onPlaybackStarted(long requestId) {}
+        default void onOfflineVoiceChanged(boolean available, String description) {}
         default void onError(String message) {}
     }
 
@@ -58,6 +59,8 @@ public final class VoiceOutput {
     private final ConcurrentHashMap<String, RequestState> parts = new ConcurrentHashMap<>();
     private final Listener listener;
     private volatile TextToSpeech engine;
+    private volatile boolean offlineVoiceReady;
+    private volatile String offlineVoiceDescription = "Офлайн-голос не проверен";
     private volatile boolean closed;
 
     public VoiceOutput() { this(null); }
@@ -66,7 +69,11 @@ public final class VoiceOutput {
         this.listener = listener == null ? new Listener() {} : listener;
     }
 
-    /** Install callbacks, choose the best available offline Russian voice and set the speech rate. */
+    public boolean isOfflineVoiceReady() { return offlineVoiceReady; }
+
+    public String offlineVoiceDescription() { return offlineVoiceDescription; }
+
+    /** Install callbacks and require an installed, non-network Russian voice. */
     public void prepare(TextToSpeech tts) {
         if (tts == null) throw new IllegalArgumentException("TextToSpeech engine is required");
         runOnMain(() -> {
@@ -111,10 +118,22 @@ public final class VoiceOutput {
                         if (best == null || voice.getQuality() > best.getQuality()) best = voice;
                     }
                 }
-                if (best != null) tts.setVoice(best);
+                if (best == null) {
+                    offlineVoiceReady = false;
+                    offlineVoiceDescription = "Не найден установленный офлайн-голос русского языка. Установите русский голос в настройках Android → Синтез речи.";
+                    listener.onOfflineVoiceChanged(false, offlineVoiceDescription);
+                    return;
+                }
+                tts.setVoice(best);
                 tts.setSpeechRate(DEFAULT_SPEECH_RATE);
+                offlineVoiceReady = true;
+                offlineVoiceDescription = "Офлайн-голос готов: " + best.getName();
+                listener.onOfflineVoiceChanged(true, offlineVoiceDescription);
             } catch (RuntimeException error) {
-                listener.onError("Не удалось настроить голос TTS: " + safeMessage(error));
+                offlineVoiceReady = false;
+                offlineVoiceDescription = "Не удалось настроить офлайн-голос: " + safeMessage(error);
+                listener.onOfflineVoiceChanged(false, offlineVoiceDescription);
+                listener.onError(offlineVoiceDescription);
             }
         });
     }
@@ -130,7 +149,12 @@ public final class VoiceOutput {
         if (closed || generation != generations.get()) return;
         TextToSpeech tts = engine;
         if (tts == null) {
-            dispatchCurrent(generation, () -> listener.onError("Синтез речи ещё не готов"));
+            dispatchCurrent(generation, () -> listener.onError("Локальный Android TTS ещё не готов."));
+            return;
+        }
+        if (!offlineVoiceReady) {
+            String reason = offlineVoiceDescription;
+            dispatchCurrent(generation, () -> listener.onError(reason));
             return;
         }
         // Invalidate and stop the previous queue before registering this request's chunks.
@@ -201,6 +225,8 @@ public final class VoiceOutput {
                 try { tts.setOnUtteranceProgressListener(null); } catch (RuntimeException ignored) { }
             }
             engine = null;
+            offlineVoiceReady = false;
+            offlineVoiceDescription = "Офлайн-голос не активен";
             clearRequests();
         });
     }

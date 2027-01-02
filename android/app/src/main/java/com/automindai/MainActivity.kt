@@ -112,6 +112,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var runtimeMonitor: AndroidRuntimeMonitor
     private lateinit var diagnostics: TextView
     private lateinit var emotionStatus: TextView
+    private var localModelStatusView: TextView? = null
+    private var offlineVoiceStatusView: TextView? = null
     private var avatarPortraitView: AvatarPortraitView? = null
     private var mhrAvatar3DView: MhrAvatar3DView? = null
     private var avatarModeButton: Button? = null
@@ -292,6 +294,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
 
+        override fun onOfflineVoiceChanged(available: Boolean, description: String) {
+            mainHandler.post {
+                offlineVoiceStatusView?.text = description
+            }
+        }
+
         override fun onSpeakingChanged(speaking: Boolean) {
             if (speaking) {
                 voiceConversationAwaitingReply = true
@@ -303,9 +311,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         override fun onError(message: String) {
             mainHandler.post {
-                if (::output.isInitialized) output.text = message
-                // Some TTS failures (engine not ready or invalid input) do not
-                // emit onSpeakingChanged(false). Always release the voice turn.
+                // Keep a successfully generated local answer visible. Audio failure
+                // is shown beside the avatar instead of replacing the chat response.
+                offlineVoiceStatusView?.text = "Офлайн-озвучивание: $message"
+                // Some TTS failures do not emit onSpeakingChanged(false).
                 finishAssistantSpeechTurn()
             }
         }
@@ -751,13 +760,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         assistant.addView(emotionStatus)
 
         val status = card(root, 16)
-        label(status, "СТАТУС СИСТЕМЫ", 18f, white, true)
+        label(status, "СТАТУС ЛОКАЛЬНОЙ СИСТЕМЫ", 18f, white, true)
         label(status, "● Android runtime доступен", 13f, green)
-        label(status, "● Faster-Whisper: состояние не подключено", 12f, muted)
-        label(status, "● Qwen3-TTS 1.7B: состояние не подключено", 12f, muted)
-        label(status, "● Облачный / локальный LLM: проверка при запросе", 12f, muted)
-        label(status, "● PostgreSQL + Qdrant: состояние не подключено", 12f, muted)
-        label(status, "● Оркестратор C++: Android native bridge", 12f, muted)
+        localModelStatusView = TextView(this).apply {
+            text = "Локальная Qwen3 0.6B: проверяю установку…"
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(0, 3, 0, 7)
+        }
+        status.addView(localModelStatusView)
+        offlineVoiceStatusView = TextView(this).apply {
+            text = "Офлайн-голос Android: проверяю русский голос…"
+            textSize = 12f
+            setTextColor(muted)
+            setPadding(0, 3, 0, 7)
+        }
+        status.addView(offlineVoiceStatusView)
+        label(status, "Чат и память SQLite работают локально. Интернет, серверный LLM, Faster-Whisper и Qwen3-TTS Gateway для обычного диалога не требуются.", 12f, muted)
 
         val task = card(root, 16)
         label(task, "ТЕКУЩАЯ ЗАДАЧА", 16f, white, true)
@@ -960,7 +979,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         label(
             settingsContent,
-            "Qwen3-TTS используется автоматически через этот же HTTPS Gateway. Если сервер недоступен или TTS не настроен, приложение переключается на Android TextToSpeech.",
+            "Обычный чат и озвучивание работают локально через встроенную Qwen3 0.6B и установленный офлайн-голос Android. Speech Gateway — отдельная необязательная сетевая возможность и не блокирует локальный диалог.",
             12f, muted
         )
         label(settingsContent, "Семантическая память PostgreSQL + Qdrant", 14f, white, true)
@@ -1176,11 +1195,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 output.text = result.fold(
                     { "Модель: ${it.backend}\n\n${it.text}" },
                     { error ->
-                        "ИИ не ответил.\n\n${error.message ?: error.javaClass.simpleName}\n\n" +
-                            "Чат AutoMindAI работает локально. Проверьте, что Qwen3 0.6B установлена в «Подключения и настройки», " +
-                            "памяти телефона достаточно и устройство не перегрето. Сетевые подключения для ответа не используются."
+                        "Локальный ИИ не ответил.\n\n" +
+                            (embeddedModelManager.lastFailureReason()
+                                ?: error.message ?: error.javaClass.simpleName) + "\n\n" +
+                            "Никакой сервер не использовался. Откройте статус локальной Qwen3 ниже и раздел «Подключения и настройки» для проверки установки."
                     }
                 )
+                result.onFailure {
+                    localModelStatusView?.text = "Локальная Qwen3: ${embeddedModelManager.lastFailureReason() ?: "ошибка без подробностей"}"
+                }
+                result.onSuccess {
+                    localModelStatusView?.text = "Локальная Qwen3: ответ успешно сгенерирован на телефоне."
+                }
                 result.fold(
                     { reply -> speak(reply.text) },
                     {
@@ -2068,11 +2094,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun configureTts(engine: TextToSpeech, status: Int) {
         if (engine !== tts || isFinishing || isDestroyed) return
         ttsReady = status == TextToSpeech.SUCCESS
-        if (!ttsReady) return
+        if (!ttsReady) {
+            offlineVoiceStatusView?.text = "Android TTS не инициализировался (status=$status). Проверьте системный движок синтеза речи."
+            return
+        }
         val language = engine.setLanguage(Locale.Builder().setLanguage("ru").setRegion("RU").build())
         if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
             ttsReady = false
-            output.text = getString(R.string.main_activity_19)
+            offlineVoiceStatusView?.text = getString(R.string.main_activity_19)
             return
         }
         voiceOutput.prepare(engine)
@@ -2089,53 +2118,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             mainHandler.removeCallbacks(voiceConversationRestart)
             runCatching { voiceConversationRecognizer?.cancel() }
         }
-        val endpoint = if (::speechGatewayUrl.isInitialized) {
-            speechGatewayUrl.text.toString().trim().ifBlank { settings.readSpeechGatewayUrl() }
-        } else settings.readSpeechGatewayUrl()
-        val token = if (::speechGatewayToken.isInitialized) {
-            speechGatewayToken.text.toString().ifBlank {
-                runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
-            }
-        } else runCatching { settings.readSpeechGatewayToken() }.getOrDefault("")
-
-        // Qwen3-TTS is optional; the on-device Android Russian voice is the offline fallback.
-        if (SpeechEngineGateway.validateBaseUrl(endpoint) == null && token.isNotBlank()) {
-            qwen3TtsPlayback.speak(
-                text = text.take(SpeechEngineGateway.MAX_TEXT_CHARS),
-                baseUrl = endpoint,
-                token = token,
-                onStarted = {
-                    voiceConversationAwaitingReply = true
-                    publishAvatarState("speaking")
-                },
-                onFinished = {
-                    publishAvatarState("idle")
-                    onVoiceAssistantPlaybackFinished()
-                },
-                onFailure = {
-                    setAvatarSpeechEnvelopeAvailable(false)
-                    if (ttsReady && tts != null) {
-                        voiceOutput.speak(text)
-                    } else {
-                        output.text = getString(R.string.qwen3_tts_unavailable, it)
-                        setAvatarSubsystemError("Аватар доступен; синтез речи не настроен.")
-                        onVoiceAssistantPlaybackFinished()
-                    }
-                },
-                onAmplitudeAvailability = { available ->
-                    setAvatarSpeechEnvelopeAvailable(available)
-                },
-                onAmplitude = { amplitude ->
-                    updateAvatarSpeechAmplitude(amplitude)
-                }
-            )
-        } else if (ttsReady && tts != null) {
+        // The foreground chat must speak without network access. The optional
+        // Speech Gateway is deliberately not consulted on this path: even a
+        // saved remote URL/token must never delay local Android TTS.
+        if (ttsReady && tts != null && voiceOutput.isOfflineVoiceReady()) {
             voiceOutput.speak(text)
-        } else {
-            output.text = getString(R.string.voice_tts_not_ready)
-            setAvatarSubsystemError("Аватар доступен; русский голос TTS не установлен.")
-            onVoiceAssistantPlaybackFinished()
+            return
         }
+
+        val reason = when {
+            !ttsReady || tts == null -> "Android TTS ещё не готов. Проверьте системный движок синтеза речи."
+            else -> voiceOutput.offlineVoiceDescription()
+        }
+        offlineVoiceStatusView?.text = "Офлайн-озвучивание недоступно: $reason"
+        onVoiceAssistantPlaybackFinished()
     }
 
     private fun updateHardwareInfo(
@@ -2274,6 +2270,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         completedTransferAvailable
                     )
                     statusView.text = presentation.statusText
+                    localModelStatusView?.text = "Локальная Qwen3 0.6B: ${presentation.statusText}"
                     qwenDownloadButton?.apply {
                         isEnabled = presentation.downloadEnabled
                         text = presentation.buttonText

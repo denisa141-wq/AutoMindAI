@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EmbeddedLocalModelManagerTest {
@@ -264,6 +265,36 @@ class EmbeddedLocalModelManagerTest {
     }
 
     @Test
+    fun missingLocalModelReturnsAnActionableOfflineDiagnostic() {
+        val directory = java.nio.file.Files.createTempDirectory("automindai-missing-model").toFile()
+        val missing = File(directory, QwenModelDownload.MODEL_FILE)
+        try {
+            val manager = EmbeddedLocalModelManager(missing) { error("Runtime must not initialize") }
+            manager.updateDeviceProfile(profile(), 4096L, 8)
+            assertNull(manager.generateOrNull("hello"))
+            assertTrue(manager.lastFailureReason()?.contains("отсутствует") == true)
+            manager.close()
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun lowMemoryAdmissionReturnsAnActionableOfflineDiagnostic() {
+        val file = File.createTempFile("automindai-low-memory", ".gguf")
+        file.writeBytes(ByteArray(1024))
+        try {
+            val manager = EmbeddedLocalModelManager(file) { error("Runtime must not initialize") }
+            manager.updateDeviceProfile(profile(), 1024L, 8)
+            assertNull(manager.generateOrNull("hello"))
+            assertTrue(manager.lastFailureReason()?.contains("Недостаточно свободной памяти") == true)
+            manager.close()
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun failedNativeInitializationIsContainedAndCanBeRetried() {
         val file = File.createTempFile("automindai-model", ".gguf")
         file.writeBytes(ByteArray(1024))
@@ -282,6 +313,7 @@ class EmbeddedLocalModelManagerTest {
             }
             manager.updateDeviceProfile(profile(), 4096L, 8)
             assertNull(manager.generateOrNull("hello"))
+            assertTrue(manager.lastFailureReason()?.contains("native library unavailable") == true)
             assertNull(manager.generateOrNull("retry"))
             assertEquals(2, calls)
             manager.close()
