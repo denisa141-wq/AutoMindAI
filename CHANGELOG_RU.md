@@ -18,10 +18,10 @@
 - Production federation не объявляется готовой: внешний identity/pairing issuer, TLS cert/key, Android durable outbox/offline queue, E2E encryption и desktop/multi-install clients ещё не внедрены.
 - PR #630 merged в main `020230c`; Speech Gateway FlashAttention 2 теперь optional с PyTorch fallback.
 
-## 2027-01-02 — обнаружен недостающий APK artifact upload
+## 2027-01-02 — обнаружен недостающий APK artifact upload (историческая запись)
 
-- Workflow `android-model-bundle-pr.yml` успешно собирает и проверяет full offline APK с Qwen GGUF, но после успешной проверки не вызывает `actions/upload-artifact`.
-- GitHub Actions run #59 для head `0dba321` имел `artifacts.total_count = 0`. Добавлена задача AM-025: публиковать APK, SHA-256 и BUILD-INFO как временный CI artifact после всех проверок. Изменение отложено до merge PR #621, чтобы не перезапускать уже выполняющуюся интеграцию.
+- В run #59 для head `0dba321` workflow проверил full offline APK с Qwen GGUF, но `artifacts.total_count = 0`; скачиваемого файла не было.
+- Исправление добавлено позднее в PR #621: upload APK, SHA256SUMS и BUILD-INFO после всех проверок. Текущее состояние и CI run описаны в верхней записи; tracking перенесён в AM-035. AM-025 остаётся задачей проверки реального Chat Gateway provider.
 
 ## 2027-01-02 — повторная серверная проверка объединённого Android PR #621
 

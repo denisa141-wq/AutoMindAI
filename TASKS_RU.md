@@ -1,6 +1,6 @@
 # AutoMindAI — общий список задач
 
-Обновлено: 2027-01-02 после merge PR #624; GitHub main `020230cf08b15080fe346d17695f67103f0db662`. Автомобильная диагностика исключена из текущего этапа.
+Обновлено: 2027-01-02 после merge PR #630 и добавления APK artifact workflow; GitHub main `020230cf08b15080fe346d17695f67103f0db662`.  Автомобильная диагностика исключена из текущего этапа.
 
 | ID | Направление | Задача | Приоритет | Статус | Ветка / PR | Проверка / блокер |
 |---|---|---|---|---|---|---|
@@ -38,6 +38,7 @@
 | AM-030 | GitHub | Перенести PR #574 поверх актуального main после merge #570 | P0 | Готова | PR #574 merged | Main merge commit a2f530b2666c4a1965429a54680ccceff326542a |
 | AM-031 | Android | Повторить чистую сборку avatar PR на объединённой ветке | P0 | Готово и merged; combined instrumentation pending | main / PR #574 merged | 230/230 JUnit, Gradle build/APK/AndroidTest APK, native ABI, lint 0 errors; AVD PackageManager hang during final install rerun; base PR #570 instrumentation 10/10 |
 | AM-034 | DevAgent | Проверить embedded local-model proposal/candidate/Build-Test pipeline и уточнить sandbox release gates | P1 | Локальная проверка готова; production gates открыты | main `8bc289b` | CMake Release + local LLM PASS; CTest 30 PASS / 1 Landlock-only SKIP; ChrootSeccomp Build/Test positive path PASS under root; production helper/systemd and read-only GitHub adapter not implemented |
+| AM-035 | APK | Сохранять full offline APK из CI как скачиваемый artifact с metadata и checksum | P0 | Реализовано в PR #621; ожидает current-head CI | PR #621 head `7bc074d` | `actions/upload-artifact@v4` после GGUF/APK/signature/alignment verification; BUILD-INFO.txt + SHA256SUMS, retention 7 дней; проверить run #67 и фактически скачать/проверить SHA-256 |
 
 ## Правила ведения
 

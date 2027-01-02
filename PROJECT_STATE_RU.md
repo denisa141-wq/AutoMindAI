@@ -1,6 +1,6 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после merge PR #630 и повторного аудита Android/Device Gateway. Актуальная GitHub main: `020230cf08b15080fe346d17695f67103f0db662`.
+Обновлено: 2027-01-02 после merge PR #630 и добавления full offline APK artifact upload в PR #621. Актуальная GitHub main: `020230cf08b15080fe346d17695f67103f0db662`.
 
 ## Актуальное состояние — 2027-01-02
 
