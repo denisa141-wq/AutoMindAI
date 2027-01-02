@@ -2,8 +2,7 @@ name: Android bundled Qwen APK verification
 
 on:
   push:
-    # Mainline pushes are verified here; feature branches are covered by PR events.
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "android/app/build.gradle.kts"
       - "android/app/src/main/java/com/automindai/MainActivity.kt"
@@ -25,9 +24,9 @@ permissions:
   contents: read
 
 concurrency:
-  # PR number scopes active PR builds; main pushes use the ref. A title/body-only
-  # edit gets a unique slot so its skipped job cannot cancel an active model build.
-  group: android-qwen-bundle-${{ github.event.pull_request.number || github.ref }}-${{ github.event.action == 'edited' && github.event.changes.base.ref == null && github.run_id || 'active' }}
+  # Push and PR events for one head branch share a slot; unrelated branches do not.
+  # A title/body-only edit gets a unique slot so its skipped job cannot cancel a build.
+  group: android-qwen-bundle-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event.action == 'edited' && github.event.changes.base.ref == null && github.run_id || 'active' }}
   cancel-in-progress: true
 
 jobs:
