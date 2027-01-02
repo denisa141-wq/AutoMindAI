@@ -1,7 +1,7 @@
 """Loopback-only FastAPI gateway for isolated SFT/DPO training."""
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-import base64, hashlib, hmac, importlib.util, ipaddress, json, logging, math, os, re, shutil, stat, threading, time, uuid
+import base64, hashlib, hmac, importlib.util, ipaddress, json, logging, math, os, re, stat, threading, time, uuid
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
@@ -588,7 +588,7 @@ def _active_android_adapter():
     if active_path is None:
         return None
     version = Path(active_path).name
-    entry = manager.version_info(version)
+    manager.version_info(version)  # Validate the active checkpoint entry and payload manifest.
     sidecar_path = Path(active_path) / "android_adapter.json"
     artifact = Path(active_path) / "adapter.gguf"
     if sidecar_path.is_symlink() or not sidecar_path.is_file():

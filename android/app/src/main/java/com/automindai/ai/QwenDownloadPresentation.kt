@@ -10,6 +10,12 @@ internal data class QwenDownloadPresentation(
     val downloadEnabled: Boolean
 ) {
     companion object {
+        internal fun shouldPromptForModelSetup(
+            state: String,
+            promptAlreadyShown: Boolean,
+            isDebugBuild: Boolean
+        ): Boolean = state == QwenModelDownload.STATE_NOT_BUNDLED && !promptAlreadyShown && !isDebugBuild
+
         fun from(
             snapshot: QwenModelDownload.Snapshot,
             error: String,
@@ -24,7 +30,9 @@ internal data class QwenDownloadPresentation(
                     "Загрузка модели: ${snapshot.percent}% (${snapshot.downloadedBytes / (1024 * 1024)} / ${snapshot.totalBytes / (1024 * 1024)} МБ)."
                 }
                 QwenModelDownload.STATE_INSTALLING ->
-                    "Загрузка завершена. Проверяю SHA-256 и устанавливаю модель во внутреннюю память. Не закрывайте приложение."
+                    "Проверяю SHA-256 и устанавливаю модель во внутреннюю память. Не закрывайте приложение."
+                QwenModelDownload.STATE_NOT_BUNDLED ->
+                    "Модель Qwen3 0.6B не включена в этот APK. Нажмите кнопку ниже для загрузки (около 610 МБ, только Wi-Fi; требуется около 1,4 ГБ свободного места). После установки инференс выполняется локально без сети."
                 QwenModelDownload.STATE_FAILED -> if (completedTransferAvailable) {
                     "Файл уже загружен и сохранён. Установка не завершена: $error. Можно повторить установку без повторной загрузки."
                 } else {
@@ -33,9 +41,9 @@ internal data class QwenDownloadPresentation(
                 QwenModelDownload.STATE_CANCELLED ->
                     "Загрузка отменена. Можно запустить повторно."
                 else -> if (error.isNotBlank() && error != "неизвестна") {
-                    "Автоматическая установка Qwen3 не завершена: $error"
+                    "Локальная модель Qwen3 не установлена. Причина: $error. Нажмите кнопку ниже, чтобы повторить установку или загрузку."
                 } else {
-                    "Локальная модель Qwen3 0.6B не установлена. Нажмите «Загрузить Qwen3 вручную»; загрузка выполняется только по Wi-Fi. После установки чат и память работают офлайн."
+                    "Локальная модель Qwen3 ещё не установлена. Нажмите кнопку ниже для загрузки по Wi-Fi (около 610 МБ; требуется около 1,4 ГБ свободного места). После установки чат работает без сети."
                 }
             }
             val buttonText = when (snapshot.state) {

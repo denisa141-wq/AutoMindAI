@@ -145,7 +145,7 @@ def evaluate_preferences(base_model_id: str, adapter_path: str | None, eval_rows
     device = model.get_input_embeddings().weight.device
     margins, losses, accuracies = [], [], []
 
-    def log_probability(prompt_ids: list[int], completion: list[int]) -> float:
+    def log_probability(model, prompt_ids: list[int], completion: list[int]) -> float:
         input_ids = torch.tensor([prompt_ids + completion], dtype=torch.long, device=device)
         attention_mask = torch.ones_like(input_ids)
         with torch.inference_mode():
@@ -165,8 +165,8 @@ def evaluate_preferences(base_model_id: str, adapter_path: str | None, eval_rows
         with torch.inference_mode():
             for row in eval_rows:
                 prepared = prepare_preference_tokens(tokenizer, row, max_length)
-                chosen_score = log_probability(prepared["prompt_ids"], prepared["chosen_ids"])
-                rejected_score = log_probability(prepared["prompt_ids"], prepared["rejected_ids"])
+                chosen_score = log_probability(model, prepared["prompt_ids"], prepared["chosen_ids"])
+                rejected_score = log_probability(model, prepared["prompt_ids"], prepared["rejected_ids"])
                 margin = chosen_score - rejected_score
                 margins.append(margin)
                 losses.append(float(F.softplus(torch.tensor(-float(beta) * margin)).item()))

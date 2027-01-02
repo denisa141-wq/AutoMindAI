@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
@@ -23,6 +24,7 @@ import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.edit
 import java.io.ByteArrayOutputStream
 import java.io.File
 import com.automindai.ai.EncryptedAiSettings
@@ -327,30 +329,40 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         private const val FASTER_WHISPER_PERMISSION_REQUEST = 412
         private const val BACKGROUND_VOICE_NOTIFICATION_PERMISSION_REQUEST = 413
         private const val VOICE_RECOGNIZER_RELEASE_TIMEOUT_MS = 2_500L
+        private const val KEY_QWEN_SETUP_PROMPT_SHOWN = "qwen_setup_prompt_shown"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = EncryptedAiSettings(this)
         conversationHistory += settings.readConversationHistory()
-        // Full offline-bundle APKs may carry the pinned GGUF. Validation/lite
-        // APKs omit this 639 MiB asset and use the explicit Wi-Fi download action.
-        // Do not turn an intentionally absent optional asset into a failed state.
-        if (QwenModelDownload.shouldInstallBundledAsset(
-                QwenModelDownload.isInstalled(this), QwenModelDownload.hasBundledAsset(this)
-            )) {
-            runCatching { modelLifecycleExecutor.execute {
-                QwenModelDownload.installBundledAsset(applicationContext)
-                mainHandler.post {
-                    if (!isFinishing && !isDestroyed) {
-                        // refreshQwenDownloadStatus updates the existing manager on its
-                        // lifecycle worker. Replacing the manager here leaked the old runtime.
-                        refreshQwenDownloadStatus()
-                    }
-                }
-            } }
-        }
         buildInterface()
+        // Validation APKs may omit the optional 639 MiB model asset. Keep that
+        // distinct from a failed install and offer an explicit release-only setup prompt.
+        runCatching { modelLifecycleExecutor.execute {
+            val installedBefore = QwenModelDownload.isInstalled(applicationContext)
+            val bundledAssetAvailable = QwenModelDownload.hasBundledAsset(applicationContext)
+            val legacyModelAvailable = java.io.File(filesDir, "models/automindai.gguf").isFile
+            if (!installedBefore) {
+                if (bundledAssetAvailable) QwenModelDownload.installBundledAsset(applicationContext)
+                else QwenModelDownload.markBundledAssetMissing(applicationContext)
+            }
+            val installedAfter = QwenModelDownload.isInstalled(applicationContext)
+            val stateAfterProvisioning = QwenModelDownload.snapshot(applicationContext).state
+            mainHandler.post {
+                if (!isFinishing && !isDestroyed) {
+                    refreshQwenDownloadStatus()
+                    val promptAlreadyShown = getPreferences(MODE_PRIVATE)
+                        .getBoolean(KEY_QWEN_SETUP_PROMPT_SHOWN, false)
+                    if (!installedAfter && !bundledAssetAvailable && !legacyModelAvailable &&
+                        QwenDownloadPresentation.shouldPromptForModelSetup(
+                            stateAfterProvisioning,
+                            promptAlreadyShown,
+                            isDebugBuild = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                        )) maybePromptForQwenModelSetup()
+                }
+            }
+        } }
         federation = (application as AutoMindAIApplication).deviceFederation
         federationSubscriptions += federation.subscribe(DeviceFederationModule.CHAT) { event ->
             val incomingText = event.payload.optString("text").take(20_000)
@@ -1045,9 +1057,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             .setMessage("Qwen3 0.6B Instruct Q8_0: 639 446 688 байт. Загрузка только по Wi-Fi. Перед установкой проверяются точный размер и SHA-256.")
                             .setNegativeButton("Отмена", null)
                             .setPositiveButton("Загрузить") { _, _ ->
-                                runCatching { QwenModelDownload.enqueue(this) }
-                                    .onFailure { output.text = getString(R.string.main_activity_36, it.message ?: getString(R.string.knowledge_library_activity_13)) }
-                                refreshQwenDownloadStatus()
+                                enqueueQwenModelDownload()
                             }.show()
                     }
                 }
@@ -2231,6 +2241,34 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } catch (_: RejectedExecutionException) {
             modelUnloadScheduled.set(false)
         }
+    }
+
+    private fun enqueueQwenModelDownload() {
+        runCatching { QwenModelDownload.enqueue(applicationContext) }
+            .onFailure { error ->
+                if (!QwenModelDownload.isInstalled(applicationContext)) {
+                    getSharedPreferences(QwenModelDownload.PREFS, MODE_PRIVATE).edit(commit = true) {
+                        putString(QwenModelDownload.KEY_STATE, QwenModelDownload.STATE_FAILED)
+                        putString(QwenModelDownload.KEY_ERROR, error.message ?: getString(R.string.knowledge_library_activity_13))
+                    }
+                    if (::output.isInitialized) {
+                        output.text = getString(R.string.main_activity_36, error.message ?: getString(R.string.knowledge_library_activity_13))
+                    }
+                }
+            }
+        refreshQwenDownloadStatus()
+    }
+
+    private fun maybePromptForQwenModelSetup() {
+        val preferences = getPreferences(MODE_PRIVATE)
+        if (preferences.getBoolean(KEY_QWEN_SETUP_PROMPT_SHOWN, false)) return
+        preferences.edit { putBoolean(KEY_QWEN_SETUP_PROMPT_SHOWN, true) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.qwen_model_setup_title)
+            .setMessage(R.string.qwen_model_setup_message)
+            .setNegativeButton(R.string.qwen_model_setup_later, null)
+            .setPositiveButton(R.string.qwen_model_setup_download) { _, _ -> enqueueQwenModelDownload() }
+            .show()
     }
 
     private fun refreshQwenDownloadStatus(retryFailed: Boolean = false) {
