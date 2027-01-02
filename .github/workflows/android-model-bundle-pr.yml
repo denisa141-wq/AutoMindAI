@@ -151,20 +151,25 @@ jobs:
           test "$EMBEDDED_BYTES" = "639446688"
           test "$EMBEDDED_SHA" = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
           APK_SHA="$(sha256sum "$APK" | awk '{print $1}')"
-          printf '%s  %s\n' "$APK_SHA" "$(basename "$APK")" > "$RUNNER_TEMP/SHA256SUMS"
-          cat > "$RUNNER_TEMP/BUILD-INFO.txt" <<EOF
-          AutoMindAI full offline Android APK
-          Source commit: $REVISION
-          Version name: $VERSION_NAME
-          Version code: $VERSION_CODE
-          APK bytes: $APK_BYTES
-          APK SHA-256: $APK_SHA
-          Qwen GGUF bytes: $EMBEDDED_BYTES
-          Qwen GGUF SHA-256: $EMBEDDED_SHA
-          Signature: apksigner verify passed
-          Alignment: zipalign -c 4 passed
-          Build task: :app:verifyDebugApkBuild
-          EOF
+          ARTIFACT_DIR="$(dirname "$APK")"
+          BUILD_INFO="$ARTIFACT_DIR/AutoMindAI-offline-apk-build-info.txt"
+          CHECKSUM="$ARTIFACT_DIR/AutoMindAI-offline-apk.sha256"
+          {
+            echo "artifact_kind=verified-offline-debug-apk"
+            echo "package=com.automindai"
+            echo "version_name=$VERSION_NAME"
+            echo "version_code=$VERSION_CODE"
+            echo "source_revision=$REVISION"
+            echo "apk_bytes=$APK_BYTES"
+            echo "apk_sha256=$APK_SHA"
+            echo "embedded_model_file=$MODEL_FILE"
+            echo "embedded_model_bytes=$EMBEDDED_BYTES"
+            echo "embedded_model_sha256=$EMBEDDED_SHA"
+            echo "signature=apksigner verify passed; Android debug certificate; not release-signed"
+            echo "alignment=zipalign -c 4 passed"
+            echo "build_task=:app:verifyDebugApkBuild"
+          } > "$BUILD_INFO"
+          printf '%s  %s\n' "$APK_SHA" "$(basename "$APK")" > "$CHECKSUM"
           echo "Verified APK bytes: $APK_BYTES"
           echo "Verified APK SHA-256: $APK_SHA"
           echo "Verified embedded Qwen bytes: $EMBEDDED_BYTES"
@@ -172,13 +177,15 @@ jobs:
           echo "Verified source SHA: $REVISION"
 
       - name: Upload verified full offline APK and build metadata
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: automindai-full-offline-apk-${{ github.sha }}
+          name: AutoMindAI-Android-offline-${{ github.sha }}
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
-            ${{ runner.temp }}/BUILD-INFO.txt
-            ${{ runner.temp }}/SHA256SUMS
+            android/app/build/outputs/apk/debug/AutoMindAI-offline-apk-build-info.txt
+            android/app/build/outputs/apk/debug/AutoMindAI-offline-apk.sha256
           if-no-files-found: error
-          retention-days: 7
           compression-level: 0
+          retention-days: 14
+
+
