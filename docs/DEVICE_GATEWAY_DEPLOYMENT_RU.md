@@ -206,3 +206,18 @@ session_id и next_sequence. При несовпадении route отклон�
 федеративных сообщений. Это обнаруживает неверно настроенный endpoint или
 не тот Gateway за доверенным URL; сам URL по-прежнему должен быть введён
 пользователем как доверенный WSS endpoint с валидным TLS сертификатом.
+
+
+## WebSocket Origin allowlist
+
+Нативный Android-клиент не отправляет Origin header. Если Gateway используется
+браузерными клиентами, задайте точный список origin:
+
+~~~sh
+AUTOMINDAI_DEVICE_GATEWAY_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
+~~~
+
+Сравнение выполняется по полному значению scheme + host + port. Wildcard,
+substring matching и неуказанные browser origins запрещены. Если переменная
+пуста, любые запросы с Origin отклоняются; native WSS-клиенты без Origin
+продолжают работать. Это дополняет bearer authentication, но не заменяет TLS.
