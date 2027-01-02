@@ -1,6 +1,7 @@
 """Static regression checks for the pinned AutoMindAI Android build contract."""
 from pathlib import Path
 import hashlib
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,22 @@ class AndroidBuildContractTests(unittest.TestCase):
         self.assertIn('Signer certificate SHA-256: $ACTUAL_SIGNER_SHA256', builder)
         self.assertIn('if [[ "$STABLE_SIGNING_CONFIGURED" == "1" && "$ACTUAL_SIGNER_SHA256" != "$EXPECTED_SIGNER_SHA256" ]]; then', builder)
 
+
+    def test_apksigner_certificate_parser_accepts_old_and_build_tools_37_output(self):
+        builder = (ROOT / "tools/build_android_verified.sh").read_text(encoding="utf-8")
+        self.assertIn("V[0-9]+ Signer:", builder)
+        self.assertIn("Signer #[0-9]+", builder)
+        pattern = re.compile(
+            r"^(?:Signer #[0-9]+ |V[0-9]+ Signer: )certificate SHA-256 digest:\s*(.*)$"
+        )
+        expected = "f125bfe8830ddcce75dbae38ed8f78170252c54b012b3787e17c309c058a4386"
+        for line in (
+            "Signer #1 certificate SHA-256 digest: " + expected,
+            "V2 Signer: certificate SHA-256 digest: " + expected.upper(),
+        ):
+            match = pattern.match(line)
+            self.assertIsNotNone(match, line)
+            self.assertEqual(match.group(1).replace(":", "").lower(), expected)
 
     def test_validation_build_can_use_debug_signing_but_release_build_fails_closed(self):
         builder = (ROOT / "tools/build_android_verified.sh").read_text(encoding="utf-8")

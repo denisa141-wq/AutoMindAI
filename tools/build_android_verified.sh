@@ -142,7 +142,9 @@ grep -F "$FULL_REVISION" "$MANIFEST_DUMP" >/dev/null || {
 }
 "$ZIPALIGN" -c 4 "$SOURCE_APK"
 SIGNER_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$SOURCE_APK")"
-ACTUAL_SIGNER_SHA256="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' <<< "$SIGNER_OUTPUT" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+# Build Tools 37 emits "V2 Signer: certificate SHA-256 digest" while older
+# apksigner releases use "Signer #1 certificate SHA-256 digest". Accept both.
+ACTUAL_SIGNER_SHA256="$(sed -nE 's/^(Signer #[0-9]+ |V[0-9]+ Signer: )certificate SHA-256 digest:[[:space:]]*//p' <<< "$SIGNER_OUTPUT" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
 [[ "$ACTUAL_SIGNER_SHA256" =~ ^[0-9a-f]{64}$ ]] || {
   echo "ERROR: APK signing certificate fingerprint could not be read." >&2
   exit 1
