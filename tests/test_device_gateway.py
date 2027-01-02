@@ -187,6 +187,23 @@ class DeviceGatewayTests(unittest.TestCase):
             self.assertEqual(3, await hub.next_sequence("android-primary"))
         asyncio.run(run())
 
+    def test_signed_64_bit_maximum_sequence_is_accepted_once_in_memory(self):
+        async def run():
+            hub = gateway.DeviceGatewayHub("gateway-node")
+            maximum = gateway.MAX_SEQUENCE
+            hub._last_sequence["android-primary"] = maximum - 1
+            self.assertEqual(maximum, await hub.next_sequence("android-primary"))
+            self.assertEqual(
+                "new",
+                await hub.reserve_message("android-primary", maximum, str(uuid.uuid4())),
+            )
+            self.assertEqual(maximum, await hub.next_sequence("android-primary"))
+            self.assertEqual(
+                "replay",
+                await hub.reserve_message("android-primary", maximum, str(uuid.uuid4())),
+            )
+        asyncio.run(run())
+
     def test_gateway_enforces_per_device_message_rate_limit(self):
         async def run():
             hub = gateway.DeviceGatewayHub("gateway-node")
@@ -292,3 +309,4 @@ class DeviceGatewayTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

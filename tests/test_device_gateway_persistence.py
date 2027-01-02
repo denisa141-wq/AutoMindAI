@@ -154,6 +154,30 @@ class DeviceGatewayPersistentStateTests(unittest.TestCase):
                 await hub.aclose()
         asyncio.run(run())
 
+    def test_signed_64_bit_maximum_sequence_is_accepted_once_in_sqlite(self):
+        async def run():
+            with tempfile.TemporaryDirectory() as directory:
+                hub = device_gateway.DeviceGatewayHub(
+                    "gateway-node", str(Path(directory) / "state.sqlite3")
+                )
+                maximum = device_gateway.MAX_SEQUENCE
+                hub._state_store._connection.execute(
+                    "INSERT INTO device_gateway_sequence(device_id, last_sequence) VALUES (?, ?)",
+                    ("android-primary", maximum - 1),
+                )
+                self.assertEqual(maximum, await hub.next_sequence("android-primary"))
+                self.assertEqual(
+                    "new",
+                    await hub.reserve_message("android-primary", maximum, str(uuid.uuid4())),
+                )
+                self.assertEqual(maximum, await hub.next_sequence("android-primary"))
+                self.assertEqual(
+                    "replay",
+                    await hub.reserve_message("android-primary", maximum, str(uuid.uuid4())),
+                )
+                await hub.aclose()
+        asyncio.run(run())
+
     def test_next_sequence_saturates_at_signed_integer_limit(self):
         async def run():
             with tempfile.TemporaryDirectory() as directory:
@@ -217,3 +241,4 @@ class DeviceGatewayPersistentStateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
