@@ -10,7 +10,7 @@ on:
       - "tools/build_android_verified.sh"
       - ".github/workflows/android-model-bundle-pr.yml"
   pull_request:
-    # Retargeting a PR to main is an edited event, not synchronize.
+    # GitHub defaults to opened/synchronize/reopened; retargeting the base to main is an edited event.
     types: [opened, synchronize, reopened, edited]
     branches: [main]
     paths:
