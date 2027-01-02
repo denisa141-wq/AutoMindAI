@@ -117,7 +117,7 @@ class TrainRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: str = Field(pattern=r"^(sft|dpo)$")
     dataset_path: str = Field(min_length=1, max_length=4096)
-    base_model: str = Field(default="Qwen/Qwen2.5-0.5B-Instruct", min_length=3, max_length=4096)
+    base_model: str = Field(default="Qwen/Qwen3-0.6B", min_length=3, max_length=4096)
     use_qlora: bool = False
     epochs: int = Field(default=1, ge=1, le=10)
     lr: float = Field(default=2e-4, gt=0, le=0.01, allow_inf_nan=False)
@@ -128,7 +128,7 @@ class TrainRequest(BaseModel):
     @classmethod
     def model_is_allowlisted(cls, value):
         allowed = {item.strip() for item in os.environ.get(
-            "AUTOMINDAI_ALLOWED_MODELS", "Qwen/Qwen2.5-0.5B-Instruct").split(",") if item.strip()}
+            "AUTOMINDAI_ALLOWED_MODELS", "Qwen/Qwen3-0.6B").split(",") if item.strip()}
         if value in allowed and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", value):
             return value
         configured_root = os.environ.get("AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT", "").strip()
@@ -379,6 +379,8 @@ def datasets_from_feedback():
 @app.get("/datasets")
 def list_datasets():
     """List only datasets whose content and provenance sidecars validate."""
+    if DATASETS.is_symlink() or not DATASETS.is_dir():
+        return {"datasets": []}
     datasets = []
     holdout_names = {"eval.jsonl", "eval_dpo.jsonl", "validation.jsonl", "test.jsonl"}
     for path in sorted(DATASETS.glob("*.jsonl"), key=lambda item: item.name.casefold()):

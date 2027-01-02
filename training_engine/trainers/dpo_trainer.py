@@ -37,7 +37,7 @@ def _ensure_prompt_completion_boundary(prompt: str) -> str:
     return prompt if prompt[-1].isspace() else prompt + "\n"
 
 
-def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5-0.5B-Instruct",
+def train_dpo(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen3-0.6B",
               beta=0.1, epochs=1, lr=5e-5, lora_r=16):
     # Reject invalid configuration before importing heavyweight ML dependencies.
     if type(use_qlora) is not bool:

@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 
-def train_lora(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen2.5-0.5B-Instruct",
+def train_lora(dataset_path, output_dir, use_qlora=False, model_id="Qwen/Qwen3-0.6B",
                epochs=1, lr=2e-4, lora_r=16, max_length=512, batch_size=2, grad_accum=4):
     if type(use_qlora) is not bool:
         raise ValueError("use_qlora must be a boolean")

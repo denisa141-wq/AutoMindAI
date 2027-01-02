@@ -866,3 +866,31 @@ def test_dpo_holdout_gate_rejects_invalid_accuracy_configuration(monkeypatch):
         gateway._validate_dpo_holdout_metrics(
             {"accuracy": 0.5}, {"accuracy": 0.5},
         )
+
+def test_training_defaults_match_android_qwen3_base_model(monkeypatch):
+    import inspect
+    from pydantic import ValidationError
+    monkeypatch.delenv("AUTOMINDAI_ALLOWED_MODELS", raising=False)
+    monkeypatch.delenv("AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT", raising=False)
+    from training_engine.gateway.app import TrainRequest
+    from training_engine.trainers.sft_trainer import train_lora
+    from training_engine.trainers.dpo_trainer import train_dpo
+
+    request = TrainRequest(mode="sft", dataset_path="/tmp/datasets/train.jsonl")
+    assert request.base_model == "Qwen/Qwen3-0.6B"
+    assert inspect.signature(train_lora).parameters["model_id"].default == request.base_model
+    assert inspect.signature(train_dpo).parameters["model_id"].default == request.base_model
+    with pytest.raises(ValidationError):
+        TrainRequest(mode="sft", dataset_path="/tmp/datasets/train.jsonl", base_model="Qwen/Qwen2.5-0.5B-Instruct")
+
+
+def test_dataset_listing_rejects_symlinked_dataset_root(tmp_path, monkeypatch):
+    import training_engine.gateway.app as gateway
+    target = tmp_path / "external"
+    target.mkdir()
+    (target / "unrelated.jsonl").write_text("private\\n", encoding="utf-8")
+    alias = tmp_path / "datasets"
+    alias.symlink_to(target, target_is_directory=True)
+    monkeypatch.setattr(gateway, "DATASETS", alias)
+
+    assert gateway.list_datasets() == {"datasets": []}
