@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -64,7 +64,7 @@ jobs:
           AUTOMINDAI_EXPECTED_SOURCE_REVISION: ${{ github.sha }}
         run: bash tools/verify_android_main_revision.sh
 
-      - name: Upload only this invocation's verified APK and build information
+      - name: Upload verified APK and build information to Actions
         uses: actions/upload-artifact@v7
         with:
           name: AutoMindAI-Android-main-verified
@@ -73,3 +73,53 @@ jobs:
             android/app/build/verified/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish the verified APK as a public Release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: ${{ steps.verified_build.outputs.apk_path }}
+          SOURCE_SHA: ${{ steps.verified_build.outputs.source_sha }}
+          VERSION_CODE: ${{ steps.verified_build.outputs.version_code }}
+        run: |
+          set -euo pipefail
+
+          [[ "$SOURCE_SHA" == "$GITHUB_SHA" ]] || {
+            echo "ERROR: APK source SHA does not match this workflow run." >&2
+            exit 1
+          }
+          CURRENT_MAIN_SHA="$(bash tools/verify_android_main_revision.sh)"
+          [[ "$CURRENT_MAIN_SHA" == "$GITHUB_SHA" ]] || {
+            echo "ERROR: origin/main changed before public APK publication." >&2
+            exit 1
+          }
+          [[ -s "$APK_PATH" ]] || {
+            echo "ERROR: verified APK file is missing." >&2
+            exit 1
+          }
+          [[ -s android/app/build/verified/BUILD-INFO.txt ]] || {
+            echo "ERROR: verified build information is missing." >&2
+            exit 1
+          }
+
+          cp "$APK_PATH" "$RUNNER_TEMP/AutoMindAI.apk"
+          cp android/app/build/verified/BUILD-INFO.txt "$RUNNER_TEMP/BUILD-INFO.txt"
+          RELEASE_TAG="android-build-$SOURCE_SHA"
+
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" \
+              "$RUNNER_TEMP/AutoMindAI.apk" \
+              "$RUNNER_TEMP/BUILD-INFO.txt" \
+              --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RELEASE_TAG" \
+              "$RUNNER_TEMP/AutoMindAI.apk" \
+              "$RUNNER_TEMP/BUILD-INFO.txt" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "AutoMindAI Android build $VERSION_CODE" \
+              --notes "Verified Android APK built from main commit $SOURCE_SHA. The attached BUILD-INFO.txt records APK SHA-256, model verification, signing, alignment and test results."
+          fi
+
+          RELEASE_ASSET_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/AutoMindAI.apk"
+          echo "Public APK: $RELEASE_ASSET_URL"
+          echo "Published source SHA: $SOURCE_SHA"
