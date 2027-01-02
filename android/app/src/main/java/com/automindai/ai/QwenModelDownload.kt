@@ -40,6 +40,7 @@ object QwenModelDownload {
     const val STATE_READY = "ready"
     const val STATE_FAILED = "failed"
     const val STATE_CANCELLED = "cancelled"
+    const val STATE_NOT_BUNDLED = "not_bundled"
     const val MODEL_FILE = "qwen3-0.6b-q8_0.gguf"
     const val EXPECTED_BYTES = 639_446_688L
     private const val KEY_VERIFIED_LENGTH = "verified_model_length"
@@ -66,6 +67,34 @@ object QwenModelDownload {
     fun hasBundledAsset(context: Context): Boolean = runCatching {
         context.assets.open("models/$MODEL_FILE").use { true }
     }.getOrDefault(false)
+
+    internal fun shouldMarkBundledAssetMissing(
+        state: String,
+        error: String?,
+        hasDownloadId: Boolean
+    ): Boolean = state == STATE_IDLE || state == STATE_NOT_BUNDLED ||
+        (state == STATE_INSTALLING && !hasDownloadId) ||
+        (state == STATE_FAILED && !hasDownloadId && error?.startsWith("Bundled model installation failed:") == true)
+
+    fun markBundledAssetMissing(context: Context) {
+        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val current = preferences.getString(KEY_STATE, STATE_IDLE) ?: STATE_IDLE
+        val error = preferences.getString(KEY_ERROR, null)
+        val hasDownloadId = preferences.getLong(KEY_ID, -1L) >= 0L
+        if (shouldMarkBundledAssetMissing(current, error, hasDownloadId)) {
+            preferences.edit(commit = true) {
+                putString(KEY_STATE, STATE_NOT_BUNDLED)
+                remove(KEY_ERROR)
+            }
+        }
+    }
+
+    internal fun stateAfterMissingInstalledModel(savedState: String, installed: Boolean): String =
+        when {
+            installed -> STATE_READY
+            savedState == STATE_READY -> STATE_FAILED
+            else -> savedState
+        }
     private const val URL =
         "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf?download=true"
 
@@ -120,8 +149,18 @@ object QwenModelDownload {
      */
     @Synchronized
     fun installBundledAsset(context: Context): Boolean {
+        if (!hasBundledAsset(context)) {
+            markBundledAssetMissing(context)
+            return false
+        }
         val dir = File(context.filesDir, "models")
-        if (!dir.exists() && !dir.mkdirs()) return false
+        if (!dir.exists() && !dir.mkdirs()) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+                putString(KEY_STATE, STATE_FAILED)
+                putString(KEY_ERROR, "Не удалось создать каталог для локальной модели Qwen3.")
+            }
+            return false
+        }
         val target = File(dir, MODEL_FILE)
         val temp = File(dir, "$MODEL_FILE.bundled.part")
         val identity = File(dir, "$MODEL_FILE.sha256")
@@ -134,6 +173,10 @@ object QwenModelDownload {
             // These backup names match the DownloadManager installer and recovery helper.
             recoverInstallState(dir)
             if (isInstalled(context)) return true
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+                putString(KEY_STATE, STATE_INSTALLING)
+                remove(KEY_ERROR)
+            }
 
             val availableBytes = StatFs(dir.absolutePath).availableBytes
             require(availableBytes >= MIN_FREE_BYTES_FOR_INSTALL) {
@@ -227,10 +270,10 @@ object QwenModelDownload {
         } catch (error: Exception) {
             temp.delete()
             identityTemp.delete()
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString(KEY_STATE, STATE_FAILED)
-                .putString(KEY_ERROR, "Bundled model installation failed: ${error.message}")
-                .commit()
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+                putString(KEY_STATE, STATE_FAILED)
+                putString(KEY_ERROR, "Bundled model installation failed: ${error.message}")
+            }
             false
         }
     }
@@ -303,7 +346,17 @@ object QwenModelDownload {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (isInstalled(context)) return Snapshot(STATE_READY, EXPECTED_BYTES, EXPECTED_BYTES)
         val id = prefs.getLong(KEY_ID, -1L)
-        if (id < 0L) return Snapshot(prefs.getString(KEY_STATE, STATE_IDLE) ?: STATE_IDLE)
+        if (id < 0L) {
+            val savedState = prefs.getString(KEY_STATE, STATE_IDLE) ?: STATE_IDLE
+            val effectiveState = stateAfterMissingInstalledModel(savedState, installed = false)
+            if (effectiveState != savedState) {
+                prefs.edit(commit = true) {
+                    putString(KEY_STATE, effectiveState)
+                    putString(KEY_ERROR, "Установленная модель отсутствует или не прошла проверку. Загрузите Qwen3 повторно.")
+                }
+            }
+            return Snapshot(effectiveState)
+        }
         val manager = context.getSystemService(DownloadManager::class.java)
             ?: return Snapshot(STATE_FAILED)
         return try {

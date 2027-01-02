@@ -98,4 +98,8 @@
     <string name="sending_audio">"Отправка аудио на Faster-Whisper…"</string>
     <string name="devagent_event_waiting">Ожидание agent.status, agent.capabilities, agent.knowledge.proposal и agent.validation.result.</string>
     <string name="devagent_event_log_empty">Журнал пуст. Ожидание событий DevAgent.</string>
+    <string name="qwen_model_setup_title">Установить локальную модель Qwen3?</string>
+    <string name="qwen_model_setup_message">Для автономного чата нужна модель Qwen3 0.6B Q8_0 (около 610 МБ). Загрузка выполняется только по Wi-Fi; для безопасной загрузки и установки требуется около 1,4 ГБ свободного места. После установки модель работает непосредственно на телефоне без подключения к серверу.</string>
+    <string name="qwen_model_setup_download">Загрузить по Wi-Fi</string>
+    <string name="qwen_model_setup_later">Позже</string>
 </resources>

@@ -1,5 +1,4 @@
-import importlib, json, threading
-from pathlib import Path
+import json, threading
 import pytest
 from filelock import Timeout
 
@@ -98,7 +97,7 @@ def test_approval_sequence_survives_active_pointer_removal(tmp_path):
 
 
 def test_approval_sequence_state_missing_fails_closed(tmp_path):
-    manager = CheckpointManager(tmp_path / "registry")
+    CheckpointManager(tmp_path / "registry")
     (tmp_path / "registry" / "approval-sequence.json").unlink()
     with pytest.raises(RuntimeError, match="sequence state is missing"):
         CheckpointManager(tmp_path / "registry")
