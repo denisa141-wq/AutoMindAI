@@ -43,3 +43,4 @@ def test_verified_full_offline_apk_is_uploaded_with_build_metadata():
         "signature=apksigner verify passed; Android debug certificate; not release-signed",
     ):
         assert field in workflow
+

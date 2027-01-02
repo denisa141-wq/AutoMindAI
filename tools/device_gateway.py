@@ -65,6 +65,7 @@ class DevicePrincipal:
     expires_at: float
     capabilities: frozenset[str]
     trusted: bool
+    target_devices: frozenset[str] = frozenset()
 
     def active(self, now: float | None = None) -> bool:
         return self.expires_at > (time.time() if now is None else now)
@@ -252,7 +253,8 @@ async def _verify_current(verifier: DeviceTokenVerifier, token: str,
         return False
     return (isinstance(current, DevicePrincipal) and current.active() and current.trusted and
             current.device_id == original.device_id and current.account_id == original.account_id and
-            current.capabilities == original.capabilities)
+            current.capabilities == original.capabilities and
+            current.target_devices == original.target_devices)
 
 
 async def handle_device_socket(websocket, verifier: DeviceTokenVerifier | None,
@@ -377,22 +379,22 @@ def create_app(verifier: DeviceTokenVerifier | None, node_id: str = "gateway-ser
     async def lifespan(app):
         advertiser = None
         app.state.device_gateway_advertiser = None
-        enabled = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_MDNS_ENABLED", "").strip().lower()
-        if enabled == "true":
-            bind_host = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_HOST", "127.0.0.1")
-            bind_port = int(os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_PORT", "8766"))
-            certificate = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_TLS_CERT", "")
-            private_key = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_TLS_KEY", "")
-            if verifier is None or not callable(getattr(verifier, "verify", None)) or not callable(
-                getattr(verifier, "authorize_target", None)
-            ):
-                raise RuntimeError("mDNS requires an active DeviceTokenVerifier")
-            if (
-                not certificate or not private_key
-                or not os.path.isfile(certificate) or not os.path.isfile(private_key)
-            ):
-                raise RuntimeError("mDNS requires the active TLS certificate and private key files")
-            try:
+        try:
+            enabled = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_MDNS_ENABLED", "").strip().lower()
+            if enabled == "true":
+                bind_host = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_HOST", "127.0.0.1")
+                bind_port = int(os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_PORT", "8766"))
+                certificate = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_TLS_CERT", "")
+                private_key = os.environ.get("AUTOMINDAI_DEVICE_GATEWAY_TLS_KEY", "")
+                if verifier is None or not callable(getattr(verifier, "verify", None)) or not callable(
+                    getattr(verifier, "authorize_target", None)
+                ):
+                    raise RuntimeError("mDNS requires an active DeviceTokenVerifier")
+                if (
+                    not certificate or not private_key
+                    or not os.path.isfile(certificate) or not os.path.isfile(private_key)
+                ):
+                    raise RuntimeError("mDNS requires the active TLS certificate and private key files")
                 from device_gateway_discovery import DeviceGatewayAdvertiser
                 advertiser = DeviceGatewayAdvertiser.from_environment(
                     node_id=node_id,
@@ -401,17 +403,15 @@ def create_app(verifier: DeviceTokenVerifier | None, node_id: str = "gateway-ser
                     certificate_path=certificate,
                 )
                 advertiser.start()
-            except Exception:
-                if advertiser is not None:
-                    advertiser.close()
-                raise
-            app.state.device_gateway_advertiser = advertiser
-        try:
+                app.state.device_gateway_advertiser = advertiser
             yield
         finally:
             if advertiser is not None:
                 advertiser.close()
             app.state.device_gateway_advertiser = None
+            close_verifier = getattr(verifier, "aclose", None)
+            if callable(close_verifier):
+                await close_verifier()
 
     app = FastAPI(
         title="AutoMindAI Device Gateway",

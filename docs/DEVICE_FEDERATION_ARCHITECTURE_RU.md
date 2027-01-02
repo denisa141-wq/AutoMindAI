@@ -145,7 +145,7 @@ Android остаётся временной основной пользоват�
 - Android является временным primary home.
 - Существующий CompanionServer — loopback-only локальный транспорт Qt ↔ UE5 Companion; это не сетевой mesh и не multi-device gateway.
 - Android AvatarRelayClient — отдельный клиентский контур для avatar relay; он не реализует peer federation.
-- Общий федеративный gateway, pairing, discovery, peer routing, durable outbox и синхронизация между установками ещё не реализованы.
+- Общий Device Gateway relay, WebSocket protocol, DNS-SD/mDNS discovery publisher и RFC 7662 OAuth 2.0 introspection adapter реализованы. Для production ещё нужны внешний pairing/identity issuer и TLS certificate/key; durable outbox, E2E, desktop peer clients и multi-install sync остаются незавершёнными.
 - Этот документ фиксирует архитектурные требования и критерии проверки, а не утверждает готовность функций.
 
 ## 13. Реализация первого контура (2026-12-27)
@@ -162,7 +162,7 @@ Android остаётся временной основной пользоват�
 Добавлен `tools/device_gateway.py` — fail-closed FastAPI WebSocket relay. Он требует внедрённый identity provider (`verify` + `authorize_target`), проверяет pairing и capability перед приёмом/маршрутизацией каждого сообщения, повторно валидирует token в сессии, применяет лимит соединений и 120 сообщений/минуту на устройство, ограничивает payload и маршрут, пересылает только доверенным peer того же account и возвращает ACK. Запуск без TLS cert/key и identity provider запрещён. Gateway хранит только живые соединения и краткосрочную дедупликацию в памяти.
 
 Границы текущей реализации:
-- Серверный Device Gateway relay и endpoint WebSocket реализованы, но не развернуты. Реального production identity-provider / pairing issuer ещё нет; без них gateway намеренно закрывает подключения.
+- Серверный Device Gateway relay и endpoint WebSocket реализованы, добавлен RFC 7662 OAuth 2.0 Token Introspection adapter. Gateway не развернут: требуется настроить внешний production identity-provider / pairing issuer и TLS certificate/key; без этих настроек он намеренно закрывает подключения.
 - Ввод endpoint вручную; mDNS/DNS-SD discovery пока не подключён.
 - Текущий Android client использует TLS транспорт и bearer pairing token. E2E encryption не реализовано и `e2e-v1` намеренно отклоняется.
 - Android durable outbox/inbox и гарантированная доставка офлайн ещё не подключены. Серверный relay пересылает только онлайн-получателям и отвечает `offline`, если peer не подключён. Существующий C++ `DurableSyncQueue` относится к подписанным sync events и не считается автоматической очередью нового gateway envelope.
@@ -170,7 +170,7 @@ Android остаётся временной основной пользоват�
 - Прямой fallback клиента работает при недоступности текущего WSS endpoint только для заранее настроенных и доверенных WSS endpoints; message-level retry при ответе `offline` и автоматический mesh discovery пока не подключены.
 - C++ validation core получает результат TLS/auth/capability проверки от внешнего transport/identity слоя; сам по себе не аутентифицирует peer и не парсит JSON payload.
 
-Текущая готовность: общий контракт и policy реализованы; Android client/config UI реализованы; production federation остаётся INTEGRATION_REQUIRED до появления сервера, pairing, durable delivery и multi-install tests.
+Текущая готовность: общий контракт и policy, серверный relay, Android client/config UI, mDNS discovery publisher и RFC 7662 introspection adapter реализованы. Production federation остаётся INTEGRATION_REQUIRED до настройки внешнего identity/pairing issuer и TLS, реализации durable delivery, E2E и multi-install tests.
 
 Дополнительная граница Android v1: соединение пока принадлежит экрану DeviceNetworkActivity и закрывается при уничтожении Activity. Общий app-scoped runtime/foreground service, автопереподключение при запуске приложения и API для модулей (Chat/Knowledge/Avatar/Voice) являются следующим этапом интеграции; сейчас нельзя считать, что все Android-модули уже отправляют события через Gateway.
 

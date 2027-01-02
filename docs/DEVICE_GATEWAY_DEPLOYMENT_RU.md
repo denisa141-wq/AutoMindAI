@@ -1,6 +1,6 @@
 # Развёртывание AutoMindAI Device Gateway
 
-Статус: сервис, контракт и opt-in DNS-SD/mDNS discovery publisher реализованы; production deployment заблокирован отсутствием identity provider/pairing issuer и TLS-сертификата.
+Статус: сервис, контракт, opt-in DNS-SD/mDNS publisher и RFC 7662 OAuth 2.0 introspection adapter реализованы; production deployment остаётся заблокирован до настройки внешнего identity/pairing issuer и TLS-сертификата.
 
 ## Компоненты
 
@@ -17,6 +17,61 @@ Gateway намеренно не содержит тестовых, встрое�
 - async authorize_target(principal, target_device_id, capability) -> bool.
 
 DevicePrincipal содержит account_id, device_id, expires_at, capabilities и trusted. Provider должен проверить подпись/хэш токена, срок, отзыв, привязку к account/device и состояние pairing. authorize_target обязан проверить, что получатель доверенный, относится к тому же account и разрешён для запрошенной capability. Нельзя возвращать trusted=True только по факту наличия корректного токена без проверки статуса устройства.
+
+## Готовый адаптер OAuth 2.0 Token Introspection
+
+Файл tools/device_gateway_oauth.py предоставляет реализацию DeviceTokenVerifier
+для стандартного OAuth 2.0 Token Introspection (RFC 7662). Factory для
+AUTOMINDAI_DEVICE_TOKEN_VERIFIER_FACTORY:
+
+device_gateway_oauth:build_verifier
+
+Обязательные настройки:
+
+~~~sh
+AUTOMINDAI_DEVICE_TOKEN_VERIFIER_FACTORY=device_gateway_oauth:build_verifier
+AUTOMINDAI_DEVICE_IDP_INTROSPECTION_URL=https://identity.example.com/oauth2/introspect
+AUTOMINDAI_DEVICE_IDP_ISSUER=https://identity.example.com/
+AUTOMINDAI_DEVICE_IDP_AUDIENCE=https://automindai.example.com/device-gateway
+AUTOMINDAI_DEVICE_IDP_CLIENT_ID=automindai-device-gateway
+AUTOMINDAI_DEVICE_IDP_CLIENT_SECRET=<secret-from-secret-manager>
+~~~
+
+Адаптер выполняет только HTTPS POST с token в form body и HTTP Basic
+authentication клиента. TLS certificate verification включена, redirects
+отключены, endpoint не может содержать user-info/query/fragment. Ответ
+ограничен 64 KiB; сетевые ошибки, таймауты, не-JSON, oversized response,
+неактивный токен и неверные claims означают отказ в доступе. Access token
+не помещается в URL и не записывается в лог. Introspection выполняется при
+handshake и повторно для каждого входящего сообщения; результат не кешируется,
+поэтому отзыв токена виден при следующей проверке.
+
+Introspection response обязан содержать:
+- active: true;
+- точные iss и aud для настроенных issuer и gateway;
+- sub, целочисленные iat и exp; nbf проверяется, если присутствует;
+- account_id, device_id, trusted: true;
+- capabilities — непустой массив только из capability, перечисленных в
+  TYPE_CAPABILITY_KIND в tools/device_gateway.py;
+- target_devices — массив конкретных device ID, которым разрешена отправка.
+  Wildcard и собственный device ID запрещены.
+
+Максимальный срок access token — 24 часа. trusted и custom claims должны
+возвращаться только после проверки сервером identity provider реального pairing,
+статуса отзыва устройства и account membership. Gateway повторно сравнивает
+capability и список target devices в уже открытой сессии; изменение grant
+закрывает сессию. Target дополнительно должен быть онлайн, доверенным и
+принадлежать тому же account.
+
+Адаптер не создаёт пользователей, не выполняет pairing и не выдаёт токены:
+это остаётся обязанностью внешнего Authorization Server. До его настройки,
+выпуска отдельных device tokens и установки TLS certificate/private key
+production запуск по-прежнему запрещён. Для production следует хранить
+client secret в secret manager или защищённом environment file, доступном
+только сервисному пользователю.
+
+Зависимость httpx добавлена в tools/device_gateway_requirements.txt.
+Проверки адаптера выполняются через tests/test_device_gateway_oauth.py.
 
 ## Запуск
 
@@ -106,3 +161,10 @@ Payload-схемы:
 подключён к WSS: Rust WSS client, получение market feed и обмен событиями будут
 отдельным этапом. Capability должна быть явно назначена pairing/identity
 provider только доверенным агентам.
+
+
+## Проверенные security references
+
+- RFC 7662 — OAuth 2.0 Token Introspection: https://datatracker.ietf.org/doc/html/rfc7662
+- RFC 8725 — JSON Web Token Best Current Practices: https://datatracker.ietf.org/doc/html/rfc8725
+- OWASP WebSocket Security Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html
