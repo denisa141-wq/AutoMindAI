@@ -10,6 +10,9 @@
 - Android emulator instrumentation для PR #615: success. Qt build: Ubuntu и Windows success. Основной AutoMindAI CI run 53334385746 ранее был в очереди; проверить актуальные статусы после фиксации test contracts.
 - Чистая сборка точного main 81c3c7e: Gradle clean + --no-build-cache + verifyDebugApkBuild — BUILD SUCCESSFUL; Android unit tests 276 passed, 0 failures/errors/skipped; CMake arm64-v8a и x86_64; lint passed (0 errors, 49 warnings). APK 647,439,530 bytes; SHA-256 9b707e07c7479397ca9ec33344f2d6835a0dce7eac07d59dad79bac52c8a3952; zipalign, APK v2 signature, manifest identity и bundled Qwen3 model hash verified. Persistent copy: /mnt/workspace/AutoMindAI-builds/2027-01-02/AutoMindAI-0.4.1+81c3c7eab4b2-1758.apk. Version 0.4.1+81c3c7eab4b2, versionCode 1758. Signer — Android Debug certificate, не production release.
 - Avatar contract suite: 17/17 passed. Полный root suite: 949 passed + 128 subtests; FILE_MANIFEST current и git diff --check passed.
+- DevAgent GitHub main c1c75e6516046f865b2cd1c94b178012dda8708d has green Ubuntu/Windows CI. Server clone /mnt/workspace/AutoMindAI-projects/AutoMindAI-DevAgent remains at local main 7e2f036, 3 commits ahead of stale cached origin/main faebcac; local commits preserved in backup/devagent-server-main-7e2f036-20270102.
+- DevAgent local Stage46 enqueue retry implementation is weaker than GitHub main because it does not compare the not_before timestamp; GitHub main has the stronger check and already contains unique test_temp_directory isolation. Local test-isolation commits are superseded; nothing was force-pushed or overwritten.
+- DevAgent server git fetch is blocked because the HTTPS remote has no credentials; SSH fetch is blocked by unverified GitHub host key. Keep the local backup until authenticated synchronization is available.
 - Полный root pytest на точном main после обновления устаревших source contracts: 949 passed, 128 subtests passed. Исправлены 7 legacy contract assertions для текущего Android/build/memory source; runtime-код не менялся ради тестов.
 - Android APK workflow допускает validation-only debug build без AUTOMINDAI_ANDROID_SIGNING_JSON; public Release остаётся отключён без стабильного signer. Локальный debug APK не публикуется как production APK.
 - PR #618 (head d419a7f) добавляет smoothstep blink easing; локально 276 Android tests и lint прошли, GitHub checks pending. Физическая проверка Filament/GPU и визуальной симметрии на физическом Android остаётся pending. Emulator instrumentation не заменяет GPU-проверку на устройстве.
@@ -118,10 +121,10 @@
 
 ## DevAgent
 
-- GitHub DevAgent main: последний проверенный commit `009d58c030d7c174cbc8d7dab34b10d5bad65a20`; C++ CI run 545 — success.
-- Локальный checkout на Termalin: HEAD `7e2f036`; branch показывает 3 commits ahead относительно stale origin/main. Актуальный GitHub main — `009d58c030d7c174cbc8d7dab34b10d5bad65a20`; ancestry/content comparison требуется до переноса.
-- Локальная CMake build прошла, CTest 26/26 passed.
-- Не переносить локальные commits целиком без сравнения с текущим GitHub main.
+- GitHub DevAgent main: c1c75e6516046f865b2cd1c94b178012dda8708d; Ubuntu and Windows CI succeeded.
+- Server local main: 7e2f0366788fc4e1a301d991fb2008ecea8ce907, preserved by backup branch backup/devagent-server-main-7e2f036-20270102; CMake/CTest 26/26 passed.
+- DevAgent local CMake Debug build completed with GCC 11.4/CMake 3.22.1; CTest 26/26 passed.
+- GitHub fetch from server remains blocked by missing HTTPS credentials / unverified SSH host key. Local Stage46/test-isolation commits are superseded by stronger or equivalent GitHub main code; do not force-push them.
 - Issue #54 описывает безопасный read-only Rust Evolution audit; source mutation остаётся gated.
 
 ## Termalin и сохранность

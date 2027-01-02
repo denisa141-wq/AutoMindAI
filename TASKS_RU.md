@@ -14,7 +14,7 @@
 | AM-008 | Avatar | Проверить Filament MHR, morph targets, GPU и lifecycle | P0 | Natural gaze merged; smoothstep blink easing in PR #618; GPU/device pending | main / PR #615 merged; PR #618 open | 276 Android tests; clean Gradle/CMake/lint successful; physical GPU/runtime test not performed |
 | AM-009 | Avatar | Проверить phoneme/viseme lip-sync с реальной речью | P1 | Частично реализована | PR #574 | PCM RMS envelope связан с playback и jaw/2D mouth; phoneme/viseme alignment и физический audio E2E ещё не реализованы |
 | AM-010 | Avatar | Проверить Bevy preview и общий state contract | P1 | Открыта | main | Bevy preview остаётся отдельным экспериментальным экраном |
-| AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main | P1 | Открыта | AutoMindAI-DevAgent | CMake/CTest 26/26 passed; local HEAD 7e2f036, GitHub main 009d58; требуется safe ancestry/content comparison |
+| AM-011 | DevAgent | Сверить локальные commits с актуальным GitHub main и синхронизировать server worktree | P1 | GitHub main CI зелёный; server clone сохранён как backup, sync заблокирован auth | DevAgent main c1c75e; server main 7e2f036 | GitHub Ubuntu/Windows CI passed; local CMake/CTest 26/26; local Stage46 retry is weaker than remote (not_before missing), temp-path isolation already exists remotely; git fetch lacks credentials |
 | AM-012 | DevAgent | Продолжить read-only Rust Evolution audit pipeline | P1 | Открыта | Issue #54 | Source mutation gated до trust/QA/approval |
 | AM-013 | Speech | Развернуть Speech Gateway и проверить live STT/TTS | P1 | Заблокирована | — | Unit suite 9/9; service и model runtime не развёрнуты |
 | AM-014 | Memory | Развернуть PostgreSQL/Qdrant и проверить outbox/reconciliation | P1 | Заблокирована | — | Unit suite 34/34; live DB runtime отсутствует |
@@ -39,6 +39,8 @@
 | AM-031 | Android | Повторить чистую сборку avatar PR на объединённой ветке | P0 | Готово и merged; combined instrumentation pending | main / PR #574 merged | 230/230 JUnit, Gradle build/APK/AndroidTest APK, native ABI, lint 0 errors; AVD PackageManager hang during final install rerun; base PR #570 instrumentation 10/10 |
 
 | AM-034 | Tests | Обновить устаревшие source contracts после PR #615 | P0 | PR #619 открыт; GitHub checks queued | fix/python-contracts-after-pr615-main81c3-20270102 | Root Python 949 passed, 128 subtests; 57 focused contracts passed; 10 files changed |
+
+| AM-035 | DevAgent | Синхронизировать server worktree с GitHub main через подтверждённый Git transport | P1 | Заблокировано: HTTPS credential отсутствует, SSH host key не подтверждён | AutoMindAI-DevAgent | Local main 7e2f036 preserved in backup branch; remote main c1c75e has Ubuntu/Windows CI green; local CTest 26/26; no stale commit pushed |
 
 ## Правила ведения
 
