@@ -2126,7 +2126,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         val reason = when {
-            !ttsReady || tts == null -> "Android TTS ещё не готов. Проверьте системный движок синтеза речи."
+            !ttsReady || tts == null -> getString(R.string.voice_tts_not_ready)
             else -> voiceOutput.offlineVoiceDescription()
         }
         offlineVoiceStatusView?.text = "Офлайн-озвучивание недоступно: $reason"

@@ -31,8 +31,15 @@ def test_voice_status_strings_are_android_resources():
     activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
         encoding="utf-8"
     )
-    for name in required:
+    service = (ROOT / "android/app/src/main/java/com/automindai/BackgroundVoiceConversationService.kt").read_text(
+        encoding="utf-8"
+    )
+    service_owned = {"qwen3_tts_unavailable"}
+    activity_owned = required - service_owned
+    for name in activity_owned:
         assert f"R.string.{name}" in activity
+    for name in service_owned:
+        assert f"R.string.{name}" in service
 
 
 def test_legacy_and_modern_backup_rules_both_exclude_private_data():
