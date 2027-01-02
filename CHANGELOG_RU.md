@@ -1,5 +1,16 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — PR #615 merged: естественный взгляд 2D/3D и устойчивый Android validation CI
+
+- PR #615 merged в GitHub main: a432d50ba4f58a900db6ae4ab5da83b758249a90; серверный main fast-forward-синхронизирован с тем же SHA.
+- Общий deterministic gaze resolver подключён к 2D Canvas portrait и 3D Filament MHR. Явное направление взгляда приоритетно; ambient gaze ограничен состояниями idle/listening/thinking; первый idle packet запускает activity timer.
+- Android APK workflow позволяет выполнять validation-only debug build без постоянного release signing secret; публичная публикация остаётся заблокирована без проверенного stable signer.
+- PR #614, #616 и #617 закрыты как дубли, поскольку CI/avatar изменения включены в #615.
+- CI: GitHub Qt build и Android emulator instrumentation завершились success. AutoMindAI CI run 53334385746 оставался неполным (Android Rust preview в работе, несколько runner jobs в очереди) на момент обновления.
+- Независимая локальная проверка эквивалентной реализации: Kotlin/Java compile, 274/274 Android unit tests, assembleDebug, CMake arm64-v8a/x86_64, lintDebug, zipalign и APK signature v2 прошли. Debug APK — validation-only, не production release.
+- Avatar contract suite 17/17 passed. Полный root Python suite в отдельной восстановленной ветке: 943 passed, 128 subtests, 7 failures в старых contracts вне avatar gaze; не объявлять полный Python suite зелёным.
+- Физическая GPU/Filament проверка и визуальная оценка симметрии на Android остаются pending.
+
 ## 2027-01-02 — PR #574 merged: Qwen3-TTS PCM mouth envelope в main
 
 - PR #574 merged в main коммитом a2f530b2666c4a1965429a54680ccceff326542a; базовый PR #570 уже merged коммитом 37be72a659b9ca72b1a534bc95f5f7aa7b2f393c.
