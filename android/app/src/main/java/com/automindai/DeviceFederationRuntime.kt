@@ -94,6 +94,9 @@ internal class DeviceFederationRuntime(context: Context) {
 
     fun isConnected(): Boolean = client.isConnected()
 
+    /** Stable local identity for schema-compliant agent status announcements. */
+    fun localDeviceId(): String = identity.getOrCreate()
+
     private fun onLocalGatewayDiscovered(candidate: LocalGatewayCandidate) {
         lastDiscoveredGateway = candidate
         if (candidate.identityConflict) {

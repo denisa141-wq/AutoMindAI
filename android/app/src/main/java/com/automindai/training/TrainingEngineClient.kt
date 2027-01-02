@@ -8,6 +8,11 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
+internal class TrainingEngineHttpException(
+    val statusCode: Int,
+    message: String,
+) : IllegalStateException(message)
+
 /**
  * Authenticated Android client for the optional server-side Training Engine.
  * Model files never pass through Android: the gateway trains against a validated
@@ -177,7 +182,7 @@ class TrainingEngineClient(
             if (status !in 200..299) {
                 val detail = runCatching { JSONObject(text).optString("detail") }.getOrNull()
                 val safeDetail = detail?.takeIf { it.isNotBlank() }?.take(240)
-                throw IllegalStateException(safeDetail ?: "Training Engine HTTP $status")
+                throw TrainingEngineHttpException(status, safeDetail ?: "Training Engine HTTP $status")
             }
             return JSONObject(text)
         } finally {
