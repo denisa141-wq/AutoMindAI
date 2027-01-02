@@ -62,6 +62,16 @@ class DeviceGatewaySchemaTests(unittest.TestCase):
         self.assertIn("MAX_PAYLOAD_BYTES = 48 * 1024", python_gateway)
         self.assertIn("MAX_MESSAGE_BYTES = 64 * 1024", python_gateway)
 
+    def test_sequence_bounds_match_signed_64_bit_runtime_contract(self):
+        maximum = (1 << 63) - 1
+        self.assertEqual(1, self.message["properties"]["sequence"]["minimum"])
+        self.assertEqual(maximum, self.message["properties"]["sequence"]["maximum"])
+        for variant in self.session["oneOf"]:
+            properties = variant.get("properties", {})
+            if "next_sequence" in properties:
+                self.assertEqual(1, properties["next_sequence"]["minimum"])
+                self.assertEqual(maximum, properties["next_sequence"]["maximum"])
+
     def test_session_contract_has_ready_message_and_protocol_version(self):
         ready = next(item for item in self.session["oneOf"]
                      if item["properties"]["type"]["const"] == "gateway.session.ready")
