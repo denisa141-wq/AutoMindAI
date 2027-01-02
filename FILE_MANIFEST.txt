@@ -8,10 +8,10 @@ Validate with: python tools/update_file_manifest.py --check
 .github/scripts/run_android_instrumentation.sh
 .github/scripts/verify_android_instrumentation.py
 .github/workflows/agent-learning-contract.yml
-.github/workflows/android-model-bundle-pr.yml
 .github/workflows/anatomy-source-comparison.yml
 .github/workflows/android-apk.yml
 .github/workflows/android-instrumentation.yml
+.github/workflows/android-model-bundle-pr.yml
 .github/workflows/ara3dgen-export-proof.yml
 .github/workflows/avatar-asset-validation.yml
 .github/workflows/avatar-realism-learning.yml
