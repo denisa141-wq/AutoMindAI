@@ -95,6 +95,14 @@ class QwenModelDownloadTest {
     }
 
     @Test
+    fun bundledAssetIsInstalledOnlyWhenPresentAndModelIsMissing() {
+        assertTrue(QwenModelDownload.shouldInstallBundledAsset(installed = false, bundledAssetAvailable = true))
+        assertTrue(!QwenModelDownload.shouldInstallBundledAsset(installed = false, bundledAssetAvailable = false))
+        assertTrue(!QwenModelDownload.shouldInstallBundledAsset(installed = true, bundledAssetAvailable = true))
+        assertTrue(!QwenModelDownload.shouldInstallBundledAsset(installed = true, bundledAssetAvailable = false))
+    }
+
+    @Test
     fun automaticProvisioningReservesDownloadAndInstallCopiesPlusHeadroom() {
         val required = QwenModelDownload.MIN_FREE_BYTES_FOR_DOWNLOAD
         assertTrue(required > QwenModelDownload.EXPECTED_BYTES * 2L)

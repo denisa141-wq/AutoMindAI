@@ -336,9 +336,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         settings = EncryptedAiSettings(this)
         conversationHistory += settings.readConversationHistory()
         qwen3TtsPlayback = Qwen3TtsPlayback(this)
-        // The APK carries the pinned GGUF. Copy and hash it off the UI thread,
-        // then switch the runtime to Qwen3 after the verified install is committed.
-        if (!QwenModelDownload.isInstalled(this)) {
+        // Full offline-bundle APKs may carry the pinned GGUF. Validation/lite
+        // APKs omit this 639 MiB asset and use the explicit Wi-Fi download action.
+        // Do not turn an intentionally absent optional asset into a failed state.
+        if (QwenModelDownload.shouldInstallBundledAsset(
+                QwenModelDownload.isInstalled(this), QwenModelDownload.hasBundledAsset(this)
+            )) {
             runCatching { modelLifecycleExecutor.execute {
                 QwenModelDownload.installBundledAsset(applicationContext)
                 mainHandler.post {
