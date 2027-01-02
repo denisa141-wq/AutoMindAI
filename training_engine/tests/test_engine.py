@@ -827,3 +827,42 @@ def test_dataset_snapshot_rejects_fifo_without_blocking(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="regular file"):
         gateway._safe_dataset_snapshot(str(fifo), "a" * 16, "sft")
     assert not list(jobs.iterdir())
+
+
+def test_dpo_holdout_gate_rejects_zero_accuracy_even_without_regression(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    with pytest.raises(RuntimeError, match="minimum holdout accuracy.*below required 0.500"):
+        gateway._validate_dpo_holdout_metrics(
+            {"accuracy": 0.0}, {"accuracy": 0.0},
+        )
+
+
+def test_dpo_holdout_gate_accepts_at_least_chance_accuracy(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    gateway._validate_dpo_holdout_metrics(
+        {"accuracy": 0.0}, {"accuracy": 0.5},
+    )
+
+
+def test_dpo_holdout_gate_rejects_accuracy_regression(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
+    with pytest.raises(RuntimeError, match="accuracy regression gate"):
+        gateway._validate_dpo_holdout_metrics(
+            {"accuracy": 0.75}, {"accuracy": 0.5},
+        )
+
+
+def test_dpo_holdout_gate_rejects_invalid_accuracy_configuration(monkeypatch):
+    import training_engine.gateway.app as gateway
+
+    monkeypatch.setenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", "nan")
+    with pytest.raises(RuntimeError, match="AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY"):
+        gateway._validate_dpo_holdout_metrics(
+            {"accuracy": 0.5}, {"accuracy": 0.5},
+        )

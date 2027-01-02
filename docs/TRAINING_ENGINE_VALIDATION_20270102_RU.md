@@ -15,9 +15,9 @@
 | Путь | Train | Независимый holdout | Результат |
 |---|---:|---:|---|
 | SFT | 12 synthetic rows, 1 epoch | 4 synthetic rows | loss 2.73685 → 2.72258; accepted as candidate |
-| DPO | 3 synthetic preference pairs, 1 epoch | 2 disjoint synthetic pairs | loss 2.10681 → 2.09812; accuracy 0.0 → 0.0; accepted as candidate |
+| DPO | 3 synthetic preference pairs, 1 epoch | 2 disjoint synthetic pairs | loss improved, but accuracy remained 0.0 → 0.0; correctly rejected by the new 0.5 minimum-accuracy gate |
 
-Оба задания запускались через FastAPI `/train`, опрашивались через `/jobs/{id}`, проходили независимый holdout gate и регистрировали LoRA adapter candidate. Registry не активировал кандидата самостоятельно. Значения являются только техническим smoke-тестом; два preference-примера и четыре SFT holdout-строки не дают статистически значимой оценки качества модели.
+Оба задания запускались через FastAPI `/train` и опрашивались через `/jobs/{id}`. SFT прошёл независимый holdout gate и зарегистрировал LoRA candidate, который остался неактивным до owner approval. DPO веса обучились, но candidate не зарегистрирован: holdout accuracy осталась 0.0, ниже минимального порога 0.5. Registry не активировал модель автоматически. Значения являются только техническим smoke-тестом; два preference-примера и четыре SFT holdout-строки не дают статистически значимой оценки качества модели.
 
 ## Исправленные ошибки и ограничения
 

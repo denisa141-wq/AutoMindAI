@@ -185,6 +185,38 @@ def _ml_ready(use_qlora: bool, mode: str = "sft"):
     except Exception as exc:
         return False, f"ML runtime check failed: {type(exc).__name__}"
 
+def _validate_dpo_holdout_metrics(baseline: dict, candidate: dict) -> None:
+    """Reject DPO candidates that do not beat chance on the independent holdout."""
+    max_accuracy_regression = float(os.environ.get("AUTOMINDAI_MAX_DPO_ACCURACY_REGRESSION", "0"))
+    min_accuracy = float(os.environ.get("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", "0.5"))
+    if not math.isfinite(max_accuracy_regression) or not 0 <= max_accuracy_regression <= 1:
+        raise RuntimeError("AUTOMINDAI_MAX_DPO_ACCURACY_REGRESSION must be finite and between 0 and 1")
+    if not math.isfinite(min_accuracy) or not 0 <= min_accuracy <= 1:
+        raise RuntimeError("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY must be finite and between 0 and 1")
+
+    accuracies = {}
+    for label, metrics in (("baseline", baseline), ("candidate", candidate)):
+        value = metrics.get("accuracy") if isinstance(metrics, dict) else None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise RuntimeError(f"DPO {label} holdout accuracy is missing or invalid")
+        value = float(value)
+        if not math.isfinite(value) or not 0 <= value <= 1:
+            raise RuntimeError(f"DPO {label} holdout accuracy must be finite and between 0 and 1")
+        accuracies[label] = value
+
+    baseline_accuracy = accuracies["baseline"]
+    candidate_accuracy = accuracies["candidate"]
+    if candidate_accuracy + max_accuracy_regression < baseline_accuracy:
+        raise RuntimeError(
+            f"candidate rejected by DPO holdout accuracy regression gate: "
+            f"accuracy {baseline_accuracy:.3f} -> {candidate_accuracy:.3f}"
+        )
+    if candidate_accuracy < min_accuracy:
+        raise RuntimeError(
+            f"candidate rejected by DPO minimum holdout accuracy gate: "
+            f"accuracy {candidate_accuracy:.3f} is below required {min_accuracy:.3f}"
+        )
+
 def _safe_dataset_snapshot(raw_path: str, job_id: str, dataset_type: str) -> Path:
     supplied = Path(raw_path)
     if supplied.is_symlink() or supplied.name in ("", ".", ".."):
@@ -463,14 +495,7 @@ def _run_job(job_id: str, request: TrainRequest):
                 f"loss {baseline['loss']:.6f} -> {candidate['loss']:.6f}"
             )
         if request.mode == "dpo":
-            max_accuracy_regression = float(os.environ.get("AUTOMINDAI_MAX_DPO_ACCURACY_REGRESSION", "0"))
-            if not math.isfinite(max_accuracy_regression) or not 0 <= max_accuracy_regression <= 1:
-                raise RuntimeError("AUTOMINDAI_MAX_DPO_ACCURACY_REGRESSION must be finite and between 0 and 1")
-            if candidate["accuracy"] + max_accuracy_regression < baseline["accuracy"]:
-                raise RuntimeError(
-                    f"candidate rejected by DPO holdout accuracy gate: "
-                    f"accuracy {baseline['accuracy']:.3f} -> {candidate['accuracy']:.3f}"
-                )
+            _validate_dpo_holdout_metrics(baseline, candidate)
 
         report_path = Path(adapter) / "training_verify.json"
         metrics = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {"mode":request.mode}
