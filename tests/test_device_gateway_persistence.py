@@ -102,7 +102,7 @@ class DeviceGatewayPersistentStateTests(unittest.TestCase):
                 await restarted.aclose()
         asyncio.run(run())
 
-    def test_idempotency_keys_are_global_and_expire_only_after_replay_window(self):
+    def test_idempotency_keys_are_scoped_to_device_and_expire_with_message(self):
         async def run():
             with tempfile.TemporaryDirectory() as directory:
                 hub = device_gateway.DeviceGatewayHub(
@@ -117,6 +117,10 @@ class DeviceGatewayPersistentStateTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     "duplicate",
+                    await hub.reserve_message("android-primary", 1, key, now_unix=1_001),
+                )
+                self.assertEqual(
+                    "idempotency_conflict",
                     await hub.reserve_message("desktop-pc", 1, key, now_unix=1_001),
                 )
                 self.assertEqual(
