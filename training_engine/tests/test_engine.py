@@ -833,7 +833,7 @@ def test_dpo_holdout_gate_rejects_zero_accuracy_even_without_regression(monkeypa
     import training_engine.gateway.app as gateway
 
     monkeypatch.delenv("AUTOMINDAI_MIN_DPO_HOLDOUT_ACCURACY", raising=False)
-    with pytest.raises(RuntimeError, match="minimum holdout accuracy.*below required 0.500"):
+    with pytest.raises(RuntimeError, match="minimum holdout accuracy.*does not exceed required 0.500"):
         gateway._validate_dpo_holdout_metrics(
             {"accuracy": 0.0}, {"accuracy": 0.0},
         )
