@@ -2092,7 +2092,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (engine !== tts || isFinishing || isDestroyed) return
         ttsReady = status == TextToSpeech.SUCCESS
         if (!ttsReady) {
-            offlineVoiceStatusView?.text = "Android TTS не инициализировался (status=$status). Проверьте системный движок синтеза речи."
+            offlineVoiceStatusView?.text = getString(R.string.voice_tts_not_ready)
             return
         }
         val language = engine.setLanguage(Locale.Builder().setLanguage("ru").setRegion("RU").build())
@@ -2123,11 +2123,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
 
-        val reason = when {
-            !ttsReady || tts == null -> "Android TTS ещё не готов. Проверьте системный движок синтеза речи."
-            else -> voiceOutput.offlineVoiceDescription()
+        val status = getString(R.string.voice_tts_not_ready)
+        offlineVoiceStatusView?.text = if (!ttsReady || tts == null) {
+            status
+        } else {
+            status + " " + voiceOutput.offlineVoiceDescription()
         }
-        offlineVoiceStatusView?.text = "Офлайн-озвучивание недоступно: $reason"
         onVoiceAssistantPlaybackFinished()
     }
 
