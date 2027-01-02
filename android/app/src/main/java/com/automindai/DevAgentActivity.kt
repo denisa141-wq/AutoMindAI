@@ -83,7 +83,7 @@ class DevAgentActivity : Activity() {
         }
         root.addView(eventSummary)
         eventLog = TextView(this).apply {
-            text = "Ожидание agent.status, agent.capabilities, agent.knowledge.proposal и agent.validation.result."
+            text = getString(R.string.devagent_event_waiting)
             textSize = 13f
             setTextColor(primary)
             setTextIsSelectable(true)
@@ -223,7 +223,7 @@ class DevAgentActivity : Activity() {
     }
 
     private fun renderEvents() {
-        eventLog.text = if (eventLines.isEmpty()) "Журнал пуст. Ожидание событий DevAgent."
+        eventLog.text = if (eventLines.isEmpty()) getString(R.string.devagent_event_log_empty)
         else eventLines.joinToString("\n\n──────────────\n\n")
         renderSummary()
     }
