@@ -139,12 +139,15 @@ class SQLiteDeviceGatewayStateStore:
                     (now,),
                 )
                 duplicate = connection.execute(
-                    "SELECT 1 FROM device_gateway_idempotency WHERE idempotency_key = ?",
+                    "SELECT device_id, sequence FROM device_gateway_idempotency WHERE idempotency_key = ?",
                     (idempotency_key,),
                 ).fetchone()
                 if duplicate:
+                    same_operation = (
+                        duplicate[0] == device_id and int(duplicate[1]) == sequence
+                    )
                     connection.execute("COMMIT")
-                    return "duplicate"
+                    return "duplicate" if same_operation else "idempotency_conflict"
 
                 row = connection.execute(
                     "SELECT last_sequence FROM device_gateway_sequence WHERE device_id = ?",
