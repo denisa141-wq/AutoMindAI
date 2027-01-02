@@ -1,3 +1,9 @@
+## 2027-01-02 — full offline APK artifact upload added
+
+- В PR #621 добавлен `actions/upload-artifact@v4` после успешной проверки APK identity, signature, zipalign и встроенной Qwen GGUF.
+- В artifact включены `app-debug.apk`, `BUILD-INFO.txt` (source SHA, version, byte sizes, hashes, checks) и `SHA256SUMS`; retention 7 дней, compression-level 0, отсутствие файлов приводит к ошибке.
+- Regression contract tests: 9/9 passed; YAML parse, FILE_MANIFEST и git diff --check passed. GitHub rerun на head `7bc074d` ещё ожидает полного завершения.
+
 ## 2027-01-02 — локальная Android сборка текущего GitHub head
 
 - Worktree приведена к точному GitHub PR #621 head `bb47868573b1ac90006c748b63c65ca22552ee78` (tree `38e082d0c9efea10e3ade218328b5c75a47395d9`).
