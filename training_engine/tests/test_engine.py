@@ -753,3 +753,91 @@ def test_splitter_handles_thousands_of_duplicate_prompts_without_recursive_find(
                 duplicate_rows += 1
     assert duplicate_rows == duplicate_count
     assert len(duplicate_splits) == 1
+
+def test_gateway_lists_only_valid_synthetic_training_datasets(monkeypatch, tmp_path):
+    import hashlib
+    from fastapi.testclient import TestClient
+    import training_engine.gateway.app as gateway
+
+    datasets = tmp_path / "datasets"
+    datasets.mkdir()
+
+    def write_dataset(name, dataset_type, row, source):
+        path = datasets / name
+        contents = json.dumps(row, ensure_ascii=False) + "\n"
+        path.write_text(contents, encoding="utf-8")
+        manifest = {
+            "schema_version": 1,
+            "dataset_type": dataset_type,
+            "classification": "synthetic",
+            "source": source,
+            "dataset_sha256": hashlib.sha256(contents.encode("utf-8")).hexdigest(),
+            "record_count": 1,
+        }
+        Path(str(path) + ".manifest.json").write_text(
+            json.dumps(manifest), encoding="utf-8"
+        )
+        return path
+
+    sft = write_dataset(
+        "sft-train.jsonl", "sft",
+        {"instruction": "diagnostics", "input": "synthetic question", "output": "synthetic answer"},
+        "agent_lightning_trajectory_export",
+    )
+    dpo = write_dataset(
+        "dpo-train.jsonl", "dpo",
+        {"prompt": "synthetic prompt", "chosen": "preferred answer", "rejected": "other answer"},
+        "automindai_synthetic_dpo_factory",
+    )
+    holdout = write_dataset(
+        "eval.jsonl", "sft",
+        {"instruction": "evaluation", "input": "held out question", "output": "held out answer"},
+        "agent_lightning_trajectory_export",
+    )
+    invalid = write_dataset(
+        "manual.jsonl", "sft",
+        {"instruction": "manual", "input": "not allowlisted", "output": "answer"},
+        "manual_builder",
+    )
+    (datasets / "bad-link.jsonl").symlink_to(sft)
+    monkeypatch.setattr(gateway, "DATASETS", datasets)
+    monkeypatch.delenv("AUTOMINDAI_API_KEY", raising=False)
+
+    with TestClient(gateway.app, client=("127.0.0.1", 12345)) as client:
+        response = client.get("/datasets")
+
+    assert response.status_code == 200
+    listed = response.json()["datasets"]
+    assert {(item["name"], item["type"]) for item in listed} == {
+        ("sft-train.jsonl", "sft"),
+        ("dpo-train.jsonl", "dpo"),
+    }
+    by_name = {item["name"]: item for item in listed}
+    assert by_name["sft-train.jsonl"]["path"] == str(sft.resolve())
+    assert by_name["sft-train.jsonl"]["record_count"] == 1
+    assert by_name["sft-train.jsonl"]["sha256"] == hashlib.sha256(
+        sft.read_bytes()
+    ).hexdigest()
+    assert by_name["dpo-train.jsonl"]["path"] == str(dpo.resolve())
+    assert holdout.name not in by_name
+    assert invalid.name not in by_name
+    assert "bad-link.jsonl" not in by_name
+
+
+def test_training_request_defaults_to_android_qwen3_model(monkeypatch):
+    from training_engine.gateway.app import TrainRequest
+
+    monkeypatch.delenv("AUTOMINDAI_ALLOWED_MODELS", raising=False)
+    monkeypatch.delenv("AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT", raising=False)
+    request = TrainRequest(mode="sft", dataset_path="/tmp/datasets/train.jsonl")
+    assert request.base_model == "Qwen/Qwen3-0.6B"
+
+    from training_engine.trainers.qwen_loader import QwenLoader
+    assert QwenLoader("Qwen/Qwen3-0.6B").model_id == request.base_model
+
+    with pytest.raises(ValueError, match="base_model must be allowlisted"):
+        TrainRequest(
+            mode="sft",
+            dataset_path="/tmp/datasets/train.jsonl",
+            base_model="Qwen/Qwen2.5-0.5B-Instruct",
+        )

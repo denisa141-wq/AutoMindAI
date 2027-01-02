@@ -97,7 +97,7 @@ class TrainRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: str = Field(pattern=r"^(sft|dpo)$")
     dataset_path: str = Field(min_length=1, max_length=4096)
-    base_model: str = Field(default="Qwen/Qwen2.5-0.5B-Instruct", min_length=3, max_length=4096)
+    base_model: str = Field(default="Qwen/Qwen3-0.6B", min_length=3, max_length=4096)
     use_qlora: bool = False
     epochs: int = Field(default=1, ge=1, le=10)
     lr: float = Field(default=2e-4, gt=0, le=0.01, allow_inf_nan=False)
@@ -107,7 +107,7 @@ class TrainRequest(BaseModel):
     @classmethod
     def model_is_allowlisted(cls, value):
         allowed = {item.strip() for item in os.environ.get(
-            "AUTOMINDAI_ALLOWED_MODELS", "Qwen/Qwen2.5-0.5B-Instruct").split(",") if item.strip()}
+            "AUTOMINDAI_ALLOWED_MODELS", "Qwen/Qwen3-0.6B").split(",") if item.strip()}
         if value in allowed and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", value):
             return value
         configured_root = os.environ.get("AUTOMINDAI_ALLOWED_LOCAL_MODEL_ROOT", "").strip()
@@ -384,6 +384,44 @@ def get_job(job_id: str):
         raise HTTPException(500, "job state is temporarily unavailable") from exc
     if not isinstance(state, dict): raise HTTPException(500, "job state is invalid")
     return state
+
+@app.get("/datasets")
+def list_training_datasets():
+    """List only validated synthetic training sets; never expose the evaluation holdout."""
+    root = DATASETS
+    if root.is_symlink() or not root.is_dir():
+        return {"datasets": []}
+
+    entries = []
+    try:
+        candidates = sorted(root.iterdir(), key=lambda item: item.name.casefold())
+    except OSError as exc:
+        raise HTTPException(500, "training datasets are temporarily unavailable") from exc
+
+    for path in candidates:
+        if path.name.casefold() == "eval.jsonl" or path.suffix.lower() != ".jsonl":
+            continue
+        if path.is_symlink() or not path.is_file():
+            continue
+
+        for dataset_type in ("sft", "dpo"):
+            try:
+                manifest = validate_synthetic_manifest(path, dataset_type)
+                size_bytes = path.stat(follow_symlinks=False).st_size
+            except (OSError, ValueError):
+                continue
+            entries.append({
+                "name": path.name,
+                "type": dataset_type,
+                "path": str(path.resolve()),
+                "record_count": manifest["record_count"],
+                "size_bytes": size_bytes,
+                "sha256": manifest["dataset_sha256"],
+            })
+            break
+
+    return {"datasets": entries}
+
 
 @app.get("/registry/versions")
 def versions():
