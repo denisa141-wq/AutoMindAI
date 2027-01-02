@@ -1015,3 +1015,66 @@ def test_training_failure_details_do_not_expose_unknown_exception_text():
     result = gateway._training_failure_details(RuntimeError("secret file /root/private/key.pem"))
     assert result["error_code"] == "RUNTIMEERROR"
     assert "/root/private/key.pem" not in result["error_message"]
+
+
+def test_exclusive_lock_releases_thread_guard_if_file_unlock_raises(tmp_path, monkeypatch):
+    import pytest
+    import training_engine.gateway.app as gateway
+
+    lock = gateway._ExclusiveLock(str(tmp_path / ".training.lock"))
+    lock.acquire()
+    original_release = lock._file.release
+
+    def fail_release():
+        raise OSError("simulated OS unlock failure")
+
+    monkeypatch.setattr(lock._file, "release", fail_release)
+    with pytest.raises(OSError, match="simulated OS unlock failure"):
+        lock.release()
+
+    monkeypatch.setattr(lock._file, "release", original_release)
+    acquired = False
+    try:
+        lock.acquire()
+        acquired = True
+    finally:
+        if acquired:
+            lock.release()
+        # The failed unlock left one FileLock recursion level behind.
+        original_release()
+    assert acquired
+
+
+def test_consented_feedback_curates_pii_scrubbed_sft_and_dpo_manifests(tmp_path, monkeypatch):
+    from training_engine.data.recorder import ConversationRecorder
+    from training_engine.data.curation import build_from_experience
+    from training_engine.data.builder import validate_synthetic_manifest
+
+    monkeypatch.setenv("AUTOMINDAI_ALLOW_CONSENTED_DATA", "1")
+    experience = tmp_path / "experience"
+    datasets = tmp_path / "datasets"
+    recorder = ConversationRecorder(experience)
+    recorder.record(
+        "VIN 1HGCM82633A004352", "Verified sensor diagnosis",
+        feedback="good", consent=True,
+    )
+    recorder.record(
+        "Unhelpful prompt", "Unrated answer", feedback="bad", consent=True,
+    )
+    recorder.record_edit(
+        "Original response", "Corrected response",
+        "Call +371 20000000 before service", consent=True,
+    )
+
+    result = build_from_experience(experience, datasets)
+    assert result == {"sft_records": 1, "dpo_records": 1}
+
+    sft = datasets / "feedback_sft.jsonl"
+    dpo = datasets / "feedback_dpo.jsonl"
+    assert validate_synthetic_manifest(sft, "sft")["classification"] == "consented"
+    assert validate_synthetic_manifest(dpo, "dpo")["classification"] == "consented"
+    sft_text = sft.read_text(encoding="utf-8")
+    dpo_text = dpo.read_text(encoding="utf-8")
+    assert "[VIN]" in sft_text and "1HGCM82633A004352" not in sft_text
+    assert "[PHONE]" in dpo_text and "+371 20000000" not in dpo_text
+    assert "Unrated answer" not in sft_text

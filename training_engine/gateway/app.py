@@ -38,8 +38,11 @@ class _ExclusiveLock:
             raise
 
     def release(self):
-        self._file.release()
-        self._guard.release()
+        try:
+            self._file.release()
+        finally:
+            # Do not strand the in-process guard if the OS file-lock release fails.
+            self._guard.release()
 
 _TRAINING_LOCK = _ExclusiveLock(str(JOBS / ".training.lock"))
 
