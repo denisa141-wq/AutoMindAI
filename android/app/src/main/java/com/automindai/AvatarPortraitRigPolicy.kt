@@ -16,14 +16,14 @@ object AvatarPortraitRigPolicy {
     @JvmStatic
     fun eyeOffsetX(state: AvatarPresentationState, elapsedMs: Long = 0L): Float {
         val safe = state.normalized()
-        val gaze = AvatarPresentationPolicy.resolveGazeX(safe.gazeX, elapsedMs, safe.activity)
+        val gaze = AvatarPresentationPolicy.resolveGazeX(safe.gazeX, elapsedMs, safe.activity, safe.gazeExplicit)
         return (gaze * 3.2f).coerceIn(-3.7f, 3.7f)
     }
 
     @JvmStatic
     fun eyeOffsetY(state: AvatarPresentationState, elapsedMs: Long = 0L): Float {
         val safe = state.normalized()
-        val gaze = AvatarPresentationPolicy.resolveGazeY(safe.gazeY, elapsedMs, safe.activity)
+        val gaze = AvatarPresentationPolicy.resolveGazeY(safe.gazeY, elapsedMs, safe.activity, safe.gazeExplicit)
         return (gaze * 2.4f).coerceIn(-2.6f, 2.6f)
     }
 
@@ -110,3 +110,4 @@ object AvatarPortraitRigPolicy {
     @JvmStatic
     fun frown(state: AvatarPresentationState): Float = state.normalized().sadness
 }
+
