@@ -145,7 +145,8 @@ jobs:
           test "$EMBEDDED_BYTES" = "639446688"
           test "$EMBEDDED_SHA" = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
-          BUILD_INFO="$RUNNER_TEMP/AutoMindAI-offline-apk-build-info.txt"
+          ARTIFACT_DIR="$(dirname "$APK")"
+          BUILD_INFO="$ARTIFACT_DIR/AutoMindAI-offline-apk-build-info.txt"
           {
             echo "artifact_kind=verified-offline-debug-apk"
             echo "package=com.automindai"
@@ -159,7 +160,7 @@ jobs:
             echo "embedded_model_sha256=$EMBEDDED_SHA"
             echo "signature=verified Android debug certificate (not a release signing key)"
           } > "$BUILD_INFO"
-          printf '%s  %s\n' "$APK_SHA256" "$(basename "$APK")" > "$RUNNER_TEMP/AutoMindAI-offline-apk.sha256"
+          printf '%s  %s\n' "$APK_SHA256" "$(basename "$APK")" > "$ARTIFACT_DIR/AutoMindAI-offline-apk.sha256"
           echo "Verified APK bytes: $APK_BYTES"
           echo "Verified APK SHA-256: $APK_SHA256"
           echo "Verified embedded Qwen bytes: $EMBEDDED_BYTES"
@@ -172,8 +173,8 @@ jobs:
           name: AutoMindAI-Android-offline-${{ github.sha }}
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
-            ${{ runner.temp }}/AutoMindAI-offline-apk-build-info.txt
-            ${{ runner.temp }}/AutoMindAI-offline-apk.sha256
+            android/app/build/outputs/apk/debug/AutoMindAI-offline-apk-build-info.txt
+            android/app/build/outputs/apk/debug/AutoMindAI-offline-apk.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
