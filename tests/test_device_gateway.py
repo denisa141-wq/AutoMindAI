@@ -141,7 +141,7 @@ class DeviceGatewayTests(unittest.TestCase):
             envelope(payload={"data": "x" * gateway.MAX_PAYLOAD_BYTES}), source
         )
         self.assertIsNone(invalid)
-        self.assertIn("240 KiB", reason)
+        self.assertIn("48 KiB", reason)
         invalid, reason = gateway.validate_envelope(envelope(type="ecu.flash", capability="device.presence"), source)
         self.assertIsNone(invalid)
 
