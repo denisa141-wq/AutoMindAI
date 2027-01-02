@@ -17,6 +17,12 @@ interface LocalInferenceRuntime : AutoCloseable {
         logicalCpuCores: Int
     ): AndroidLocalModelLoadPlan
     fun generate(prompt: String, maxTokens: Int = 128): String
+
+    /** Apply a GGUF LoRA adapter to the already loaded base model. */
+    fun loadLoraAdapter(file: File, scale: Float = 1.0f): Boolean = false
+
+    /** Return the runtime to the base model without an adapter. */
+    fun unloadLoraAdapter() = Unit
 }
 
 class EmbeddedLocalModelManager(
@@ -28,6 +34,8 @@ class EmbeddedLocalModelManager(
     private var profile: AndroidRuntimeProfile? = null
     private var availableRamMb: Long = 0L
     private var logicalCpuCores: Int = 0
+    private var adapterFile: File? = null
+    private var adapterScale: Float = 1.0f
     private var closed = false
 
     @Synchronized
@@ -61,7 +69,48 @@ class EmbeddedLocalModelManager(
         if (closed) return
         if (modelFile.absoluteFile.normalize() == nextModelFile.absoluteFile.normalize()) return
         modelFile = nextModelFile
+        // An adapter trained against a different base must never be silently
+        // carried over to a newly selected GGUF model.
+        adapterFile = null
+        adapterScale = 1.0f
         unloadLocked()
+    }
+
+    /**
+     * Select or clear the verified adapter for this base model. When the native
+     * model is already resident, llama.cpp switches it immediately under its
+     * process lock. When it is not loaded, the selection is retained and applied
+     * immediately after the next successful base-model load.
+     */
+    @Synchronized
+    fun updateAdapter(nextAdapter: File?, scale: Float = 1.0f): Boolean {
+        if (closed || !scale.isFinite() || scale !in 0.0f..2.0f) return false
+        if (nextAdapter != null) {
+            // The currently embedded mobile base is the pinned Qwen3-0.6B GGUF.
+            // Never mount an adapter onto the legacy Qwen2.5 fallback or an
+            // unrelated model just because both files are valid GGUF containers.
+            if (modelFile.name != QwenModelDownload.MODEL_FILE) return false
+            if (!nextAdapter.isFile || !nextAdapter.canRead() ||
+                nextAdapter.extension != "gguf" || nextAdapter.length() !in 4L..(1024L * 1024L * 1024L)
+            ) return false
+        }
+        val currentAdapter = adapterFile
+        val sameAdapter = currentAdapter?.absoluteFile?.normalize() == nextAdapter?.absoluteFile?.normalize() &&
+            (nextAdapter == null || adapterScale == scale)
+        if (sameAdapter) return true
+        val activeRuntime = runtime
+        if (activeRuntime != null) {
+            val applied = if (nextAdapter == null) {
+                activeRuntime.unloadLoraAdapter()
+                true
+            } else {
+                activeRuntime.loadLoraAdapter(nextAdapter, scale)
+            }
+            if (!applied) return false
+        }
+        adapterFile = nextAdapter
+        adapterScale = if (nextAdapter == null) 1.0f else scale
+        return true
     }
 
     /**
@@ -81,10 +130,20 @@ class EmbeddedLocalModelManager(
             if (runtime == null || loadedPlan != plan) {
                 unloadLocked()
                 val candidate = runtimeFactory()
-                runtime = candidate
-                loadedPlan = candidate.loadGgufForProfile(
-                    modelFile, currentProfile, availableRamMb, logicalCpuCores
-                )
+                try {
+                    val candidatePlan = candidate.loadGgufForProfile(
+                        modelFile, currentProfile, availableRamMb, logicalCpuCores
+                    )
+                    val selectedAdapter = adapterFile
+                    if (selectedAdapter != null && !candidate.loadLoraAdapter(selectedAdapter, adapterScale)) {
+                        throw IllegalStateException("Verified local LoRA adapter could not be applied to the base model.")
+                    }
+                    runtime = candidate
+                    loadedPlan = candidatePlan
+                } catch (error: Throwable) {
+                    runCatching { candidate.close() }
+                    throw error
+                }
             }
             val activeRuntime = runtime ?: return null
             val localPrompt = AndroidLocalModelPolicy.fitPromptToContext(

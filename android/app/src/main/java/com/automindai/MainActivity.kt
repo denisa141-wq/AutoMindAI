@@ -24,6 +24,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
 import java.io.ByteArrayOutputStream
+import java.io.File
 import com.automindai.ai.EncryptedAiSettings
 import com.automindai.DeviceFederationModule
 import com.automindai.DeviceFederationRuntime
@@ -32,6 +33,7 @@ import com.automindai.ai.ConversationPrompt
 import com.automindai.ai.ConversationTurn
 import com.automindai.ai.EmbeddedLlamaRuntime
 import com.automindai.ai.EmbeddedLocalModelManager
+import com.automindai.ai.LocalLoraAdapterStore
 import com.automindai.ai.QwenModelDownload
 import com.automindai.ai.QwenDownloadPresentation
 import com.automindai.ai.Qwen4ProviderProfile
@@ -2314,6 +2316,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             scheduleModelUnload()
         }
         if (::runtimeMonitor.isInitialized) runtimeMonitor.refresh()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::embeddedModelManager.isInitialized) {
+            modelLifecycleExecutor.execute {
+                // TrainingEngineActivity writes the verified pointer while this
+                // Activity is stopped. Re-read it off the UI thread and update
+                // the native runtime when the user returns to the chat.
+                val installed = LocalLoraAdapterStore(File(filesDir, "local-adapters")).readActive()
+                val applied = embeddedModelManager.updateAdapter(
+                    installed?.file,
+                    installed?.scale ?: 1.0f
+                )
+                if (!applied && installed != null) {
+                    // Fail closed to the known base model if a native adapter
+                    // switch fails; do not keep an unknown partially applied state.
+                    embeddedModelManager.updateAdapter(null)
+                }
+            }
+        }
     }
 
     override fun onDestroy() {

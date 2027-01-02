@@ -457,6 +457,15 @@ class CheckpointManager:
                 raise PermissionError("active checkpoint owner signature is invalid")
             return None if path is None else str(path)
 
+    def version_info(self, version: str) -> dict:
+        """Return metadata only after the candidate path and payload manifest validate."""
+        with self.lock:
+            path = self._validated(version)
+            entry = next((item for item in self._load() if item["version"] == version), None)
+            if entry is None or entry.get("path") != str(path):
+                raise ValueError("version not found")
+            return dict(entry)
+
     def list_versions(self):
         with self.lock:
             return [entry["version"] for entry in self._load()]

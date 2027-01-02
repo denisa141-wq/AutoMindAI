@@ -20,6 +20,8 @@ class EmbeddedLlamaRuntime : LocalInferenceRuntime {
     private external fun nativeVersion(): String
     private external fun nativeLoadModel(path: String, threads: Int, contextSize: Int): Boolean
     private external fun nativeGenerate(prompt: String, maxTokens: Int): String?
+    private external fun nativeLoadAdapter(path: String, scale: Float): Boolean
+    private external fun nativeUnloadAdapter()
     private external fun nativeUnloadModel()
 
     @Volatile
@@ -58,6 +60,22 @@ class EmbeddedLlamaRuntime : LocalInferenceRuntime {
      * synchronous; streaming/cancellation will be added through a callback API
      * after the JNI decode path has device-level regression coverage.
      */
+    override fun loadLoraAdapter(file: File, scale: Float): Boolean = synchronized(processLock) {
+        if (activeRuntime !== this || !isModelLoaded) return@synchronized false
+        if (!file.isFile || !file.canRead() || !file.extension.equals("gguf", ignoreCase = true)) {
+            return@synchronized false
+        }
+        if (file.length() !in 4L..(1024L * 1024L * 1024L) ||
+            !GgufModelPolicy.hasValidHeader(file) ||
+            !scale.isFinite() || scale !in 0.0f..2.0f
+        ) return@synchronized false
+        nativeLoadAdapter(file.absolutePath, scale)
+    }
+
+    override fun unloadLoraAdapter() = synchronized(processLock) {
+        if (activeRuntime === this && isModelLoaded) nativeUnloadAdapter()
+    }
+
     override fun generate(prompt: String, maxTokens: Int): String = synchronized(processLock) {
         check(activeRuntime === this && isModelLoaded) { "This runtime instance does not own the loaded local model." }
         require(prompt.isNotBlank()) { "Prompt must not be blank." }

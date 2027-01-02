@@ -15,6 +15,16 @@ class EmbeddedLocalModelManagerTest {
         var loads = 0
         var closes = 0
         var generations = 0
+        var activeAdapter: File? = null
+        var adapterLoads = 0
+        var acceptAdapter = true
+        override fun loadLoraAdapter(file: File, scale: Float): Boolean {
+            if (!acceptAdapter) return false
+            adapterLoads++
+            activeAdapter = file
+            return true
+        }
+        override fun unloadLoraAdapter() { activeAdapter = null }
         override fun loadGgufForProfile(
             file: File,
             profile: AndroidRuntimeProfile,
@@ -113,6 +123,67 @@ class EmbeddedLocalModelManagerTest {
         } finally {
             oldFile.delete()
             newFile.delete()
+        }
+    }
+
+    @Test
+    fun selectedAdapterIsAppliedAfterEveryLazyBaseModelLoadAndCanBeCleared() {
+        val directory = java.nio.file.Files.createTempDirectory("automindai-lora-runtime").toFile()
+        val base = File(directory, QwenModelDownload.MODEL_FILE)
+        val adapter = File.createTempFile("automindai-adapter", ".gguf")
+        base.writeBytes(ByteArray(1024))
+        adapter.writeBytes(byteArrayOf('G'.code.toByte(), 'G'.code.toByte(), 'U'.code.toByte(), 'F'.code.toByte()))
+        val runtimes = mutableListOf<FakeRuntime>()
+        try {
+            val manager = EmbeddedLocalModelManager(base) {
+                FakeRuntime().also(runtimes::add)
+            }
+            assertEquals(true, manager.updateAdapter(adapter, 0.8f))
+            manager.updateDeviceProfile(profile(), 4096L, 8)
+            assertNotNull(manager.generateOrNull("first"))
+            assertEquals(adapter, runtimes.last().activeAdapter)
+            assertEquals(1, runtimes.last().adapterLoads)
+
+            manager.updateDeviceProfile(profile(), 2048L, 8)
+            assertNotNull(manager.generateOrNull("after runtime reload"))
+            assertEquals(adapter, runtimes.last().activeAdapter)
+            assertEquals(1, runtimes.last().adapterLoads)
+
+            assertEquals(true, manager.updateAdapter(null))
+            assertEquals(null, runtimes.last().activeAdapter)
+            manager.close()
+        } finally {
+            base.delete()
+            adapter.delete()
+            directory.delete()
+        }
+    }
+
+    @Test
+    fun failedAdapterSwitchKeepsPreviouslySelectedAdapter() {
+        val directory = java.nio.file.Files.createTempDirectory("automindai-lora-switch").toFile()
+        val base = File(directory, QwenModelDownload.MODEL_FILE)
+        val adapter = File.createTempFile("automindai-adapter", ".gguf")
+        val replacement = File.createTempFile("automindai-replacement", ".gguf")
+        base.writeBytes(ByteArray(1024))
+        adapter.writeBytes(byteArrayOf('G'.code.toByte(), 'G'.code.toByte(), 'U'.code.toByte(), 'F'.code.toByte()))
+        replacement.writeBytes(byteArrayOf('G'.code.toByte(), 'G'.code.toByte(), 'U'.code.toByte(), 'F'.code.toByte()))
+        val runtime = FakeRuntime()
+        try {
+            val manager = EmbeddedLocalModelManager(base) { runtime }
+            manager.updateDeviceProfile(profile(), 4096L, 8)
+            assertNotNull(manager.generateOrNull("first"))
+            assertEquals(true, manager.updateAdapter(adapter))
+            assertEquals(adapter, runtime.activeAdapter)
+            runtime.acceptAdapter = false
+            assertEquals(false, manager.updateAdapter(replacement))
+            assertEquals(adapter, runtime.activeAdapter)
+            manager.close()
+        } finally {
+            base.delete()
+            adapter.delete()
+            replacement.delete()
+            directory.delete()
         }
     }
 

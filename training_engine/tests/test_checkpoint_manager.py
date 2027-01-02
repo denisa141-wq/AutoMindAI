@@ -26,6 +26,19 @@ def _manager_with_candidate(tmp_path: Path):
     return manager, root, private_key, password, version
 
 
+def test_version_info_returns_only_a_manifest_verified_candidate(tmp_path: Path):
+    manager, root, private_key, password, version = _manager_with_candidate(tmp_path)
+    details = manager.version_info(version)
+    assert details["version"] == version
+    assert details["base_model"] == "base-model"
+    assert (Path(details["path"]) / "manifest.sha256.json").is_file()
+
+    payload = Path(details["path"]) / "adapter.bin"
+    payload.write_bytes(b"tampered")
+    with pytest.raises(RuntimeError, match="integrity"):
+        manager.version_info(version)
+
+
 def test_active_pointer_is_verified_against_owner_signature_and_manifest(tmp_path: Path):
     manager, root, private_key, password, version = _manager_with_candidate(tmp_path)
     signature = approval.sign(private_key, password, manager.approval_request(version))

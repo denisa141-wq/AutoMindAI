@@ -5,7 +5,7 @@ import base64, hashlib, hmac, importlib.util, ipaddress, json, logging, math, os
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
-from starlette.responses import JSONResponse
+from starlette.responses import FileResponse, JSONResponse
 from filelock import FileLock, Timeout
 
 from training_engine.data.recorder import ConversationRecorder
@@ -13,6 +13,7 @@ from training_engine.data.builder import DatasetValidator, consented_data_allowe
 from training_engine.data.curation import build_from_experience
 from training_engine.data.leakage import assert_no_prompt_overlap
 from training_engine.registry.checkpoint_manager import CheckpointManager
+from training_engine.adapter_export import export_lora_adapter
 
 logger = logging.getLogger("automindai.training.gateway")
 ROOT = Path(os.environ.get("AUTOMINDAI_TRAINING_ROOT", "./training-data")).expanduser().resolve()
@@ -530,9 +531,13 @@ def _run_job(job_id: str, request: TrainRequest):
         if request.mode == "dpo":
             _validate_dpo_holdout_metrics(baseline, candidate)
 
+        # Only candidates that pass independent holdout gates are converted
+        # for mobile. Android llama.cpp consumes GGUF LoRA, not PEFT safetensors.
+        android_adapter = export_lora_adapter(Path(adapter), request.base_model)
         report_path = Path(adapter) / "training_verify.json"
         metrics = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {"mode":request.mode}
         metrics.update({
+            "android_adapter": android_adapter,
             "holdout_loss_before":baseline["loss"],
             "holdout_loss_after":candidate["loss"],
             "holdout_sha256":holdout_digest,
@@ -575,6 +580,98 @@ def _checkpoint_manager():
     if not configured_key:
         raise HTTPException(503, "owner approval public key is not configured; model activation is disabled")
     return CheckpointManager(REGISTRY, approval_public_key=Path(configured_key).expanduser())
+
+
+def _active_android_adapter():
+    manager = _checkpoint_manager()
+    active_path = manager.active_path()
+    if active_path is None:
+        return None
+    version = Path(active_path).name
+    entry = manager.version_info(version)
+    sidecar_path = Path(active_path) / "android_adapter.json"
+    artifact = Path(active_path) / "adapter.gguf"
+    if sidecar_path.is_symlink() or not sidecar_path.is_file():
+        raise HTTPException(404, "active candidate has no signed Android adapter metadata")
+    if artifact.is_symlink() or not artifact.is_file():
+        raise HTTPException(409, "active Android adapter payload is missing or unsafe")
+    try:
+        manifest = json.loads((Path(active_path) / "manifest.sha256.json").read_text(encoding="utf-8"))
+        sidecar_bytes = sidecar_path.read_bytes()
+        android = json.loads(sidecar_bytes.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(409, "active adapter integrity metadata is unavailable") from exc
+    sidecar_digest = hashlib.sha256(sidecar_bytes).hexdigest()
+    if not isinstance(manifest, dict) or manifest.get("android_adapter.json") != sidecar_digest:
+        raise HTTPException(409, "Android adapter metadata is not covered by the owner-signed checkpoint manifest")
+    if not isinstance(android, dict) or android.get("format") != "gguf-lora" or android.get("file") != "adapter.gguf":
+        raise HTTPException(409, "active Android adapter metadata is invalid")
+    adapter_digest = android.get("sha256")
+    if not isinstance(adapter_digest, str) or not re.fullmatch(r"[a-f0-9]{64}", adapter_digest):
+        raise HTTPException(409, "active Android adapter SHA-256 is invalid")
+    if manifest.get("adapter.gguf") != adapter_digest:
+        raise HTTPException(409, "active adapter SHA-256 does not match the checkpoint manifest")
+    size = artifact.stat().st_size
+    if size != android.get("size_bytes") or size < 4 or size > 1024 * 1024 * 1024:
+        raise HTTPException(409, "active adapter size does not match its signed metadata")
+    base_model = android.get("base_model")
+    if not isinstance(base_model, str) or not base_model.strip():
+        raise HTTPException(409, "active adapter base-model identity is invalid")
+    return {
+        "version": version,
+        "base_model": base_model,
+        "sha256": adapter_digest,
+        "size_bytes": size,
+        "download_path": "/registry/active/adapter.gguf",
+        "artifact": artifact,
+    }
+
+
+@app.get("/registry/active/adapter")
+def active_android_adapter():
+    try:
+        active = _active_android_adapter()
+        if active is None:
+            return {"active": False, "version": "base"}
+        return {
+            "active": True,
+            "version": active["version"],
+            "base_model": active["base_model"],
+            "sha256": active["sha256"],
+            "size_bytes": active["size_bytes"],
+            "download_path": active["download_path"],
+            "format": "gguf-lora",
+        }
+    except HTTPException:
+        raise
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@app.get("/registry/active/adapter.gguf")
+def download_active_android_adapter():
+    try:
+        active = _active_android_adapter()
+        if active is None:
+            raise HTTPException(404, "base model is active; no adapter is installed")
+        return FileResponse(
+            active["artifact"],
+            media_type="application/octet-stream",
+            filename=f"automindai-{active['version']}-adapter.gguf",
+            headers={"Cache-Control": "no-store", "X-Adapter-SHA256": active["sha256"]},
+        )
+    except HTTPException:
+        raise
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @app.get("/registry/{version}/approval-request")
