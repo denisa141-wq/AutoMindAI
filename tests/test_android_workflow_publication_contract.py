@@ -64,3 +64,15 @@ def test_bundled_qwen_workflow_runs_when_pr_is_retargeted_to_main():
     assert "branches: [main]" in workflow
     assert "639446688" in workflow
     assert "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031" in workflow
+
+
+def test_qt_workflow_pins_cmake_to_dependency_equipped_python():
+    workflow = (ROOT / ".github/workflows/qt-build.yml").read_text(encoding="utf-8")
+    dependency_install = workflow.index("name: Install Device Gateway CTest dependencies")
+    qt_install = workflow.index("uses: jurplel/install-qt-action@")
+    configure = workflow.index("      - name: Configure")
+    assert dependency_install < qt_install < configure
+    configure_block = workflow[configure : workflow.index("      - name: Build core", configure)]
+    assert "python_executable=" in configure_block
+    assert "python -c 'import sys; print(sys.executable)'" in configure_block
+    assert '"-DPython3_EXECUTABLE=$python_executable"' in configure_block
