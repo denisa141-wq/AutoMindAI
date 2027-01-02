@@ -24,7 +24,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-qwen-bundle-${{ github.event.pull_request.number }}
+  # The same head branch shares one slot across push and PR events.
+  # Include the source repository to avoid collisions between forks.
+  group: android-qwen-bundle-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
