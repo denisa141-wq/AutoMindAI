@@ -1,13 +1,13 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после merge PR #624 и повторной проверки Termalin. Актуальная GitHub main: `d0315901cd44964f3dbbb30933eed22cb636b7f9`.
+Обновлено: 2027-01-02 после merge PR #624 и повторной проверки Termalin. Актуальная GitHub main: `020230cf08b15080fe346d17695f67103f0db662`.
 
 ## Актуальное состояние — 2027-01-02
 
 - PR #622 merged в main коммитом `e39106df99301782645bac003f4df503c8bc1432`. Серверная синхронизированная worktree `/mnt/data/automindai-server-sync-20270102` имеет тот же Git tree SHA `16da750d8f4a220ec53374039fcd18e80f67f8e5`; `FILE_MANIFEST.txt` проверен.
 - PR #621 открыт, mergeable; head `0dba321a45eb3fc7f6a82c8ad2b8a15cd98c9570`. Android instrumentation и MHR import прошли. Полная сборка APK с Qwen GGUF — workflow run #59 `53353111285`, success: pinned GGUF скачан и проверен; Bevy MHR AArch64 native library собрана; APK build/test/lint и проверка identity/signature/alignment/embedded model завершились success. GitHub не сохранил downloadable artifact (artifacts count 0), поэтому доступен факт успешной проверки, но не файл для установки. AutoMindAI CI и Qt checks ещё выполняются/ожидают runners. Run #60 skipped не заменяет успешный run #59.
 - PR #623 merged в main коммитом `32c0ea8a176b393566093b530c0694d68c54041c`. Добавляет срок действия одобрения paper orders и отклоняет просроченную симуляцию. Только Paper Trading; live execution не добавлен.
-- PR #624 merged в main коммитом `d0315901cd44964f3dbbb30933eed22cb636b7f9`. После merge на новом Termalin host создана отдельная чистая worktree `/mnt/data/automindai-main-d031-20270102`; HEAD и tree SHA совпадают с GitHub main (`2c7f9665bff42704893d8f249ece5378cd5befbd`). `FILE_MANIFEST.txt` current; Training Engine tests 100 passed; Ruff F checks passed; compileall и git diff --check passed.
+- PR #624 merged в main коммитом `d0315901cd44964f3dbbb30933eed22cb636b7f9`. После merge на новом Termalin host создана отдельная чистая worktree `/mnt/data/automindai-main-d031-20270102`; После PR #630 worktree fast-forward обновлена до `020230cf08b15080fe346d17695f67103f0db662`; tree SHA совпадает с GitHub main (`05f73d8ce67b6ebf60cb3442f7cc8315d2e4ac3c`). `FILE_MANIFEST.txt` current; Training Engine tests 100 passed; Speech Gateway tests 14 passed; Ruff F checks passed; compileall и git diff --check passed.
 - PR #622 — документация DevAgent — уже merged. PR #619, #625 и #626 закрыты без merge; их тестовые и Android изменения были консолидированы в PR #621. PR #627 и #628 закрыты как дубли PR #621.
 - PR #630 merged в main коммитом `020230cf08b15080fe346d17695f67103f0db662`. FlashAttention 2 — необязательная оптимизация; при отсутствии/ошибке импорта используется стандартный PyTorch attention. Speech Gateway tests, Android debug, CMake, PostgreSQL, Linux ASan/UBSan, Windows и Qt checks прошли.
 - Объединённая проверка Python contracts для предложенных Android/build/memory исправлений: 949 passed, 2 warnings, 128 subtests passed. Android: 277 unit tests passed, 0 failures/errors/skipped; `assembleDebug` и `lintDebug` завершились успешно. Последний локальный lint: 44 warnings, 0 errors.
