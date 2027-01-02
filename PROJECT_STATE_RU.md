@@ -27,7 +27,7 @@
 ## GitHub
 
 - Репозиторий: https://github.com/denisa141-wq/AutoMindAI
-- Текущий main: 81c3c7eab4b20677e8ada97ddbec827df6ec67ac; PR #570, #574, #577, #611 и #615 merged.
+- Текущий GitHub main: `4a76cf9a8248e098e82b07188bde7567779a9960`; PR #570, #574, #577, #611, #615, #618 и #620 merged. Последнее изменение main — squash merge PR #620.
 - DevAgent: https://github.com/denisa141-wq/AutoMindAI-DevAgent
 - DevAgent PR #100 (loopback-only local model proposal pipeline) merged into its main branch: `c1c75e6516046f865b2cd1c94b178012dda8708d`; Linux and Windows CI checks succeeded.
 - Основной PR: [#570 — Android voice, encrypted chat history and Chat Gateway](https://github.com/denisa141-wq/AutoMindAI/pull/570).
