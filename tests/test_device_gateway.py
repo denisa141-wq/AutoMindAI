@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import device_gateway as gateway
+import device_gateway as gateway  # noqa: E402
 
 
 class FakeVerifier:
