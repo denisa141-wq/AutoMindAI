@@ -25,11 +25,22 @@ def test_verified_full_offline_apk_is_uploaded_with_build_metadata():
     upload = workflow.index("name: Upload verified full offline APK and build metadata")
     assert verify < upload
     upload_block = workflow[upload:]
-    assert "uses: actions/upload-artifact@v4" in upload_block
+    assert "uses: actions/upload-artifact@v7" in upload_block
+    assert "AutoMindAI-Android-offline-${{ github.sha }}" in upload_block
     assert "android/app/build/outputs/apk/debug/app-debug.apk" in upload_block
-    assert "BUILD-INFO.txt" in upload_block
-    assert "SHA256SUMS" in upload_block
+    assert "android/app/build/outputs/apk/debug/AutoMindAI-offline-apk-build-info.txt" in upload_block
+    assert "android/app/build/outputs/apk/debug/AutoMindAI-offline-apk.sha256" in upload_block
     assert "if-no-files-found: error" in upload_block
-    assert "retention-days: 7" in upload_block
+    assert "retention-days: 14" in upload_block
     assert "compression-level: 0" in upload_block
     assert 'APK_SHA="$(sha256sum "$APK" | awk' in workflow
+    assert 'ARTIFACT_DIR="$(dirname "$APK")"' in workflow
+    for field in (
+        "artifact_kind=verified-offline-debug-apk",
+        "source_revision=$REVISION",
+        "apk_sha256=$APK_SHA",
+        "embedded_model_sha256=$EMBEDDED_SHA",
+        "signature=apksigner verify passed; Android debug certificate; not release-signed",
+    ):
+        assert field in workflow
+
