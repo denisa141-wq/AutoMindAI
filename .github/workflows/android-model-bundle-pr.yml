@@ -150,7 +150,35 @@ jobs:
           EMBEDDED_SHA="$(unzip -p "$APK" "assets/models/$MODEL_FILE" | sha256sum | awk '{print $1}')"
           test "$EMBEDDED_BYTES" = "639446688"
           test "$EMBEDDED_SHA" = "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031"
+          APK_SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          printf '%s  %s\n' "$APK_SHA" "$(basename "$APK")" > "$RUNNER_TEMP/SHA256SUMS"
+          cat > "$RUNNER_TEMP/BUILD-INFO.txt" <<EOF
+          AutoMindAI full offline Android APK
+          Source commit: $REVISION
+          Version name: $VERSION_NAME
+          Version code: $VERSION_CODE
+          APK bytes: $APK_BYTES
+          APK SHA-256: $APK_SHA
+          Qwen GGUF bytes: $EMBEDDED_BYTES
+          Qwen GGUF SHA-256: $EMBEDDED_SHA
+          Signature: apksigner verify passed
+          Alignment: zipalign -c 4 passed
+          Build task: :app:verifyDebugApkBuild
+          EOF
           echo "Verified APK bytes: $APK_BYTES"
+          echo "Verified APK SHA-256: $APK_SHA"
           echo "Verified embedded Qwen bytes: $EMBEDDED_BYTES"
           echo "Verified embedded Qwen SHA-256: $EMBEDDED_SHA"
           echo "Verified source SHA: $REVISION"
+
+      - name: Upload verified full offline APK and build metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: automindai-full-offline-apk-${{ github.sha }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            ${{ runner.temp }}/BUILD-INFO.txt
+            ${{ runner.temp }}/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
