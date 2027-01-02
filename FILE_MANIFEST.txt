@@ -250,6 +250,9 @@ android/app/src/main/java/com/automindai/speech/SpeechEngineGateway.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageActivity.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageBackupCoordinator.kt
 android/app/src/main/java/com/automindai/storage/PhoneStorageManager.kt
+android/app/src/main/java/com/automindai/training/TrainingEngineActivity.kt
+android/app/src/main/java/com/automindai/training/TrainingEngineClient.kt
+android/app/src/main/java/com/automindai/training/TrainingEngineEndpointPolicy.kt
 android/app/src/main/res/drawable-nodpi/assistant_portrait.jpg
 android/app/src/main/res/drawable-nodpi/assistant_portrait_speaking.jpg
 android/app/src/main/res/drawable/ic_launcher_foreground.xml
@@ -312,6 +315,7 @@ android/app/src/test/java/com/automindai/security/AndroidFileIntegrityStoreTest.
 android/app/src/test/java/com/automindai/speech/PcmWavEnvelopeTest.kt
 android/app/src/test/java/com/automindai/speech/SpeechEngineGatewayTest.kt
 android/app/src/test/java/com/automindai/storage/PhoneStorageBackupCoordinatorTest.kt
+android/app/src/test/java/com/automindai/training/TrainingEngineEndpointPolicyTest.kt
 android/build.gradle.kts
 android/gradle.properties
 android/gradle/wrapper/gradle-wrapper.jar
@@ -546,6 +550,7 @@ docs/ANDROID_PRIMARY_HOME_ARCHITECTURE_RU.md
 docs/ANDROID_PROGRESS_2026-12-26.md
 docs/ANDROID_QWEN3_MIGRATION_GATE_RU.md
 docs/ANDROID_RUNTIME_PROFILE.md
+docs/ANDROID_TRAINING_ENGINE_INTEGRATION_RU.md
 docs/ANDROID_TTS_HARDENING.md
 docs/ANDROID_UNIFIED_AVATAR_ARCHITECTURE_RU.md
 docs/ARA_3D_GEN_EXPORT_VALIDATION_RU.md
@@ -2806,4 +2811,3 @@ training_engine/trainers/sft_trainer.py
 ПРОЧИТАТЬ_ПЕРЕД_ПРОВЕРКОЙ.txt
 ╨¥╨₧╨Æ╨É╨»_╨á╨ò╨ö╨É╨Ü╨ª╨ÿ╨»_2026-12-10.md
 ╨ƒ╨á╨₧╨º╨ÿ╨ó╨É╨ó╨¼_╨ƒ╨ò╨á╨ò╨ö_╨ƒ╨á╨₧╨Æ╨ò╨á╨Ü╨₧╨Ö.txt
-
