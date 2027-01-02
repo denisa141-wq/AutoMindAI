@@ -57,6 +57,9 @@
             android:name=".training.TrainingEngineActivity"
             android:exported="false" />
         <activity
+            android:name=".DevAgentActivity"
+            android:exported="false" />
+        <activity
             android:name=".AndroidModuleInfoActivity"
             android:exported="false" />
         <activity
