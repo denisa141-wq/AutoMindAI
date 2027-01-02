@@ -125,6 +125,9 @@ internal object TrainingJobMonitorPolicy {
     fun isValidJobId(value: String): Boolean = value.matches(Regex("[a-f0-9]{16}"))
 
     fun shouldContinue(status: String): Boolean = status in setOf("queued", "running")
+
+    fun shouldRetryHttpStatus(statusCode: Int): Boolean =
+        statusCode !in 400..499 || statusCode in setOf(408, 425, 429)
 }
 
 /**
@@ -154,11 +157,21 @@ class TrainingJobMonitorWorker(context: Context, params: WorkerParameters) : Wor
                 TrainingJobMonitor.enqueueNext(applicationContext, jobId)
             }
             Result.success()
+        } catch (failure: TrainingEngineHttpException) {
+            TrainingJobMonitor.persistMonitorError(
+                applicationContext,
+                jobId,
+                failure.message ?: "Training Engine HTTP ${failure.statusCode}"
+            )
+            if (TrainingJobMonitorPolicy.shouldRetryHttpStatus(failure.statusCode)) Result.retry()
+            else Result.failure()
         } catch (failure: Exception) {
-            val message = failure.message ?: failure.javaClass.simpleName
-            TrainingJobMonitor.persistMonitorError(applicationContext, jobId, message)
-            if (message.contains(Regex("Training Engine HTTP 4\\d\\d"))) Result.failure()
-            else Result.retry()
+            TrainingJobMonitor.persistMonitorError(
+                applicationContext,
+                jobId,
+                failure.message ?: failure.javaClass.simpleName
+            )
+            Result.retry()
         }
     }
 }
