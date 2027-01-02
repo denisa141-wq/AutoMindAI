@@ -139,6 +139,15 @@ jobs:
             exit 1
           }
 
+          # Publish under the stable direct-download name, not the versioned artifact name.
+          PUBLIC_APK_PATH="$RUNNER_TEMP/AutoMindAI.apk"
+          install -m 0644 "$APK_PATH" "$PUBLIC_APK_PATH"
+          PUBLIC_APK_SHA256="$(sha256sum "$PUBLIC_APK_PATH" | awk '{print $1}')"
+          [[ "$PUBLIC_APK_SHA256" == "$APK_SHA256" ]] || {
+            echo "ERROR: public APK copy does not match the verified build digest." >&2
+            exit 1
+          }
+
           export AUTOMINDAI_EXPECTED_SOURCE_REVISION="$SOURCE_SHA"
           CURRENT_MAIN_SHA="$(bash tools/verify_android_main_revision.sh)"
           [[ "$CURRENT_MAIN_SHA" == "$SOURCE_SHA" ]] || {
@@ -194,7 +203,7 @@ jobs:
             echo "ERROR: origin/main changed before release asset upload." >&2
             exit 1
           }
-          gh release upload "$RELEASE_TAG" "$APK_PATH" "$BUILD_INFO" \
+          gh release upload "$RELEASE_TAG" "$PUBLIC_APK_PATH" "$BUILD_INFO" \
             --clobber --repo "$GITHUB_REPOSITORY"
 
           # Verify the tag was not moved during publication.
