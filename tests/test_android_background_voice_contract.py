@@ -49,8 +49,13 @@ def test_background_service_uses_encrypted_history_and_chat_gateway():
     assert "settings.readConversationHistory()" in service
     assert "settings.saveConversationHistory(" in service
     assert "ConversationHistoryStore" not in service
-    assert "chatGatewayBaseUrl = settings.readChatGatewayUrl()" in service
-    assert "chatGatewayToken = settings.readChatGatewayToken()" in service
+    # The service reads the encrypted settings defensively, then passes the
+    # gateway endpoint and token into the provider policy and failover client.
+    assert "settings.readChatGatewayUrl()" in service
+    assert "settings.readChatGatewayToken()" in service
+    assert "chatGatewayUrl, chatGatewayToken" in service
+    assert "chatGatewayBaseUrl = gatewayBaseUrl" in service
+    assert "chatGatewayToken = gatewayToken" in service
     assert "OpenAiChatEndpointPolicy.validateGatewayBaseUrl(chatGatewayUrl)" in service
 
 
