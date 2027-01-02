@@ -93,4 +93,4 @@
 | AM-022 | Speech Gateway | Развернуть воспроизводимый GPU/CPU deployment artifact для Speech Gateway | P1 | Не реализовано | server/speech_gateway | Сейчас только ручная venv-инструкция; нет Dockerfile/Compose/systemd unit. Нужен GPU host, pinned CUDA/PyTorch/Qwen dependencies и model-cache preparation |
 | AM-023 | Speech Gateway | Сделать FlashAttention 2 необязательным runtime optimization | P2 | Исправление подготовлено; AutoMindAI CI pending | PR #630 | 11 speech tests и Qt build passed; остальные checks queued/in progress |
 
-| AM-024 | Android APK | Проверить full offline APK с закреплённым Qwen GGUF | P0 | CI build in progress | PR #621 / workflow run #59 | Run #60 skipped не является заменой; дождаться результата полного bundled APK, проверить hash и signature |
+| AM-024 | Android APK | Проверить full offline APK с закреплённым Qwen GGUF | P0 | Bundled APK CI успешно завершён | PR #621 / workflow run #59 | GGUF verification, Bevy AArch64 native build, APK build/test/lint, identity/signature/alignment и embedded model checks — success; downloadable artifact не сохранён (0 artifacts) |
