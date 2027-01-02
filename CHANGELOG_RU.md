@@ -1,5 +1,16 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — Android avatar hardware admission и безопасный 2D fallback
+
+- Включён реальный вызов `MhrAvatarModelPolicy` из MainActivity вместо отдельного неиспользуемого policy-класса.
+- Полноценный 3D MHR LOD3 допускается только при GLES 3+, RAM ≥7168 MB, доступной RAM ≥3072 MB, CPU ≥8 cores, Battery Saver OFF и thermal state NORMAL. Неизвестная температура трактуется fail-closed.
+- LOD6 подтверждён как body-only preview без eye assemblies; он не выдаётся за полноценный 3D-аватар. Ограниченные устройства остаются на 2D portrait.
+- При переходе устройства в ограниченное состояние Filament renderer освобождается, а 2D fallback остаётся доступен; после восстановления допуска модель может загрузиться повторно.
+- Проверки: focused Android/avatar Python contracts **38/38**; Android JUnit **277/277**, 0 failures/errors/skipped; `:app:testDebugUnitTest :app:assembleDebug --no-daemon --max-workers=1` — BUILD SUCCESSFUL; CMake arm64-v8a и x86_64 успешно собраны; FILE_MANIFEST current и `git diff --check` passed.
+- Debug APK: **35,454,337 bytes**, SHA-256 `0682369143e6978e682070036904bc636bfd48f24580dc129983eb67ab255184`; zipalign и APK Signature Scheme v2 verified. Это debug candidate, не production release.
+- Известные ограничения: физический Android GPU/rendering test не выполнен (Termalin не видит подключённого устройства); LOD3 eye bones пока не получают runtime gaze rotation; точная phoneme/viseme lip-sync не подключена.
+- Ветка: `fix/android-avatar-hardware-admission-20270103`; commit/PR будут зафиксированы после полного focused validation и manifest check.
+
 ## 2027-01-02 — DevAgent: повторная сборка и проверка изоляции
 
 - Проверен актуальный embedded `main` `8bc289b75aa372b07212275d0246d29554f9b91a`; исходная рабочая копия оставлена без изменений.

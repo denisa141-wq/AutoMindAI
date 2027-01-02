@@ -306,3 +306,22 @@ def test_android_2d_expressive_rig_uses_the_shared_face_packet():
     assert "mouthOpeningUsesTypedVisemePresetsAndSpeechEnvelope" in tests
     assert "Style.CLASSIC -> AvatarPortraitView.Style.EXPRESSIVE" in activity
     assert "2D режим: живая мимика" in activity
+
+
+def test_android_admits_only_complete_mhr_lod3_and_releases_renderer_under_pressure():
+    activity = (ROOT / "android/app/src/main/java/com/automindai/MainActivity.kt").read_text(
+        encoding="utf-8"
+    )
+    policy = (ROOT / "android/app/src/main/java/com/automindai/avatar/MhrAvatarModelPolicy.kt").read_text(
+        encoding="utf-8"
+    )
+    assert "MhrAvatarModelPolicy.selectAsset(" in activity
+    assert "avatar3DHardwareAdmitted" in activity
+    assert "mhrAvatar3DView?.releaseRenderer()" in activity
+    assert "!renderer.isRendererAvailable() && avatar3DLoadError.isBlank()" in activity
+    assert "avatar3DLoadError = \"\"" in activity
+    assert "thermalState != AndroidHardwareCollector.THERMAL_NORMAL" in activity
+    assert "profile.avatarMode == AndroidAvatarMode.THREE_DIMENSIONAL" in activity
+    assert "fun selectAsset(" in policy and ") : String? = if (" in policy or "): String? = if (" in policy
+    assert "else null" in policy
+    assert "LOD6_ASSET" not in policy

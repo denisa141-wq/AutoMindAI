@@ -48,6 +48,7 @@ import com.automindai.runtime.AndroidHardwareCollector
 import com.automindai.runtime.AndroidRuntimeProfile
 import com.automindai.runtime.AndroidAvatarMode
 import com.automindai.avatar.MhrAvatar3DView
+import com.automindai.avatar.MhrAvatarModelPolicy
 import com.automindai.avatar.AvatarPresentationState
 import com.automindai.ecu.EcuBinaryInspectorActivity
 import com.automindai.network.DeviceNetworkActivity
@@ -121,6 +122,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var avatarPresentationStatus: TextView? = null
     private var latestAvatarProfile: AndroidRuntimeProfile? = null
     private var avatar3DReady = false
+    private var avatar3DHardwareAdmitted = false
     private var activeAvatar3D = false
     private var manualAvatar3D: Boolean? = null
     private var avatar3DRequestedAsset: String? = null
@@ -1264,6 +1266,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return "3D MHR активен • $model • 126 костей • jaw shape_69"
         }
         val mode = avatar2DModeName()
+        if (!avatar3DHardwareAdmitted) {
+            return mode + " активно • 3D MHR отключён политикой ресурсов/энергосбережения; используется 2D fallback"
+        }
         if (avatar3DLoadError.isNotBlank()) {
             return mode + " активно • 3D MHR недоступен: " + avatar3DLoadError.take(120)
         }
@@ -1275,7 +1280,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun applyAvatarPresentationMode(profile: AndroidRuntimeProfile) {
         latestAvatarProfile = profile
-        val hardwareAllows3D = profile.avatarMode == AndroidAvatarMode.THREE_DIMENSIONAL
+        val hardwareAllows3D = profile.avatarMode == AndroidAvatarMode.THREE_DIMENSIONAL &&
+            avatar3DHardwareAdmitted
         val desired3D = manualAvatar3D ?: hardwareAllows3D
         val use3D = hardwareAllows3D && avatar3DReady && desired3D
         activeAvatar3D = use3D
@@ -2138,22 +2144,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         profile: AndroidRuntimeProfile
     ) {
         latestAvatarProfile = profile
-        val severeThermal = hardware.thermalState == AndroidHardwareCollector.THERMAL_HOT ||
-            hardware.thermalState == AndroidHardwareCollector.THERMAL_CRITICAL
-        val canAttempt3D = hardware.graphicsApiAvailable &&
-            profile.tier != com.automindai.runtime.AndroidPerformanceTier.MINIMAL &&
-            !severeThermal
-        if (canAttempt3D) {
-            // LOD3 is the lowest exported tier that preserves the sculpted
-            // facial contours. Do not select the ultra-coarse LOD6 as a "3D"
-            // face; constrained devices remain on the 2D portrait instead.
-            val assetPath = "avatar/mhr_mobile_lod3.glb"
-            if (avatar3DRequestedAsset != assetPath) {
+        val thermalConstrained = hardware.thermalState != AndroidHardwareCollector.THERMAL_NORMAL
+        val assetPath = if (hardware.graphicsApiAvailable &&
+            profile.avatarMode == AndroidAvatarMode.THREE_DIMENSIONAL) {
+            MhrAvatarModelPolicy.selectAsset(
+                totalRamMb = hardware.totalRamMb,
+                availableRamMb = hardware.availableRamMb,
+                logicalCpuCores = hardware.logicalCpuCores,
+                batterySaverEnabled = hardware.batterySaverEnabled,
+                thermalConstrained = thermalConstrained
+            )
+        } else null
+        val wasAdmitted = avatar3DHardwareAdmitted
+        avatar3DHardwareAdmitted = assetPath != null
+        if (assetPath != null) {
+            val renderer = mhrAvatar3DView
+            if (renderer != null && (avatar3DRequestedAsset != assetPath ||
+                    (!renderer.isRendererAvailable() && avatar3DLoadError.isBlank()))) {
                 avatar3DRequestedAsset = assetPath
-                mhrAvatar3DView?.loadModel(assetPath)
+                avatar3DLoadError = ""
+                renderer.loadModel(assetPath)
             }
         } else {
             mhrAvatar3DView?.setRenderingEnabled(false)
+            if (wasAdmitted) {
+                // Release Filament allocations when the device becomes
+                // constrained; the 2D portrait remains fully functional.
+                avatar3DReady = false
+                avatar3DLoadError = ""
+                mhrAvatar3DView?.releaseRenderer()
+            }
         }
         applyAvatarPresentationMode(profile)
         runtimeWorkloads.updateProfile(profile)

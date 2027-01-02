@@ -1,10 +1,16 @@
 # AutoMindAI — текущее состояние проекта
 
-Обновлено: 2027-01-02 после проверки DevAgent; актуальная проверенная GitHub main — `8bc289b75aa372b07212275d0246d29554f9b91a`.
+Обновлено: 2027-01-02 после продолжения разработки 2D/3D-аватаров. Проверенная GitHub main: `020230cf08b15080fe346d17695f67103f0db662`.
 
 ## Актуальное состояние — 2027-01-02
 
-- Актуальная GitHub main: `8bc289b75aa372b07212275d0246d29554f9b91a` (после PR #615 и последующих avatar/Android изменений). Termalin checkout `/mnt/data/AutoMindAI` fast-forward-синхронизирован с этим SHA; чистая основная worktree не изменялась.
+- Текущая рабочая ветка Termalin: `fix/android-avatar-hardware-admission-20270103`, основана на точном GitHub `main` `020230cf08b15080fe346d17695f67103f0db662`; до этой сессии worktree была чистой.
+- 2D/3D Android avatar: исправлена аппаратная политика допуска. Полноценный MHR LOD3 включается только при GLES3, RAM ≥7168 MB, available RAM ≥3072 MB, CPU ≥8 cores, выключенном Battery Saver и thermal state NORMAL. LOD6 содержит только body mesh без отдельных глаз и больше не используется как «полный» 3D-аватар.
+- При потере аппаратного допуска Filament renderer останавливается и освобождает native/GPU allocations; 2D portrait остаётся fallback. При восстановлении допуска LOD3 может быть загружен повторно.
+- Проверки этой ветки: focused Android/avatar Python contracts 38/38; Android JUnit 277/277 (0 failures/errors/skipped); `:app:testDebugUnitTest :app:assembleDebug` — BUILD SUCCESSFUL; native CMake arm64-v8a и x86_64 собраны; FILE_MANIFEST current; `git diff --check` passed. Debug APK: 35,454,337 bytes, SHA-256 `0682369143e6978e682070036904bc636bfd48f24580dc129983eb67ab255184`; zipalign и APK Signature Scheme v2 verified. Физическая проверка Filament/GPU и визуального качества на Android устройстве не выполнялась; ADB не обнаружил подключённых устройств.
+- Изменения пока находятся только в рабочей ветке Termalin; commit и PR ещё не созданы. GitHub `main` и серверная основная ветка не изменялись.
+
+- Историческая запись до последующих интеграций: GitHub main `8bc289b75aa372b07212275d0246d29554f9b91a`. Текущая проверенная ревизия main указана в верхнем блоке; новая работа ведётся в отдельной ветке.
 - PR #615 merged: единая детерминированная ambient gaze policy для Android 2D Canvas и 3D Filament MHR; явный gaze имеет приоритет; первый пакет activity idle корректно запускает 3D timer.
 - Дубли закрыты как superseded: PR #614 (CI signing fallback), #616 и #617 (дубли avatar gaze).
 - Android emulator instrumentation для PR #615: success. Qt build: Ubuntu и Windows success. Основной AutoMindAI CI run 53334385746 на момент обновления не завершён: Android Rust preview job in progress, несколько jobs в очереди; повторно проверить после завершения.
