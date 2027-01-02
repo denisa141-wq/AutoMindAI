@@ -4,11 +4,12 @@
 - PR #637 bounds sequences at the envelope, in-memory hub and SQLite store; `next_sequence` saturates at the protocol maximum. The WebSocket close reason now matches the enforced 64 KiB frame limit instead of incorrectly saying 256 KiB.
 - Device Gateway tests: 34 passed, 5 subtests; Ruff, compileall, FILE_MANIFEST and `git diff --check` passed. GitHub CI for PR #637 is queued; merge remains gated on the stacked PR chain.
 
-## 2027-01-02 — full offline APK artifact upload added
+## 2027-01-02 — full offline APK artifact upload added and hardened
 
-- В PR #621 добавлен `actions/upload-artifact@v4` после успешной проверки APK identity, signature, zipalign и встроенной Qwen GGUF.
-- В artifact включены `app-debug.apk`, `BUILD-INFO.txt` (source SHA, version, byte sizes, hashes, checks) и `SHA256SUMS`; retention 7 дней, compression-level 0, отсутствие файлов приводит к ошибке.
-- Regression contract tests: 9/9 passed; расширенный Android/build workflow subset 16/16 passed; exact-head root pytest 955 passed, 128 subtests; YAML parse, FILE_MANIFEST и git diff --check passed. GitHub rerun на head `7bc074d` ещё ожидает полного завершения.
+- В PR #621 head `2c79f07` workflow использует `actions/upload-artifact@v7` после проверки APK identity, signature, zipalign и встроенной Qwen GGUF.
+- В один flat artifact `AutoMindAI-Android-offline-${github.sha}` включаются `app-debug.apk`, `AutoMindAI-offline-apk-build-info.txt` и `AutoMindAI-offline-apk.sha256`; metadata содержит source revision, package/version, APK/model byte sizes и hashes, а также явно указывает Debug certificate (not release-signed).
+- Retention 14 дней, compression-level 0, `if-no-files-found: error`. Artifact upload не выполняется до успешного прохождения всех проверок.
+- Regression contract tests: 9/9 passed; расширенный Android/build workflow subset 16/16 passed; exact-head root pytest 955 passed, 128 subtests; YAML parse, FILE_MANIFEST и git diff --check passed. Full-bundle run #76 (`53360999312`) на текущем head pending; файл пока не объявляется доступным для скачивания.
 
 ## 2027-01-02 — локальная Android сборка текущего GitHub head
 
