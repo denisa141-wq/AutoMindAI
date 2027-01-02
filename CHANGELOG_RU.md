@@ -1,5 +1,16 @@
 # AutoMindAI — журнал изменений
 
+## 2027-01-02 — повторная инвентаризация GitHub/Termalin после PR #620
+
+- Актуальный GitHub `main`: `4a76cf9a8248e098e82b07188bde7567779a9960`; PR #615, #618 и #620 merged.
+- Открытые PR на момент проверки: #619 (source-contract tests/docs, head `a818c08`, CI queued), #621 (TTS cancellation/backpressure + fallback status, head `c13ac99`, новые CI checks ещё не опубликованы), #622 (DevAgent docs, CI pending), #623 (paper approval expiry, Rust Agent Quality passed; full CI pending) и #624 (Python static-analysis fixes; локальные ruff/compileall/training tests passed, full CI pending).
+- Изолированная интеграция PR #619 + #620 + прежнего head PR #621 прошла без merge conflicts; root Python suite: 950 passed, 128 subtests. `FILE_MANIFEST` current; `git diff --check` passed после удаления лишних пустых строк в четырёх avatar-файлах кандидата.
+- Standalone DevAgent server checkout `7e2f036` собран: CMake Release + CTest 26/26 passed. Его три локальных коммита не перенесены: текущий GitHub main `c1c75e6` уже содержит более сильную schedule-aware idempotency и эквивалентную изоляцию тестовых временных каталогов. Fetch private repo с Termalin заблокирован отсутствующими HTTPS credentials; ветка сохранена.
+- Termalin AutoMindAI reconciliation worktree `4e65898` отстаёт от текущего main на 33 коммита, но его уникальный diff от merge-base ограничен `MainActivity.kt`, `FILE_MANIFEST.txt` и одним reconciliation report. Устаревшую ветку не переключали и не перезаписывали.
+- На Termalin нет развёрнутых AutoMindAI/DevAgent systemd units или Docker/Podman контейнеров; хост работает под `tini`. Локальный inference endpoint на 11434/8080 не слушает. Это среда разработки, а не production runtime.
+- В интеграционном кандидате подтверждено 950 Python tests и 128 subtests; отдельно standalone DevAgent CTest 26/26. Физический Android GPU/audio E2E и production service deployment остаются неподтверждёнными.
+
+
 ## 2027-01-02 — PR #615 merged: естественный взгляд 2D/3D и устойчивый Android validation CI
 
 - PR #615 merged в GitHub main: a432d50ba4f58a900db6ae4ab5da83b758249a90; серверный main fast-forward-синхронизирован с тем же SHA.
@@ -186,7 +197,7 @@
 ## 2027-01-02 — текущие PR
 
 - PR #618 открыт для smoothstep blink easing; head d419a7f. Локально Android unit tests 276/276 и lint 0 errors / 49 warnings; GitHub checks ожидают завершения.
-- PR #619 открыт для 7 устаревших source-contract fixes и обновления проектных документов; head 12cee47. Root Python 949 passed, 128 subtests; focused contracts 57 passed; GitHub checks queued.
+- PR #619 открыт для 7 устаревших source-contract fixes и обновления проектных документов; head 062ff68. Root Python 949 passed, 128 subtests; focused contracts 57 passed; GitHub checks queued.
 - PR #616 закрыт как superseded PR #615; PR #614 и #617 также закрыты как superseded. Ветка и история сохранены.
 
 ## 2027-01-02 — аудит DevAgent server/GitHub sync
@@ -202,10 +213,12 @@
 - Добавлен test-only fake curl shim в repeated-build fixture. После cleanup второй build больше не обращается к Hugging Face и не скачивает pinned 639 MB GGUF.
 - Полный root Python suite повторно прошёл: 949 passed, 128 subtests passed за 46.46 s; FILE_MANIFEST current, git diff --check passed.
 
-## 2027-01-02 — Qwen3-TTS cancellation and bounded backpressure
 
-- Added active OkHttp Call tracking and cancellation to SpeechEngineGateway. Cancellation is marked before call registration and checked again after registration, closing the stop-before-network-start race.
-- Qwen3TtsPlayback now uses a single worker with one pending queue slot; new requests clear stale queued work, and stop/close immediately cancel the active gateway request.
-- Added Android unit tests for in-flight cancellation and cancellation before OkHttp call registration; Android suite 278/278 passed.
-- Root Python suite on stacked PR #620 branch: 950 passed, 128 subtests; 58 focused Android/CI contracts passed. Lint 0 errors / 49 warnings; CMake arm64-v8a/x86_64 passed.
-- True streaming TTS is still pending: the gateway returns a complete waveform before playback. This change addresses cancellation and bounded backpressure, not chunked waveform generation.
+## 2027-01-02 — повторный аудит репозитория и исправление trading approval expiry
+
+- Текущий GitHub main: 4a76cf9a8248e098e82b07188bde7567779a9960 после merge PR #620. PR #615, #618 и #620 merged; PR #619, #621, #622 и #623 открыты.
+- PR #620 merged после успешных AutoMindAI CI, Qt build и Android instrumentation. PR #619: прежняя ревизия прошла AutoMindAI CI и Qt; новая ревизия документов ожидает повторного CI. PR #621 зависит от #619.
+- На сервере CTest: 105/105 passed; `python3 tools/update_file_manifest.py --check`: FILE_MANIFEST current.
+- PR #623 добавляет срок действия одобрения бумажной сделки на основе свежести market quote и order intent. Первая Rust Agent Quality проверка нашла rustfmt formatting; форматирование исправлено. Следующая Rust Agent Quality проверка прошла formatting, Clippy и tests выполняются.
+- Серверная рабочая копия синхронизирована с PR #623 head cf2a775880d489c4bb9638db55d4ae2c8c8f50fb. Исходный локальный commit 051b1e7 сохранён отдельной backup branch.
+- Инвентаризация Git: 82 worktree, 142 local branches, 94 remote-tracking branches, 11 prunable worktree records. Очистка worktree и unreachable Git objects не выполнялась, чтобы не удалить данные параллельной разработки.

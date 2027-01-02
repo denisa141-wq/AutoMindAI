@@ -1308,9 +1308,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             fatigue = lastMoodState.fatigue,
             motivation = lastMoodState.motivation,
             curiosity = lastMoodState.curiosity,
-            // A small, bounded thinking gaze; listening/speaking remain camera-facing.
+            // Idle leaves gaze unspecified for natural micro-saccades. Listening and
+            // speaking deliberately keep eye contact; thinking uses a bounded offset.
             gazeX = if (activity == "thinking") -0.16f else 0f,
             gazeY = if (activity == "thinking") -0.10f else 0f,
+            gazeExplicit = activity == "listening" || activity == "thinking" || activity == "speaking",
             mouthOpen = if (activity == "speaking" && avatarSpeechEnvelopeAvailable) {
                 avatarSpeechMouthOpen
             } else 0f,

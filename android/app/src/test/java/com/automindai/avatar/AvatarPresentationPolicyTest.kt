@@ -1,5 +1,6 @@
 package com.automindai.avatar
 
+import com.automindai.AvatarPortraitRigPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -133,6 +134,25 @@ class AvatarPresentationPolicyTest {
     }
 
     @Test
+    fun explicitCentreGazeSuppressesAmbientSaccadesInBothAxes() {
+        val centred = AvatarPresentationState.fromEmotion(
+            activity = "idle",
+            joy = 0f, sadness = 0f, surprise = 0f, empathy = 0f,
+            interest = 0f, fatigue = 0f, motivation = 0f, curiosity = 0f,
+            gazeX = 0f, gazeY = 0f, gazeExplicit = true
+        )
+        assertEquals(true, centred.gazeExplicit)
+        assertEquals(0f, AvatarPresentationPolicy.resolveGazeX(
+            centred.gazeX, 1_460L, centred.activity, centred.gazeExplicit
+        ), 0.0001f)
+        assertEquals(0f, AvatarPresentationPolicy.resolveGazeY(
+            centred.gazeY, 2_960L, centred.activity, centred.gazeExplicit
+        ), 0.0001f)
+        assertEquals(0f, AvatarPortraitRigPolicy.eyeOffsetX(centred, 1_460L), 0.0001f)
+        assertEquals(0f, AvatarPortraitRigPolicy.eyeOffsetY(centred, 2_960L), 0.0001f)
+    }
+
+    @Test
     fun ambientGazeIsBoundedAcrossLongTimelines() {
         for (elapsed in 0L..120_000L step 37L) {
             assertTrue(AvatarPresentationPolicy.ambientGazeX(elapsed, "thinking") in -0.13f..0.13f)
@@ -142,8 +162,11 @@ class AvatarPresentationPolicyTest {
 
     @Test
     fun blinkEnvelopeIsBoundedAndReturnsToOpenState() {
-        assertEquals(0f, AvatarPresentationPolicy.blinkAt(250L), 0.0001f)
+        assertEquals(0f, AvatarPresentationPolicy.blinkAt(0L), 0.0001f)
+        assertEquals(0.5f, AvatarPresentationPolicy.blinkAt(45L), 0.0001f)
         assertEquals(1f, AvatarPresentationPolicy.blinkAt(100L), 0.0001f)
+        assertEquals(0.5f, AvatarPresentationPolicy.blinkAt(190L), 0.0001f)
+        assertEquals(0f, AvatarPresentationPolicy.blinkAt(250L), 0.0001f)
         assertEquals(0f, AvatarPresentationPolicy.blinkAt(4_200L), 0.0001f)
     }
 
