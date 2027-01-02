@@ -49,6 +49,17 @@ class LocalLoraAdapterStoreTest {
     }
 
     @Test
+    fun refusesOversizedActivePointerWithoutParsingIt() {
+        val root = Files.createTempDirectory("automindai-lora-pointer-limit").toFile()
+        try {
+            File(root, "active.json").writeBytes(ByteArray(64 * 1024 + 1) { 'x'.code.toByte() })
+            assertNull(LocalLoraAdapterStore(root).readActive())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun rejectedReplacementLeavesPreviouslyInstalledAdapterActive() {
         val root = Files.createTempDirectory("automindai-lora-rollback").toFile()
         val store = LocalLoraAdapterStore(root)
