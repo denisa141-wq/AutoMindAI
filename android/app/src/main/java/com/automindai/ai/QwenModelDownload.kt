@@ -125,7 +125,7 @@ object QwenModelDownload {
 
             val availableBytes = StatFs(dir.absolutePath).availableBytes
             require(availableBytes >= MIN_FREE_BYTES_FOR_INSTALL) {
-                "Для установки встроенной модели Qwen3 требуется не менее 730 МБ свободного места."
+                "Для установки встроенной модели Qwen3 требуется не менее 740 МиБ свободного места."
             }
 
             val digest = MessageDigest.getInstance("SHA-256")
@@ -207,7 +207,7 @@ object QwenModelDownload {
             identityTemp.delete()
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY_STATE, STATE_FAILED)
-                .putString(KEY_ERROR, "Bundled model installation failed: \${error.message}")
+                .putString(KEY_ERROR, "Bundled model installation failed: ${error.message}")
                 .commit()
             false
         }
