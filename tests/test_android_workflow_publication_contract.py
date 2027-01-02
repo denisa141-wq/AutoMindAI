@@ -68,11 +68,21 @@ def test_bundled_qwen_workflow_runs_when_pr_is_retargeted_to_main():
 
 def test_qt_workflow_pins_cmake_to_dependency_equipped_python():
     workflow = (ROOT / ".github/workflows/qt-build.yml").read_text(encoding="utf-8")
+    cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
+    setup_python = workflow.index("uses: actions/setup-python@")
+    pin_python = workflow.index("name: Pin Python interpreter for CTest")
     dependency_install = workflow.index("name: Install Device Gateway CTest dependencies")
     qt_install = workflow.index("uses: jurplel/install-qt-action@")
     configure = workflow.index("      - name: Configure")
-    assert dependency_install < qt_install < configure
+    assert setup_python < pin_python < dependency_install < qt_install < configure
+
+    pin_block = workflow[pin_python:dependency_install]
+    assert "sys.executable" in pin_block
+    assert "AUTOMINDAI_CTEST_PYTHON=$python_executable" in pin_block
+
     configure_block = workflow[configure : workflow.index("      - name: Build core", configure)]
-    assert "python_executable=" in configure_block
-    assert "python -c 'import sys; print(sys.executable)'" in configure_block
-    assert '"-DPython3_EXECUTABLE=$python_executable"' in configure_block
+    assert '"-DPython3_EXECUTABLE=$AUTOMINDAI_CTEST_PYTHON"' in configure_block
+    assert 'python_executable="$(python -c' not in configure_block
+    # The workflow contract is a pytest test and must not be registered as a
+    # plain Python CTest script (which would import it without running tests).
+    assert "qt_workflow_python_dependencies_contract" not in cmake
